@@ -1,0 +1,21 @@
+# Development services. Production runs the same images on Coolify (docs/deploy.md).
+services:
+  postgres:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: registro
+      POSTGRES_PASSWORD: registro
+      POSTGRES_DB: registro
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql
+      - ./docker/postgres-init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U registro"]
+      interval: 2s
+      retries: 20
+
+
+volumes:
+  postgres-data:

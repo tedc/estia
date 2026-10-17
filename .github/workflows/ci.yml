@@ -1,0 +1,39 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: registro
+          POSTGRES_PASSWORD: registro
+          POSTGRES_DB: registro
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U registro"
+          --health-interval 2s
+          --health-retries 20
+    env:
+      TEST_DATABASE_URL: postgres://registro_app:registro_app@localhost:5433/registro_test
+      TEST_MIGRATION_DATABASE_URL: postgres://registro:registro@localhost:5433/registro_test
+      TURBO_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # Service containers skip /docker-entrypoint-initdb.d: create the roles like docker compose does.
+      - run: psql postgres://registro:registro@localhost:5433/registro -v ON_ERROR_STOP=1 -f docker/postgres-init/01-roles.sql
+      - run: pnpm check
+      - run: pnpm build

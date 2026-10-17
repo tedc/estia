@@ -1,0 +1,40 @@
+import { randomBytes } from 'node:crypto';
+
+const ID_BODY_LENGTH = 20;
+// Crockford base32, lowercase: no i, l, o, u, so ids survive being read aloud or retyped.
+const CROCKFORD_ALPHABET = '0123456789abcdefghjkmnpqrstvwxyz';
+
+/**
+ * Every public identifier carries a prefix naming its entity (Stripe-style), e.g. `stu_7k2…`.
+ * Prefixes are part of the public API: add new ones, never rename existing ones.
+ */
+export const ID_PREFIXES = {
+  school: 'sch',
+  user: 'usr',
+  student: 'stu',
+  schoolYear: 'yr',
+  classGroup: 'cls',
+  subject: 'sbj',
+  grade: 'grd',
+  absence: 'abs',
+} as const;
+
+export type IdEntity = keyof typeof ID_PREFIXES;
+export type IdPrefix = (typeof ID_PREFIXES)[IdEntity];
+export type Id<E extends IdEntity> = `${(typeof ID_PREFIXES)[E]}_${string}`;
+
+export function newId<E extends IdEntity>(entity: E): Id<E> {
+  const bytes = randomBytes(ID_BODY_LENGTH);
+  let body = '';
+  for (const byte of bytes) {
+    body += CROCKFORD_ALPHABET[byte % CROCKFORD_ALPHABET.length];
+  }
+  return `${ID_PREFIXES[entity]}_${body}`;
+}
+
+export function isId<E extends IdEntity>(entity: E, value: string): value is Id<E> {
+  const prefix = `${ID_PREFIXES[entity]}_`;
+  if (!value.startsWith(prefix)) return false;
+  const body = value.slice(prefix.length);
+  return body.length === ID_BODY_LENGTH && [...body].every((c) => CROCKFORD_ALPHABET.includes(c));
+}

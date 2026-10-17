@@ -1,0 +1,14 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "echo '=== memory/current-task.md (stato vivo: leggilo per primo) ==='; cat \"$CLAUDE_PROJECT_DIR/memory/current-task.md\" 2>/dev/null || echo '(assente: lancia /handoff)'"
+          }
+        ]
+      }
+    ]
+  }
+}

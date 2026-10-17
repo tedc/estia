@@ -1,0 +1,31 @@
+# Bozza per il catalogo Developers Italia: da completare prima della pubblicazione (docs/gaps.md).
+publiccodeYmlVersion: "0.4"
+name: Registro
+url: "https://github.com/TODO/registro"
+platforms:
+  - web
+categories:
+  - school-management
+developmentStatus: concept
+softwareType: standalone/web
+description:
+  it:
+    shortDescription: Registro elettronico open source per le scuole italiane.
+    longDescription: >
+      Registro elettronico open source per le scuole secondarie di secondo grado: voti,
+      assenze, argomenti delle lezioni, comunicazioni con le famiglie. API pubbliche,
+      installabile in proprio o usabile come servizio. In fase di sviluppo.
+    features:
+      - Isolamento dei dati tra scuole a livello di database
+      - API pubbliche documentate con OpenAPI
+      - Applicazione web installabile (PWA)
+legal:
+  license: AGPL-3.0-or-later
+maintenance:
+  type: internal
+  contacts:
+    - name: Da definire
+localisation:
+  localisationReady: false
+  availableLanguages:
+    - it

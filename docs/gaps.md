@@ -1,0 +1,43 @@
+# Mancanze
+
+La lista da cui scegliere il lavoro. **P0** blocca la fase corrente, **P1** la prossima,
+**P2** può aspettare. Chi prende una voce scrive il proprio nome (o quello dell'agente) e la data;
+chi la chiude la sposta in fondo con la data.
+
+## P0
+
+| Voce                                                             | Dove                         | Chi |
+|------------------------------------------------------------------|------------------------------|-----|
+| Approvare il modello dati della fase 1                           | `docs/data-model.md`         |     |
+| Repository remoto (GitHub) e prima esecuzione della CI           | `.github/workflows/ci.yml`   |     |
+| Contatto per le segnalazioni di sicurezza e per il codice di condotta | `SECURITY.md`, `CODE_OF_CONDUCT.md` |  |
+| Nome del progetto (oggi «Registro», pacchetti `@registro/*`)     | ovunque                      |     |
+
+## P1
+
+| Voce                                                              | Dove                         | Chi |
+|-------------------------------------------------------------------|------------------------------|-----|
+| Autenticazione (Better Auth): sessioni, Google, Microsoft         | `apps/api`                   |     |
+| Contesto scuola per richiesta: utente → ruolo → `withTenant()`     | `apps/api`                   |     |
+| Formato degli errori API uniforme (filtro globale → `ApiErrorSchema`) | `apps/api`               |     |
+| Logging strutturato con id della richiesta, senza dati personali  | `apps/api`                   |     |
+| Dockerfile di produzione per api e web                            | `docker/`, `docs/deploy.md`  |     |
+| Icone PNG 192/512 per l'installazione PWA (oggi solo SVG)         | `apps/web/public`            |     |
+| Test end-to-end della webapp (Playwright)                         | `apps/web`                   |     |
+
+## P2
+
+| Voce                                                              | Dove                         | Chi |
+|-------------------------------------------------------------------|------------------------------|-----|
+| Storage file S3-compatibile in UE (scegliere: Garage, SeaweedFS, servizio gestito) | `docs/decisions.md` |   |
+| pg-boss per job in background (quando serve il primo job)         | nuova app worker             |     |
+| App Capacitor iOS/Android                                         | nuova app mobile             |     |
+| Generazione di un client TypeScript dall'OpenAPI per terzi        | `packages/`                  |     |
+| `publiccode.yml` completo e pubblicazione su Developers Italia    | `publiccode.yml`             |     |
+| Passare a TypeScript 7 quando NestJS lo supporta                  | tutto                        |     |
+
+## Chiuse
+
+| Voce                                       | Data       |
+|--------------------------------------------|------------|
+| Monorepo, livelli, RLS, audit, health, PWA | 2026-10-17 |

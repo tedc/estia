@@ -1,0 +1,28 @@
+{
+  "name": "registro",
+  "private": true,
+  "license": "AGPL-3.0-or-later",
+  "packageManager": "pnpm@11.1.2",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "turbo run build",
+    "dev": "turbo run dev",
+    "test": "turbo run test",
+    "typecheck": "turbo run typecheck",
+    "lint": "biome check .",
+    "format": "biome format --write .",
+    "layers": "depcruise apps/*/src packages/*/src --config .dependency-cruiser.cjs",
+    "docs:check": "node scripts/check-doc-paths.mjs",
+    "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm layers && pnpm docs:check"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.5.15",
+    "@types/node": "22.20.5",
+    "dependency-cruiser": "18.6.0",
+    "turbo": "2.11.9",
+    "typescript": "6.0.3",
+    "vitest": "5.0.5"
+  }
+}

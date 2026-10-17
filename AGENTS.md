@@ -1,0 +1,112 @@
+# AGENTS.md: guida per agenti AI e contributori
+
+Registro elettronico **open source** (AGPL-3.0) per le scuole italiane, in TypeScript.
+Prima versione: **registro core per le superiori** (voti, assenze, argomenti, famiglie).
+Obiettivo: un servizio certificabile (ISO 27001, qualificazione ACN) costruito attorno al
+lavoro vero dei docenti, con API pubbliche, integrazioni e agenti AI controllati.
+Questo file vale per ogni agente (OpenCode, Claude Code, …): `CLAUDE.md` è un link a questo.
+Leggi questo file, poi `memory/current-task.md`, poi solo i documenti che servono al compito.
+
+## 1. Orientamento (5 minuti)
+
+| Leggi                         | Perché                                                              |
+|-------------------------------|---------------------------------------------------------------------|
+| `memory/current-task.md`      | Stato vivo: cosa è in corso, cosa manca, prossima azione            |
+| `docs/architecture.md`        | Mappa dei pacchetti, livelli, multi-tenant con RLS, flusso dei dati |
+| `docs/development.md`         | Installare, avviare, testare, migrare, risolvere i problemi         |
+| `docs/contributing.md`        | Regole di contributo e ricette («aggiungere un endpoint», …)        |
+| `docs/data-model.md`          | Entità di dominio e loro significato normativo                      |
+| `docs/decisions.md`           | Decisioni prese e perché: leggile prima di proporre alternative     |
+| `docs/gaps.md`                | Cosa manca, in ordine di priorità: la lista da cui scegliere lavoro |
+| `docs/rules/`                 | Standard: stile, test, API, database, privacy e AI                  |
+| `docs/compliance/`            | GDPR, accessibilità AgID, ACN, AI Act, parità con i concorrenti     |
+| `<pacchetto>/AGENTS.md`       | Regole e ricette locali del pacchetto che stai toccando             |
+
+## 2. Mappa del codice
+
+```text
+apps/
+  api/          L2  NestJS 12 su Fastify: l'unica API (REST + OpenAPI su /docs)
+  web/          L2  Next.js 16: PWA per docenti, famiglie, studenti, segreteria
+packages/
+  domain/       L0  regole pure (voti, medie, id): solo built-in di Node
+  contracts/    L0  schemi zod delle richieste/risposte API: solo zod
+  db/           L1  Drizzle + Postgres: schema, migrazioni SQL, RLS, withTenant()
+docker/             inizializzazione di Postgres (ruoli)
+scripts/            controlli di repository (percorsi citati nei documenti)
+```
+
+**I livelli sono controllati** da `pnpm layers` (dependency-cruiser, `.dependency-cruiser.cjs`):
+un pacchetto usa solo livelli più bassi; `web` non tocca mai `db` né `domain`, passa dall'API.
+Un pacchetto nuovo va registrato lì e in `docs/architecture.md`.
+
+## 3. Regole d'oro
+
+Valgono più di qualsiasi funzionalità. Ognuna ha un controllo automatico o un test.
+
+1. **Mai vedere i dati di un'altra scuola.** I dati di una scuola si toccano solo dentro
+   `withTenant()` (`packages/db/src/tenant.ts`). Ogni tabella con dati di scuola ha
+   `school_id`, una policy RLS e un test in `packages/db/src/rls.test.ts`. L'API si collega
+   come `registro_app`, che non possiede le tabelle e non ha `BYPASSRLS`.
+2. **Mai perdere né riscrivere un atto.** Il registro ha valore di atto pubblico: voti,
+   assenze e firme non si cancellano e non si sovrascrivono. Si **annullano** con motivo,
+   autore e data, e ogni azione finisce in `audit_log`, che per l'app è solo in aggiunta.
+3. **Ogni azione è un caso d'uso.** La logica vive in `domain` e dietro un endpoint dell'API.
+   Web, app mobile, integrazioni e agenti AI chiamano la stessa API: niente logica nei
+   controller, nei componenti o in scorciatoie riservate.
+4. **L'AI propone, la persona decide.** Nessun nome o dato identificativo non necessario va a
+   un modello; i fornitori sono dichiarati con dove trattano i dati; ogni azione assistita
+   è registrata come `actorKind: 'agent'` e confermata da una persona. Vedi
+   `docs/rules/privacy-ai.md`.
+5. **L'API pubblica non si rompe.** Id con prefisso (`stu_…`, `packages/domain/src/ids.ts`):
+   si aggiungono prefissi, non si rinominano. I valori enumerati si aggiungono, non si
+   cambiano; i client tollerano valori sconosciuti. Codici di errore stabili.
+6. **I test non toccano mai un database vero.** `assertTestDatabase()` rifiuta database il cui
+   nome non contiene `test` o che non sono locali. Migrazioni: SQL rivisto, solo additive,
+   mai `drizzle-kit push`, mai un database ombra (`docs/rules/database.md`).
+7. **Configurazione che fallisce subito.** Variabili d'ambiente validate all'avvio con zod,
+   tutti gli errori insieme (`apps/api/src/config.ts`).
+8. **Accessibile per tutti.** WCAG 2.1 AA, `lang="it"`, contrasto e tastiera: è un obbligo di
+   legge per la PA (`docs/compliance/agid-accessibilita.md`).
+
+## 4. Scegliere il lavoro
+
+1. `memory/current-task.md`: se c'è un compito in corso, si continua quello.
+2. `docs/roadmap.md` › **Fase attuale**.
+3. `docs/gaps.md`: prendi la prima voce non assegnata della priorità più alta.
+4. `docs/known-issues.md` se stai correggendo un problema.
+
+## 5. Prima di chiudere un compito
+
+```sh
+docker compose up -d        # Postgres di sviluppo: senza, i test RLS vengono saltati
+pnpm check                  # lint + typecheck + test + livelli + percorsi nei documenti
+pnpm build                  # se hai toccato apps/ o la configurazione di build
+```
+
+Poi, sempre:
+- una riga in `docs/devlog.md` (cosa è entrato, numeri, cosa resta aperto);
+- aggiorna `memory/current-task.md` (stato, prossima azione);
+- se hai preso una decisione tecnica, una voce datata in `docs/decisions.md`;
+- se hai chiuso o scoperto una mancanza, aggiorna `docs/gaps.md`.
+
+Le sessioni finiscono all'improvviso: diario + `memory/current-task.md` + albero verde sono il modo in
+cui il prossimo agente riprende. Tieni il progetto compilabile a ogni passo.
+
+## 6. Agenti in parallelo
+
+- Ognuno modifica solo i file del proprio compito. File condivisi (`packages/db/src/schema/index.ts`,
+  `apps/api/src/app.module.ts`, `docs/gaps.md`): modifiche piccole, rileggi prima di scrivere.
+- Una funzionalità nuova va in un **modulo nuovo** (`apps/api/src/<area>/`), non allarga un file condiviso.
+- Una migrazione per volta: due agenti non generano migrazioni nello stesso momento.
+- Se il lavoro di un altro rompe la build, aspetta e riprova: non correggere i suoi file.
+
+## 7. Convenzioni
+
+- Codice, commenti, commit e nomi in **inglese**; documentazione e interfaccia in **italiano**.
+- Commit convenzionali: `feat(api): …`, `fix(db): …`, `docs: …`, `test(domain): …`.
+- Due spazi, apici singoli, Biome (`pnpm format`). Dettagli: `docs/rules/code-style.md`.
+- Tabelle Markdown allineate con spazi: si leggono nel terminale e nei diff.
+- Mai committare `.env`, chiavi o dati reali di studenti. Dati di esempio sempre inventati.
+- Mai `git push`, `git reset --hard`, `rm -rf` o operazioni sul database di produzione senza
+  conferma esplicita dell'umano. L'umano è l'architetto: non ridisegnare l'applicazione.
