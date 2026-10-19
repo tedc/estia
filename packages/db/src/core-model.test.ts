@@ -9,11 +9,19 @@ import {
   seedSchool,
   type TestDatabases,
 } from '../test/database';
-import { attendanceEvents, grades, justifications, students, users } from './schema';
+import {
+  attendanceEvents,
+  authSessions,
+  grades,
+  justifications,
+  memberships,
+  students,
+  users,
+} from './schema';
 import { withTenant } from './tenant';
 
 // Tables that hold no school data and need no school_id policy.
-const GLOBAL_TABLES = ['schools', 'users'];
+const GLOBAL_TABLES = ['auth_accounts', 'auth_sessions', 'auth_verifications', 'schools', 'users'];
 
 describe.skipIf(!HAS_TEST_DATABASE)('core model', () => {
   let dbs: TestDatabases;
@@ -79,6 +87,57 @@ describe.skipIf(!HAS_TEST_DATABASE)('core model', () => {
     it('shows a user only through a membership of the current school', async () => {
       const inA = await withTenant(dbs.app.db, a.school.id, (tx) => tx.select().from(users));
       expect(inA.map((u) => u.id)).toEqual([a.teacher.id]);
+    });
+  });
+
+  describe('sign-in is separate from school data', () => {
+    it('hides sessions and accounts from the application role', async () => {
+      expect(
+        await databaseErrorOf(
+          withTenant(dbs.app.db, a.school.id, (tx) => tx.select().from(authSessions)),
+        ),
+      ).toMatch(/permission denied/);
+    });
+
+    it('hides school data from the auth role', async () => {
+      expect(await databaseErrorOf(dbs.auth.db.select().from(students))).toMatch(
+        /permission denied/,
+      );
+      expect(await databaseErrorOf(dbs.auth.db.select().from(memberships))).toMatch(
+        /permission denied/,
+      );
+    });
+
+    it('lets the auth role find any user, before a school is chosen', async () => {
+      const found = await dbs.auth.db.select().from(users).where(eq(users.id, a.teacher.id));
+      expect(found).toHaveLength(1);
+    });
+
+    it("lists one user's schools and roles, and only theirs", async () => {
+      await dbs.owner.insert(memberships).values({
+        id: newId('membership'),
+        schoolId: b.school.id,
+        userId: a.teacher.id,
+        role: 'guardian',
+      });
+      const result = await dbs.app.db.execute<{ school_id: string; role: string }>(
+        sql`select school_id, role from registro_memberships_of(${a.teacher.id})`,
+      );
+      expect(result.rows).toEqual(
+        expect.arrayContaining([
+          { school_id: a.school.id, role: 'teacher' },
+          { school_id: b.school.id, role: 'guardian' },
+        ]),
+      );
+      expect(result.rows).toHaveLength(2);
+    });
+
+    it('denies the membership function to the auth role', async () => {
+      expect(
+        await databaseErrorOf(
+          dbs.auth.db.execute(sql`select * from registro_memberships_of(${a.teacher.id})`),
+        ),
+      ).toMatch(/permission denied/);
     });
   });
 

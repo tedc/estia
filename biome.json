@@ -21,7 +21,7 @@
   },
   "overrides": [
     {
-      "includes": ["scripts/**", "**/*.test.ts", "**/seed.ts"],
+      "includes": ["scripts/**", "**/src/scripts/**", "**/*.test.ts", "**/seed.ts"],
       "linter": { "rules": { "suspicious": { "noConsole": "off" } } }
     }
   ]

@@ -6,15 +6,18 @@
 
 ## Dove siamo
 
-Fase 1 in corso. Modello dati completo del registro core fatto e approvato (`docs/data-model.md`):
-20 tabelle con RLS, chiavi esterne con la scuola, atti immutabili. Validità dell'anno nel dominio.
-Tutto verde (`pnpm check`).
+Fase 1 in corso. Fatti: modello dati completo (`docs/data-model.md`) e accesso
+(`docs/auth.md`): password funzionante e provata, SPID/CIE configurati verso iam-proxy-italia
+ma non ancora eseguiti, metodi ammessi per ruolo, contesto scuola per richiesta. Tutto verde.
 
 ## Prossima azione
 
-Autenticazione con Better Auth (Google, Microsoft) sopra la tabella `users` esistente, e
-contesto scuola per richiesta: utente → ruolo → `withTenant()` (`docs/gaps.md` › P1).
+Scegliere con l'umano tra:
+1. endpoint del registro core (struttura, persone, lezioni, voti, presenze, note);
+2. iam-proxy-italia in docker per provare davvero SPID/CIE;
+3. pagine di accesso nella webapp.
 
 ## In attesa dall'umano
 
 - Nome del progetto; repository remoto; contatti per sicurezza e codice di condotta.
+- Verifica legale dell'accesso con password per il personale e per gli studenti minorenni.

@@ -64,7 +64,7 @@ module.exports = {
   options: {
     doNotFollow: { path: ['node_modules', '(^|/)dist/'] },
     exclude: {
-      path: ['(^|/)\\.next/', '\\.test\\.ts$', 'drizzle\\.config\\.ts$', 'vitest\\.config\\.ts$'],
+      path: ['(^|/)\\.next/', '\\.test\\.ts$', 'drizzle\\.config\\.ts$', 'vitest\\.config\\.m?ts$'],
     },
     tsPreCompilationDeps: true,
     combinedDependencies: true,

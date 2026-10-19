@@ -7,25 +7,31 @@ import { assertTestDatabase } from '../src/test-guard';
 
 export const APP_URL = process.env.TEST_DATABASE_URL;
 export const OWNER_URL = process.env.TEST_MIGRATION_DATABASE_URL;
-export const HAS_TEST_DATABASE = Boolean(APP_URL && OWNER_URL);
+export const AUTH_URL = process.env.TEST_AUTH_DATABASE_URL;
+export const HAS_TEST_DATABASE = Boolean(APP_URL && OWNER_URL && AUTH_URL);
 
-/** Two connections: the owner (seeds, bypasses RLS) and the application role (under test). */
+/** Connections as the owner (seeds, bypasses RLS), the application role and the auth role. */
 export interface TestDatabases {
   owner: ReturnType<typeof drizzle<typeof schema>>;
   app: DatabaseHandle;
+  auth: DatabaseHandle;
   close: () => Promise<void>;
 }
 
 export function connectTestDatabases(): TestDatabases {
   assertTestDatabase(APP_URL as string);
   assertTestDatabase(OWNER_URL as string);
+  assertTestDatabase(AUTH_URL as string);
   const pool = new Pool({ connectionString: OWNER_URL });
   const app = createDatabase(APP_URL as string);
+  const auth = createDatabase(AUTH_URL as string);
   return {
     owner: drizzle(pool, { schema }),
     app,
+    auth,
     close: async () => {
       await app.close();
+      await auth.close();
       await pool.end();
     },
   };

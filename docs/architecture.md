@@ -48,6 +48,20 @@ riusare ovunque: API, worker, futuri strumenti per i docenti.
 leggere le risposte, e generano l'OpenAPI (`z.toJSONSchema(…, { target: 'openapi-3.0' })`,
 `apps/api/src/common/openapi-schema.ts`) da cui chi sviluppa su di noi genera i client.
 
+## Autenticazione
+
+Password, SPID e CIE, con i metodi ammessi per ruolo (`docs/auth.md`). Tre ruoli di database:
+
+| Ruolo           | Usato da                      | Vede                                               |
+|-----------------|-------------------------------|----------------------------------------------------|
+| `registro`      | migrazioni                    | tutto; proprietario dello schema                   |
+| `registro_app`  | API, dati delle scuole        | solo la scuola impostata da `withTenant()`         |
+| `registro_auth` | API, solo il login            | `users` e tabelle `auth_*`; nessun dato scolastico |
+
+Il login avviene prima di sapere la scuola; per questo ha un ruolo suo. Dopo il login,
+`SchoolContextGuard` lega ogni richiesta a una scuola (header `X-School-Id`) e ai ruoli che la
+persona può esercitare con il metodo con cui è entrata.
+
 ## Multi-tenant: una scuola non vede mai un'altra
 
 Ogni riga con dati di una scuola porta `school_id`. L'isolamento non dipende dal fatto che il
@@ -103,7 +117,6 @@ stessa transazione.
 
 | Parte                  | Scelta                                       | Quando           |
 |------------------------|----------------------------------------------|------------------|
-| Autenticazione         | Better Auth; Google e Microsoft, poi SPID/CIE | fase 1           |
 | Job in background      | pg-boss (coda su Postgres, nessun Redis)     | quando serve     |
 | File (allegati, PDF)   | storage S3-compatibile in UE                 | quando serve     |
 | App mobile             | Capacitor attorno alla PWA, notifiche native | dopo il core web |

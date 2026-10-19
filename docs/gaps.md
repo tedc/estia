@@ -16,9 +16,11 @@ chi la chiude la sposta in fondo con la data.
 
 | Voce                                                              | Dove                         | Chi |
 |-------------------------------------------------------------------|------------------------------|-----|
-| Autenticazione (Better Auth): sessioni, Google, Microsoft         | `apps/api`                   |     |
-| Contesto scuola per richiesta: utente → ruolo → `withTenant()`     | `apps/api`                   |     |
-| Ricerca dell'utente al login (prima del contesto scuola): funzione dedicata o ruolo separato | `packages/db`, `apps/api` | |
+| Prova completa SPID/CIE con iam-proxy-italia e validatore in docker | `docs/auth.md`             |     |
+| Collegamento di SPID/CIE al profilo per codice fiscale (non solo email) | `apps/api/src/auth`      |     |
+| Pagine di accesso nella webapp con pulsanti SPID e CIE ufficiali  | `apps/web`                   |     |
+| Adesione SPID (AgID o aggregatore) e federazione CIE              | fuori dal codice             |     |
+| La risposta di login contiene il token di sessione nel corpo: valutare se toglierlo per i browser | `apps/api/src/auth` | |
 | Endpoint del registro core (struttura, persone, lezioni, voti, presenze, note) | `apps/api` | |
 | Correzione tracciata degli argomenti di lezione entro la giornata (da valutare con l'uso) | `docs/data-model.md` | |
 | Formato degli errori API uniforme (filtro globale → `ApiErrorSchema`) | `apps/api`               |     |
@@ -44,3 +46,4 @@ chi la chiude la sposta in fondo con la data.
 |--------------------------------------------|------------|
 | Monorepo, livelli, RLS, audit, health, PWA | 2026-10-17 |
 | Modello dati completo del registro core con RLS, atti immutabili, validità dell'anno | 2026-10-19 |
+| Accesso con password, struttura SPID/CIE, metodi per ruolo, contesto scuola per richiesta | 2026-10-19 |

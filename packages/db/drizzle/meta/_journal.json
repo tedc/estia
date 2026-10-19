@@ -36,6 +36,20 @@
       "when": 1792421979351,
       "tag": "0004_fix_attendance_minutes_check",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1792436717754,
+      "tag": "0005_auth",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1792436750809,
+      "tag": "0006_auth_rls",
+      "breakpoints": true
     }
   ]
 }

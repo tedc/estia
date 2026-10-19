@@ -3,6 +3,32 @@
 Ogni voce: data, decisione, perché, alternative scartate. Le voci non si cancellano: una
 decisione superata si segna come tale e si rimanda a quella nuova.
 
+## 2026-10-19: accesso con password, SPID e CIE, metodi ammessi per ruolo
+
+**Decisione.** Su indicazione dell'umano: password, SPID e CIE (non Google o Microsoft). Per
+default genitori e studenti solo SPID e CIE, il personale anche con password; controllo a ogni
+richiesta sui ruoli effettivi.
+**Perché.** CAD, art. 64 (DL 76/2020): per i cittadini la PA usa SPID e CIE. Dettagli in
+`docs/auth.md`.
+
+## 2026-10-19: SPID e CIE tramite iam-proxy-italia, come provider OIDC
+
+**Perché.** SPID è SAML2 con regole proprie che le librerie generiche non rispettano; il proxy di
+Developers Italia le gestisce e ci espone OIDC standard, che Better Auth sa usare.
+**Scartate.** Implementare SAML SPID nell'API (complesso, da certificare da zero).
+
+## 2026-10-19: ruolo di database `registro_auth` per il login
+
+**Perché.** Il login avviene prima di sapere la scuola e quindi non può passare dalle policy per
+scuola; dare a `registro_app` l'accesso a tutti gli utenti avrebbe rotto l'isolamento. Un ruolo
+separato vede solo utenti e tabelle `auth_*`.
+
+## 2026-10-19: una sola copia di drizzle-orm
+
+**Perché.** Better Auth porta `kysely`, dipendenza opzionale di drizzle: pnpm creava una seconda
+variante di `drizzle-orm`. `kysely` è dichiarato anche in `packages/db` perché tutti risolvano la
+stessa copia.
+
 ## 2026-10-19: modello dati completo del registro core subito, poi raffinare
 
 **Decisione.** Su indicazione dell'umano: invece di una fase 1 minima, tutto il modello del

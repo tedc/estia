@@ -3,6 +3,21 @@
 Una voce per sessione, la più recente in alto: cosa è entrato, numeri, cosa resta aperto.
 Breve: i dettagli stanno nei commit e nei documenti.
 
+## 2026-10-19: accesso con password, SPID e CIE
+
+- Better Auth 1.7 nell'API su Fastify, connessione separata `registro_auth`; tabelle `auth_*`;
+  `users` con codice fiscale. Iscrizione libera disattivata.
+- Metodi ammessi per ruolo (`packages/domain/src/sign-in.ts`): genitori e studenti solo SPID/CIE.
+  Metodo salvato nella sessione, ruoli effettivi controllati a ogni richiesta.
+- `SchoolContextGuard` + `X-School-Id`; `/me` (scuole e ruoli via `registro_memberships_of`),
+  `/me/school`.
+- SPID e CIE come provider OIDC verso iam-proxy-italia: configurati, **mai eseguiti** (manca il
+  proxy in sviluppo).
+- Problemi risolti: due copie di drizzle-orm (allineato `kysely`); versione di Fastify diversa
+  da quella di Nest; valori vuoti nel `.env` letti come stringhe vuote.
+- Numeri: 102 test (55 dominio, 27 db, 20 api di cui 8 end-to-end con login vero). Provato anche
+  dal vivo con `seed:dev`.
+
 ## 2026-10-19: modello dati completo del registro core
 
 - 20 tabelle (`packages/db/drizzle/0002_core_model.sql`): struttura, persone, registro; 8 enum

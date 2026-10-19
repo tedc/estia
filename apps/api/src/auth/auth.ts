@@ -1,0 +1,129 @@
+import { authAccounts, authSessions, authVerifications, type Database, users } from '@registro/db';
+import {
+  type IdEntity,
+  isSignInMethod,
+  newId,
+  normalizeTaxCode,
+  type SignInMethod,
+} from '@registro/domain';
+import { betterAuth } from 'better-auth';
+import { drizzleAdapter } from 'better-auth/adapters/drizzle';
+import { genericOAuth } from 'better-auth/plugins/generic-oauth';
+import type { AppConfig } from '../config';
+
+export const AUTH_BASE_PATH = '/api/auth';
+const MIN_PASSWORD_LENGTH = 12;
+
+const ID_ENTITY_BY_MODEL: Record<string, IdEntity> = {
+  user: 'user',
+  session: 'authSession',
+  account: 'authAccount',
+  verification: 'authVerification',
+};
+
+// Claim names under which iam-proxy-italia may expose the codice fiscale; to be confirmed against
+// the proxy's attribute mapping before going live (docs/auth.md).
+const TAX_CODE_CLAIMS = [
+  'fiscal_number',
+  'fiscalNumber',
+  'https://attributes.eid.gov.it/fiscal_number',
+];
+
+export type Auth = ReturnType<typeof createAuth>;
+
+/**
+ * Better Auth on the `registro_auth` connection: sign-in happens before a school is known, so it
+ * never touches school data. Self sign-up is off: people are added by their school.
+ */
+export function createAuth(config: AppConfig, authDb: Database) {
+  return betterAuth({
+    baseURL: config.PUBLIC_API_URL,
+    basePath: AUTH_BASE_PATH,
+    secret: config.AUTH_SECRET,
+    trustedOrigins: [config.WEB_ORIGIN],
+    database: drizzleAdapter(authDb, {
+      provider: 'pg',
+      schema: {
+        user: users,
+        session: authSessions,
+        account: authAccounts,
+        verification: authVerifications,
+      },
+    }),
+    user: {
+      fields: { name: 'displayName' },
+      additionalFields: { taxCode: { type: 'string', required: false, input: false } },
+    },
+    session: {
+      additionalFields: { signInMethod: { type: 'string', required: true, input: false } },
+    },
+    emailAndPassword: {
+      enabled: true,
+      disableSignUp: true,
+      minPasswordLength: MIN_PASSWORD_LENGTH,
+    },
+    account: {
+      // SPID and CIE identities are verified by the State: link them to the person the school
+      // registered with the same email.
+      accountLinking: { enabled: true, trustedProviders: ['spid', 'cie'] },
+    },
+    advanced: {
+      database: {
+        generateId: ({ model }) => newId(ID_ENTITY_BY_MODEL[model] ?? 'authVerification'),
+      },
+    },
+    databaseHooks: {
+      session: {
+        create: {
+          before: async (session, context) => ({
+            data: { ...session, signInMethod: signInMethodOf(context) },
+          }),
+        },
+      },
+    },
+    plugins: oidcProviders(config),
+  });
+}
+
+/** Which method produced this session; anything unknown is refused rather than guessed. */
+function signInMethodOf(
+  context: { path?: string; params?: Record<string, unknown> } | null,
+): SignInMethod {
+  if (context?.path === '/sign-in/email') return 'password';
+  const providerId = context?.params?.id;
+  if (isSignInMethod(providerId) && providerId !== 'password') return providerId;
+  throw new Error(`Cannot tell the sign-in method of ${context?.path ?? 'an internal call'}`);
+}
+
+function oidcProviders(config: AppConfig) {
+  const providers = [];
+  for (const id of ['spid', 'cie'] as const) {
+    const prefix = id.toUpperCase() as 'SPID' | 'CIE';
+    const discoveryUrl = config[`${prefix}_OIDC_DISCOVERY_URL`];
+    const clientId = config[`${prefix}_OIDC_CLIENT_ID`];
+    const clientSecret = config[`${prefix}_OIDC_CLIENT_SECRET`];
+    if (!discoveryUrl || !clientId || !clientSecret) continue;
+    providers.push({
+      providerId: id,
+      discoveryUrl,
+      clientId,
+      clientSecret,
+      scopes: ['openid', 'profile', 'email'],
+      pkce: true,
+      mapProfileToUser: (profile: Record<string, unknown>) => ({
+        displayName: [profile.given_name, profile.family_name].filter(Boolean).join(' '),
+        emailVerified: true,
+        taxCode: taxCodeFromClaims(profile),
+      }),
+    });
+  }
+  return providers.length > 0 ? [genericOAuth({ config: providers })] : [];
+}
+
+export function taxCodeFromClaims(profile: Record<string, unknown>): string | null {
+  for (const claim of TAX_CODE_CLAIMS) {
+    const code = normalizeTaxCode(profile[claim]);
+    if (code) return code;
+  }
+  return null;
+}

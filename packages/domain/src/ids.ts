@@ -29,6 +29,9 @@ export const ID_PREFIXES = {
   justification: 'jst',
   note: 'nte',
   audit: 'aud',
+  authSession: 'ses',
+  authAccount: 'acc',
+  authVerification: 'vrf',
 } as const;
 
 export type IdEntity = keyof typeof ID_PREFIXES;

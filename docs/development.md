@@ -16,15 +16,19 @@ cp .env.example .env
 docker compose up -d                         # Postgres 18 sulla porta 5433
 pnpm build                                   # i pacchetti si usano compilati
 pnpm --filter @registro/db db:migrate        # crea tabelle e policy RLS
+pnpm --filter @registro/api seed:dev         # una scuola e un docente con password
 pnpm dev                                     # api su :3001, web su :3000
 ```
+
+`seed:dev` stampa l'id della scuola e le credenziali del docente. Per provare:
+`POST /api/auth/sign-in/email`, poi `GET /me` e `GET /me/school` con l'header `X-School-Id`.
 
 - Webapp: <http://localhost:3000> (mostra lo stato dell'API).
 - API: <http://localhost:3001/health>, documentazione OpenAPI su <http://localhost:3001/docs>.
 
 La porta è **5433**, non 5432, per non scontrarsi con altri Postgres locali (per esempio un
 Supabase di un altro progetto). Al primo avvio Postgres esegue `docker/postgres-init/01-roles.sql`:
-crea il ruolo `registro_app` e il database `registro_test`. Se cambi quel file, ricrea il volume:
+crea i ruoli `registro_app` e `registro_auth` e il database `registro_test`. Se cambi quel file, ricrea il volume:
 `docker compose down -v && docker compose up -d` (**cancella i dati di sviluppo**).
 
 ## Comandi
@@ -48,15 +52,20 @@ il pacchetto `pnpm exec vitest run src/grades.test.ts`.
 | Variabile                     | Usata da     | Note                                               |
 |-------------------------------|--------------|----------------------------------------------------|
 | `DATABASE_URL`                | api          | ruolo `registro_app`: la RLS si applica            |
+| `AUTH_DATABASE_URL`           | api          | ruolo `registro_auth`: solo login                  |
+| `AUTH_SECRET`                 | api          | firma dei cookie di sessione, almeno 32 caratteri  |
+| `PUBLIC_API_URL`, `WEB_ORIGIN`| api          | indirizzo dell'API e origine ammessa della webapp  |
+| `SPID_OIDC_*`, `CIE_OIDC_*`   | api          | facoltative: provider tramite iam-proxy-italia     |
 | `MIGRATION_DATABASE_URL`      | db:migrate   | ruolo `registro` (proprietario)                    |
 | `TEST_DATABASE_URL`           | test db      | deve contenere `test` ed essere locale             |
+| `TEST_AUTH_DATABASE_URL`      | test         | idem, ruolo `registro_auth`                        |
 | `TEST_MIGRATION_DATABASE_URL` | test db      | idem, ruolo proprietario                           |
 | `PORT`                        | api          | default 3001                                       |
 | `APP_VERSION`                 | api          | mostrata da `/health`                              |
 | `API_URL`                     | web          | default `http://localhost:3001`                    |
 
 `.env` sta nella radice ed è ignorato da git. I test di `packages/db` lo leggono da soli
-(`packages/db/vitest.config.ts`); turbo lascia passare solo le variabili dichiarate in
+(`packages/db/vitest.config.mts`); turbo lascia passare solo le variabili dichiarate in
 `turbo.json` › `passThroughEnv`.
 
 ## Test
@@ -64,7 +73,7 @@ il pacchetto `pnpm exec vitest run src/grades.test.ts`.
 - **Unitari** (vitest) accanto al codice: `*.test.ts`. Il dominio si testa senza database.
 - **RLS** (`packages/db/src/rls.test.ts`) contro il Postgres di Docker. Senza le variabili
   `TEST_*` la suite viene **saltata** e vitest lo dice: in CI le variabili ci sono sempre.
-- **API**: vitest con SWC (`apps/api/vitest.config.ts`), perché esbuild non emette i metadati dei
+- **API**: vitest con SWC (`apps/api/vitest.config.mts`), perché esbuild non emette i metadati dei
   decorator che servono alla dependency injection di Nest.
 
 Regole complete: `docs/rules/testing.md`.

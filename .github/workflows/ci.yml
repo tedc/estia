@@ -23,6 +23,7 @@ jobs:
           --health-retries 20
     env:
       TEST_DATABASE_URL: postgres://registro_app:registro_app@localhost:5433/registro_test
+      TEST_AUTH_DATABASE_URL: postgres://registro_auth:registro_auth@localhost:5433/registro_test
       TEST_MIGRATION_DATABASE_URL: postgres://registro:registro@localhost:5433/registro_test
       TURBO_TELEMETRY_DISABLED: "1"
     steps:

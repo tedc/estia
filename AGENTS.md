@@ -16,6 +16,7 @@ Leggi questo file, poi `memory/current-task.md`, poi solo i documenti che servon
 | `docs/development.md`         | Installare, avviare, testare, migrare, risolvere i problemi         |
 | `docs/contributing.md`        | Regole di contributo e ricette («aggiungere un endpoint», …)        |
 | `docs/data-model.md`          | Entità di dominio e loro significato normativo                      |
+| `docs/auth.md`                | Accesso con password, SPID, CIE; metodi ammessi per ruolo           |
 | `docs/decisions.md`           | Decisioni prese e perché: leggile prima di proporre alternative     |
 | `docs/gaps.md`                | Cosa manca, in ordine di priorità: la lista da cui scegliere lavoro |
 | `docs/rules/`                 | Standard: stile, test, API, database, privacy e AI                  |
@@ -47,7 +48,8 @@ Valgono più di qualsiasi funzionalità. Ognuna ha un controllo automatico o un 
 1. **Mai vedere i dati di un'altra scuola.** I dati di una scuola si toccano solo dentro
    `withTenant()` (`packages/db/src/tenant.ts`). Ogni tabella con dati di scuola ha
    `school_id`, una policy RLS e un test in `packages/db/src/rls.test.ts`. L'API si collega
-   come `registro_app`, che non possiede le tabelle e non ha `BYPASSRLS`.
+   come `registro_app`, che non possiede le tabelle e non ha `BYPASSRLS`; il login usa
+   `registro_auth`, che non vede dati scolastici.
 2. **Mai perdere né riscrivere un atto.** Il registro ha valore di atto pubblico: voti,
    assenze e firme non si cancellano e non si sovrascrivono. Si **annullano** con motivo,
    autore e data, e ogni azione finisce in `audit_log`, che per l'app è solo in aggiunta.
