@@ -23,12 +23,14 @@ livelli e checklist finale.
 
 ### Aggiungere una tabella con dati di scuola
 
-1. Schema in `packages/db/src/schema/<area>.ts` con `schoolId` e riferimento a `schools`;
-   esportalo da `packages/db/src/schema/index.ts`.
+1. Schema in `packages/db/src/schema/<area>.ts` che parte da `tenantColumns()`, con
+   `tenantKey()` e `sameSchool()` per ogni riferimento; se è un atto del registro, aggiungi
+   `cancellationColumns()`. Esportalo da `packages/db/src/schema/index.ts`.
 2. `pnpm --filter @registro/db db:generate --name <area>` e rileggi l'SQL.
-3. Migrazione `--custom` con `ENABLE`/`FORCE ROW LEVEL SECURITY`, grant minimi e policy
-   (modello: `packages/db/drizzle/0001_rls.sql`).
-4. Test in `packages/db/src/rls.test.ts`: lettura isolata e scrittura rifiutata.
+3. Migrazione `--custom`: `SELECT registro_enable_tenant_rls('<tabella>')`, grant minimi e,
+   per un atto, il trigger `guard_cancellation` (modello: `packages/db/drizzle/0003_core_rls.sql`).
+4. `pnpm --filter @registro/db test`: i controlli generali di `packages/db/src/core-model.test.ts`
+   falliscono se manca la RLS; aggiungi lì i casi specifici della tabella.
 5. Aggiorna `docs/data-model.md`.
 
 ### Aggiungere un endpoint

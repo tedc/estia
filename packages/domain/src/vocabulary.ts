@@ -1,0 +1,49 @@
+/**
+ * Closed vocabularies of the register. They are stored in the database (Postgres enums) and
+ * returned by the public API: add values at the end, never rename or remove one.
+ */
+
+/** What a person can be in a school; one person can hold several (teacher and parent). */
+export const ROLES = [
+  'principal',
+  'vice_principal',
+  'teacher',
+  'class_coordinator',
+  'secretary',
+  'guardian',
+  'student',
+] as const;
+export type Role = (typeof ROLES)[number];
+
+/** How the school year is split for assessments (trimestre, quadrimestre, pentamestre…). */
+export const PERIOD_KINDS = ['term', 'semester', 'pentamester', 'other'] as const;
+export type PeriodKind = (typeof PERIOD_KINDS)[number];
+
+/**
+ * Students taught together other than as a whole class: catholic religion and its alternative,
+ * articulated classes, language groups, any custom grouping.
+ */
+export const STUDY_GROUP_KINDS = [
+  'religion',
+  'religion_alternative',
+  'articulation',
+  'language',
+  'custom',
+] as const;
+export type StudyGroupKind = (typeof STUDY_GROUP_KINDS)[number];
+
+/** The kind of teaching post (cattedra). */
+export const TEACHING_KINDS = ['curricular', 'lab_codocent', 'support', 'religion'] as const;
+export type TeachingKind = (typeof TEACHING_KINDS)[number];
+
+export const GRADE_KINDS = ['written', 'oral', 'practical', 'graphic'] as const;
+export type GradeKind = (typeof GRADE_KINDS)[number];
+
+export const ATTENDANCE_KINDS = ['absence', 'late_entry', 'early_exit', 'hourly_absence'] as const;
+export type AttendanceKind = (typeof ATTENDANCE_KINDS)[number];
+
+export const NOTE_KINDS = ['disciplinary', 'didactic'] as const;
+export type NoteKind = (typeof NOTE_KINDS)[number];
+
+export const GUARDIAN_RELATIONSHIPS = ['mother', 'father', 'legal_guardian', 'other'] as const;
+export type GuardianRelationship = (typeof GUARDIAN_RELATIONSHIPS)[number];

@@ -24,6 +24,9 @@ Non si testano costruttori banali o getter.
 ## Database
 
 - Solo il Postgres locale di Docker. `assertTestDatabase()` rifiuta tutto il resto.
-- Ogni test crea i propri dati con id nuovi; un test non dipende dall'ordine degli altri.
+- Il database di test viene **ricostruito dalle migrazioni a ogni esecuzione**
+  (`packages/db/test/global-setup.ts`): i risultati non dipendono dalle esecuzioni precedenti.
+- Ogni test crea le proprie scuole con id nuovi (`seedSchool()` in `packages/db/test/database.ts`);
+  i file girano in parallelo e non si pestano i piedi.
 - Senza `TEST_DATABASE_URL` la suite RLS è saltata e vitest lo segnala. In CI non è mai saltata.
 - Mai chiamare servizi esterni veri (AI, email, SPID): si sostituiscono con finti locali.

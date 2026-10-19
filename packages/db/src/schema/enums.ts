@@ -1,0 +1,21 @@
+import {
+  ATTENDANCE_KINDS,
+  GRADE_KINDS,
+  GUARDIAN_RELATIONSHIPS,
+  NOTE_KINDS,
+  PERIOD_KINDS,
+  ROLES,
+  STUDY_GROUP_KINDS,
+  TEACHING_KINDS,
+} from '@registro/domain';
+import { pgEnum } from 'drizzle-orm/pg-core';
+
+// Values come from packages/domain/src/vocabulary.ts: add-only, like the API.
+export const roleEnum = pgEnum('role', ROLES);
+export const periodKindEnum = pgEnum('period_kind', PERIOD_KINDS);
+export const studyGroupKindEnum = pgEnum('study_group_kind', STUDY_GROUP_KINDS);
+export const teachingKindEnum = pgEnum('teaching_kind', TEACHING_KINDS);
+export const gradeKindEnum = pgEnum('grade_kind', GRADE_KINDS);
+export const attendanceKindEnum = pgEnum('attendance_kind', ATTENDANCE_KINDS);
+export const noteKindEnum = pgEnum('note_kind', NOTE_KINDS);
+export const guardianRelationshipEnum = pgEnum('guardian_relationship', GUARDIAN_RELATIONSHIPS);

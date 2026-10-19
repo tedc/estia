@@ -10,7 +10,7 @@ agenti. **Fatto il 17/10/2026**, tranne quanto elencato in `docs/gaps.md` con pr
 | Fase | Traguardo                         | Contenuto                                                                 | Stato       |
 |------|-----------------------------------|---------------------------------------------------------------------------|-------------|
 | 0    | Fondamenta                        | monorepo, RLS, audit, API, PWA, CI, documentazione                       | in chiusura |
-| 1    | Struttura della scuola e accesso  | anno scolastico, classi, materie, cattedre, utenti e ruoli, login Google/Microsoft | da fare |
+| 1    | Struttura della scuola e accesso  | modello dati completo (fatto 19/10), login Google/Microsoft, endpoint | in corso |
 | 2    | Registro del docente              | argomenti e firme, voti, assenze/ritardi/uscite, note                    | da fare     |
 | 3    | Famiglie e studenti               | viste in lettura, giustificazioni, comunicazioni, notifiche push         | da fare     |
 | 4    | Pilota                            | una classe vera al Buontalenti, accanto al registro ufficiale            | da fare     |

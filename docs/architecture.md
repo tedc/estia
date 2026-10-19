@@ -61,8 +61,17 @@ codice si ricordi un `WHERE`: lo impone Postgres.
 3. Le policy (`packages/db/drizzle/0001_rls.sql`) confrontano `school_id` con quel valore.
    Fuori da `withTenant()` il valore è `NULL` e non corrisponde a nessuna riga: dimenticarsene
    mostra **niente**, non **tutto**.
-4. `packages/db/src/rls.test.ts` lo dimostra contro un Postgres vero: lettura limitata alla
-   propria scuola, scrittura per un'altra scuola rifiutata, audit non modificabile.
+4. Le chiavi esterne includono la scuola (`sameSchool()`): una riga può puntare solo a righe
+   della propria scuola, perché le chiavi esterne normali aggirano la RLS.
+5. `packages/db/src/rls.test.ts` e `packages/db/src/core-model.test.ts` lo dimostrano contro un
+   Postgres vero, e falliscono se una tabella nuova nasce senza RLS.
+
+## Gli atti del registro
+
+Voti, eventi di presenza, giustificazioni, lezioni, firme e note hanno valore di atto: per
+`registro_app` esistono solo `INSERT`, `SELECT` e l'`UPDATE` delle colonne di annullamento.
+Il trigger `registro_guard_cancellation` (`packages/db/drizzle/0003_core_rls.sql`) impone che
+l'annullamento avvenga una volta, con autore e motivo, e non si possa revocare.
 
 Una scuola che installa il registro in proprio usa lo stesso codice con una sola scuola.
 

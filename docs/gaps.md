@@ -8,7 +8,6 @@ chi la chiude la sposta in fondo con la data.
 
 | Voce                                                             | Dove                         | Chi |
 |------------------------------------------------------------------|------------------------------|-----|
-| Approvare il modello dati della fase 1                           | `docs/data-model.md`         |     |
 | Repository remoto (GitHub) e prima esecuzione della CI           | `.github/workflows/ci.yml`   |     |
 | Contatto per le segnalazioni di sicurezza e per il codice di condotta | `SECURITY.md`, `CODE_OF_CONDUCT.md` |  |
 | Nome del progetto (oggi «Registro», pacchetti `@registro/*`)     | ovunque                      |     |
@@ -19,6 +18,9 @@ chi la chiude la sposta in fondo con la data.
 |-------------------------------------------------------------------|------------------------------|-----|
 | Autenticazione (Better Auth): sessioni, Google, Microsoft         | `apps/api`                   |     |
 | Contesto scuola per richiesta: utente → ruolo → `withTenant()`     | `apps/api`                   |     |
+| Ricerca dell'utente al login (prima del contesto scuola): funzione dedicata o ruolo separato | `packages/db`, `apps/api` | |
+| Endpoint del registro core (struttura, persone, lezioni, voti, presenze, note) | `apps/api` | |
+| Correzione tracciata degli argomenti di lezione entro la giornata (da valutare con l'uso) | `docs/data-model.md` | |
 | Formato degli errori API uniforme (filtro globale → `ApiErrorSchema`) | `apps/api`               |     |
 | Logging strutturato con id della richiesta, senza dati personali  | `apps/api`                   |     |
 | Dockerfile di produzione per api e web                            | `docker/`, `docs/deploy.md`  |     |
@@ -41,3 +43,4 @@ chi la chiude la sposta in fondo con la data.
 | Voce                                       | Data       |
 |--------------------------------------------|------------|
 | Monorepo, livelli, RLS, audit, health, PWA | 2026-10-17 |
+| Modello dati completo del registro core con RLS, atti immutabili, validità dell'anno | 2026-10-19 |

@@ -1,0 +1,166 @@
+import { sql } from 'drizzle-orm';
+import { check, date, pgTable, smallint, text, unique } from 'drizzle-orm/pg-core';
+import { sameSchool, tenantColumns, tenantKey } from './columns';
+import { periodKindEnum, studyGroupKindEnum, teachingKindEnum } from './enums';
+import { users } from './users';
+
+/** Plesso or site of the school; a school can have several. */
+export const campuses = pgTable(
+  'campuses',
+  {
+    ...tenantColumns(),
+    name: text('name').notNull(),
+    // Codice meccanografico of the site, when it has its own.
+    ministryCode: text('ministry_code'),
+    address: text('address'),
+  },
+  (t) => [tenantKey('campuses', t)],
+);
+
+/** 1 September – 31 August by default, but dates are data. */
+export const schoolYears = pgTable(
+  'school_years',
+  {
+    ...tenantColumns(),
+    // e.g. "2026/27"
+    label: text('label').notNull(),
+    startsOn: date('starts_on').notNull(),
+    endsOn: date('ends_on').notNull(),
+  },
+  (t) => [
+    tenantKey('school_years', t),
+    unique('school_years_label_unique').on(t.schoolId, t.label),
+    check('school_years_dates_check', sql`${t.startsOn} < ${t.endsOn}`),
+  ],
+);
+
+/** Assessment periods of a year (trimestre, quadrimestre, pentamestre…). */
+export const periods = pgTable(
+  'periods',
+  {
+    ...tenantColumns(),
+    schoolYearId: text('school_year_id').notNull(),
+    kind: periodKindEnum('kind').notNull(),
+    ordinal: smallint('ordinal').notNull(),
+    name: text('name').notNull(),
+    startsOn: date('starts_on').notNull(),
+    endsOn: date('ends_on').notNull(),
+  },
+  (t) => [
+    tenantKey('periods', t),
+    unique('periods_ordinal_unique').on(t.schoolYearId, t.ordinal),
+    check('periods_dates_check', sql`${t.startsOn} < ${t.endsOn}`),
+    sameSchool(
+      'periods_school_year_fk',
+      { schoolId: t.schoolId, column: t.schoolYearId },
+      schoolYears,
+    ),
+  ],
+);
+
+/** Indirizzo di studio, e.g. "Accoglienza turistica". */
+export const courses = pgTable(
+  'courses',
+  {
+    ...tenantColumns(),
+    name: text('name').notNull(),
+    ministryCode: text('ministry_code'),
+  },
+  (t) => [tenantKey('courses', t), unique('courses_name_unique').on(t.schoolId, t.name)],
+);
+
+/** A class in a given year: grade level (1–5) + section, e.g. "4 B". */
+export const classGroups = pgTable(
+  'class_groups',
+  {
+    ...tenantColumns(),
+    schoolYearId: text('school_year_id').notNull(),
+    courseId: text('course_id'),
+    campusId: text('campus_id'),
+    level: smallint('level').notNull(),
+    section: text('section').notNull(),
+  },
+  (t) => [
+    tenantKey('class_groups', t),
+    unique('class_groups_name_unique').on(t.schoolId, t.schoolYearId, t.level, t.section),
+    check('class_groups_level_check', sql`${t.level} between 1 and 5`),
+    sameSchool(
+      'class_groups_school_year_fk',
+      { schoolId: t.schoolId, column: t.schoolYearId },
+      schoolYears,
+    ),
+    sameSchool('class_groups_course_fk', { schoolId: t.schoolId, column: t.courseId }, courses),
+    sameSchool('class_groups_campus_fk', { schoolId: t.schoolId, column: t.campusId }, campuses),
+  ],
+);
+
+/** Students taught together across or within classes (religion, languages, articulations). */
+export const studyGroups = pgTable(
+  'study_groups',
+  {
+    ...tenantColumns(),
+    schoolYearId: text('school_year_id').notNull(),
+    kind: studyGroupKindEnum('kind').notNull(),
+    name: text('name').notNull(),
+  },
+  (t) => [
+    tenantKey('study_groups', t),
+    sameSchool(
+      'study_groups_school_year_fk',
+      { schoolId: t.schoolId, column: t.schoolYearId },
+      schoolYears,
+    ),
+  ],
+);
+
+export const subjects = pgTable(
+  'subjects',
+  {
+    ...tenantColumns(),
+    name: text('name').notNull(),
+    shortName: text('short_name'),
+    // Ministry subject code, needed for report cards and data flows.
+    ministryCode: text('ministry_code'),
+  },
+  (t) => [tenantKey('subjects', t), unique('subjects_name_unique').on(t.schoolId, t.name)],
+);
+
+/**
+ * Cattedra: a teacher teaches a subject to a class, or to a study group of that class.
+ * Dates bound substitutions (supplenze).
+ */
+export const teachings = pgTable(
+  'teachings',
+  {
+    ...tenantColumns(),
+    schoolYearId: text('school_year_id').notNull(),
+    teacherId: text('teacher_id')
+      .notNull()
+      .references(() => users.id),
+    classGroupId: text('class_group_id').notNull(),
+    studyGroupId: text('study_group_id'),
+    subjectId: text('subject_id').notNull(),
+    kind: teachingKindEnum('kind').notNull().default('curricular'),
+    startsOn: date('starts_on'),
+    endsOn: date('ends_on'),
+  },
+  (t) => [
+    tenantKey('teachings', t),
+    sameSchool(
+      'teachings_school_year_fk',
+      { schoolId: t.schoolId, column: t.schoolYearId },
+      schoolYears,
+    ),
+    sameSchool(
+      'teachings_class_group_fk',
+      { schoolId: t.schoolId, column: t.classGroupId },
+      classGroups,
+    ),
+    sameSchool(
+      'teachings_study_group_fk',
+      { schoolId: t.schoolId, column: t.studyGroupId },
+      studyGroups,
+    ),
+    sameSchool('teachings_subject_fk', { schoolId: t.schoolId, column: t.subjectId }, subjects),
+  ],
+);

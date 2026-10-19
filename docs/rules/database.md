@@ -17,6 +17,15 @@
 6. Date e ore sempre `timestamp with time zone`. Le date scolastiche (giorno di lezione) sono
    `date`, nel fuso dell'istituto.
 7. Id primari `text` con il prefisso di `packages/domain/src/ids.ts`, generati dall'applicazione.
+8. **Chiavi esterne con la scuola**: ogni riferimento a una tabella con dati di scuola usa
+   `sameSchool()` e la tabella riferita ha `tenantKey()` (`packages/db/src/schema/columns.ts`).
+   Le chiavi esterne normali aggirano la RLS.
+9. **Una `CHECK` che vale `NULL` passa.** Scrivi sempre `col is not null and …` quando il valore
+   è obbligatorio in un caso: il 19/10/2026 un ritardo senza minuti passava il controllo, e
+   l'ha scoperto un test.
+10. **Correggere un vincolo con dati già presenti**: la migrazione deve prima sistemare o
+    segnalare i dati che lo violano, altrimenti fallisce in produzione come è fallita sul
+    database di test.
 
 ## Due ruoli
 

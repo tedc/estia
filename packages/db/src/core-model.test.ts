@@ -1,0 +1,201 @@
+import { newId } from '@registro/domain';
+import { eq, sql } from 'drizzle-orm';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import {
+  connectTestDatabases,
+  databaseErrorOf,
+  HAS_TEST_DATABASE,
+  type SeededSchool,
+  seedSchool,
+  type TestDatabases,
+} from '../test/database';
+import { attendanceEvents, grades, justifications, students, users } from './schema';
+import { withTenant } from './tenant';
+
+// Tables that hold no school data and need no school_id policy.
+const GLOBAL_TABLES = ['schools', 'users'];
+
+describe.skipIf(!HAS_TEST_DATABASE)('core model', () => {
+  let dbs: TestDatabases;
+  let a: SeededSchool;
+  let b: SeededSchool;
+
+  beforeAll(async () => {
+    dbs = connectTestDatabases();
+    a = await seedSchool(dbs.owner, 'Istituto A');
+    b = await seedSchool(dbs.owner, 'Istituto B');
+  });
+
+  afterAll(async () => {
+    await dbs?.close();
+  });
+
+  describe('every table is protected', () => {
+    it('has RLS enabled and forced on every table', async () => {
+      const result = await dbs.owner.execute<{ relname: string }>(sql`
+        select c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace
+        where n.nspname = 'public' and c.relkind = 'r'
+          and not (c.relrowsecurity and c.relforcerowsecurity)`);
+      expect(result.rows.map((r) => r.relname)).toEqual([]);
+    });
+
+    it('has a school_id policy on every tenant table', async () => {
+      const result = await dbs.owner.execute<{ table_name: string }>(sql`
+        select c.table_name from information_schema.columns c
+        where c.table_schema = 'public' and c.column_name = 'school_id'
+          and not exists (
+            select 1 from pg_policies p
+            where p.schemaname = 'public' and p.tablename = c.table_name
+              and p.qual like '%school_id%' and p.with_check like '%school_id%')`);
+      expect(result.rows.map((r) => r.table_name)).toEqual([]);
+    });
+
+    it('lists the only tables without school_id', async () => {
+      const result = await dbs.owner.execute<{ relname: string }>(sql`
+        select c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace
+        where n.nspname = 'public' and c.relkind = 'r'
+          and not exists (select 1 from information_schema.columns col
+            where col.table_schema = 'public' and col.table_name = c.relname and col.column_name = 'school_id')
+        order by 1`);
+      expect(result.rows.map((r) => r.relname)).toEqual(GLOBAL_TABLES);
+    });
+  });
+
+  describe('isolation between schools', () => {
+    it("never shows another school's students", async () => {
+      const visible = await withTenant(dbs.app.db, a.school.id, (tx) => tx.select().from(students));
+      expect(visible.map((s) => s.id)).toEqual([a.student.id]);
+    });
+
+    it("refuses a row of this school pointing at another school's student", async () => {
+      const reason = await databaseErrorOf(
+        withTenant(dbs.app.db, a.school.id, (tx) =>
+          tx.insert(grades).values(gradeOf(a, { studentId: b.student.id })),
+        ),
+      );
+      expect(reason).toMatch(/foreign key/);
+    });
+
+    it('shows a user only through a membership of the current school', async () => {
+      const inA = await withTenant(dbs.app.db, a.school.id, (tx) => tx.select().from(users));
+      expect(inA.map((u) => u.id)).toEqual([a.teacher.id]);
+    });
+  });
+
+  describe('register acts', () => {
+    it('cannot be deleted or edited', async () => {
+      const grade = gradeOf(a);
+      await withTenant(dbs.app.db, a.school.id, (tx) => tx.insert(grades).values(grade));
+      expect(
+        await databaseErrorOf(
+          withTenant(dbs.app.db, a.school.id, (tx) =>
+            tx.update(grades).set({ value: '10' }).where(eq(grades.id, grade.id)),
+          ),
+        ),
+      ).toMatch(/permission denied/);
+      expect(
+        await databaseErrorOf(
+          withTenant(dbs.app.db, a.school.id, (tx) =>
+            tx.delete(grades).where(eq(grades.id, grade.id)),
+          ),
+        ),
+      ).toMatch(/permission denied/);
+    });
+
+    it('are cancelled once, with author and reason', async () => {
+      const grade = gradeOf(a);
+      await withTenant(dbs.app.db, a.school.id, (tx) => tx.insert(grades).values(grade));
+      const cancel = (reason: string) =>
+        withTenant(dbs.app.db, a.school.id, (tx) =>
+          tx
+            .update(grades)
+            .set({ cancelledAt: new Date(), cancelledBy: a.teacher.id, cancellationReason: reason })
+            .where(eq(grades.id, grade.id)),
+        );
+
+      expect(await databaseErrorOf(cancel('  '))).toMatch(/requires author and reason/);
+      expect(await databaseErrorOf(cancel('voto inserito allo studente sbagliato'))).toBe(
+        'no error',
+      );
+      expect(await databaseErrorOf(cancel('di nuovo'))).toMatch(/already cancelled/);
+      expect(
+        await databaseErrorOf(
+          withTenant(dbs.app.db, a.school.id, (tx) =>
+            tx
+              .update(grades)
+              .set({ cancelledAt: null, cancelledBy: null, cancellationReason: null })
+              .where(eq(grades.id, grade.id)),
+          ),
+        ),
+      ).toMatch(/already cancelled/);
+    });
+
+    it('accepts a justification once', async () => {
+      const eventId = newId('absence');
+      const justificationId = newId('justification');
+      await withTenant(dbs.app.db, a.school.id, async (tx) => {
+        await tx.insert(attendanceEvents).values({
+          id: eventId,
+          schoolId: a.school.id,
+          studentId: a.student.id,
+          date: '2026-10-19',
+          kind: 'absence',
+          recordedBy: a.teacher.id,
+        });
+        await tx.insert(justifications).values({
+          id: justificationId,
+          schoolId: a.school.id,
+          attendanceEventId: eventId,
+          justifiedBy: a.teacher.id,
+          reason: 'motivi di salute',
+        });
+      });
+      const accept = () =>
+        withTenant(dbs.app.db, a.school.id, (tx) =>
+          tx
+            .update(justifications)
+            .set({ acceptedBy: a.teacher.id, acceptedAt: new Date() })
+            .where(eq(justifications.id, justificationId)),
+        );
+      expect(await databaseErrorOf(accept())).toBe('no error');
+      expect(await databaseErrorOf(accept())).toMatch(/already accepted/);
+    });
+
+    it('requires minutes for late entries and none for full-day absences', async () => {
+      const event = (kind: 'absence' | 'late_entry', minutes: number | null) =>
+        withTenant(dbs.app.db, a.school.id, (tx) =>
+          tx.insert(attendanceEvents).values({
+            id: newId('absence'),
+            schoolId: a.school.id,
+            studentId: a.student.id,
+            date: '2026-10-19',
+            kind,
+            minutes,
+            recordedBy: a.teacher.id,
+          }),
+        );
+      expect(await databaseErrorOf(event('late_entry', null))).toMatch(
+        /attendance_events_minutes_check/,
+      );
+      expect(await databaseErrorOf(event('absence', 30))).toMatch(
+        /attendance_events_minutes_check/,
+      );
+      expect(await databaseErrorOf(event('late_entry', 15))).toBe('no error');
+    });
+  });
+});
+
+function gradeOf(school: SeededSchool, overrides: Partial<typeof grades.$inferInsert> = {}) {
+  return {
+    id: newId('grade'),
+    schoolId: school.school.id,
+    studentId: school.student.id,
+    subjectId: school.subject.id,
+    teacherId: school.teacher.id,
+    date: '2026-10-19',
+    kind: 'oral' as const,
+    written: '6+',
+    value: '6.25',
+    ...overrides,
+  };
+}

@@ -1,92 +1,72 @@
 import { newId } from '@registro/domain';
-import { sql } from 'drizzle-orm';
-import { drizzle } from 'drizzle-orm/node-postgres';
-import { migrate } from 'drizzle-orm/node-postgres/migrator';
-import { Pool } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { createDatabase, type DatabaseHandle } from './client';
+import {
+  connectTestDatabases,
+  databaseErrorOf,
+  HAS_TEST_DATABASE,
+  type TestDatabases,
+} from '../test/database';
 import { auditLog, schools } from './schema';
 import { withTenant } from './tenant';
-import { assertTestDatabase } from './test-guard';
-
-const APP_URL = process.env.TEST_DATABASE_URL;
-const OWNER_URL = process.env.TEST_MIGRATION_DATABASE_URL;
 
 const SCHOOL_A = newId('school');
 const SCHOOL_B = newId('school');
 
 // Needs `docker compose up -d`. Without the variables the suite is skipped, loudly.
-describe.skipIf(!APP_URL || !OWNER_URL)('row-level security', () => {
-  let owner: Pool;
-  let app: DatabaseHandle;
+describe.skipIf(!HAS_TEST_DATABASE)('row-level security: schools and audit', () => {
+  let dbs: TestDatabases;
 
   beforeAll(async () => {
-    assertTestDatabase(APP_URL as string);
-    assertTestDatabase(OWNER_URL as string);
-    owner = new Pool({ connectionString: OWNER_URL });
-    const ownerDb = drizzle(owner);
-    await migrate(ownerDb, { migrationsFolder: `${__dirname}/../drizzle` });
-    await ownerDb.execute(sql`truncate audit_log, schools`);
-    await ownerDb.insert(schools).values([
-      { id: SCHOOL_A, name: 'IPSEOA Buontalenti', ministryCode: 'TEST00001A' },
-      { id: SCHOOL_B, name: 'Liceo di prova', ministryCode: 'TEST00002B' },
+    dbs = connectTestDatabases();
+    await dbs.owner.insert(schools).values([
+      { id: SCHOOL_A, name: 'Istituto A', ministryCode: `TEST${SCHOOL_A.slice(-8)}` },
+      { id: SCHOOL_B, name: 'Istituto B', ministryCode: `TEST${SCHOOL_B.slice(-8)}` },
     ]);
-    await ownerDb.insert(auditLog).values([
-      { id: newId('user'), schoolId: SCHOOL_A, actorKind: 'system', action: 'seed' },
-      { id: newId('user'), schoolId: SCHOOL_B, actorKind: 'system', action: 'seed' },
+    await dbs.owner.insert(auditLog).values([
+      { id: newId('audit'), schoolId: SCHOOL_A, actorKind: 'system', action: 'seed' },
+      { id: newId('audit'), schoolId: SCHOOL_B, actorKind: 'system', action: 'seed' },
     ]);
-    app = createDatabase(APP_URL as string);
   });
 
   afterAll(async () => {
-    await app?.close();
-    await owner?.end();
+    await dbs?.close();
   });
 
   it('shows only the current school', async () => {
-    const rows = await withTenant(app.db, SCHOOL_A, (tx) => tx.select().from(auditLog));
+    const rows = await withTenant(dbs.app.db, SCHOOL_A, (tx) => tx.select().from(auditLog));
     expect(rows.map((r) => r.schoolId)).toEqual([SCHOOL_A]);
-    const visibleSchools = await withTenant(app.db, SCHOOL_A, (tx) => tx.select().from(schools));
+    const visibleSchools = await withTenant(dbs.app.db, SCHOOL_A, (tx) =>
+      tx.select().from(schools),
+    );
     expect(visibleSchools.map((s) => s.id)).toEqual([SCHOOL_A]);
   });
 
   it('shows nothing outside withTenant', async () => {
-    expect(await app.db.select().from(auditLog)).toEqual([]);
+    expect(await dbs.app.db.select().from(auditLog)).toEqual([]);
   });
 
   it("refuses writing another school's rows", async () => {
-    await expectDatabaseError(
-      withTenant(app.db, SCHOOL_A, (tx) =>
+    const reason = await databaseErrorOf(
+      withTenant(dbs.app.db, SCHOOL_A, (tx) =>
         tx.insert(auditLog).values({
-          id: newId('user'),
+          id: newId('audit'),
           schoolId: SCHOOL_B,
           actorKind: 'human',
           action: 'grade.create',
         }),
       ),
-      /row-level security/,
     );
+    expect(reason).toMatch(/row-level security/);
   });
 
   it('keeps the audit log append-only', async () => {
-    await expectDatabaseError(
-      withTenant(app.db, SCHOOL_A, (tx) => tx.update(auditLog).set({ action: 'tampered' })),
-      /permission denied/,
-    );
-    await expectDatabaseError(
-      withTenant(app.db, SCHOOL_A, (tx) => tx.delete(auditLog)),
-      /permission denied/,
-    );
+    expect(
+      await databaseErrorOf(
+        withTenant(dbs.app.db, SCHOOL_A, (tx) => tx.update(auditLog).set({ action: 'tampered' })),
+      ),
+    ).toMatch(/permission denied/);
+    expect(
+      await databaseErrorOf(withTenant(dbs.app.db, SCHOOL_A, (tx) => tx.delete(auditLog))),
+    ).toMatch(/permission denied/);
   });
 });
-
-// Drizzle wraps the driver error: the Postgres reason is in `cause`.
-async function expectDatabaseError(work: Promise<unknown>, reason: RegExp): Promise<void> {
-  const error = await work.then(
-    () => undefined,
-    (e: unknown) => e,
-  );
-  expect(error).toBeInstanceOf(Error);
-  const cause = (error as Error).cause;
-  expect(cause instanceof Error ? cause.message : String(error)).toMatch(reason);
-}

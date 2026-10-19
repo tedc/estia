@@ -3,6 +3,38 @@
 Ogni voce: data, decisione, perché, alternative scartate. Le voci non si cancellano: una
 decisione superata si segna come tale e si rimanda a quella nuova.
 
+## 2026-10-19: modello dati completo del registro core subito, poi raffinare
+
+**Decisione.** Su indicazione dell'umano: invece di una fase 1 minima, tutto il modello del
+registro core in una volta (sedi, gruppi trasversali, cattedre, iscrizioni, tutele, lezioni,
+voti, presenze, giustificazioni, note), da raffinare con l'uso.
+**Perché.** Il dominio è noto (giua@school come riferimento) e cambiare lo schema dopo, con dati
+veri, costa più che disegnarlo intero ora.
+
+## 2026-10-19: atti del registro immutabili, annullamento unico
+
+**Decisione.** Nessun `DELETE` né modifica del contenuto per l'applicazione; annullamento con
+autore e motivo imposto da permessi sulle colonne e trigger.
+**Perché.** Il registro ha valore di atto pubblico: una correzione deve restare visibile.
+**Da rivedere.** La correzione degli argomenti di lezione entro la giornata (`docs/data-model.md`).
+
+## 2026-10-19: chiavi esterne composte con la scuola
+
+**Perché.** Le chiavi esterne normali vengono controllate senza RLS: senza `(school_id, id)` una
+riga di una scuola potrebbe riferirsi a una riga di un'altra. Dimostrato dal test
+«refuses a row of this school pointing at another school's student».
+
+## 2026-10-19: voto di comportamento con gli scrutini
+
+**Perché.** Lo attribuisce il consiglio di classe in sede di scrutinio; nel registro quotidiano
+ci sono le note.
+
+## 2026-10-19: utenti globali
+
+**Perché.** La stessa persona può essere docente in una scuola e genitore in un'altra. L'app la
+vede solo attraverso un ruolo nella scuola corrente (policy su `memberships`). La ricerca
+dell'utente al login, prima di sapere la scuola, si farà con l'autenticazione.
+
 ## 2026-10-17: riscrivere da zero in TypeScript invece di partire da un fork
 
 **Decisione.** Progetto nuovo in TypeScript/Node. giua@school resta il **riferimento per le

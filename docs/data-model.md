@@ -1,60 +1,80 @@
 # Modello dei dati
 
-> **PROPOSTA da approvare** (fase 1). Oggi esistono solo `schools` e `audit_log`.
+> **Approvato il 19/10/2026: versione completa del registro core**, da raffinare con l'uso.
+> Schema: `packages/db/src/schema/`. Migrazioni: `packages/db/drizzle/`.
 > Riferimento per le regole: giua@school (stesso dominio, licenza AGPL).
+
+## Tre garanzie che valgono per ogni tabella
+
+1. **Isolamento**: ogni tabella con dati di scuola ha `school_id` e la policy `own_school`
+   (`packages/db/drizzle/0003_core_rls.sql`). Un test fallisce se una tabella non ha la RLS
+   (`packages/db/src/core-model.test.ts`).
+2. **Riferimenti nella stessa scuola**: le chiavi esterne includono la scuola
+   (`sameSchool()` in `packages/db/src/schema/columns.ts`). Le chiavi esterne normali aggirano
+   la RLS: senza questa regola un voto della scuola A potrebbe puntare a uno studente della B.
+3. **Gli atti non si cancellano**: voti, eventi di presenza, giustificazioni, lezioni, firme e
+   note si **annullano** una sola volta, con autore e motivo (`cancellationColumns()`). Per
+   l'applicazione non esistono `DELETE` né modifiche del contenuto: lo impongono i permessi del
+   database e un trigger.
 
 ## Struttura della scuola
 
-| Entità             | Prefisso | Cosa rappresenta                                                     |
-|--------------------|----------|----------------------------------------------------------------------|
-| Scuola             | `sch`    | l'istituto (il tenant), con codice meccanografico                    |
-| Sede               | `plx`    | plesso o sede dell'istituto (un istituto può averne più d'una)       |
-| Anno scolastico    | `yr`     | 1/9–31/8, con i **periodi** (trimestre, quadrimestre, pentamestre)   |
-| Indirizzo          | `crs`    | es. «Enogastronomia e ospitalità alberghiera – Accoglienza turistica» |
-| Classe             | `cls`    | anno (1–5) + sezione + indirizzo + sede, **per anno scolastico**     |
-| Materia            | `sbj`    | con il codice ministeriale quando serve per pagelle e flussi         |
-| Cattedra           | `tch`    | docente × classe × materia × anno; tipo: curricolare, ITP in compresenza, sostegno |
+| Tabella           | Prefisso | Cosa rappresenta                                                       |
+|-------------------|----------|------------------------------------------------------------------------|
+| `schools`         | `sch`    | l'istituto (il tenant), con codice meccanografico                      |
+| `campuses`        | `plx`    | plesso o sede                                                          |
+| `school_years`    | `yr`     | anno scolastico con date di inizio e fine                              |
+| `periods`         | `prd`    | periodi di valutazione (trimestre, quadrimestre, pentamestre, altro)  |
+| `courses`         | `crs`    | indirizzo di studio                                                    |
+| `class_groups`    | `cls`    | classe: anno di corso (1–5) + sezione, per anno scolastico, con indirizzo e sede |
+| `study_groups`    | `grp`    | gruppi: religione, attività alternativa, articolazioni, lingue, altro  |
+| `study_group_members` | —    | iscrizioni che fanno parte di un gruppo (anche da classi diverse)      |
+| `subjects`        | `sbj`    | materie, con codice ministeriale                                       |
+| `teachings`       | `tch`    | cattedra: docente × classe (o gruppo) × materia; curricolare, ITP in compresenza, sostegno, religione; date per le supplenze |
 
 ## Persone e ruoli
 
-| Entità             | Prefisso | Cosa rappresenta                                                     |
-|--------------------|----------|----------------------------------------------------------------------|
-| Utente             | `usr`    | un'identità che accede (Google, Microsoft, poi SPID/CIE)             |
-| Appartenenza       | `mbr`    | utente × scuola × ruolo; una persona può essere docente **e** genitore |
-| Studente           | `stu`    | anagrafica dello studente (non è per forza un utente)                |
-| Iscrizione         | `enr`    | studente × classe × anno, con date di ingresso e uscita (trasferimenti) |
-| Tutela             | `gdn`    | genitore/tutore × studente, con permessi; studente maggiorenne gestisce da sé |
-
-Ruoli iniziali: dirigente, staff di presidenza, docente, coordinatore di classe, segreteria,
-genitore, studente. I permessi derivano da ruolo **e** relazione (un docente vede le classi delle
-sue cattedre, un genitore i propri figli).
-
-> Nota: il prefisso `grd` è già usato per i voti (`packages/domain/src/ids.ts`); per la tutela
-> si propone `gdn`.
+| Tabella           | Prefisso | Cosa rappresenta                                                       |
+|-------------------|----------|------------------------------------------------------------------------|
+| `users`           | `usr`    | chi accede; **globale**: la stessa persona può stare in più scuole. L'app la vede solo se ha un ruolo nella scuola corrente |
+| `memberships`     | `mbr`    | utente × scuola × ruolo (dirigente, vicepreside, docente, coordinatore, segreteria, genitore, studente) |
+| `students`        | `stu`    | anagrafica; può avere un utente, se accede                             |
+| `enrollments`     | `enr`    | studente × classe, con date di ingresso e uscita (trasferimenti)       |
+| `guardianships`   | `gdn`    | genitore o tutore × studente, con i permessi (giustificare, ricevere comunicazioni) |
 
 ## Registro
 
-| Entità             | Prefisso | Cosa rappresenta                                                     |
-|--------------------|----------|----------------------------------------------------------------------|
-| Ora di lezione     | `lsn`    | data, ora, classe, materia; firma del docente, argomento, compiti    |
-| Voto               | `grd`    | studente, materia, docente, data, tipo (scritto, orale, pratico), valore scritto e numerico, peso, visibilità alle famiglie |
-| Evento di presenza | `abs`    | assenza giornaliera, assenza oraria, ritardo, uscita anticipata      |
-| Giustificazione    | `jst`    | di genitore o studente maggiorenne; motivo; eventuale deroga         |
-| Nota               | `nte`    | disciplinare o didattica, individuale o di classe                    |
-| Annullamento       | —        | su voti, eventi, firme e note: motivo, autore, data. **Mai cancellazioni** |
+| Tabella             | Prefisso | Cosa rappresenta                                                     |
+|---------------------|----------|----------------------------------------------------------------------|
+| `lessons`           | `lsn`    | ora di lezione: data, ora, durata, classe o gruppo, materia, argomento, compiti |
+| `lesson_signatures` | —        | firma di un docente sulla lezione (più firme in compresenza)         |
+| `grades`            | `grd`    | voto come scritto («6+») e come numero (6,25 con la scala della scuola), tipo, peso, visibilità alle famiglie |
+| `attendance_events` | `abs`    | assenza, ritardo, uscita anticipata, assenza oraria (con minuti)    |
+| `justifications`    | `jst`    | giustificazione; accettata una volta; può rientrare nelle deroghe    |
+| `notes`             | `nte`    | nota disciplinare o didattica; senza studenti collegati vale per la classe |
+| `note_students`     | —        | studenti a cui si riferisce una nota                                 |
+| `audit_log`         | `aud`    | chi ha fatto cosa, persona, agente o sistema; solo in aggiunta      |
 
-## Regole da rispettare
+## Regole di dominio già implementate
 
-- **Validità dell'anno**: frequenza di almeno tre quarti dell'orario annuale personalizzato,
-  salvo deroghe deliberate dal collegio (DPR 122/2009, art. 14, c. 7). Il calcolo usa le ore,
-  non i giorni.
-- **Valore di «+», «-», «½»** e pesi dei tipi di prova: parametri della scuola (già in
-  `packages/domain/src/grades.ts`).
-- **Conservazione**: da definire per ogni entità con il DPO della scuola pilota (registri e
-  scrutini sono documenti con obblighi di conservazione).
+| Regola                                                       | Dove                                  |
+|--------------------------------------------------------------|---------------------------------------|
+| Lettura dei voti («6+», «6½», «5/6», «7-») con la scala della scuola | `packages/domain/src/grades.ts`  |
+| Media ponderata; `null` se nessun voto conta                 | `packages/domain/src/grades.ts`       |
+| Validità dell'anno: almeno ¾ del monte ore personalizzato, deroghe escluse, soglia di attenzione configurabile (DPR 122/2009, art. 14, c. 7) | `packages/domain/src/attendance.ts` |
 
-## Domande aperte
+## Scelte da raffinare con l'uso
 
-1. Sedi: servono già nella fase 1 o bastano le classi?
-2. Gruppi trasversali (articolazioni, religione/alternativa, lingue): nella fase 1 o dopo?
-3. Il voto di comportamento e i giudizi vanno nella fase 2 o con gli scrutini (fase 5)?
+- **Argomenti e compiti non si correggono**: oggi una lezione si annulla e si riscrive. Se in
+  classe risulta scomodo, si valuta una correzione tracciata entro la giornata.
+- **Comportamento**: il voto lo attribuisce il consiglio di classe in sede di scrutinio
+  (D.Lgs. 62/2017 e successive modifiche), quindi arriva con gli scrutini. Nel registro di tutti
+  i giorni ci sono le note.
+- **Orario settimanale**: non ancora modellato; il monte ore annuale per la validità si passa
+  come dato. Arriva con le viste del docente.
+- **Conservazione**: durata per ogni tabella da definire con il DPO della scuola pilota.
+
+## Fuori da questa versione
+
+Scrutini, pagelle, crediti, colloqui, comunicazioni e circolari, orario: fasi successive
+(`docs/roadmap.md`).

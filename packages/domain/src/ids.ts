@@ -10,13 +10,25 @@ const CROCKFORD_ALPHABET = '0123456789abcdefghjkmnpqrstvwxyz';
  */
 export const ID_PREFIXES = {
   school: 'sch',
-  user: 'usr',
-  student: 'stu',
+  campus: 'plx',
   schoolYear: 'yr',
+  period: 'prd',
+  course: 'crs',
   classGroup: 'cls',
+  studyGroup: 'grp',
   subject: 'sbj',
+  teaching: 'tch',
+  user: 'usr',
+  membership: 'mbr',
+  student: 'stu',
+  enrollment: 'enr',
+  guardianship: 'gdn',
+  lesson: 'lsn',
   grade: 'grd',
   absence: 'abs',
+  justification: 'jst',
+  note: 'nte',
+  audit: 'aud',
 } as const;
 
 export type IdEntity = keyof typeof ID_PREFIXES;

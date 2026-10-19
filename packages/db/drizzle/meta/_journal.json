@@ -15,6 +15,27 @@
       "when": 1792240082603,
       "tag": "0001_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1792421852491,
+      "tag": "0002_core_model",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1792421891148,
+      "tag": "0003_core_rls",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1792421979351,
+      "tag": "0004_fix_attendance_minutes_check",
+      "breakpoints": true
     }
   ]
 }

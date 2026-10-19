@@ -1,0 +1,2 @@
+ALTER TABLE "attendance_events" DROP CONSTRAINT "attendance_events_minutes_check";--> statement-breakpoint
+ALTER TABLE "attendance_events" ADD CONSTRAINT "attendance_events_minutes_check" CHECK (("attendance_events"."kind" = 'absence' and "attendance_events"."minutes" is null) or ("attendance_events"."kind" <> 'absence' and "attendance_events"."minutes" is not null and "attendance_events"."minutes" > 0));
