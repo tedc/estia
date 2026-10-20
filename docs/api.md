@@ -23,6 +23,7 @@ dipendono dai **ruoli effettivi** (`docs/auth.md`). Elenco completo e schemi: `/
 | Annotazioni | `POST class-events`, `class-events/:id/cancel`, `GET classes/:id/class-events`; `GET communications/:id/receipts` riporta anche `readInClass` | docenti della classe (e il supplente del giorno), presidenza; lettura anche famiglie e studenti della classe |
 | Provvedimenti | `POST disciplinary-measures`, `disciplinary-measures/:id/cancel`, `GET students/:id/disciplinary-measures` | registrano presidenza, segreteria e coordinatore della classe; annulla l'amministrazione; leggono presidenza, docenti della classe, genitori e studente |
 | Ore obbligatorie | `GET classes/:id/mandatory-hours` (Educazione civica e orientamento: fatte, richieste, per docente); `POST lessons` con `tags`; `POST pcto-activities`, `pcto-activities/:id/cancel`, `GET students/:id/pcto` | lezioni: docenti della classe; resoconto: personale della classe; PCTO: docenti della classe e presidenza, lettura anche famiglia e studente |
+| Sicurezza   | `GET classes/:id/evacuation-list` (adesso, o `date` con `time` o `slot`), `POST students/:id/health-notes`, `GET students/:id/health-notes`, `health-notes/:id/cancel` | lista: docenti della classe (e il supplente del giorno), presidenza; note sanitarie: scrive e annulla l'amministrazione, leggono amministrazione e docenti della classe, ogni lettura in `audit_log` |
 | Giustificazioni | `POST justifications`, `justifications/:id/accept`                                  | genitore, studente maggiorenne, docenti; deroga: coordinatore o presidenza |
 | Note        | `classes/:id/notes`, `POST notes`, `notes/:id/cancel`                                   | docenti della classe             |
 | Studente    | `GET students/:id/overview`                                                             | lettura: famiglia, studente, docenti, presidenza |
@@ -56,7 +57,8 @@ lezioni e supplenze: `substitution_subject_mismatch`, `due_before_assigned`,
 `communication_required`, `communication_not_allowed`, `note_required`, `invalid_slots`,
 `communication_not_for_class` (400); provvedimenti: `recorder_required` (403), `days_required`,
 `days_not_allowed`, `start_required`, `dates_out_of_order`, `body_not_competent`,
-`note_not_linkable` (400); PCTO: `invalid_hours` (400).
+`note_not_linkable` (400); PCTO: `invalid_hours` (400); sicurezza: `slot_required` (400), `outside_school_hours` (422),
+`health_access_denied` (403).
 
 ## Previsto
 

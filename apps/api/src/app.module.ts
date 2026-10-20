@@ -28,6 +28,8 @@ import { PresenceController } from './presence/presence.controller';
 import { PresenceService } from './presence/presence.service';
 import { RegisterController } from './register/register.controller';
 import { RegisterService } from './register/register.service';
+import { SafetyController } from './safety/safety.controller';
+import { SafetyService } from './safety/safety.service';
 import { SchoolContextGuard } from './school-context/school-context.guard';
 import { ScrutinyController } from './scrutiny/scrutiny.controller';
 import { ScrutinyService } from './scrutiny/scrutiny.service';
@@ -75,6 +77,7 @@ export class AppModule implements OnApplicationShutdown {
         ClassEventsController,
         DisciplineController,
         MandatoryHoursController,
+        SafetyController,
       ],
       providers: [
         { provide: APP_CONFIG, useValue: config },
@@ -101,6 +104,7 @@ export class AppModule implements OnApplicationShutdown {
         ClassEventsService,
         DisciplineService,
         MandatoryHoursService,
+        SafetyService,
       ],
       exports: [AUTH],
     };

@@ -3,6 +3,7 @@ import {
   checkSlotSpan,
   checkWeekdays,
   type DayEvent,
+  expectedInRoom,
   permissionAppliesOn,
   presenceAt,
 } from './presence';
@@ -152,5 +153,26 @@ describe('checkSlotSpan', () => {
     [3, 13, false],
   ])('%i–%i: %s', (from, to, ok) => {
     expect(checkSlotSpan(from, to)).toBe(ok);
+  });
+});
+
+describe('expectedInRoom', () => {
+  it('keeps only who is in the room at that moment', () => {
+    const students = [{ id: 'stu_a' }, { id: 'stu_b' }, { id: 'stu_c' }, { id: 'stu_d' }];
+    const inputs = new Map([
+      ['stu_a', { events: [], outOfClass: [] }],
+      ['stu_b', { events: [late(3, 10 * 60 + 5)], outOfClass: [] }],
+      ['stu_c', { events: [], outOfClass: [], religionChoice: 'leave_school' as const }],
+    ]);
+    const { expected, away } = expectedInRoom(students, inputs, {
+      slot: 3,
+      clock: 10 * 60,
+      religionHour: true,
+    });
+    expect(expected.map((s) => s.id)).toEqual(['stu_a', 'stu_d']);
+    expect(away.map((a) => [a.student.id, a.presence.status])).toEqual([
+      ['stu_b', 'not_yet_entered'],
+      ['stu_c', 'not_attending_religion'],
+    ]);
   });
 });

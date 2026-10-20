@@ -3,6 +3,26 @@
 Ogni voce: data, decisione, perché, alternative scartate. Le voci non si cancellano: una
 decisione superata si segna come tale e si rimanda a quella nuova.
 
+## 2026-10-20: lista di evacuazione calcolata, note sanitarie ristrette e registrate
+
+**Decisione.** `GET classes/:id/evacuation-list` non salva nulla: dagli atti del giorno, con la
+stessa regola dell'appello (`expectedInRoom` in `packages/domain/src/presence.ts`), dà chi è atteso
+in aula e, a parte, chi manca e perché (assente, non ancora entrato, uscito, fuori classe, non in
+aula nell'ora di religione). Senza parametri vale adesso: data e ora di oggi in Italia, ora di
+lezione dall'orario delle ore (durante l'intervallo, quella appena finita); con l'orario esatto un
+ritardo o un'uscita contano dal minuto, con la sola ora contano dall'ora indicata nell'evento.
+Un permesso permanente senza evento registrato non toglie lo studente dalla lista: conta ciò che è
+stato registrato. Le note sanitarie (`student_health_notes`: farmaco salvavita, allergia grave,
+altro) le scrive e le annulla l'amministrazione, le leggono solo amministrazione e docenti della
+classe dello studente (non le famiglie, che le hanno fornite, né gli altri docenti); ogni lettura
+passa da `SchoolActions.write` e lascia una riga in `audit_log` senza il testo.
+**Perché.** In un'evacuazione il docente deve contare chi c'è, non chi è iscritto; un farmaco
+salvavita è un dato sanitario (GDPR art. 9) che serve a chi è in aula, e chi lo ha visto deve
+risultare.
+**Da valutare.** Avviso nella lista quando uno studente ha note sanitarie (oggi la lista non le
+mostra, per non estendere la lettura), lista per plesso o per l'intera scuola, registrare i
+tentativi di lettura rifiutati.
+
 ## 2026-10-20: ore di Educazione civica e orientamento dalle lezioni, ore di PCTO
 
 **Decisione.** Una lezione può essere marcata, quando la si registra, come Educazione civica e/o

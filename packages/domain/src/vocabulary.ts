@@ -164,3 +164,7 @@ export type DisciplinaryMeasureKind = (typeof DISCIPLINARY_MEASURE_KINDS)[number
  */
 export const LESSON_TAGS = ['civic_education', 'orientation'] as const;
 export type LessonTag = (typeof LESSON_TAGS)[number];
+
+/** Health notes the class teachers must know for a student's safety (restricted, audited). */
+export const HEALTH_NOTE_KINDS = ['life_saving_medication', 'severe_allergy', 'other'] as const;
+export type HealthNoteKind = (typeof HEALTH_NOTE_KINDS)[number];

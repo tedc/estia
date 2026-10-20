@@ -85,3 +85,17 @@ export function slotAtClock(clock: number, hours: readonly DayHour[]): number | 
   if (current) return current.slot;
   return hours.find((h) => h.start > clock)?.slot ?? null;
 }
+
+/**
+ * The hour a class is in at a clock time, for the evacuation list: the hour under way, or during
+ * a break the hour just ended (the class is still together). `null` before the first bell and
+ * after the last: there is no class in the room to evacuate.
+ */
+export function slotAtMoment(clock: number, bells: readonly BellTime[]): number | null {
+  const sorted = [...bells].sort((a, b) => a.start - b.start);
+  const current = sorted.find((b) => b.start <= clock && clock < b.end);
+  if (current) return current.slot;
+  const previous = sorted.filter((b) => b.end <= clock).at(-1);
+  const next = sorted.find((b) => b.start > clock);
+  return previous && next ? previous.slot : null;
+}

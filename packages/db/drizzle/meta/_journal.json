@@ -246,6 +246,20 @@
       "when": 1792509591848,
       "tag": "0034_mandatory_hours_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1792509818148,
+      "tag": "0035_health_notes",
+      "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1792509819392,
+      "tag": "0036_health_notes_rls",
+      "breakpoints": true
     }
   ]
 }

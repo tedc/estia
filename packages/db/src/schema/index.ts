@@ -5,6 +5,7 @@ export * from './class-events';
 export * from './communications';
 export * from './discipline';
 export * from './enums';
+export * from './health';
 export * from './meetings';
 export * from './pcto';
 export * from './people';

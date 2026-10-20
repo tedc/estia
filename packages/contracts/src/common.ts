@@ -39,6 +39,7 @@ export const ID_PREFIX = {
   classEvent: 'cev',
   disciplinaryMeasure: 'dsc',
   pctoActivity: 'pct',
+  healthNote: 'hln',
 } as const;
 
 /** A public id of one entity, e.g. `idOf('student')` accepts `stu_…` only. */

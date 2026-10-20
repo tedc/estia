@@ -9,6 +9,7 @@ import {
   EXEMPTION_KINDS,
   GRADE_KINDS,
   GUARDIAN_RELATIONSHIPS,
+  HEALTH_NOTE_KINDS,
   LESSON_TAGS,
   NOTE_KINDS,
   OUT_OF_CLASS_KINDS,
@@ -54,3 +55,4 @@ export const disciplinaryMeasureKindEnum = pgEnum(
   DISCIPLINARY_MEASURE_KINDS,
 );
 export const lessonTagEnum = pgEnum('lesson_tag', LESSON_TAGS);
+export const healthNoteKindEnum = pgEnum('health_note_kind', HEALTH_NOTE_KINDS);

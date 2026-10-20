@@ -87,6 +87,7 @@
 | `disciplinary_measure_notes` | — | note disciplinari a cui il provvedimento fa seguito                |
 | `lesson_tags`          | —        | la lezione conta per Educazione civica e/o orientamento; scritta con la lezione, mai modificata |
 | `pcto_activities`      | `pct`    | ore di PCTO di uno studente: attività, date, tutor, ore (in minuti); si annulla |
+| `student_health_notes` | `hln`    | nota sanitaria per la sicurezza (farmaco salvavita, allergia grave, altro): la scrive l'amministrazione, la leggono solo amministrazione e docenti della classe, ogni lettura in `audit_log` senza il testo; si annulla |
 | `slot_times`           | `slt`    | orario delle ore della scuola (1ª ora 8:00–8:55…), con validità; si chiude, non si modifica. Con l'orario della classe dà i minuti persi da un ritardo o un'uscita |
 
 ## Regole di dominio già implementate
@@ -108,6 +109,7 @@
 | Annotazioni di classe: comunicazione solo per «letta in classe», nota per «altro», ore in ordine; si legge in classe una comunicazione alla classe o a tutta la scuola | `packages/domain/src/class-events.ts` |
 | Provvedimenti disciplinari: giorni e inizio per le sospensioni, date in ordine, oltre 15 giorni solo il consiglio d'istituto (DPR 249/1998, art. 4; limite come parametro) | `packages/domain/src/discipline.ts` |
 | Ore obbligatorie trasversali: Educazione civica 33 h l'anno (L. 92/2019, art. 2, c. 3), orientamento 30 h (DM 328/2022), soglie per anno di corso come parametro; contributo per docente; totale PCTO | `packages/domain/src/mandatory-hours.ts` |
+| Lista di evacuazione: chi è atteso in aula in un momento (iscritti meno assenti, non ancora entrati, usciti, fuori classe, non in aula nell'ora di religione); ora di lezione in corso dall'orario delle ore, intervallo compreso | `packages/domain/src/presence.ts`, `packages/domain/src/clock.ts` |
 | Ruolo della firma dalla cattedra (prima quella della materia), supplente libero e diverso dall'assente, consegna dei compiti non prima della lezione | `packages/domain/src/lessons.ts` |
 
 ## Scelte da raffinare con l'uso

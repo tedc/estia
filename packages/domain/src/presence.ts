@@ -119,3 +119,22 @@ export function checkWeekdays(weekdays: readonly number[]): boolean {
     weekdays.every((d) => Number.isInteger(d) && d >= 1 && d <= 7)
   );
 }
+
+/**
+ * The evacuation list of a room: of the students enrolled, only those present in it at the
+ * moment (not absent, not yet entered, not exited, not out of class, not away for religion).
+ */
+export function expectedInRoom<T extends { id: string }>(
+  students: readonly T[],
+  inputs: ReadonlyMap<string, PresenceInput>,
+  at: Moment,
+): { expected: T[]; away: { student: T; presence: Presence }[] } {
+  const expected: T[] = [];
+  const away: { student: T; presence: Presence }[] = [];
+  for (const student of students) {
+    const presence = presenceAt(inputs.get(student.id) ?? { events: [], outOfClass: [] }, at);
+    if (presence.status === 'present') expected.push(student);
+    else away.push({ student, presence });
+  }
+  return { expected, away };
+}

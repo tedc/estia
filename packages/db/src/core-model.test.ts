@@ -37,6 +37,7 @@ import {
   scrutinyStudents,
   slotTimes,
   standingPermissions,
+  studentHealthNotes,
   studentPlans,
   students,
   substitutions,
@@ -716,6 +717,45 @@ describe.skipIf(!HAS_TEST_DATABASE)('core model', () => {
           tx.update(pctoActivities).set({ minutes: 600 }).where(eq(pctoActivities.id, valid.id)),
         ),
       ).toMatch(/permission denied/);
+    });
+  });
+
+  describe('health notes', () => {
+    it('are never edited nor deleted, and stay in their school', async () => {
+      const run = (work: Parameters<typeof withTenant>[2]) =>
+        databaseErrorOf(withTenant(dbs.app.db, a.school.id, work));
+      const note = {
+        id: newId('healthNote'),
+        schoolId: a.school.id,
+        studentId: a.student.id,
+        kind: 'severe_allergy' as const,
+        text: 'Allergia grave alle arachidi',
+        recordedBy: a.teacher.id,
+      };
+      expect(
+        await run((tx) => tx.insert(studentHealthNotes).values({ ...note, text: '  ' })),
+      ).toMatch(/student_health_notes_text_check/);
+      expect(
+        await run((tx) =>
+          tx.insert(studentHealthNotes).values({ ...note, studentId: b.student.id }),
+        ),
+      ).toMatch(/foreign key/);
+      expect(await run((tx) => tx.insert(studentHealthNotes).values(note))).toBe('no error');
+      expect(
+        await run((tx) =>
+          tx
+            .update(studentHealthNotes)
+            .set({ text: 'altro' })
+            .where(eq(studentHealthNotes.id, note.id)),
+        ),
+      ).toMatch(/permission denied/);
+      expect(
+        await run((tx) => tx.delete(studentHealthNotes).where(eq(studentHealthNotes.id, note.id))),
+      ).toMatch(/permission denied/);
+      const hidden = await withTenant(dbs.app.db, b.school.id, (tx) =>
+        tx.select().from(studentHealthNotes).where(eq(studentHealthNotes.id, note.id)),
+      );
+      expect(hidden).toEqual([]);
     });
   });
 

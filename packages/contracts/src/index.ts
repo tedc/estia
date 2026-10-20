@@ -11,6 +11,7 @@ export * from './meetings';
 export * from './people';
 export * from './presence';
 export * from './register';
+export * from './safety';
 export * from './scrutiny';
 export * from './structure';
 export * from './student-overview';

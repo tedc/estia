@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { classDayHours, formatClock, missedMinutes, parseClock, slotAtClock } from './clock';
+import {
+  classDayHours,
+  formatClock,
+  missedMinutes,
+  parseClock,
+  slotAtClock,
+  slotAtMoment,
+} from './clock';
 
 const BELLS = [
   { slot: 1, start: 8 * 60, end: 8 * 60 + 55 },
@@ -69,5 +76,18 @@ describe('missedMinutes and slotAtClock', () => {
     expect(missedMinutes('late_entry', parseClock('07:50') as number, hours)).toBe(0);
     expect(missedMinutes('early_exit', parseClock('11:00') as number, hours)).toBe(0);
     expect(slotAtClock(parseClock('11:00') as number, hours)).toBeNull();
+  });
+});
+
+describe('slotAtMoment', () => {
+  it.each([
+    ['08:30', 1],
+    ['08:55', 2],
+    ['09:55', 2], // break after the second hour: still that class
+    ['10:10', 3],
+    ['07:45', null],
+    ['11:00', null],
+  ])('at %s the class is in hour %s', (clock, slot) => {
+    expect(slotAtMoment(parseClock(clock) as number, BELLS)).toBe(slot);
   });
 });

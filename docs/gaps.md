@@ -38,6 +38,7 @@ chi la chiude la sposta in fondo con la data.
 | Annotazioni: uscite di più giorni, partecipanti a un'uscita, effetto di sciopero e assemblea sulle ore da firmare | `apps/api/src/class-events` | |
 | Provvedimenti: verifica di tipi e limiti con lo Statuto vigente (L. 150/2024), organo di garanzia, comunicazione alla famiglia, effetto sulla frequenza | `apps/api/src/discipline` | |
 | Ore obbligatorie: soglie per scuola dall'API, ore extracurricolari di orientamento (classi I e II), monte minimo PCTO per tipo di istituto (da verificare), referente di Educazione civica | `apps/api/src/mandatory-hours` | |
+| Sicurezza: lista di evacuazione per plesso o scuola, segnale delle note sanitarie nella lista, traccia delle letture rifiutate | `apps/api/src/safety` | |
 | Interfaccia per il registro di classe completo (ruoli delle firme, supplenze, compiti con consegna e le voci seguenti) | `apps/web` | |
 | Comunicazioni: allegati (serve lo storage), notifiche email/push, paginazione di `GET /me/communications`, risposta o adesione (oltre la presa visione) | `apps/api/src/communications` | |
 | Colloqui: orari ricorrenti (ogni martedì 10-11 a blocchi), colloqui generali, collegamento online, promemoria | `apps/api/src/meetings` | |
@@ -72,3 +73,4 @@ chi la chiude la sposta in fondo con la data.
 | Annotazioni del registro di classe, comunicazioni lette in classe | 2026-10-20 |
 | Provvedimenti disciplinari con organo, tipo, date, note collegate, visibilità ristretta | 2026-10-20 |
 | Ore di Educazione civica e orientamento dalle lezioni; ore di PCTO per studente | 2026-10-20 |
+| Lista di evacuazione; note sanitarie ristrette con lettura registrata | 2026-10-20 |
