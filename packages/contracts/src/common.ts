@@ -31,6 +31,7 @@ export const ID_PREFIX = {
   studentPlan: 'pln',
   substitution: 'sub',
   homeworkAssignment: 'hwk',
+  slotTime: 'slt',
 } as const;
 
 /** A public id of one entity, e.g. `idOf('student')` accepts `stu_…` only. */
@@ -42,6 +43,9 @@ export function idOf(entity: keyof typeof ID_PREFIX) {
 
 /** Calendar date, `YYYY-MM-DD`. */
 export const DateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'expected YYYY-MM-DD');
+
+/** Clock time of the school day, `HH:MM`. */
+export const ClockSchema = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'expected HH:MM');
 
 export const CancelRequestSchema = z.object({ reason: z.string().trim().min(3).max(500) });
 

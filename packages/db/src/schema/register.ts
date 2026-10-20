@@ -10,11 +10,18 @@ import {
   primaryKey,
   smallint,
   text,
+  time,
   timestamp,
   uniqueIndex,
 } from 'drizzle-orm/pg-core';
 import { cancellationColumns, sameSchool, tenantColumns, tenantKey } from './columns';
-import { attendanceKindEnum, gradeKindEnum, noteKindEnum, signatureRoleEnum } from './enums';
+import {
+  attendanceAuthorisationEnum,
+  attendanceKindEnum,
+  gradeKindEnum,
+  noteKindEnum,
+  signatureRoleEnum,
+} from './enums';
 import { students } from './people';
 import { classGroups, studyGroups, subjects, teachings } from './structure';
 import { users } from './users';
@@ -199,6 +206,10 @@ export const attendanceEvents = pgTable(
     // Late entry / early exit / hourly absence: from which hour, and how many minutes missed.
     slot: smallint('slot'),
     minutes: smallint('minutes'),
+    // Late entry / early exit: the clock time it happened, and who authorised it.
+    clockTime: time('clock_time'),
+    authorisation: attendanceAuthorisationEnum('authorisation'),
+    authorisedBy: text('authorised_by').references(() => users.id),
     recordedBy: text('recorded_by')
       .notNull()
       .references(() => users.id),
@@ -206,6 +217,14 @@ export const attendanceEvents = pgTable(
   },
   (t) => [
     tenantKey('attendance_events', t),
+    check(
+      'attendance_events_clock_check',
+      sql`${t.kind} in ('late_entry', 'early_exit') or (${t.clockTime} is null and ${t.authorisation} is null)`,
+    ),
+    check(
+      'attendance_events_authorisation_check',
+      sql`(${t.authorisation} is null) = (${t.authorisedBy} is null)`,
+    ),
     index('attendance_events_student_date_idx').on(t.studentId, t.date),
     check(
       'attendance_events_minutes_check',

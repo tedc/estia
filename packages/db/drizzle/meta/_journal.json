@@ -162,6 +162,20 @@
       "when": 1792507678631,
       "tag": "0022_lesson_roles_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1792508056936,
+      "tag": "0023_attendance_times",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1792508063571,
+      "tag": "0024_attendance_times_rls",
+      "breakpoints": true
     }
   ]
 }

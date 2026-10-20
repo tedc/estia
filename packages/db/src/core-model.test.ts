@@ -29,6 +29,7 @@ import {
   scrutinies,
   scrutinyGrades,
   scrutinyStudents,
+  slotTimes,
   studentPlans,
   students,
   substitutions,
@@ -258,6 +259,64 @@ describe.skipIf(!HAS_TEST_DATABASE)('core model', () => {
         /attendance_events_minutes_check/,
       );
       expect(await databaseErrorOf(event('late_entry', 15))).toBe('no error');
+    });
+  });
+
+  describe('attendance with clock times', () => {
+    it('keeps clock time and authorisation to late entries and early exits', async () => {
+      const event = (overrides: Partial<typeof attendanceEvents.$inferInsert>) =>
+        databaseErrorOf(
+          withTenant(dbs.app.db, a.school.id, (tx) =>
+            tx.insert(attendanceEvents).values({
+              id: newId('absence'),
+              schoolId: a.school.id,
+              studentId: a.student.id,
+              date: '2026-10-21',
+              kind: 'late_entry',
+              minutes: 10,
+              recordedBy: a.teacher.id,
+              ...overrides,
+            }),
+          ),
+        );
+      expect(await event({ kind: 'absence', minutes: null, clockTime: '08:10' })).toMatch(
+        /attendance_events_clock_check/,
+      );
+      expect(await event({ authorisation: 'teacher' })).toMatch(
+        /attendance_events_authorisation_check/,
+      );
+      expect(await event({ authorisedBy: a.teacher.id })).toMatch(
+        /attendance_events_authorisation_check/,
+      );
+      expect(
+        await event({ clockTime: '08:10', authorisation: 'teacher', authorisedBy: a.teacher.id }),
+      ).toBe('no error');
+      // Rows written before clock times existed stay valid.
+      expect(await event({})).toBe('no error');
+    });
+
+    it('ends a bell time only earlier, and refuses an hour ending before it starts', async () => {
+      const id = newId('slotTime');
+      const run = (work: Parameters<typeof withTenant>[2]) =>
+        databaseErrorOf(withTenant(dbs.app.db, a.school.id, work));
+      const row = { id, schoolId: a.school.id, slot: 1, validFrom: '2026-09-14' };
+      expect(
+        await run((tx) =>
+          tx.insert(slotTimes).values({ ...row, startsAt: '09:00', endsAt: '08:00' }),
+        ),
+      ).toMatch(/slot_times_order_check/);
+      await run((tx) =>
+        tx.insert(slotTimes).values({ ...row, startsAt: '08:00', endsAt: '08:55' }),
+      );
+      const end = (validTo: string | null) =>
+        run((tx) => tx.update(slotTimes).set({ validTo }).where(eq(slotTimes.id, id)));
+      expect(await end('2027-01-31')).toBe('no error');
+      expect(await end('2027-03-31')).toMatch(/only end earlier/);
+      expect(
+        await run((tx) =>
+          tx.update(slotTimes).set({ startsAt: '08:10' }).where(eq(slotTimes.id, id)),
+        ),
+      ).toMatch(/permission denied/);
     });
   });
 

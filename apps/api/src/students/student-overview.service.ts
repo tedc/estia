@@ -15,7 +15,7 @@ import { classOfStudent, relationToStudent, todayInItaly } from '../common/acces
 import { SchoolActions } from '../common/actions';
 import { notFound } from '../common/api-errors';
 import { cancellationOf } from '../register/cancellation';
-import { toGrade } from '../register/register.service';
+import { toAttendanceEvent, toGrade } from '../register/register.service';
 import type { SchoolContext } from '../school-context/school-context';
 import { yearValidity } from './validity';
 
@@ -127,16 +127,7 @@ export class StudentOverviewService {
         classGroupId,
         grades: gradeRows,
         averages,
-        attendance: visibleEvents.map((e) => ({
-          id: e.id,
-          studentId: e.studentId,
-          date: e.date,
-          kind: e.kind,
-          slot: e.slot,
-          minutes: e.minutes,
-          justified: justifiedIds.has(e.id),
-          cancellation: cancellationOf(e),
-        })),
+        attendance: visibleEvents.map((e) => toAttendanceEvent(e, justifiedIds.has(e.id))),
         validity: (await yearValidity(tx, classGroupId, [studentId])).get(studentId) ?? UNKNOWN,
         notes: studentNotes,
       };

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { CancellationSchema, DateSchema, idOf } from './common';
+import { CancellationSchema, ClockSchema, DateSchema, idOf } from './common';
 
 export const GRADE_KINDS = ['written', 'oral', 'practical', 'graphic'] as const;
 export const ATTENDANCE_KINDS = ['absence', 'late_entry', 'early_exit', 'hourly_absence'] as const;
@@ -12,6 +12,8 @@ export const SIGNATURE_ROLES = [
   'religion',
   'substitute',
 ] as const;
+
+export const ATTENDANCE_AUTHORISATIONS = ['teacher', 'admin', 'guardian_request'] as const;
 
 /** Homework given with the lesson, due on a date (listed by due date in the agenda). */
 export const NewAssignmentSchema = z.object({
@@ -113,7 +115,17 @@ export const CreateAttendanceEventSchema = z.object({
   date: DateSchema,
   kind: z.enum(ATTENDANCE_KINDS),
   slot: z.number().int().min(1).max(12).optional(),
+  /** Without `clockTime`, required for every kind but `absence`. With it, derived when possible. */
   minutes: z.number().int().min(1).max(600).optional(),
+  /** Late entry or early exit: when it happened. Minutes and hour follow from the timetable. */
+  clockTime: ClockSchema.optional(),
+  /**
+   * Who authorised a late entry or an early exit: the teacher recording it, the presidenza
+   * (`by` defaults to the person recording, if of the presidenza) or a guardian (`by` required).
+   */
+  authorisation: z
+    .object({ kind: z.enum(ATTENDANCE_AUTHORISATIONS), by: idOf('user').optional() })
+    .optional(),
 });
 export const AttendanceEventSchema = z.object({
   id: z.string(),
@@ -122,6 +134,8 @@ export const AttendanceEventSchema = z.object({
   kind: z.enum(ATTENDANCE_KINDS),
   slot: z.number().nullable(),
   minutes: z.number().nullable(),
+  clockTime: z.string().nullable(),
+  authorisation: z.object({ kind: z.enum(ATTENDANCE_AUTHORISATIONS), by: z.string() }).nullable(),
   justified: z.boolean(),
   cancellation: CancellationSchema,
 });

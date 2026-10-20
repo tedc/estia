@@ -22,24 +22,31 @@ import {
   justifications,
   lessonSignatures,
   lessons,
+  memberships,
   noteStudents,
   notes,
   schools,
   students,
 } from '@registro/db';
 import {
+  type AttendanceAuthorisation,
   checkHomeworkDue,
   DEFAULT_GRADE_SCALE,
+  formatClock,
+  missedMinutes,
   newId,
+  parseClock,
   parseGrade,
   type SignatureRole,
   signatureRoleFor,
+  slotAtClock,
 } from '@registro/domain';
 import { and, asc, eq, gte, inArray, isNull, lte, or } from 'drizzle-orm';
 import {
   classOfStudent,
   hasAnyRole,
   isAdmin,
+  PRESIDENZA_ROLES,
   postsInClass,
   relationToStudent,
   requireClassRegisterAccess,
@@ -51,6 +58,7 @@ import {
 import { SchoolActions } from '../common/actions';
 import { badRequest, forbidden, notFound, unprocessable } from '../common/api-errors';
 import type { SchoolContext } from '../school-context/school-context';
+import { classHoursOn } from '../timetable/day-hours';
 import { cancellationBy, cancellationOf, type Tx } from './cancellation';
 
 const GRADE_PARSE_MESSAGES = {
@@ -394,6 +402,10 @@ export class RegisterService {
     });
   }
 
+  /**
+   * A late entry or an early exit carries its clock time and who authorised it; with the class
+   * timetable and the bell times, minutes and hour are derived from the clock time.
+   */
   createAttendanceEvent(
     ctx: SchoolContext,
     input: CreateAttendanceEvent,
@@ -407,28 +419,67 @@ export class RegisterService {
           'Lo studente non è iscritto a una classe in quella data.',
         );
       await requireClassRegisterAccess(tx, ctx, classGroupId, input.date);
+      const timed = input.kind === 'late_entry' || input.kind === 'early_exit';
       if (input.kind === 'absence' && input.minutes !== undefined) {
         throw badRequest('minutes_not_allowed', 'Un’assenza giornaliera non ha minuti.');
       }
-      if (input.kind !== 'absence' && input.minutes === undefined) {
+      if (!timed && input.clockTime !== undefined)
+        throw badRequest(
+          'clock_time_not_allowed',
+          'L’orario vale per ritardi e uscite anticipate.',
+        );
+      if (!timed && input.authorisation !== undefined)
+        throw badRequest(
+          'authorisation_not_allowed',
+          'L’autorizzazione vale per ritardi e uscite anticipate.',
+        );
+
+      let minutes = input.minutes;
+      let slot = input.slot;
+      if (timed && input.clockTime !== undefined && (minutes === undefined || slot === undefined)) {
+        const hours = await classHoursOn(tx, classGroupId, input.date);
+        const clock = parseClock(input.clockTime) as number;
+        if (hours) {
+          minutes ??=
+            missedMinutes(input.kind as 'late_entry' | 'early_exit', clock, hours) || undefined;
+          slot ??= slotAtClock(clock, hours) ?? undefined;
+        }
+      }
+      if (input.kind !== 'absence' && minutes === undefined) {
         throw badRequest(
           'minutes_required',
-          'Per ritardi, uscite e assenze orarie servono i minuti.',
+          input.clockTime
+            ? 'Non si ricavano i minuti dall’orario della classe: indicali.'
+            : 'Per ritardi, uscite e assenze orarie servono i minuti.',
         );
       }
+      const authorisation = input.authorisation
+        ? await this.authoriser(tx, ctx, input.studentId, input.authorisation)
+        : null;
       await tx.insert(attendanceEvents).values({
         id,
         schoolId: ctx.schoolId,
         studentId: input.studentId,
         date: input.date,
         kind: input.kind,
-        slot: input.slot ?? null,
-        minutes: input.minutes ?? null,
+        slot: slot ?? null,
+        minutes: minutes ?? null,
+        clockTime: input.clockTime ?? null,
+        authorisation: authorisation?.kind ?? null,
+        authorisedBy: authorisation?.by ?? null,
         recordedBy: ctx.userId,
       });
       return {
         result: { id },
-        record: { action: 'attendance.create', targetId: id, details: { kind: input.kind } },
+        record: {
+          action: 'attendance.create',
+          targetId: id,
+          details: {
+            kind: input.kind,
+            derived: input.minutes === undefined && minutes !== undefined,
+            authorisation: authorisation?.kind ?? null,
+          },
+        },
       };
     });
   }
@@ -618,6 +669,48 @@ export class RegisterService {
   // ── Helpers ────────────────────────────────────────────────────────────────
 
   /**
+   * Who authorised a late entry or an early exit. `teacher`: the person recording. `admin`: a
+   * member of the presidenza (the person recording, if they are). `guardian_request`: a guardian
+   * of the student, named.
+   */
+  private async authoriser(
+    tx: Tx,
+    ctx: SchoolContext,
+    studentId: string,
+    input: NonNullable<CreateAttendanceEvent['authorisation']>,
+  ): Promise<{ kind: AttendanceAuthorisation; by: string }> {
+    if (input.kind === 'teacher') {
+      if (input.by && input.by !== ctx.userId)
+        throw badRequest('authoriser_mismatch', 'Il docente che autorizza è chi registra.');
+      return { kind: 'teacher', by: ctx.userId };
+    }
+    if (input.kind === 'admin') {
+      const by = input.by ?? (hasAnyRole(ctx, PRESIDENZA_ROLES) ? ctx.userId : undefined);
+      if (!by) throw badRequest('authoriser_required', 'Indica chi della presidenza autorizza.');
+      const rows = await tx
+        .select({ id: memberships.id })
+        .from(memberships)
+        .where(and(eq(memberships.userId, by), inArray(memberships.role, [...PRESIDENZA_ROLES])))
+        .limit(1);
+      if (rows.length === 0)
+        throw badRequest('authoriser_not_admin', 'Chi autorizza deve essere della presidenza.');
+      return { kind: 'admin', by };
+    }
+    if (!input.by) throw badRequest('authoriser_required', 'Indica il genitore che lo chiede.');
+    const rows = await tx
+      .select({ id: guardianships.id })
+      .from(guardianships)
+      .where(and(eq(guardianships.studentId, studentId), eq(guardianships.userId, input.by)))
+      .limit(1);
+    if (rows.length === 0)
+      throw badRequest(
+        'not_a_guardian',
+        'Chi lo chiede non è un genitore o tutore dello studente.',
+      );
+    return { kind: 'guardian_request', by: input.by };
+  }
+
+  /**
    * In which capacity the signed-in teacher may sign an hour of a class: their teaching posts
    * there (the role comes from them), or else a standing substitution for that very hour.
    * `null`: they may not sign (an administrator records without signing).
@@ -703,16 +796,7 @@ export class RegisterService {
           )
       : [];
     const justified = new Set(accepted.map((a) => a.eventId));
-    return rows.map((row) => ({
-      id: row.id,
-      studentId: row.studentId,
-      date: row.date,
-      kind: row.kind,
-      slot: row.slot,
-      minutes: row.minutes,
-      justified: justified.has(row.id),
-      cancellation: cancellationOf(row),
-    }));
+    return rows.map((row) => toAttendanceEvent(row, justified.has(row.id)));
   }
 
   private async withNoteStudents(tx: Tx, rows: (typeof notes.$inferSelect)[]): Promise<Note[]> {
@@ -754,6 +838,27 @@ export function toGrade(row: typeof grades.$inferSelect): Grade {
     weight: Number(row.weight),
     comment: row.comment,
     visibleToFamily: row.visibleToFamily,
+    cancellation: cancellationOf(row),
+  };
+}
+
+export function toAttendanceEvent(
+  row: typeof attendanceEvents.$inferSelect,
+  justified: boolean,
+): AttendanceEvent {
+  return {
+    id: row.id,
+    studentId: row.studentId,
+    date: row.date,
+    kind: row.kind,
+    slot: row.slot,
+    minutes: row.minutes,
+    clockTime: row.clockTime ? formatClock(parseClock(row.clockTime) as number) : null,
+    authorisation:
+      row.authorisation && row.authorisedBy
+        ? { kind: row.authorisation, by: row.authorisedBy }
+        : null,
+    justified,
     cancellation: cancellationOf(row),
   };
 }

@@ -1,5 +1,6 @@
 import {
   ASSESSMENT_KINDS,
+  ATTENDANCE_AUTHORISATIONS,
   ATTENDANCE_KINDS,
   COMMUNICATION_SCOPES,
   GRADE_KINDS,
@@ -27,3 +28,7 @@ export const assessmentKindEnum = pgEnum('assessment_kind', ASSESSMENT_KINDS);
 export const communicationScopeEnum = pgEnum('communication_scope', COMMUNICATION_SCOPES);
 export const studentPlanKindEnum = pgEnum('student_plan_kind', STUDENT_PLAN_KINDS);
 export const signatureRoleEnum = pgEnum('signature_role', SIGNATURE_ROLES);
+export const attendanceAuthorisationEnum = pgEnum(
+  'attendance_authorisation',
+  ATTENDANCE_AUTHORISATIONS,
+);

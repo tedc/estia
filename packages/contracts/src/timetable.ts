@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { DateSchema, idOf } from './common';
+import { ClockSchema, DateSchema, idOf } from './common';
 
 export const CreateTimetableEntrySchema = z
   .object({
@@ -44,6 +44,35 @@ export const ClassTimetableSchema = z.object({
   annualMinutesSource: z.enum(['timetable', 'class', 'none']),
 });
 
+/** A slot of the bell schedule (orario delle ore), valid between two dates. */
+export const CreateSlotTimeSchema = z
+  .object({
+    slot: z.number().int().min(1).max(12),
+    startsAt: ClockSchema,
+    endsAt: ClockSchema,
+    validFrom: DateSchema,
+    validTo: DateSchema.optional(),
+  })
+  .refine((v) => v.startsAt < v.endsAt, {
+    message: 'startsAt must precede endsAt',
+    path: ['endsAt'],
+  })
+  .refine((v) => !v.validTo || v.validFrom <= v.validTo, {
+    message: 'validFrom must not follow validTo',
+    path: ['validTo'],
+  });
+
+export const SlotTimeSchema = z.object({
+  id: z.string(),
+  slot: z.number(),
+  startsAt: z.string(),
+  endsAt: z.string(),
+  validFrom: z.string(),
+  validTo: z.string().nullable(),
+});
+
+export type CreateSlotTime = z.infer<typeof CreateSlotTimeSchema>;
+export type SlotTime = z.infer<typeof SlotTimeSchema>;
 export type CreateTimetableEntry = z.infer<typeof CreateTimetableEntrySchema>;
 export type EndTimetableEntry = z.infer<typeof EndTimetableEntrySchema>;
 export type TimetableEntryResponse = z.infer<typeof TimetableEntrySchema>;

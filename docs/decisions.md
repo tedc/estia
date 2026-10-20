@@ -3,6 +3,23 @@
 Ogni voce: data, decisione, perché, alternative scartate. Le voci non si cancellano: una
 decisione superata si segna come tale e si rimanda a quella nuova.
 
+## 2026-10-20: ritardi e uscite con ora effettiva, chi autorizza, minuti dall'orario
+
+**Decisione.** `attendance_events` riceve tre colonne facoltative (migrazione additiva, i minuti
+già scritti restano): `clock_time`, `authorisation` (docente in classe, presidenza, richiesta del
+genitore) e `authorised_by`. Valgono solo per ritardi e uscite anticipate (vincolo `CHECK`).
+Il docente che autorizza è chi registra; per la presidenza basta un dirigente o vicepreside;
+per il genitore serve il nome, e deve essere un suo genitore o tutore. Nuova tabella `slot_times`
+(orario delle ore, con storia come l'orario): dato l'orario della classe quel giorno e le ore
+della campanella, i minuti persi sono le parti delle ore prima dell'ingresso (o dopo l'uscita),
+intervalli esclusi; l'ora è quella in corso o la successiva (per l'uscita: la prima ora persa,
+anche in parte). Se manca l'orario o un'ora non ha la campanella, i minuti si scrivono a mano:
+meglio nessun numero che uno sbagliato. I minuti scritti a mano prevalgono su quelli ricavati.
+`clockTime` resta facoltativo nell'API perché la webapp di oggi manda solo i minuti.
+**Perché.** Sul registro cartaceo il ritardo si scrive con l'ora e la firma di chi ammette; i
+minuti per la validità dell'anno (DPR 122/2009, art. 14, c. 7) devono venire dalle ore vere.
+**Da valutare.** Orario delle ore per plesso; `clockTime` obbligatorio quando la webapp lo invia.
+
 ## 2026-10-20: ruolo della firma, supplenze autorizzate, compiti con data di consegna
 
 **Decisione.** Ogni firma ha un ruolo (`signature_role`): curricolare, ITP in compresenza,

@@ -17,11 +17,7 @@ import {
 } from '@registro/db';
 import { checkSubstitution, entriesOn, newId } from '@registro/domain';
 import { and, asc, eq, gte, inArray, isNull, lte, or, type SQL } from 'drizzle-orm';
-import {
-  requireAnyRole,
-  requireClassRegisterAccess,
-  SUBSTITUTION_AUTHORISERS,
-} from '../common/access';
+import { PRESIDENZA_ROLES, requireAnyRole, requireClassRegisterAccess } from '../common/access';
 import { SchoolActions } from '../common/actions';
 import { badRequest, notFound, unprocessable } from '../common/api-errors';
 import { cancellationBy, cancellationOf } from '../register/cancellation';
@@ -41,7 +37,7 @@ export class SubstitutionsService {
   constructor(private readonly actions: SchoolActions) {}
 
   create(ctx: SchoolContext, input: CreateSubstitution): Promise<CreatedResponse> {
-    requireAnyRole(ctx, SUBSTITUTION_AUTHORISERS);
+    requireAnyRole(ctx, PRESIDENZA_ROLES);
     const id = newId('substitution');
     return this.actions.write(ctx, async (tx) => {
       const [post] = await tx
@@ -105,7 +101,7 @@ export class SubstitutionsService {
     substitutionId: string,
     input: CancelRequest,
   ): Promise<CreatedResponse> {
-    requireAnyRole(ctx, SUBSTITUTION_AUTHORISERS);
+    requireAnyRole(ctx, PRESIDENZA_ROLES);
     return this.actions.write(ctx, async (tx) => {
       const [row] = await tx
         .select()

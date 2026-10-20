@@ -17,14 +17,14 @@ dipendono dai **ruoli effettivi** (`docs/auth.md`). Elenco completo e schemi: `/
 | Lezioni     | `classes/:id/lessons` (firme con ruolo, compiti), `POST lessons` (anche `assignments` con consegna), `lessons/:id/sign`, `lessons/:id/cancel`, `homework-assignments/:id/cancel` | docenti della classe; il supplente solo per l'ora autorizzata |
 | Supplenze   | `POST substitutions`, `substitutions/:id/cancel`, `GET classes/:id/substitutions`, `GET /me/substitutions` | dirigente o vicepreside; il supplente firma l'ora e tiene il registro della classe quel giorno (non i voti) |
 | Voti        | `classes/:id/grades`, `POST grades`, `grades/:id/cancel`                                | docente con la cattedra della materia |
-| Presenze    | `classes/:id/attendance`, `POST attendance-events`, `attendance-events/:id/cancel`      | docenti della classe             |
+| Presenze    | `classes/:id/attendance`, `POST attendance-events` (ritardi e uscite con `clockTime` e `authorisation`; minuti e ora ricavati dall'orario), `attendance-events/:id/cancel` | docenti della classe; autorizzano docente, presidenza o genitore |
 | Giustificazioni | `POST justifications`, `justifications/:id/accept`                                  | genitore, studente maggiorenne, docenti; deroga: coordinatore o presidenza |
 | Note        | `classes/:id/notes`, `POST notes`, `notes/:id/cancel`                                   | docenti della classe             |
 | Studente    | `GET students/:id/overview`                                                             | lettura: famiglia, studente, docenti, presidenza |
 | Cruscotto   | `GET /me/today`: ore da firmare (dall'orario, se c'è), giustificazioni da accettare, studenti a rischio | lettura: personale, sulle proprie cattedre |
 | Comunicazioni | `POST communications`, `GET /me/communications`, `GET communications/:id`, `communications/:id/read` (presa visione), `communications/:id/receipts`, `communications/:id/cancel` | scuola: presidenza e segreteria; classe: i suoi docenti; persone: personale. Prese visione: autore e presidenza |
 | Colloqui    | `POST meeting-slots`, `meeting-slots/:id/cancel`, `GET /me/meeting-slots`, `GET students/:id/meeting-slots`, `POST meeting-bookings`, `meeting-bookings/:id/cancel` | orari: docenti; prenotazioni: genitore o tutore, per i propri figli, con i docenti della loro classe |
-| Orario      | `POST timetable-entries`, `timetable-entries/:id/end`, `GET classes/:id/timetable` (con monte ore annuale) | presidenza e segreteria; lettura anche famiglie e studenti della classe |
+| Orario      | `POST timetable-entries`, `timetable-entries/:id/end`, `GET classes/:id/timetable` (con monte ore annuale), `POST slot-times`, `slot-times/:id/end`, `GET slot-times` (orario delle ore) | presidenza e segreteria; lettura anche famiglie e studenti della classe |
 | Scrutini    | `POST scrutinies`, `GET classes/:id/scrutinies`, `GET scrutinies/:id`, `scrutinies/:id/grades`, `scrutinies/:id/behaviour`, `scrutinies/:id/close` | apre, comportamento e chiusura: coordinatore della classe o presidenza; proposte: docente della materia; lettura: docenti della classe |
 | PEI e PDP   | `GET student-plan-templates`, `GET students/:id/plans`, `POST students/:id/plans` (nuova versione), `GET student-plans/:id` | scrivono presidenza, segreteria e docenti della classe; leggono i genitori; ogni lettura in `audit_log` |
 | Agenda      | `GET classes/:id/agenda` (verifiche e compiti), `POST assessments`, `POST assessments/check`, `assessments/:id/cancel` | docente con la cattedra della materia; lettura anche famiglie e studenti della classe |
@@ -43,7 +43,9 @@ scrutini: `council_chair_required` (403), `scrutiny_closed`, `scrutiny_incomplet
 PEI e PDP: `plan_access_denied`, `plan_read_only` (403), `unknown_section` (400);
 lezioni e supplenze: `substitution_subject_mismatch`, `due_before_assigned`,
 `substitute_not_teacher`, `teaching_not_valid_on_date` (400), `substitute_is_absent_teacher`,
-`substitute_busy`, `substitution_signed` (422), `not_your_assignment` (403).
+`substitute_busy`, `substitution_signed` (422), `not_your_assignment` (403); presenze:
+`clock_time_not_allowed`, `authorisation_not_allowed`, `authoriser_required`, `authoriser_mismatch`,
+`authoriser_not_admin`, `not_a_guardian` (400); orario delle ore: `slot_time_exists` (422).
 
 ## Previsto
 

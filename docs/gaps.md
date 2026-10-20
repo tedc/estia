@@ -33,10 +33,11 @@ chi la chiude la sposta in fondo con la data.
 | Interfaccia per il cruscotto del docente e per i moduli del 20/10 (verifiche, comunicazioni, colloqui, orario, scrutini, PEI/PDP) | `apps/web` | |
 | Verifiche: modifica dei limiti dall'API, scelta dei tipi che contano, verifiche per gruppo (lingue, articolazioni) | `apps/api/src/agenda` | |
 | Supplenze: ore da firmare in `GET /me/today`, supplente che svolge la propria materia, ore a disposizione nell'orario | `apps/api/src/substitutions` | |
+| Presenze: `clockTime` e autorizzazione obbligatori per ritardi e uscite quando la webapp li invia | `apps/api/src/register` | |
 | Interfaccia per il registro di classe completo (ruoli delle firme, supplenze, compiti con consegna e le voci seguenti) | `apps/web` | |
 | Comunicazioni: allegati (serve lo storage), notifiche email/push, paginazione di `GET /me/communications`, risposta o adesione (oltre la presa visione) | `apps/api/src/communications` | |
 | Colloqui: orari ricorrenti (ogni martedì 10-11 a blocchi), colloqui generali, collegamento online, promemoria | `apps/api/src/meetings` | |
-| Orario: orari delle ore (8:00–8:55), calendario delle chiusure, monte ore personalizzato per studente, importazione da software d'orario | `apps/api/src/timetable` | |
+| Orario: orari delle ore per plesso (oggi uno per scuola), calendario delle chiusure, monte ore personalizzato per studente, importazione da software d'orario | `apps/api/src/timetable` | |
 | Scrutini: ricalcolo delle proposte dopo l'apertura, giudizi di religione e attività alternativa, esito (ammesso, non ammesso, giudizio sospeso), verbale, tabellone e pagella, coordinatore per classe (oggi ruolo di scuola), modifica della soglia dall'API | `apps/api/src/scrutiny` | |
 | PEI e PDP: traccia dei tentativi di accesso rifiutati, approvazione e firma del GLO, allegati, conservazione da concordare con il DPO | `apps/api/src/student-plans` | |
 
@@ -61,3 +62,4 @@ chi la chiude la sposta in fondo con la data.
 | Endpoint del registro core e webapp per docenti e famiglie | 2026-10-20 |
 | API: cruscotto del docente, agenda e verifiche, comunicazioni con presa visione, colloqui, orario, scrutini e crediti, PEI/PDP | 2026-10-20 |
 | Firme con ruolo, supplenze autorizzate, compiti con data di consegna | 2026-10-20 |
+| Ritardi e uscite con ora effettiva e autorizzazione; orario delle ore; minuti ricavati | 2026-10-20 |

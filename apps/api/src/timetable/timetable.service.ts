@@ -2,18 +2,28 @@ import { Injectable } from '@nestjs/common';
 import type {
   ClassTimetable,
   CreatedResponse,
+  CreateSlotTime,
   CreateTimetableEntry,
   EndTimetableEntry,
+  SlotTime,
 } from '@registro/contracts';
 import {
   classGroups,
   schoolYears,
+  slotTimes,
   subjects,
   teachings,
   timetableEntries,
   users,
 } from '@registro/db';
-import { isValidOn, newId, rangesOverlap, weeklyMinutes } from '@registro/domain';
+import {
+  formatClock,
+  isValidOn,
+  newId,
+  parseClock,
+  rangesOverlap,
+  weeklyMinutes,
+} from '@registro/domain';
 import { and, asc, eq } from 'drizzle-orm';
 import {
   ADMIN_ROLES,
@@ -115,6 +125,62 @@ export class TimetableService {
         result: { id: entryId },
         record: { action: 'timetable.end', targetId: entryId, details: input },
       };
+    });
+  }
+
+  /** A slot of the bell schedule; the same slot cannot have two times on the same day. */
+  createSlotTime(ctx: SchoolContext, input: CreateSlotTime): Promise<CreatedResponse> {
+    requireAnyRole(ctx, ADMIN_ROLES);
+    const id = newId('slotTime');
+    return this.actions.write(ctx, async (tx) => {
+      const range = { validFrom: input.validFrom, validTo: input.validTo ?? null };
+      const same = await tx.select().from(slotTimes).where(eq(slotTimes.slot, input.slot));
+      if (same.some((r) => rangesOverlap(r, range)))
+        throw unprocessable('slot_time_exists', 'Quell’ora ha già un orario in quelle date.');
+      await tx.insert(slotTimes).values({
+        id,
+        schoolId: ctx.schoolId,
+        slot: input.slot,
+        startsAt: input.startsAt,
+        endsAt: input.endsAt,
+        ...range,
+      });
+      return {
+        result: { id },
+        record: { action: 'slot_time.create', targetId: id, details: { slot: input.slot } },
+      };
+    });
+  }
+
+  endSlotTime(ctx: SchoolContext, id: string, input: EndTimetableEntry): Promise<CreatedResponse> {
+    requireAnyRole(ctx, ADMIN_ROLES);
+    return this.actions.write(ctx, async (tx) => {
+      const [row] = await tx.select().from(slotTimes).where(eq(slotTimes.id, id));
+      if (!row) throw notFound('slot_time_not_found', 'Orario dell’ora inesistente.');
+      if (input.validTo < row.validFrom)
+        throw badRequest('invalid_range', 'La fine non può precedere l’inizio.');
+      await tx.update(slotTimes).set({ validTo: input.validTo }).where(eq(slotTimes.id, id));
+      return {
+        result: { id },
+        record: { action: 'slot_time.end', targetId: id, details: input },
+      };
+    });
+  }
+
+  /** The bell schedule valid on `on`: every member of the school may read it. */
+  slotTimesOn(ctx: SchoolContext, on: string): Promise<SlotTime[]> {
+    return this.actions.read(ctx, async (tx) => {
+      const rows = await tx.select().from(slotTimes).orderBy(asc(slotTimes.slot));
+      return rows
+        .filter((r) => isValidOn(r, on))
+        .map((r) => ({
+          id: r.id,
+          slot: r.slot,
+          startsAt: formatClock(parseClock(r.startsAt) as number),
+          endsAt: formatClock(parseClock(r.endsAt) as number),
+          validFrom: r.validFrom,
+          validTo: r.validTo,
+        }));
     });
   }
 

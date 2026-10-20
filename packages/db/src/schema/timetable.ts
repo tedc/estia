@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { check, date, foreignKey, index, pgTable, smallint, text } from 'drizzle-orm/pg-core';
+import { check, date, foreignKey, index, pgTable, smallint, text, time } from 'drizzle-orm/pg-core';
 import { sameSchool, tenantColumns, tenantKey } from './columns';
 import { classGroups, teachings } from './structure';
 
@@ -43,5 +43,28 @@ export const timetableEntries = pgTable(
       columns: [t.schoolId, t.teachingId, t.classGroupId],
       foreignColumns: [teachings.schoolId, teachings.id, teachings.classGroupId],
     }),
+  ],
+);
+
+/**
+ * The school's bell schedule (orario delle ore): when each slot starts and ends, between two
+ * dates. Like the timetable it has a history: a change ends the old row and adds a new one.
+ * With it, clock times of late entries and early exits give the missed minutes.
+ */
+export const slotTimes = pgTable(
+  'slot_times',
+  {
+    ...tenantColumns(),
+    slot: smallint('slot').notNull(),
+    startsAt: time('starts_at').notNull(),
+    endsAt: time('ends_at').notNull(),
+    validFrom: date('valid_from').notNull(),
+    validTo: date('valid_to'),
+  },
+  (t) => [
+    tenantKey('slot_times', t),
+    check('slot_times_slot_check', sql`${t.slot} between 1 and 12`),
+    check('slot_times_order_check', sql`${t.endsAt} > ${t.startsAt}`),
+    check('slot_times_dates_check', sql`${t.validTo} is null or ${t.validTo} >= ${t.validFrom}`),
   ],
 );

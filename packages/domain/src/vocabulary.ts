@@ -76,3 +76,10 @@ export const SIGNATURE_ROLES = [
   'substitute',
 ] as const;
 export type SignatureRole = (typeof SIGNATURE_ROLES)[number];
+
+/**
+ * Who authorised a late entry or an early exit: the teacher in class, the presidenza, or a
+ * guardian's request (in person or written).
+ */
+export const ATTENDANCE_AUTHORISATIONS = ['teacher', 'admin', 'guardian_request'] as const;
+export type AttendanceAuthorisation = (typeof ATTENDANCE_AUTHORISATIONS)[number];

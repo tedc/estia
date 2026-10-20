@@ -2,13 +2,17 @@ import { Body, Controller, Get, Param, Post, Query, UseGuards } from '@nestjs/co
 import { ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import {
   ClassTimetableSchema,
+  type CreateSlotTime,
+  CreateSlotTimeSchema,
   type CreateTimetableEntry,
   CreateTimetableEntrySchema,
   DateSchema,
   type EndTimetableEntry,
   EndTimetableEntrySchema,
   idOf,
+  SlotTimeSchema,
 } from '@registro/contracts';
+import { z } from 'zod';
 import { todayInItaly } from '../common/access';
 import { openApiSchema } from '../common/openapi-schema';
 import { ZodValidationPipe } from '../common/zod-validation.pipe';
@@ -37,6 +41,33 @@ export class TimetableController {
     @Body(new ZodValidationPipe(EndTimetableEntrySchema)) body: EndTimetableEntry,
   ) {
     return this.timetable.end(ctx, id, body);
+  }
+
+  @Post('slot-times')
+  createSlotTime(
+    @CurrentSchool() ctx: SchoolContext,
+    @Body(new ZodValidationPipe(CreateSlotTimeSchema)) body: CreateSlotTime,
+  ) {
+    return this.timetable.createSlotTime(ctx, body);
+  }
+
+  @Post('slot-times/:id/end')
+  endSlotTime(
+    @CurrentSchool() ctx: SchoolContext,
+    @Param('id', new ZodValidationPipe(idOf('slotTime'))) id: string,
+    @Body(new ZodValidationPipe(EndTimetableEntrySchema)) body: EndTimetableEntry,
+  ) {
+    return this.timetable.endSlotTime(ctx, id, body);
+  }
+
+  /** The bell schedule (orario delle ore) valid on `on`, default today. */
+  @Get('slot-times')
+  @ApiOkResponse({ schema: openApiSchema(z.array(SlotTimeSchema)) })
+  slotTimes(
+    @CurrentSchool() ctx: SchoolContext,
+    @Query('on', new ZodValidationPipe(DateSchema.optional())) on?: string,
+  ) {
+    return this.timetable.slotTimesOn(ctx, on ?? todayInItaly());
   }
 
   /** The timetable valid on `on` (default today) and the annual minutes it gives. */

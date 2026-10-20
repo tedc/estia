@@ -29,8 +29,11 @@ export function requireAnyRole(context: SchoolContext, roles: readonly Role[]): 
 
 export const isAdmin = (context: SchoolContext) => hasAnyRole(context, ADMIN_ROLES);
 
-/** Who authorises a substitution (supplenza): the principal or the vice-principal. */
-export const SUBSTITUTION_AUTHORISERS: readonly Role[] = ['principal', 'vice_principal'];
+/**
+ * The presidenza: principal and vice-principal. They authorise substitutions (supplenze), late
+ * entries and early exits, standing permissions.
+ */
+export const PRESIDENZA_ROLES: readonly Role[] = ['principal', 'vice_principal'];
 
 /** The teaching posts of a teacher in a class valid on `date`: they decide the signing role. */
 export async function postsInClass(
