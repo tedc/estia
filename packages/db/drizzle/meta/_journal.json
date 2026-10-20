@@ -134,6 +134,20 @@
       "when": 1792491836918,
       "tag": "0018_scrutiny_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1792492087833,
+      "tag": "0019_student_plans",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1792492088752,
+      "tag": "0020_student_plans_rls",
+      "breakpoints": true
     }
   ]
 }

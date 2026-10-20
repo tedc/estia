@@ -37,6 +37,7 @@ chi la chiude la sposta in fondo con la data.
 | Colloqui: orari ricorrenti (ogni martedì 10-11 a blocchi), colloqui generali, collegamento online, promemoria | `apps/api/src/meetings` | |
 | Orario: orari delle ore (8:00–8:55), calendario delle chiusure, monte ore personalizzato per studente, importazione da software d'orario | `apps/api/src/timetable` | |
 | Scrutini: ricalcolo delle proposte dopo l'apertura, giudizi di religione e attività alternativa, esito (ammesso, non ammesso, giudizio sospeso), verbale, tabellone e pagella, coordinatore per classe (oggi ruolo di scuola), modifica della soglia dall'API | `apps/api/src/scrutiny` | |
+| PEI e PDP: traccia dei tentativi di accesso rifiutati, approvazione e firma del GLO, allegati, conservazione da concordare con il DPO | `apps/api/src/student-plans` | |
 
 ## P2
 
@@ -57,3 +58,4 @@ chi la chiude la sposta in fondo con la data.
 | Modello dati completo del registro core con RLS, atti immutabili, validità dell'anno | 2026-10-19 |
 | Accesso con password, struttura SPID/CIE, metodi per ruolo, contesto scuola per richiesta | 2026-10-19 |
 | Endpoint del registro core e webapp per docenti e famiglie | 2026-10-20 |
+| API: cruscotto del docente, agenda e verifiche, comunicazioni con presa visione, colloqui, orario, scrutini e crediti, PEI/PDP | 2026-10-20 |

@@ -3,6 +3,20 @@
 Ogni voce: data, decisione, perché, alternative scartate. Le voci non si cancellano: una
 decisione superata si segna come tale e si rimanda a quella nuova.
 
+## 2026-10-20: PEI e PDP in versioni, accesso ristretto, ogni lettura registrata
+
+**Decisione.** `student_plans`: una riga per versione (studente × anno × tipo × numero), mai
+modificata né cancellata (per `registro_app` solo `INSERT` e `SELECT`). Le sezioni sono JSON
+con le chiavi del modello (`packages/domain/src/student-plans.ts`): per il PEI i titoli del
+modello nazionale (D.I. 182/2020), per il PDP le parti richieste dalle Linee guida DSA (non c'è
+un modello nazionale unico); nessun contenuto normativo inventato. Scrivono la presidenza, la
+segreteria e i docenti della classe dello studente (anche di sostegno); i genitori leggono; lo
+studente e gli altri docenti no. Anche le letture passano da `SchoolActions.write`: ogni accesso
+lascia una riga in `audit_log`, senza il contenuto.
+**Perché.** Dati sanitari (GDPR art. 9): chi li ha visti deve essere ricostruibile.
+**Da valutare.** Registrare anche i tentativi rifiutati (oggi la transazione annullata non
+lascia traccia), firma e approvazione del GLO, allegati.
+
 ## 2026-10-20: scrutini con proposte calcolate, credito dall'Allegato A, chiusura che congela
 
 **Decisione.** Aprire uno scrutinio (periodo × classe) crea le proposte per ogni studente

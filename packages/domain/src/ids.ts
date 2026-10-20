@@ -35,6 +35,7 @@ export const ID_PREFIXES = {
   meetingBooking: 'mtb',
   timetableEntry: 'tte',
   scrutiny: 'scr',
+  studentPlan: 'pln',
   authSession: 'ses',
   authAccount: 'acc',
   authVerification: 'vrf',

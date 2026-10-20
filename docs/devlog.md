@@ -3,6 +3,23 @@
 Una voce per sessione, la più recente in alto: cosa è entrato, numeri, cosa resta aperto.
 Breve: i dettagli stanno nei commit e nei documenti.
 
+## 2026-10-20: sette moduli oltre il registro core (solo API)
+
+- Cruscotto `GET /me/today`: ore da firmare (dall'orario, se c'è), giustificazioni da accettare,
+  studenti a rischio per frequenza o media sotto il 6.
+- Agenda e verifiche con limite al giorno e alla settimana della scuola, controllo prima del
+  salvataggio (`POST assessments/check`) e lo stesso controllo imposto al salvataggio.
+- Comunicazioni con destinatari risolti alla pubblicazione e presa visione unica per persona.
+- Colloqui: orari con capienza, prenotazioni dei genitori, niente doppie prenotazioni.
+- Orario settimanale con storia; il monte ore annuale per la validità viene dall'orario.
+- Scrutini: proposte dalla media del periodo, comportamento, credito dall'Allegato A del
+  D.Lgs. 62/2017, chiusura che congela.
+- PEI e PDP in versioni, accesso ristretto, ogni lettura in `audit_log`.
+- Migrazioni 0009–0020 (6 coppie schema + RLS), 10 tabelle nuove, tutte con RLS e chiavi
+  esterne con la scuola. Nessuna modifica a `apps/web` (riprogettata in parallelo).
+- Numeri: 286 test (161 dominio, 37 db, 88 api di cui 71 end-to-end); erano 135.
+- Aperto: interfaccia web dei moduli, e le voci nuove in `docs/gaps.md`.
+
 ## 2026-10-20: endpoint del registro, webapp, preparazione SPID locale
 
 - API: struttura, persone, lezioni con firme, voti con la scala della scuola, presenze,

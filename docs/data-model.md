@@ -68,6 +68,7 @@
 | `scrutinies`        | `scr`    | scrutinio di una classe per un periodo; finale se è l'ultimo periodo; chiuso una volta, poi congelato |
 | `scrutiny_grades`   | —        | studente × materia: media del periodo all'apertura e proposta del docente (1–10) |
 | `scrutiny_students` | —        | studente: voto di comportamento, media finale e credito scolastico alla chiusura |
+| `student_plans`     | `pln`    | versione di un PEI o PDP: sezioni del modello in JSON; solo aggiunta, ogni lettura registrata |
 
 ## Regole di dominio già implementate
 
@@ -82,6 +83,7 @@
 | Prenotazione di un colloquio: orario annullato o passato, capienza, doppia prenotazione, sovrapposizioni | `packages/domain/src/meetings.ts` |
 | Orario: ore di un giorno, minuti settimanali (compresenza contata una volta), monte ore annuale = settimanale × 33 | `packages/domain/src/timetable.ts` |
 | Scrutini: proposta dalla media con soglia della scuola, media M con il comportamento, credito scolastico (D.Lgs. 62/2017, Allegato A; massimo della fascia con comportamento ≥ 9) | `packages/domain/src/scrutiny.ts` |
+| PEI e PDP: sezioni dei modelli, versione successiva, chi scrive e chi legge | `packages/domain/src/student-plans.ts` |
 
 ## Scelte da raffinare con l'uso
 

@@ -10,5 +10,6 @@ export * from './register';
 export * from './scrutiny';
 export * from './structure';
 export * from './student-overview';
+export * from './student-plans';
 export * from './timetable';
 export * from './today';

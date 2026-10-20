@@ -26,6 +26,7 @@ import {
   scrutinies,
   scrutinyGrades,
   scrutinyStudents,
+  studentPlans,
   students,
   teachings,
   timetableEntries,
@@ -575,6 +576,42 @@ describe.skipIf(!HAS_TEST_DATABASE)('core model', () => {
           tx.delete(scrutinyGrades).where(eq(scrutinyGrades.scrutinyId, scrutinyId)),
         ),
       ).toMatch(/permission denied/);
+    });
+  });
+
+  describe('PEI and PDP', () => {
+    it('adds versions and never rewrites one', async () => {
+      const plan = {
+        id: newId('studentPlan'),
+        schoolId: a.school.id,
+        studentId: a.student.id,
+        schoolYearId: a.year.id,
+        kind: 'pdp' as const,
+        version: 1,
+        sections: { dati_generali: { text: 'Bozza' } },
+        authorId: a.teacher.id,
+      };
+      const run = (work: Parameters<typeof withTenant>[2]) =>
+        databaseErrorOf(withTenant(dbs.app.db, a.school.id, work));
+      expect(await run((tx) => tx.insert(studentPlans).values(plan))).toBe('no error');
+      expect(
+        await run((tx) => tx.insert(studentPlans).values({ ...plan, id: newId('studentPlan') })),
+      ).toMatch(/student_plans_version_unique/);
+      expect(
+        await run((tx) =>
+          tx.update(studentPlans).set({ sections: {} }).where(eq(studentPlans.id, plan.id)),
+        ),
+      ).toMatch(/permission denied/);
+      expect(
+        await run((tx) => tx.delete(studentPlans).where(eq(studentPlans.id, plan.id))),
+      ).toMatch(/permission denied/);
+      expect(
+        await databaseErrorOf(
+          withTenant(dbs.app.db, b.school.id, (tx) =>
+            tx.select().from(studentPlans).where(eq(studentPlans.id, plan.id)),
+          ).then((rows) => (rows.length === 0 ? Promise.reject(new Error('hidden')) : rows)),
+        ),
+      ).toBe('hidden');
     });
   });
 });

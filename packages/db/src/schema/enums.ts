@@ -7,6 +7,7 @@ import {
   NOTE_KINDS,
   PERIOD_KINDS,
   ROLES,
+  STUDENT_PLAN_KINDS,
   STUDY_GROUP_KINDS,
   TEACHING_KINDS,
 } from '@registro/domain';
@@ -23,3 +24,4 @@ export const noteKindEnum = pgEnum('note_kind', NOTE_KINDS);
 export const guardianRelationshipEnum = pgEnum('guardian_relationship', GUARDIAN_RELATIONSHIPS);
 export const assessmentKindEnum = pgEnum('assessment_kind', ASSESSMENT_KINDS);
 export const communicationScopeEnum = pgEnum('communication_scope', COMMUNICATION_SCOPES);
+export const studentPlanKindEnum = pgEnum('student_plan_kind', STUDENT_PLAN_KINDS);

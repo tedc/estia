@@ -28,6 +28,7 @@ export const ID_PREFIX = {
   meetingBooking: 'mtb',
   timetableEntry: 'tte',
   scrutiny: 'scr',
+  studentPlan: 'pln',
 } as const;
 
 /** A public id of one entity, e.g. `idOf('student')` accepts `stu_…` only. */

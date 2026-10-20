@@ -59,3 +59,7 @@ export type CommunicationScope = (typeof COMMUNICATION_SCOPES)[number];
 /** Within a class: its teachers, the guardians of its students, its students. */
 export const CLASS_AUDIENCES = ['teachers', 'guardians', 'students'] as const;
 export type ClassAudience = (typeof CLASS_AUDIENCES)[number];
+
+/** Restricted plans of a student: PEI (L. 104/1992, D.Lgs. 66/2017) and PDP (L. 170/2010). */
+export const STUDENT_PLAN_KINDS = ['pei', 'pdp'] as const;
+export type StudentPlanKind = (typeof STUDENT_PLAN_KINDS)[number];
