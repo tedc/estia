@@ -4,10 +4,13 @@ import {
   classGroups,
   justifications,
   lessons,
+  schoolYears,
   type TenantTransaction,
+  timetableEntries,
 } from '@registro/db';
-import { attendanceValidity } from '@registro/domain';
+import { annualMinutesFromTimetable, attendanceValidity } from '@registro/domain';
 import { and, eq, inArray, isNotNull, isNull } from 'drizzle-orm';
+import { todayInItaly } from '../common/access';
 
 /**
  * Year validity (DPR 122/2009, art. 14, c. 7) of some students of one class, in one pass.
@@ -71,7 +74,7 @@ export async function yearValidity(
     e.kind === 'absence'
       ? dayLessons.filter((l) => l.date === e.date).reduce((sum, l) => sum + l.minutes, 0)
       : (e.minutes ?? 0);
-  const annualMinutes = classGroup?.annualMinutes ?? null;
+  const annualMinutes = classGroup ? (await annualMinutesOf(tx, classGroup)).minutes : null;
 
   for (const studentId of studentIds) {
     const own = events.filter((e) => e.studentId === studentId);
@@ -92,4 +95,37 @@ export async function yearValidity(
     );
   }
   return result;
+}
+
+export interface AnnualMinutes {
+  minutes: number | null;
+  source: 'timetable' | 'class' | 'none';
+}
+
+/**
+ * The annual timetable (monte ore) of a class: from its weekly timetable when it has one on the
+ * reference date (today, kept inside the school year), otherwise the number typed for the class.
+ */
+export async function annualMinutesOf(
+  tx: TenantTransaction,
+  classGroup: typeof classGroups.$inferSelect,
+  on: string = todayInItaly(),
+): Promise<AnnualMinutes> {
+  const [year] = await tx
+    .select({ startsOn: schoolYears.startsOn, endsOn: schoolYears.endsOn })
+    .from(schoolYears)
+    .where(eq(schoolYears.id, classGroup.schoolYearId));
+  const reference = year ? clamp(on, year.startsOn, year.endsOn) : on;
+  const entries = await tx
+    .select()
+    .from(timetableEntries)
+    .where(eq(timetableEntries.classGroupId, classGroup.id));
+  const fromTimetable = annualMinutesFromTimetable(entries, reference);
+  if (fromTimetable !== null) return { minutes: fromTimetable, source: 'timetable' };
+  if (classGroup.annualMinutes) return { minutes: classGroup.annualMinutes, source: 'class' };
+  return { minutes: null, source: 'none' };
+}
+
+function clamp(date: string, from: string, to: string): string {
+  return date < from ? from : date > to ? to : date;
 }

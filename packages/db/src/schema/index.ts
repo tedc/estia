@@ -8,4 +8,5 @@ export * from './people';
 export * from './register';
 export * from './schools';
 export * from './structure';
+export * from './timetable';
 export * from './users';

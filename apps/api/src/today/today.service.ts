@@ -13,9 +13,12 @@ import {
   students,
   subjects,
   type TenantTransaction,
+  timetableEntries,
 } from '@registro/db';
 import {
   type ExpectedHour,
+  entriesOn,
+  isValidOn,
   studentRiskReasons,
   unsignedHours,
   weightedAverage,
@@ -58,7 +61,7 @@ export class TodayService {
       };
       const subjectName = (id: string) => subjectRows.find((s) => s.id === id)?.name ?? id;
 
-      const expected = await this.expectedHours(tx, posts);
+      const expected = await this.expectedHours(tx, posts, date);
       const signed = await tx
         .select({
           classGroupId: lessons.classGroupId,
@@ -90,9 +93,31 @@ export class TodayService {
     });
   }
 
-  /** Before the weekly timetable exists: one expected lesson per teaching post (any hour). */
-  private async expectedHours(_tx: TenantTransaction, posts: Post[]): Promise<ExpectedHour[]> {
-    return posts.map((p) => ({ classGroupId: p.classGroupId, subjectId: p.subjectId, slot: null }));
+  /**
+   * With a weekly timetable valid today, the exact hours of the teacher's posts on today's
+   * weekday. For a class without one, one lesson per teaching post (any hour).
+   */
+  private async expectedHours(
+    tx: TenantTransaction,
+    posts: Post[],
+    date: string,
+  ): Promise<ExpectedHour[]> {
+    const classIds = [...new Set(posts.map((p) => p.classGroupId))];
+    const entries = await tx
+      .select()
+      .from(timetableEntries)
+      .where(inArray(timetableEntries.classGroupId, classIds));
+    const withTimetable = new Set(
+      entries.filter((e) => isValidOn(e, date)).map((e) => e.classGroupId),
+    );
+    const today = entriesOn(entries, date);
+    return posts.flatMap((p): ExpectedHour[] =>
+      withTimetable.has(p.classGroupId)
+        ? today
+            .filter((e) => e.teachingId === p.id)
+            .map((e) => ({ classGroupId: p.classGroupId, subjectId: p.subjectId, slot: e.slot }))
+        : [{ classGroupId: p.classGroupId, subjectId: p.subjectId, slot: null }],
+    );
   }
 
   /** Justifications written by families and not yet accepted, in the teacher's classes. */

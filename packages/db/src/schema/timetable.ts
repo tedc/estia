@@ -1,0 +1,47 @@
+import { sql } from 'drizzle-orm';
+import { check, date, foreignKey, index, pgTable, smallint, text } from 'drizzle-orm/pg-core';
+import { sameSchool, tenantColumns, tenantKey } from './columns';
+import { classGroups, teachings } from './structure';
+
+/**
+ * One hour of the weekly timetable (orario): a teaching post in a weekday and slot, between two
+ * dates. A change is a new entry, after ending the old one (`valid_to`): the history stays.
+ * Co-teaching = two entries in the same hour. The teaching post must belong to the class
+ * (composite key with `teachings`).
+ */
+export const timetableEntries = pgTable(
+  'timetable_entries',
+  {
+    ...tenantColumns(),
+    classGroupId: text('class_group_id').notNull(),
+    teachingId: text('teaching_id').notNull(),
+    // ISO weekday: 1 = Monday … 7 = Sunday.
+    weekday: smallint('weekday').notNull(),
+    slot: smallint('slot').notNull(),
+    durationMinutes: smallint('duration_minutes').notNull().default(60),
+    validFrom: date('valid_from').notNull(),
+    validTo: date('valid_to'),
+  },
+  (t) => [
+    tenantKey('timetable_entries', t),
+    index('timetable_entries_class_idx').on(t.classGroupId),
+    index('timetable_entries_teaching_idx').on(t.teachingId),
+    check('timetable_entries_weekday_check', sql`${t.weekday} between 1 and 7`),
+    check('timetable_entries_slot_check', sql`${t.slot} between 1 and 12`),
+    check('timetable_entries_duration_check', sql`${t.durationMinutes} between 1 and 240`),
+    check(
+      'timetable_entries_dates_check',
+      sql`${t.validTo} is null or ${t.validTo} >= ${t.validFrom}`,
+    ),
+    sameSchool(
+      'timetable_entries_class_group_fk',
+      { schoolId: t.schoolId, column: t.classGroupId },
+      classGroups,
+    ),
+    foreignKey({
+      name: 'timetable_entries_teaching_fk',
+      columns: [t.schoolId, t.teachingId, t.classGroupId],
+      foreignColumns: [teachings.schoolId, teachings.id, teachings.classGroupId],
+    }),
+  ],
+);

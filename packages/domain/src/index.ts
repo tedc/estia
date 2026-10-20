@@ -6,5 +6,6 @@ export * from './ids';
 export * from './meetings';
 export * from './sign-in';
 export * from './tax-code';
+export * from './timetable';
 export * from './today';
 export * from './vocabulary';

@@ -106,6 +106,20 @@
       "when": 1792491198350,
       "tag": "0014_meetings_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1792491554194,
+      "tag": "0015_timetable",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1792491555563,
+      "tag": "0016_timetable_rls",
+      "breakpoints": true
     }
   ]
 }

@@ -33,6 +33,7 @@ export const ID_PREFIXES = {
   communication: 'com',
   meetingSlot: 'mts',
   meetingBooking: 'mtb',
+  timetableEntry: 'tte',
   authSession: 'ses',
   authAccount: 'acc',
   authVerification: 'vrf',

@@ -3,6 +3,22 @@
 Ogni voce: data, decisione, perché, alternative scartate. Le voci non si cancellano: una
 decisione superata si segna come tale e si rimanda a quella nuova.
 
+## 2026-10-20: orario settimanale con storia, monte ore = ore settimanali × 33
+
+**Decisione.** `timetable_entries`: cattedra × giorno della settimana × ora, con durata e date di
+validità. Un cambio d'orario chiude la riga vecchia (`valid_to`, solo all'indietro: trigger) e ne
+apre una nuova, così l'orario di un giorno passato non cambia. La cattedra deve essere della
+classe (chiave esterna composta con `teachings`); lo stesso docente non può stare in due classi
+nella stessa ora (controllo nell'API). Il monte ore annuale per la validità dell'anno è
+ore settimanali × 33 settimane (come negli ordinamenti, es. DPR 89/2010), calcolato
+dall'orario valido oggi; il numero scritto a mano sulla classe resta solo se l'orario non c'è.
+Un'ora in compresenza conta una volta. Il cruscotto usa l'orario per le ore esatte da firmare;
+per le classi senza orario resta la regola «nessuna lezione firmata oggi per la cattedra».
+Le assenze di un giorno intero continuano a costare le lezioni registrate quel giorno.
+**Perché.** La validità non deve dipendere da un numero battuto a mano quando l'orario esiste.
+**Da valutare.** Monte ore personalizzato per studente (esoneri, ingresso in corso d'anno),
+calendario delle chiusure.
+
 ## 2026-10-20: colloqui come prenotazioni vere, capienza garantita dal database
 
 **Decisione.** Il docente pubblica orari (`meeting_slots`: inizio, durata, capienza, luogo) che

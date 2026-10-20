@@ -23,6 +23,8 @@ import { StructureController } from './structure/structure.controller';
 import { StructureService } from './structure/structure.service';
 import { StudentOverviewService } from './students/student-overview.service';
 import { StudentsController } from './students/students.controller';
+import { TimetableController } from './timetable/timetable.controller';
+import { TimetableService } from './timetable/timetable.service';
 import { TodayController } from './today/today.controller';
 import { TodayService } from './today/today.service';
 
@@ -48,6 +50,7 @@ export class AppModule implements OnApplicationShutdown {
         AgendaController,
         CommunicationsController,
         MeetingsController,
+        TimetableController,
       ],
       providers: [
         { provide: APP_CONFIG, useValue: config },
@@ -65,6 +68,7 @@ export class AppModule implements OnApplicationShutdown {
         AgendaService,
         CommunicationsService,
         MeetingsService,
+        TimetableService,
       ],
       exports: [AUTH],
     };

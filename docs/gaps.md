@@ -35,6 +35,7 @@ chi la chiude la sposta in fondo con la data.
 | Compiti: data di consegna (oggi solo il giorno in cui sono assegnati, da `lessons.homework`) | `packages/db/src/schema/register.ts` | |
 | Comunicazioni: allegati (serve lo storage), notifiche email/push, paginazione di `GET /me/communications`, risposta o adesione (oltre la presa visione) | `apps/api/src/communications` | |
 | Colloqui: orari ricorrenti (ogni martedì 10-11 a blocchi), colloqui generali, collegamento online, promemoria | `apps/api/src/meetings` | |
+| Orario: orari delle ore (8:00–8:55), calendario delle chiusure, monte ore personalizzato per studente, importazione da software d'orario | `apps/api/src/timetable` | |
 
 ## P2
 

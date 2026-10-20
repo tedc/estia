@@ -13,6 +13,7 @@ import {
   assessments,
   attendanceEvents,
   authSessions,
+  classGroups,
   communicationRecipients,
   communications,
   grades,
@@ -22,6 +23,8 @@ import {
   memberships,
   schools,
   students,
+  teachings,
+  timetableEntries,
   users,
 } from './schema';
 import { withTenant } from './tenant';
@@ -433,6 +436,56 @@ describe.skipIf(!HAS_TEST_DATABASE)('core model', () => {
           ),
         ),
       ).toMatch(/foreign key|meeting slot/);
+    });
+  });
+
+  describe('timetable', () => {
+    it('ties an entry to a teaching post of the same class, and ends it only earlier', async () => {
+      const teachingId = newId('teaching');
+      const otherClass = { ...a.classGroup, id: newId('classGroup'), section: 'C' };
+      await dbs.owner.insert(classGroups).values(otherClass);
+      await dbs.owner.insert(teachings).values({
+        id: teachingId,
+        schoolId: a.school.id,
+        schoolYearId: a.year.id,
+        teacherId: a.teacher.id,
+        classGroupId: a.classGroup.id,
+        subjectId: a.subject.id,
+      });
+      const entry = (classGroupId: string) => ({
+        id: newId('timetableEntry'),
+        schoolId: a.school.id,
+        classGroupId,
+        teachingId,
+        weekday: 1,
+        slot: 2,
+        validFrom: '2026-09-14',
+      });
+      expect(
+        await databaseErrorOf(
+          withTenant(dbs.app.db, a.school.id, (tx) =>
+            tx.insert(timetableEntries).values(entry(otherClass.id)),
+          ),
+        ),
+      ).toMatch(/timetable_entries_teaching_fk/);
+      const valid = entry(a.classGroup.id);
+      await withTenant(dbs.app.db, a.school.id, (tx) => tx.insert(timetableEntries).values(valid));
+      const end = (validTo: string | null) =>
+        withTenant(dbs.app.db, a.school.id, (tx) =>
+          tx.update(timetableEntries).set({ validTo }).where(eq(timetableEntries.id, valid.id)),
+        );
+      expect(await databaseErrorOf(end('2026-09-01'))).toMatch(/timetable_entries_dates_check/);
+      expect(await databaseErrorOf(end('2027-01-31'))).toBe('no error');
+      expect(await databaseErrorOf(end('2027-02-28'))).toMatch(/only end earlier/);
+      expect(await databaseErrorOf(end(null))).toMatch(/only end earlier/);
+      expect(await databaseErrorOf(end('2026-12-22'))).toBe('no error');
+      expect(
+        await databaseErrorOf(
+          withTenant(dbs.app.db, a.school.id, (tx) =>
+            tx.update(timetableEntries).set({ slot: 3 }).where(eq(timetableEntries.id, valid.id)),
+          ),
+        ),
+      ).toMatch(/permission denied/);
     });
   });
 });

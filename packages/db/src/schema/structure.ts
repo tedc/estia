@@ -148,6 +148,8 @@ export const teachings = pgTable(
   },
   (t) => [
     tenantKey('teachings', t),
+    // Lets a row reference a teaching post together with its class (timetable_entries).
+    unique('teachings_school_id_id_class_unique').on(t.schoolId, t.id, t.classGroupId),
     sameSchool(
       'teachings_school_year_fk',
       { schoolId: t.schoolId, column: t.schoolYearId },

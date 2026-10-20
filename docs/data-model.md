@@ -64,6 +64,7 @@
 | `communication_recipients` | — | destinatario risolto alla pubblicazione, con la presa visione (`read_at`, scritta una volta) |
 | `meeting_slots`     | `mts`    | orario di ricevimento di un docente: inizio, durata, capienza, luogo; si annulla |
 | `meeting_bookings`  | `mtb`    | prenotazione di un genitore per un figlio; una sola valida per studente e orario; capienza imposta da un trigger |
+| `timetable_entries` | `tte`    | ora dell'orario settimanale: cattedra della classe, giorno (1 = lunedì), ora, durata, validità; si chiude, non si modifica |
 
 ## Regole di dominio già implementate
 
@@ -76,6 +77,7 @@
 | Limite di verifiche al giorno e alla settimana (lunedì–domenica), configurabile per scuola | `packages/domain/src/assessments.ts` |
 | Chi pubblica a chi (scuola, classe, persone); conteggio delle prese visione | `packages/domain/src/communications.ts` |
 | Prenotazione di un colloquio: orario annullato o passato, capienza, doppia prenotazione, sovrapposizioni | `packages/domain/src/meetings.ts` |
+| Orario: ore di un giorno, minuti settimanali (compresenza contata una volta), monte ore annuale = settimanale × 33 | `packages/domain/src/timetable.ts` |
 
 ## Scelte da raffinare con l'uso
 
@@ -84,8 +86,8 @@
 - **Comportamento**: il voto lo attribuisce il consiglio di classe in sede di scrutinio
   (D.Lgs. 62/2017 e successive modifiche), quindi arriva con gli scrutini. Nel registro di tutti
   i giorni ci sono le note.
-- **Orario settimanale**: non ancora modellato; il monte ore annuale per la validità si passa
-  come dato. Arriva con le viste del docente.
+- **Orario settimanale**: c'è dal 20/10/2026 (`timetable_entries`); il monte ore annuale si
+  calcola dall'orario, e `class_groups.annual_minutes` vale solo per le classi senza orario.
 - **Conservazione**: durata per ogni tabella da definire con il DPO della scuola pilota.
 
 ## Fuori da questa versione

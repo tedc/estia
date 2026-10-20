@@ -9,4 +9,5 @@ export * from './people';
 export * from './register';
 export * from './structure';
 export * from './student-overview';
+export * from './timetable';
 export * from './today';
