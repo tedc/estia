@@ -7,6 +7,7 @@ export * from './me';
 export * from './meetings';
 export * from './people';
 export * from './register';
+export * from './scrutiny';
 export * from './structure';
 export * from './student-overview';
 export * from './timetable';

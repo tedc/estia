@@ -65,6 +65,9 @@
 | `meeting_slots`     | `mts`    | orario di ricevimento di un docente: inizio, durata, capienza, luogo; si annulla |
 | `meeting_bookings`  | `mtb`    | prenotazione di un genitore per un figlio; una sola valida per studente e orario; capienza imposta da un trigger |
 | `timetable_entries` | `tte`    | ora dell'orario settimanale: cattedra della classe, giorno (1 = lunedì), ora, durata, validità; si chiude, non si modifica |
+| `scrutinies`        | `scr`    | scrutinio di una classe per un periodo; finale se è l'ultimo periodo; chiuso una volta, poi congelato |
+| `scrutiny_grades`   | —        | studente × materia: media del periodo all'apertura e proposta del docente (1–10) |
+| `scrutiny_students` | —        | studente: voto di comportamento, media finale e credito scolastico alla chiusura |
 
 ## Regole di dominio già implementate
 
@@ -78,14 +81,15 @@
 | Chi pubblica a chi (scuola, classe, persone); conteggio delle prese visione | `packages/domain/src/communications.ts` |
 | Prenotazione di un colloquio: orario annullato o passato, capienza, doppia prenotazione, sovrapposizioni | `packages/domain/src/meetings.ts` |
 | Orario: ore di un giorno, minuti settimanali (compresenza contata una volta), monte ore annuale = settimanale × 33 | `packages/domain/src/timetable.ts` |
+| Scrutini: proposta dalla media con soglia della scuola, media M con il comportamento, credito scolastico (D.Lgs. 62/2017, Allegato A; massimo della fascia con comportamento ≥ 9) | `packages/domain/src/scrutiny.ts` |
 
 ## Scelte da raffinare con l'uso
 
 - **Argomenti e compiti non si correggono**: oggi una lezione si annulla e si riscrive. Se in
   classe risulta scomodo, si valuta una correzione tracciata entro la giornata.
 - **Comportamento**: il voto lo attribuisce il consiglio di classe in sede di scrutinio
-  (D.Lgs. 62/2017 e successive modifiche), quindi arriva con gli scrutini. Nel registro di tutti
-  i giorni ci sono le note.
+  (D.Lgs. 62/2017 e successive modifiche): è in `scrutiny_students`. Nel registro di tutti i
+  giorni ci sono le note.
 - **Orario settimanale**: c'è dal 20/10/2026 (`timetable_entries`); il monte ore annuale si
   calcola dall'orario, e `class_groups.annual_minutes` vale solo per le classi senza orario.
 - **Conservazione**: durata per ogni tabella da definire con il DPO della scuola pilota.

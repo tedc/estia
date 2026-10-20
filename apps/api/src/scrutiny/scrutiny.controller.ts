@@ -1,0 +1,81 @@
+import { Body, Controller, Get, Param, Post, UseGuards } from '@nestjs/common';
+import { ApiOkResponse, ApiTags } from '@nestjs/swagger';
+import {
+  type CloseScrutiny,
+  CloseScrutinySchema,
+  idOf,
+  type OpenScrutiny,
+  OpenScrutinySchema,
+  ScrutinySchema,
+  ScrutinySummarySchema,
+  type SetBehaviour,
+  SetBehaviourSchema,
+  type SetScrutinyGrade,
+  SetScrutinyGradeSchema,
+} from '@registro/contracts';
+import { z } from 'zod';
+import { openApiSchema } from '../common/openapi-schema';
+import { ZodValidationPipe } from '../common/zod-validation.pipe';
+import type { SchoolContext } from '../school-context/school-context';
+import { CurrentSchool, SchoolContextGuard } from '../school-context/school-context.guard';
+import { ScrutinyService } from './scrutiny.service';
+
+const idPipe = new ZodValidationPipe(idOf('scrutiny'));
+
+@ApiTags('scrutiny')
+@Controller()
+@UseGuards(SchoolContextGuard)
+export class ScrutinyController {
+  constructor(private readonly scrutiny: ScrutinyService) {}
+
+  /** Opens the scrutinio and prefills every proposal from the period's grades. */
+  @Post('scrutinies')
+  open(
+    @CurrentSchool() ctx: SchoolContext,
+    @Body(new ZodValidationPipe(OpenScrutinySchema)) body: OpenScrutiny,
+  ) {
+    return this.scrutiny.open(ctx, body);
+  }
+
+  @Get('classes/:id/scrutinies')
+  @ApiOkResponse({ schema: openApiSchema(z.array(ScrutinySummarySchema)) })
+  list(
+    @CurrentSchool() ctx: SchoolContext,
+    @Param('id', new ZodValidationPipe(idOf('classGroup'))) id: string,
+  ) {
+    return this.scrutiny.list(ctx, id);
+  }
+
+  @Get('scrutinies/:id')
+  @ApiOkResponse({ schema: openApiSchema(ScrutinySchema) })
+  get(@CurrentSchool() ctx: SchoolContext, @Param('id', idPipe) id: string) {
+    return this.scrutiny.get(ctx, id);
+  }
+
+  @Post('scrutinies/:id/grades')
+  setGrade(
+    @CurrentSchool() ctx: SchoolContext,
+    @Param('id', idPipe) id: string,
+    @Body(new ZodValidationPipe(SetScrutinyGradeSchema)) body: SetScrutinyGrade,
+  ) {
+    return this.scrutiny.setGrade(ctx, id, body);
+  }
+
+  @Post('scrutinies/:id/behaviour')
+  setBehaviour(
+    @CurrentSchool() ctx: SchoolContext,
+    @Param('id', idPipe) id: string,
+    @Body(new ZodValidationPipe(SetBehaviourSchema)) body: SetBehaviour,
+  ) {
+    return this.scrutiny.setBehaviour(ctx, id, body);
+  }
+
+  @Post('scrutinies/:id/close')
+  close(
+    @CurrentSchool() ctx: SchoolContext,
+    @Param('id', idPipe) id: string,
+    @Body(new ZodValidationPipe(CloseScrutinySchema)) body: CloseScrutiny,
+  ) {
+    return this.scrutiny.close(ctx, id, body);
+  }
+}

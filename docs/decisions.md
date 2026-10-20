@@ -3,6 +3,24 @@
 Ogni voce: data, decisione, perché, alternative scartate. Le voci non si cancellano: una
 decisione superata si segna come tale e si rimanda a quella nuova.
 
+## 2026-10-20: scrutini con proposte calcolate, credito dall'Allegato A, chiusura che congela
+
+**Decisione.** Aprire uno scrutinio (periodo × classe) crea le proposte per ogni studente
+iscritto a fine periodo e ogni materia della classe (escluse religione e sostegno): media
+ponderata dei voti del periodo, arrotondata con la soglia della scuola
+(`schools.grade_proposal_threshold`, default 0,5: da ,50 si sale). Il docente della materia
+modifica la proposta finché lo scrutinio è aperto (ogni modifica in `audit_log` con il valore
+precedente). Il comportamento lo registra chi presiede il consiglio: presidenza o coordinatore
+che insegna nella classe (il ruolo di coordinatore oggi vale per la scuola, non per la classe).
+Alla chiusura: media M con il comportamento (Allegato A), credito solo nello scrutinio finale
+(ultimo periodo dell'anno) delle classi III, IV, V, con la tabella dell'Allegato A del
+D.Lgs. 62/2017 come funzione pura testata riga per riga; si assegna il minimo della fascia, il
+massimo solo se il consiglio lo indica e il comportamento è almeno 9 (art. 15, c. 2-bis, da
+L. 150/2024). Chiudere è l'atto: un trigger rifiuta ogni modifica successiva.
+**Perché.** Proposte e crediti calcolati, non ricopiati a mano.
+**Da valutare.** Ricalcolo delle proposte se arrivano voti dopo l'apertura, giudizi per religione
+e attività alternativa, sospensione del giudizio e non ammissione, verbale e tabellone.
+
 ## 2026-10-20: orario settimanale con storia, monte ore = ore settimanali × 33
 
 **Decisione.** `timetable_entries`: cattedra × giorno della settimana × ora, con durata e date di

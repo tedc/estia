@@ -1,0 +1,414 @@
+import { Injectable } from '@nestjs/common';
+import type {
+  CloseScrutiny,
+  CreatedResponse,
+  OpenScrutiny,
+  Scrutiny,
+  ScrutinySummary,
+  SetBehaviour,
+  SetScrutinyGrade,
+} from '@registro/contracts';
+import {
+  classGroups,
+  enrollments,
+  grades,
+  periods,
+  schools,
+  scrutinies,
+  scrutinyGrades,
+  scrutinyStudents,
+  students,
+  subjects,
+  type TenantTransaction,
+  teachings,
+} from '@registro/db';
+import { creditFor, newId, proposeGrade, scrutinyAverage, weightedAverage } from '@registro/domain';
+import { and, asc, eq, gte, inArray, isNull, lte, notInArray, or } from 'drizzle-orm';
+import {
+  hasAnyRole,
+  isAdmin,
+  requireClassRegisterAccess,
+  teachesClass,
+  todayInItaly,
+} from '../common/access';
+import { SchoolActions } from '../common/actions';
+import { badRequest, forbidden, notFound, unprocessable } from '../common/api-errors';
+import type { SchoolContext } from '../school-context/school-context';
+
+// Not graded with a number in the scrutinio (IRC) or not a subject of their own (sostegno).
+const UNGRADED_TEACHINGS = ['religion', 'support'] as const;
+
+/**
+ * Scrutini: proposals computed from the period's grades, edited by the subject teachers while
+ * open; behaviour decided by the council; at closing, final averages and school credits are
+ * computed and the scrutinio is frozen by the database.
+ */
+@Injectable()
+export class ScrutinyService {
+  constructor(private readonly actions: SchoolActions) {}
+
+  open(ctx: SchoolContext, input: OpenScrutiny): Promise<CreatedResponse> {
+    const id = newId('scrutiny');
+    return this.actions.write(ctx, async (tx) => {
+      await requireCouncilChair(tx, ctx, input.classGroupId);
+      const [period] = await tx.select().from(periods).where(eq(periods.id, input.periodId));
+      const [classGroup] = await tx
+        .select()
+        .from(classGroups)
+        .where(eq(classGroups.id, input.classGroupId));
+      if (!period) throw notFound('period_not_found', 'Periodo inesistente.');
+      if (!classGroup) throw notFound('class_not_found', 'Classe inesistente.');
+      if (period.schoolYearId !== classGroup.schoolYearId)
+        throw badRequest('period_not_of_class_year', 'Il periodo non è dell’anno della classe.');
+      const yearPeriods = await tx
+        .select({ ordinal: periods.ordinal })
+        .from(periods)
+        .where(eq(periods.schoolYearId, period.schoolYearId));
+      const isFinal = period.ordinal === Math.max(...yearPeriods.map((p) => p.ordinal));
+
+      const enrolled = await tx
+        .select({ studentId: enrollments.studentId })
+        .from(enrollments)
+        .where(
+          and(
+            eq(enrollments.classGroupId, classGroup.id),
+            lte(enrollments.startsOn, period.endsOn),
+            or(isNull(enrollments.endsOn), gte(enrollments.endsOn, period.endsOn)),
+          ),
+        );
+      const studentIds = [...new Set(enrolled.map((e) => e.studentId))];
+      if (studentIds.length === 0)
+        throw unprocessable('no_students', 'Nessuno studente iscritto alla fine del periodo.');
+      const posts = await tx
+        .select({ subjectId: teachings.subjectId })
+        .from(teachings)
+        .where(
+          and(
+            eq(teachings.classGroupId, classGroup.id),
+            notInArray(teachings.kind, [...UNGRADED_TEACHINGS]),
+            or(isNull(teachings.startsOn), lte(teachings.startsOn, period.endsOn)),
+            or(isNull(teachings.endsOn), gte(teachings.endsOn, period.startsOn)),
+          ),
+        );
+      const subjectIds = [...new Set(posts.map((p) => p.subjectId))];
+
+      const [school] = await tx.select().from(schools);
+      const threshold = Number(school?.gradeProposalThreshold ?? 0.5);
+      const periodGrades = subjectIds.length
+        ? await tx
+            .select({
+              studentId: grades.studentId,
+              subjectId: grades.subjectId,
+              value: grades.value,
+              weight: grades.weight,
+            })
+            .from(grades)
+            .where(
+              and(
+                inArray(grades.studentId, studentIds),
+                inArray(grades.subjectId, subjectIds),
+                gte(grades.date, period.startsOn),
+                lte(grades.date, period.endsOn),
+                isNull(grades.cancelledAt),
+              ),
+            )
+        : [];
+
+      await tx.insert(scrutinies).values({
+        id,
+        schoolId: ctx.schoolId,
+        periodId: period.id,
+        classGroupId: classGroup.id,
+        isFinal,
+        openedBy: ctx.userId,
+      });
+      await tx
+        .insert(scrutinyStudents)
+        .values(
+          studentIds.map((studentId) => ({ schoolId: ctx.schoolId, scrutinyId: id, studentId })),
+        );
+      const proposals = studentIds.flatMap((studentId) =>
+        subjectIds.map((subjectId) => {
+          const average = weightedAverage(
+            periodGrades
+              .filter((g) => g.studentId === studentId && g.subjectId === subjectId)
+              .map((g) => ({ value: Number(g.value), weight: Number(g.weight) })),
+          );
+          return {
+            schoolId: ctx.schoolId,
+            scrutinyId: id,
+            studentId,
+            subjectId,
+            average: average === null ? null : average.toFixed(2),
+            proposedGrade: proposeGrade(average, threshold),
+          };
+        }),
+      );
+      if (proposals.length) await tx.insert(scrutinyGrades).values(proposals);
+      return {
+        result: { id },
+        record: {
+          action: 'scrutiny.open',
+          targetId: id,
+          details: { periodId: period.id, classGroupId: classGroup.id, isFinal },
+        },
+      };
+    });
+  }
+
+  list(ctx: SchoolContext, classGroupId: string): Promise<ScrutinySummary[]> {
+    return this.actions.read(ctx, async (tx) => {
+      await requireClassRegisterAccess(tx, ctx, classGroupId, todayInItaly());
+      const rows = await tx
+        .select()
+        .from(scrutinies)
+        .where(eq(scrutinies.classGroupId, classGroupId))
+        .orderBy(asc(scrutinies.createdAt));
+      return rows.map(toSummary);
+    });
+  }
+
+  get(ctx: SchoolContext, id: string): Promise<Scrutiny> {
+    return this.actions.read(ctx, async (tx) => {
+      const scrutiny = await this.find(tx, id);
+      await requireClassRegisterAccess(tx, ctx, scrutiny.classGroupId, todayInItaly());
+      const people = await tx
+        .select({
+          row: scrutinyStudents,
+          givenName: students.givenName,
+          familyName: students.familyName,
+        })
+        .from(scrutinyStudents)
+        .innerJoin(students, eq(students.id, scrutinyStudents.studentId))
+        .where(eq(scrutinyStudents.scrutinyId, id))
+        .orderBy(asc(students.familyName), asc(students.givenName));
+      const proposals = await tx
+        .select()
+        .from(scrutinyGrades)
+        .where(eq(scrutinyGrades.scrutinyId, id));
+      const subjectIds = [...new Set(proposals.map((p) => p.subjectId))];
+      const subjectRows = subjectIds.length
+        ? await tx
+            .select({ id: subjects.id, name: subjects.name })
+            .from(subjects)
+            .where(inArray(subjects.id, subjectIds))
+            .orderBy(asc(subjects.name))
+        : [];
+      return {
+        ...toSummary(scrutiny),
+        closedBy: scrutiny.closedBy,
+        subjects: subjectRows,
+        students: people.map(({ row, givenName, familyName }) => ({
+          studentId: row.studentId,
+          givenName,
+          familyName,
+          behaviourGrade: row.behaviourGrade,
+          finalAverage: row.finalAverage === null ? null : Number(row.finalAverage),
+          credit: row.credit,
+          grades: proposals
+            .filter((p) => p.studentId === row.studentId)
+            .map((p) => ({
+              subjectId: p.subjectId,
+              average: p.average === null ? null : Number(p.average),
+              proposedGrade: p.proposedGrade,
+              updatedBy: p.updatedBy,
+              updatedAt: p.updatedAt?.toISOString() ?? null,
+            })),
+        })),
+      };
+    });
+  }
+
+  /** The subject teacher confirms or changes the proposal while the scrutinio is open. */
+  setGrade(ctx: SchoolContext, id: string, input: SetScrutinyGrade): Promise<CreatedResponse> {
+    return this.actions.write(ctx, async (tx) => {
+      const scrutiny = await this.openOne(tx, id);
+      await requireClassRegisterAccess(
+        tx,
+        ctx,
+        scrutiny.classGroupId,
+        todayInItaly(),
+        input.subjectId,
+      );
+      const where = and(
+        eq(scrutinyGrades.scrutinyId, id),
+        eq(scrutinyGrades.studentId, input.studentId),
+        eq(scrutinyGrades.subjectId, input.subjectId),
+      );
+      const [current] = await tx.select().from(scrutinyGrades).where(where);
+      if (!current)
+        throw notFound(
+          'scrutiny_grade_not_found',
+          'Studente o materia non presenti nello scrutinio.',
+        );
+      await tx
+        .update(scrutinyGrades)
+        .set({ proposedGrade: input.grade, updatedBy: ctx.userId, updatedAt: new Date() })
+        .where(where);
+      return {
+        result: { id },
+        record: {
+          action: 'scrutiny.grade',
+          targetId: id,
+          details: { ...input, previous: current.proposedGrade },
+        },
+      };
+    });
+  }
+
+  /** The behaviour grade is decided by the class council (recorded by who chairs it). */
+  setBehaviour(ctx: SchoolContext, id: string, input: SetBehaviour): Promise<CreatedResponse> {
+    return this.actions.write(ctx, async (tx) => {
+      const scrutiny = await this.openOne(tx, id);
+      await requireCouncilChair(tx, ctx, scrutiny.classGroupId);
+      const where = and(
+        eq(scrutinyStudents.scrutinyId, id),
+        eq(scrutinyStudents.studentId, input.studentId),
+      );
+      const [current] = await tx.select().from(scrutinyStudents).where(where);
+      if (!current)
+        throw notFound('scrutiny_student_not_found', 'Studente non presente nello scrutinio.');
+      await tx
+        .update(scrutinyStudents)
+        .set({ behaviourGrade: input.grade, updatedBy: ctx.userId, updatedAt: new Date() })
+        .where(where);
+      return {
+        result: { id },
+        record: {
+          action: 'scrutiny.behaviour',
+          targetId: id,
+          details: { ...input, previous: current.behaviourGrade },
+        },
+      };
+    });
+  }
+
+  /**
+   * Closing: every grade and behaviour must be there; final averages (behaviour included) and, in
+   * the final scrutinio of years 3–5, the credit from D.Lgs. 62/2017 Allegato A. Then frozen.
+   */
+  close(ctx: SchoolContext, id: string, input: CloseScrutiny): Promise<CreatedResponse> {
+    return this.actions.write(ctx, async (tx) => {
+      const [locked] = await tx
+        .select()
+        .from(scrutinies)
+        .where(eq(scrutinies.id, id))
+        .for('update');
+      if (!locked) throw notFound('scrutiny_not_found', 'Scrutinio inesistente.');
+      if (locked.closedAt) throw unprocessable('scrutiny_closed', 'Lo scrutinio è chiuso.');
+      await requireCouncilChair(tx, ctx, locked.classGroupId);
+      const [classGroup] = await tx
+        .select()
+        .from(classGroups)
+        .where(eq(classGroups.id, locked.classGroupId));
+      const people = await tx
+        .select()
+        .from(scrutinyStudents)
+        .where(eq(scrutinyStudents.scrutinyId, id));
+      const proposals = await tx
+        .select()
+        .from(scrutinyGrades)
+        .where(eq(scrutinyGrades.scrutinyId, id));
+      const upper = new Set(input.upperBandStudentIds);
+      if ([...upper].some((s) => !people.some((p) => p.studentId === s)))
+        throw badRequest('student_not_in_scrutiny', 'Uno studente indicato non è nello scrutinio.');
+      if (
+        proposals.some((p) => p.proposedGrade === null) ||
+        people.some((p) => p.behaviourGrade === null)
+      )
+        throw unprocessable(
+          'scrutiny_incomplete',
+          'Mancano voti o il voto di comportamento: completa prima di chiudere.',
+        );
+
+      const credits: Record<string, number | null> = {};
+      for (const person of people) {
+        const behaviour = person.behaviourGrade as number;
+        const average = scrutinyAverage([
+          ...proposals
+            .filter((p) => p.studentId === person.studentId)
+            .map((p) => p.proposedGrade as number),
+          behaviour,
+        ]) as number;
+        let credit: number | null = null;
+        if (locked.isFinal) {
+          const decision = creditFor({
+            level: classGroup?.level ?? 0,
+            average,
+            behaviourGrade: behaviour,
+            upper: upper.has(person.studentId),
+          });
+          if (!decision.ok)
+            throw unprocessable(
+              'credit_upper_band_not_allowed',
+              'Il massimo della fascia richiede almeno 9 in comportamento.',
+            );
+          credit = decision.credit;
+        }
+        credits[person.studentId] = credit;
+        await tx
+          .update(scrutinyStudents)
+          .set({
+            finalAverage: average.toFixed(2),
+            credit,
+            updatedBy: ctx.userId,
+            updatedAt: new Date(),
+          })
+          .where(
+            and(
+              eq(scrutinyStudents.scrutinyId, id),
+              eq(scrutinyStudents.studentId, person.studentId),
+            ),
+          );
+      }
+      await tx
+        .update(scrutinies)
+        .set({ closedAt: new Date(), closedBy: ctx.userId })
+        .where(eq(scrutinies.id, id));
+      return {
+        result: { id },
+        record: { action: 'scrutiny.close', targetId: id, details: { credits } },
+      };
+    });
+  }
+
+  private async find(tx: TenantTransaction, id: string) {
+    const [scrutiny] = await tx.select().from(scrutinies).where(eq(scrutinies.id, id));
+    if (!scrutiny) throw notFound('scrutiny_not_found', 'Scrutinio inesistente.');
+    return scrutiny;
+  }
+
+  private async openOne(tx: TenantTransaction, id: string) {
+    const scrutiny = await this.find(tx, id);
+    if (scrutiny.closedAt) throw unprocessable('scrutiny_closed', 'Lo scrutinio è chiuso.');
+    return scrutiny;
+  }
+}
+
+/** Who chairs the class council here: the administration, or a coordinator teaching the class. */
+async function requireCouncilChair(
+  tx: TenantTransaction,
+  ctx: SchoolContext,
+  classGroupId: string,
+) {
+  if (isAdmin(ctx)) return;
+  if (
+    hasAnyRole(ctx, ['class_coordinator']) &&
+    (await teachesClass(tx, ctx.userId, classGroupId, todayInItaly()))
+  )
+    return;
+  throw forbidden(
+    'council_chair_required',
+    'Lo scrutinio lo apre e lo chiude il coordinatore della classe o la presidenza.',
+  );
+}
+
+function toSummary(row: typeof scrutinies.$inferSelect): ScrutinySummary {
+  return {
+    id: row.id,
+    periodId: row.periodId,
+    classGroupId: row.classGroupId,
+    isFinal: row.isFinal,
+    closedAt: row.closedAt?.toISOString() ?? null,
+  };
+}

@@ -21,7 +21,11 @@ import {
   meetingBookings,
   meetingSlots,
   memberships,
+  periods,
   schools,
+  scrutinies,
+  scrutinyGrades,
+  scrutinyStudents,
   students,
   teachings,
   timetableEntries,
@@ -484,6 +488,91 @@ describe.skipIf(!HAS_TEST_DATABASE)('core model', () => {
           withTenant(dbs.app.db, a.school.id, (tx) =>
             tx.update(timetableEntries).set({ slot: 3 }).where(eq(timetableEntries.id, valid.id)),
           ),
+        ),
+      ).toMatch(/permission denied/);
+    });
+  });
+
+  describe('scrutini', () => {
+    it('freezes a scrutinio once closed', async () => {
+      const periodId = newId('period');
+      const scrutinyId = newId('scrutiny');
+      await dbs.owner.insert(periods).values({
+        id: periodId,
+        schoolId: a.school.id,
+        schoolYearId: a.year.id,
+        kind: 'semester',
+        ordinal: 1,
+        name: 'Primo quadrimestre',
+        startsOn: '2026-09-14',
+        endsOn: '2027-01-31',
+      });
+      const row = { schoolId: a.school.id, scrutinyId, studentId: a.student.id };
+      await withTenant(dbs.app.db, a.school.id, async (tx) => {
+        await tx.insert(scrutinies).values({
+          id: scrutinyId,
+          schoolId: a.school.id,
+          periodId,
+          classGroupId: a.classGroup.id,
+          isFinal: false,
+          openedBy: a.teacher.id,
+        });
+        await tx
+          .insert(scrutinyGrades)
+          .values({ ...row, subjectId: a.subject.id, proposedGrade: 6 });
+        await tx.insert(scrutinyStudents).values(row);
+      });
+      const run = (work: Parameters<typeof withTenant>[2]) =>
+        databaseErrorOf(withTenant(dbs.app.db, a.school.id, work));
+      const close = () =>
+        run((tx) =>
+          tx
+            .update(scrutinies)
+            .set({ closedAt: new Date(), closedBy: a.teacher.id })
+            .where(eq(scrutinies.id, scrutinyId)),
+        );
+      expect(
+        await run((tx) =>
+          tx
+            .update(scrutinyGrades)
+            .set({ proposedGrade: 11 })
+            .where(eq(scrutinyGrades.scrutinyId, scrutinyId)),
+        ),
+      ).toMatch(/scrutiny_grades_grade_check/);
+      expect(
+        await run((tx) =>
+          tx.update(scrutinies).set({ closedAt: new Date() }).where(eq(scrutinies.id, scrutinyId)),
+        ),
+      ).toMatch(/requires both author and time/);
+      expect(await close()).toBe('no error');
+      expect(await close()).toMatch(/already closed/);
+      expect(
+        await run((tx) =>
+          tx
+            .update(scrutinyGrades)
+            .set({ proposedGrade: 7 })
+            .where(eq(scrutinyGrades.scrutinyId, scrutinyId)),
+        ),
+      ).toMatch(/scrutiny closed/);
+      expect(
+        await run((tx) =>
+          tx
+            .update(scrutinyStudents)
+            .set({ behaviourGrade: 9 })
+            .where(eq(scrutinyStudents.scrutinyId, scrutinyId)),
+        ),
+      ).toMatch(/scrutiny closed/);
+      expect(
+        await run((tx) =>
+          tx
+            .update(scrutinyGrades)
+            .set({ average: '9' })
+            .where(eq(scrutinyGrades.scrutinyId, scrutinyId)),
+        ),
+      ).toMatch(/permission denied/);
+      expect(
+        await run((tx) =>
+          tx.delete(scrutinyGrades).where(eq(scrutinyGrades.scrutinyId, scrutinyId)),
         ),
       ).toMatch(/permission denied/);
     });

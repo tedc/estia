@@ -19,9 +19,17 @@ export const schools = pgTable(
     // Assessments (verifiche) a class may have: per day, and per week when set (null = no limit).
     maxAssessmentsPerDay: smallint('max_assessments_per_day').notNull().default(2),
     maxAssessmentsPerWeek: smallint('max_assessments_per_week'),
+    // Scrutinio proposals: decimals from which the average rounds up (0.5 = usual rounding).
+    gradeProposalThreshold: numeric('grade_proposal_threshold', { precision: 3, scale: 2 })
+      .notNull()
+      .default('0.5'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
+    check(
+      'schools_grade_proposal_threshold_check',
+      sql`${t.gradeProposalThreshold} > 0 and ${t.gradeProposalThreshold} <= 1`,
+    ),
     check('schools_max_assessments_per_day_check', sql`${t.maxAssessmentsPerDay} > 0`),
     check(
       'schools_max_assessments_per_week_check',

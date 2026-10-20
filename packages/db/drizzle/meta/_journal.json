@@ -120,6 +120,20 @@
       "when": 1792491555563,
       "tag": "0016_timetable_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1792491835980,
+      "tag": "0017_scrutiny",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1792491836918,
+      "tag": "0018_scrutiny_rls",
+      "breakpoints": true
     }
   ]
 }

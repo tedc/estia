@@ -19,6 +19,8 @@ import { PeopleService } from './people/people.service';
 import { RegisterController } from './register/register.controller';
 import { RegisterService } from './register/register.service';
 import { SchoolContextGuard } from './school-context/school-context.guard';
+import { ScrutinyController } from './scrutiny/scrutiny.controller';
+import { ScrutinyService } from './scrutiny/scrutiny.service';
 import { StructureController } from './structure/structure.controller';
 import { StructureService } from './structure/structure.service';
 import { StudentOverviewService } from './students/student-overview.service';
@@ -51,6 +53,7 @@ export class AppModule implements OnApplicationShutdown {
         CommunicationsController,
         MeetingsController,
         TimetableController,
+        ScrutinyController,
       ],
       providers: [
         { provide: APP_CONFIG, useValue: config },
@@ -69,6 +72,7 @@ export class AppModule implements OnApplicationShutdown {
         CommunicationsService,
         MeetingsService,
         TimetableService,
+        ScrutinyService,
       ],
       exports: [AUTH],
     };
