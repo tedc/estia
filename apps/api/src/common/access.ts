@@ -2,6 +2,7 @@ import {
   classGroups,
   enrollments,
   guardianships,
+  schoolYears,
   students,
   type TenantTransaction,
   teachings,
@@ -49,6 +50,28 @@ export async function teachesClass(
     )
     .limit(1);
   return rows.length > 0;
+}
+
+/** The teaching posts of a teacher valid on `date`, within their school year. */
+export async function teachingsOn(tx: TenantTransaction, teacherId: string, date: string) {
+  return tx
+    .select({
+      id: teachings.id,
+      classGroupId: teachings.classGroupId,
+      subjectId: teachings.subjectId,
+      kind: teachings.kind,
+    })
+    .from(teachings)
+    .innerJoin(schoolYears, eq(schoolYears.id, teachings.schoolYearId))
+    .where(
+      and(
+        eq(teachings.teacherId, teacherId),
+        lte(schoolYears.startsOn, date),
+        gte(schoolYears.endsOn, date),
+        or(isNull(teachings.startsOn), lte(teachings.startsOn, date)),
+        or(isNull(teachings.endsOn), gte(teachings.endsOn, date)),
+      ),
+    );
 }
 
 /** The class a student is enrolled in on `date`, or null. */

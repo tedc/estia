@@ -2,17 +2,14 @@ import { Injectable } from '@nestjs/common';
 import type { AttendanceValidityResponse, StudentOverview } from '@registro/contracts';
 import {
   attendanceEvents,
-  classGroups,
   grades,
   justifications,
-  lessons,
   noteStudents,
   notes,
   students,
   subjects,
-  type TenantTransaction,
 } from '@registro/db';
-import { attendanceValidity, weightedAverage } from '@registro/domain';
+import { weightedAverage } from '@registro/domain';
 import { and, asc, eq, inArray, isNull } from 'drizzle-orm';
 import { classOfStudent, relationToStudent, todayInItaly } from '../common/access';
 import { SchoolActions } from '../common/actions';
@@ -20,6 +17,14 @@ import { notFound } from '../common/api-errors';
 import { cancellationOf } from '../register/cancellation';
 import { toGrade } from '../register/register.service';
 import type { SchoolContext } from '../school-context/school-context';
+import { yearValidity } from './validity';
+
+const UNKNOWN: AttendanceValidityResponse = {
+  status: 'unknown',
+  allowedAbsentMinutes: null,
+  countedAbsentMinutes: 0,
+  remainingMinutes: null,
+};
 
 /**
  * One student's grades, averages, attendance, year validity and notes. Families and the student
@@ -132,65 +137,9 @@ export class StudentOverviewService {
           justified: justifiedIds.has(e.id),
           cancellation: cancellationOf(e),
         })),
-        validity: await this.validity(tx, classGroupId, events, accepted),
+        validity: (await yearValidity(tx, classGroupId, [studentId])).get(studentId) ?? UNKNOWN,
         notes: studentNotes,
       };
-    });
-  }
-
-  /**
-   * Minutes missed: a full-day absence costs the lessons the class actually had that day (the
-   * register is the timetable); other events carry their minutes. Unknown without a monte ore.
-   */
-  private async validity(
-    tx: TenantTransaction,
-    classGroupId: string | null,
-    events: (typeof attendanceEvents.$inferSelect)[],
-    accepted: (typeof justifications.$inferSelect)[],
-  ): Promise<AttendanceValidityResponse> {
-    const standing = events.filter((e) => !e.cancelledAt);
-    const [classGroup] = classGroupId
-      ? await tx.select().from(classGroups).where(eq(classGroups.id, classGroupId))
-      : [];
-    const absenceDays = standing.filter((e) => e.kind === 'absence').map((e) => e.date);
-    const dayLessons =
-      classGroupId && absenceDays.length
-        ? await tx
-            .select({ date: lessons.date, minutes: lessons.durationMinutes })
-            .from(lessons)
-            .where(
-              and(
-                eq(lessons.classGroupId, classGroupId),
-                inArray(lessons.date, absenceDays),
-                isNull(lessons.cancelledAt),
-              ),
-            )
-        : [];
-    const minutesOf = (e: (typeof events)[number]) =>
-      e.kind === 'absence'
-        ? dayLessons.filter((l) => l.date === e.date).reduce((sum, l) => sum + l.minutes, 0)
-        : (e.minutes ?? 0);
-
-    const derogated = new Set(
-      accepted.filter((j) => j.acceptedAt && j.countsAsDerogation).map((j) => j.attendanceEventId),
-    );
-    const absentMinutes = standing.reduce((sum, e) => sum + minutesOf(e), 0);
-    const derogatedMinutes = standing
-      .filter((e) => derogated.has(e.id))
-      .reduce((sum, e) => sum + minutesOf(e), 0);
-
-    if (!classGroup?.annualMinutes) {
-      return {
-        status: 'unknown',
-        allowedAbsentMinutes: null,
-        countedAbsentMinutes: absentMinutes - derogatedMinutes,
-        remainingMinutes: null,
-      };
-    }
-    return attendanceValidity({
-      annualMinutes: classGroup.annualMinutes,
-      absentMinutes,
-      derogatedMinutes,
     });
   }
 }

@@ -1,0 +1,239 @@
+import { Injectable } from '@nestjs/common';
+import type { PendingJustification, StudentAtRisk, TodayResponse } from '@registro/contracts';
+import {
+  attendanceEvents,
+  classGroups,
+  enrollments,
+  grades,
+  justifications,
+  lessonSignatures,
+  lessons,
+  periods,
+  schoolYears,
+  students,
+  subjects,
+  type TenantTransaction,
+} from '@registro/db';
+import {
+  type ExpectedHour,
+  studentRiskReasons,
+  unsignedHours,
+  weightedAverage,
+} from '@registro/domain';
+import { and, asc, eq, gte, inArray, isNull, lte, or } from 'drizzle-orm';
+import { requireAnyRole, STAFF_ROLES, teachingsOn, todayInItaly } from '../common/access';
+import { SchoolActions } from '../common/actions';
+import type { SchoolContext } from '../school-context/school-context';
+import { yearValidity } from '../students/validity';
+
+type Post = Awaited<ReturnType<typeof teachingsOn>>[number];
+
+/**
+ * The teacher cockpit: for today, what is still to do in the classes of the signed-in teacher.
+ * Built only from their valid teaching posts, so it never shows a class they do not teach.
+ */
+@Injectable()
+export class TodayService {
+  constructor(private readonly actions: SchoolActions) {}
+
+  today(ctx: SchoolContext, date: string = todayInItaly()): Promise<TodayResponse> {
+    requireAnyRole(ctx, STAFF_ROLES);
+    return this.actions.read(ctx, async (tx) => {
+      const posts = await teachingsOn(tx, ctx.userId, date);
+      if (posts.length === 0)
+        return { date, unsignedHours: [], pendingJustifications: [], studentsAtRisk: [] };
+      const classIds = [...new Set(posts.map((p) => p.classGroupId))];
+      const subjectIds = [...new Set(posts.map((p) => p.subjectId))];
+      const classRows = await tx
+        .select()
+        .from(classGroups)
+        .where(inArray(classGroups.id, classIds));
+      const subjectRows = await tx
+        .select({ id: subjects.id, name: subjects.name })
+        .from(subjects)
+        .where(inArray(subjects.id, subjectIds));
+      const className = (id: string) => {
+        const row = classRows.find((c) => c.id === id);
+        return row ? `${row.level}ª ${row.section}` : id;
+      };
+      const subjectName = (id: string) => subjectRows.find((s) => s.id === id)?.name ?? id;
+
+      const expected = await this.expectedHours(tx, posts);
+      const signed = await tx
+        .select({
+          classGroupId: lessons.classGroupId,
+          subjectId: lessons.subjectId,
+          slot: lessons.slot,
+        })
+        .from(lessons)
+        .innerJoin(lessonSignatures, eq(lessonSignatures.lessonId, lessons.id))
+        .where(
+          and(
+            eq(lessons.date, date),
+            isNull(lessons.cancelledAt),
+            eq(lessonSignatures.teacherId, ctx.userId),
+            isNull(lessonSignatures.cancelledAt),
+          ),
+        );
+
+      return {
+        date,
+        unsignedHours: unsignedHours(expected, signed).map((hour) => ({
+          ...hour,
+          className: className(hour.classGroupId),
+          subjectName: subjectName(hour.subjectId),
+          basis: hour.slot === null ? ('teaching' as const) : ('timetable' as const),
+        })),
+        pendingJustifications: await this.pendingJustifications(tx, classIds),
+        studentsAtRisk: await this.studentsAtRisk(tx, posts, classRows, date, subjectName),
+      };
+    });
+  }
+
+  /** Before the weekly timetable exists: one expected lesson per teaching post (any hour). */
+  private async expectedHours(_tx: TenantTransaction, posts: Post[]): Promise<ExpectedHour[]> {
+    return posts.map((p) => ({ classGroupId: p.classGroupId, subjectId: p.subjectId, slot: null }));
+  }
+
+  /** Justifications written by families and not yet accepted, in the teacher's classes. */
+  private async pendingJustifications(
+    tx: TenantTransaction,
+    classIds: string[],
+  ): Promise<PendingJustification[]> {
+    const rows = await tx
+      .select({
+        justification: justifications,
+        event: attendanceEvents,
+        student: { givenName: students.givenName, familyName: students.familyName },
+        classGroupId: enrollments.classGroupId,
+      })
+      .from(justifications)
+      .innerJoin(attendanceEvents, eq(attendanceEvents.id, justifications.attendanceEventId))
+      .innerJoin(students, eq(students.id, attendanceEvents.studentId))
+      .innerJoin(
+        enrollments,
+        and(
+          eq(enrollments.studentId, attendanceEvents.studentId),
+          inArray(enrollments.classGroupId, classIds),
+          lte(enrollments.startsOn, attendanceEvents.date),
+          or(isNull(enrollments.endsOn), gte(enrollments.endsOn, attendanceEvents.date)),
+        ),
+      )
+      .where(
+        and(
+          isNull(justifications.acceptedAt),
+          isNull(justifications.cancelledAt),
+          isNull(attendanceEvents.cancelledAt),
+        ),
+      )
+      .orderBy(asc(attendanceEvents.date));
+    return rows.map((r) => ({
+      justificationId: r.justification.id,
+      attendanceEventId: r.event.id,
+      studentId: r.event.studentId,
+      givenName: r.student.givenName,
+      familyName: r.student.familyName,
+      classGroupId: r.classGroupId,
+      eventDate: r.event.date,
+      eventKind: r.event.kind,
+      reason: r.justification.reason,
+      justifiedAt: r.justification.createdAt.toISOString(),
+    }));
+  }
+
+  /**
+   * Students of the teacher's classes whose year is at risk, or whose average in a subject the
+   * teacher teaches there is insufficient in the current period (the school year if none).
+   */
+  private async studentsAtRisk(
+    tx: TenantTransaction,
+    posts: Post[],
+    classRows: (typeof classGroups.$inferSelect)[],
+    date: string,
+    subjectName: (id: string) => string,
+  ): Promise<StudentAtRisk[]> {
+    const result: StudentAtRisk[] = [];
+    for (const classGroup of classRows) {
+      const enrolled = await tx
+        .select({ id: students.id, givenName: students.givenName, familyName: students.familyName })
+        .from(enrollments)
+        .innerJoin(students, eq(students.id, enrollments.studentId))
+        .where(
+          and(
+            eq(enrollments.classGroupId, classGroup.id),
+            lte(enrollments.startsOn, date),
+            or(isNull(enrollments.endsOn), gte(enrollments.endsOn, date)),
+          ),
+        )
+        .orderBy(asc(students.familyName), asc(students.givenName));
+      if (enrolled.length === 0) continue;
+      const studentIds = enrolled.map((s) => s.id);
+      const validity = await yearValidity(tx, classGroup.id, studentIds);
+      const range = await this.gradingRange(tx, classGroup.schoolYearId, date);
+      const taught = [
+        ...new Set(posts.filter((p) => p.classGroupId === classGroup.id).map((p) => p.subjectId)),
+      ];
+      const gradeRows = await tx
+        .select({
+          studentId: grades.studentId,
+          subjectId: grades.subjectId,
+          value: grades.value,
+          weight: grades.weight,
+        })
+        .from(grades)
+        .where(
+          and(
+            inArray(grades.studentId, studentIds),
+            inArray(grades.subjectId, taught),
+            gte(grades.date, range.from),
+            lte(grades.date, range.to),
+            isNull(grades.cancelledAt),
+          ),
+        );
+      for (const student of enrolled) {
+        const averages = taught.map((subjectId) => ({
+          subjectId,
+          average: weightedAverage(
+            gradeRows
+              .filter((g) => g.studentId === student.id && g.subjectId === subjectId)
+              .map((g) => ({ value: Number(g.value), weight: Number(g.weight) })),
+          ),
+        }));
+        const reasons = studentRiskReasons({
+          validity: validity.get(student.id)?.status ?? 'unknown',
+          averages,
+        });
+        if (reasons.length === 0) continue;
+        result.push({
+          studentId: student.id,
+          givenName: student.givenName,
+          familyName: student.familyName,
+          classGroupId: classGroup.id,
+          reasons: reasons.map((r) =>
+            r.kind === 'low_average' ? { ...r, subjectName: subjectName(r.subjectId) } : r,
+          ),
+        });
+      }
+    }
+    return result;
+  }
+
+  private async gradingRange(tx: TenantTransaction, schoolYearId: string, date: string) {
+    const [period] = await tx
+      .select({ from: periods.startsOn, to: periods.endsOn })
+      .from(periods)
+      .where(
+        and(
+          eq(periods.schoolYearId, schoolYearId),
+          lte(periods.startsOn, date),
+          gte(periods.endsOn, date),
+        ),
+      );
+    if (period) return period;
+    const [year] = await tx
+      .select({ from: schoolYears.startsOn, to: schoolYears.endsOn })
+      .from(schoolYears)
+      .where(eq(schoolYears.id, schoolYearId));
+    return year ?? { from: date, to: date };
+  }
+}

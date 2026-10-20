@@ -17,6 +17,8 @@ import { StructureController } from './structure/structure.controller';
 import { StructureService } from './structure/structure.service';
 import { StudentOverviewService } from './students/student-overview.service';
 import { StudentsController } from './students/students.controller';
+import { TodayController } from './today/today.controller';
+import { TodayService } from './today/today.service';
 
 @Module({})
 export class AppModule implements OnApplicationShutdown {
@@ -36,6 +38,7 @@ export class AppModule implements OnApplicationShutdown {
         PeopleController,
         RegisterController,
         StudentsController,
+        TodayController,
       ],
       providers: [
         { provide: APP_CONFIG, useValue: config },
@@ -49,6 +52,7 @@ export class AppModule implements OnApplicationShutdown {
         PeopleService,
         RegisterService,
         StudentOverviewService,
+        TodayService,
       ],
       exports: [AUTH],
     };

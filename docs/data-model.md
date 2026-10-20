@@ -62,6 +62,7 @@
 | Lettura dei voti («6+», «6½», «5/6», «7-») con la scala della scuola | `packages/domain/src/grades.ts`  |
 | Media ponderata; `null` se nessun voto conta                 | `packages/domain/src/grades.ts`       |
 | Validità dell'anno: almeno ¾ del monte ore personalizzato, deroghe escluse, soglia di attenzione configurabile (DPR 122/2009, art. 14, c. 7) | `packages/domain/src/attendance.ts` |
+| Cruscotto del docente: ore non firmate, motivi di rischio di uno studente (frequenza, media sotto la sufficienza) | `packages/domain/src/today.ts` |
 
 ## Scelte da raffinare con l'uso
 

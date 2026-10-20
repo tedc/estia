@@ -8,7 +8,8 @@
       "!**/.turbo",
       "!**/.playwright-mcp",
       "!**/node_modules",
-      "!**/drizzle/meta"
+      "!**/drizzle/meta",
+      "!**/next-env.d.ts"
     ]
   },
   "formatter": {

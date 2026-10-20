@@ -29,6 +29,8 @@ chi la chiude la sposta in fondo con la data.
 | Logging strutturato con id della richiesta, senza dati personali  | `apps/api`                   |     |
 | Dockerfile di produzione per api e web                            | `docker/`, `docs/deploy.md`  |     |
 | Icone PNG 192/512 per l'installazione PWA (oggi solo SVG)         | `apps/web/public`            |     |
+| Cruscotto (`GET /me/today`): soglia della sufficienza per scuola (oggi 6) e calendario delle chiusure (oggi conta anche i festivi) | `apps/api/src/today` | |
+| Interfaccia per il cruscotto del docente e per i moduli del 20/10 (verifiche, comunicazioni, colloqui, orario, scrutini, PEI/PDP) | `apps/web` | |
 
 ## P2
 

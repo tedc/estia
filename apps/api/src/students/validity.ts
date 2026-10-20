@@ -1,0 +1,95 @@
+import type { AttendanceValidityResponse } from '@registro/contracts';
+import {
+  attendanceEvents,
+  classGroups,
+  justifications,
+  lessons,
+  type TenantTransaction,
+} from '@registro/db';
+import { attendanceValidity } from '@registro/domain';
+import { and, eq, inArray, isNotNull, isNull } from 'drizzle-orm';
+
+/**
+ * Year validity (DPR 122/2009, art. 14, c. 7) of some students of one class, in one pass.
+ * Minutes missed: a full-day absence costs the lessons the class actually had that day (the
+ * register is the timetable); other events carry their minutes. Unknown without a monte ore.
+ */
+export async function yearValidity(
+  tx: TenantTransaction,
+  classGroupId: string | null,
+  studentIds: readonly string[],
+): Promise<Map<string, AttendanceValidityResponse>> {
+  const result = new Map<string, AttendanceValidityResponse>();
+  if (studentIds.length === 0) return result;
+  const events = await tx
+    .select()
+    .from(attendanceEvents)
+    .where(
+      and(
+        inArray(attendanceEvents.studentId, [...studentIds]),
+        isNull(attendanceEvents.cancelledAt),
+      ),
+    );
+  const derogated = new Set(
+    events.length
+      ? (
+          await tx
+            .select({ eventId: justifications.attendanceEventId })
+            .from(justifications)
+            .where(
+              and(
+                inArray(
+                  justifications.attendanceEventId,
+                  events.map((e) => e.id),
+                ),
+                isNull(justifications.cancelledAt),
+                isNotNull(justifications.acceptedAt),
+                eq(justifications.countsAsDerogation, true),
+              ),
+            )
+        ).map((j) => j.eventId)
+      : [],
+  );
+  const [classGroup] = classGroupId
+    ? await tx.select().from(classGroups).where(eq(classGroups.id, classGroupId))
+    : [];
+  const absenceDays = [...new Set(events.filter((e) => e.kind === 'absence').map((e) => e.date))];
+  const dayLessons =
+    classGroupId && absenceDays.length
+      ? await tx
+          .select({ date: lessons.date, minutes: lessons.durationMinutes })
+          .from(lessons)
+          .where(
+            and(
+              eq(lessons.classGroupId, classGroupId),
+              inArray(lessons.date, absenceDays),
+              isNull(lessons.cancelledAt),
+            ),
+          )
+      : [];
+  const minutesOf = (e: (typeof events)[number]) =>
+    e.kind === 'absence'
+      ? dayLessons.filter((l) => l.date === e.date).reduce((sum, l) => sum + l.minutes, 0)
+      : (e.minutes ?? 0);
+  const annualMinutes = classGroup?.annualMinutes ?? null;
+
+  for (const studentId of studentIds) {
+    const own = events.filter((e) => e.studentId === studentId);
+    const absentMinutes = own.reduce((sum, e) => sum + minutesOf(e), 0);
+    const derogatedMinutes = own
+      .filter((e) => derogated.has(e.id))
+      .reduce((sum, e) => sum + minutesOf(e), 0);
+    result.set(
+      studentId,
+      annualMinutes
+        ? attendanceValidity({ annualMinutes, absentMinutes, derogatedMinutes })
+        : {
+            status: 'unknown',
+            allowedAbsentMinutes: null,
+            countedAbsentMinutes: absentMinutes - derogatedMinutes,
+            remainingMinutes: null,
+          },
+    );
+  }
+  return result;
+}

@@ -3,6 +3,17 @@
 Ogni voce: data, decisione, perché, alternative scartate. Le voci non si cancellano: una
 decisione superata si segna come tale e si rimanda a quella nuova.
 
+## 2026-10-20: cruscotto del docente calcolato dalle cattedre, senza tabelle
+
+**Decisione.** `GET /me/today` non salva nulla: legge le cattedre valide oggi e ne ricava ore da
+firmare, giustificazioni da accettare e studenti a rischio (validità dell'anno a rischio o oltre
+il limite; media sotto il 6 nel periodo corrente in una materia del docente). Le regole sono in
+`packages/domain/src/today.ts`, il calcolo della validità è condiviso con la scheda studente
+(`apps/api/src/students/validity.ts`).
+**Perché.** Gli altri registri mostrano i dati; questo dice cosa fare. Senza tabelle non c'è
+uno stato da tenere allineato. Senza orario settimanale, «ora da firmare» vuol dire «nessuna
+lezione firmata oggi per quella cattedra» (`basis: 'teaching'`); con l'orario diventa l'ora esatta.
+
 ## 2026-10-19: accesso con password, SPID e CIE, metodi ammessi per ruolo
 
 **Decisione.** Su indicazione dell'umano: password, SPID e CIE (non Google o Microsoft). Per

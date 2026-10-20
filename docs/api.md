@@ -20,6 +20,7 @@ dipendono dai **ruoli effettivi** (`docs/auth.md`). Elenco completo e schemi: `/
 | Giustificazioni | `POST justifications`, `justifications/:id/accept`                                  | genitore, studente maggiorenne, docenti; deroga: coordinatore o presidenza |
 | Note        | `classes/:id/notes`, `POST notes`, `notes/:id/cancel`                                   | docenti della classe             |
 | Studente    | `GET students/:id/overview`                                                             | lettura: famiglia, studente, docenti, presidenza |
+| Cruscotto   | `GET /me/today`: ore da firmare, giustificazioni da accettare, studenti a rischio        | lettura: personale, sulle proprie cattedre |
 
 Errori sempre nella forma di `ApiErrorSchema`; le regole del database diventano codici stabili:
 `invalid_reference` (400), `already_exists` (409), `rule_violated` (422).
