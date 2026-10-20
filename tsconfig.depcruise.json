@@ -1,0 +1,11 @@
+{
+  "//": "Only for `pnpm layers`: resolves the web app's @/ alias from the repository root.",
+  "compilerOptions": {
+    "baseUrl": ".",
+    "paths": { "@/*": ["apps/web/src/*"] },
+    "jsx": "react-jsx",
+    "allowJs": false,
+    "noEmit": true
+  },
+  "include": ["apps/web/src"]
+}

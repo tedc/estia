@@ -67,6 +67,8 @@ module.exports = {
       path: ['(^|/)\\.next/', '\\.test\\.ts$', 'drizzle\\.config\\.ts$', 'vitest\\.config\\.m?ts$'],
     },
     tsPreCompilationDeps: true,
+    // The web app's `@/…` alias; no other package uses path aliases.
+    tsConfig: { fileName: 'tsconfig.depcruise.json' },
     combinedDependencies: true,
     preserveSymlinks: false,
     enhancedResolveOptions: {
