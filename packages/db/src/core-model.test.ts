@@ -1110,6 +1110,18 @@ describe.skipIf(!HAS_TEST_DATABASE)('core model', () => {
       const run = (work: Parameters<typeof withTenant>[2]) =>
         databaseErrorOf(withTenant(dbs.app.db, a.school.id, work));
       expect(await run((tx) => tx.insert(studentPlans).values(plan))).toBe('no error');
+      const [stored] = await withTenant(dbs.app.db, a.school.id, (tx) =>
+        tx.select().from(studentPlans).where(eq(studentPlans.id, plan.id)),
+      );
+      // Versions written before structured measures existed read as an empty list.
+      expect(stored?.measures).toEqual([]);
+      expect(
+        await run((tx) =>
+          tx
+            .insert(studentPlans)
+            .values({ ...plan, id: newId('studentPlan'), version: 9, measures: { kind: 'x' } }),
+        ),
+      ).toMatch(/student_plans_measures_check/);
       expect(
         await run((tx) => tx.insert(studentPlans).values({ ...plan, id: newId('studentPlan') })),
       ).toMatch(/student_plans_version_unique/);

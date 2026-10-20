@@ -3,6 +3,21 @@
 Ogni voce: data, decisione, perché, alternative scartate. Le voci non si cancellano: una
 decisione superata si segna come tale e si rimanda a quella nuova.
 
+## 2026-10-20: misure compensative e dispensative come dato strutturato del PEI/PDP
+
+**Decisione.** Ogni versione di `student_plans` ha `measures`: un elenco (al massimo 60) di misure
+di tipo compensativo o dispensativo (L. 170/2010, art. 5), con testo breve e materia (o nessuna:
+valgono per tutte). Si scrivono con la versione, come le sezioni; le versioni di prima hanno un
+elenco vuoto (colonna additiva con default). `GET students/:id/plan-measures` dà l'elenco compatto
+delle misure in vigore (per ciascun piano l'ultima versione dell'ultimo anno), anche per una sola
+materia (le sue e quelle generali): lo vedono solo amministrazione e docenti della classe, ogni
+lettura in `audit_log` senza il contenuto. Il testo libero delle sezioni non viene mai analizzato.
+**Perché.** Al momento di una verifica il docente deve sapere in un colpo d'occhio se può usare
+la calcolatrice o dare più tempo, senza aprire tutto il PEI; ricavarlo dal testo libero sarebbe
+inaffidabile.
+**Da valutare.** Un vocabolario di misure comuni (oggi testo libero breve), misure per le singole
+verifiche, l'approvazione del GLO prima che una versione sia «in vigore».
+
 ## 2026-10-20: lista di evacuazione calcolata, note sanitarie ristrette e registrate
 
 **Decisione.** `GET classes/:id/evacuation-list` non salva nulla: dagli atti del giorno, con la

@@ -44,7 +44,7 @@ chi la chiude la sposta in fondo con la data.
 | Colloqui: orari ricorrenti (ogni martedì 10-11 a blocchi), colloqui generali, collegamento online, promemoria | `apps/api/src/meetings` | |
 | Orario: orari delle ore per plesso (oggi uno per scuola), calendario delle chiusure, monte ore personalizzato per studente, importazione da software d'orario | `apps/api/src/timetable` | |
 | Scrutini: ricalcolo delle proposte dopo l'apertura, giudizi di religione e attività alternativa, esito (ammesso, non ammesso, giudizio sospeso), verbale, tabellone e pagella, coordinatore per classe (oggi ruolo di scuola), modifica della soglia dall'API | `apps/api/src/scrutiny` | |
-| PEI e PDP: traccia dei tentativi di accesso rifiutati, approvazione e firma del GLO, allegati, conservazione da concordare con il DPO | `apps/api/src/student-plans` | |
+| PEI e PDP: vocabolario delle misure comuni, versione «in vigore» solo dopo l'approvazione del GLO; traccia dei tentativi di accesso rifiutati, approvazione e firma del GLO, allegati, conservazione da concordare con il DPO | `apps/api/src/student-plans` | |
 
 ## P2
 
@@ -74,3 +74,4 @@ chi la chiude la sposta in fondo con la data.
 | Provvedimenti disciplinari con organo, tipo, date, note collegate, visibilità ristretta | 2026-10-20 |
 | Ore di Educazione civica e orientamento dalle lezioni; ore di PCTO per studente | 2026-10-20 |
 | Lista di evacuazione; note sanitarie ristrette con lettura registrata | 2026-10-20 |
+| Misure compensative e dispensative strutturate nel PEI/PDP, elenco per i docenti | 2026-10-20 |

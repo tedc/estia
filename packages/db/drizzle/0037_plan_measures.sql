@@ -1,0 +1,2 @@
+ALTER TABLE "student_plans" ADD COLUMN "measures" jsonb DEFAULT '[]'::jsonb NOT NULL;--> statement-breakpoint
+ALTER TABLE "student_plans" ADD CONSTRAINT "student_plans_measures_check" CHECK (jsonb_typeof("student_plans"."measures") = 'array');

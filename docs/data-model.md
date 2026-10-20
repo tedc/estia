@@ -68,7 +68,7 @@
 | `scrutinies`        | `scr`    | scrutinio di una classe per un periodo; finale se è l'ultimo periodo; chiuso una volta, poi congelato |
 | `scrutiny_grades`   | —        | studente × materia: media del periodo all'apertura e proposta del docente (1–10) |
 | `scrutiny_students` | —        | studente: voto di comportamento, media finale e credito scolastico alla chiusura |
-| `student_plans`     | `pln`    | versione di un PEI o PDP: sezioni del modello in JSON; solo aggiunta, ogni lettura registrata |
+| `student_plans`     | `pln`    | versione di un PEI o PDP: sezioni del modello in JSON e, dal 20/10, `measures` (strumenti compensativi e misure dispensative strutturati, per materia o per tutte); solo aggiunta, ogni lettura registrata |
 
 ## Registro di classe completo (20/10/2026)
 
@@ -110,6 +110,7 @@
 | Provvedimenti disciplinari: giorni e inizio per le sospensioni, date in ordine, oltre 15 giorni solo il consiglio d'istituto (DPR 249/1998, art. 4; limite come parametro) | `packages/domain/src/discipline.ts` |
 | Ore obbligatorie trasversali: Educazione civica 33 h l'anno (L. 92/2019, art. 2, c. 3), orientamento 30 h (DM 328/2022), soglie per anno di corso come parametro; contributo per docente; totale PCTO | `packages/domain/src/mandatory-hours.ts` |
 | Lista di evacuazione: chi è atteso in aula in un momento (iscritti meno assenti, non ancora entrati, usciti, fuori classe, non in aula nell'ora di religione); ora di lezione in corso dall'orario delle ore, intervallo compreso | `packages/domain/src/presence.ts`, `packages/domain/src/clock.ts` |
+| Misure compensative e dispensative: elenco controllato, misure in vigore dall'ultima versione dell'ultimo anno di ciascun piano, filtro per materia | `packages/domain/src/student-plans.ts` |
 | Ruolo della firma dalla cattedra (prima quella della materia), supplente libero e diverso dall'assente, consegna dei compiti non prima della lezione | `packages/domain/src/lessons.ts` |
 
 ## Scelte da raffinare con l'uso

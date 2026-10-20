@@ -3,6 +3,30 @@
 Una voce per sessione, la più recente in alto: cosa è entrato, numeri, cosa resta aperto.
 Breve: i dettagli stanno nei commit e nei documenti.
 
+## 2026-10-20: registro di classe completo (solo API)
+
+- Firme con ruolo (curricolare, ITP, sostegno, religione, supplente) e supplenze autorizzate da
+  dirigente o vicepreside; compiti con data di consegna, elencati in agenda per consegna.
+- Ritardi e uscite con ora effettiva e chi autorizza; orario delle ore (`slot_times`); minuti e ora
+  ricavati dall'orario della classe.
+- Fuori classe ma presente (PCTO, orientamento, sportello…); appello dell'ora calcolato.
+- Scelta sulla religione per anno, esoneri, permessi permanenti che precompilano l'appello e non
+  si giustificano.
+- Annotazioni di classe (assemblea, sciopero, uscita, prova di evacuazione, comunicazione letta in
+  classe collegata alla circolare).
+- Provvedimenti disciplinari con organo, tipo, date, note collegate, visibilità ristretta.
+- Ore di Educazione civica e orientamento dalle lezioni marcate, per classe e per docente; ore di
+  PCTO per studente.
+- Lista di evacuazione di un'aula in un momento; note sanitarie ristrette con ogni lettura in
+  `audit_log`; misure compensative e dispensative strutturate nel PEI/PDP.
+- Migrazioni 0021–0037, 13 tabelle nuove, tutte con RLS e chiavi esterne con la scuola. Un test
+  del database ha trovato una `CHECK` che lasciava passare `NULL` (ore delle annotazioni),
+  corretta prima del commit. Nessuna modifica a `apps/web`.
+- Numeri: 417 test (235 dominio, 49 db, 133 api); erano 286.
+- Da verificare (`docs/decisions.md`): opzioni per chi non si avvale dell'IRC, Statuto degli
+  studenti dopo la L. 150/2024, soglie dell'orientamento per anno di corso, monte PCTO.
+- Aperto: interfaccia web di tutto questo e le voci nuove in `docs/gaps.md`.
+
 ## 2026-10-20: sette moduli oltre il registro core (solo API)
 
 - Cruscotto `GET /me/today`: ore da firmare (dall'orario, se c'è), giustificazioni da accettare,

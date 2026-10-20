@@ -1,9 +1,10 @@
-import { Body, Controller, Get, Param, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, Query, UseGuards } from '@nestjs/common';
 import { ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import {
   type CreateStudentPlan,
   CreateStudentPlanSchema,
   idOf,
+  PlanMeasuresSchema,
   PlanTemplatesSchema,
   StudentPlanSchema,
   StudentPlanVersionSchema,
@@ -35,6 +36,17 @@ export class StudentPlansController {
   @ApiOkResponse({ schema: openApiSchema(z.array(StudentPlanVersionSchema)) })
   list(@CurrentSchool() ctx: SchoolContext, @Param('id', studentIdPipe) id: string) {
     return this.plans.list(ctx, id);
+  }
+
+  /** Compensatory and dispensatory measures in force, optionally for one subject. Audited. */
+  @Get('students/:id/plan-measures')
+  @ApiOkResponse({ schema: openApiSchema(PlanMeasuresSchema) })
+  measures(
+    @CurrentSchool() ctx: SchoolContext,
+    @Param('id', studentIdPipe) id: string,
+    @Query('subjectId', new ZodValidationPipe(idOf('subject').optional())) subjectId?: string,
+  ) {
+    return this.plans.measures(ctx, id, subjectId);
   }
 
   @Post('students/:id/plans')

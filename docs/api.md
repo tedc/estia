@@ -32,7 +32,7 @@ dipendono dai **ruoli effettivi** (`docs/auth.md`). Elenco completo e schemi: `/
 | Colloqui    | `POST meeting-slots`, `meeting-slots/:id/cancel`, `GET /me/meeting-slots`, `GET students/:id/meeting-slots`, `POST meeting-bookings`, `meeting-bookings/:id/cancel` | orari: docenti; prenotazioni: genitore o tutore, per i propri figli, con i docenti della loro classe |
 | Orario      | `POST timetable-entries`, `timetable-entries/:id/end`, `GET classes/:id/timetable` (con monte ore annuale), `POST slot-times`, `slot-times/:id/end`, `GET slot-times` (orario delle ore) | presidenza e segreteria; lettura anche famiglie e studenti della classe |
 | Scrutini    | `POST scrutinies`, `GET classes/:id/scrutinies`, `GET scrutinies/:id`, `scrutinies/:id/grades`, `scrutinies/:id/behaviour`, `scrutinies/:id/close` | apre, comportamento e chiusura: coordinatore della classe o presidenza; proposte: docente della materia; lettura: docenti della classe |
-| PEI e PDP   | `GET student-plan-templates`, `GET students/:id/plans`, `POST students/:id/plans` (nuova versione), `GET student-plans/:id` | scrivono presidenza, segreteria e docenti della classe; leggono i genitori; ogni lettura in `audit_log` |
+| PEI e PDP   | `GET student-plan-templates`, `GET students/:id/plans`, `POST students/:id/plans` (nuova versione, con `measures`), `GET student-plans/:id`, `GET students/:id/plan-measures?subjectId=` (misure in vigore, solo amministrazione e docenti della classe) | scrivono presidenza, segreteria e docenti della classe; leggono i genitori; ogni lettura in `audit_log` |
 | Agenda      | `GET classes/:id/agenda` (verifiche e compiti), `POST assessments`, `POST assessments/check`, `assessments/:id/cancel` | docente con la cattedra della materia; lettura anche famiglie e studenti della classe |
 
 Errori sempre nella forma di `ApiErrorSchema`; le regole del database diventano codici stabili:
@@ -46,7 +46,8 @@ nella settimana; `POST assessments/check` risponde prima con gli stessi conflitt
 orario: `teacher_double_booked`, `timetable_entry_exists` (422), `outside_school_year` (400);
 scrutini: `council_chair_required` (403), `scrutiny_closed`, `scrutiny_incomplete`,
 `credit_upper_band_not_allowed`, `no_students` (422), `period_not_of_class_year` (400);
-PEI e PDP: `plan_access_denied`, `plan_read_only` (403), `unknown_section` (400);
+PEI e PDP: `plan_access_denied`, `plan_read_only` (403), `unknown_section`, `unknown_subject`,
+`empty_measure`, `duplicate_measure`, `too_many_measures` (400);
 lezioni e supplenze: `substitution_subject_mismatch`, `due_before_assigned`,
 `substitute_not_teacher`, `teaching_not_valid_on_date` (400), `substitute_is_absent_teacher`,
 `substitute_busy`, `substitution_signed` (422), `not_your_assignment` (403); presenze:

@@ -21,6 +21,9 @@ export const studentPlans = pgTable(
     version: smallint('version').notNull(),
     // { [sectionKey]: { text } }, keys from packages/domain/src/student-plans.ts.
     sections: jsonb('sections').notNull(),
+    // [{ kind: compensatory | dispensatory, text, subjectId | null }]: the compact list the class
+    // teachers see (packages/domain/src/student-plans.ts › PlanMeasure). Versions before it: [].
+    measures: jsonb('measures').notNull().default([]),
     authorId: text('author_id')
       .notNull()
       .references(() => users.id),
@@ -36,6 +39,7 @@ export const studentPlans = pgTable(
     ),
     index('student_plans_student_idx').on(t.studentId),
     check('student_plans_version_check', sql`${t.version} > 0`),
+    check('student_plans_measures_check', sql`jsonb_typeof(${t.measures}) = 'array'`),
     sameSchool('student_plans_student_fk', { schoolId: t.schoolId, column: t.studentId }, students),
     sameSchool(
       'student_plans_school_year_fk',

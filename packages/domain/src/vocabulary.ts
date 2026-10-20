@@ -168,3 +168,10 @@ export type LessonTag = (typeof LESSON_TAGS)[number];
 /** Health notes the class teachers must know for a student's safety (restricted, audited). */
 export const HEALTH_NOTE_KINDS = ['life_saving_medication', 'severe_allergy', 'other'] as const;
 export type HealthNoteKind = (typeof HEALTH_NOTE_KINDS)[number];
+
+/**
+ * Measures of a PEI or PDP a teacher applies in class and in assessments: compensatory tools
+ * (strumenti compensativi) and dispensatory measures (misure dispensative), L. 170/2010, art. 5.
+ */
+export const PLAN_MEASURE_KINDS = ['compensatory', 'dispensatory'] as const;
+export type PlanMeasureKind = (typeof PLAN_MEASURE_KINDS)[number];

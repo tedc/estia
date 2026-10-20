@@ -1,4 +1,4 @@
-import type { StudentPlanKind } from './vocabulary';
+import type { PlanMeasureKind, StudentPlanKind } from './vocabulary';
 
 /**
  * PEI and PDP: restricted, versioned documents of one student. Only the section structure is
@@ -104,4 +104,73 @@ export function planAccess(
   if (relation === 'admin' || relation === 'teacher') return 'write';
   if (relation === 'guardian') return 'read';
   return 'none';
+}
+
+/**
+ * A structured measure of a plan: what the teacher applies, for one subject or for all. Written
+ * by the class council with the plan; the compact list teachers see comes from these, never from
+ * parsing the free text of the sections.
+ */
+export interface PlanMeasure {
+  kind: PlanMeasureKind;
+  text: string;
+  /** `null`: every subject. */
+  subjectId: string | null;
+}
+
+export const MAX_PLAN_MEASURES = 60;
+
+export type PlanMeasuresCheck =
+  | { ok: true }
+  | { ok: false; reason: 'too_many_measures' | 'empty_measure' | 'duplicate_measure' };
+
+/** Not too many, none empty, no repeats of the same measure for the same subject. */
+export function checkPlanMeasures(measures: readonly PlanMeasure[]): PlanMeasuresCheck {
+  if (measures.length > MAX_PLAN_MEASURES) return { ok: false, reason: 'too_many_measures' };
+  const seen = new Set<string>();
+  for (const m of measures) {
+    const text = m.text.trim();
+    if (!text) return { ok: false, reason: 'empty_measure' };
+    const key = `${m.kind}|${m.subjectId ?? '*'}|${text.toLowerCase()}`;
+    if (seen.has(key)) return { ok: false, reason: 'duplicate_measure' };
+    seen.add(key);
+  }
+  return { ok: true };
+}
+
+/** A version of a plan, enough to pick the one in force. */
+export interface PlanVersionRef {
+  id: string;
+  kind: StudentPlanKind;
+  version: number;
+  /** Start of its school year (YYYY-MM-DD): a later year wins over a higher version. */
+  yearStartsOn: string;
+  measures: readonly PlanMeasure[];
+}
+
+/**
+ * The plans in force for a student: for each kind, the latest version of the latest school year.
+ * Their measures, for one subject when asked (that subject's and the general ones).
+ */
+export function measuresInForce(
+  versions: readonly PlanVersionRef[],
+  subjectId?: string,
+): { plans: PlanVersionRef[]; measures: (PlanMeasure & { planKind: StudentPlanKind })[] } {
+  const latest = new Map<StudentPlanKind, PlanVersionRef>();
+  for (const v of versions) {
+    const current = latest.get(v.kind);
+    if (
+      !current ||
+      v.yearStartsOn > current.yearStartsOn ||
+      (v.yearStartsOn === current.yearStartsOn && v.version > current.version)
+    )
+      latest.set(v.kind, v);
+  }
+  const plans = [...latest.values()].sort((a, b) => a.kind.localeCompare(b.kind));
+  const measures = plans.flatMap((p) =>
+    p.measures
+      .filter((m) => subjectId === undefined || m.subjectId === null || m.subjectId === subjectId)
+      .map((m) => ({ ...m, planKind: p.kind })),
+  );
+  return { plans, measures };
 }

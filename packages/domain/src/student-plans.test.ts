@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { checkPlanSections, nextPlanVersion, PLAN_SECTIONS, planAccess } from './student-plans';
+import {
+  checkPlanMeasures,
+  checkPlanSections,
+  measuresInForce,
+  nextPlanVersion,
+  PLAN_SECTIONS,
+  type PlanVersionRef,
+  planAccess,
+} from './student-plans';
 
 describe('PLAN_SECTIONS', () => {
   it('has unique keys for each kind', () => {
@@ -58,5 +66,62 @@ describe('planAccess', () => {
   it('keeps everyone else out, the student included', () => {
     expect(planAccess('self')).toBe('none');
     expect(planAccess('none')).toBe('none');
+  });
+});
+
+describe('plan measures', () => {
+  const measure = (
+    kind: 'compensatory' | 'dispensatory',
+    text: string,
+    subjectId: string | null = null,
+  ) => ({
+    kind,
+    text,
+    subjectId,
+  });
+
+  it('checks the list', () => {
+    expect(checkPlanMeasures([measure('compensatory', 'Mappe concettuali')])).toEqual({ ok: true });
+    expect(checkPlanMeasures([measure('compensatory', '  ')])).toEqual({
+      ok: false,
+      reason: 'empty_measure',
+    });
+    expect(
+      checkPlanMeasures([
+        measure('dispensatory', 'Lettura ad alta voce'),
+        measure('dispensatory', 'lettura ad alta voce'),
+      ]),
+    ).toEqual({ ok: false, reason: 'duplicate_measure' });
+    expect(
+      checkPlanMeasures(Array.from({ length: 61 }, (_, i) => measure('compensatory', `m${i}`))),
+    ).toEqual({
+      ok: false,
+      reason: 'too_many_measures',
+    });
+  });
+
+  it('takes the latest version of the latest year, per kind, filtered by subject', () => {
+    const version = (
+      id: string,
+      kind: 'pei' | 'pdp',
+      v: number,
+      yearStartsOn: string,
+      measures: PlanVersionRef['measures'],
+    ): PlanVersionRef => ({ id, kind, version: v, yearStartsOn, measures });
+    const { plans, measures } = measuresInForce(
+      [
+        version('pln_old', 'pdp', 3, '2025-09-01', [measure('compensatory', 'Vecchia')]),
+        version('pln_1', 'pdp', 1, '2026-09-01', [measure('compensatory', 'Prima')]),
+        version('pln_2', 'pdp', 2, '2026-09-01', [
+          measure('compensatory', 'Calcolatrice', 'sbj_math'),
+          measure('dispensatory', 'Niente dettatura'),
+          measure('compensatory', 'Sintesi vocale', 'sbj_art'),
+        ]),
+      ],
+      'sbj_math',
+    );
+    expect(plans.map((p) => p.id)).toEqual(['pln_2']);
+    expect(measures.map((m) => m.text)).toEqual(['Calcolatrice', 'Niente dettatura']);
+    expect(measures[0]?.planKind).toBe('pdp');
   });
 });
