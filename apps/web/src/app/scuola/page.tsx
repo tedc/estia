@@ -68,13 +68,21 @@ export default function SchoolPage() {
           <section aria-labelledby="classes-title">
             <h1 id="classes-title">{isAdmin ? 'Classi della scuola' : 'Le mie classi'}</h1>
             {classes.length === 0 ? <p className="muted">Nessuna classe.</p> : null}
-            <ul>
+            <div className="hours">
               {classes.map((c) => (
-                <li key={c.id}>
-                  <Link href={`/classi/${c.id}`}>{c.name}</Link>
-                </li>
+                <Link
+                  key={c.id}
+                  href={`/classi/${c.id}`}
+                  className="hour"
+                  style={{ textDecoration: 'none' }}
+                >
+                  <span className="pen" style={{ fontSize: '2.2rem' }}>
+                    {c.name}
+                  </span>
+                  <span className="muted">Apri il registro</span>
+                </Link>
               ))}
-            </ul>
+            </div>
           </section>
         ) : null}
         {isFamily ? (

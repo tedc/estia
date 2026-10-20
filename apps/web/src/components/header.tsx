@@ -19,23 +19,17 @@ export function Header({ me, schoolId }: { me: MeResponse; schoolId: string | nu
   }
 
   return (
-    <header className="header">
+    <header className="cover">
       <div>
-        <Link href="/scuola">
-          <strong>Registro</strong>
+        <Link href="/scuola" className="brand">
+          Registro
         </Link>
-        {school ? <span className="muted"> · {school.schoolName}</span> : null}
+        {school ? <span className="school">{school.schoolName}</span> : null}
       </div>
       <div className="row">
-        <span className="muted">
-          {me.user.displayName} (accesso con {METHOD_LABELS[me.signInMethod]})
-        </span>
-        {me.schools.length > 1 ? (
-          <Link href="/" className="muted">
-            Cambia scuola
-          </Link>
-        ) : null}
-        <button type="button" className="secondary" onClick={signOut}>
+        <span title={`Accesso con ${METHOD_LABELS[me.signInMethod]}`}>{me.user.displayName}</span>
+        {me.schools.length > 1 ? <Link href="/">Cambia scuola</Link> : null}
+        <button type="button" onClick={signOut}>
           Esci
         </button>
       </div>

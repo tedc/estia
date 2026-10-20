@@ -54,40 +54,42 @@ export default function SignInPage() {
   }
 
   return (
-    <main style={{ maxWidth: 440 }}>
-      <h1>Accedi al registro</h1>
-      <Message kind="error" text={error} />
-
-      {methods && (methods.spid || methods.cie) ? (
-        <section className="stack" aria-labelledby="identity-title">
-          <h2 id="identity-title">Genitori, studenti e personale</h2>
-          {methods.spid ? (
-            <button
-              type="button"
-              className="identity-button"
-              disabled={busy}
-              onClick={() => signInWithIdentity('spid')}
-            >
-              Entra con SPID
-            </button>
-          ) : null}
-          {methods.cie ? (
-            <button
-              type="button"
-              className="identity-button"
-              disabled={busy}
-              onClick={() => signInWithIdentity('cie')}
-            >
-              Entra con CIE
-            </button>
-          ) : null}
-        </section>
-      ) : null}
-
-      <section aria-labelledby="password-title">
-        <h2 id="password-title">Personale della scuola</h2>
-        <p className="muted">Genitori e studenti accedono con SPID o CIE, non con la password.</p>
-        <form className="stack" onSubmit={signInWithPassword}>
+    <div className="cover-page">
+      <div className="cover-art" aria-hidden="true">
+        <div className="cover-label">
+          <h1>Registro</h1>
+          <p>Il registro elettronico della scuola, per docenti, famiglie e studenti.</p>
+        </div>
+      </div>
+      <main className="cover-form">
+        <h2 style={{ fontSize: '1.6rem' }}>Accedi</h2>
+        <Message kind="error" text={error} />
+        {methods && (methods.spid || methods.cie) ? (
+          <div className="stack">
+            {methods.spid ? (
+              <button
+                type="button"
+                className="identity"
+                disabled={busy}
+                onClick={() => signInWithIdentity('spid')}
+              >
+                Entra con SPID
+              </button>
+            ) : null}
+            {methods.cie ? (
+              <button
+                type="button"
+                className="identity"
+                disabled={busy}
+                onClick={() => signInWithIdentity('cie')}
+              >
+                Entra con CIE
+              </button>
+            ) : null}
+          </div>
+        ) : null}
+        <form className="stack" onSubmit={signInWithPassword} aria-labelledby="staff-title">
+          <h3 id="staff-title">Personale della scuola</h3>
           <label>
             Email
             <input name="email" type="email" autoComplete="username" required />
@@ -106,7 +108,8 @@ export default function SignInPage() {
             {busy ? 'Accesso in corso…' : 'Accedi'}
           </button>
         </form>
-      </section>
-    </main>
+        <p className="muted">Genitori e studenti entrano con SPID o CIE.</p>
+      </main>
+    </div>
   );
 }

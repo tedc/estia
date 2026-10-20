@@ -9,12 +9,13 @@ import { Message } from '@/components/message';
 import { useSession } from '@/components/use-session';
 import { ApiRequestError, api } from '@/lib/api';
 import { ATTENDANCE_LABELS, formatDate, formatMinutes, GRADE_KIND_LABELS } from '@/lib/format';
+import { penClass } from '@/lib/grades';
 
 const VALIDITY_TEXT = {
-  ok: 'Nei limiti',
-  at_risk: 'Attenzione: vicino al limite',
-  over_limit: 'Oltre il limite di assenze',
-  unknown: 'Monte ore non impostato',
+  ok: 'Nei limiti per la validità dell’anno.',
+  at_risk: 'Vicino al limite: parlane con il coordinatore.',
+  over_limit: 'Oltre il limite: l’anno è a rischio, salvo deroghe.',
+  unknown: 'La scuola non ha ancora indicato il monte ore della classe.',
 } as const;
 
 export default function StudentPage() {
@@ -73,7 +74,7 @@ export default function StudentPage() {
       <Header me={me} schoolId={schoolId} />
       <main>
         <p>
-          <Link href="/scuola">← Indietro</Link>
+          <Link href="/scuola">Indietro</Link>
         </p>
         <Message kind={message?.kind ?? 'ok'} text={message?.text ?? null} />
         {!overview ? (
@@ -84,83 +85,130 @@ export default function StudentPage() {
               {overview.student.givenName} {overview.student.familyName}
             </h1>
 
-            <h2>Medie</h2>
-            {overview.averages.length === 0 ? <p className="muted">Nessun voto.</p> : null}
-            <div className="table-wrap">
-              <table>
+            <section className="section" aria-labelledby="averages-title">
+              <h2 id="averages-title" className="section-head">
+                Medie
+              </h2>
+              {overview.averages.length === 0 ? <p className="muted">Ancora nessun voto.</p> : null}
+              <div className="averages">
+                {overview.averages.map((a) => (
+                  <div key={a.subjectId} className="average">
+                    <div>{a.subjectName}</div>
+                    <span className={a.average === null ? 'pen void' : penClass(a.average, false)}>
+                      {a.average?.toLocaleString('it-IT', { maximumFractionDigits: 2 }) ?? '—'}
+                    </span>
+                    <span className="muted">
+                      {a.gradeCount === 1 ? '1 voto' : `${a.gradeCount} voti`}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </section>
+
+            <section className="section" aria-labelledby="grades-title">
+              <h2 id="grades-title" className="section-head">
+                Voti
+              </h2>
+              <table className="ledger">
+                <thead>
+                  <tr>
+                    <th scope="col">Giorno</th>
+                    <th scope="col">Materia</th>
+                    <th scope="col">Prova</th>
+                    <th scope="col">Voto</th>
+                  </tr>
+                </thead>
                 <tbody>
-                  {overview.averages.map((a) => (
-                    <tr key={a.subjectId}>
-                      <th scope="row">{a.subjectName}</th>
-                      <td>{a.average?.toLocaleString('it-IT') ?? '—'}</td>
-                      <td className="muted">{a.gradeCount} voti</td>
+                  {overview.grades.map((g) => (
+                    <tr key={g.id}>
+                      <td>{formatDate(g.date)}</td>
+                      <td>
+                        {overview.averages.find((a) => a.subjectId === g.subjectId)?.subjectName ??
+                          'Materia'}
+                      </td>
+                      <td>{GRADE_KIND_LABELS[g.kind]}</td>
+                      <td>
+                        <span className={penClass(g.value, Boolean(g.cancellation))}>
+                          {g.written}
+                        </span>
+                        {g.cancellation ? (
+                          <span className="muted"> annullato: {g.cancellation.reason}</span>
+                        ) : null}
+                      </td>
                     </tr>
                   ))}
                 </tbody>
               </table>
-            </div>
+            </section>
 
-            <h2>Voti</h2>
-            <ul>
-              {overview.grades.map((g) => (
-                <li key={g.id} className={g.cancellation ? 'cancelled' : undefined}>
-                  {formatDate(g.date)} ·{' '}
-                  {overview.averages.find((a) => a.subjectId === g.subjectId)?.subjectName ??
-                    'Materia'}{' '}
-                  · {GRADE_KIND_LABELS[g.kind]}: <strong>{g.written}</strong>
-                  {g.cancellation ? ` (annullato: ${g.cancellation.reason})` : ''}
-                </li>
-              ))}
-            </ul>
+            <section className="section" aria-labelledby="attendance-title">
+              <div className="section-head">
+                <h2 id="attendance-title">Presenze</h2>
+                <span className="muted">
+                  {formatMinutes(overview.validity.countedAbsentMinutes)} di assenza
+                  {overview.validity.allowedAbsentMinutes !== null
+                    ? ` su ${formatMinutes(overview.validity.allowedAbsentMinutes)} consentite per la validità dell’anno`
+                    : ''}
+                </span>
+              </div>
+              {overview.validity.allowedAbsentMinutes ? (
+                <div
+                  className={`meter ${overview.validity.status}`}
+                  // The same numbers are written out above: the bar is a visual aid only.
+                  aria-hidden="true"
+                >
+                  <span
+                    style={{
+                      width: `${Math.min(100, (overview.validity.countedAbsentMinutes / overview.validity.allowedAbsentMinutes) * 100)}%`,
+                    }}
+                  />
+                </div>
+              ) : null}
+              <p className="muted">{VALIDITY_TEXT[overview.validity.status]}</p>
+              <table className="ledger">
+                <tbody>
+                  {overview.attendance.map((a) => (
+                    <tr key={a.id} className={a.cancellation ? 'muted' : undefined}>
+                      <td>{formatDate(a.date)}</td>
+                      <td>
+                        {ATTENDANCE_LABELS[a.kind]}
+                        {a.minutes ? `, ${formatMinutes(a.minutes)}` : ''}
+                      </td>
+                      <td>
+                        {a.justified ? (
+                          <span className="tag done">Giustificata</span>
+                        ) : (
+                          <span className="tag open">Da giustificare</span>
+                        )}
+                      </td>
+                      <td>
+                        {isGuardian && !a.justified && !a.cancellation ? (
+                          <form className="row" onSubmit={(e) => justify(e, a.id)}>
+                            <label className="row" style={{ fontWeight: 400 }}>
+                              <span className="muted">Motivo</span>
+                              <input name="reason" required minLength={3} />
+                            </label>
+                            <button type="submit">Giustifica</button>
+                          </form>
+                        ) : null}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </section>
 
-            <h2>Presenze</h2>
-            <p>
-              Validità dell’anno:{' '}
-              <span className={`badge status-${overview.validity.status}`}>
-                {VALIDITY_TEXT[overview.validity.status]}
-              </span>{' '}
-              <span className="muted">
-                assenze conteggiate {formatMinutes(overview.validity.countedAbsentMinutes)}
-                {overview.validity.allowedAbsentMinutes !== null
-                  ? ` su ${formatMinutes(overview.validity.allowedAbsentMinutes)} consentite`
-                  : ''}
-              </span>
-            </p>
-            <ul className="stack" style={{ listStyle: 'none', padding: 0 }}>
-              {overview.attendance.map((a) => (
-                <li key={a.id} className="card">
-                  <span className={a.cancellation ? 'cancelled' : undefined}>
-                    {formatDate(a.date)} · {ATTENDANCE_LABELS[a.kind]}
-                    {a.minutes ? ` (${formatMinutes(a.minutes)})` : ''} ·{' '}
-                    {a.justified ? 'giustificata' : 'da giustificare'}
-                  </span>
-                  {isGuardian && !a.justified && !a.cancellation ? (
-                    <form
-                      className="row"
-                      onSubmit={(e) => justify(e, a.id)}
-                      style={{ marginTop: 8 }}
-                    >
-                      <label style={{ flex: 1 }}>
-                        Motivo
-                        <input name="reason" required minLength={3} />
-                      </label>
-                      <button type="submit">Giustifica</button>
-                    </form>
-                  ) : null}
-                </li>
-              ))}
-            </ul>
-
-            <h2>Note</h2>
-            {overview.notes.length === 0 ? <p className="muted">Nessuna nota.</p> : null}
-            <ul>
+            <section className="section" aria-labelledby="notes-title">
+              <h2 id="notes-title" className="section-head">
+                Note
+              </h2>
+              {overview.notes.length === 0 ? <p className="muted">Nessuna nota.</p> : null}
               {overview.notes.map((n) => (
-                <li key={n.id} className={n.cancellation ? 'cancelled' : undefined}>
-                  {formatDate(n.date)} · {n.kind === 'disciplinary' ? 'Disciplinare' : 'Didattica'}:{' '}
-                  {n.text}
-                </li>
+                <p key={n.id} className={`note${n.kind === 'disciplinary' ? ' disciplinary' : ''}`}>
+                  {formatDate(n.date)}: {n.text}
+                </p>
               ))}
-            </ul>
+            </section>
           </>
         )}
       </main>
