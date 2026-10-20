@@ -1,10 +1,14 @@
-import { ASSESSMENT_KINDS as CONTRACT_ASSESSMENT_KINDS } from '@registro/contracts';
-import { ASSESSMENT_KINDS } from '@registro/domain';
+import * as contracts from '@registro/contracts';
+import * as domain from '@registro/domain';
 import { describe, expect, it } from 'vitest';
 
 // contracts depends on zod only, so it repeats the vocabularies of the domain: they must match.
 describe('contracts repeat the domain vocabularies of the modules', () => {
-  it('has the same assessment kinds', () => {
-    expect([...CONTRACT_ASSESSMENT_KINDS]).toEqual([...ASSESSMENT_KINDS]);
+  it.each([
+    ['ASSESSMENT_KINDS', contracts.ASSESSMENT_KINDS, domain.ASSESSMENT_KINDS],
+    ['COMMUNICATION_SCOPES', contracts.COMMUNICATION_SCOPES, domain.COMMUNICATION_SCOPES],
+    ['CLASS_AUDIENCES', contracts.CLASS_AUDIENCES, domain.CLASS_AUDIENCES],
+  ] as const)('has the same %s', (_name, inContracts, inDomain) => {
+    expect([...inContracts]).toEqual([...inDomain]);
   });
 });

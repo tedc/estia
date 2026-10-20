@@ -13,6 +13,8 @@ import {
   assessments,
   attendanceEvents,
   authSessions,
+  communicationRecipients,
+  communications,
   grades,
   justifications,
   memberships,
@@ -304,6 +306,72 @@ describe.skipIf(!HAS_TEST_DATABASE)('core model', () => {
             .where(eq(schools.id, a.school.id)),
         ),
       ).toMatch(/schools_max_assessments_per_week_check/);
+    });
+  });
+
+  describe('communications', () => {
+    it('records a read receipt once and never moves it', async () => {
+      const id = newId('communication');
+      await withTenant(dbs.app.db, a.school.id, async (tx) => {
+        await tx.insert(communications).values({
+          id,
+          schoolId: a.school.id,
+          authorId: a.teacher.id,
+          scope: 'people',
+          title: 'Uscita didattica',
+          body: 'Si parte alle 8.',
+        });
+        await tx
+          .insert(communicationRecipients)
+          .values({ schoolId: a.school.id, communicationId: id, userId: a.teacher.id });
+      });
+      const read = (readAt: Date | null) =>
+        withTenant(dbs.app.db, a.school.id, (tx) =>
+          tx
+            .update(communicationRecipients)
+            .set({ readAt })
+            .where(eq(communicationRecipients.communicationId, id)),
+        );
+      expect(await databaseErrorOf(read(null))).toMatch(/requires a time/);
+      expect(await databaseErrorOf(read(new Date()))).toBe('no error');
+      expect(await databaseErrorOf(read(new Date()))).toMatch(/already read/);
+      expect(
+        await databaseErrorOf(
+          withTenant(dbs.app.db, a.school.id, (tx) =>
+            tx.update(communications).set({ title: 'Cambiato' }).where(eq(communications.id, id)),
+          ),
+        ),
+      ).toMatch(/permission denied/);
+      expect(
+        await databaseErrorOf(
+          withTenant(dbs.app.db, a.school.id, (tx) =>
+            tx
+              .delete(communicationRecipients)
+              .where(eq(communicationRecipients.communicationId, id)),
+          ),
+        ),
+      ).toMatch(/permission denied/);
+    });
+
+    it('requires the class exactly for class communications', async () => {
+      const insert = (scope: 'class' | 'school', classGroupId: string | null) =>
+        withTenant(dbs.app.db, a.school.id, (tx) =>
+          tx.insert(communications).values({
+            id: newId('communication'),
+            schoolId: a.school.id,
+            authorId: a.teacher.id,
+            scope,
+            classGroupId,
+            title: 'Avviso',
+            body: 'Testo',
+          }),
+        );
+      expect(await databaseErrorOf(insert('class', null))).toMatch(/communications_class_check/);
+      expect(await databaseErrorOf(insert('school', a.classGroup.id))).toMatch(
+        /communications_class_check/,
+      );
+      expect(await databaseErrorOf(insert('class', b.classGroup.id))).toMatch(/foreign key/);
+      expect(await databaseErrorOf(insert('class', a.classGroup.id))).toBe('no error');
     });
   });
 });

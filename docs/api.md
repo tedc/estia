@@ -21,13 +21,16 @@ dipendono dai **ruoli effettivi** (`docs/auth.md`). Elenco completo e schemi: `/
 | Note        | `classes/:id/notes`, `POST notes`, `notes/:id/cancel`                                   | docenti della classe             |
 | Studente    | `GET students/:id/overview`                                                             | lettura: famiglia, studente, docenti, presidenza |
 | Cruscotto   | `GET /me/today`: ore da firmare, giustificazioni da accettare, studenti a rischio        | lettura: personale, sulle proprie cattedre |
+| Comunicazioni | `POST communications`, `GET /me/communications`, `GET communications/:id`, `communications/:id/read` (presa visione), `communications/:id/receipts`, `communications/:id/cancel` | scuola: presidenza e segreteria; classe: i suoi docenti; persone: personale. Prese visione: autore e presidenza |
 | Agenda      | `GET classes/:id/agenda` (verifiche e compiti), `POST assessments`, `POST assessments/check`, `assessments/:id/cancel` | docente con la cattedra della materia; lettura anche famiglie e studenti della classe |
 
 Errori sempre nella forma di `ApiErrorSchema`; le regole del database diventano codici stabili:
 `invalid_reference` (400), `already_exists` (409), `rule_violated` (422).
 
 Codici delle regole dei moduli: `assessment_limit_exceeded` (422, troppe verifiche nel giorno o
-nella settimana; `POST assessments/check` risponde prima con gli stessi conflitti).
+nella settimana; `POST assessments/check` risponde prima con gli stessi conflitti);
+`admin_required`, `class_teacher_required`, `staff_required` (403, chi può pubblicare a chi),
+`no_recipients` (422), `unknown_recipient` (400).
 
 ## Previsto
 

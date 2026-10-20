@@ -30,6 +30,7 @@ export const ID_PREFIXES = {
   note: 'nte',
   audit: 'aud',
   assessment: 'asm',
+  communication: 'com',
   authSession: 'ses',
   authAccount: 'acc',
   authVerification: 'vrf',

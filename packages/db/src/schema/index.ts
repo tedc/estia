@@ -1,6 +1,7 @@
 export * from './agenda';
 export * from './audit';
 export * from './auth';
+export * from './communications';
 export * from './enums';
 export * from './people';
 export * from './register';

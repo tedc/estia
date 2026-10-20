@@ -7,6 +7,8 @@ import { createAuth } from './auth/auth';
 import { SchoolActions } from './common/actions';
 import { ApiExceptionFilter } from './common/api-exception.filter';
 import { APP_CONFIG, AUTH, AUTH_DATABASE, DATABASE } from './common/tokens';
+import { CommunicationsController } from './communications/communications.controller';
+import { CommunicationsService } from './communications/communications.service';
 import type { AppConfig } from './config';
 import { HealthController } from './health/health.controller';
 import { MeController } from './me/me.controller';
@@ -42,6 +44,7 @@ export class AppModule implements OnApplicationShutdown {
         StudentsController,
         TodayController,
         AgendaController,
+        CommunicationsController,
       ],
       providers: [
         { provide: APP_CONFIG, useValue: config },
@@ -57,6 +60,7 @@ export class AppModule implements OnApplicationShutdown {
         StudentOverviewService,
         TodayService,
         AgendaService,
+        CommunicationsService,
       ],
       exports: [AUTH],
     };

@@ -23,6 +23,7 @@ export const ID_PREFIX = {
   justification: 'jst',
   note: 'nte',
   assessment: 'asm',
+  communication: 'com',
 } as const;
 
 /** A public id of one entity, e.g. `idOf('student')` accepts `stu_…` only. */

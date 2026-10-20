@@ -33,6 +33,7 @@ chi la chiude la sposta in fondo con la data.
 | Interfaccia per il cruscotto del docente e per i moduli del 20/10 (verifiche, comunicazioni, colloqui, orario, scrutini, PEI/PDP) | `apps/web` | |
 | Verifiche: modifica dei limiti dall'API, scelta dei tipi che contano, verifiche per gruppo (lingue, articolazioni) | `apps/api/src/agenda` | |
 | Compiti: data di consegna (oggi solo il giorno in cui sono assegnati, da `lessons.homework`) | `packages/db/src/schema/register.ts` | |
+| Comunicazioni: allegati (serve lo storage), notifiche email/push, paginazione di `GET /me/communications`, risposta o adesione (oltre la presa visione) | `apps/api/src/communications` | |
 
 ## P2
 

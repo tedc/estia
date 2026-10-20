@@ -51,3 +51,11 @@ export type GuardianRelationship = (typeof GUARDIAN_RELATIONSHIPS)[number];
 /** A planned assessment (verifica) in the class agenda. */
 export const ASSESSMENT_KINDS = ['written', 'oral', 'practical', 'graphic'] as const;
 export type AssessmentKind = (typeof ASSESSMENT_KINDS)[number];
+
+/** Who a communication (comunicazione, circolare) is addressed to. */
+export const COMMUNICATION_SCOPES = ['school', 'class', 'people'] as const;
+export type CommunicationScope = (typeof COMMUNICATION_SCOPES)[number];
+
+/** Within a class: its teachers, the guardians of its students, its students. */
+export const CLASS_AUDIENCES = ['teachers', 'guardians', 'students'] as const;
+export type ClassAudience = (typeof CLASS_AUDIENCES)[number];

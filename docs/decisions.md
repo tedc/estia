@@ -3,6 +3,17 @@
 Ogni voce: data, decisione, perché, alternative scartate. Le voci non si cancellano: una
 decisione superata si segna come tale e si rimanda a quella nuova.
 
+## 2026-10-20: comunicazioni con destinatari risolti alla pubblicazione e presa visione unica
+
+**Decisione.** Tre ambiti: scuola (per ruoli, solo presidenza e segreteria), classe (docenti,
+genitori che ricevono comunicazioni, studenti; scrivono i docenti della classe) e persone
+(membri della scuola; scrive il personale). Alla pubblicazione i destinatari diventano righe di
+`communication_recipients`; la presa visione è `read_at`, scritta una volta (trigger) e
+registrata in `audit_log`. Chi non è destinatario, autore o presidenza riceve 404, non 403.
+Una comunicazione non si modifica: si ritira con motivo.
+**Perché.** «Chi doveva leggere» non deve cambiare se domani cambiano classi o ruoli, e la presa
+visione ha valore di prova: un orario, una volta sola.
+
 ## 2026-10-20: verifiche con limite della scuola, controllo prima del salvataggio
 
 **Decisione.** Tabella `assessments` (verifiche programmate per classe, data, materia, tipo),

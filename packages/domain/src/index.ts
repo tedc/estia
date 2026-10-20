@@ -1,5 +1,6 @@
 export * from './assessments';
 export * from './attendance';
+export * from './communications';
 export * from './grades';
 export * from './ids';
 export * from './sign-in';

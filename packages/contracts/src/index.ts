@@ -1,5 +1,6 @@
 export * from './agenda';
 export * from './common';
+export * from './communications';
 export * from './errors';
 export * from './health';
 export * from './me';

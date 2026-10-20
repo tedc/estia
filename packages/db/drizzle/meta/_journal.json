@@ -78,6 +78,20 @@
       "when": 1792490792349,
       "tag": "0010_agenda_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1792490997767,
+      "tag": "0011_communications",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1792490998622,
+      "tag": "0012_communications_rls",
+      "breakpoints": true
     }
   ]
 }

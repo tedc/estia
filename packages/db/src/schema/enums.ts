@@ -1,6 +1,7 @@
 import {
   ASSESSMENT_KINDS,
   ATTENDANCE_KINDS,
+  COMMUNICATION_SCOPES,
   GRADE_KINDS,
   GUARDIAN_RELATIONSHIPS,
   NOTE_KINDS,
@@ -21,3 +22,4 @@ export const attendanceKindEnum = pgEnum('attendance_kind', ATTENDANCE_KINDS);
 export const noteKindEnum = pgEnum('note_kind', NOTE_KINDS);
 export const guardianRelationshipEnum = pgEnum('guardian_relationship', GUARDIAN_RELATIONSHIPS);
 export const assessmentKindEnum = pgEnum('assessment_kind', ASSESSMENT_KINDS);
+export const communicationScopeEnum = pgEnum('communication_scope', COMMUNICATION_SCOPES);

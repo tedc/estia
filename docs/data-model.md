@@ -60,6 +60,8 @@
 | Tabella             | Prefisso | Cosa rappresenta                                                     |
 |---------------------|----------|----------------------------------------------------------------------|
 | `assessments`       | `asm`    | verifica programmata: classe, materia, data, tipo; si annulla, non si cancella. Limiti al giorno e alla settimana in `schools` |
+| `communications`    | `com`    | comunicazione o circolare: ambito (scuola, classe, persone), selezione dell'autore, testo; si ritira, non si modifica |
+| `communication_recipients` | — | destinatario risolto alla pubblicazione, con la presa visione (`read_at`, scritta una volta) |
 
 ## Regole di dominio già implementate
 
@@ -70,6 +72,7 @@
 | Validità dell'anno: almeno ¾ del monte ore personalizzato, deroghe escluse, soglia di attenzione configurabile (DPR 122/2009, art. 14, c. 7) | `packages/domain/src/attendance.ts` |
 | Cruscotto del docente: ore non firmate, motivi di rischio di uno studente (frequenza, media sotto la sufficienza) | `packages/domain/src/today.ts` |
 | Limite di verifiche al giorno e alla settimana (lunedì–domenica), configurabile per scuola | `packages/domain/src/assessments.ts` |
+| Chi pubblica a chi (scuola, classe, persone); conteggio delle prese visione | `packages/domain/src/communications.ts` |
 
 ## Scelte da raffinare con l'uso
 
