@@ -4,6 +4,8 @@ import { createDatabase, type DatabaseHandle } from '@registro/db';
 import { AgendaController } from './agenda/agenda.controller';
 import { AgendaService } from './agenda/agenda.service';
 import { createAuth } from './auth/auth';
+import { ClassEventsController } from './class-events/class-events.controller';
+import { ClassEventsService } from './class-events/class-events.service';
 import { SchoolActions } from './common/actions';
 import { ApiExceptionFilter } from './common/api-exception.filter';
 import { APP_CONFIG, AUTH, AUTH_DATABASE, DATABASE } from './common/tokens';
@@ -66,6 +68,7 @@ export class AppModule implements OnApplicationShutdown {
         SubstitutionsController,
         PresenceController,
         ArrangementsController,
+        ClassEventsController,
       ],
       providers: [
         { provide: APP_CONFIG, useValue: config },
@@ -89,6 +92,7 @@ export class AppModule implements OnApplicationShutdown {
         SubstitutionsService,
         PresenceService,
         ArrangementsService,
+        ClassEventsService,
       ],
       exports: [AUTH],
     };

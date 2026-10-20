@@ -1,0 +1,140 @@
+import { Injectable } from '@nestjs/common';
+import type {
+  CancelRequest,
+  ClassEvent,
+  CreateClassEvent,
+  CreatedResponse,
+} from '@registro/contracts';
+import { classEvents, communications } from '@registro/db';
+import { checkClassEvent, newId, readableInClass } from '@registro/domain';
+import { and, asc, eq, gte, lte } from 'drizzle-orm';
+import { isAdmin, requireClassReadAccess, requireClassRegisterAccess } from '../common/access';
+import { SchoolActions } from '../common/actions';
+import { badRequest, forbidden, notFound } from '../common/api-errors';
+import { cancellationBy, cancellationOf } from '../register/cancellation';
+import type { SchoolContext } from '../school-context/school-context';
+
+const REFUSALS = {
+  communication_required: 'Indica la comunicazione letta in classe.',
+  communication_not_allowed: 'Una comunicazione si collega solo a «comunicazione letta in classe».',
+  note_required: 'Scrivi che cosa è successo.',
+  invalid_slots: 'Indica la prima e l’ultima ora, in ordine, oppure nessuna per tutto il giorno.',
+} as const;
+
+/** Annotations of the class register: what happened to the whole class on a day. */
+@Injectable()
+export class ClassEventsService {
+  constructor(private readonly actions: SchoolActions) {}
+
+  create(ctx: SchoolContext, input: CreateClassEvent): Promise<CreatedResponse> {
+    const id = newId('classEvent');
+    return this.actions.write(ctx, async (tx) => {
+      await requireClassRegisterAccess(tx, ctx, input.classGroupId, input.date);
+      const check = checkClassEvent({
+        kind: input.kind,
+        hasCommunication: input.communicationId !== undefined,
+        fromSlot: input.fromSlot ?? null,
+        toSlot: input.toSlot ?? null,
+        note: input.note ?? null,
+      });
+      if (!check.ok) throw badRequest(check.reason, REFUSALS[check.reason]);
+      if (input.communicationId) {
+        const [communication] = await tx
+          .select()
+          .from(communications)
+          .where(eq(communications.id, input.communicationId));
+        if (!communication) throw notFound('communication_not_found', 'Comunicazione inesistente.');
+        if (
+          !readableInClass(
+            {
+              scope: communication.scope,
+              classGroupId: communication.classGroupId,
+              withdrawn: communication.cancelledAt !== null,
+            },
+            input.classGroupId,
+          )
+        )
+          throw badRequest(
+            'communication_not_for_class',
+            'Si legge in classe una comunicazione alla classe o a tutta la scuola, non ritirata.',
+          );
+      }
+      await tx.insert(classEvents).values({
+        id,
+        schoolId: ctx.schoolId,
+        classGroupId: input.classGroupId,
+        date: input.date,
+        kind: input.kind,
+        fromSlot: input.fromSlot ?? null,
+        toSlot: input.toSlot ?? null,
+        note: input.note ?? null,
+        communicationId: input.communicationId ?? null,
+        authorId: ctx.userId,
+      });
+      return {
+        result: { id },
+        record: {
+          action: 'class_event.create',
+          targetId: id,
+          details: {
+            classGroupId: input.classGroupId,
+            kind: input.kind,
+            communicationId: input.communicationId ?? null,
+          },
+        },
+      };
+    });
+  }
+
+  cancel(ctx: SchoolContext, id: string, input: CancelRequest): Promise<CreatedResponse> {
+    return this.actions.write(ctx, async (tx) => {
+      const [row] = await tx.select().from(classEvents).where(eq(classEvents.id, id));
+      if (!row) throw notFound('class_event_not_found', 'Annotazione inesistente.');
+      if (!isAdmin(ctx) && row.authorId !== ctx.userId)
+        throw forbidden(
+          'not_your_record',
+          'Può annullare l’annotazione solo chi l’ha scritta o la presidenza.',
+        );
+      await tx
+        .update(classEvents)
+        .set(cancellationBy(ctx, input.reason))
+        .where(eq(classEvents.id, id));
+      return {
+        result: { id },
+        record: { action: 'class_event.cancel', targetId: id, details: input },
+      };
+    });
+  }
+
+  /** The class staff and the families of the class read the annotations. */
+  list(ctx: SchoolContext, classGroupId: string, from: string, to: string): Promise<ClassEvent[]> {
+    return this.actions.read(ctx, async (tx) => {
+      await requireClassReadAccess(tx, ctx, classGroupId, to);
+      const rows = await tx
+        .select({ event: classEvents, title: communications.title })
+        .from(classEvents)
+        .leftJoin(communications, eq(communications.id, classEvents.communicationId))
+        .where(
+          and(
+            eq(classEvents.classGroupId, classGroupId),
+            gte(classEvents.date, from),
+            lte(classEvents.date, to),
+          ),
+        )
+        .orderBy(asc(classEvents.date), asc(classEvents.fromSlot), asc(classEvents.createdAt));
+      return rows.map(({ event: r, title }) => ({
+        id: r.id,
+        classGroupId: r.classGroupId,
+        date: r.date,
+        kind: r.kind,
+        fromSlot: r.fromSlot,
+        toSlot: r.toSlot,
+        note: r.note,
+        communicationId: r.communicationId,
+        communicationTitle: title,
+        authorId: r.authorId,
+        cancellation: cancellationOf(r),
+      }));
+    });
+  }
+}

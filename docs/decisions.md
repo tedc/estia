@@ -3,6 +3,20 @@
 Ogni voce: data, decisione, perché, alternative scartate. Le voci non si cancellano: una
 decisione superata si segna come tale e si rimanda a quella nuova.
 
+## 2026-10-20: annotazioni del registro di classe, comunicazioni lette in classe
+
+**Decisione.** `class_events`: un atto per un giorno della classe (o alcune ore), di un tipo
+chiuso: assemblea di classe, sciopero, uscita didattica, prova di evacuazione, comunicazione letta
+in classe, altro (con nota). La lettura in classe collega la comunicazione (vincolo: solo e sempre
+per quel tipo), che deve essere indirizzata alla classe o a tutta la scuola e non ritirata; le
+prese visione della comunicazione riportano dove e quando è stata letta (`readInClass`). La
+scrivono i docenti della classe, il supplente del giorno e la presidenza; la leggono anche
+famiglie e studenti della classe. Si annulla una volta, con motivo.
+**Perché.** Sul registro cartaceo «letta in classe la circolare n. …» è la prova che gli studenti
+ne sono stati informati; senza collegamento quella prova non si ritrova dalla circolare.
+**Da valutare.** Uscite di più giorni (oggi un'annotazione per giorno), elenco degli studenti
+che partecipano a un'uscita, effetti di sciopero e assemblea sulle lezioni da firmare.
+
 ## 2026-10-20: scelta sulla religione, esoneri, permessi permanenti
 
 **Decisione.** `religion_choices`: una scelta valida per studente e anno scolastico (indice unico

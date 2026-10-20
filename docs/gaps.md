@@ -35,6 +35,7 @@ chi la chiude la sposta in fondo con la data.
 | Supplenze: ore da firmare in `GET /me/today`, supplente che svolge la propria materia, ore a disposizione nell'orario | `apps/api/src/substitutions` | |
 | Presenze: `clockTime` e autorizzazione obbligatori per ritardi e uscite quando la webapp li invia | `apps/api/src/register` | |
 | Religione: gruppi dell'attività alternativa e docente che la tiene; giudizio dell'attività alternativa | `apps/api/src/presence` | |
+| Annotazioni: uscite di più giorni, partecipanti a un'uscita, effetto di sciopero e assemblea sulle ore da firmare | `apps/api/src/class-events` | |
 | Interfaccia per il registro di classe completo (ruoli delle firme, supplenze, compiti con consegna e le voci seguenti) | `apps/web` | |
 | Comunicazioni: allegati (serve lo storage), notifiche email/push, paginazione di `GET /me/communications`, risposta o adesione (oltre la presa visione) | `apps/api/src/communications` | |
 | Colloqui: orari ricorrenti (ogni martedì 10-11 a blocchi), colloqui generali, collegamento online, promemoria | `apps/api/src/meetings` | |
@@ -66,3 +67,4 @@ chi la chiude la sposta in fondo con la data.
 | Ritardi e uscite con ora effettiva e autorizzazione; orario delle ore; minuti ricavati | 2026-10-20 |
 | Fuori classe ma presente; appello dell'ora | 2026-10-20 |
 | Scelta sulla religione, esoneri, permessi permanenti | 2026-10-20 |
+| Annotazioni del registro di classe, comunicazioni lette in classe | 2026-10-20 |

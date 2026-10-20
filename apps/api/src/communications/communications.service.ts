@@ -10,6 +10,7 @@ import type {
   Receipts,
 } from '@registro/contracts';
 import {
+  classEvents,
   communicationRecipients,
   communications,
   enrollments,
@@ -21,7 +22,7 @@ import {
   users,
 } from '@registro/db';
 import { mayPublish, newId, receiptSummary } from '@registro/domain';
-import { and, desc, eq, gte, inArray, isNotNull, isNull, lte, or } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, lte, or } from 'drizzle-orm';
 import { hasAnyRole, isAdmin, STAFF_ROLES, teachesClass, todayInItaly } from '../common/access';
 import { SchoolActions } from '../common/actions';
 import { badRequest, forbidden, notFound, unprocessable } from '../common/api-errors';
@@ -159,9 +160,20 @@ export class CommunicationsService {
           Number(a.readAt !== null) - Number(b.readAt !== null) ||
           a.displayName.localeCompare(b.displayName, 'it'),
       );
+      const readInClass = await tx
+        .select({
+          classEventId: classEvents.id,
+          classGroupId: classEvents.classGroupId,
+          date: classEvents.date,
+          fromSlot: classEvents.fromSlot,
+        })
+        .from(classEvents)
+        .where(and(eq(classEvents.communicationId, id), isNull(classEvents.cancelledAt)))
+        .orderBy(asc(classEvents.date));
       return {
         ...receiptSummary(recipients),
         recipients: recipients.map((r) => ({ ...r, readAt: r.readAt?.toISOString() ?? null })),
+        readInClass,
       };
     });
   }

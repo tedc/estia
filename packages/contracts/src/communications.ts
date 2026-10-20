@@ -55,6 +55,15 @@ export const ReceiptsSchema = z.object({
   recipients: z.array(
     z.object({ userId: z.string(), displayName: z.string(), readAt: z.string().nullable() }),
   ),
+  /** Where and when it was read aloud in class (class register annotations). */
+  readInClass: z.array(
+    z.object({
+      classEventId: z.string(),
+      classGroupId: z.string(),
+      date: z.string(),
+      fromSlot: z.number().nullable(),
+    }),
+  ),
 });
 
 export type Audience = z.infer<typeof AudienceSchema>;

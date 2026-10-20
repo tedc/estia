@@ -204,6 +204,20 @@
       "when": 1792508620088,
       "tag": "0028_religion_permissions_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1792509042807,
+      "tag": "0029_class_events",
+      "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1792509043884,
+      "tag": "0030_class_events_rls",
+      "breakpoints": true
     }
   ]
 }

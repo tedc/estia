@@ -82,6 +82,7 @@
 | `religion_choices`     | `rlc`    | scelta sull'insegnamento della religione cattolica per l'anno: religione, attività alternativa, studio assistito, studio libero, uscita da scuola; una valida per studente e anno. Dato di categoria particolare (GDPR art. 9) |
 | `exemptions`           | `exm`    | esonero con date (es. dalle esercitazioni pratiche di scienze motorie): compare nell'appello |
 | `standing_permissions` | `prm`    | permesso permanente della presidenza: uscita anticipata o ingresso posticipato a un'ora fissa in certi giorni, con date; precompila l'appello, gli eventi coperti non si giustificano e, se indicato, rientrano nelle deroghe |
+| `class_events`         | `cev`    | annotazione del registro di classe per un giorno o alcune ore: assemblea di classe, sciopero, uscita didattica, prova di evacuazione, comunicazione letta in classe (collegata, così la lettura risulta), altro; si annulla |
 | `slot_times`           | `slt`    | orario delle ore della scuola (1ª ora 8:00–8:55…), con validità; si chiude, non si modifica. Con l'orario della classe dà i minuti persi da un ritardo o un'uscita |
 
 ## Regole di dominio già implementate
@@ -100,6 +101,7 @@
 | PEI e PDP: sezioni dei modelli, versione successiva, chi scrive e chi legge | `packages/domain/src/student-plans.ts` |
 | Minuti persi e ora di un ritardo o di un'uscita dall'ora effettiva, con le ore della classe alle ore della campanella (intervalli esclusi) | `packages/domain/src/clock.ts` |
 | Dove si trova uno studente in un'ora: assente, non ancora entrato, uscito (per ora o per orario esatto), non in aula nell'ora di religione, fuori classe, presente; giorni di un permesso permanente | `packages/domain/src/presence.ts` |
+| Annotazioni di classe: comunicazione solo per «letta in classe», nota per «altro», ore in ordine; si legge in classe una comunicazione alla classe o a tutta la scuola | `packages/domain/src/class-events.ts` |
 | Ruolo della firma dalla cattedra (prima quella della materia), supplente libero e diverso dall'assente, consegna dei compiti non prima della lezione | `packages/domain/src/lessons.ts` |
 
 ## Scelte da raffinare con l'uso

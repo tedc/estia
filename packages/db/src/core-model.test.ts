@@ -13,6 +13,7 @@ import {
   assessments,
   attendanceEvents,
   authSessions,
+  classEvents,
   classGroups,
   communicationRecipients,
   communications,
@@ -562,6 +563,52 @@ describe.skipIf(!HAS_TEST_DATABASE)('core model', () => {
       );
       expect(await databaseErrorOf(insert('class', b.classGroup.id))).toMatch(/foreign key/);
       expect(await databaseErrorOf(insert('class', a.classGroup.id))).toBe('no error');
+    });
+  });
+
+  describe('class register annotations', () => {
+    it('ties a communication to its kind, checks hours, and is never edited', async () => {
+      const communicationId = newId('communication');
+      await withTenant(dbs.app.db, a.school.id, (tx) =>
+        tx.insert(communications).values({
+          id: communicationId,
+          schoolId: a.school.id,
+          authorId: a.teacher.id,
+          scope: 'school',
+          title: 'Sciopero',
+          body: 'Testo',
+        }),
+      );
+      const run = (work: Parameters<typeof withTenant>[2]) =>
+        databaseErrorOf(withTenant(dbs.app.db, a.school.id, work));
+      const event = (overrides: Partial<typeof classEvents.$inferInsert>) => ({
+        id: newId('classEvent'),
+        schoolId: a.school.id,
+        classGroupId: a.classGroup.id,
+        date: '2026-10-21',
+        kind: 'strike' as const,
+        authorId: a.teacher.id,
+        ...overrides,
+      });
+      expect(
+        await run((tx) => tx.insert(classEvents).values(event({ kind: 'communication_read' }))),
+      ).toMatch(/class_events_communication_check/);
+      expect(await run((tx) => tx.insert(classEvents).values(event({ communicationId })))).toMatch(
+        /class_events_communication_check/,
+      );
+      expect(await run((tx) => tx.insert(classEvents).values(event({ fromSlot: 2 })))).toMatch(
+        /class_events_slots_check/,
+      );
+      expect(
+        await run((tx) => tx.insert(classEvents).values(event({ classGroupId: b.classGroup.id }))),
+      ).toMatch(/foreign key/);
+      const valid = event({ kind: 'communication_read', communicationId });
+      expect(await run((tx) => tx.insert(classEvents).values(valid))).toBe('no error');
+      expect(
+        await run((tx) =>
+          tx.update(classEvents).set({ date: '2026-10-22' }).where(eq(classEvents.id, valid.id)),
+        ),
+      ).toMatch(/permission denied/);
     });
   });
 

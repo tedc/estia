@@ -43,6 +43,7 @@ export const ID_PREFIXES = {
   religionChoice: 'rlc',
   exemption: 'exm',
   standingPermission: 'prm',
+  classEvent: 'cev',
   authSession: 'ses',
   authAccount: 'acc',
   authVerification: 'vrf',

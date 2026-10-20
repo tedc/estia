@@ -2,6 +2,7 @@ import {
   ASSESSMENT_KINDS,
   ATTENDANCE_AUTHORISATIONS,
   ATTENDANCE_KINDS,
+  CLASS_EVENT_KINDS,
   COMMUNICATION_SCOPES,
   EXEMPTION_KINDS,
   GRADE_KINDS,
@@ -43,3 +44,4 @@ export const standingPermissionKindEnum = pgEnum(
   'standing_permission_kind',
   STANDING_PERMISSION_KINDS,
 );
+export const classEventKindEnum = pgEnum('class_event_kind', CLASS_EVENT_KINDS);

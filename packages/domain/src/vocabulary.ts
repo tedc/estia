@@ -124,3 +124,18 @@ export type ExemptionKind = (typeof EXEMPTION_KINDS)[number];
 /** A standing permission: leaving early or entering late at a fixed time on given weekdays. */
 export const STANDING_PERMISSION_KINDS = ['early_exit', 'late_entry'] as const;
 export type StandingPermissionKind = (typeof STANDING_PERMISSION_KINDS)[number];
+
+/**
+ * What happened to the whole class on a day, as an annotation of the class register: a class
+ * assembly, a strike, a field trip (uscita didattica), an evacuation drill, a communication read
+ * in class, something else.
+ */
+export const CLASS_EVENT_KINDS = [
+  'class_assembly',
+  'strike',
+  'field_trip',
+  'evacuation_drill',
+  'communication_read',
+  'other',
+] as const;
+export type ClassEventKind = (typeof CLASS_EVENT_KINDS)[number];

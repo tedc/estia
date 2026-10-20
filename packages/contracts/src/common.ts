@@ -36,6 +36,7 @@ export const ID_PREFIX = {
   religionChoice: 'rlc',
   exemption: 'exm',
   standingPermission: 'prm',
+  classEvent: 'cev',
 } as const;
 
 /** A public id of one entity, e.g. `idOf('student')` accepts `stu_…` only. */
