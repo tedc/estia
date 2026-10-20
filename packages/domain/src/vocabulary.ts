@@ -63,3 +63,16 @@ export type ClassAudience = (typeof CLASS_AUDIENCES)[number];
 /** Restricted plans of a student: PEI (L. 104/1992, D.Lgs. 66/2017) and PDP (L. 170/2010). */
 export const STUDENT_PLAN_KINDS = ['pei', 'pdp'] as const;
 export type StudentPlanKind = (typeof STUDENT_PLAN_KINDS)[number];
+
+/**
+ * In which capacity a teacher signs an hour: from their teaching post (curricular, ITP in
+ * co-teaching, support, religion), or as a substitute (supplenza) authorised for that hour.
+ */
+export const SIGNATURE_ROLES = [
+  'curricular',
+  'lab_codocent',
+  'support',
+  'religion',
+  'substitute',
+] as const;
+export type SignatureRole = (typeof SIGNATURE_ROLES)[number];

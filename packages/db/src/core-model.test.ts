@@ -17,7 +17,10 @@ import {
   communicationRecipients,
   communications,
   grades,
+  homeworkAssignments,
   justifications,
+  lessonSignatures,
+  lessons,
   meetingBookings,
   meetingSlots,
   memberships,
@@ -28,6 +31,7 @@ import {
   scrutinyStudents,
   studentPlans,
   students,
+  substitutions,
   teachings,
   timetableEntries,
   users,
@@ -576,6 +580,148 @@ describe.skipIf(!HAS_TEST_DATABASE)('core model', () => {
           tx.delete(scrutinyGrades).where(eq(scrutinyGrades.scrutinyId, scrutinyId)),
         ),
       ).toMatch(/permission denied/);
+    });
+  });
+
+  describe('signatures and substitutions', () => {
+    /** A teaching post of the seeded teacher in the seeded class, and a lesson of that class. */
+    const lessonWithPost = async (school: SeededSchool) => {
+      const teachingId = newId('teaching');
+      const lessonId = newId('lesson');
+      await dbs.owner.insert(teachings).values({
+        id: teachingId,
+        schoolId: school.school.id,
+        schoolYearId: school.year.id,
+        teacherId: school.teacher.id,
+        classGroupId: school.classGroup.id,
+        subjectId: school.subject.id,
+      });
+      await dbs.owner.insert(lessons).values({
+        id: lessonId,
+        schoolId: school.school.id,
+        classGroupId: school.classGroup.id,
+        subjectId: school.subject.id,
+        date: '2026-10-21',
+        slot: 3,
+      });
+      return { teachingId, lessonId };
+    };
+
+    it('ties a substitute signature to a standing substitution, one per hour', async () => {
+      const { teachingId, lessonId } = await lessonWithPost(a);
+      const substitution = {
+        id: newId('substitution'),
+        schoolId: a.school.id,
+        classGroupId: a.classGroup.id,
+        teachingId,
+        date: '2026-10-21',
+        slot: 3,
+        substituteId: a.teacher.id,
+        authorisedBy: a.teacher.id,
+      };
+      const run = (work: Parameters<typeof withTenant>[2]) =>
+        databaseErrorOf(withTenant(dbs.app.db, a.school.id, work));
+      expect(await run((tx) => tx.insert(substitutions).values(substitution))).toBe('no error');
+      expect(
+        await run((tx) =>
+          tx.insert(substitutions).values({ ...substitution, id: newId('substitution') }),
+        ),
+      ).toMatch(/substitutions_standing_unique/);
+      const sign = (role: 'substitute' | 'curricular', substitutionId: string | null) =>
+        run((tx) =>
+          tx.insert(lessonSignatures).values({
+            schoolId: a.school.id,
+            lessonId,
+            teacherId: a.teacher.id,
+            role,
+            substitutionId,
+          }),
+        );
+      expect(await sign('substitute', null)).toMatch(/lesson_signatures_substitution_check/);
+      expect(await sign('curricular', substitution.id)).toMatch(
+        /lesson_signatures_substitution_check/,
+      );
+      expect(await sign('substitute', substitution.id)).toBe('no error');
+      expect(
+        await run((tx) =>
+          tx.update(substitutions).set({ slot: 4 }).where(eq(substitutions.id, substitution.id)),
+        ),
+      ).toMatch(/permission denied/);
+      expect(
+        await run((tx) => tx.delete(substitutions).where(eq(substitutions.id, substitution.id))),
+      ).toMatch(/permission denied/);
+    });
+
+    it("refuses a substitution on another class's teaching post", async () => {
+      const { teachingId } = await lessonWithPost(a);
+      const otherClass = { ...a.classGroup, id: newId('classGroup'), section: 'D' };
+      await dbs.owner.insert(classGroups).values(otherClass);
+      expect(
+        await databaseErrorOf(
+          withTenant(dbs.app.db, a.school.id, (tx) =>
+            tx.insert(substitutions).values({
+              id: newId('substitution'),
+              schoolId: a.school.id,
+              classGroupId: otherClass.id,
+              teachingId,
+              date: '2026-10-21',
+              slot: 1,
+              substituteId: a.teacher.id,
+              authorisedBy: a.teacher.id,
+            }),
+          ),
+        ),
+      ).toMatch(/substitutions_teaching_fk/);
+    });
+
+    it('keeps homework: no edit, cancelled once', async () => {
+      const { lessonId } = await lessonWithPost(a);
+      const id = newId('homeworkAssignment');
+      const run = (work: Parameters<typeof withTenant>[2]) =>
+        databaseErrorOf(withTenant(dbs.app.db, a.school.id, work));
+      expect(
+        await run((tx) =>
+          tx.insert(homeworkAssignments).values({
+            id,
+            schoolId: a.school.id,
+            lessonId,
+            dueOn: '2026-10-28',
+            text: ' ',
+            assignedBy: a.teacher.id,
+          }),
+        ),
+      ).toMatch(/homework_assignments_text_check/);
+      await run((tx) =>
+        tx.insert(homeworkAssignments).values({
+          id,
+          schoolId: a.school.id,
+          lessonId,
+          dueOn: '2026-10-28',
+          text: 'Esercizi 1-5',
+          assignedBy: a.teacher.id,
+        }),
+      );
+      expect(
+        await run((tx) =>
+          tx
+            .update(homeworkAssignments)
+            .set({ dueOn: '2026-10-30' })
+            .where(eq(homeworkAssignments.id, id)),
+        ),
+      ).toMatch(/permission denied/);
+      const cancel = () =>
+        run((tx) =>
+          tx
+            .update(homeworkAssignments)
+            .set({
+              cancelledAt: new Date(),
+              cancelledBy: a.teacher.id,
+              cancellationReason: 'rinvio',
+            })
+            .where(eq(homeworkAssignments.id, id)),
+        );
+      expect(await cancel()).toBe('no error');
+      expect(await cancel()).toMatch(/already cancelled/);
     });
   });
 

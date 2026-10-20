@@ -3,6 +3,29 @@
 Ogni voce: data, decisione, perché, alternative scartate. Le voci non si cancellano: una
 decisione superata si segna come tale e si rimanda a quella nuova.
 
+## 2026-10-20: ruolo della firma, supplenze autorizzate, compiti con data di consegna
+
+**Decisione.** Ogni firma ha un ruolo (`signature_role`): curricolare, ITP in compresenza,
+sostegno, religione dalla cattedra del docente nella classe (prima quella della materia della
+lezione), oppure supplente. Le firme esistenti hanno ricevuto il ruolo della cattedra del
+firmatario (curricolare se non si trova): migrazione additiva con riempimento. La supplenza
+(`substitutions`) è un atto per un'ora: data, ora, cattedra del docente assente (che deve essere
+della classe, chiave esterna composta), supplente, chi l'ha autorizzata. La autorizzano solo
+dirigente e vicepreside (non la segreteria); il supplente deve essere un docente della scuola,
+diverso dall'assente e libero in quell'ora (orario e altre supplenze). Con la supplenza il
+supplente firma quell'ora, per la materia della cattedra assente, e quel giorno tiene il
+registro della classe (presenze, note), ma non voti né verifiche. Una supplenza già firmata non
+si annulla: prima si annulla la firma o la lezione. I compiti con consegna
+(`homework_assignments`) nascono con la lezione e l'agenda li elenca per data di consegna
+(`assignments`); `lessons.homework` resta per i client di prima, elencato per giorno di
+assegnazione.
+**Perché.** Nel registro cartaceo la supplenza si annota con il nome del supplente e chi l'ha
+disposta; senza un atto il supplente firmerebbe un'ora senza titolo. La data di consegna è ciò
+che serve a studenti e famiglie.
+**Da valutare.** Le ore di supplenza nel cruscotto `GET /me/today`; il supplente che svolge la
+propria materia invece di quella dell'assente (oggi non ammesso); la «ora a disposizione» come
+dato dell'orario.
+
 ## 2026-10-20: PEI e PDP in versioni, accesso ristretto, ogni lettura registrata
 
 **Decisione.** `student_plans`: una riga per versione (studente × anno × tipo × numero), mai

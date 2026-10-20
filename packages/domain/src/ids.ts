@@ -36,6 +36,8 @@ export const ID_PREFIXES = {
   timetableEntry: 'tte',
   scrutiny: 'scr',
   studentPlan: 'pln',
+  substitution: 'sub',
+  homeworkAssignment: 'hwk',
   authSession: 'ses',
   authAccount: 'acc',
   authVerification: 'vrf',

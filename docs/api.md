@@ -14,7 +14,8 @@ dipendono dai **ruoli effettivi** (`docs/auth.md`). Elenco completo e schemi: `/
 | Accesso     | `POST /api/auth/sign-in/email`, `/api/auth/sign-in/social`, `/api/auth/callback/{spid,cie}`, `GET /me`, `GET /me/school` | —      |
 | Struttura   | `school-years` (+ `/:id/periods`), `courses`, `campuses`, `subjects`, `classes`, `study-groups` (+ `/:id/members`), `teachings` | presidenza e segreteria |
 | Persone     | `members`, `students`, `classes/:id/enrollments`, `enrollments` (+ `/:id/end`), `guardianships` | presidenza e segreteria   |
-| Lezioni     | `classes/:id/lessons`, `POST lessons`, `lessons/:id/sign`, `lessons/:id/cancel`         | docenti della classe             |
+| Lezioni     | `classes/:id/lessons` (firme con ruolo, compiti), `POST lessons` (anche `assignments` con consegna), `lessons/:id/sign`, `lessons/:id/cancel`, `homework-assignments/:id/cancel` | docenti della classe; il supplente solo per l'ora autorizzata |
+| Supplenze   | `POST substitutions`, `substitutions/:id/cancel`, `GET classes/:id/substitutions`, `GET /me/substitutions` | dirigente o vicepreside; il supplente firma l'ora e tiene il registro della classe quel giorno (non i voti) |
 | Voti        | `classes/:id/grades`, `POST grades`, `grades/:id/cancel`                                | docente con la cattedra della materia |
 | Presenze    | `classes/:id/attendance`, `POST attendance-events`, `attendance-events/:id/cancel`      | docenti della classe             |
 | Giustificazioni | `POST justifications`, `justifications/:id/accept`                                  | genitore, studente maggiorenne, docenti; deroga: coordinatore o presidenza |
@@ -39,7 +40,10 @@ nella settimana; `POST assessments/check` risponde prima con gli stessi conflitt
 orario: `teacher_double_booked`, `timetable_entry_exists` (422), `outside_school_year` (400);
 scrutini: `council_chair_required` (403), `scrutiny_closed`, `scrutiny_incomplete`,
 `credit_upper_band_not_allowed`, `no_students` (422), `period_not_of_class_year` (400);
-PEI e PDP: `plan_access_denied`, `plan_read_only` (403), `unknown_section` (400).
+PEI e PDP: `plan_access_denied`, `plan_read_only` (403), `unknown_section` (400);
+lezioni e supplenze: `substitution_subject_mismatch`, `due_before_assigned`,
+`substitute_not_teacher`, `teaching_not_valid_on_date` (400), `substitute_is_absent_teacher`,
+`substitute_busy`, `substitution_signed` (422), `not_your_assignment` (403).
 
 ## Previsto
 

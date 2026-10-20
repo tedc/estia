@@ -6,7 +6,14 @@ import type {
   CreatedResponse,
   PlanAssessment,
 } from '@registro/contracts';
-import { assessments, classGroups, lessons, schools, type TenantTransaction } from '@registro/db';
+import {
+  assessments,
+  classGroups,
+  homeworkAssignments,
+  lessons,
+  schools,
+  type TenantTransaction,
+} from '@registro/db';
 import {
   type AssessmentLimits,
   checkAssessmentLoad,
@@ -28,7 +35,8 @@ import type { SchoolContext } from '../school-context/school-context';
 
 /**
  * The class agenda: planned assessments, checked against the school's limits before saving,
- * and the homework written with the lessons. Families of the class read it too.
+ * homework by due date (`homework_assignments`) and, for older lessons, the free-text homework
+ * by the day it was given. Families of the class read it too.
  */
 @Injectable()
 export class AgendaService {
@@ -63,10 +71,34 @@ export class AgendaService {
           ),
         )
         .orderBy(asc(lessons.date), asc(lessons.slot));
+      const due = await tx
+        .select({ assignment: homeworkAssignments, lesson: lessons })
+        .from(homeworkAssignments)
+        .innerJoin(lessons, eq(lessons.id, homeworkAssignments.lessonId))
+        .where(
+          and(
+            eq(lessons.classGroupId, classGroupId),
+            gte(homeworkAssignments.dueOn, from),
+            lte(homeworkAssignments.dueOn, to),
+            isNull(homeworkAssignments.cancelledAt),
+            isNull(lessons.cancelledAt),
+          ),
+        )
+        .orderBy(asc(homeworkAssignments.dueOn), asc(lessons.date), asc(lessons.slot));
       return {
         from,
         to,
         assessments: planned.map(toAssessment),
+        assignments: due.map(({ assignment, lesson }) => ({
+          id: assignment.id,
+          lessonId: lesson.id,
+          classGroupId: lesson.classGroupId,
+          subjectId: lesson.subjectId,
+          assignedOn: lesson.date,
+          dueOn: assignment.dueOn,
+          text: assignment.text,
+          assignedBy: assignment.assignedBy,
+        })),
         homework: homework.map((l) => ({
           lessonId: l.id,
           classGroupId: l.classGroupId,

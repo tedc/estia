@@ -70,6 +70,14 @@
 | `scrutiny_students` | —        | studente: voto di comportamento, media finale e credito scolastico alla chiusura |
 | `student_plans`     | `pln`    | versione di un PEI o PDP: sezioni del modello in JSON; solo aggiunta, ogni lettura registrata |
 
+## Registro di classe completo (20/10/2026)
+
+| Tabella                | Prefisso | Cosa rappresenta                                                  |
+|------------------------|----------|-------------------------------------------------------------------|
+| `lesson_signatures`    | —        | in più: `role` della firma (curricolare, ITP in compresenza, sostegno, religione, supplente) e, per il supplente, la supplenza che la autorizza |
+| `substitutions`        | `sub`    | supplenza: un'ora (data, ora) della cattedra di un docente assente coperta da un collega, autorizzata da dirigente o vicepreside; si annulla finché non è firmata |
+| `homework_assignments` | `hwk`    | compito assegnato con una lezione, con data di consegna; si annulla, non si modifica |
+
 ## Regole di dominio già implementate
 
 | Regola                                                       | Dove                                  |
@@ -84,6 +92,7 @@
 | Orario: ore di un giorno, minuti settimanali (compresenza contata una volta), monte ore annuale = settimanale × 33 | `packages/domain/src/timetable.ts` |
 | Scrutini: proposta dalla media con soglia della scuola, media M con il comportamento, credito scolastico (D.Lgs. 62/2017, Allegato A; massimo della fascia con comportamento ≥ 9) | `packages/domain/src/scrutiny.ts` |
 | PEI e PDP: sezioni dei modelli, versione successiva, chi scrive e chi legge | `packages/domain/src/student-plans.ts` |
+| Ruolo della firma dalla cattedra (prima quella della materia), supplente libero e diverso dall'assente, consegna dei compiti non prima della lezione | `packages/domain/src/lessons.ts` |
 
 ## Scelte da raffinare con l'uso
 

@@ -3,6 +3,7 @@ import {
   boolean,
   check,
   date,
+  foreignKey,
   index,
   numeric,
   pgTable,
@@ -10,11 +11,12 @@ import {
   smallint,
   text,
   timestamp,
+  uniqueIndex,
 } from 'drizzle-orm/pg-core';
 import { cancellationColumns, sameSchool, tenantColumns, tenantKey } from './columns';
-import { attendanceKindEnum, gradeKindEnum, noteKindEnum } from './enums';
+import { attendanceKindEnum, gradeKindEnum, noteKindEnum, signatureRoleEnum } from './enums';
 import { students } from './people';
-import { classGroups, studyGroups, subjects } from './structure';
+import { classGroups, studyGroups, subjects, teachings } from './structure';
 import { users } from './users';
 
 /** An hour of lesson: what was taught, and the homework. Signed by one or more teachers. */
@@ -51,7 +53,54 @@ export const lessons = pgTable(
   ],
 );
 
-/** A teacher's signature on a lesson (several in co-teaching). */
+/**
+ * Supplenza: a teacher covers one hour of a class for an absent colleague, authorised by the
+ * principal or the vice-principal. It points at the absent teacher's teaching post (which must be
+ * of the class) and lets the substitute sign that hour. An act: cancelled, never deleted.
+ */
+export const substitutions = pgTable(
+  'substitutions',
+  {
+    ...tenantColumns(),
+    classGroupId: text('class_group_id').notNull(),
+    // The absent teacher's teaching post in this class.
+    teachingId: text('teaching_id').notNull(),
+    date: date('date').notNull(),
+    slot: smallint('slot').notNull(),
+    substituteId: text('substitute_id')
+      .notNull()
+      .references(() => users.id),
+    authorisedBy: text('authorised_by')
+      .notNull()
+      .references(() => users.id),
+    ...cancellationColumns(),
+  },
+  (t) => [
+    tenantKey('substitutions', t),
+    index('substitutions_class_date_idx').on(t.classGroupId, t.date),
+    index('substitutions_substitute_date_idx').on(t.substituteId, t.date),
+    // One standing substitution per hour of a teaching post.
+    uniqueIndex('substitutions_standing_unique')
+      .on(t.schoolId, t.teachingId, t.date, t.slot)
+      .where(sql`${t.cancelledAt} is null`),
+    check('substitutions_slot_check', sql`${t.slot} between 1 and 12`),
+    sameSchool(
+      'substitutions_class_group_fk',
+      { schoolId: t.schoolId, column: t.classGroupId },
+      classGroups,
+    ),
+    foreignKey({
+      name: 'substitutions_teaching_fk',
+      columns: [t.schoolId, t.teachingId, t.classGroupId],
+      foreignColumns: [teachings.schoolId, teachings.id, teachings.classGroupId],
+    }),
+  ],
+);
+
+/**
+ * A teacher's signature on a lesson (several in co-teaching), with the role it was signed in.
+ * A substitute's signature carries the substitution that authorised it.
+ */
 export const lessonSignatures = pgTable(
   'lesson_signatures',
   {
@@ -61,12 +110,49 @@ export const lessonSignatures = pgTable(
       .notNull()
       .references(() => users.id),
     signedAt: timestamp('signed_at', { withTimezone: true }).notNull().defaultNow(),
+    role: signatureRoleEnum('role').notNull(),
+    substitutionId: text('substitution_id'),
     ...cancellationColumns(),
   },
   (t) => [
     primaryKey({ columns: [t.lessonId, t.teacherId] }),
+    check(
+      'lesson_signatures_substitution_check',
+      sql`(${t.role} = 'substitute' and ${t.substitutionId} is not null) or (${t.role} <> 'substitute' and ${t.substitutionId} is null)`,
+    ),
     sameSchool(
       'lesson_signatures_lesson_fk',
+      { schoolId: t.schoolId, column: t.lessonId },
+      lessons,
+    ),
+    sameSchool(
+      'lesson_signatures_substitution_fk',
+      { schoolId: t.schoolId, column: t.substitutionId },
+      substitutions,
+    ),
+  ],
+);
+
+/** Homework assigned with a lesson, due on a date (the agenda lists it by due date). */
+export const homeworkAssignments = pgTable(
+  'homework_assignments',
+  {
+    ...tenantColumns(),
+    lessonId: text('lesson_id').notNull(),
+    dueOn: date('due_on').notNull(),
+    text: text('text').notNull(),
+    assignedBy: text('assigned_by')
+      .notNull()
+      .references(() => users.id),
+    ...cancellationColumns(),
+  },
+  (t) => [
+    tenantKey('homework_assignments', t),
+    index('homework_assignments_lesson_idx').on(t.lessonId),
+    index('homework_assignments_due_idx').on(t.dueOn),
+    check('homework_assignments_text_check', sql`btrim(${t.text}) <> ''`),
+    sameSchool(
+      'homework_assignments_lesson_fk',
       { schoolId: t.schoolId, column: t.lessonId },
       lessons,
     ),

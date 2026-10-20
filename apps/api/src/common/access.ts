@@ -4,6 +4,7 @@ import {
   guardianships,
   schoolYears,
   students,
+  substitutions,
   type TenantTransaction,
   teachings,
 } from '@registro/db';
@@ -27,6 +28,55 @@ export function requireAnyRole(context: SchoolContext, roles: readonly Role[]): 
 }
 
 export const isAdmin = (context: SchoolContext) => hasAnyRole(context, ADMIN_ROLES);
+
+/** Who authorises a substitution (supplenza): the principal or the vice-principal. */
+export const SUBSTITUTION_AUTHORISERS: readonly Role[] = ['principal', 'vice_principal'];
+
+/** The teaching posts of a teacher in a class valid on `date`: they decide the signing role. */
+export async function postsInClass(
+  tx: TenantTransaction,
+  teacherId: string,
+  classGroupId: string,
+  date: string,
+) {
+  return tx
+    .select({ id: teachings.id, kind: teachings.kind, subjectId: teachings.subjectId })
+    .from(teachings)
+    .where(
+      and(
+        eq(teachings.teacherId, teacherId),
+        eq(teachings.classGroupId, classGroupId),
+        or(isNull(teachings.startsOn), lte(teachings.startsOn, date)),
+        or(isNull(teachings.endsOn), gte(teachings.endsOn, date)),
+      ),
+    )
+    .orderBy(teachings.createdAt);
+}
+
+/** A standing substitution of this teacher in this class on `date` (in `slot`, if given). */
+export async function standingSubstitution(
+  tx: TenantTransaction,
+  substituteId: string,
+  classGroupId: string,
+  date: string,
+  slot?: number,
+) {
+  const [row] = await tx
+    .select({ substitution: substitutions, subjectId: teachings.subjectId })
+    .from(substitutions)
+    .innerJoin(teachings, eq(teachings.id, substitutions.teachingId))
+    .where(
+      and(
+        eq(substitutions.substituteId, substituteId),
+        eq(substitutions.classGroupId, classGroupId),
+        eq(substitutions.date, date),
+        slot === undefined ? undefined : eq(substitutions.slot, slot),
+        isNull(substitutions.cancelledAt),
+      ),
+    )
+    .limit(1);
+  return row ? { ...row.substitution, subjectId: row.subjectId } : null;
+}
 
 /** A teaching post of this teacher in this class valid on `date` (optionally for one subject). */
 export async function teachesClass(
@@ -107,6 +157,15 @@ export async function requireClassRegisterAccess(
   if (
     hasAnyRole(context, ['teacher', 'class_coordinator']) &&
     (await teachesClass(tx, context.userId, classGroupId, date, subjectId))
+  ) {
+    return;
+  }
+  // A substitute keeps the class register (roll call, notes) on the day of the substitution;
+  // what belongs to a subject (grades, assessments) stays with its teachers.
+  if (
+    subjectId === undefined &&
+    hasAnyRole(context, ['teacher', 'class_coordinator']) &&
+    (await standingSubstitution(tx, context.userId, classGroupId, date))
   ) {
     return;
   }

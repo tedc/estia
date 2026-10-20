@@ -70,6 +70,15 @@ export class RegisterController {
     return this.register.cancelLesson(ctx, id, body);
   }
 
+  @Post('homework-assignments/:id/cancel')
+  cancelAssignment(
+    @CurrentSchool() ctx: SchoolContext,
+    @Param('id', new ZodValidationPipe(idOf('homeworkAssignment'))) id: string,
+    @Body(cancelPipe) body: CancelRequest,
+  ) {
+    return this.register.cancelAssignment(ctx, id, body);
+  }
+
   @Get('classes/:id/grades')
   listGrades(
     @CurrentSchool() ctx: SchoolContext,

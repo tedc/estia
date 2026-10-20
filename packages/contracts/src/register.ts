@@ -4,6 +4,20 @@ import { CancellationSchema, DateSchema, idOf } from './common';
 export const GRADE_KINDS = ['written', 'oral', 'practical', 'graphic'] as const;
 export const ATTENDANCE_KINDS = ['absence', 'late_entry', 'early_exit', 'hourly_absence'] as const;
 export const NOTE_KINDS = ['disciplinary', 'didactic'] as const;
+// Kept in sync with packages/domain/src/vocabulary.ts (a test in apps/api checks it).
+export const SIGNATURE_ROLES = [
+  'curricular',
+  'lab_codocent',
+  'support',
+  'religion',
+  'substitute',
+] as const;
+
+/** Homework given with the lesson, due on a date (listed by due date in the agenda). */
+export const NewAssignmentSchema = z.object({
+  text: z.string().trim().min(1).max(2000),
+  dueOn: DateSchema,
+});
 
 export const CreateLessonSchema = z.object({
   classGroupId: idOf('classGroup'),
@@ -13,7 +27,9 @@ export const CreateLessonSchema = z.object({
   slot: z.number().int().min(1).max(12),
   durationMinutes: z.number().int().min(1).max(240).default(60),
   topic: z.string().trim().max(2000).default(''),
+  /** Free text, kept for older clients; `assignments` carries a due date. */
   homework: z.string().trim().max(2000).optional(),
+  assignments: z.array(NewAssignmentSchema).max(10).default([]),
 });
 export const LessonSchema = z.object({
   id: z.string(),
@@ -25,7 +41,44 @@ export const LessonSchema = z.object({
   durationMinutes: z.number(),
   topic: z.string(),
   homework: z.string().nullable(),
+  /** Teacher ids of the standing signatures; `signatures` adds the role of each. */
   signedBy: z.array(z.string()),
+  signatures: z.array(
+    z.object({
+      teacherId: z.string(),
+      role: z.enum(SIGNATURE_ROLES),
+      substitutionId: z.string().nullable(),
+    }),
+  ),
+  assignments: z.array(
+    z.object({
+      id: z.string(),
+      dueOn: z.string(),
+      text: z.string(),
+      cancellation: CancellationSchema,
+    }),
+  ),
+  cancellation: CancellationSchema,
+});
+
+/** Supplenza: who covers which hour of an absent teacher's post, authorised by the presidenza. */
+export const CreateSubstitutionSchema = z.object({
+  teachingId: idOf('teaching'),
+  date: DateSchema,
+  slot: z.number().int().min(1).max(12),
+  substituteId: idOf('user'),
+});
+export const SubstitutionSchema = z.object({
+  id: z.string(),
+  classGroupId: z.string(),
+  teachingId: z.string(),
+  subjectId: z.string(),
+  absentTeacherId: z.string(),
+  date: z.string(),
+  slot: z.number(),
+  substituteId: z.string(),
+  substituteName: z.string(),
+  authorisedBy: z.string(),
   cancellation: CancellationSchema,
 });
 
@@ -103,6 +156,8 @@ export const NoteSchema = z.object({
 });
 
 export type CreateLesson = z.infer<typeof CreateLessonSchema>;
+export type CreateSubstitution = z.infer<typeof CreateSubstitutionSchema>;
+export type Substitution = z.infer<typeof SubstitutionSchema>;
 export type Lesson = z.infer<typeof LessonSchema>;
 export type CreateGrade = z.infer<typeof CreateGradeSchema>;
 export type Grade = z.infer<typeof GradeSchema>;

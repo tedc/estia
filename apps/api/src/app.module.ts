@@ -27,6 +27,8 @@ import { StudentPlansController } from './student-plans/student-plans.controller
 import { StudentPlansService } from './student-plans/student-plans.service';
 import { StudentOverviewService } from './students/student-overview.service';
 import { StudentsController } from './students/students.controller';
+import { SubstitutionsController } from './substitutions/substitutions.controller';
+import { SubstitutionsService } from './substitutions/substitutions.service';
 import { TimetableController } from './timetable/timetable.controller';
 import { TimetableService } from './timetable/timetable.service';
 import { TodayController } from './today/today.controller';
@@ -57,6 +59,7 @@ export class AppModule implements OnApplicationShutdown {
         TimetableController,
         ScrutinyController,
         StudentPlansController,
+        SubstitutionsController,
       ],
       providers: [
         { provide: APP_CONFIG, useValue: config },
@@ -77,6 +80,7 @@ export class AppModule implements OnApplicationShutdown {
         TimetableService,
         ScrutinyService,
         StudentPlansService,
+        SubstitutionsService,
       ],
       exports: [AUTH],
     };

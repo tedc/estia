@@ -51,15 +51,31 @@ export const HomeworkSchema = z.object({
   homework: z.string(),
 });
 
+/** Homework with a due date (`homework_assignments`), listed when it is due. */
+export const HomeworkAssignmentSchema = z.object({
+  id: z.string(),
+  lessonId: z.string(),
+  classGroupId: z.string(),
+  subjectId: z.string(),
+  assignedOn: z.string(),
+  dueOn: z.string(),
+  text: z.string(),
+  assignedBy: z.string(),
+});
+
 export const AgendaSchema = z.object({
   from: z.string(),
   to: z.string(),
   assessments: z.array(AssessmentSchema),
+  /** Free-text homework of the lessons in the range, by the day it was assigned. */
   homework: z.array(HomeworkSchema),
+  /** Homework due in the range, by due date. */
+  assignments: z.array(HomeworkAssignmentSchema),
 });
 
 export type PlanAssessment = z.infer<typeof PlanAssessmentSchema>;
 export type AssessmentCheck = z.infer<typeof AssessmentCheckSchema>;
 export type Assessment = z.infer<typeof AssessmentSchema>;
 export type Homework = z.infer<typeof HomeworkSchema>;
+export type HomeworkAssignment = z.infer<typeof HomeworkAssignmentSchema>;
 export type Agenda = z.infer<typeof AgendaSchema>;

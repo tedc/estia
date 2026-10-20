@@ -7,6 +7,7 @@ import {
   NOTE_KINDS,
   PERIOD_KINDS,
   ROLES,
+  SIGNATURE_ROLES,
   STUDENT_PLAN_KINDS,
   STUDY_GROUP_KINDS,
   TEACHING_KINDS,
@@ -25,3 +26,4 @@ export const guardianRelationshipEnum = pgEnum('guardian_relationship', GUARDIAN
 export const assessmentKindEnum = pgEnum('assessment_kind', ASSESSMENT_KINDS);
 export const communicationScopeEnum = pgEnum('communication_scope', COMMUNICATION_SCOPES);
 export const studentPlanKindEnum = pgEnum('student_plan_kind', STUDENT_PLAN_KINDS);
+export const signatureRoleEnum = pgEnum('signature_role', SIGNATURE_ROLES);

@@ -18,6 +18,7 @@ import {
   enrollments,
   grades,
   guardianships,
+  homeworkAssignments,
   justifications,
   lessonSignatures,
   lessons,
@@ -26,15 +27,24 @@ import {
   schools,
   students,
 } from '@registro/db';
-import { DEFAULT_GRADE_SCALE, newId, parseGrade } from '@registro/domain';
+import {
+  checkHomeworkDue,
+  DEFAULT_GRADE_SCALE,
+  newId,
+  parseGrade,
+  type SignatureRole,
+  signatureRoleFor,
+} from '@registro/domain';
 import { and, asc, eq, gte, inArray, isNull, lte, or } from 'drizzle-orm';
 import {
   classOfStudent,
   hasAnyRole,
   isAdmin,
+  postsInClass,
   relationToStudent,
   requireClassRegisterAccess,
   STAFF_ROLES,
+  standingSubstitution,
   teachesClass,
   todayInItaly,
 } from '../common/access';
@@ -75,65 +85,169 @@ export class RegisterService {
           ),
         )
         .orderBy(asc(lessons.date), asc(lessons.slot));
+      const lessonIds = rows.map((r) => r.id);
       const signatures = rows.length
         ? await tx
-            .select({ lessonId: lessonSignatures.lessonId, teacherId: lessonSignatures.teacherId })
+            .select({
+              lessonId: lessonSignatures.lessonId,
+              teacherId: lessonSignatures.teacherId,
+              role: lessonSignatures.role,
+              substitutionId: lessonSignatures.substitutionId,
+            })
             .from(lessonSignatures)
             .where(
               and(
-                inArray(
-                  lessonSignatures.lessonId,
-                  rows.map((r) => r.id),
-                ),
+                inArray(lessonSignatures.lessonId, lessonIds),
                 isNull(lessonSignatures.cancelledAt),
               ),
             )
+            .orderBy(asc(lessonSignatures.signedAt))
         : [];
-      return rows.map((row) => ({
-        id: row.id,
-        classGroupId: row.classGroupId,
-        studyGroupId: row.studyGroupId,
-        subjectId: row.subjectId,
-        date: row.date,
-        slot: row.slot,
-        durationMinutes: row.durationMinutes,
-        topic: row.topic,
-        homework: row.homework,
-        signedBy: signatures.filter((s) => s.lessonId === row.id).map((s) => s.teacherId),
-        cancellation: cancellationOf(row),
-      }));
+      const assignments = rows.length
+        ? await tx
+            .select()
+            .from(homeworkAssignments)
+            .where(inArray(homeworkAssignments.lessonId, lessonIds))
+            .orderBy(asc(homeworkAssignments.dueOn))
+        : [];
+      return rows.map((row) => {
+        const own = signatures.filter((s) => s.lessonId === row.id);
+        return {
+          id: row.id,
+          classGroupId: row.classGroupId,
+          studyGroupId: row.studyGroupId,
+          subjectId: row.subjectId,
+          date: row.date,
+          slot: row.slot,
+          durationMinutes: row.durationMinutes,
+          topic: row.topic,
+          homework: row.homework,
+          signedBy: own.map((s) => s.teacherId),
+          signatures: own.map(({ lessonId: _l, ...s }) => s),
+          assignments: assignments
+            .filter((a) => a.lessonId === row.id)
+            .map((a) => ({
+              id: a.id,
+              dueOn: a.dueOn,
+              text: a.text,
+              cancellation: cancellationOf(a),
+            })),
+          cancellation: cancellationOf(row),
+        };
+      });
     });
   }
 
-  /** Records a lesson; a teacher who records it also signs it. */
+  /**
+   * Records a lesson; a teacher who records it also signs it, in the role of their teaching post.
+   * A substitute authorised for that hour records it for the absent teacher's subject.
+   */
   createLesson(ctx: SchoolContext, input: CreateLesson): Promise<CreatedResponse> {
     const id = newId('lesson');
     return this.actions.write(ctx, async (tx) => {
-      await requireClassRegisterAccess(tx, ctx, input.classGroupId, input.date, input.subjectId);
-      await tx.insert(lessons).values({ id, schoolId: ctx.schoolId, ...input });
-      const signs = await teachesClass(tx, ctx.userId, input.classGroupId, input.date);
-      if (signs)
-        await tx
-          .insert(lessonSignatures)
-          .values({ schoolId: ctx.schoolId, lessonId: id, teacherId: ctx.userId });
+      const signer = await this.signerFor(tx, ctx, input.classGroupId, input.date, input.slot);
+      if (signer?.substitution) {
+        if (signer.substitution.subjectId !== input.subjectId)
+          throw badRequest(
+            'substitution_subject_mismatch',
+            'In supplenza si firma l’ora della materia del docente assente.',
+          );
+      } else {
+        await requireClassRegisterAccess(tx, ctx, input.classGroupId, input.date, input.subjectId);
+      }
+      for (const assignment of input.assignments) {
+        if (!checkHomeworkDue(input.date, assignment.dueOn).ok)
+          throw badRequest(
+            'due_before_assigned',
+            'La consegna dei compiti non può precedere il giorno della lezione.',
+          );
+      }
+      const { assignments, ...lesson } = input;
+      await tx.insert(lessons).values({ id, schoolId: ctx.schoolId, ...lesson });
+      const role = signer ? this.roleOf(signer, input.subjectId) : null;
+      if (signer && role)
+        await tx.insert(lessonSignatures).values({
+          schoolId: ctx.schoolId,
+          lessonId: id,
+          teacherId: ctx.userId,
+          role,
+          substitutionId: signer.substitution?.id ?? null,
+        });
+      if (assignments.length > 0)
+        await tx.insert(homeworkAssignments).values(
+          assignments.map((a) => ({
+            id: newId('homeworkAssignment'),
+            schoolId: ctx.schoolId,
+            lessonId: id,
+            dueOn: a.dueOn,
+            text: a.text,
+            assignedBy: ctx.userId,
+          })),
+        );
       return {
         result: { id },
-        record: { action: 'lesson.create', targetId: id, details: { signed: signs } },
+        record: {
+          action: 'lesson.create',
+          targetId: id,
+          details: {
+            signed: Boolean(signer),
+            role,
+            assignments: assignments.length,
+          },
+        },
       };
     });
   }
 
-  /** Co-teaching: another teacher of the class adds their signature. */
+  /** Co-teaching (ITP, support) or a substitute: another teacher adds their signature. */
   signLesson(ctx: SchoolContext, lessonId: string): Promise<CreatedResponse> {
     return this.actions.write(ctx, async (tx) => {
       const lesson = await this.activeLesson(tx, lessonId);
-      if (!(await teachesClass(tx, ctx.userId, lesson.classGroupId, lesson.date))) {
+      const signer = await this.signerFor(tx, ctx, lesson.classGroupId, lesson.date, lesson.slot);
+      if (!signer) {
         throw forbidden('not_your_class', 'Solo un docente della classe può firmare.');
       }
+      const role = this.roleOf(signer, lesson.subjectId);
+      await tx.insert(lessonSignatures).values({
+        schoolId: ctx.schoolId,
+        lessonId,
+        teacherId: ctx.userId,
+        role,
+        substitutionId: signer.substitution?.id ?? null,
+      });
+      return {
+        result: { id: lessonId },
+        record: { action: 'lesson.sign', targetId: lessonId, details: { role } },
+      };
+    });
+  }
+
+  /** Withdraws one homework assignment; the lesson stays. */
+  cancelAssignment(
+    ctx: SchoolContext,
+    assignmentId: string,
+    input: CancelRequest,
+  ): Promise<CreatedResponse> {
+    return this.actions.write(ctx, async (tx) => {
+      const [row] = await tx
+        .select()
+        .from(homeworkAssignments)
+        .where(eq(homeworkAssignments.id, assignmentId));
+      if (!row) throw notFound('assignment_not_found', 'Compito inesistente.');
+      if (!isAdmin(ctx) && row.assignedBy !== ctx.userId) {
+        throw forbidden(
+          'not_your_assignment',
+          'Può annullare il compito solo chi l’ha assegnato o la presidenza.',
+        );
+      }
       await tx
-        .insert(lessonSignatures)
-        .values({ schoolId: ctx.schoolId, lessonId, teacherId: ctx.userId });
-      return { result: { id: lessonId }, record: { action: 'lesson.sign', targetId: lessonId } };
+        .update(homeworkAssignments)
+        .set(cancellationBy(ctx, input.reason))
+        .where(eq(homeworkAssignments.id, assignmentId));
+      return {
+        result: { id: assignmentId },
+        record: { action: 'homework.cancel', targetId: assignmentId, details: input },
+      };
     });
   }
 
@@ -502,6 +616,34 @@ export class RegisterService {
   }
 
   // ── Helpers ────────────────────────────────────────────────────────────────
+
+  /**
+   * In which capacity the signed-in teacher may sign an hour of a class: their teaching posts
+   * there (the role comes from them), or else a standing substitution for that very hour.
+   * `null`: they may not sign (an administrator records without signing).
+   */
+  private async signerFor(
+    tx: Tx,
+    ctx: SchoolContext,
+    classGroupId: string,
+    date: string,
+    slot: number,
+  ) {
+    if (!hasAnyRole(ctx, ['teacher', 'class_coordinator'])) return null;
+    const posts = await postsInClass(tx, ctx.userId, classGroupId, date);
+    if (posts.length > 0) return { posts, substitution: null };
+    const substitution = await standingSubstitution(tx, ctx.userId, classGroupId, date, slot);
+    return substitution ? { posts, substitution } : null;
+  }
+
+  /** The role of a signature by `signer` on a lesson of `subjectId`. */
+  private roleOf(
+    signer: NonNullable<Awaited<ReturnType<RegisterService['signerFor']>>>,
+    subjectId: string,
+  ): SignatureRole {
+    if (signer.substitution) return 'substitute';
+    return signatureRoleFor(signer.posts, subjectId) ?? 'curricular';
+  }
 
   private async activeLesson(tx: Tx, lessonId: string) {
     const [lesson] = await tx.select().from(lessons).where(eq(lessons.id, lessonId));
