@@ -1,4 +1,5 @@
 import {
+  ASSESSMENT_KINDS,
   ATTENDANCE_KINDS,
   GRADE_KINDS,
   GUARDIAN_RELATIONSHIPS,
@@ -19,3 +20,4 @@ export const gradeKindEnum = pgEnum('grade_kind', GRADE_KINDS);
 export const attendanceKindEnum = pgEnum('attendance_kind', ATTENDANCE_KINDS);
 export const noteKindEnum = pgEnum('note_kind', NOTE_KINDS);
 export const guardianRelationshipEnum = pgEnum('guardian_relationship', GUARDIAN_RELATIONSHIPS);
+export const assessmentKindEnum = pgEnum('assessment_kind', ASSESSMENT_KINDS);

@@ -1,15 +1,31 @@
-import { numeric, pgTable, text, timestamp } from 'drizzle-orm/pg-core';
+import { sql } from 'drizzle-orm';
+import { check, numeric, pgTable, smallint, text, timestamp } from 'drizzle-orm/pg-core';
 
 /** The tenant. Every tenant-scoped table references it and is protected by RLS on `school_id`. */
-export const schools = pgTable('schools', {
-  id: text('id').primaryKey(),
-  name: text('name').notNull(),
-  // Codice meccanografico (MIUR), e.g. FIRH01000A.
-  ministryCode: text('ministry_code').notNull().unique(),
-  // What "+" and "-" add to or take from a grade: decided by the collegio docenti.
-  gradePlusValue: numeric('grade_plus_value', { precision: 3, scale: 2 }).notNull().default('0.25'),
-  gradeMinusValue: numeric('grade_minus_value', { precision: 3, scale: 2 })
-    .notNull()
-    .default('0.25'),
-  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
-});
+export const schools = pgTable(
+  'schools',
+  {
+    id: text('id').primaryKey(),
+    name: text('name').notNull(),
+    // Codice meccanografico (MIUR), e.g. FIRH01000A.
+    ministryCode: text('ministry_code').notNull().unique(),
+    // What "+" and "-" add to or take from a grade: decided by the collegio docenti.
+    gradePlusValue: numeric('grade_plus_value', { precision: 3, scale: 2 })
+      .notNull()
+      .default('0.25'),
+    gradeMinusValue: numeric('grade_minus_value', { precision: 3, scale: 2 })
+      .notNull()
+      .default('0.25'),
+    // Assessments (verifiche) a class may have: per day, and per week when set (null = no limit).
+    maxAssessmentsPerDay: smallint('max_assessments_per_day').notNull().default(2),
+    maxAssessmentsPerWeek: smallint('max_assessments_per_week'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    check('schools_max_assessments_per_day_check', sql`${t.maxAssessmentsPerDay} > 0`),
+    check(
+      'schools_max_assessments_per_week_check',
+      sql`${t.maxAssessmentsPerWeek} is null or ${t.maxAssessmentsPerWeek} > 0`,
+    ),
+  ],
+);

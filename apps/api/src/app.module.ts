@@ -1,6 +1,8 @@
 import { type DynamicModule, Module, type OnApplicationShutdown } from '@nestjs/common';
 import { APP_FILTER } from '@nestjs/core';
 import { createDatabase, type DatabaseHandle } from '@registro/db';
+import { AgendaController } from './agenda/agenda.controller';
+import { AgendaService } from './agenda/agenda.service';
 import { createAuth } from './auth/auth';
 import { SchoolActions } from './common/actions';
 import { ApiExceptionFilter } from './common/api-exception.filter';
@@ -39,6 +41,7 @@ export class AppModule implements OnApplicationShutdown {
         RegisterController,
         StudentsController,
         TodayController,
+        AgendaController,
       ],
       providers: [
         { provide: APP_CONFIG, useValue: config },
@@ -53,6 +56,7 @@ export class AppModule implements OnApplicationShutdown {
         RegisterService,
         StudentOverviewService,
         TodayService,
+        AgendaService,
       ],
       exports: [AUTH],
     };

@@ -55,6 +55,12 @@
 | `note_students`     | —        | studenti a cui si riferisce una nota                                 |
 | `audit_log`         | `aud`    | chi ha fatto cosa, persona, agente o sistema; solo in aggiunta      |
 
+## Moduli del 20/10/2026
+
+| Tabella             | Prefisso | Cosa rappresenta                                                     |
+|---------------------|----------|----------------------------------------------------------------------|
+| `assessments`       | `asm`    | verifica programmata: classe, materia, data, tipo; si annulla, non si cancella. Limiti al giorno e alla settimana in `schools` |
+
 ## Regole di dominio già implementate
 
 | Regola                                                       | Dove                                  |
@@ -63,6 +69,7 @@
 | Media ponderata; `null` se nessun voto conta                 | `packages/domain/src/grades.ts`       |
 | Validità dell'anno: almeno ¾ del monte ore personalizzato, deroghe escluse, soglia di attenzione configurabile (DPR 122/2009, art. 14, c. 7) | `packages/domain/src/attendance.ts` |
 | Cruscotto del docente: ore non firmate, motivi di rischio di uno studente (frequenza, media sotto la sufficienza) | `packages/domain/src/today.ts` |
+| Limite di verifiche al giorno e alla settimana (lunedì–domenica), configurabile per scuola | `packages/domain/src/assessments.ts` |
 
 ## Scelte da raffinare con l'uso
 
@@ -77,5 +84,5 @@
 
 ## Fuori da questa versione
 
-Scrutini, pagelle, crediti, colloqui, comunicazioni e circolari, orario: fasi successive
-(`docs/roadmap.md`).
+Pagelle e documenti stampabili: fasi successive (`docs/roadmap.md`). I moduli del 20/10/2026
+(verifiche, comunicazioni, colloqui, orario, scrutini, PEI/PDP) sono nella sezione sopra.

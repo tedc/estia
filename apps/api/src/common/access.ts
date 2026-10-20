@@ -113,6 +113,52 @@ export async function requireClassRegisterAccess(
   throw forbidden('not_your_class', 'Non hai una cattedra in questa classe per questa operazione.');
 }
 
+/** The enrollment condition "in this class on `date`". */
+function enrolledIn(classGroupId: string, date: string) {
+  return and(
+    eq(enrollments.classGroupId, classGroupId),
+    lte(enrollments.startsOn, date),
+    or(isNull(enrollments.endsOn), gte(enrollments.endsOn, date)),
+  );
+}
+
+/**
+ * May read what a class shares with families (agenda, timetable): staff who may act on the class
+ * register, a guardian of a student enrolled in it, or a student enrolled in it, on `date`.
+ */
+export async function requireClassReadAccess(
+  tx: TenantTransaction,
+  context: SchoolContext,
+  classGroupId: string,
+  date: string,
+): Promise<void> {
+  if (isAdmin(context)) return;
+  if (
+    hasAnyRole(context, ['teacher', 'class_coordinator']) &&
+    (await teachesClass(tx, context.userId, classGroupId, date))
+  )
+    return;
+  if (hasAnyRole(context, ['guardian'])) {
+    const rows = await tx
+      .select({ id: guardianships.id })
+      .from(guardianships)
+      .innerJoin(enrollments, eq(enrollments.studentId, guardianships.studentId))
+      .where(and(eq(guardianships.userId, context.userId), enrolledIn(classGroupId, date)))
+      .limit(1);
+    if (rows.length > 0) return;
+  }
+  if (hasAnyRole(context, ['student'])) {
+    const rows = await tx
+      .select({ id: students.id })
+      .from(students)
+      .innerJoin(enrollments, eq(enrollments.studentId, students.id))
+      .where(and(eq(students.userId, context.userId), enrolledIn(classGroupId, date)))
+      .limit(1);
+    if (rows.length > 0) return;
+  }
+  throw forbidden('not_your_class', 'Non segui questa classe.');
+}
+
 export type StudentRelation = 'admin' | 'teacher' | 'guardian' | 'self';
 
 /** How the person relates to a student, or a 403: decides what they may see. */

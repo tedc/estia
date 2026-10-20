@@ -47,3 +47,7 @@ export type NoteKind = (typeof NOTE_KINDS)[number];
 
 export const GUARDIAN_RELATIONSHIPS = ['mother', 'father', 'legal_guardian', 'other'] as const;
 export type GuardianRelationship = (typeof GUARDIAN_RELATIONSHIPS)[number];
+
+/** A planned assessment (verifica) in the class agenda. */
+export const ASSESSMENT_KINDS = ['written', 'oral', 'practical', 'graphic'] as const;
+export type AssessmentKind = (typeof ASSESSMENT_KINDS)[number];

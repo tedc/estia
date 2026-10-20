@@ -10,11 +10,13 @@ import {
   type TestDatabases,
 } from '../test/database';
 import {
+  assessments,
   attendanceEvents,
   authSessions,
   grades,
   justifications,
   memberships,
+  schools,
   students,
   users,
 } from './schema';
@@ -242,6 +244,68 @@ describe.skipIf(!HAS_TEST_DATABASE)('core model', () => {
       expect(await databaseErrorOf(event('late_entry', 15))).toBe('no error');
     });
   });
+
+  describe('agenda', () => {
+    it('keeps planned assessments: no delete, no edit, cancelled once', async () => {
+      const assessment = assessmentOf(a);
+      await withTenant(dbs.app.db, a.school.id, (tx) => tx.insert(assessments).values(assessment));
+      expect(
+        await databaseErrorOf(
+          withTenant(dbs.app.db, a.school.id, (tx) =>
+            tx.delete(assessments).where(eq(assessments.id, assessment.id)),
+          ),
+        ),
+      ).toMatch(/permission denied/);
+      expect(
+        await databaseErrorOf(
+          withTenant(dbs.app.db, a.school.id, (tx) =>
+            tx
+              .update(assessments)
+              .set({ date: '2026-10-23' })
+              .where(eq(assessments.id, assessment.id)),
+          ),
+        ),
+      ).toMatch(/permission denied/);
+      const cancel = () =>
+        withTenant(dbs.app.db, a.school.id, (tx) =>
+          tx
+            .update(assessments)
+            .set({ cancelledAt: new Date(), cancelledBy: a.teacher.id, cancellationReason: 'gita' })
+            .where(eq(assessments.id, assessment.id)),
+        );
+      expect(await databaseErrorOf(cancel())).toBe('no error');
+      expect(await databaseErrorOf(cancel())).toMatch(/already cancelled/);
+    });
+
+    it("refuses an assessment for another school's class", async () => {
+      expect(
+        await databaseErrorOf(
+          withTenant(dbs.app.db, a.school.id, (tx) =>
+            tx.insert(assessments).values(assessmentOf(a, { classGroupId: b.classGroup.id })),
+          ),
+        ),
+      ).toMatch(/foreign key/);
+    });
+
+    it('refuses limits that are not positive', async () => {
+      expect(
+        await databaseErrorOf(
+          dbs.owner
+            .update(schools)
+            .set({ maxAssessmentsPerDay: 0 })
+            .where(eq(schools.id, a.school.id)),
+        ),
+      ).toMatch(/schools_max_assessments_per_day_check/);
+      expect(
+        await databaseErrorOf(
+          dbs.owner
+            .update(schools)
+            .set({ maxAssessmentsPerWeek: 0 })
+            .where(eq(schools.id, a.school.id)),
+        ),
+      ).toMatch(/schools_max_assessments_per_week_check/);
+    });
+  });
 });
 
 function gradeOf(school: SeededSchool, overrides: Partial<typeof grades.$inferInsert> = {}) {
@@ -255,6 +319,22 @@ function gradeOf(school: SeededSchool, overrides: Partial<typeof grades.$inferIn
     kind: 'oral' as const,
     written: '6+',
     value: '6.25',
+    ...overrides,
+  };
+}
+
+function assessmentOf(
+  school: SeededSchool,
+  overrides: Partial<typeof assessments.$inferInsert> = {},
+) {
+  return {
+    id: newId('assessment'),
+    schoolId: school.school.id,
+    classGroupId: school.classGroup.id,
+    subjectId: school.subject.id,
+    teacherId: school.teacher.id,
+    date: '2026-10-22',
+    kind: 'written' as const,
     ...overrides,
   };
 }

@@ -31,6 +31,8 @@ chi la chiude la sposta in fondo con la data.
 | Icone PNG 192/512 per l'installazione PWA (oggi solo SVG)         | `apps/web/public`            |     |
 | Cruscotto (`GET /me/today`): soglia della sufficienza per scuola (oggi 6) e calendario delle chiusure (oggi conta anche i festivi) | `apps/api/src/today` | |
 | Interfaccia per il cruscotto del docente e per i moduli del 20/10 (verifiche, comunicazioni, colloqui, orario, scrutini, PEI/PDP) | `apps/web` | |
+| Verifiche: modifica dei limiti dall'API, scelta dei tipi che contano, verifiche per gruppo (lingue, articolazioni) | `apps/api/src/agenda` | |
+| Compiti: data di consegna (oggi solo il giorno in cui sono assegnati, da `lessons.homework`) | `packages/db/src/schema/register.ts` | |
 
 ## P2
 

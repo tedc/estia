@@ -64,6 +64,20 @@
       "when": 1792487550251,
       "tag": "0008_derogation_on_acceptance",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1792490784639,
+      "tag": "0009_agenda",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1792490792349,
+      "tag": "0010_agenda_rls",
+      "breakpoints": true
     }
   ]
 }

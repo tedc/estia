@@ -3,6 +3,18 @@
 Ogni voce: data, decisione, perché, alternative scartate. Le voci non si cancellano: una
 decisione superata si segna come tale e si rimanda a quella nuova.
 
+## 2026-10-20: verifiche con limite della scuola, controllo prima del salvataggio
+
+**Decisione.** Tabella `assessments` (verifiche programmate per classe, data, materia, tipo),
+tracciata come un atto (si annulla, non si cancella). Limite in `schools`: verifiche al giorno
+(default 2) e alla settimana (lunedì–domenica, `null` = nessun limite). La regola è una sola
+(`packages/domain/src/assessments.ts`): `POST assessments/check` la applica senza salvare,
+`POST assessments` la impone con `assessment_limit_exceeded`, bloccando la riga della classe
+perché due docenti non prendano insieme l'ultimo posto. Contano tutti i tipi di verifica.
+I compiti restano `lessons.homework`: l'agenda li legge, non li duplica.
+**Perché.** Il conflitto si scopre quando si programma, non in classe.
+**Da valutare.** Quali tipi contano per il limite (oggi tutti) e la data di consegna dei compiti.
+
 ## 2026-10-20: cruscotto del docente calcolato dalle cattedre, senza tabelle
 
 **Decisione.** `GET /me/today` non salva nulla: legge le cattedre valide oggi e ne ricava ore da

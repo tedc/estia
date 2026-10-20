@@ -1,3 +1,4 @@
+export * from './assessments';
 export * from './attendance';
 export * from './grades';
 export * from './ids';

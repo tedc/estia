@@ -1,3 +1,4 @@
+export * from './agenda';
 export * from './audit';
 export * from './auth';
 export * from './enums';

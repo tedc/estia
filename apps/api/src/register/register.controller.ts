@@ -167,7 +167,10 @@ export class RegisterController {
 }
 
 /** Defaults to today; refuses inverted or unbounded ranges. */
-function dateRange(from: string | undefined, to: string | undefined): { from: string; to: string } {
+export function dateRange(
+  from: string | undefined,
+  to: string | undefined,
+): { from: string; to: string } {
   const end = to ?? todayInItaly();
   const start = from ?? end;
   if (start > end) throw badRequest('invalid_range', '`from` deve precedere `to`.');
