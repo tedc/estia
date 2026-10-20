@@ -5,15 +5,24 @@ su di noi. Regole di forma, errori e versioni: `docs/rules/api-conventions.md`.
 
 ## Oggi
 
-| Metodo | Percorso    | Cosa fa                                   |
-|--------|-------------|-------------------------------------------|
-| GET    | `/health`   | stato dell'API e del database             |
-| POST   | `/api/auth/sign-in/email` | accesso con password (Better Auth) |
-| GET    | `/api/auth/sign-in/social`, `/api/auth/callback/{spid,cie}` | accesso SPID e CIE |
-| GET    | `/me`       | utente, metodo di accesso, scuole e ruoli |
-| GET    | `/me/school`| contesto nella scuola di `X-School-Id`    |
-| GET    | `/docs`     | documentazione interattiva (Swagger UI)   |
-| GET    | `/docs-json`| documento OpenAPI 3.0                     |
+Tutte le rotte sotto la scuola vogliono la sessione e l'header `X-School-Id`; i permessi
+dipendono dai **ruoli effettivi** (`docs/auth.md`). Elenco completo e schemi: `/docs`.
+
+| Area        | Rotte                                                                                   | Chi scrive                       |
+|-------------|-----------------------------------------------------------------------------------------|----------------------------------|
+| Stato       | `GET /health`, `GET /docs`, `GET /docs-json`                                            | —                                |
+| Accesso     | `POST /api/auth/sign-in/email`, `/api/auth/sign-in/social`, `/api/auth/callback/{spid,cie}`, `GET /me`, `GET /me/school` | —      |
+| Struttura   | `school-years` (+ `/:id/periods`), `courses`, `campuses`, `subjects`, `classes`, `study-groups` (+ `/:id/members`), `teachings` | presidenza e segreteria |
+| Persone     | `members`, `students`, `classes/:id/enrollments`, `enrollments` (+ `/:id/end`), `guardianships` | presidenza e segreteria   |
+| Lezioni     | `classes/:id/lessons`, `POST lessons`, `lessons/:id/sign`, `lessons/:id/cancel`         | docenti della classe             |
+| Voti        | `classes/:id/grades`, `POST grades`, `grades/:id/cancel`                                | docente con la cattedra della materia |
+| Presenze    | `classes/:id/attendance`, `POST attendance-events`, `attendance-events/:id/cancel`      | docenti della classe             |
+| Giustificazioni | `POST justifications`, `justifications/:id/accept`                                  | genitore, studente maggiorenne, docenti; deroga: coordinatore o presidenza |
+| Note        | `classes/:id/notes`, `POST notes`, `notes/:id/cancel`                                   | docenti della classe             |
+| Studente    | `GET students/:id/overview`                                                             | lettura: famiglia, studente, docenti, presidenza |
+
+Errori sempre nella forma di `ApiErrorSchema`; le regole del database diventano codici stabili:
+`invalid_reference` (400), `already_exists` (409), `rule_violated` (422).
 
 ## Previsto
 

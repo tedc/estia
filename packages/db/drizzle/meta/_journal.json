@@ -50,6 +50,20 @@
       "when": 1792436750809,
       "tag": "0006_auth_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1792487228866,
+      "tag": "0007_school_settings",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1792487550251,
+      "tag": "0008_derogation_on_acceptance",
+      "breakpoints": true
     }
   ]
 }

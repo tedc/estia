@@ -1,0 +1,297 @@
+import { Injectable } from '@nestjs/common';
+import type {
+  AddStudyGroupMembers,
+  ClassGroup,
+  CreateCampus,
+  CreateClass,
+  CreatedResponse,
+  CreateNamed,
+  CreatePeriod,
+  CreateSchoolYear,
+  CreateStudyGroup,
+  CreateSubject,
+  CreateTeaching,
+  Teaching,
+} from '@registro/contracts';
+import {
+  campuses,
+  classGroups,
+  courses,
+  enrollments,
+  memberships,
+  periods,
+  schoolYears,
+  studyGroupMembers,
+  studyGroups,
+  subjects,
+  teachings,
+} from '@registro/db';
+import { newId } from '@registro/domain';
+import { and, asc, eq, inArray } from 'drizzle-orm';
+import { ADMIN_ROLES, requireAnyRole, STAFF_ROLES } from '../common/access';
+import { SchoolActions } from '../common/actions';
+import { badRequest, notFound } from '../common/api-errors';
+import type { SchoolContext } from '../school-context/school-context';
+
+/** School structure: who may change it is the administration; staff may read it. */
+@Injectable()
+export class StructureService {
+  constructor(private readonly actions: SchoolActions) {}
+
+  listSchoolYears(ctx: SchoolContext) {
+    requireAnyRole(ctx, STAFF_ROLES);
+    return this.actions.read(ctx, (tx) =>
+      tx
+        .select({
+          id: schoolYears.id,
+          label: schoolYears.label,
+          startsOn: schoolYears.startsOn,
+          endsOn: schoolYears.endsOn,
+        })
+        .from(schoolYears)
+        .orderBy(asc(schoolYears.startsOn)),
+    );
+  }
+
+  createSchoolYear(ctx: SchoolContext, input: CreateSchoolYear): Promise<CreatedResponse> {
+    requireAnyRole(ctx, ADMIN_ROLES);
+    const id = newId('schoolYear');
+    return this.actions.write(ctx, async (tx) => {
+      await tx.insert(schoolYears).values({ id, schoolId: ctx.schoolId, ...input });
+      return { result: { id }, record: { action: 'school_year.create', targetId: id } };
+    });
+  }
+
+  listPeriods(ctx: SchoolContext, schoolYearId: string) {
+    requireAnyRole(ctx, STAFF_ROLES);
+    return this.actions
+      .read(ctx, (tx) =>
+        tx
+          .select()
+          .from(periods)
+          .where(eq(periods.schoolYearId, schoolYearId))
+          .orderBy(asc(periods.ordinal)),
+      )
+      .then((rows) => rows.map(({ schoolId: _s, createdAt: _c, ...p }) => p));
+  }
+
+  createPeriod(
+    ctx: SchoolContext,
+    schoolYearId: string,
+    input: CreatePeriod,
+  ): Promise<CreatedResponse> {
+    requireAnyRole(ctx, ADMIN_ROLES);
+    const id = newId('period');
+    return this.actions.write(ctx, async (tx) => {
+      const [year] = await tx.select().from(schoolYears).where(eq(schoolYears.id, schoolYearId));
+      if (!year) throw notFound('school_year_not_found', 'Anno scolastico inesistente.');
+      if (input.startsOn < year.startsOn || input.endsOn > year.endsOn) {
+        throw badRequest('period_outside_year', 'Il periodo deve stare dentro l’anno scolastico.');
+      }
+      await tx.insert(periods).values({ id, schoolId: ctx.schoolId, schoolYearId, ...input });
+      return { result: { id }, record: { action: 'period.create', targetId: id } };
+    });
+  }
+
+  listNamed(ctx: SchoolContext, kind: 'courses' | 'campuses' | 'subjects') {
+    requireAnyRole(ctx, STAFF_ROLES);
+    const table = { courses, campuses, subjects }[kind];
+    return this.actions.read(ctx, (tx) =>
+      tx
+        .select({ id: table.id, name: table.name, ministryCode: table.ministryCode })
+        .from(table)
+        .orderBy(asc(table.name)),
+    );
+  }
+
+  createCourse(ctx: SchoolContext, input: CreateNamed) {
+    return this.createNamed(ctx, 'course', input, (tx, id) =>
+      tx.insert(courses).values({ id, schoolId: ctx.schoolId, ...input }),
+    );
+  }
+
+  createCampus(ctx: SchoolContext, input: CreateCampus) {
+    return this.createNamed(ctx, 'campus', input, (tx, id) =>
+      tx.insert(campuses).values({ id, schoolId: ctx.schoolId, ...input }),
+    );
+  }
+
+  createSubject(ctx: SchoolContext, input: CreateSubject) {
+    return this.createNamed(ctx, 'subject', input, (tx, id) =>
+      tx.insert(subjects).values({ id, schoolId: ctx.schoolId, ...input }),
+    );
+  }
+
+  async listClasses(ctx: SchoolContext, schoolYearId?: string): Promise<ClassGroup[]> {
+    requireAnyRole(ctx, STAFF_ROLES);
+    const rows = await this.actions.read(ctx, (tx) =>
+      tx
+        .select()
+        .from(classGroups)
+        .where(schoolYearId ? eq(classGroups.schoolYearId, schoolYearId) : undefined)
+        .orderBy(asc(classGroups.level), asc(classGroups.section)),
+    );
+    return rows.map(toClass);
+  }
+
+  createClass(ctx: SchoolContext, input: CreateClass): Promise<CreatedResponse> {
+    requireAnyRole(ctx, ADMIN_ROLES);
+    const id = newId('classGroup');
+    return this.actions.write(ctx, async (tx) => {
+      await tx.insert(classGroups).values({ id, schoolId: ctx.schoolId, ...input });
+      return { result: { id }, record: { action: 'class.create', targetId: id } };
+    });
+  }
+
+  listStudyGroups(ctx: SchoolContext, schoolYearId?: string) {
+    requireAnyRole(ctx, STAFF_ROLES);
+    return this.actions.read(ctx, (tx) =>
+      tx
+        .select({
+          id: studyGroups.id,
+          schoolYearId: studyGroups.schoolYearId,
+          kind: studyGroups.kind,
+          name: studyGroups.name,
+        })
+        .from(studyGroups)
+        .where(schoolYearId ? eq(studyGroups.schoolYearId, schoolYearId) : undefined)
+        .orderBy(asc(studyGroups.name)),
+    );
+  }
+
+  createStudyGroup(ctx: SchoolContext, input: CreateStudyGroup): Promise<CreatedResponse> {
+    requireAnyRole(ctx, ADMIN_ROLES);
+    const id = newId('studyGroup');
+    return this.actions.write(ctx, async (tx) => {
+      await tx.insert(studyGroups).values({ id, schoolId: ctx.schoolId, ...input });
+      return { result: { id }, record: { action: 'study_group.create', targetId: id } };
+    });
+  }
+
+  addStudyGroupMembers(ctx: SchoolContext, studyGroupId: string, input: AddStudyGroupMembers) {
+    requireAnyRole(ctx, ADMIN_ROLES);
+    return this.actions.write(ctx, async (tx) => {
+      const [group] = await tx.select().from(studyGroups).where(eq(studyGroups.id, studyGroupId));
+      if (!group) throw notFound('study_group_not_found', 'Gruppo inesistente.');
+      // Members must be enrolled in a class of the group's school year.
+      const valid = await tx
+        .select({ id: enrollments.id })
+        .from(enrollments)
+        .innerJoin(classGroups, eq(classGroups.id, enrollments.classGroupId))
+        .where(
+          and(
+            inArray(enrollments.id, input.enrollmentIds),
+            eq(classGroups.schoolYearId, group.schoolYearId),
+          ),
+        );
+      if (valid.length !== new Set(input.enrollmentIds).size) {
+        throw badRequest(
+          'enrollment_not_in_year',
+          'Ogni iscrizione deve appartenere all’anno del gruppo.',
+        );
+      }
+      await tx
+        .insert(studyGroupMembers)
+        .values(
+          input.enrollmentIds.map((enrollmentId) => ({
+            schoolId: ctx.schoolId,
+            studyGroupId,
+            enrollmentId,
+          })),
+        )
+        .onConflictDoNothing();
+      return {
+        result: { added: input.enrollmentIds.length },
+        record: {
+          action: 'study_group.add_members',
+          targetId: studyGroupId,
+          details: { enrollmentIds: input.enrollmentIds },
+        },
+      };
+    });
+  }
+
+  async listTeachings(
+    ctx: SchoolContext,
+    filter: { classGroupId?: string; teacherId?: string },
+  ): Promise<Teaching[]> {
+    requireAnyRole(ctx, STAFF_ROLES);
+    return this.actions.read(ctx, (tx) =>
+      tx
+        .select({
+          id: teachings.id,
+          teacherId: teachings.teacherId,
+          classGroupId: teachings.classGroupId,
+          studyGroupId: teachings.studyGroupId,
+          subjectId: teachings.subjectId,
+          kind: teachings.kind,
+          startsOn: teachings.startsOn,
+          endsOn: teachings.endsOn,
+        })
+        .from(teachings)
+        .where(
+          and(
+            filter.classGroupId ? eq(teachings.classGroupId, filter.classGroupId) : undefined,
+            filter.teacherId ? eq(teachings.teacherId, filter.teacherId) : undefined,
+          ),
+        ),
+    );
+  }
+
+  createTeaching(ctx: SchoolContext, input: CreateTeaching): Promise<CreatedResponse> {
+    requireAnyRole(ctx, ADMIN_ROLES);
+    const id = newId('teaching');
+    return this.actions.write(ctx, async (tx) => {
+      const teacherRoles = await tx
+        .select({ role: memberships.role })
+        .from(memberships)
+        .where(
+          and(
+            eq(memberships.userId, input.teacherId),
+            inArray(memberships.role, ['teacher', 'class_coordinator']),
+          ),
+        );
+      if (teacherRoles.length === 0) {
+        throw badRequest(
+          'not_a_teacher',
+          'La persona non ha il ruolo di docente in questa scuola.',
+        );
+      }
+      await tx.insert(teachings).values({ id, schoolId: ctx.schoolId, ...input });
+      return { result: { id }, record: { action: 'teaching.create', targetId: id } };
+    });
+  }
+
+  private createNamed(
+    ctx: SchoolContext,
+    entity: 'course' | 'campus' | 'subject',
+    input: CreateNamed,
+    insert: (
+      tx: Parameters<Parameters<SchoolActions['write']>[1]>[0],
+      id: string,
+    ) => Promise<unknown>,
+  ): Promise<CreatedResponse> {
+    requireAnyRole(ctx, ADMIN_ROLES);
+    const id = newId(entity);
+    return this.actions.write(ctx, async (tx) => {
+      await insert(tx, id);
+      return {
+        result: { id },
+        record: { action: `${entity}.create`, targetId: id, details: { name: input.name } },
+      };
+    });
+  }
+}
+
+export function toClass(row: typeof classGroups.$inferSelect): ClassGroup {
+  return {
+    id: row.id,
+    schoolYearId: row.schoolYearId,
+    level: row.level,
+    section: row.section,
+    name: `${row.level}ª ${row.section}`,
+    courseId: row.courseId,
+    campusId: row.campusId,
+    annualMinutes: row.annualMinutes,
+  };
+}

@@ -1,0 +1,265 @@
+import { Inject, Injectable } from '@nestjs/common';
+import type {
+  AddMember,
+  CreatedResponse,
+  CreateEnrollment,
+  CreateGuardianship,
+  CreateStudent,
+  EndEnrollment,
+  Enrollment,
+  Member,
+  Student,
+} from '@registro/contracts';
+import {
+  authAccounts,
+  type Database,
+  enrollments,
+  guardianships,
+  memberships,
+  students,
+  users,
+} from '@registro/db';
+import { type Id, newId, normalizeTaxCode } from '@registro/domain';
+import { hashPassword } from 'better-auth/crypto';
+import { and, asc, eq, gte, isNull, lte, or } from 'drizzle-orm';
+import { ADMIN_ROLES, requireAnyRole, STAFF_ROLES, todayInItaly } from '../common/access';
+import { SchoolActions } from '../common/actions';
+import { badRequest, notFound } from '../common/api-errors';
+import { AUTH_DATABASE } from '../common/tokens';
+import type { SchoolContext } from '../school-context/school-context';
+
+const PASSWORD_ROLES = new Set([
+  'principal',
+  'vice_principal',
+  'teacher',
+  'class_coordinator',
+  'secretary',
+]);
+
+@Injectable()
+export class PeopleService {
+  constructor(
+    private readonly actions: SchoolActions,
+    @Inject(AUTH_DATABASE) private readonly authDb: Database,
+  ) {}
+
+  listMembers(ctx: SchoolContext): Promise<Member[]> {
+    requireAnyRole(ctx, STAFF_ROLES);
+    return this.actions.read(ctx, (tx) =>
+      tx
+        .select({
+          membershipId: memberships.id,
+          userId: users.id,
+          displayName: users.displayName,
+          email: users.email,
+          role: memberships.role,
+        })
+        .from(memberships)
+        .innerJoin(users, eq(users.id, memberships.userId))
+        .orderBy(asc(users.displayName)),
+    );
+  }
+
+  /**
+   * Adds a person with a role. The person may already exist (a parent with children in two
+   * schools): they are found by email on the auth connection, which sees accounts but no school
+   * data; the role itself is written under RLS for this school.
+   */
+  async addMember(
+    ctx: SchoolContext,
+    input: AddMember,
+  ): Promise<{ userId: string; membershipId: string }> {
+    requireAnyRole(ctx, ADMIN_ROLES);
+    if (input.password && !PASSWORD_ROLES.has(input.role)) {
+      throw badRequest(
+        'password_not_allowed',
+        'Genitori e studenti accedono con SPID o CIE, senza password.',
+      );
+    }
+    const taxCode = input.taxCode ? normalizeTaxCode(input.taxCode) : null;
+    if (input.taxCode && !taxCode)
+      throw badRequest('invalid_tax_code', 'Codice fiscale non valido.');
+
+    const userId = await this.findOrCreateUser({ ...input, taxCode });
+    const membershipId = newId('membership');
+    await this.actions.write(ctx, async (tx) => {
+      await tx
+        .insert(memberships)
+        .values({ id: membershipId, schoolId: ctx.schoolId, userId, role: input.role });
+      return {
+        result: null,
+        record: {
+          action: 'member.add',
+          targetId: membershipId,
+          details: { userId, role: input.role },
+        },
+      };
+    });
+    return { userId, membershipId };
+  }
+
+  listStudents(ctx: SchoolContext): Promise<Student[]> {
+    requireAnyRole(ctx, STAFF_ROLES);
+    return this.actions.read(ctx, (tx) =>
+      tx
+        .select({
+          id: students.id,
+          givenName: students.givenName,
+          familyName: students.familyName,
+          birthDate: students.birthDate,
+        })
+        .from(students)
+        .orderBy(asc(students.familyName), asc(students.givenName)),
+    );
+  }
+
+  createStudent(ctx: SchoolContext, input: CreateStudent): Promise<CreatedResponse> {
+    requireAnyRole(ctx, ADMIN_ROLES);
+    const taxCode = input.taxCode ? normalizeTaxCode(input.taxCode) : null;
+    if (input.taxCode && !taxCode)
+      throw badRequest('invalid_tax_code', 'Codice fiscale non valido.');
+    const id = newId('student');
+    return this.actions.write(ctx, async (tx) => {
+      await tx.insert(students).values({ id, schoolId: ctx.schoolId, ...input, taxCode });
+      return { result: { id }, record: { action: 'student.create', targetId: id } };
+    });
+  }
+
+  /** Students enrolled in a class on `date` (today by default). */
+  listClassEnrollments(
+    ctx: SchoolContext,
+    classGroupId: string,
+    date = todayInItaly(),
+  ): Promise<Enrollment[]> {
+    requireAnyRole(ctx, STAFF_ROLES);
+    return this.actions
+      .read(ctx, (tx) =>
+        tx
+          .select()
+          .from(enrollments)
+          .innerJoin(students, eq(students.id, enrollments.studentId))
+          .where(
+            and(
+              eq(enrollments.classGroupId, classGroupId),
+              lte(enrollments.startsOn, date),
+              or(isNull(enrollments.endsOn), gte(enrollments.endsOn, date)),
+            ),
+          )
+          .orderBy(asc(students.familyName), asc(students.givenName)),
+      )
+      .then((rows) =>
+        rows.map(({ enrollments: e, students: s }) => ({
+          id: e.id,
+          studentId: e.studentId,
+          classGroupId: e.classGroupId,
+          startsOn: e.startsOn,
+          endsOn: e.endsOn,
+          student: {
+            id: s.id,
+            givenName: s.givenName,
+            familyName: s.familyName,
+            birthDate: s.birthDate,
+          },
+        })),
+      );
+  }
+
+  createEnrollment(ctx: SchoolContext, input: CreateEnrollment): Promise<CreatedResponse> {
+    requireAnyRole(ctx, ADMIN_ROLES);
+    const id = newId('enrollment');
+    return this.actions.write(ctx, async (tx) => {
+      const open = await tx
+        .select({ id: enrollments.id })
+        .from(enrollments)
+        .where(and(eq(enrollments.studentId, input.studentId), isNull(enrollments.endsOn)));
+      if (open.length > 0) {
+        throw badRequest(
+          'already_enrolled',
+          'Lo studente ha già un’iscrizione aperta: chiudila prima del trasferimento.',
+        );
+      }
+      await tx.insert(enrollments).values({ id, schoolId: ctx.schoolId, ...input });
+      return { result: { id }, record: { action: 'enrollment.create', targetId: id } };
+    });
+  }
+
+  endEnrollment(
+    ctx: SchoolContext,
+    enrollmentId: string,
+    input: EndEnrollment,
+  ): Promise<CreatedResponse> {
+    requireAnyRole(ctx, ADMIN_ROLES);
+    return this.actions.write(ctx, async (tx) => {
+      const [enrollment] = await tx
+        .select()
+        .from(enrollments)
+        .where(eq(enrollments.id, enrollmentId));
+      if (!enrollment) throw notFound('enrollment_not_found', 'Iscrizione inesistente.');
+      if (enrollment.endsOn) throw badRequest('enrollment_ended', 'L’iscrizione è già chiusa.');
+      if (input.endsOn < enrollment.startsOn)
+        throw badRequest('end_before_start', 'La fine precede l’inizio.');
+      await tx
+        .update(enrollments)
+        .set({ endsOn: input.endsOn })
+        .where(eq(enrollments.id, enrollmentId));
+      return {
+        result: { id: enrollmentId },
+        record: { action: 'enrollment.end', targetId: enrollmentId, details: input },
+      };
+    });
+  }
+
+  createGuardianship(ctx: SchoolContext, input: CreateGuardianship): Promise<CreatedResponse> {
+    requireAnyRole(ctx, ADMIN_ROLES);
+    const id = newId('guardianship');
+    return this.actions.write(ctx, async (tx) => {
+      const role = await tx
+        .select({ id: memberships.id })
+        .from(memberships)
+        .where(and(eq(memberships.userId, input.userId), eq(memberships.role, 'guardian')));
+      if (role.length === 0) {
+        throw badRequest(
+          'not_a_guardian',
+          'Aggiungi prima la persona alla scuola con il ruolo di genitore.',
+        );
+      }
+      await tx.insert(guardianships).values({ id, schoolId: ctx.schoolId, ...input });
+      return { result: { id }, record: { action: 'guardianship.create', targetId: id } };
+    });
+  }
+
+  private async findOrCreateUser(
+    input: Omit<AddMember, 'taxCode'> & { taxCode: string | null },
+  ): Promise<Id<'user'>> {
+    const [existing] = await this.authDb.select().from(users).where(eq(users.email, input.email));
+    if (existing) {
+      if (input.taxCode && existing.taxCode && existing.taxCode !== input.taxCode) {
+        throw badRequest(
+          'tax_code_mismatch',
+          'Esiste già una persona con questa email ma un altro codice fiscale.',
+        );
+      }
+      return existing.id as Id<'user'>;
+    }
+    const userId = newId('user');
+    const passwordHash = input.password ? await hashPassword(input.password) : null;
+    await this.authDb.transaction(async (tx) => {
+      await tx.insert(users).values({
+        id: userId,
+        email: input.email,
+        displayName: input.displayName,
+        taxCode: input.taxCode,
+      });
+      if (passwordHash) {
+        await tx.insert(authAccounts).values({
+          id: newId('authAccount'),
+          userId,
+          providerId: 'credential',
+          accountId: userId,
+          password: passwordHash,
+        });
+      }
+    });
+    return userId;
+  }
+}

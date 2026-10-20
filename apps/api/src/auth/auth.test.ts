@@ -1,5 +1,5 @@
-import { RoleSchema, SignInMethodSchema } from '@registro/contracts';
-import { ROLES, SIGN_IN_METHODS } from '@registro/domain';
+import { ID_PREFIX, RoleSchema, SignInMethodSchema } from '@registro/contracts';
+import { ID_PREFIXES, ROLES, SIGN_IN_METHODS } from '@registro/domain';
 import { describe, expect, it } from 'vitest';
 import { taxCodeFromClaims } from './auth';
 
@@ -20,6 +20,12 @@ describe('taxCodeFromClaims', () => {
 describe('contracts match the domain vocabulary', () => {
   it('has the same roles', () => {
     expect(RoleSchema.options).toEqual([...ROLES]);
+  });
+
+  it('has the same id prefixes for every public entity', () => {
+    for (const [entity, prefix] of Object.entries(ID_PREFIX)) {
+      expect(ID_PREFIXES[entity as keyof typeof ID_PREFIXES], entity).toBe(prefix);
+    }
   });
 
   it('has the same sign-in methods', () => {

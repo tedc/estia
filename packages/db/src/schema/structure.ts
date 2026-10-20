@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { check, date, pgTable, smallint, text, unique } from 'drizzle-orm/pg-core';
+import { check, date, integer, pgTable, smallint, text, unique } from 'drizzle-orm/pg-core';
 import { sameSchool, tenantColumns, tenantKey } from './columns';
 import { periodKindEnum, studyGroupKindEnum, teachingKindEnum } from './enums';
 import { users } from './users';
@@ -79,6 +79,8 @@ export const classGroups = pgTable(
     campusId: text('campus_id'),
     level: smallint('level').notNull(),
     section: text('section').notNull(),
+    // Annual timetable in minutes (monte ore), for the validity of the year.
+    annualMinutes: integer('annual_minutes'),
   },
   (t) => [
     tenantKey('class_groups', t),

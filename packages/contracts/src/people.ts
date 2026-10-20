@@ -1,0 +1,75 @@
+import { z } from 'zod';
+import { DateSchema, idOf } from './common';
+import { RoleSchema } from './me';
+
+const TAX_CODE = z
+  .string()
+  .trim()
+  .toUpperCase()
+  .regex(/^[A-Z0-9]{16}$/, 'expected a codice fiscale');
+
+export const GUARDIAN_RELATIONSHIPS = ['mother', 'father', 'legal_guardian', 'other'] as const;
+
+/**
+ * Adds a person to the school with a role. Staff may get a password; guardians and students
+ * sign in with SPID or CIE and are matched by email (docs/auth.md).
+ */
+export const AddMemberSchema = z.object({
+  email: z.string().trim().toLowerCase().email(),
+  displayName: z.string().trim().min(1).max(200),
+  role: RoleSchema,
+  taxCode: TAX_CODE.optional(),
+  password: z.string().min(12).max(200).optional(),
+});
+export const MemberSchema = z.object({
+  membershipId: z.string(),
+  userId: z.string(),
+  displayName: z.string(),
+  email: z.string(),
+  role: RoleSchema,
+});
+
+export const CreateStudentSchema = z.object({
+  givenName: z.string().trim().min(1).max(100),
+  familyName: z.string().trim().min(1).max(100),
+  birthDate: DateSchema,
+  taxCode: TAX_CODE.optional(),
+});
+export const StudentSchema = z.object({
+  id: z.string(),
+  givenName: z.string(),
+  familyName: z.string(),
+  birthDate: z.string(),
+});
+
+export const CreateEnrollmentSchema = z.object({
+  studentId: idOf('student'),
+  classGroupId: idOf('classGroup'),
+  startsOn: DateSchema,
+});
+export const EndEnrollmentSchema = z.object({ endsOn: DateSchema });
+export const EnrollmentSchema = z.object({
+  id: z.string(),
+  studentId: z.string(),
+  classGroupId: z.string(),
+  startsOn: z.string(),
+  endsOn: z.string().nullable(),
+  student: StudentSchema,
+});
+
+export const CreateGuardianshipSchema = z.object({
+  studentId: idOf('student'),
+  userId: idOf('user'),
+  relationship: z.enum(GUARDIAN_RELATIONSHIPS),
+  canJustify: z.boolean().default(true),
+  receivesCommunications: z.boolean().default(true),
+});
+
+export type AddMember = z.infer<typeof AddMemberSchema>;
+export type Member = z.infer<typeof MemberSchema>;
+export type CreateStudent = z.infer<typeof CreateStudentSchema>;
+export type Student = z.infer<typeof StudentSchema>;
+export type CreateEnrollment = z.infer<typeof CreateEnrollmentSchema>;
+export type EndEnrollment = z.infer<typeof EndEnrollmentSchema>;
+export type Enrollment = z.infer<typeof EnrollmentSchema>;
+export type CreateGuardianship = z.infer<typeof CreateGuardianshipSchema>;

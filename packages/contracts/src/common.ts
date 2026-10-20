@@ -1,0 +1,46 @@
+import { z } from 'zod';
+
+// Prefixes mirror packages/domain/src/ids.ts (contracts depends on zod only); a test in
+// apps/api checks they match.
+export const ID_PREFIX = {
+  school: 'sch',
+  campus: 'plx',
+  schoolYear: 'yr',
+  period: 'prd',
+  course: 'crs',
+  classGroup: 'cls',
+  studyGroup: 'grp',
+  subject: 'sbj',
+  teaching: 'tch',
+  user: 'usr',
+  membership: 'mbr',
+  student: 'stu',
+  enrollment: 'enr',
+  guardianship: 'gdn',
+  lesson: 'lsn',
+  grade: 'grd',
+  absence: 'abs',
+  justification: 'jst',
+  note: 'nte',
+} as const;
+
+/** A public id of one entity, e.g. `idOf('student')` accepts `stu_…` only. */
+export function idOf(entity: keyof typeof ID_PREFIX) {
+  return z
+    .string()
+    .regex(new RegExp(`^${ID_PREFIX[entity]}_[0-9a-hjkmnp-tv-z]{20}$`), `expected a ${entity} id`);
+}
+
+/** Calendar date, `YYYY-MM-DD`. */
+export const DateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'expected YYYY-MM-DD');
+
+export const CancelRequestSchema = z.object({ reason: z.string().trim().min(3).max(500) });
+
+export const CancellationSchema = z
+  .object({ cancelledAt: z.string(), cancelledBy: z.string(), reason: z.string() })
+  .nullable();
+
+export const CreatedResponseSchema = z.object({ id: z.string() });
+
+export type CancelRequest = z.infer<typeof CancelRequestSchema>;
+export type CreatedResponse = z.infer<typeof CreatedResponseSchema>;

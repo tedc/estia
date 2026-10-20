@@ -1,0 +1,165 @@
+import { Body, Controller, Get, Param, Post, Query, UseGuards } from '@nestjs/common';
+import { ApiTags } from '@nestjs/swagger';
+import {
+  type AddStudyGroupMembers,
+  AddStudyGroupMembersSchema,
+  type CreateCampus,
+  CreateCampusSchema,
+  type CreateClass,
+  CreateClassSchema,
+  type CreateNamed,
+  CreateNamedSchema,
+  type CreatePeriod,
+  CreatePeriodSchema,
+  type CreateSchoolYear,
+  CreateSchoolYearSchema,
+  type CreateStudyGroup,
+  CreateStudyGroupSchema,
+  type CreateSubject,
+  CreateSubjectSchema,
+  type CreateTeaching,
+  CreateTeachingSchema,
+  idOf,
+} from '@registro/contracts';
+import { ZodValidationPipe } from '../common/zod-validation.pipe';
+import type { SchoolContext } from '../school-context/school-context';
+import { CurrentSchool, SchoolContextGuard } from '../school-context/school-context.guard';
+import { StructureService } from './structure.service';
+
+const schoolYearIdPipe = new ZodValidationPipe(idOf('schoolYear'));
+const optionalSchoolYearPipe = new ZodValidationPipe(idOf('schoolYear').optional());
+
+@ApiTags('structure')
+@Controller()
+@UseGuards(SchoolContextGuard)
+export class StructureController {
+  constructor(private readonly structure: StructureService) {}
+
+  @Get('school-years')
+  listSchoolYears(@CurrentSchool() ctx: SchoolContext) {
+    return this.structure.listSchoolYears(ctx);
+  }
+
+  @Post('school-years')
+  createSchoolYear(
+    @CurrentSchool() ctx: SchoolContext,
+    @Body(new ZodValidationPipe(CreateSchoolYearSchema)) body: CreateSchoolYear,
+  ) {
+    return this.structure.createSchoolYear(ctx, body);
+  }
+
+  @Get('school-years/:id/periods')
+  listPeriods(@CurrentSchool() ctx: SchoolContext, @Param('id', schoolYearIdPipe) id: string) {
+    return this.structure.listPeriods(ctx, id);
+  }
+
+  @Post('school-years/:id/periods')
+  createPeriod(
+    @CurrentSchool() ctx: SchoolContext,
+    @Param('id', schoolYearIdPipe) id: string,
+    @Body(new ZodValidationPipe(CreatePeriodSchema)) body: CreatePeriod,
+  ) {
+    return this.structure.createPeriod(ctx, id, body);
+  }
+
+  @Get('courses')
+  listCourses(@CurrentSchool() ctx: SchoolContext) {
+    return this.structure.listNamed(ctx, 'courses');
+  }
+
+  @Post('courses')
+  createCourse(
+    @CurrentSchool() ctx: SchoolContext,
+    @Body(new ZodValidationPipe(CreateNamedSchema)) body: CreateNamed,
+  ) {
+    return this.structure.createCourse(ctx, body);
+  }
+
+  @Get('campuses')
+  listCampuses(@CurrentSchool() ctx: SchoolContext) {
+    return this.structure.listNamed(ctx, 'campuses');
+  }
+
+  @Post('campuses')
+  createCampus(
+    @CurrentSchool() ctx: SchoolContext,
+    @Body(new ZodValidationPipe(CreateCampusSchema)) body: CreateCampus,
+  ) {
+    return this.structure.createCampus(ctx, body);
+  }
+
+  @Get('subjects')
+  listSubjects(@CurrentSchool() ctx: SchoolContext) {
+    return this.structure.listNamed(ctx, 'subjects');
+  }
+
+  @Post('subjects')
+  createSubject(
+    @CurrentSchool() ctx: SchoolContext,
+    @Body(new ZodValidationPipe(CreateSubjectSchema)) body: CreateSubject,
+  ) {
+    return this.structure.createSubject(ctx, body);
+  }
+
+  @Get('classes')
+  listClasses(
+    @CurrentSchool() ctx: SchoolContext,
+    @Query('schoolYearId', optionalSchoolYearPipe) schoolYearId?: string,
+  ) {
+    return this.structure.listClasses(ctx, schoolYearId);
+  }
+
+  @Post('classes')
+  createClass(
+    @CurrentSchool() ctx: SchoolContext,
+    @Body(new ZodValidationPipe(CreateClassSchema)) body: CreateClass,
+  ) {
+    return this.structure.createClass(ctx, body);
+  }
+
+  @Get('study-groups')
+  listStudyGroups(
+    @CurrentSchool() ctx: SchoolContext,
+    @Query('schoolYearId', optionalSchoolYearPipe) schoolYearId?: string,
+  ) {
+    return this.structure.listStudyGroups(ctx, schoolYearId);
+  }
+
+  @Post('study-groups')
+  createStudyGroup(
+    @CurrentSchool() ctx: SchoolContext,
+    @Body(new ZodValidationPipe(CreateStudyGroupSchema)) body: CreateStudyGroup,
+  ) {
+    return this.structure.createStudyGroup(ctx, body);
+  }
+
+  @Post('study-groups/:id/members')
+  addMembers(
+    @CurrentSchool() ctx: SchoolContext,
+    @Param('id', new ZodValidationPipe(idOf('studyGroup'))) id: string,
+    @Body(new ZodValidationPipe(AddStudyGroupMembersSchema)) body: AddStudyGroupMembers,
+  ) {
+    return this.structure.addStudyGroupMembers(ctx, id, body);
+  }
+
+  @Get('teachings')
+  listTeachings(
+    @CurrentSchool() ctx: SchoolContext,
+    @Query('classGroupId', new ZodValidationPipe(idOf('classGroup').optional()))
+    classGroupId?: string,
+    @Query('teacherId', new ZodValidationPipe(idOf('user').optional())) teacherId?: string,
+  ) {
+    return this.structure.listTeachings(ctx, {
+      ...(classGroupId ? { classGroupId } : {}),
+      ...(teacherId ? { teacherId } : {}),
+    });
+  }
+
+  @Post('teachings')
+  createTeaching(
+    @CurrentSchool() ctx: SchoolContext,
+    @Body(new ZodValidationPipe(CreateTeachingSchema)) body: CreateTeaching,
+  ) {
+    return this.structure.createTeaching(ctx, body);
+  }
+}

@@ -1,0 +1,130 @@
+import {
+  classGroups,
+  enrollments,
+  guardianships,
+  students,
+  type TenantTransaction,
+  teachings,
+} from '@registro/db';
+import type { Role } from '@registro/domain';
+import { and, eq, gte, isNull, lte, or } from 'drizzle-orm';
+import type { SchoolContext } from '../school-context/school-context';
+import { forbidden } from './api-errors';
+
+/** Who runs the school's records: structure, people, every class. */
+export const ADMIN_ROLES: readonly Role[] = ['principal', 'vice_principal', 'secretary'];
+export const STAFF_ROLES: readonly Role[] = [...ADMIN_ROLES, 'teacher', 'class_coordinator'];
+
+export function hasAnyRole(context: SchoolContext, roles: readonly Role[]): boolean {
+  return context.effectiveRoles.some((role) => roles.includes(role));
+}
+
+export function requireAnyRole(context: SchoolContext, roles: readonly Role[]): void {
+  if (!hasAnyRole(context, roles)) {
+    throw forbidden('role_required', 'Il tuo ruolo non permette questa operazione.');
+  }
+}
+
+export const isAdmin = (context: SchoolContext) => hasAnyRole(context, ADMIN_ROLES);
+
+/** A teaching post of this teacher in this class valid on `date` (optionally for one subject). */
+export async function teachesClass(
+  tx: TenantTransaction,
+  teacherId: string,
+  classGroupId: string,
+  date: string,
+  subjectId?: string,
+): Promise<boolean> {
+  const rows = await tx
+    .select({ id: teachings.id })
+    .from(teachings)
+    .where(
+      and(
+        eq(teachings.teacherId, teacherId),
+        eq(teachings.classGroupId, classGroupId),
+        subjectId ? eq(teachings.subjectId, subjectId) : undefined,
+        or(isNull(teachings.startsOn), lte(teachings.startsOn, date)),
+        or(isNull(teachings.endsOn), gte(teachings.endsOn, date)),
+      ),
+    )
+    .limit(1);
+  return rows.length > 0;
+}
+
+/** The class a student is enrolled in on `date`, or null. */
+export async function classOfStudent(
+  tx: TenantTransaction,
+  studentId: string,
+  date: string,
+): Promise<string | null> {
+  const rows = await tx
+    .select({ classGroupId: enrollments.classGroupId })
+    .from(enrollments)
+    .innerJoin(classGroups, eq(classGroups.id, enrollments.classGroupId))
+    .where(
+      and(
+        eq(enrollments.studentId, studentId),
+        lte(enrollments.startsOn, date),
+        or(isNull(enrollments.endsOn), gte(enrollments.endsOn, date)),
+      ),
+    )
+    .limit(1);
+  return rows[0]?.classGroupId ?? null;
+}
+
+/** May act on the register of a class: admins always, teachers with a valid teaching post there. */
+export async function requireClassRegisterAccess(
+  tx: TenantTransaction,
+  context: SchoolContext,
+  classGroupId: string,
+  date: string,
+  subjectId?: string,
+): Promise<void> {
+  if (isAdmin(context)) return;
+  if (
+    hasAnyRole(context, ['teacher', 'class_coordinator']) &&
+    (await teachesClass(tx, context.userId, classGroupId, date, subjectId))
+  ) {
+    return;
+  }
+  throw forbidden('not_your_class', 'Non hai una cattedra in questa classe per questa operazione.');
+}
+
+export type StudentRelation = 'admin' | 'teacher' | 'guardian' | 'self';
+
+/** How the person relates to a student, or a 403: decides what they may see. */
+export async function relationToStudent(
+  tx: TenantTransaction,
+  context: SchoolContext,
+  studentId: string,
+  today: string,
+): Promise<StudentRelation> {
+  if (isAdmin(context)) return 'admin';
+  if (hasAnyRole(context, ['teacher', 'class_coordinator'])) {
+    const classGroupId = await classOfStudent(tx, studentId, today);
+    if (classGroupId && (await teachesClass(tx, context.userId, classGroupId, today)))
+      return 'teacher';
+  }
+  if (hasAnyRole(context, ['guardian'])) {
+    const rows = await tx
+      .select({ id: guardianships.id })
+      .from(guardianships)
+      .where(and(eq(guardianships.studentId, studentId), eq(guardianships.userId, context.userId)))
+      .limit(1);
+    if (rows.length > 0) return 'guardian';
+  }
+  if (hasAnyRole(context, ['student'])) {
+    const rows = await tx
+      .select({ id: students.id })
+      .from(students)
+      .where(and(eq(students.id, studentId), eq(students.userId, context.userId)))
+      .limit(1);
+    if (rows.length > 0) return 'self';
+  }
+  throw forbidden('not_your_student', 'Non puoi vedere questo studente.');
+}
+
+/** Today in the school's time zone (Italy): school dates are calendar dates, not instants. */
+export function todayInItaly(now: Date = new Date()): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome' }).format(now);
+}

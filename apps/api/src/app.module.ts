@@ -1,11 +1,22 @@
 import { type DynamicModule, Module, type OnApplicationShutdown } from '@nestjs/common';
+import { APP_FILTER } from '@nestjs/core';
 import { createDatabase, type DatabaseHandle } from '@registro/db';
 import { createAuth } from './auth/auth';
-import { APP_CONFIG, AUTH, DATABASE } from './common/tokens';
+import { SchoolActions } from './common/actions';
+import { ApiExceptionFilter } from './common/api-exception.filter';
+import { APP_CONFIG, AUTH, AUTH_DATABASE, DATABASE } from './common/tokens';
 import type { AppConfig } from './config';
 import { HealthController } from './health/health.controller';
 import { MeController } from './me/me.controller';
+import { PeopleController } from './people/people.controller';
+import { PeopleService } from './people/people.service';
+import { RegisterController } from './register/register.controller';
+import { RegisterService } from './register/register.service';
 import { SchoolContextGuard } from './school-context/school-context.guard';
+import { StructureController } from './structure/structure.controller';
+import { StructureService } from './structure/structure.service';
+import { StudentOverviewService } from './students/student-overview.service';
+import { StudentsController } from './students/students.controller';
 
 @Module({})
 export class AppModule implements OnApplicationShutdown {
@@ -18,12 +29,26 @@ export class AppModule implements OnApplicationShutdown {
     AppModule.handles = [app, authDb];
     return {
       module: AppModule,
-      controllers: [HealthController, MeController],
+      controllers: [
+        HealthController,
+        MeController,
+        StructureController,
+        PeopleController,
+        RegisterController,
+        StudentsController,
+      ],
       providers: [
         { provide: APP_CONFIG, useValue: config },
         { provide: DATABASE, useValue: app.db },
+        { provide: AUTH_DATABASE, useValue: authDb.db },
         { provide: AUTH, useValue: createAuth(config, authDb.db) },
+        { provide: APP_FILTER, useClass: ApiExceptionFilter },
         SchoolContextGuard,
+        SchoolActions,
+        StructureService,
+        PeopleService,
+        RegisterService,
+        StudentOverviewService,
       ],
       exports: [AUTH],
     };

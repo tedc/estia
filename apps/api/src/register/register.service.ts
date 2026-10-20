@@ -1,0 +1,624 @@
+import { Injectable } from '@nestjs/common';
+import type {
+  AcceptJustification,
+  AttendanceEvent,
+  CancelRequest,
+  CreateAttendanceEvent,
+  CreatedResponse,
+  CreateGrade,
+  CreateJustification,
+  CreateLesson,
+  CreateNote,
+  Grade,
+  Lesson,
+  Note,
+} from '@registro/contracts';
+import {
+  attendanceEvents,
+  enrollments,
+  grades,
+  guardianships,
+  justifications,
+  lessonSignatures,
+  lessons,
+  noteStudents,
+  notes,
+  schools,
+  students,
+} from '@registro/db';
+import { DEFAULT_GRADE_SCALE, newId, parseGrade } from '@registro/domain';
+import { and, asc, eq, gte, inArray, isNull, lte, or } from 'drizzle-orm';
+import {
+  classOfStudent,
+  hasAnyRole,
+  isAdmin,
+  relationToStudent,
+  requireClassRegisterAccess,
+  STAFF_ROLES,
+  teachesClass,
+  todayInItaly,
+} from '../common/access';
+import { SchoolActions } from '../common/actions';
+import { badRequest, forbidden, notFound, unprocessable } from '../common/api-errors';
+import type { SchoolContext } from '../school-context/school-context';
+import { cancellationBy, cancellationOf, type Tx } from './cancellation';
+
+const GRADE_PARSE_MESSAGES = {
+  empty: 'Scrivi un voto.',
+  unrecognized: 'Voto non riconosciuto: usa per esempio 7, 6+, 6½, 5/6, 7-.',
+  out_of_range: 'Voto fuori dalla scala della scuola.',
+} as const;
+
+/** The daily register. Acts are inserted and cancelled, never edited (docs/data-model.md). */
+@Injectable()
+export class RegisterService {
+  constructor(private readonly actions: SchoolActions) {}
+
+  // ── Lessons ────────────────────────────────────────────────────────────────
+
+  async listLessons(
+    ctx: SchoolContext,
+    classGroupId: string,
+    from: string,
+    to: string,
+  ): Promise<Lesson[]> {
+    return this.actions.read(ctx, async (tx) => {
+      await requireClassRegisterAccess(tx, ctx, classGroupId, to);
+      const rows = await tx
+        .select()
+        .from(lessons)
+        .where(
+          and(
+            eq(lessons.classGroupId, classGroupId),
+            gte(lessons.date, from),
+            lte(lessons.date, to),
+          ),
+        )
+        .orderBy(asc(lessons.date), asc(lessons.slot));
+      const signatures = rows.length
+        ? await tx
+            .select({ lessonId: lessonSignatures.lessonId, teacherId: lessonSignatures.teacherId })
+            .from(lessonSignatures)
+            .where(
+              and(
+                inArray(
+                  lessonSignatures.lessonId,
+                  rows.map((r) => r.id),
+                ),
+                isNull(lessonSignatures.cancelledAt),
+              ),
+            )
+        : [];
+      return rows.map((row) => ({
+        id: row.id,
+        classGroupId: row.classGroupId,
+        studyGroupId: row.studyGroupId,
+        subjectId: row.subjectId,
+        date: row.date,
+        slot: row.slot,
+        durationMinutes: row.durationMinutes,
+        topic: row.topic,
+        homework: row.homework,
+        signedBy: signatures.filter((s) => s.lessonId === row.id).map((s) => s.teacherId),
+        cancellation: cancellationOf(row),
+      }));
+    });
+  }
+
+  /** Records a lesson; a teacher who records it also signs it. */
+  createLesson(ctx: SchoolContext, input: CreateLesson): Promise<CreatedResponse> {
+    const id = newId('lesson');
+    return this.actions.write(ctx, async (tx) => {
+      await requireClassRegisterAccess(tx, ctx, input.classGroupId, input.date, input.subjectId);
+      await tx.insert(lessons).values({ id, schoolId: ctx.schoolId, ...input });
+      const signs = await teachesClass(tx, ctx.userId, input.classGroupId, input.date);
+      if (signs)
+        await tx
+          .insert(lessonSignatures)
+          .values({ schoolId: ctx.schoolId, lessonId: id, teacherId: ctx.userId });
+      return {
+        result: { id },
+        record: { action: 'lesson.create', targetId: id, details: { signed: signs } },
+      };
+    });
+  }
+
+  /** Co-teaching: another teacher of the class adds their signature. */
+  signLesson(ctx: SchoolContext, lessonId: string): Promise<CreatedResponse> {
+    return this.actions.write(ctx, async (tx) => {
+      const lesson = await this.activeLesson(tx, lessonId);
+      if (!(await teachesClass(tx, ctx.userId, lesson.classGroupId, lesson.date))) {
+        throw forbidden('not_your_class', 'Solo un docente della classe può firmare.');
+      }
+      await tx
+        .insert(lessonSignatures)
+        .values({ schoolId: ctx.schoolId, lessonId, teacherId: ctx.userId });
+      return { result: { id: lessonId }, record: { action: 'lesson.sign', targetId: lessonId } };
+    });
+  }
+
+  cancelLesson(
+    ctx: SchoolContext,
+    lessonId: string,
+    input: CancelRequest,
+  ): Promise<CreatedResponse> {
+    return this.actions.write(ctx, async (tx) => {
+      const lesson = await this.activeLesson(tx, lessonId);
+      const signers = await tx
+        .select({ teacherId: lessonSignatures.teacherId })
+        .from(lessonSignatures)
+        .where(eq(lessonSignatures.lessonId, lessonId));
+      if (!isAdmin(ctx) && !signers.some((s) => s.teacherId === ctx.userId)) {
+        throw forbidden(
+          'not_your_lesson',
+          'Può annullare la lezione solo chi l’ha firmata o la presidenza.',
+        );
+      }
+      await tx
+        .update(lessons)
+        .set(cancellationBy(ctx, input.reason))
+        .where(eq(lessons.id, lesson.id));
+      return {
+        result: { id: lessonId },
+        record: { action: 'lesson.cancel', targetId: lessonId, details: input },
+      };
+    });
+  }
+
+  // ── Grades ─────────────────────────────────────────────────────────────────
+
+  listGrades(
+    ctx: SchoolContext,
+    classGroupId: string,
+    subjectId: string | undefined,
+  ): Promise<Grade[]> {
+    return this.actions.read(ctx, async (tx) => {
+      await requireClassRegisterAccess(tx, ctx, classGroupId, todayInItaly(), subjectId);
+      const rows = await tx
+        .select({ grade: grades })
+        .from(grades)
+        .innerJoin(
+          enrollments,
+          and(
+            eq(enrollments.studentId, grades.studentId),
+            eq(enrollments.classGroupId, classGroupId),
+          ),
+        )
+        .where(subjectId ? eq(grades.subjectId, subjectId) : undefined)
+        .orderBy(asc(grades.date));
+      return rows.map((r) => toGrade(r.grade));
+    });
+  }
+
+  /** "6+" is read with this school's scale; the number is computed here, never by a client. */
+  createGrade(ctx: SchoolContext, input: CreateGrade): Promise<CreatedResponse> {
+    const id = newId('grade');
+    return this.actions.write(ctx, async (tx) => {
+      const classGroupId = await classOfStudent(tx, input.studentId, input.date);
+      if (!classGroupId)
+        throw badRequest(
+          'student_not_enrolled',
+          'Lo studente non è iscritto a una classe in quella data.',
+        );
+      await requireClassRegisterAccess(tx, ctx, classGroupId, input.date, input.subjectId);
+
+      const [school] = await tx.select().from(schools);
+      const scale = {
+        ...DEFAULT_GRADE_SCALE,
+        plusValue: Number(school?.gradePlusValue ?? DEFAULT_GRADE_SCALE.plusValue),
+        minusValue: Number(school?.gradeMinusValue ?? DEFAULT_GRADE_SCALE.minusValue),
+      };
+      const parsed = parseGrade(input.written, scale);
+      if (!parsed.ok)
+        throw unprocessable(`grade_${parsed.reason}`, GRADE_PARSE_MESSAGES[parsed.reason]);
+
+      await tx.insert(grades).values({
+        id,
+        schoolId: ctx.schoolId,
+        studentId: input.studentId,
+        subjectId: input.subjectId,
+        teacherId: ctx.userId,
+        date: input.date,
+        kind: input.kind,
+        written: parsed.written,
+        value: parsed.value.toFixed(2),
+        weight: input.weight.toFixed(2),
+        comment: input.comment ?? null,
+        visibleToFamily: input.visibleToFamily,
+      });
+      return {
+        result: { id },
+        record: { action: 'grade.create', targetId: id, details: { studentId: input.studentId } },
+      };
+    });
+  }
+
+  cancelGrade(ctx: SchoolContext, gradeId: string, input: CancelRequest): Promise<CreatedResponse> {
+    return this.actions.write(ctx, async (tx) => {
+      const [grade] = await tx.select().from(grades).where(eq(grades.id, gradeId));
+      if (!grade) throw notFound('grade_not_found', 'Voto inesistente.');
+      if (!isAdmin(ctx) && grade.teacherId !== ctx.userId) {
+        throw forbidden(
+          'not_your_grade',
+          'Può annullare il voto solo chi l’ha dato o la presidenza.',
+        );
+      }
+      await tx.update(grades).set(cancellationBy(ctx, input.reason)).where(eq(grades.id, gradeId));
+      return {
+        result: { id: gradeId },
+        record: { action: 'grade.cancel', targetId: gradeId, details: input },
+      };
+    });
+  }
+
+  // ── Attendance ─────────────────────────────────────────────────────────────
+
+  listAttendance(
+    ctx: SchoolContext,
+    classGroupId: string,
+    from: string,
+    to: string,
+  ): Promise<AttendanceEvent[]> {
+    return this.actions.read(ctx, async (tx) => {
+      await requireClassRegisterAccess(tx, ctx, classGroupId, to);
+      const rows = await tx
+        .select({ event: attendanceEvents })
+        .from(attendanceEvents)
+        .innerJoin(
+          enrollments,
+          and(
+            eq(enrollments.studentId, attendanceEvents.studentId),
+            eq(enrollments.classGroupId, classGroupId),
+          ),
+        )
+        .where(and(gte(attendanceEvents.date, from), lte(attendanceEvents.date, to)))
+        .orderBy(asc(attendanceEvents.date));
+      return this.withJustified(
+        tx,
+        rows.map((r) => r.event),
+      );
+    });
+  }
+
+  createAttendanceEvent(
+    ctx: SchoolContext,
+    input: CreateAttendanceEvent,
+  ): Promise<CreatedResponse> {
+    const id = newId('absence');
+    return this.actions.write(ctx, async (tx) => {
+      const classGroupId = await classOfStudent(tx, input.studentId, input.date);
+      if (!classGroupId)
+        throw badRequest(
+          'student_not_enrolled',
+          'Lo studente non è iscritto a una classe in quella data.',
+        );
+      await requireClassRegisterAccess(tx, ctx, classGroupId, input.date);
+      if (input.kind === 'absence' && input.minutes !== undefined) {
+        throw badRequest('minutes_not_allowed', 'Un’assenza giornaliera non ha minuti.');
+      }
+      if (input.kind !== 'absence' && input.minutes === undefined) {
+        throw badRequest(
+          'minutes_required',
+          'Per ritardi, uscite e assenze orarie servono i minuti.',
+        );
+      }
+      await tx.insert(attendanceEvents).values({
+        id,
+        schoolId: ctx.schoolId,
+        studentId: input.studentId,
+        date: input.date,
+        kind: input.kind,
+        slot: input.slot ?? null,
+        minutes: input.minutes ?? null,
+        recordedBy: ctx.userId,
+      });
+      return {
+        result: { id },
+        record: { action: 'attendance.create', targetId: id, details: { kind: input.kind } },
+      };
+    });
+  }
+
+  cancelAttendanceEvent(
+    ctx: SchoolContext,
+    eventId: string,
+    input: CancelRequest,
+  ): Promise<CreatedResponse> {
+    return this.actions.write(ctx, async (tx) => {
+      const [event] = await tx
+        .select()
+        .from(attendanceEvents)
+        .where(eq(attendanceEvents.id, eventId));
+      if (!event) throw notFound('attendance_not_found', 'Evento inesistente.');
+      if (!isAdmin(ctx) && event.recordedBy !== ctx.userId) {
+        throw forbidden(
+          'not_your_record',
+          'Può annullare solo chi l’ha registrato o la presidenza.',
+        );
+      }
+      await tx
+        .update(attendanceEvents)
+        .set(cancellationBy(ctx, input.reason))
+        .where(eq(attendanceEvents.id, eventId));
+      return {
+        result: { id: eventId },
+        record: { action: 'attendance.cancel', targetId: eventId, details: input },
+      };
+    });
+  }
+
+  // ── Justifications ─────────────────────────────────────────────────────────
+
+  /**
+   * A guardian allowed to justify, the student when of age, or staff of the class (a paper
+   * justification brought to school) may justify.
+   */
+  createJustification(ctx: SchoolContext, input: CreateJustification): Promise<CreatedResponse> {
+    const id = newId('justification');
+    return this.actions.write(ctx, async (tx) => {
+      const [event] = await tx
+        .select()
+        .from(attendanceEvents)
+        .where(eq(attendanceEvents.id, input.attendanceEventId));
+      if (!event || event.cancelledAt)
+        throw notFound('attendance_not_found', 'Evento inesistente o annullato.');
+      await this.requireMayJustify(tx, ctx, event.studentId, event.date);
+      const existing = await tx
+        .select({ id: justifications.id })
+        .from(justifications)
+        .where(
+          and(eq(justifications.attendanceEventId, event.id), isNull(justifications.cancelledAt)),
+        );
+      if (existing.length > 0)
+        throw badRequest('already_justified', 'L’evento è già giustificato.');
+      await tx.insert(justifications).values({
+        id,
+        schoolId: ctx.schoolId,
+        attendanceEventId: event.id,
+        justifiedBy: ctx.userId,
+        reason: input.reason,
+      });
+      return { result: { id }, record: { action: 'justification.create', targetId: id } };
+    });
+  }
+
+  acceptJustification(
+    ctx: SchoolContext,
+    justificationId: string,
+    input: AcceptJustification,
+  ): Promise<CreatedResponse> {
+    return this.actions.write(ctx, async (tx) => {
+      const [row] = await tx
+        .select({ justification: justifications, event: attendanceEvents })
+        .from(justifications)
+        .innerJoin(attendanceEvents, eq(attendanceEvents.id, justifications.attendanceEventId))
+        .where(eq(justifications.id, justificationId));
+      if (!row || row.justification.cancelledAt)
+        throw notFound('justification_not_found', 'Giustificazione inesistente.');
+      const classGroupId = await classOfStudent(tx, row.event.studentId, row.event.date);
+      if (!classGroupId)
+        throw badRequest('student_not_enrolled', 'Lo studente non era iscritto in quella data.');
+      await requireClassRegisterAccess(tx, ctx, classGroupId, row.event.date);
+      if (input.countsAsDerogation && !isAdmin(ctx) && !hasAnyRole(ctx, ['class_coordinator'])) {
+        throw forbidden(
+          'derogation_requires_coordinator',
+          'La deroga la riconosce il coordinatore o la presidenza.',
+        );
+      }
+      // Acceptance and derogation are one act; the trigger refuses any later change.
+      await tx
+        .update(justifications)
+        .set({
+          acceptedBy: ctx.userId,
+          acceptedAt: new Date(),
+          countsAsDerogation: input.countsAsDerogation,
+        })
+        .where(eq(justifications.id, justificationId));
+      return {
+        result: { id: justificationId },
+        record: { action: 'justification.accept', targetId: justificationId, details: input },
+      };
+    });
+  }
+
+  // ── Notes ──────────────────────────────────────────────────────────────────
+
+  listNotes(ctx: SchoolContext, classGroupId: string): Promise<Note[]> {
+    return this.actions.read(ctx, async (tx) => {
+      await requireClassRegisterAccess(tx, ctx, classGroupId, todayInItaly());
+      const rows = await tx
+        .select()
+        .from(notes)
+        .where(eq(notes.classGroupId, classGroupId))
+        .orderBy(asc(notes.date));
+      return this.withNoteStudents(tx, rows);
+    });
+  }
+
+  createNote(ctx: SchoolContext, input: CreateNote): Promise<CreatedResponse> {
+    const id = newId('note');
+    return this.actions.write(ctx, async (tx) => {
+      await requireClassRegisterAccess(tx, ctx, input.classGroupId, input.date);
+      const studentIds = [...new Set(input.studentIds)];
+      if (studentIds.length > 0) {
+        const enrolled = await tx
+          .select({ studentId: enrollments.studentId })
+          .from(enrollments)
+          .where(
+            and(
+              eq(enrollments.classGroupId, input.classGroupId),
+              inArray(enrollments.studentId, studentIds),
+              lte(enrollments.startsOn, input.date),
+              or(isNull(enrollments.endsOn), gte(enrollments.endsOn, input.date)),
+            ),
+          );
+        if (enrolled.length !== studentIds.length) {
+          throw badRequest(
+            'student_not_in_class',
+            'Ogni studente della nota deve essere iscritto alla classe.',
+          );
+        }
+      }
+      await tx.insert(notes).values({
+        id,
+        schoolId: ctx.schoolId,
+        classGroupId: input.classGroupId,
+        kind: input.kind,
+        date: input.date,
+        text: input.text,
+        authorId: ctx.userId,
+        visibleToFamily: input.visibleToFamily,
+      });
+      if (studentIds.length > 0) {
+        await tx
+          .insert(noteStudents)
+          .values(
+            studentIds.map((studentId) => ({ schoolId: ctx.schoolId, noteId: id, studentId })),
+          );
+      }
+      return {
+        result: { id },
+        record: { action: 'note.create', targetId: id, details: { kind: input.kind } },
+      };
+    });
+  }
+
+  cancelNote(ctx: SchoolContext, noteId: string, input: CancelRequest): Promise<CreatedResponse> {
+    return this.actions.write(ctx, async (tx) => {
+      const [note] = await tx.select().from(notes).where(eq(notes.id, noteId));
+      if (!note) throw notFound('note_not_found', 'Nota inesistente.');
+      if (!isAdmin(ctx) && note.authorId !== ctx.userId) {
+        throw forbidden(
+          'not_your_note',
+          'Può annullare la nota solo chi l’ha scritta o la presidenza.',
+        );
+      }
+      await tx.update(notes).set(cancellationBy(ctx, input.reason)).where(eq(notes.id, noteId));
+      return {
+        result: { id: noteId },
+        record: { action: 'note.cancel', targetId: noteId, details: input },
+      };
+    });
+  }
+
+  // ── Helpers ────────────────────────────────────────────────────────────────
+
+  private async activeLesson(tx: Tx, lessonId: string) {
+    const [lesson] = await tx.select().from(lessons).where(eq(lessons.id, lessonId));
+    if (!lesson) throw notFound('lesson_not_found', 'Lezione inesistente.');
+    if (lesson.cancelledAt) throw badRequest('lesson_cancelled', 'La lezione è annullata.');
+    return lesson;
+  }
+
+  private async requireMayJustify(
+    tx: Tx,
+    ctx: SchoolContext,
+    studentId: string,
+    date: string,
+  ): Promise<void> {
+    if (hasAnyRole(ctx, STAFF_ROLES)) {
+      const classGroupId = await classOfStudent(tx, studentId, date);
+      if (
+        isAdmin(ctx) ||
+        (classGroupId && (await teachesClass(tx, ctx.userId, classGroupId, date)))
+      )
+        return;
+    }
+    const relation = await relationToStudent(tx, ctx, studentId, todayInItaly());
+    if (relation === 'guardian') {
+      const [guardianship] = await tx
+        .select({ canJustify: guardianships.canJustify })
+        .from(guardianships)
+        .where(and(eq(guardianships.studentId, studentId), eq(guardianships.userId, ctx.userId)));
+      if (guardianship?.canJustify) return;
+    }
+    if (relation === 'self') {
+      const [student] = await tx
+        .select({ birthDate: students.birthDate })
+        .from(students)
+        .where(eq(students.id, studentId));
+      if (student && isOfAge(student.birthDate, date)) return;
+    }
+    throw forbidden('may_not_justify', 'Non puoi giustificare per questo studente.');
+  }
+
+  private async withJustified(
+    tx: Tx,
+    rows: (typeof attendanceEvents.$inferSelect)[],
+  ): Promise<AttendanceEvent[]> {
+    const accepted = rows.length
+      ? await tx
+          .select({ eventId: justifications.attendanceEventId })
+          .from(justifications)
+          .where(
+            and(
+              inArray(
+                justifications.attendanceEventId,
+                rows.map((r) => r.id),
+              ),
+              isNull(justifications.cancelledAt),
+            ),
+          )
+      : [];
+    const justified = new Set(accepted.map((a) => a.eventId));
+    return rows.map((row) => ({
+      id: row.id,
+      studentId: row.studentId,
+      date: row.date,
+      kind: row.kind,
+      slot: row.slot,
+      minutes: row.minutes,
+      justified: justified.has(row.id),
+      cancellation: cancellationOf(row),
+    }));
+  }
+
+  private async withNoteStudents(tx: Tx, rows: (typeof notes.$inferSelect)[]): Promise<Note[]> {
+    const links = rows.length
+      ? await tx
+          .select()
+          .from(noteStudents)
+          .where(
+            inArray(
+              noteStudents.noteId,
+              rows.map((r) => r.id),
+            ),
+          )
+      : [];
+    return rows.map((row) => ({
+      id: row.id,
+      classGroupId: row.classGroupId,
+      kind: row.kind,
+      date: row.date,
+      text: row.text,
+      authorId: row.authorId,
+      studentIds: links.filter((l) => l.noteId === row.id).map((l) => l.studentId),
+      visibleToFamily: row.visibleToFamily,
+      cancellation: cancellationOf(row),
+    }));
+  }
+}
+
+export function toGrade(row: typeof grades.$inferSelect): Grade {
+  return {
+    id: row.id,
+    studentId: row.studentId,
+    subjectId: row.subjectId,
+    teacherId: row.teacherId,
+    date: row.date,
+    kind: row.kind,
+    written: row.written,
+    value: Number(row.value),
+    weight: Number(row.weight),
+    comment: row.comment,
+    visibleToFamily: row.visibleToFamily,
+    cancellation: cancellationOf(row),
+  };
+}
+
+/** 18 years old on `date` (both YYYY-MM-DD). */
+export function isOfAge(birthDate: string, date: string): boolean {
+  const [y, m, d] = birthDate.split('-').map(Number) as [number, number, number];
+  const adultOn = `${String(y + 18).padStart(4, '0')}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+  return date >= adultOn;
+}
