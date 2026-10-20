@@ -4,104 +4,105 @@ import { ClassSchema, MyStudentSchema, TeachingSchema } from '@registro/contract
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { z } from 'zod';
-import { Header } from '@/components/header';
-import { Message } from '@/components/message';
+import { AppShell } from '@/components/app-shell';
 import { useSession } from '@/components/use-session';
 import { api } from '@/lib/api';
+import { todayIso } from '@/lib/format';
+import { longDate } from '@/lib/grades';
 
-type ClassItem = z.infer<typeof ClassSchema>;
-type StudentItem = z.infer<typeof MyStudentSchema>;
+type Item = { href: string; title: string; detail: string };
 const ADMIN = ['principal', 'vice_principal', 'secretary'];
 const TEACHING = ['teacher', 'class_coordinator'];
 
 export default function SchoolPage() {
   const { me, schoolId, error } = useSession({ needsSchool: true });
-  const [classes, setClasses] = useState<ClassItem[]>([]);
-  const [students, setStudents] = useState<StudentItem[]>([]);
-  const [loadError, setLoadError] = useState<string | null>(null);
+  const [items, setItems] = useState<Item[] | null>(null);
   const roles = me?.schools.find((s) => s.schoolId === schoolId)?.effectiveRoles ?? [];
   const isStaff = roles.some((r) => ADMIN.includes(r) || TEACHING.includes(r));
   const isAdmin = roles.some((r) => ADMIN.includes(r));
-  const isFamily = roles.includes('guardian') || roles.includes('student');
 
   useEffect(() => {
     if (!me || !schoolId) return;
-    const load = async () => {
+    const load = async (): Promise<Item[]> => {
       if (isStaff) {
         const all = await api('/classes', { schoolId, schema: z.array(ClassSchema) });
-        if (isAdmin) {
-          setClasses(all);
-        } else {
-          const mine = await api(`/teachings?teacherId=${me.user.id}`, {
-            schoolId,
-            schema: z.array(TeachingSchema),
-          });
-          const ids = new Set(mine.map((t) => t.classGroupId));
-          setClasses(all.filter((c) => ids.has(c.id)));
-        }
+        if (isAdmin)
+          return all.map((c) => ({
+            href: `/classi/${c.id}`,
+            title: c.name,
+            detail: 'Registro di classe',
+          }));
+        const mine = await api(`/teachings?teacherId=${me.user.id}`, {
+          schoolId,
+          schema: z.array(TeachingSchema),
+        });
+        const byClass = new Map(mine.map((t) => [t.classGroupId, t]));
+        return all
+          .filter((c) => byClass.has(c.id))
+          .map((c) => ({ href: `/classi/${c.id}`, title: c.name, detail: 'Registro di classe' }));
       }
-      if (isFamily)
-        setStudents(await api('/me/students', { schoolId, schema: z.array(MyStudentSchema) }));
+      const children = await api('/me/students', { schoolId, schema: z.array(MyStudentSchema) });
+      return children.map((s) => ({
+        href: `/studenti/${s.id}`,
+        title: `${s.givenName} ${s.familyName}`,
+        detail: 'Voti, assenze e note',
+      }));
     };
-    load().catch((e: Error) => setLoadError(e.message));
-  }, [me, schoolId, isStaff, isAdmin, isFamily]);
+    load()
+      .then(setItems)
+      .catch(() => setItems([]));
+  }, [me, schoolId, isStaff, isAdmin]);
 
   if (error)
     return (
-      <main>
-        <Message kind="error" text={error} />
+      <main className="page">
+        <p className="message error">{error}</p>
       </main>
     );
   if (!me)
     return (
-      <main>
+      <main className="page">
         <p className="muted">Caricamento…</p>
       </main>
     );
 
   return (
-    <>
-      <Header me={me} schoolId={schoolId} />
+    <AppShell me={me} schoolId={schoolId}>
       <main>
-        <Message kind="error" text={loadError} />
-        {isStaff ? (
-          <section aria-labelledby="classes-title">
-            <h1 id="classes-title">{isAdmin ? 'Classi della scuola' : 'Le mie classi'}</h1>
-            {classes.length === 0 ? <p className="muted">Nessuna classe.</p> : null}
-            <div className="hours">
-              {classes.map((c) => (
-                <Link
-                  key={c.id}
-                  href={`/classi/${c.id}`}
-                  className="hour"
-                  style={{ textDecoration: 'none' }}
-                >
-                  <span className="pen" style={{ fontSize: '2.2rem' }}>
-                    {c.name}
-                  </span>
-                  <span className="muted">Apri il registro</span>
-                </Link>
-              ))}
-            </div>
-          </section>
-        ) : null}
-        {isFamily ? (
-          <section aria-labelledby="students-title">
-            <h1 id="students-title">
-              {roles.includes('guardian') ? 'I tuoi figli' : 'Il tuo registro'}
-            </h1>
-            <ul>
-              {students.map((s) => (
-                <li key={s.id}>
-                  <Link href={`/studenti/${s.id}`}>
-                    {s.givenName} {s.familyName}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </section>
-        ) : null}
+        <h1 className="title">Buongiorno, {me.user.displayName.split(' ')[0]}</h1>
+        <p className="muted" style={{ marginTop: 8, textTransform: 'capitalize' }}>
+          {longDate(todayIso())}
+        </p>
+        <section className="block" aria-labelledby="list-title">
+          <div className="block-head">
+            <h2 id="list-title">
+              {isStaff
+                ? 'Le tue classi'
+                : roles.includes('guardian')
+                  ? 'I tuoi figli'
+                  : 'Il tuo registro'}
+            </h2>
+          </div>
+          {items === null ? (
+            <p className="muted" style={{ marginTop: 12 }}>
+              Caricamento…
+            </p>
+          ) : null}
+          {items?.length === 0 ? (
+            <p className="muted" style={{ marginTop: 12 }}>
+              Ancora niente qui: la segreteria non ti ha assegnato classi o studenti.
+            </p>
+          ) : null}
+          <div className="list">
+            {items?.map((item) => (
+              <Link key={item.href} href={item.href}>
+                <span className="big">{item.title}</span>
+                <span className="muted">{item.detail}</span>
+              </Link>
+            ))}
+          </div>
+        </section>
       </main>
-    </>
+    </AppShell>
   );
 }

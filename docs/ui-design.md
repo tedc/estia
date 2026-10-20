@@ -2,16 +2,20 @@
 
 ## Direzione
 
-**Stile istituzionale della PA**, sul modello di Designers Italia / Bootstrap Italia: carattere
-Titillium Web, blu PA `#0066CC`, testo `#17324D`, colori semantici AgID. Le famiglie devono
-riconoscere un servizio pubblico, non un prodotto commerciale. Scartato il 20/10/2026 uno stile
-«registro di carta» con voti scritti a mano: giudicato dall'umano troppo informale.
+**Editoriale e sobria, da adulti**: base Notion (bianco, quasi senza bordi, il testo protagonista)
+con l'autorevolezza dei dati di Stripe (tabelle pulite, cifre tabulari). IBM Plex Sans per il
+lavoro, IBM Plex Serif per i titoli di pagina. Colore solo dove significa qualcosa: rosso per
+insufficienze e assenze, ambra per i ritardi, verde per la presenza, un blu per le azioni.
 
-Cosa ci distingue da ClasseViva e DidUP non è la decorazione ma il flusso:
-- **striscia delle ore** del giorno, con «Firma» sull'ora vuota;
-- **appello con un tocco** per studente (Presente, Assente, Ritardo), correggibile;
-- **un solo modulo aperto alla volta**, sotto lo studente scelto, al posto di campi ripetuti;
-- **voti rossi se insufficienti**, numeri allineati, annullati barrati ma visibili ai docenti.
+Scartate dall'umano il 20/10/2026: stile «registro di carta» con voti a mano (troppo infantile) e
+stile Bootstrap Italia (troppo da modulo ministeriale).
+
+Cosa ci distingue da ClasseViva e DidUP è il flusso:
+- **barra laterale** con le classi (o i figli), si passa da una all'altra in un clic;
+- **lezioni come tabella**: si scrive l'argomento nella riga dell'ora e si firma con Invio;
+- **appello con un tocco** (Presente, Assente, Ritardo), correggibile;
+- **voti scritti nella cella** («6+», Invio), rossi se insufficienti, media aggiornata subito;
+- **un solo modulo aperto alla volta**, Esc per chiudere.
 
 ## Principi
 
@@ -29,14 +33,13 @@ Nei componenti si usano solo le variabili, mai colori scritti a mano.
 
 | Token           | Uso                                  |
 |-----------------|--------------------------------------|
-| `--page`        | sfondo della pagina                  |
-| `--paper`       | superfici (righe, celle, moduli)     |
-| `--graphite`    | testo                                |
-| `--graphite-soft` | testo secondario                   |
-| `--cover`, `--ink` | barra in alto, azioni, voti sufficienti |
+| `--bg`, `--sidebar`, `--hover` | superfici                      |
+| `--line`, `--line-strong` | righe delle tabelle                  |
+| `--text`, `--muted`, `--faint` | testo                          |
+| `--accent`      | azioni                               |
 | `--red`         | assenza, voto insufficiente, nota disciplinare |
-| `--amber`       | ritardo, attenzione                  |
-| `--ok`          | presente, esito positivo             |
+| `--amber`       | ritardo, da giustificare             |
+| `--green`       | presente, firmata                    |
 
 ## Da decidere
 

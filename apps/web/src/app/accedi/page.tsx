@@ -3,7 +3,6 @@
 import { SignInMethodsResponseSchema } from '@registro/contracts';
 import { useRouter } from 'next/navigation';
 import { type FormEvent, useEffect, useState } from 'react';
-import { Message } from '@/components/message';
 import { api } from '@/lib/api';
 
 type Methods = { password: boolean; spid: boolean; cie: boolean };
@@ -54,18 +53,23 @@ export default function SignInPage() {
   }
 
   return (
-    <div className="cover-page">
-      <div className="cover-art" aria-hidden="true">
-        <div className="cover-label">
-          <h1>Registro</h1>
-          <p>Il registro elettronico della scuola, per docenti, famiglie e studenti.</p>
+    <main className="signin">
+      <div className="signin-card">
+        <div>
+          <h1 className="title" style={{ fontSize: 40 }}>
+            Registro
+          </h1>
+          <p className="muted" style={{ marginTop: 6 }}>
+            Il registro elettronico della scuola.
+          </p>
         </div>
-      </div>
-      <main className="cover-form">
-        <h2 style={{ fontSize: '1.6rem' }}>Accedi</h2>
-        <Message kind="error" text={error} />
+        {error ? (
+          <p className="message error" role="alert">
+            {error}
+          </p>
+        ) : null}
         {methods && (methods.spid || methods.cie) ? (
-          <div className="stack">
+          <div style={{ display: 'grid', gap: 8 }}>
             {methods.spid ? (
               <button
                 type="button"
@@ -86,10 +90,10 @@ export default function SignInPage() {
                 Entra con CIE
               </button>
             ) : null}
+            <p className="divider">personale della scuola</p>
           </div>
         ) : null}
-        <form className="stack" onSubmit={signInWithPassword} aria-labelledby="staff-title">
-          <h3 id="staff-title">Personale della scuola</h3>
+        <form style={{ display: 'grid', gap: 14 }} onSubmit={signInWithPassword}>
           <label>
             Email
             <input name="email" type="email" autoComplete="username" required />
@@ -108,8 +112,10 @@ export default function SignInPage() {
             {busy ? 'Accesso in corso…' : 'Accedi'}
           </button>
         </form>
-        <p className="muted">Genitori e studenti entrano con SPID o CIE.</p>
-      </main>
-    </div>
+        <p className="muted" style={{ fontSize: 13 }}>
+          Genitori e studenti entrano con SPID o CIE.
+        </p>
+      </div>
+    </main>
   );
 }

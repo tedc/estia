@@ -1,13 +1,19 @@
 import type { Metadata, Viewport } from 'next';
-import { Titillium_Web } from 'next/font/google';
+import { IBM_Plex_Sans, IBM_Plex_Serif } from 'next/font/google';
 import type { ReactNode } from 'react';
 import './globals.css';
 
-// Titillium Web: the typeface of the Italian public administration design system (Designers Italia).
-const body = Titillium_Web({
+// Plex Sans for the work (tabular figures for grades), Plex Serif for page titles.
+const sans = IBM_Plex_Sans({
   subsets: ['latin'],
-  weight: ['400', '600', '700'],
-  variable: '--font-body',
+  weight: ['400', '500', '600'],
+  variable: '--font-sans',
+  display: 'swap',
+});
+const serif = IBM_Plex_Serif({
+  subsets: ['latin'],
+  weight: ['500'],
+  variable: '--font-serif',
   display: 'swap',
 });
 
@@ -17,11 +23,11 @@ export const metadata: Metadata = {
   icons: { icon: '/icon.svg' },
 };
 
-export const viewport: Viewport = { themeColor: '#0066cc' };
+export const viewport: Viewport = { themeColor: '#ffffff' };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="it" className={body.variable}>
+    <html lang="it" className={`${sans.variable} ${serif.variable}`}>
       <body>{children}</body>
     </html>
   );

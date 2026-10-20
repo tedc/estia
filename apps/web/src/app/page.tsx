@@ -2,8 +2,6 @@
 
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
-import { Header } from '@/components/header';
-import { Message } from '@/components/message';
 import { useSession } from '@/components/use-session';
 import { ROLE_LABELS } from '@/lib/format';
 import { saveSchoolId } from '@/lib/school';
@@ -28,54 +26,64 @@ export default function HomePage() {
 
   if (error)
     return (
-      <main>
-        <Message kind="error" text={error} />
+      <main className="page">
+        <p className="message error">{error}</p>
       </main>
     );
   if (!me)
     return (
-      <main>
+      <main className="page">
         <p className="muted">Caricamento…</p>
       </main>
     );
 
   return (
-    <>
-      <Header me={me} schoolId={null} />
-      <main>
-        <h1>Scegli la scuola</h1>
-        {me.schools.length === 0 ? (
-          <p>Non hai ruoli in nessuna scuola. Rivolgiti alla segreteria.</p>
-        ) : null}
-        <div className="stack">
-          {me.schools.map((school) => {
-            const blocked = school.roles.filter((r) => !school.effectiveRoles.includes(r));
-            return (
-              <div className="card" key={school.schoolId}>
-                <h2 style={{ marginTop: 0 }}>{school.schoolName}</h2>
-                <p>
-                  {school.effectiveRoles.length > 0
-                    ? `Puoi agire come: ${school.effectiveRoles.map((r) => ROLE_LABELS[r]).join(', ')}.`
-                    : 'Con questo accesso non puoi agire in questa scuola.'}
+    <main className="page" style={{ maxWidth: 720 }}>
+      <h1 className="title">Scegli la scuola</h1>
+      {me.schools.length === 0 ? (
+        <p>Non hai ruoli in nessuna scuola. Rivolgiti alla segreteria.</p>
+      ) : null}
+      <div className="list" style={{ marginTop: 24 }}>
+        {me.schools.map((school) => {
+          const blocked = school.roles.filter((r) => !school.effectiveRoles.includes(r));
+          return (
+            <div
+              key={school.schoolId}
+              style={{
+                padding: '18px 0',
+                borderBottom: '1px solid var(--line)',
+                display: 'grid',
+                gap: 8,
+              }}
+            >
+              <h2
+                className="big"
+                style={{ fontFamily: 'var(--serif)', fontWeight: 500, fontSize: 24 }}
+              >
+                {school.schoolName}
+              </h2>
+              <p>
+                {school.effectiveRoles.length > 0
+                  ? `Puoi agire come: ${school.effectiveRoles.map((r) => ROLE_LABELS[r]).join(', ')}.`
+                  : 'Con questo accesso non puoi agire in questa scuola.'}
+              </p>
+              {blocked.length > 0 ? (
+                <p className="muted">
+                  Per agire come {blocked.map((r) => ROLE_LABELS[r]?.toLowerCase()).join(', ')}{' '}
+                  entra con SPID o CIE.
                 </p>
-                {blocked.length > 0 ? (
-                  <p className="muted">
-                    Per agire come {blocked.map((r) => ROLE_LABELS[r]?.toLowerCase()).join(', ')}{' '}
-                    entra con SPID o CIE.
-                  </p>
-                ) : null}
-                <button
-                  type="button"
-                  disabled={school.effectiveRoles.length === 0}
-                  onClick={() => choose(school.schoolId)}
-                >
-                  Entra
-                </button>
-              </div>
-            );
-          })}
-        </div>
-      </main>
-    </>
+              ) : null}
+              <button
+                type="button"
+                disabled={school.effectiveRoles.length === 0}
+                onClick={() => choose(school.schoolId)}
+              >
+                Entra
+              </button>
+            </div>
+          );
+        })}
+      </div>
+    </main>
   );
 }
