@@ -17,6 +17,8 @@ import {
   communications,
   grades,
   justifications,
+  meetingBookings,
+  meetingSlots,
   memberships,
   schools,
   students,
@@ -372,6 +374,65 @@ describe.skipIf(!HAS_TEST_DATABASE)('core model', () => {
       );
       expect(await databaseErrorOf(insert('class', b.classGroup.id))).toMatch(/foreign key/);
       expect(await databaseErrorOf(insert('class', a.classGroup.id))).toBe('no error');
+    });
+  });
+
+  describe('meetings', () => {
+    it('keeps a slot to its capacity and refuses a double booking', async () => {
+      const slotId = newId('meetingSlot');
+      const other = { ...a.student, id: newId('student') };
+      const third = { ...a.student, id: newId('student') };
+      await dbs.owner.insert(students).values([other, third]);
+      await withTenant(dbs.app.db, a.school.id, (tx) =>
+        tx.insert(meetingSlots).values({
+          id: slotId,
+          schoolId: a.school.id,
+          teacherId: a.teacher.id,
+          startsAt: new Date('2026-11-05T10:00:00+01:00'),
+          durationMinutes: 10,
+          capacity: 2,
+        }),
+      );
+      const book = (studentId: string) =>
+        withTenant(dbs.app.db, a.school.id, (tx) =>
+          tx.insert(meetingBookings).values({
+            id: newId('meetingBooking'),
+            schoolId: a.school.id,
+            slotId,
+            studentId,
+            guardianId: a.teacher.id,
+          }),
+        );
+      expect(await databaseErrorOf(book(a.student.id))).toBe('no error');
+      expect(await databaseErrorOf(book(a.student.id))).toMatch(/meeting_bookings_standing_unique/);
+      expect(await databaseErrorOf(book(other.id))).toBe('no error');
+      expect(await databaseErrorOf(book(third.id))).toMatch(/meeting slot full/);
+    });
+
+    it("refuses a booking of another school's slot", async () => {
+      const slotId = newId('meetingSlot');
+      await withTenant(dbs.app.db, b.school.id, (tx) =>
+        tx.insert(meetingSlots).values({
+          id: slotId,
+          schoolId: b.school.id,
+          teacherId: b.teacher.id,
+          startsAt: new Date('2026-11-05T10:00:00+01:00'),
+          durationMinutes: 10,
+        }),
+      );
+      expect(
+        await databaseErrorOf(
+          withTenant(dbs.app.db, a.school.id, (tx) =>
+            tx.insert(meetingBookings).values({
+              id: newId('meetingBooking'),
+              schoolId: a.school.id,
+              slotId,
+              studentId: a.student.id,
+              guardianId: a.teacher.id,
+            }),
+          ),
+        ),
+      ).toMatch(/foreign key|meeting slot/);
     });
   });
 });

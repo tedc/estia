@@ -34,6 +34,7 @@ chi la chiude la sposta in fondo con la data.
 | Verifiche: modifica dei limiti dall'API, scelta dei tipi che contano, verifiche per gruppo (lingue, articolazioni) | `apps/api/src/agenda` | |
 | Compiti: data di consegna (oggi solo il giorno in cui sono assegnati, da `lessons.homework`) | `packages/db/src/schema/register.ts` | |
 | Comunicazioni: allegati (serve lo storage), notifiche email/push, paginazione di `GET /me/communications`, risposta o adesione (oltre la presa visione) | `apps/api/src/communications` | |
+| Colloqui: orari ricorrenti (ogni martedì 10-11 a blocchi), colloqui generali, collegamento online, promemoria | `apps/api/src/meetings` | |
 
 ## P2
 

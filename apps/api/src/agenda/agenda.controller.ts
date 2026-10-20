@@ -11,12 +11,12 @@ import {
   PlanAssessmentSchema,
 } from '@registro/contracts';
 import { todayInItaly } from '../common/access';
+import { addDays, dateRange } from '../common/dates';
 import { openApiSchema } from '../common/openapi-schema';
 import { ZodValidationPipe } from '../common/zod-validation.pipe';
-import { dateRange } from '../register/register.controller';
 import type { SchoolContext } from '../school-context/school-context';
 import { CurrentSchool, SchoolContextGuard } from '../school-context/school-context.guard';
-import { AgendaService, shift } from './agenda.service';
+import { AgendaService } from './agenda.service';
 
 const optionalDatePipe = new ZodValidationPipe(DateSchema.optional());
 const planPipe = new ZodValidationPipe(PlanAssessmentSchema);
@@ -38,7 +38,7 @@ export class AgendaController {
     @Query('to', optionalDatePipe) to?: string,
   ) {
     const start = from ?? todayInItaly();
-    const range = dateRange(start, to ?? shift(start, DEFAULT_DAYS));
+    const range = dateRange(start, to ?? addDays(start, DEFAULT_DAYS));
     return this.agendaService.agenda(ctx, id, range.from, range.to);
   }
 

@@ -22,6 +22,7 @@ import {
 } from '../common/access';
 import { SchoolActions } from '../common/actions';
 import { forbidden, notFound, unprocessable } from '../common/api-errors';
+import { addDays } from '../common/dates';
 import { cancellationBy, cancellationOf } from '../register/cancellation';
 import type { SchoolContext } from '../school-context/school-context';
 
@@ -165,8 +166,8 @@ export class AgendaService {
       .where(
         and(
           eq(assessments.classGroupId, classGroupId),
-          gte(assessments.date, shift(date, -6)),
-          lte(assessments.date, shift(date, 6)),
+          gte(assessments.date, addDays(date, -6)),
+          lte(assessments.date, addDays(date, 6)),
           isNull(assessments.cancelledAt),
         ),
       );
@@ -185,8 +186,4 @@ function toAssessment(row: typeof assessments.$inferSelect) {
     description: row.description,
     cancellation: cancellationOf(row),
   };
-}
-
-export function shift(date: string, days: number): string {
-  return new Date(Date.parse(date) + days * 86_400_000).toISOString().slice(0, 10);
 }

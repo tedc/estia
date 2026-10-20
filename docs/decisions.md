@@ -3,6 +3,17 @@
 Ogni voce: data, decisione, perché, alternative scartate. Le voci non si cancellano: una
 decisione superata si segna come tale e si rimanda a quella nuova.
 
+## 2026-10-20: colloqui come prenotazioni vere, capienza garantita dal database
+
+**Decisione.** Il docente pubblica orari (`meeting_slots`: inizio, durata, capienza, luogo) che
+non si sovrappongono tra loro; il genitore o tutore (ruolo effettivo, quindi SPID o CIE) prenota
+per un proprio figlio solo con i docenti della sua classe. Una sola prenotazione valida per
+studente e orario (indice unico parziale), nessun genitore in due colloqui sovrapposti, capienza
+controllata dalla regola di dominio e, per le prenotazioni concorrenti, da un trigger che blocca
+la riga dell'orario. Annullare un orario annulla le sue prenotazioni nello stesso atto.
+Le famiglie vedono quanti posti sono presi, mai i nomi degli altri.
+**Perché.** Una richiesta scritta a mano non dice se c'è posto; una prenotazione sì.
+
 ## 2026-10-20: comunicazioni con destinatari risolti alla pubblicazione e presa visione unica
 
 **Decisione.** Tre ambiti: scuola (per ruoli, solo presidenza e segreteria), classe (docenti,

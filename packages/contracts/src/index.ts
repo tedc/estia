@@ -4,6 +4,7 @@ export * from './communications';
 export * from './errors';
 export * from './health';
 export * from './me';
+export * from './meetings';
 export * from './people';
 export * from './register';
 export * from './structure';

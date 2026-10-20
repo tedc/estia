@@ -31,6 +31,8 @@ export const ID_PREFIXES = {
   audit: 'aud',
   assessment: 'asm',
   communication: 'com',
+  meetingSlot: 'mts',
+  meetingBooking: 'mtb',
   authSession: 'ses',
   authAccount: 'acc',
   authVerification: 'vrf',

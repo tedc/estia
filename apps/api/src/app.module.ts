@@ -12,6 +12,8 @@ import { CommunicationsService } from './communications/communications.service';
 import type { AppConfig } from './config';
 import { HealthController } from './health/health.controller';
 import { MeController } from './me/me.controller';
+import { MeetingsController } from './meetings/meetings.controller';
+import { MeetingsService } from './meetings/meetings.service';
 import { PeopleController } from './people/people.controller';
 import { PeopleService } from './people/people.service';
 import { RegisterController } from './register/register.controller';
@@ -45,6 +47,7 @@ export class AppModule implements OnApplicationShutdown {
         TodayController,
         AgendaController,
         CommunicationsController,
+        MeetingsController,
       ],
       providers: [
         { provide: APP_CONFIG, useValue: config },
@@ -61,6 +64,7 @@ export class AppModule implements OnApplicationShutdown {
         TodayService,
         AgendaService,
         CommunicationsService,
+        MeetingsService,
       ],
       exports: [AUTH],
     };

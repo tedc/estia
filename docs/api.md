@@ -22,6 +22,7 @@ dipendono dai **ruoli effettivi** (`docs/auth.md`). Elenco completo e schemi: `/
 | Studente    | `GET students/:id/overview`                                                             | lettura: famiglia, studente, docenti, presidenza |
 | Cruscotto   | `GET /me/today`: ore da firmare, giustificazioni da accettare, studenti a rischio        | lettura: personale, sulle proprie cattedre |
 | Comunicazioni | `POST communications`, `GET /me/communications`, `GET communications/:id`, `communications/:id/read` (presa visione), `communications/:id/receipts`, `communications/:id/cancel` | scuola: presidenza e segreteria; classe: i suoi docenti; persone: personale. Prese visione: autore e presidenza |
+| Colloqui    | `POST meeting-slots`, `meeting-slots/:id/cancel`, `GET /me/meeting-slots`, `GET students/:id/meeting-slots`, `POST meeting-bookings`, `meeting-bookings/:id/cancel` | orari: docenti; prenotazioni: genitore o tutore, per i propri figli, con i docenti della loro classe |
 | Agenda      | `GET classes/:id/agenda` (verifiche e compiti), `POST assessments`, `POST assessments/check`, `assessments/:id/cancel` | docente con la cattedra della materia; lettura anche famiglie e studenti della classe |
 
 Errori sempre nella forma di `ApiErrorSchema`; le regole del database diventano codici stabili:
@@ -30,7 +31,8 @@ Errori sempre nella forma di `ApiErrorSchema`; le regole del database diventano 
 Codici delle regole dei moduli: `assessment_limit_exceeded` (422, troppe verifiche nel giorno o
 nella settimana; `POST assessments/check` risponde prima con gli stessi conflitti);
 `admin_required`, `class_teacher_required`, `staff_required` (403, chi può pubblicare a chi),
-`no_recipients` (422), `unknown_recipient` (400).
+`no_recipients` (422), `unknown_recipient` (400); colloqui: `slot_overlaps`, `slot_in_past`,
+`slot_cancelled`, `slot_full`, `already_booked`, `booking_overlaps` (422), `not_your_teacher` (403).
 
 ## Previsto
 

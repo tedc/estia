@@ -3,6 +3,7 @@ export * from './attendance';
 export * from './communications';
 export * from './grades';
 export * from './ids';
+export * from './meetings';
 export * from './sign-in';
 export * from './tax-code';
 export * from './today';

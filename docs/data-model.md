@@ -62,6 +62,8 @@
 | `assessments`       | `asm`    | verifica programmata: classe, materia, data, tipo; si annulla, non si cancella. Limiti al giorno e alla settimana in `schools` |
 | `communications`    | `com`    | comunicazione o circolare: ambito (scuola, classe, persone), selezione dell'autore, testo; si ritira, non si modifica |
 | `communication_recipients` | — | destinatario risolto alla pubblicazione, con la presa visione (`read_at`, scritta una volta) |
+| `meeting_slots`     | `mts`    | orario di ricevimento di un docente: inizio, durata, capienza, luogo; si annulla |
+| `meeting_bookings`  | `mtb`    | prenotazione di un genitore per un figlio; una sola valida per studente e orario; capienza imposta da un trigger |
 
 ## Regole di dominio già implementate
 
@@ -73,6 +75,7 @@
 | Cruscotto del docente: ore non firmate, motivi di rischio di uno studente (frequenza, media sotto la sufficienza) | `packages/domain/src/today.ts` |
 | Limite di verifiche al giorno e alla settimana (lunedì–domenica), configurabile per scuola | `packages/domain/src/assessments.ts` |
 | Chi pubblica a chi (scuola, classe, persone); conteggio delle prese visione | `packages/domain/src/communications.ts` |
+| Prenotazione di un colloquio: orario annullato o passato, capienza, doppia prenotazione, sovrapposizioni | `packages/domain/src/meetings.ts` |
 
 ## Scelte da raffinare con l'uso
 

@@ -18,8 +18,7 @@ import {
   DateSchema,
   idOf,
 } from '@registro/contracts';
-import { todayInItaly } from '../common/access';
-import { badRequest } from '../common/api-errors';
+import { dateRange } from '../common/dates';
 import { ZodValidationPipe } from '../common/zod-validation.pipe';
 import type { SchoolContext } from '../school-context/school-context';
 import { CurrentSchool, SchoolContextGuard } from '../school-context/school-context.guard';
@@ -28,7 +27,6 @@ import { RegisterService } from './register.service';
 const classIdPipe = new ZodValidationPipe(idOf('classGroup'));
 const optionalDatePipe = new ZodValidationPipe(DateSchema.optional());
 const cancelPipe = new ZodValidationPipe(CancelRequestSchema);
-const MAX_RANGE_DAYS = 366;
 
 @ApiTags('register')
 @Controller()
@@ -164,17 +162,4 @@ export class RegisterController {
   ) {
     return this.register.cancelNote(ctx, id, body);
   }
-}
-
-/** Defaults to today; refuses inverted or unbounded ranges. */
-export function dateRange(
-  from: string | undefined,
-  to: string | undefined,
-): { from: string; to: string } {
-  const end = to ?? todayInItaly();
-  const start = from ?? end;
-  if (start > end) throw badRequest('invalid_range', '`from` deve precedere `to`.');
-  const days = (Date.parse(end) - Date.parse(start)) / 86_400_000;
-  if (days > MAX_RANGE_DAYS) throw badRequest('range_too_long', 'Intervallo massimo: un anno.');
-  return { from: start, to: end };
 }
