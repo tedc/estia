@@ -18,16 +18,17 @@ chi la chiude la sposta in fondo con la data.
 |-------------------------------------------------------------------|------------------------------|-----|
 | Prova completa SPID/CIE con iam-proxy-italia e validatore in docker | `docs/auth.md`             |     |
 | Collegamento di SPID/CIE al profilo per codice fiscale (non solo email) | `apps/api/src/auth`      |     |
-| Pagine di accesso nella webapp con pulsanti SPID e CIE ufficiali  | `apps/web`                   |     |
+| Pulsanti SPID e CIE con la grafica ufficiale (oggi pulsanti testuali) | `apps/web`                 |     |
 | Adesione SPID (AgID o aggregatore) e federazione CIE              | fuori dal codice             |     |
 | La risposta di login contiene il token di sessione nel corpo: valutare se toglierlo per i browser | `apps/api/src/auth` | |
-| Endpoint del registro core (struttura, persone, lezioni, voti, presenze, note) | `apps/api` | |
+| Interfaccia per la segreteria (oggi la struttura si crea solo via API) | `apps/web`             |     |
+| Modifica della scala dei voti e dei metodi di accesso della scuola dall'API | `apps/api`        |     |
+| Test end-to-end della webapp in CI (Playwright)                   | `apps/web`                   |     |
 | Correzione tracciata degli argomenti di lezione entro la giornata (da valutare con l'uso) | `docs/data-model.md` | |
 | Formato degli errori API uniforme (filtro globale → `ApiErrorSchema`) | `apps/api`               |     |
 | Logging strutturato con id della richiesta, senza dati personali  | `apps/api`                   |     |
 | Dockerfile di produzione per api e web                            | `docker/`, `docs/deploy.md`  |     |
 | Icone PNG 192/512 per l'installazione PWA (oggi solo SVG)         | `apps/web/public`            |     |
-| Test end-to-end della webapp (Playwright)                         | `apps/web`                   |     |
 
 ## P2
 
@@ -47,3 +48,4 @@ chi la chiude la sposta in fondo con la data.
 | Monorepo, livelli, RLS, audit, health, PWA | 2026-10-17 |
 | Modello dati completo del registro core con RLS, atti immutabili, validità dell'anno | 2026-10-19 |
 | Accesso con password, struttura SPID/CIE, metodi per ruolo, contesto scuola per richiesta | 2026-10-19 |
+| Endpoint del registro core e webapp per docenti e famiglie | 2026-10-20 |

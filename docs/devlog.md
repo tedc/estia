@@ -3,6 +3,23 @@
 Una voce per sessione, la più recente in alto: cosa è entrato, numeri, cosa resta aperto.
 Breve: i dettagli stanno nei commit e nei documenti.
 
+## 2026-10-20: endpoint del registro, webapp, preparazione SPID locale
+
+- API: struttura, persone, lezioni con firme, voti con la scala della scuola, presenze,
+  giustificazioni con deroga nello stesso atto, note, scheda studente filtrata per chi guarda;
+  errori unici con codici stabili; audit di ogni scrittura nella stessa transazione.
+- Webapp: accesso, scelta della scuola, pannello per ruolo, registro di classe del giorno, scheda
+  studente con giustificazioni. Provata in un browser vero (Playwright): firma, voto «6+»,
+  assenza conteggiata 1 h su 264 h consentite; nessun errore in console.
+- Migrazioni: scala dei voti per scuola, monte ore per classe, deroga decisa all'accettazione.
+- SPID locale: iam-proxy-italia studiato e configurato con un override
+  (`docker/iam-proxy/docker-compose.override.yml`), **non avviato**: 5-7 GB di immagini con 12 GB
+  liberi e `/etc/hosts` da modificare con `sudo`; decisione dell'umano.
+- Incidente: un commit (`746d924`) è entrato senza `pnpm check` perché un `sed` fallito ha
+  interrotto la catena prima del controllo; recuperato in `b8e9b36`. Lezione: mai mettere il
+  commit dopo un `;` in una catena di controlli.
+- Numeri: 120 test (55 dominio, 27 db, 38 api con due scenari end-to-end).
+
 ## 2026-10-19: accesso con password, SPID e CIE
 
 - Better Auth 1.7 nell'API su Fastify, connessione separata `registro_auth`; tabelle `auth_*`;

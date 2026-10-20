@@ -66,11 +66,37 @@ l'adesione formale.
 - **Adesione**: SPID tramite AgID (la scuola come PA, o tramite un soggetto aggregatore); CIE
   tramite la federazione del Ministero dell'Interno. Va fatta prima della scuola pilota.
 
+## Provare SPID in locale
+
+Preparato e verificato fino alla configurazione; **non ancora avviato** (servono 5-7 GB di
+immagini e una riga in `/etc/hosts`, decisione dello sviluppatore sulla propria macchina).
+
+1. Clona [iam-proxy-italia](https://github.com/italia/iam-proxy-italia) **fuori** da questo
+   repository ed entra in `Docker-compose/`.
+2. Segui la «strada lunga» della [loro guida](https://github.com/italia/iam-proxy-italia/blob/master/docs/docker-compose.md): crea le cartelle, copia i
+   file, `cp env.example .env`. **Non usare** `run-docker-compose.sh`: prova a scrivere in
+   `/etc/hosts` con `sudo` da solo.
+3. Copia `docker/iam-proxy/docker-compose.override.yml` di questo repository accanto al loro
+   `docker-compose.yml`: libera le porte 80, 8000 e 27017 (spesso occupate da altri servizi) e
+   registra il registro come client OIDC (`registro-dev`, ritorno su
+   `http://localhost:3001/api/auth/callback/spid`).
+4. Aggiungi a `/etc/hosts`: `127.0.0.1 iam-proxy-italia.example.org`.
+5. `COMPOSE_PROFILES=storage_mongo,saml2 docker compose up -d`. L'IdP di prova è lo SPID SAML
+   checker su <https://localhost:8443>.
+6. Nel `.env` del registro: `SPID_OIDC_DISCOVERY_URL=https://iam-proxy-italia.example.org/OIDCOP/.well-known/openid-configuration`,
+   `SPID_OIDC_CLIENT_ID=registro-dev`, `SPID_OIDC_CLIENT_SECRET=registro-dev-secret-not-for-production`,
+   e `NODE_EXTRA_CA_CERTS` sul certificato generato in `Docker-compose/certbot/live/…` (è
+   autofirmato).
+
+Da verificare al primo avvio: quali claim arrivano (codice fiscale, `acr`), e come distinguere SPID
+da CIE quando entrambi passano dallo stesso proxy (la pagina di scelta è del proxy).
+
 ## Non ancora fatto
 
 | Voce                                                                       | Perché conta                                     |
 |----------------------------------------------------------------------------|--------------------------------------------------|
-| Prova completa con iam-proxy-italia e il validatore SPID in docker         | il codice SPID/CIE oggi non è mai stato eseguito |
+| Avvio di iam-proxy-italia in locale (procedura sopra, preparata)           | il codice SPID/CIE oggi non è mai stato eseguito |
+| Distinguere SPID da CIE dietro un unico proxy                              | oggi il provider si chiama `spid`; la scelta avviene sulla pagina del proxy |
 | Nomi dei claim del codice fiscale confermati sulla configurazione del proxy | `taxCodeFromClaims()` prova i nomi più probabili |
 | Collegamento al profilo per **codice fiscale**, non solo per email         | oggi un'identità SPID si collega all'utente con la stessa email |
 | Pagine di accesso nella webapp, con i pulsanti SPID e CIE secondo le linee guida | oggi si entra solo dall'API                 |

@@ -1,0 +1,16 @@
+# Registro: local SPID/CIE through iam-proxy-italia (docs/auth.md). Keeps the developer's own
+# services on 80, 8000 and 27017 untouched, and registers the Registro API as the OIDC client.
+services:
+  satosa-mongo:
+    ports: !reset []
+  satosa-certbot:
+    ports: !reset []
+  django_sp:
+    ports: !override
+      - "18000:8000"
+  relying-party-demo-mongo:
+    environment:
+      OIDC_RP_DEMO_CLIENT_ID: registro-dev
+      OIDC_RP_DEMO_CLIENT_SECRET: registro-dev-secret-not-for-production
+      OIDC_RP_DEMO_REDIRECT_URI: http://localhost:3001/api/auth/callback/spid
+      OIDC_RP_DEMO_CLIENT_NAME: Registro (sviluppo)
