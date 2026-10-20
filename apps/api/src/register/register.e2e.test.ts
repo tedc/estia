@@ -337,6 +337,12 @@ describe.skipIf(!HAS_TEST_DATABASE)('register, end to end', () => {
     expect(overview.notes).toHaveLength(2);
   });
 
+  it("lists the parent's children", async () => {
+    expect((await parent.get('/me/students')).json()).toEqual([
+      { id: ids.student, givenName: 'Giulia', familyName: 'Verdi', relation: 'guardian' },
+    ]);
+  });
+
   it("refuses another family's student", async () => {
     const strangerId = await created(
       secretary.post('/students', {

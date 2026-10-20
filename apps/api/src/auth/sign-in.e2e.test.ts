@@ -84,6 +84,11 @@ describe.skipIf(!APP_URL || !AUTH_URL || !OWNER_URL)('sign-in and school context
       expect(response.statusCode).toBeGreaterThanOrEqual(400);
     });
 
+    it('tells which sign-in methods are on', async () => {
+      const response = await app.inject({ method: 'GET', url: '/me/sign-in-methods' });
+      expect(response.json()).toEqual({ password: true, spid: false, cie: false });
+    });
+
     it('requires a session', async () => {
       expect((await app.inject({ method: 'GET', url: '/me' })).statusCode).toBe(401);
     });

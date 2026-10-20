@@ -38,3 +38,19 @@ export const SchoolContextResponseSchema = z.object({
 export type MeResponse = z.infer<typeof MeResponseSchema>;
 export type MeSchool = z.infer<typeof MeSchoolSchema>;
 export type SchoolContextResponse = z.infer<typeof SchoolContextResponseSchema>;
+
+export const SignInMethodsResponseSchema = z.object({
+  password: z.boolean(),
+  spid: z.boolean(),
+  cie: z.boolean(),
+});
+
+export const MyStudentSchema = z.object({
+  id: z.string(),
+  givenName: z.string(),
+  familyName: z.string(),
+  relation: z.enum(['guardian', 'self']),
+});
+
+export type SignInMethodsResponse = z.infer<typeof SignInMethodsResponseSchema>;
+export type MyStudent = z.infer<typeof MyStudentSchema>;

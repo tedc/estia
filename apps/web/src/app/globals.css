@@ -1,21 +1,34 @@
+/* Design tokens (docs/ui-design.md). Components use variables only, never raw colours. */
 :root {
   --color-bg: #ffffff;
+  --color-surface: #f4f6f9;
+  --color-border: #c9d1db;
   --color-text: #1a1a1a;
-  --color-muted: #555555;
+  --color-muted: #4f5966;
   --color-brand: #1f4e79;
-  --color-ok: #1e7b34;
-  --color-warn: #a35200;
+  --color-brand-contrast: #ffffff;
+  --color-ok: #1e6b30;
+  --color-warn: #8a4600;
+  --color-danger: #a8231c;
+  --color-spid: #0066cc;
+  --radius: 8px;
+  --space: 16px;
   color-scheme: light dark;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
     --color-bg: #121417;
+    --color-surface: #1c2026;
+    --color-border: #3a424d;
     --color-text: #eceff3;
     --color-muted: #a8b0ba;
     --color-brand: #8cb8e6;
+    --color-brand-contrast: #0d1b2a;
     --color-ok: #6fcf86;
     --color-warn: #f0a35e;
+    --color-danger: #ff8a80;
+    --color-spid: #5aa7ff;
   }
 }
 
@@ -29,4 +42,179 @@ body {
   background: var(--color-bg);
   color: var(--color-text);
   line-height: 1.5;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-brand);
+  outline-offset: 2px;
+}
+
+a {
+  color: var(--color-brand);
+}
+
+main {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 24px var(--space) 64px;
+}
+
+h1 {
+  font-size: 1.6rem;
+  margin: 0 0 var(--space);
+}
+
+h2 {
+  font-size: 1.2rem;
+  margin: 32px 0 12px;
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px var(--space);
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+
+.header strong {
+  color: var(--color-brand);
+}
+
+.muted {
+  color: var(--color-muted);
+}
+
+.card {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  padding: var(--space);
+  background: var(--color-surface);
+  margin-bottom: 12px;
+}
+
+.stack {
+  display: grid;
+  gap: 12px;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: end;
+}
+
+label {
+  display: grid;
+  gap: 4px;
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+
+input,
+select,
+textarea {
+  font: inherit;
+  padding: 8px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  background: var(--color-bg);
+  color: var(--color-text);
+  min-height: 44px;
+}
+
+button,
+.button {
+  font: inherit;
+  font-weight: 600;
+  min-height: 44px;
+  padding: 8px 16px;
+  border-radius: 6px;
+  border: 1px solid var(--color-brand);
+  background: var(--color-brand);
+  color: var(--color-brand-contrast);
+  cursor: pointer;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+button.secondary {
+  background: transparent;
+  color: var(--color-brand);
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.identity-button {
+  background: var(--color-spid);
+  border-color: var(--color-spid);
+  color: #ffffff;
+  width: 100%;
+}
+
+.message {
+  padding: 10px 12px;
+  border-radius: 6px;
+  border-left: 4px solid currentColor;
+  background: var(--color-surface);
+}
+
+.message.error {
+  color: var(--color-danger);
+}
+
+.message.ok {
+  color: var(--color-ok);
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th,
+td {
+  text-align: left;
+  padding: 8px;
+  border-bottom: 1px solid var(--color-border);
+  vertical-align: top;
+}
+
+.table-wrap {
+  overflow-x: auto;
+}
+
+.cancelled {
+  text-decoration: line-through;
+  color: var(--color-muted);
+}
+
+.badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid currentColor;
+  font-size: 0.85rem;
+}
+
+.status-ok {
+  color: var(--color-ok);
+}
+
+.status-at_risk {
+  color: var(--color-warn);
+}
+
+.status-over_limit {
+  color: var(--color-danger);
 }
