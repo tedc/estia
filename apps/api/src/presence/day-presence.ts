@@ -1,11 +1,28 @@
 import {
   attendanceEvents,
+  classGroups,
   enrollments,
+  exemptions,
+  lessons,
   outOfClassActivities,
+  religionChoices,
+  standingPermissions,
   students,
   type TenantTransaction,
+  teachings,
+  timetableEntries,
 } from '@registro/db';
-import { type DayEvent, type OutOfClassSpan, parseClock } from '@registro/domain';
+import {
+  type DayEvent,
+  type ExemptionKind,
+  entriesOn,
+  formatClock,
+  type OutOfClassSpan,
+  parseClock,
+  permissionAppliesOn,
+  type ReligionChoice,
+  type StandingPermissionKind,
+} from '@registro/domain';
 import { and, asc, eq, gte, inArray, isNull, lte, or } from 'drizzle-orm';
 
 /** Students enrolled in a class on `date`, by name. */
@@ -28,23 +45,77 @@ export async function enrolledOn(tx: TenantTransaction, classGroupId: string, da
 export interface DayActs {
   events: DayEvent[];
   outOfClass: OutOfClassSpan[];
+  religionChoice: ReligionChoice | null;
+  exemptions: ExemptionKind[];
+  permissions: { id: string; kind: StandingPermissionKind; clockTime: string }[];
 }
 
-/** The standing acts of `date` that say where each student is: attendance, out of class. */
+/**
+ * The standing acts of `date` that say where each student of a class is: attendance, out of
+ * class, the religion choice of the class's year, exemptions and standing permissions that day.
+ */
 export async function presenceInputs(
   tx: TenantTransaction,
+  classGroupId: string,
   studentIds: readonly string[],
   date: string,
 ): Promise<Map<string, DayActs>> {
   const result = new Map<string, DayActs>();
-  for (const id of studentIds) result.set(id, { events: [], outOfClass: [] });
+  for (const id of studentIds)
+    result.set(id, {
+      events: [],
+      outOfClass: [],
+      religionChoice: null,
+      exemptions: [],
+      permissions: [],
+    });
   if (studentIds.length === 0) return result;
+  const ids = [...studentIds];
+  const choices = await tx
+    .select({ studentId: religionChoices.studentId, choice: religionChoices.choice })
+    .from(religionChoices)
+    .innerJoin(classGroups, eq(classGroups.schoolYearId, religionChoices.schoolYearId))
+    .where(
+      and(
+        eq(classGroups.id, classGroupId),
+        inArray(religionChoices.studentId, ids),
+        isNull(religionChoices.cancelledAt),
+      ),
+    );
+  for (const c of choices) {
+    const acts = result.get(c.studentId);
+    if (acts) acts.religionChoice = c.choice;
+  }
+  const exempt = await tx
+    .select()
+    .from(exemptions)
+    .where(
+      and(
+        inArray(exemptions.studentId, ids),
+        lte(exemptions.startsOn, date),
+        gte(exemptions.endsOn, date),
+        isNull(exemptions.cancelledAt),
+      ),
+    );
+  for (const e of exempt) result.get(e.studentId)?.exemptions.push(e.kind);
+  const permitted = await tx
+    .select()
+    .from(standingPermissions)
+    .where(
+      and(inArray(standingPermissions.studentId, ids), isNull(standingPermissions.cancelledAt)),
+    );
+  for (const p of permitted.filter((p) => permissionAppliesOn(p, date)))
+    result.get(p.studentId)?.permissions.push({
+      id: p.id,
+      kind: p.kind,
+      clockTime: formatClock(parseClock(p.clockTime) as number),
+    });
   const events = await tx
     .select()
     .from(attendanceEvents)
     .where(
       and(
-        inArray(attendanceEvents.studentId, [...studentIds]),
+        inArray(attendanceEvents.studentId, ids),
         eq(attendanceEvents.date, date),
         isNull(attendanceEvents.cancelledAt),
       ),
@@ -60,7 +131,7 @@ export async function presenceInputs(
     .from(outOfClassActivities)
     .where(
       and(
-        inArray(outOfClassActivities.studentId, [...studentIds]),
+        inArray(outOfClassActivities.studentId, ids),
         eq(outOfClassActivities.date, date),
         isNull(outOfClassActivities.cancelledAt),
       ),
@@ -70,4 +141,55 @@ export async function presenceInputs(
       .get(o.studentId)
       ?.outOfClass.push({ fromSlot: o.fromSlot, toSlot: o.toSlot, kind: o.kind });
   return result;
+}
+
+/**
+ * The hour is a Catholic religion lesson of the class: a religion post in the timetable that
+ * hour, or a lesson recorded that hour for the subject of a religion post of the class.
+ */
+export async function isReligionHour(
+  tx: TenantTransaction,
+  classGroupId: string,
+  date: string,
+  slot: number,
+): Promise<boolean> {
+  const entries = await tx
+    .select({ entry: timetableEntries })
+    .from(timetableEntries)
+    .innerJoin(teachings, eq(teachings.id, timetableEntries.teachingId))
+    .where(
+      and(
+        eq(timetableEntries.classGroupId, classGroupId),
+        eq(timetableEntries.slot, slot),
+        eq(teachings.kind, 'religion'),
+      ),
+    );
+  if (
+    entriesOn(
+      entries.map((r) => r.entry),
+      date,
+    ).length > 0
+  )
+    return true;
+  const recorded = await tx
+    .select({ id: lessons.id })
+    .from(lessons)
+    .innerJoin(
+      teachings,
+      and(
+        eq(teachings.classGroupId, lessons.classGroupId),
+        eq(teachings.subjectId, lessons.subjectId),
+        eq(teachings.kind, 'religion'),
+      ),
+    )
+    .where(
+      and(
+        eq(lessons.classGroupId, classGroupId),
+        eq(lessons.date, date),
+        eq(lessons.slot, slot),
+        isNull(lessons.cancelledAt),
+      ),
+    )
+    .limit(1);
+  return recorded.length > 0;
 }

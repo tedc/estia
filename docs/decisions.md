@@ -3,6 +3,29 @@
 Ogni voce: data, decisione, perché, alternative scartate. Le voci non si cancellano: una
 decisione superata si segna come tale e si rimanda a quella nuova.
 
+## 2026-10-20: scelta sulla religione, esoneri, permessi permanenti
+
+**Decisione.** `religion_choices`: una scelta valida per studente e anno scolastico (indice unico
+parziale; per correggerla si annulla e se ne registra un'altra), con i valori del modulo di
+iscrizione: religione cattolica; per chi non se ne avvale attività didattiche alternative, studio
+individuale assistito, studio libero senza assistenza, uscita dalla scuola. Nelle ore di
+religione (posto di religione nell'orario quell'ora, o lezione registrata della materia di un
+posto di religione) chi non se ne avvale risulta `not_attending_religion` e non è atteso in aula;
+senza scelta registrata si presume che frequenti. La scelta rivela convinzioni religiose (GDPR
+art. 9): la leggono solo presidenza e docenti della classe, l'appello la mostra solo nelle ore di
+religione, e la riga di audit non la ripete. `exemptions`: esonero con date (scienze motorie
+pratiche, altro con nota), mostrato nell'appello: non cambia la presenza. `standing_permissions`:
+permesso di uscita o ingresso a ora fissa in certi giorni, dato da dirigente o vicepreside;
+precompila l'appello, l'evento registrato con il permesso prende ora e autorizzazione dal
+permesso, non va giustificato, e i suoi minuti rientrano nelle deroghe solo se la presidenza lo
+ha indicato (`counts_as_derogation`, secondo le deroghe deliberate dal collegio).
+**Perché.** Il registro deve dire chi deve stare in aula; una giustificazione chiesta ogni giorno
+per lo stesso pullman è burocrazia.
+**Da verificare.** Le opzioni per chi non si avvale dell'IRC vengono dal modulo delle iscrizioni
+(nota annuale del Ministero) e dalla L. 121/1985 (art. 9, revisione del Concordato): elenco e
+nomi da verificare sull'ultima nota; se l'uscita anticipata permanente rientri o no nelle deroghe
+alla validità lo decide il collegio, non il codice.
+
 ## 2026-10-20: fuori classe ma presente, appello dell'ora calcolato
 
 **Decisione.** `out_of_class_activities`: studente, giorno, dalla ora alla ora, tipo (PCTO,

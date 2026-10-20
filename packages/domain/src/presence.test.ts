@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { checkSlotSpan, type DayEvent, presenceAt } from './presence';
+import {
+  checkSlotSpan,
+  checkWeekdays,
+  type DayEvent,
+  permissionAppliesOn,
+  presenceAt,
+} from './presence';
 
 const none = { events: [], outOfClass: [] };
 const late = (slot: number | null, clock: number | null): DayEvent => ({
@@ -71,6 +77,69 @@ describe('presenceAt', () => {
         { slot: 2, clock: null },
       ).status,
     ).toBe('absent');
+  });
+});
+
+describe('religion hours', () => {
+  const religion = { slot: 4, clock: null, religionHour: true };
+
+  it('keeps out of the room who does not attend religion, only in religion hours', () => {
+    const input = { events: [], outOfClass: [], religionChoice: 'leave_school' as const };
+    expect(presenceAt(input, religion)).toEqual({
+      status: 'not_attending_religion',
+      choice: 'leave_school',
+    });
+    expect(presenceAt(input, { slot: 4, clock: null }).status).toBe('present');
+  });
+
+  it('keeps in the room who attends religion, or made no recorded choice', () => {
+    expect(
+      presenceAt({ events: [], outOfClass: [], religionChoice: 'catholic_religion' }, religion)
+        .status,
+    ).toBe('present');
+    expect(presenceAt(none, religion).status).toBe('present');
+  });
+
+  it('lets an absence win over the choice', () => {
+    expect(
+      presenceAt(
+        {
+          events: [{ kind: 'absence', slot: null, clock: null }],
+          outOfClass: [],
+          religionChoice: 'alternative_activity',
+        },
+        religion,
+      ).status,
+    ).toBe('absent');
+  });
+});
+
+describe('standing permissions', () => {
+  const permission = {
+    kind: 'early_exit' as const,
+    weekdays: [1, 3],
+    startsOn: '2026-09-14',
+    endsOn: '2027-06-10',
+  };
+
+  it.each([
+    ['2026-10-19', true], // Monday
+    ['2026-10-20', false], // Tuesday
+    ['2026-10-21', true], // Wednesday
+    ['2026-09-07', false], // Monday before it starts
+    ['2027-06-14', false], // Monday after it ends
+  ])('applies on %s: %s', (date, applies) => {
+    expect(permissionAppliesOn(permission, date)).toBe(applies);
+  });
+
+  it.each([
+    [[1, 5], true],
+    [[], false],
+    [[0], false],
+    [[8], false],
+    [[2, 2], false],
+  ])('weekdays %j: %s', (weekdays, ok) => {
+    expect(checkWeekdays(weekdays)).toBe(ok);
   });
 });
 

@@ -78,10 +78,15 @@ export const SIGNATURE_ROLES = [
 export type SignatureRole = (typeof SIGNATURE_ROLES)[number];
 
 /**
- * Who authorised a late entry or an early exit: the teacher in class, the presidenza, or a
- * guardian's request (in person or written).
+ * Who authorised a late entry or an early exit: the teacher in class, the presidenza, a
+ * guardian's request (in person or written), or a standing permission granted by the presidenza.
  */
-export const ATTENDANCE_AUTHORISATIONS = ['teacher', 'admin', 'guardian_request'] as const;
+export const ATTENDANCE_AUTHORISATIONS = [
+  'teacher',
+  'admin',
+  'guardian_request',
+  'standing_permission',
+] as const;
 export type AttendanceAuthorisation = (typeof ATTENDANCE_AUTHORISATIONS)[number];
 
 /**
@@ -97,3 +102,25 @@ export const OUT_OF_CLASS_KINDS = [
   'other',
 ] as const;
 export type OutOfClassKind = (typeof OUT_OF_CLASS_KINDS)[number];
+
+/**
+ * The choice about Catholic religion teaching (IRC) for a school year, as in the enrolment form:
+ * attending it, or one of the options for those who do not (alternative activity, individual
+ * study with a teacher, individual study without one, leaving school during those hours).
+ */
+export const RELIGION_CHOICES = [
+  'catholic_religion',
+  'alternative_activity',
+  'assisted_study',
+  'unassisted_study',
+  'leave_school',
+] as const;
+export type ReligionChoice = (typeof RELIGION_CHOICES)[number];
+
+/** What a student is exempted from, between two dates (e.g. physical education practice). */
+export const EXEMPTION_KINDS = ['physical_education_practice', 'other'] as const;
+export type ExemptionKind = (typeof EXEMPTION_KINDS)[number];
+
+/** A standing permission: leaving early or entering late at a fixed time on given weekdays. */
+export const STANDING_PERMISSION_KINDS = ['early_exit', 'late_entry'] as const;
+export type StandingPermissionKind = (typeof STANDING_PERMISSION_KINDS)[number];

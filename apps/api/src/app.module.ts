@@ -16,6 +16,8 @@ import { MeetingsController } from './meetings/meetings.controller';
 import { MeetingsService } from './meetings/meetings.service';
 import { PeopleController } from './people/people.controller';
 import { PeopleService } from './people/people.service';
+import { ArrangementsController } from './presence/arrangements.controller';
+import { ArrangementsService } from './presence/arrangements.service';
 import { PresenceController } from './presence/presence.controller';
 import { PresenceService } from './presence/presence.service';
 import { RegisterController } from './register/register.controller';
@@ -63,6 +65,7 @@ export class AppModule implements OnApplicationShutdown {
         StudentPlansController,
         SubstitutionsController,
         PresenceController,
+        ArrangementsController,
       ],
       providers: [
         { provide: APP_CONFIG, useValue: config },
@@ -85,6 +88,7 @@ export class AppModule implements OnApplicationShutdown {
         StudentPlansService,
         SubstitutionsService,
         PresenceService,
+        ArrangementsService,
       ],
       exports: [AUTH],
     };

@@ -3,13 +3,16 @@ import {
   ATTENDANCE_AUTHORISATIONS,
   ATTENDANCE_KINDS,
   COMMUNICATION_SCOPES,
+  EXEMPTION_KINDS,
   GRADE_KINDS,
   GUARDIAN_RELATIONSHIPS,
   NOTE_KINDS,
   OUT_OF_CLASS_KINDS,
   PERIOD_KINDS,
+  RELIGION_CHOICES,
   ROLES,
   SIGNATURE_ROLES,
+  STANDING_PERMISSION_KINDS,
   STUDENT_PLAN_KINDS,
   STUDY_GROUP_KINDS,
   TEACHING_KINDS,
@@ -34,3 +37,9 @@ export const attendanceAuthorisationEnum = pgEnum(
   ATTENDANCE_AUTHORISATIONS,
 );
 export const outOfClassKindEnum = pgEnum('out_of_class_kind', OUT_OF_CLASS_KINDS);
+export const religionChoiceEnum = pgEnum('religion_choice', RELIGION_CHOICES);
+export const exemptionKindEnum = pgEnum('exemption_kind', EXEMPTION_KINDS);
+export const standingPermissionKindEnum = pgEnum(
+  'standing_permission_kind',
+  STANDING_PERMISSION_KINDS,
+);

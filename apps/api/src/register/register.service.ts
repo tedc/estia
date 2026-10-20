@@ -27,6 +27,7 @@ import {
   notes,
   outOfClassActivities,
   schools,
+  standingPermissions,
   students,
 } from '@registro/db';
 import {
@@ -38,6 +39,7 @@ import {
   newId,
   parseClock,
   parseGrade,
+  permissionAppliesOn,
   type SignatureRole,
   signatureRoleFor,
   slotAtClock,
@@ -420,6 +422,8 @@ export class RegisterService {
           'Lo studente non è iscritto a una classe in quella data.',
         );
       await requireClassRegisterAccess(tx, ctx, classGroupId, input.date);
+      const permission = input.standingPermissionId ? await this.permissionFor(tx, input) : null;
+      if (permission && !input.clockTime) input.clockTime = permission.clockTime;
       const timed = input.kind === 'late_entry' || input.kind === 'early_exit';
       if (input.kind === 'absence' && input.minutes !== undefined) {
         throw badRequest('minutes_not_allowed', 'Un’assenza giornaliera non ha minuti.');
@@ -474,9 +478,11 @@ export class RegisterService {
             'In quell’ora lo studente è fuori classe per un’attività della scuola: è presente.',
           );
       }
-      const authorisation = input.authorisation
-        ? await this.authoriser(tx, ctx, input.studentId, input.authorisation)
-        : null;
+      const authorisation = permission
+        ? { kind: 'standing_permission' as const, by: permission.grantedBy }
+        : input.authorisation
+          ? await this.authoriser(tx, ctx, input.studentId, input.authorisation)
+          : null;
       await tx.insert(attendanceEvents).values({
         id,
         schoolId: ctx.schoolId,
@@ -488,6 +494,7 @@ export class RegisterService {
         clockTime: input.clockTime ?? null,
         authorisation: authorisation?.kind ?? null,
         authorisedBy: authorisation?.by ?? null,
+        standingPermissionId: permission?.id ?? null,
         recordedBy: ctx.userId,
       });
       return {
@@ -548,6 +555,11 @@ export class RegisterService {
         .where(eq(attendanceEvents.id, input.attendanceEventId));
       if (!event || event.cancelledAt)
         throw notFound('attendance_not_found', 'Evento inesistente o annullato.');
+      if (event.standingPermissionId)
+        throw unprocessable(
+          'justification_not_required',
+          'L’evento rientra in un permesso permanente: non serve giustificarlo.',
+        );
       await this.requireMayJustify(tx, ctx, event.studentId, event.date);
       const existing = await tx
         .select({ id: justifications.id })
@@ -688,6 +700,34 @@ export class RegisterService {
   }
 
   // ── Helpers ────────────────────────────────────────────────────────────────
+
+  /**
+   * The standing permission an event falls under: of the student, of the same kind, valid that
+   * day, and with no other authorisation asked for.
+   */
+  private async permissionFor(tx: Tx, input: CreateAttendanceEvent) {
+    if (input.authorisation)
+      throw badRequest(
+        'authorisation_not_allowed',
+        'Con un permesso permanente l’autorizzazione è già data.',
+      );
+    const [row] = await tx
+      .select()
+      .from(standingPermissions)
+      .where(eq(standingPermissions.id, input.standingPermissionId as string));
+    if (
+      !row ||
+      row.cancelledAt ||
+      row.studentId !== input.studentId ||
+      row.kind !== input.kind ||
+      !permissionAppliesOn(row, input.date)
+    )
+      throw badRequest(
+        'permission_not_applicable',
+        'Il permesso non vale per questo studente, per questo tipo o in questo giorno.',
+      );
+    return { ...row, clockTime: formatClock(parseClock(row.clockTime) as number) };
+  }
 
   /**
    * Who authorised a late entry or an early exit. `teacher`: the person recording. `admin`: a
@@ -879,6 +919,8 @@ export function toAttendanceEvent(
       row.authorisation && row.authorisedBy
         ? { kind: row.authorisation, by: row.authorisedBy }
         : null,
+    standingPermissionId: row.standingPermissionId,
+    requiresJustification: row.standingPermissionId === null,
     justified,
     cancellation: cancellationOf(row),
   };

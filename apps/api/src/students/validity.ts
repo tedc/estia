@@ -5,6 +5,7 @@ import {
   justifications,
   lessons,
   schoolYears,
+  standingPermissions,
   type TenantTransaction,
   timetableEntries,
 } from '@registro/db';
@@ -53,6 +54,24 @@ export async function yearValidity(
         ).map((j) => j.eventId)
       : [],
   );
+  // Events under a standing permission the presidenza marked as covered by the derogations.
+  const permitted = events.filter((e) => e.standingPermissionId);
+  if (permitted.length > 0) {
+    const covering = await tx
+      .select({ id: standingPermissions.id })
+      .from(standingPermissions)
+      .where(
+        and(
+          inArray(standingPermissions.id, [
+            ...new Set(permitted.map((e) => e.standingPermissionId as string)),
+          ]),
+          eq(standingPermissions.countsAsDerogation, true),
+        ),
+      );
+    const derogating = new Set(covering.map((c) => c.id));
+    for (const e of permitted)
+      if (derogating.has(e.standingPermissionId as string)) derogated.add(e.id);
+  }
   const [classGroup] = classGroupId
     ? await tx.select().from(classGroups).where(eq(classGroups.id, classGroupId))
     : [];

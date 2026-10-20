@@ -14,7 +14,7 @@ import { SchoolActions } from '../common/actions';
 import { badRequest, forbidden, notFound, unprocessable } from '../common/api-errors';
 import { cancellationBy, cancellationOf } from '../register/cancellation';
 import type { SchoolContext } from '../school-context/school-context';
-import { enrolledOn, presenceInputs } from './day-presence';
+import { enrolledOn, isReligionHour, presenceInputs } from './day-presence';
 
 /**
  * Where the students of a class are, hour by hour: activities out of the classroom (present for
@@ -139,24 +139,30 @@ export class PresenceService {
       const enrolled = await enrolledOn(tx, classGroupId, date);
       const inputs = await presenceInputs(
         tx,
+        classGroupId,
         enrolled.map((s) => s.id),
         date,
       );
+      const religionHour = await isReligionHour(tx, classGroupId, date, slot);
       return {
         classGroupId,
         date,
         slot,
+        religionHour,
         students: enrolled.map((student) => {
-          const presence = presenceAt(inputs.get(student.id) ?? { events: [], outOfClass: [] }, {
-            slot,
-            clock: null,
-          });
+          const acts = inputs.get(student.id);
+          const presence = acts
+            ? presenceAt(acts, { slot, clock: null, religionHour })
+            : { status: 'present' as const };
           return {
             studentId: student.id,
             givenName: student.givenName,
             familyName: student.familyName,
             status: presence.status,
             activity: presence.status === 'out_of_class' ? presence.activity : null,
+            religionChoice: presence.status === 'not_attending_religion' ? presence.choice : null,
+            exemptions: acts?.exemptions ?? [],
+            permissions: acts?.permissions ?? [],
           };
         }),
       };

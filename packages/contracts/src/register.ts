@@ -13,7 +13,14 @@ export const SIGNATURE_ROLES = [
   'substitute',
 ] as const;
 
-export const ATTENDANCE_AUTHORISATIONS = ['teacher', 'admin', 'guardian_request'] as const;
+export const ATTENDANCE_AUTHORISATIONS = [
+  'teacher',
+  'admin',
+  'guardian_request',
+  'standing_permission',
+] as const;
+/** What a client may ask for; `standing_permission` comes with `standingPermissionId`. */
+const REQUESTED_AUTHORISATIONS = ['teacher', 'admin', 'guardian_request'] as const;
 
 /** Homework given with the lesson, due on a date (listed by due date in the agenda). */
 export const NewAssignmentSchema = z.object({
@@ -124,8 +131,13 @@ export const CreateAttendanceEventSchema = z.object({
    * (`by` defaults to the person recording, if of the presidenza) or a guardian (`by` required).
    */
   authorisation: z
-    .object({ kind: z.enum(ATTENDANCE_AUTHORISATIONS), by: idOf('user').optional() })
+    .object({ kind: z.enum(REQUESTED_AUTHORISATIONS), by: idOf('user').optional() })
     .optional(),
+  /**
+   * The event falls under a standing permission: kind and clock time come from it, the
+   * presidenza that granted it is the authoriser, and no justification is needed.
+   */
+  standingPermissionId: idOf('standingPermission').optional(),
 });
 export const AttendanceEventSchema = z.object({
   id: z.string(),
@@ -136,6 +148,9 @@ export const AttendanceEventSchema = z.object({
   minutes: z.number().nullable(),
   clockTime: z.string().nullable(),
   authorisation: z.object({ kind: z.enum(ATTENDANCE_AUTHORISATIONS), by: z.string() }).nullable(),
+  standingPermissionId: z.string().nullable(),
+  /** False for events under a standing permission. */
+  requiresJustification: z.boolean(),
   justified: z.boolean(),
   cancellation: CancellationSchema,
 });

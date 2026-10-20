@@ -23,6 +23,7 @@ import {
   signatureRoleEnum,
 } from './enums';
 import { students } from './people';
+import { standingPermissions } from './presence';
 import { classGroups, studyGroups, subjects, teachings } from './structure';
 import { users } from './users';
 
@@ -210,6 +211,8 @@ export const attendanceEvents = pgTable(
     clockTime: time('clock_time'),
     authorisation: attendanceAuthorisationEnum('authorisation'),
     authorisedBy: text('authorised_by').references(() => users.id),
+    // The standing permission the event falls under (no justification needed).
+    standingPermissionId: text('standing_permission_id'),
     recordedBy: text('recorded_by')
       .notNull()
       .references(() => users.id),
@@ -230,6 +233,16 @@ export const attendanceEvents = pgTable(
       'attendance_events_minutes_check',
       // `is not null` matters: a CHECK that evaluates to NULL passes.
       sql`(${t.kind} = 'absence' and ${t.minutes} is null) or (${t.kind} <> 'absence' and ${t.minutes} is not null and ${t.minutes} > 0)`,
+    ),
+    check(
+      'attendance_events_permission_check',
+      // ::text: the enum value is added in the same migration and cannot be used as a literal.
+      sql`(coalesce(${t.authorisation}::text, '') = 'standing_permission') = (${t.standingPermissionId} is not null)`,
+    ),
+    sameSchool(
+      'attendance_events_permission_fk',
+      { schoolId: t.schoolId, column: t.standingPermissionId },
+      standingPermissions,
     ),
     sameSchool(
       'attendance_events_student_fk',

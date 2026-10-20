@@ -26,11 +26,13 @@ import {
   memberships,
   outOfClassActivities,
   periods,
+  religionChoices,
   schools,
   scrutinies,
   scrutinyGrades,
   scrutinyStudents,
   slotTimes,
+  standingPermissions,
   studentPlans,
   students,
   substitutions,
@@ -355,6 +357,83 @@ describe.skipIf(!HAS_TEST_DATABASE)('core model', () => {
             .where(eq(outOfClassActivities.id, valid.id)),
         ),
       ).toMatch(/permission denied/);
+    });
+  });
+
+  describe('religion choices and standing permissions', () => {
+    const run = (work: Parameters<typeof withTenant>[2]) =>
+      databaseErrorOf(withTenant(dbs.app.db, a.school.id, work));
+
+    it('keeps one standing religion choice per student and year', async () => {
+      const choice = () => ({
+        id: newId('religionChoice'),
+        schoolId: a.school.id,
+        studentId: a.student.id,
+        schoolYearId: a.year.id,
+        choice: 'alternative_activity' as const,
+        recordedBy: a.teacher.id,
+      });
+      const first = choice();
+      expect(await run((tx) => tx.insert(religionChoices).values(first))).toBe('no error');
+      expect(await run((tx) => tx.insert(religionChoices).values(choice()))).toMatch(
+        /religion_choices_standing_unique/,
+      );
+      await run((tx) =>
+        tx
+          .update(religionChoices)
+          .set({ cancelledAt: new Date(), cancelledBy: a.teacher.id, cancellationReason: 'errata' })
+          .where(eq(religionChoices.id, first.id)),
+      );
+      expect(await run((tx) => tx.insert(religionChoices).values(choice()))).toBe('no error');
+    });
+
+    it('checks weekdays, and ties permission events to a permission', async () => {
+      const permission = (weekdays: number[]) => ({
+        id: newId('standingPermission'),
+        schoolId: a.school.id,
+        studentId: a.student.id,
+        kind: 'early_exit' as const,
+        weekdays,
+        clockTime: '12:30',
+        startsOn: '2026-10-01',
+        endsOn: '2027-06-10',
+        reason: 'trasporto',
+        grantedBy: a.teacher.id,
+      });
+      expect(await run((tx) => tx.insert(standingPermissions).values(permission([])))).toMatch(
+        /standing_permissions_weekdays_check/,
+      );
+      expect(await run((tx) => tx.insert(standingPermissions).values(permission([1, 8])))).toMatch(
+        /standing_permissions_weekdays_check/,
+      );
+      const valid = permission([1, 3]);
+      expect(await run((tx) => tx.insert(standingPermissions).values(valid))).toBe('no error');
+      const event = (overrides: Partial<typeof attendanceEvents.$inferInsert>) =>
+        run((tx) =>
+          tx.insert(attendanceEvents).values({
+            id: newId('absence'),
+            schoolId: a.school.id,
+            studentId: a.student.id,
+            date: '2026-10-21',
+            kind: 'early_exit',
+            minutes: 30,
+            recordedBy: a.teacher.id,
+            ...overrides,
+          }),
+        );
+      expect(await event({ standingPermissionId: valid.id })).toMatch(
+        /attendance_events_permission_check/,
+      );
+      expect(
+        await event({ authorisation: 'standing_permission', authorisedBy: a.teacher.id }),
+      ).toMatch(/attendance_events_permission_check/);
+      expect(
+        await event({
+          authorisation: 'standing_permission',
+          authorisedBy: a.teacher.id,
+          standingPermissionId: valid.id,
+        }),
+      ).toBe('no error');
     });
   });
 
