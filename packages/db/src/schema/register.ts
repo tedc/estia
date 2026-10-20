@@ -19,6 +19,7 @@ import {
   attendanceAuthorisationEnum,
   attendanceKindEnum,
   gradeKindEnum,
+  lessonTagEnum,
   noteKindEnum,
   signatureRoleEnum,
 } from './enums';
@@ -164,6 +165,23 @@ export const homeworkAssignments = pgTable(
       { schoolId: t.schoolId, column: t.lessonId },
       lessons,
     ),
+  ],
+);
+
+/**
+ * A lesson counts towards hours required across subjects (Educazione civica, orientation). Set
+ * when the lesson is recorded; like the lesson, never edited (a wrong tag: cancel the lesson).
+ */
+export const lessonTags = pgTable(
+  'lesson_tags',
+  {
+    schoolId: tenantColumns().schoolId,
+    lessonId: text('lesson_id').notNull(),
+    tag: lessonTagEnum('tag').notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.lessonId, t.tag] }),
+    sameSchool('lesson_tags_lesson_fk', { schoolId: t.schoolId, column: t.lessonId }, lessons),
   ],
 );
 

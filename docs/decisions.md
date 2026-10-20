@@ -3,6 +3,24 @@
 Ogni voce: data, decisione, perché, alternative scartate. Le voci non si cancellano: una
 decisione superata si segna come tale e si rimanda a quella nuova.
 
+## 2026-10-20: ore di Educazione civica e orientamento dalle lezioni, ore di PCTO
+
+**Decisione.** Una lezione può essere marcata, quando la si registra, come Educazione civica e/o
+orientamento (`lesson_tags`, solo inserimento come la lezione). `GET classes/:id/mandatory-hours`
+somma la durata delle lezioni non annullate dell'anno della classe, una volta per lezione, e
+attribuisce l'ora a ogni docente che l'ha firmata (in compresenza a tutti). Soglie di default, come
+parametro della regola (`DEFAULT_HOURS_REQUIREMENTS`): Educazione civica almeno 33 ore l'anno in
+ogni classe (L. 92/2019, art. 2, c. 3); orientamento almeno 30 ore l'anno in tutte le classi delle
+superiori (Linee guida, DM 328/2022), curricolari nelle classi III, IV e V, anche extracurricolari
+nelle I e II: lì il registro mostra solo una parte del conteggio (`curricularOnly: false`). Ore di
+PCTO per studente (`pcto_activities`): attività, date, tutor, ore con decimali salvate in minuti;
+totale delle attività non annullate.
+**Perché.** Il coordinatore deve sapere a metà anno quante ore mancano e chi le sta facendo.
+**Da verificare.** Che le 30 ore di orientamento valgano per ogni anno di corso come qui (in
+particolare nelle classi I e II, dove possono essere extracurricolari) e come le contano le scuole;
+il monte minimo di PCTO del triennio per tipo di istituto (L. 145/2018, art. 1, c. 784: 90 licei,
+150 tecnici, 210 professionali) non è applicato perché l'indirizzo non dice il tipo di istituto.
+
 ## 2026-10-20: provvedimenti disciplinari con organo, tipo, date e note collegate
 
 **Decisione.** `disciplinary_measures`: studente, organo che decide (consiglio di classe,

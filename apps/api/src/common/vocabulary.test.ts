@@ -18,6 +18,7 @@ describe('contracts repeat the domain vocabularies of the modules', () => {
       contracts.DISCIPLINARY_MEASURE_KINDS,
       domain.DISCIPLINARY_MEASURE_KINDS,
     ],
+    ['LESSON_TAGS', contracts.LESSON_TAGS, domain.LESSON_TAGS],
     ['RELIGION_CHOICES', contracts.RELIGION_CHOICES, domain.RELIGION_CHOICES],
     ['EXEMPTION_KINDS', contracts.EXEMPTION_KINDS, domain.EXEMPTION_KINDS],
     [

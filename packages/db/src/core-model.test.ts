@@ -23,10 +23,12 @@ import {
   justifications,
   lessonSignatures,
   lessons,
+  lessonTags,
   meetingBookings,
   meetingSlots,
   memberships,
   outOfClassActivities,
+  pctoActivities,
   periods,
   religionChoices,
   schools,
@@ -659,6 +661,59 @@ describe.skipIf(!HAS_TEST_DATABASE)('core model', () => {
             .update(disciplinaryMeasures)
             .set({ days: 1 })
             .where(eq(disciplinaryMeasures.id, valid.id)),
+        ),
+      ).toMatch(/permission denied/);
+    });
+  });
+
+  describe('mandatory hours and PCTO', () => {
+    it('keeps a lesson tag once it is written, and checks PCTO hours', async () => {
+      const lessonId = newId('lesson');
+      await dbs.owner.insert(lessons).values({
+        id: lessonId,
+        schoolId: a.school.id,
+        classGroupId: a.classGroup.id,
+        subjectId: a.subject.id,
+        date: '2026-10-21',
+        slot: 1,
+      });
+      const run = (work: Parameters<typeof withTenant>[2]) =>
+        databaseErrorOf(withTenant(dbs.app.db, a.school.id, work));
+      const tag = { schoolId: a.school.id, lessonId, tag: 'civic_education' as const };
+      expect(await run((tx) => tx.insert(lessonTags).values(tag))).toBe('no error');
+      expect(await run((tx) => tx.insert(lessonTags).values(tag))).toMatch(
+        /lesson_tags_lesson_id_tag_pk/,
+      );
+      expect(
+        await run((tx) => tx.delete(lessonTags).where(eq(lessonTags.lessonId, lessonId))),
+      ).toMatch(/permission denied/);
+      const pcto = (overrides: Partial<typeof pctoActivities.$inferInsert>) => ({
+        id: newId('pctoActivity'),
+        schoolId: a.school.id,
+        studentId: a.student.id,
+        schoolYearId: a.year.id,
+        activity: 'Stage in hotel',
+        startsOn: '2026-10-05',
+        endsOn: '2026-10-09',
+        minutes: 240,
+        tutorName: 'Tutor aziendale',
+        recordedBy: a.teacher.id,
+        ...overrides,
+      });
+      expect(await run((tx) => tx.insert(pctoActivities).values(pcto({ minutes: 0 })))).toMatch(
+        /pcto_activities_minutes_check/,
+      );
+      expect(
+        await run((tx) => tx.insert(pctoActivities).values(pcto({ endsOn: '2026-10-01' }))),
+      ).toMatch(/pcto_activities_dates_check/);
+      expect(
+        await run((tx) => tx.insert(pctoActivities).values(pcto({ studentId: b.student.id }))),
+      ).toMatch(/foreign key/);
+      const valid = pcto({});
+      expect(await run((tx) => tx.insert(pctoActivities).values(valid))).toBe('no error');
+      expect(
+        await run((tx) =>
+          tx.update(pctoActivities).set({ minutes: 600 }).where(eq(pctoActivities.id, valid.id)),
         ),
       ).toMatch(/permission denied/);
     });

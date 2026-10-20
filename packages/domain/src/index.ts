@@ -7,6 +7,7 @@ export * from './discipline';
 export * from './grades';
 export * from './ids';
 export * from './lessons';
+export * from './mandatory-hours';
 export * from './meetings';
 export * from './presence';
 export * from './scrutiny';

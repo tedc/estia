@@ -157,3 +157,10 @@ export const DISCIPLINARY_MEASURE_KINDS = [
   'other',
 ] as const;
 export type DisciplinaryMeasureKind = (typeof DISCIPLINARY_MEASURE_KINDS)[number];
+
+/**
+ * Lessons that count towards hours the law asks for across subjects: Educazione civica
+ * (L. 92/2019) and orientation (orientamento, DM 328/2022).
+ */
+export const LESSON_TAGS = ['civic_education', 'orientation'] as const;
+export type LessonTag = (typeof LESSON_TAGS)[number];

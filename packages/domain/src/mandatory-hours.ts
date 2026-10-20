@@ -1,0 +1,91 @@
+import type { LessonTag } from './vocabulary';
+
+/**
+ * Hours a class must reach in a year across subjects, counted from the lessons tagged for them.
+ * - Educazione civica: at least 33 hours a year, within the existing timetable (L. 92/2019, art. 2,
+ *   c. 3), in every class.
+ * - Orientamento: modules of at least 30 hours a year in upper-secondary classes (Linee guida per
+ *   l'orientamento, DM 328/2022); curricular in the last three years, possibly also
+ *   extracurricular in the first two, which lessons of the register do not show.
+ * Thresholds are parameters: a school's reading of the rules, not constants of this code.
+ */
+export interface HoursRequirement {
+  tag: LessonTag;
+  /** Per class level (1–5); a level missing has no requirement. */
+  minutesByLevel: Readonly<Record<number, number>>;
+  /** Levels where only curricular hours count (the register shows only those). */
+  curricularLevels: readonly number[];
+}
+
+export const DEFAULT_HOURS_REQUIREMENTS: readonly HoursRequirement[] = [
+  {
+    tag: 'civic_education',
+    minutesByLevel: { 1: 33 * 60, 2: 33 * 60, 3: 33 * 60, 4: 33 * 60, 5: 33 * 60 },
+    curricularLevels: [1, 2, 3, 4, 5],
+  },
+  {
+    tag: 'orientation',
+    minutesByLevel: { 1: 30 * 60, 2: 30 * 60, 3: 30 * 60, 4: 30 * 60, 5: 30 * 60 },
+    curricularLevels: [3, 4, 5],
+  },
+];
+
+/** A lesson of the class: its tags, its length, who signed it. */
+export interface TaggedLesson {
+  tags: readonly LessonTag[];
+  durationMinutes: number;
+  signers: readonly string[];
+}
+
+export interface HoursProgress {
+  tag: LessonTag;
+  /** `null`: no requirement for this level. */
+  requiredMinutes: number | null;
+  doneMinutes: number;
+  /** `null` without a requirement; 0 once reached. */
+  remainingMinutes: number | null;
+  /** Only curricular hours count at this level: what the register shows is the whole count. */
+  curricularOnly: boolean;
+  /** Minutes signed by each teacher; in co-teaching each signer is credited the hour. */
+  byTeacher: { teacherId: string; minutes: number }[];
+}
+
+/** Progress of a class of `level` towards each requirement, from its tagged lessons. */
+export function mandatoryHoursProgress(
+  lessons: readonly TaggedLesson[],
+  level: number,
+  requirements: readonly HoursRequirement[] = DEFAULT_HOURS_REQUIREMENTS,
+): HoursProgress[] {
+  return requirements.map((req) => {
+    const tagged = lessons.filter((l) => l.tags.includes(req.tag));
+    const doneMinutes = tagged.reduce((sum, l) => sum + l.durationMinutes, 0);
+    const byTeacher = new Map<string, number>();
+    for (const l of tagged)
+      for (const teacherId of new Set(l.signers))
+        byTeacher.set(teacherId, (byTeacher.get(teacherId) ?? 0) + l.durationMinutes);
+    const requiredMinutes = req.minutesByLevel[level] ?? null;
+    return {
+      tag: req.tag,
+      requiredMinutes,
+      doneMinutes,
+      remainingMinutes:
+        requiredMinutes === null ? null : Math.max(0, requiredMinutes - doneMinutes),
+      curricularOnly: req.curricularLevels.includes(level),
+      byTeacher: [...byTeacher.entries()]
+        .map(([teacherId, minutes]) => ({ teacherId, minutes }))
+        .sort((a, b) => b.minutes - a.minutes || a.teacherId.localeCompare(b.teacherId)),
+    };
+  });
+}
+
+/** PCTO hours are recorded in hours with up to two decimals; stored as whole minutes. */
+export function hoursToMinutes(hours: number): number | null {
+  if (!Number.isFinite(hours) || hours <= 0) return null;
+  const minutes = Math.round(hours * 60);
+  return minutes > 0 ? minutes : null;
+}
+
+/** Total PCTO minutes of a student. */
+export function pctoTotalMinutes(activities: readonly { minutes: number }[]): number {
+  return activities.reduce((sum, a) => sum + a.minutes, 0);
+}

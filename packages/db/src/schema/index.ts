@@ -6,6 +6,7 @@ export * from './communications';
 export * from './discipline';
 export * from './enums';
 export * from './meetings';
+export * from './pcto';
 export * from './people';
 export * from './presence';
 export * from './register';

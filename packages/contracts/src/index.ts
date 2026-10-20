@@ -5,6 +5,7 @@ export * from './communications';
 export * from './discipline';
 export * from './errors';
 export * from './health';
+export * from './mandatory-hours';
 export * from './me';
 export * from './meetings';
 export * from './people';

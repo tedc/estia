@@ -45,6 +45,7 @@ export const ID_PREFIXES = {
   standingPermission: 'prm',
   classEvent: 'cev',
   disciplinaryMeasure: 'dsc',
+  pctoActivity: 'pct',
   authSession: 'ses',
   authAccount: 'acc',
   authVerification: 'vrf',

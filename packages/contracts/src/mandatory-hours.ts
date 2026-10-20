@@ -1,0 +1,64 @@
+import { z } from 'zod';
+import { CancellationSchema, DateSchema, idOf } from './common';
+import { LESSON_TAGS } from './register';
+
+/** Progress of a class towards the hours required across subjects, from its tagged lessons. */
+export const MandatoryHoursSchema = z.object({
+  classGroupId: z.string(),
+  schoolYearId: z.string(),
+  level: z.number(),
+  requirements: z.array(
+    z.object({
+      tag: z.enum(LESSON_TAGS),
+      requiredMinutes: z.number().nullable(),
+      doneMinutes: z.number(),
+      remainingMinutes: z.number().nullable(),
+      /** Only curricular hours count at this level, so the register shows the whole count. */
+      curricularOnly: z.boolean(),
+      byTeacher: z.array(
+        z.object({ teacherId: z.string(), teacherName: z.string(), minutes: z.number() }),
+      ),
+    }),
+  ),
+});
+
+export const CreatePctoActivitySchema = z
+  .object({
+    studentId: idOf('student'),
+    schoolYearId: idOf('schoolYear'),
+    activity: z.string().trim().min(3).max(500),
+    startsOn: DateSchema,
+    endsOn: DateSchema,
+    /** Up to two decimals: 2.5 = two hours and a half. */
+    hours: z.number().positive().max(400),
+    tutorName: z.string().trim().min(2).max(200),
+  })
+  .refine((v) => v.startsOn <= v.endsOn, {
+    message: 'startsOn must not follow endsOn',
+    path: ['endsOn'],
+  });
+
+export const PctoActivitySchema = z.object({
+  id: z.string(),
+  studentId: z.string(),
+  schoolYearId: z.string(),
+  activity: z.string(),
+  startsOn: z.string(),
+  endsOn: z.string(),
+  minutes: z.number(),
+  tutorName: z.string(),
+  recordedBy: z.string(),
+  cancellation: CancellationSchema,
+});
+
+/** A student's PCTO activities and their total (cancelled ones listed, not counted). */
+export const StudentPctoSchema = z.object({
+  studentId: z.string(),
+  activities: z.array(PctoActivitySchema),
+  totalMinutes: z.number(),
+});
+
+export type MandatoryHours = z.infer<typeof MandatoryHoursSchema>;
+export type CreatePctoActivity = z.infer<typeof CreatePctoActivitySchema>;
+export type PctoActivity = z.infer<typeof PctoActivitySchema>;
+export type StudentPcto = z.infer<typeof StudentPctoSchema>;

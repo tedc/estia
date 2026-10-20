@@ -22,6 +22,9 @@ export const ATTENDANCE_AUTHORISATIONS = [
 /** What a client may ask for; `standing_permission` comes with `standingPermissionId`. */
 const REQUESTED_AUTHORISATIONS = ['teacher', 'admin', 'guardian_request'] as const;
 
+/** Hours required across subjects: Educazione civica, orientation. */
+export const LESSON_TAGS = ['civic_education', 'orientation'] as const;
+
 /** Homework given with the lesson, due on a date (listed by due date in the agenda). */
 export const NewAssignmentSchema = z.object({
   text: z.string().trim().min(1).max(2000),
@@ -39,6 +42,8 @@ export const CreateLessonSchema = z.object({
   /** Free text, kept for older clients; `assignments` carries a due date. */
   homework: z.string().trim().max(2000).optional(),
   assignments: z.array(NewAssignmentSchema).max(10).default([]),
+  /** The lesson counts towards Educazione civica and/or orientation hours. */
+  tags: z.array(z.enum(LESSON_TAGS)).max(2).default([]),
 });
 export const LessonSchema = z.object({
   id: z.string(),
@@ -52,6 +57,7 @@ export const LessonSchema = z.object({
   homework: z.string().nullable(),
   /** Teacher ids of the standing signatures; `signatures` adds the role of each. */
   signedBy: z.array(z.string()),
+  tags: z.array(z.enum(LESSON_TAGS)),
   signatures: z.array(
     z.object({
       teacherId: z.string(),

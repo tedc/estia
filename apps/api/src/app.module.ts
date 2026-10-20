@@ -15,6 +15,8 @@ import type { AppConfig } from './config';
 import { DisciplineController } from './discipline/discipline.controller';
 import { DisciplineService } from './discipline/discipline.service';
 import { HealthController } from './health/health.controller';
+import { MandatoryHoursController } from './mandatory-hours/mandatory-hours.controller';
+import { MandatoryHoursService } from './mandatory-hours/mandatory-hours.service';
 import { MeController } from './me/me.controller';
 import { MeetingsController } from './meetings/meetings.controller';
 import { MeetingsService } from './meetings/meetings.service';
@@ -72,6 +74,7 @@ export class AppModule implements OnApplicationShutdown {
         ArrangementsController,
         ClassEventsController,
         DisciplineController,
+        MandatoryHoursController,
       ],
       providers: [
         { provide: APP_CONFIG, useValue: config },
@@ -97,6 +100,7 @@ export class AppModule implements OnApplicationShutdown {
         ArrangementsService,
         ClassEventsService,
         DisciplineService,
+        MandatoryHoursService,
       ],
       exports: [AUTH],
     };

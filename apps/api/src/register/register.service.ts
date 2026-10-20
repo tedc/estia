@@ -22,6 +22,7 @@ import {
   justifications,
   lessonSignatures,
   lessons,
+  lessonTags,
   memberships,
   noteStudents,
   notes,
@@ -114,6 +115,9 @@ export class RegisterService {
             )
             .orderBy(asc(lessonSignatures.signedAt))
         : [];
+      const tags = rows.length
+        ? await tx.select().from(lessonTags).where(inArray(lessonTags.lessonId, lessonIds))
+        : [];
       const assignments = rows.length
         ? await tx
             .select()
@@ -134,6 +138,7 @@ export class RegisterService {
           topic: row.topic,
           homework: row.homework,
           signedBy: own.map((s) => s.teacherId),
+          tags: tags.filter((t) => t.lessonId === row.id).map((t) => t.tag),
           signatures: own.map(({ lessonId: _l, ...s }) => s),
           assignments: assignments
             .filter((a) => a.lessonId === row.id)
@@ -173,7 +178,7 @@ export class RegisterService {
             'La consegna dei compiti non può precedere il giorno della lezione.',
           );
       }
-      const { assignments, ...lesson } = input;
+      const { assignments, tags, ...lesson } = input;
       await tx.insert(lessons).values({ id, schoolId: ctx.schoolId, ...lesson });
       const role = signer ? this.roleOf(signer, input.subjectId) : null;
       if (signer && role)
@@ -184,6 +189,10 @@ export class RegisterService {
           role,
           substitutionId: signer.substitution?.id ?? null,
         });
+      if (tags.length > 0)
+        await tx
+          .insert(lessonTags)
+          .values([...new Set(tags)].map((tag) => ({ schoolId: ctx.schoolId, lessonId: id, tag })));
       if (assignments.length > 0)
         await tx.insert(homeworkAssignments).values(
           assignments.map((a) => ({
@@ -204,6 +213,7 @@ export class RegisterService {
             signed: Boolean(signer),
             role,
             assignments: assignments.length,
+            tags,
           },
         },
       };
