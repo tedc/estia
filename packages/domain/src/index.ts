@@ -3,6 +3,7 @@ export * from './attendance';
 export * from './class-events';
 export * from './clock';
 export * from './communications';
+export * from './discipline';
 export * from './grades';
 export * from './ids';
 export * from './lessons';

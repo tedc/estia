@@ -139,3 +139,21 @@ export const CLASS_EVENT_KINDS = [
   'other',
 ] as const;
 export type ClassEventKind = (typeof CLASS_EVENT_KINDS)[number];
+
+/** The body that decides a disciplinary measure: the class council or the school council. */
+export const DISCIPLINARY_BODIES = ['class_council', 'school_council'] as const;
+export type DisciplinaryBody = (typeof DISCIPLINARY_BODIES)[number];
+
+/**
+ * Disciplinary measures (provvedimenti disciplinari): a written warning, a suspension (removal
+ * from the school community for some days), a suspension with obligation to attend, community
+ * service (attività in favore della comunità scolastica), other.
+ */
+export const DISCIPLINARY_MEASURE_KINDS = [
+  'warning',
+  'suspension',
+  'suspension_with_attendance',
+  'community_service',
+  'other',
+] as const;
+export type DisciplinaryMeasureKind = (typeof DISCIPLINARY_MEASURE_KINDS)[number];

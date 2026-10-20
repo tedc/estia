@@ -21,6 +21,7 @@ dipendono dai **ruoli effettivi** (`docs/auth.md`). Elenco completo e schemi: `/
 | Appello     | `GET classes/:id/roll-call?slot=&date=` (dove sta ogni studente in quell'ora), `POST out-of-class`, `out-of-class/:id/cancel`, `GET classes/:id/out-of-class` | docenti della classe (e il supplente del giorno), presidenza |
 | Religione, esoneri, permessi | `POST religion-choices`, `religion-choices/:id/cancel`, `GET classes/:id/religion-choices`, `POST exemptions`, `exemptions/:id/cancel`, `GET students/:id/exemptions`, `POST standing-permissions`, `standing-permissions/:id/cancel`, `GET students/:id/standing-permissions`; `POST attendance-events` con `standingPermissionId` | scelte ed esoneri: presidenza e segreteria; permessi: dirigente o vicepreside; lettura delle scelte: personale della classe; esoneri e permessi: anche famiglia e studente |
 | Annotazioni | `POST class-events`, `class-events/:id/cancel`, `GET classes/:id/class-events`; `GET communications/:id/receipts` riporta anche `readInClass` | docenti della classe (e il supplente del giorno), presidenza; lettura anche famiglie e studenti della classe |
+| Provvedimenti | `POST disciplinary-measures`, `disciplinary-measures/:id/cancel`, `GET students/:id/disciplinary-measures` | registrano presidenza, segreteria e coordinatore della classe; annulla l'amministrazione; leggono presidenza, docenti della classe, genitori e studente |
 | Giustificazioni | `POST justifications`, `justifications/:id/accept`                                  | genitore, studente maggiorenne, docenti; deroga: coordinatore o presidenza |
 | Note        | `classes/:id/notes`, `POST notes`, `notes/:id/cancel`                                   | docenti della classe             |
 | Studente    | `GET students/:id/overview`                                                             | lettura: famiglia, studente, docenti, presidenza |
@@ -52,7 +53,9 @@ lezioni e supplenze: `substitution_subject_mismatch`, `due_before_assigned`,
 `slot_time_exists` (422); fuori classe: `student_absent` (422); permessi: `invalid_weekdays`,
 `permission_not_applicable` (400), `justification_not_required` (422); annotazioni:
 `communication_required`, `communication_not_allowed`, `note_required`, `invalid_slots`,
-`communication_not_for_class` (400).
+`communication_not_for_class` (400); provvedimenti: `recorder_required` (403), `days_required`,
+`days_not_allowed`, `start_required`, `dates_out_of_order`, `body_not_competent`,
+`note_not_linkable` (400).
 
 ## Previsto
 

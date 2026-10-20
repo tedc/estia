@@ -12,6 +12,8 @@ import { APP_CONFIG, AUTH, AUTH_DATABASE, DATABASE } from './common/tokens';
 import { CommunicationsController } from './communications/communications.controller';
 import { CommunicationsService } from './communications/communications.service';
 import type { AppConfig } from './config';
+import { DisciplineController } from './discipline/discipline.controller';
+import { DisciplineService } from './discipline/discipline.service';
 import { HealthController } from './health/health.controller';
 import { MeController } from './me/me.controller';
 import { MeetingsController } from './meetings/meetings.controller';
@@ -69,6 +71,7 @@ export class AppModule implements OnApplicationShutdown {
         PresenceController,
         ArrangementsController,
         ClassEventsController,
+        DisciplineController,
       ],
       providers: [
         { provide: APP_CONFIG, useValue: config },
@@ -93,6 +96,7 @@ export class AppModule implements OnApplicationShutdown {
         PresenceService,
         ArrangementsService,
         ClassEventsService,
+        DisciplineService,
       ],
       exports: [AUTH],
     };

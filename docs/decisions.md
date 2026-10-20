@@ -3,6 +3,26 @@
 Ogni voce: data, decisione, perché, alternative scartate. Le voci non si cancellano: una
 decisione superata si segna come tale e si rimanda a quella nuova.
 
+## 2026-10-20: provvedimenti disciplinari con organo, tipo, date e note collegate
+
+**Decisione.** `disciplinary_measures`: studente, organo che decide (consiglio di classe,
+consiglio d'istituto), tipo (ammonizione, sospensione, sospensione con obbligo di frequenza,
+attività a favore della comunità scolastica, altro), data della decisione, inizio e fine, giorni
+(obbligatori per le sospensioni e solo per loro), motivazione; le note disciplinari a cui fa
+seguito in `disciplinary_measure_notes` (note disciplinari della classe, sullo studente o su tutta
+la classe, scritte entro la decisione). Un allontanamento oltre 15 giorni lo decide solo il
+consiglio d'istituto (DPR 249/1998, art. 4, c. 6, come modificato dal DPR 235/2007; il limite è un
+parametro della regola). Registrano presidenza, segreteria e il coordinatore che insegna nella
+classe; annulla solo l'amministrazione; leggono presidenza, docenti della classe, genitori e
+studente (`relationToStudent`), nessun altro.
+**Perché.** Un provvedimento è un atto con effetti (frequenza, comportamento allo scrutinio) e
+dati personali delicati: chi l'ha deciso e su quali fatti deve restare.
+**Da verificare.** La L. 150/2024 e il regolamento attuativo hanno modificato lo Statuto (attività
+di cittadinanza solidale al posto di alcune sospensioni, sospensione con obbligo di frequenza):
+tipi, organi e limiti vanno confrontati con il testo vigente prima dell'uso in una scuola. Da
+valutare: impugnazione all'organo di garanzia, comunicazione formale alla famiglia, effetto delle
+sospensioni sulla frequenza.
+
 ## 2026-10-20: annotazioni del registro di classe, comunicazioni lette in classe
 
 **Decisione.** `class_events`: un atto per un giorno della classe (o alcune ore), di un tipo

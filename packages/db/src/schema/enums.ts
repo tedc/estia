@@ -4,6 +4,8 @@ import {
   ATTENDANCE_KINDS,
   CLASS_EVENT_KINDS,
   COMMUNICATION_SCOPES,
+  DISCIPLINARY_BODIES,
+  DISCIPLINARY_MEASURE_KINDS,
   EXEMPTION_KINDS,
   GRADE_KINDS,
   GUARDIAN_RELATIONSHIPS,
@@ -45,3 +47,8 @@ export const standingPermissionKindEnum = pgEnum(
   STANDING_PERMISSION_KINDS,
 );
 export const classEventKindEnum = pgEnum('class_event_kind', CLASS_EVENT_KINDS);
+export const disciplinaryBodyEnum = pgEnum('disciplinary_body', DISCIPLINARY_BODIES);
+export const disciplinaryMeasureKindEnum = pgEnum(
+  'disciplinary_measure_kind',
+  DISCIPLINARY_MEASURE_KINDS,
+);

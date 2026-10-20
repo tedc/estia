@@ -2,6 +2,7 @@ export * from './agenda';
 export * from './class-events';
 export * from './common';
 export * from './communications';
+export * from './discipline';
 export * from './errors';
 export * from './health';
 export * from './me';

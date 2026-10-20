@@ -3,6 +3,7 @@ export * from './audit';
 export * from './auth';
 export * from './class-events';
 export * from './communications';
+export * from './discipline';
 export * from './enums';
 export * from './meetings';
 export * from './people';

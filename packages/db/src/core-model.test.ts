@@ -17,6 +17,7 @@ import {
   classGroups,
   communicationRecipients,
   communications,
+  disciplinaryMeasures,
   grades,
   homeworkAssignments,
   justifications,
@@ -607,6 +608,57 @@ describe.skipIf(!HAS_TEST_DATABASE)('core model', () => {
       expect(
         await run((tx) =>
           tx.update(classEvents).set({ date: '2026-10-22' }).where(eq(classEvents.id, valid.id)),
+        ),
+      ).toMatch(/permission denied/);
+    });
+  });
+
+  describe('disciplinary measures', () => {
+    it('wants days and a first day for a suspension, dates in order, and is never edited', async () => {
+      const run = (work: Parameters<typeof withTenant>[2]) =>
+        databaseErrorOf(withTenant(dbs.app.db, a.school.id, work));
+      const measure = (overrides: Partial<typeof disciplinaryMeasures.$inferInsert>) => ({
+        id: newId('disciplinaryMeasure'),
+        schoolId: a.school.id,
+        studentId: a.student.id,
+        body: 'class_council' as const,
+        kind: 'suspension' as const,
+        decidedOn: '2026-10-21',
+        startsOn: '2026-10-23',
+        days: 2,
+        description: 'Motivazione',
+        recordedBy: a.teacher.id,
+        ...overrides,
+      });
+      expect(
+        await run((tx) => tx.insert(disciplinaryMeasures).values(measure({ days: null }))),
+      ).toMatch(/disciplinary_measures_days_check/);
+      expect(
+        await run((tx) => tx.insert(disciplinaryMeasures).values(measure({ startsOn: null }))),
+      ).toMatch(/disciplinary_measures_days_check/);
+      expect(
+        await run((tx) => tx.insert(disciplinaryMeasures).values(measure({ kind: 'warning' }))),
+      ).toMatch(/disciplinary_measures_days_check/);
+      expect(
+        await run((tx) =>
+          tx.insert(disciplinaryMeasures).values(measure({ startsOn: '2026-10-20' })),
+        ),
+      ).toMatch(/disciplinary_measures_dates_check/);
+      expect(
+        await run((tx) =>
+          tx
+            .insert(disciplinaryMeasures)
+            .values(measure({ kind: 'warning', days: null, startsOn: null, endsOn: '2026-10-25' })),
+        ),
+      ).toMatch(/disciplinary_measures_dates_check/);
+      const valid = measure({});
+      expect(await run((tx) => tx.insert(disciplinaryMeasures).values(valid))).toBe('no error');
+      expect(
+        await run((tx) =>
+          tx
+            .update(disciplinaryMeasures)
+            .set({ days: 1 })
+            .where(eq(disciplinaryMeasures.id, valid.id)),
         ),
       ).toMatch(/permission denied/);
     });

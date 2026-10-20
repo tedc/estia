@@ -218,6 +218,20 @@
       "when": 1792509043884,
       "tag": "0030_class_events_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1792509331451,
+      "tag": "0031_discipline",
+      "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1792509332720,
+      "tag": "0032_discipline_rls",
+      "breakpoints": true
     }
   ]
 }
