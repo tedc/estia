@@ -10,6 +10,7 @@ describe('contracts repeat the domain vocabularies of the modules', () => {
     ['CLASS_AUDIENCES', contracts.CLASS_AUDIENCES, domain.CLASS_AUDIENCES],
     ['STUDENT_PLAN_KINDS', contracts.STUDENT_PLAN_KINDS, domain.STUDENT_PLAN_KINDS],
     ['SIGNATURE_ROLES', contracts.SIGNATURE_ROLES, domain.SIGNATURE_ROLES],
+    ['OUT_OF_CLASS_KINDS', contracts.OUT_OF_CLASS_KINDS, domain.OUT_OF_CLASS_KINDS],
     [
       'ATTENDANCE_AUTHORISATIONS',
       contracts.ATTENDANCE_AUTHORISATIONS,

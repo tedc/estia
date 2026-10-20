@@ -32,6 +32,7 @@ export const ID_PREFIX = {
   substitution: 'sub',
   homeworkAssignment: 'hwk',
   slotTime: 'slt',
+  outOfClass: 'ooc',
 } as const;
 
 /** A public id of one entity, e.g. `idOf('student')` accepts `stu_…` only. */

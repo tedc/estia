@@ -83,3 +83,17 @@ export type SignatureRole = (typeof SIGNATURE_ROLES)[number];
  */
 export const ATTENDANCE_AUTHORISATIONS = ['teacher', 'admin', 'guardian_request'] as const;
 export type AttendanceAuthorisation = (typeof ATTENDANCE_AUTHORISATIONS)[number];
+
+/**
+ * Why a student is out of the classroom for a school activity, while present for the register:
+ * PCTO, orientation, help desk (sportello), a competition, an assembly, something else.
+ */
+export const OUT_OF_CLASS_KINDS = [
+  'pcto',
+  'orientation',
+  'help_desk',
+  'competition',
+  'assembly',
+  'other',
+] as const;
+export type OutOfClassKind = (typeof OUT_OF_CLASS_KINDS)[number];

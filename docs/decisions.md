@@ -3,6 +3,20 @@
 Ogni voce: data, decisione, perché, alternative scartate. Le voci non si cancellano: una
 decisione superata si segna come tale e si rimanda a quella nuova.
 
+## 2026-10-20: fuori classe ma presente, appello dell'ora calcolato
+
+**Decisione.** `out_of_class_activities`: studente, giorno, dalla ora alla ora, tipo (PCTO,
+orientamento, sportello, gara, assemblea, altro con nota obbligatoria). Non è un evento di
+presenza: non costa minuti per la validità dell'anno. Per non avere due atti che si
+contraddicono, l'API rifiuta un'assenza oraria in un'ora coperta (`student_out_of_class`) e
+un'attività per uno studente assente tutto il giorno (`student_absent`). L'appello di un'ora
+(`GET classes/:id/roll-call`) non si salva: si calcola dagli atti del giorno con una regola
+sola (`packages/domain/src/presence.ts`), che servirà anche alla lista di evacuazione. Il ritardo
+in un'ora vuol dire presente da quell'ora; l'uscita da un'ora vuol dire assente da quell'ora;
+con l'ora esatta di entrambi decide l'orario.
+**Perché.** Il docente in classe deve sapere chi manca e perché, senza segnare assente chi è a
+un'attività della scuola.
+
 ## 2026-10-20: ritardi e uscite con ora effettiva, chi autorizza, minuti dall'orario
 
 **Decisione.** `attendance_events` riceve tre colonne facoltative (migrazione additiva, i minuti

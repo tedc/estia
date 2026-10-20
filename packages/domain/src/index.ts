@@ -6,6 +6,7 @@ export * from './grades';
 export * from './ids';
 export * from './lessons';
 export * from './meetings';
+export * from './presence';
 export * from './scrutiny';
 export * from './sign-in';
 export * from './student-plans';

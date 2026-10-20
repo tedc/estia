@@ -6,6 +6,7 @@ import {
   GRADE_KINDS,
   GUARDIAN_RELATIONSHIPS,
   NOTE_KINDS,
+  OUT_OF_CLASS_KINDS,
   PERIOD_KINDS,
   ROLES,
   SIGNATURE_ROLES,
@@ -32,3 +33,4 @@ export const attendanceAuthorisationEnum = pgEnum(
   'attendance_authorisation',
   ATTENDANCE_AUTHORISATIONS,
 );
+export const outOfClassKindEnum = pgEnum('out_of_class_kind', OUT_OF_CLASS_KINDS);

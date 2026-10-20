@@ -6,6 +6,7 @@ export * from './health';
 export * from './me';
 export * from './meetings';
 export * from './people';
+export * from './presence';
 export * from './register';
 export * from './scrutiny';
 export * from './structure';

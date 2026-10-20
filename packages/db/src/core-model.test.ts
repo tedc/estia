@@ -24,6 +24,7 @@ import {
   meetingBookings,
   meetingSlots,
   memberships,
+  outOfClassActivities,
   periods,
   schools,
   scrutinies,
@@ -315,6 +316,43 @@ describe.skipIf(!HAS_TEST_DATABASE)('core model', () => {
       expect(
         await run((tx) =>
           tx.update(slotTimes).set({ startsAt: '08:10' }).where(eq(slotTimes.id, id)),
+        ),
+      ).toMatch(/permission denied/);
+    });
+  });
+
+  describe('out of class', () => {
+    it('checks hours and note, stays in its school, and is cancelled, not edited', async () => {
+      const run = (work: Parameters<typeof withTenant>[2]) =>
+        databaseErrorOf(withTenant(dbs.app.db, a.school.id, work));
+      const row = (overrides: Partial<typeof outOfClassActivities.$inferInsert> = {}) => ({
+        id: newId('outOfClass'),
+        schoolId: a.school.id,
+        studentId: a.student.id,
+        date: '2026-10-21',
+        fromSlot: 2,
+        toSlot: 3,
+        kind: 'pcto' as const,
+        recordedBy: a.teacher.id,
+        ...overrides,
+      });
+      expect(await run((tx) => tx.insert(outOfClassActivities).values(row({ toSlot: 1 })))).toMatch(
+        /out_of_class_activities_slots_check/,
+      );
+      expect(
+        await run((tx) => tx.insert(outOfClassActivities).values(row({ kind: 'other' }))),
+      ).toMatch(/out_of_class_activities_note_check/);
+      expect(
+        await run((tx) => tx.insert(outOfClassActivities).values(row({ studentId: b.student.id }))),
+      ).toMatch(/foreign key/);
+      const valid = row();
+      expect(await run((tx) => tx.insert(outOfClassActivities).values(valid))).toBe('no error');
+      expect(
+        await run((tx) =>
+          tx
+            .update(outOfClassActivities)
+            .set({ toSlot: 5 })
+            .where(eq(outOfClassActivities.id, valid.id)),
         ),
       ).toMatch(/permission denied/);
     });

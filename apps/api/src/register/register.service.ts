@@ -25,6 +25,7 @@ import {
   memberships,
   noteStudents,
   notes,
+  outOfClassActivities,
   schools,
   students,
 } from '@registro/db';
@@ -452,6 +453,26 @@ export class RegisterService {
             ? 'Non si ricavano i minuti dall’orario della classe: indicali.'
             : 'Per ritardi, uscite e assenze orarie servono i minuti.',
         );
+      }
+      if (input.kind === 'hourly_absence' && slot !== undefined) {
+        const away = await tx
+          .select({ id: outOfClassActivities.id })
+          .from(outOfClassActivities)
+          .where(
+            and(
+              eq(outOfClassActivities.studentId, input.studentId),
+              eq(outOfClassActivities.date, input.date),
+              lte(outOfClassActivities.fromSlot, slot),
+              gte(outOfClassActivities.toSlot, slot),
+              isNull(outOfClassActivities.cancelledAt),
+            ),
+          )
+          .limit(1);
+        if (away.length > 0)
+          throw unprocessable(
+            'student_out_of_class',
+            'In quell’ora lo studente è fuori classe per un’attività della scuola: è presente.',
+          );
       }
       const authorisation = input.authorisation
         ? await this.authoriser(tx, ctx, input.studentId, input.authorisation)

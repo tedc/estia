@@ -63,3 +63,4 @@ chi la chiude la sposta in fondo con la data.
 | API: cruscotto del docente, agenda e verifiche, comunicazioni con presa visione, colloqui, orario, scrutini e crediti, PEI/PDP | 2026-10-20 |
 | Firme con ruolo, supplenze autorizzate, compiti con data di consegna | 2026-10-20 |
 | Ritardi e uscite con ora effettiva e autorizzazione; orario delle ore; minuti ricavati | 2026-10-20 |
+| Fuori classe ma presente; appello dell'ora | 2026-10-20 |

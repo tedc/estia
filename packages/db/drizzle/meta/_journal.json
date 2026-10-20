@@ -176,6 +176,20 @@
       "when": 1792508063571,
       "tag": "0024_attendance_times_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1792508331868,
+      "tag": "0025_out_of_class",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1792508332841,
+      "tag": "0026_out_of_class_rls",
+      "breakpoints": true
     }
   ]
 }

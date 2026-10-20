@@ -78,6 +78,7 @@
 | `substitutions`        | `sub`    | supplenza: un'ora (data, ora) della cattedra di un docente assente coperta da un collega, autorizzata da dirigente o vicepreside; si annulla finché non è firmata |
 | `homework_assignments` | `hwk`    | compito assegnato con una lezione, con data di consegna; si annulla, non si modifica |
 | `attendance_events`    | `abs`    | in più, per ritardi e uscite: `clock_time` (ora effettiva) e chi ha autorizzato (`authorisation`: docente, presidenza, richiesta del genitore; `authorised_by`). Le righe di prima restano valide |
+| `out_of_class_activities` | `ooc` | studente fuori dall'aula per un'attività della scuola (PCTO, orientamento, sportello, gara, assemblea, altro) dalla ora alla ora: presente per il registro e per la validità, mostrato nell'appello dell'ora; si annulla |
 | `slot_times`           | `slt`    | orario delle ore della scuola (1ª ora 8:00–8:55…), con validità; si chiude, non si modifica. Con l'orario della classe dà i minuti persi da un ritardo o un'uscita |
 
 ## Regole di dominio già implementate
@@ -95,6 +96,7 @@
 | Scrutini: proposta dalla media con soglia della scuola, media M con il comportamento, credito scolastico (D.Lgs. 62/2017, Allegato A; massimo della fascia con comportamento ≥ 9) | `packages/domain/src/scrutiny.ts` |
 | PEI e PDP: sezioni dei modelli, versione successiva, chi scrive e chi legge | `packages/domain/src/student-plans.ts` |
 | Minuti persi e ora di un ritardo o di un'uscita dall'ora effettiva, con le ore della classe alle ore della campanella (intervalli esclusi) | `packages/domain/src/clock.ts` |
+| Dove si trova uno studente in un'ora: assente, non ancora entrato, uscito (per ora o per orario esatto), fuori classe, presente | `packages/domain/src/presence.ts` |
 | Ruolo della firma dalla cattedra (prima quella della materia), supplente libero e diverso dall'assente, consegna dei compiti non prima della lezione | `packages/domain/src/lessons.ts` |
 
 ## Scelte da raffinare con l'uso

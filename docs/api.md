@@ -18,6 +18,7 @@ dipendono dai **ruoli effettivi** (`docs/auth.md`). Elenco completo e schemi: `/
 | Supplenze   | `POST substitutions`, `substitutions/:id/cancel`, `GET classes/:id/substitutions`, `GET /me/substitutions` | dirigente o vicepreside; il supplente firma l'ora e tiene il registro della classe quel giorno (non i voti) |
 | Voti        | `classes/:id/grades`, `POST grades`, `grades/:id/cancel`                                | docente con la cattedra della materia |
 | Presenze    | `classes/:id/attendance`, `POST attendance-events` (ritardi e uscite con `clockTime` e `authorisation`; minuti e ora ricavati dall'orario), `attendance-events/:id/cancel` | docenti della classe; autorizzano docente, presidenza o genitore |
+| Appello     | `GET classes/:id/roll-call?slot=&date=` (dove sta ogni studente in quell'ora), `POST out-of-class`, `out-of-class/:id/cancel`, `GET classes/:id/out-of-class` | docenti della classe (e il supplente del giorno), presidenza |
 | Giustificazioni | `POST justifications`, `justifications/:id/accept`                                  | genitore, studente maggiorenne, docenti; deroga: coordinatore o presidenza |
 | Note        | `classes/:id/notes`, `POST notes`, `notes/:id/cancel`                                   | docenti della classe             |
 | Studente    | `GET students/:id/overview`                                                             | lettura: famiglia, studente, docenti, presidenza |
@@ -45,7 +46,8 @@ lezioni e supplenze: `substitution_subject_mismatch`, `due_before_assigned`,
 `substitute_not_teacher`, `teaching_not_valid_on_date` (400), `substitute_is_absent_teacher`,
 `substitute_busy`, `substitution_signed` (422), `not_your_assignment` (403); presenze:
 `clock_time_not_allowed`, `authorisation_not_allowed`, `authoriser_required`, `authoriser_mismatch`,
-`authoriser_not_admin`, `not_a_guardian` (400); orario delle ore: `slot_time_exists` (422).
+`authoriser_not_admin`, `not_a_guardian` (400), `student_out_of_class` (422); orario delle ore:
+`slot_time_exists` (422); fuori classe: `student_absent` (422).
 
 ## Previsto
 

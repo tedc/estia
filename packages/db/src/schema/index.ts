@@ -5,6 +5,7 @@ export * from './communications';
 export * from './enums';
 export * from './meetings';
 export * from './people';
+export * from './presence';
 export * from './register';
 export * from './schools';
 export * from './scrutiny';

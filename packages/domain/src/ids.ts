@@ -39,6 +39,7 @@ export const ID_PREFIXES = {
   substitution: 'sub',
   homeworkAssignment: 'hwk',
   slotTime: 'slt',
+  outOfClass: 'ooc',
   authSession: 'ses',
   authAccount: 'acc',
   authVerification: 'vrf',
