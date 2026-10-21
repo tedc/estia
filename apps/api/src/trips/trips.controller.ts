@@ -9,11 +9,14 @@ import {
   AskTripAuthorisationSchema,
   type CancelRequest,
   CancelRequestSchema,
+  CompanionHoursSchema,
   type CreateFieldTrip,
   CreateFieldTripSchema,
   FieldTripSchema,
   FieldTripSummarySchema,
   idOf,
+  type RecordCompanionHours,
+  RecordCompanionHoursSchema,
 } from '@registro/contracts';
 import { z } from 'zod';
 import { openApiSchema } from '../common/openapi-schema';
@@ -112,5 +115,24 @@ export class TripsController {
     @Body(cancelBody) body: CancelRequest,
   ) {
     return this.trips.cancel(ctx, id, body);
+  }
+
+  /** Hours an accompanying teacher worked outside the timetable on a day of the trip. */
+  @Post('trip-companions/:id/hours')
+  recordCompanionHours(
+    @CurrentSchool() ctx: SchoolContext,
+    @Param('id', new ZodValidationPipe(idOf('tripCompanion'))) id: string,
+    @Body(new ZodValidationPipe(RecordCompanionHoursSchema)) body: RecordCompanionHours,
+  ) {
+    return this.trips.recordCompanionHours(ctx, id, body);
+  }
+
+  @Get('field-trips/:id/companion-hours')
+  @ApiOkResponse({ schema: openApiSchema(CompanionHoursSchema) })
+  companionHours(
+    @CurrentSchool() ctx: SchoolContext,
+    @Param('id', new ZodValidationPipe(idOf('fieldTrip'))) id: string,
+  ) {
+    return this.trips.companionHours(ctx, id);
   }
 }

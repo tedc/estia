@@ -68,3 +68,32 @@ export type AddTripCompanion = z.infer<typeof AddTripCompanionSchema>;
 export type AskTripAuthorisation = z.infer<typeof AskTripAuthorisationSchema>;
 export type FieldTripSummary = z.infer<typeof FieldTripSummarySchema>;
 export type FieldTrip = z.infer<typeof FieldTripSchema>;
+
+/** Hours an accompanying teacher worked outside the timetable on a day of the trip. */
+export const RecordCompanionHoursSchema = z.object({
+  date: DateSchema,
+  minutes: z.number().int().min(1).max(1440),
+  note: z.string().trim().min(1).max(500).optional(),
+});
+export const CompanionHoursSchema = z.object({
+  tripId: z.string(),
+  companions: z.array(
+    z.object({
+      companionId: z.string(),
+      teacherId: z.string(),
+      teacherName: z.string(),
+      totalMinutes: z.number(),
+      entries: z.array(
+        z.object({
+          id: z.string(),
+          date: z.string(),
+          minutes: z.number(),
+          note: z.string().nullable(),
+          cancellation: CancellationSchema,
+        }),
+      ),
+    }),
+  ),
+});
+export type RecordCompanionHours = z.infer<typeof RecordCompanionHoursSchema>;
+export type CompanionHours = z.infer<typeof CompanionHoursSchema>;

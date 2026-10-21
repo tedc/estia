@@ -4,10 +4,12 @@ import type {
   AddTripParticipant,
   AskTripAuthorisation,
   CancelRequest,
+  CompanionHours,
   CreatedResponse,
   CreateFieldTrip,
   FieldTrip,
   FieldTripSummary,
+  RecordCompanionHours,
 } from '@registro/contracts';
 import {
   consentRequests,
@@ -20,6 +22,7 @@ import {
   schoolYears,
   students,
   type TenantTransaction,
+  tripCompanionHours,
   tripCompanions,
   tripParticipants,
   users,
@@ -33,6 +36,7 @@ import {
   PRESIDENZA_ROLES,
   requireAnyRole,
   requireClassReadAccess,
+  STAFF_ADMIN_ROLES,
   teachesClass,
   todayInItaly,
 } from '../common/access';
@@ -415,6 +419,98 @@ export class TripsService {
   }
 
   /** The organiser or the administration may change the trip. */
+  /**
+   * Hours an accompanying teacher worked outside the timetable on a day of an approved trip:
+   * the teacher records their own, the presidenza anyone's. The compensation is decided elsewhere.
+   */
+  recordCompanionHours(
+    ctx: SchoolContext,
+    companionId: string,
+    input: RecordCompanionHours,
+  ): Promise<CreatedResponse> {
+    const id = newId('tripCompanionHours');
+    return this.actions.write(ctx, async (tx) => {
+      const [companion] = await tx
+        .select()
+        .from(tripCompanions)
+        .where(eq(tripCompanions.id, companionId));
+      if (!companion || companion.cancelledAt)
+        throw notFound('trip_companion_not_found', 'Accompagnatore inesistente.');
+      if (companion.teacherId !== ctx.userId && !hasAnyRole(ctx, PRESIDENZA_ROLES))
+        throw forbidden('not_your_hours', 'Le ore le registra l’accompagnatore o la presidenza.');
+      const trip = await this.trip(tx, companion.tripId);
+      if (!trip.approvedAt || trip.cancelledAt)
+        throw unprocessable('trip_not_approved', 'Le ore si registrano per un’uscita approvata.');
+      if (input.date < trip.startsOn || input.date > trip.endsOn)
+        throw badRequest('date_outside_trip', 'Il giorno non è dell’uscita.');
+      await tx.insert(tripCompanionHours).values({
+        id,
+        schoolId: ctx.schoolId,
+        companionId,
+        date: input.date,
+        minutes: input.minutes,
+        note: input.note ?? null,
+        recordedBy: ctx.userId,
+      });
+      return {
+        result: { id },
+        record: {
+          action: 'trip.companion_hours',
+          targetId: id,
+          details: { tripId: trip.id, companionId, date: input.date, minutes: input.minutes },
+        },
+      };
+    });
+  }
+
+  /** The hours of the companions of a trip, by teacher: the organiser, the presidenza, the office. */
+  companionHours(ctx: SchoolContext, tripId: string): Promise<CompanionHours> {
+    return this.actions.read(ctx, async (tx) => {
+      const trip = await this.trip(tx, tripId);
+      if (trip.organiserId !== ctx.userId && !isAdmin(ctx) && !hasAnyRole(ctx, STAFF_ADMIN_ROLES))
+        throw forbidden(
+          'not_your_trip',
+          'Le ore le vedono chi organizza, la presidenza e la segreteria.',
+        );
+      const companions = await tx
+        .select({ c: tripCompanions, name: users.displayName })
+        .from(tripCompanions)
+        .innerJoin(users, eq(users.id, tripCompanions.teacherId))
+        .where(eq(tripCompanions.tripId, tripId));
+      const hours = companions.length
+        ? await tx
+            .select()
+            .from(tripCompanionHours)
+            .where(
+              inArray(
+                tripCompanionHours.companionId,
+                companions.map((c) => c.c.id),
+              ),
+            )
+            .orderBy(asc(tripCompanionHours.date))
+        : [];
+      return {
+        tripId,
+        companions: companions.map(({ c, name }) => {
+          const own = hours.filter((h) => h.companionId === c.id);
+          return {
+            companionId: c.id,
+            teacherId: c.teacherId,
+            teacherName: name,
+            totalMinutes: own.filter((h) => !h.cancelledAt).reduce((n, h) => n + h.minutes, 0),
+            entries: own.map((h) => ({
+              id: h.id,
+              date: h.date,
+              minutes: h.minutes,
+              note: h.note,
+              cancellation: cancellationOf(h),
+            })),
+          };
+        }),
+      };
+    });
+  }
+
   private async organised(tx: TenantTransaction, ctx: SchoolContext, id: string) {
     const trip = await this.trip(tx, id);
     if (!isAdmin(ctx) && trip.organiserId !== ctx.userId)

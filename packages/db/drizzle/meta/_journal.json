@@ -729,6 +729,20 @@
       "when": 1792598531045,
       "tag": "0103_disciplinary_appeals_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 104,
+      "version": "7",
+      "when": 1792598711861,
+      "tag": "0104_trip_companion_hours",
+      "breakpoints": true
+    },
+    {
+      "idx": 105,
+      "version": "7",
+      "when": 1792598713284,
+      "tag": "0105_trip_companion_hours_rls",
+      "breakpoints": true
     }
   ]
 }

@@ -69,7 +69,6 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | [REC-2](tasks/REC-2.md) | Comunicazione formale di non avvalimento dei corsi di recupero | media | — |
 | [FAM-1](tasks/FAM-1.md) | Consenso dello studente maggiorenne per area | media | — |
 | [TRIP-1](tasks/TRIP-1.md) | Accompagnatore in più per studenti con disabilità | media | — |
-| [TRIP-2](tasks/TRIP-2.md) | Ore svolte dagli accompagnatori | difficile | — |
 | [SEG-1](tasks/SEG-1.md) | Copia di cattedre e orario al nuovo anno | media | — |
 | [SEG-2](tasks/SEG-2.md) | Email di attivazione per i docenti importati senza password | difficile | — |
 | [SEG-3](tasks/SEG-3.md) | Ritiro entro il 15 marzo | difficile | — |
@@ -246,3 +245,4 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | Orientamento extracurricolare nelle classi I e II (`extracurricular_activities`), contato nel monte della classe (REG-12) | 2026-10-21 |
 | Allegati dei piani con l'accesso ristretto del piano (test); la conservazione passa a PLAN-7 (umano) (PLAN-2) | 2026-10-21 |
 | Ricorso all'organo di garanzia con decisione registrata una volta (`disciplinary_appeals`) (REG-9) | 2026-10-21 |
+| Ore svolte dagli accompagnatori fuori orario, per docente e uscita (`trip_companion_hours`) (TRIP-2) | 2026-10-21 |

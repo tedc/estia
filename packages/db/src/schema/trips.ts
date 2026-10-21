@@ -138,3 +138,34 @@ export const tripCompanions = pgTable(
     sameSchool('trip_companions_trip_fk', { schoolId: t.schoolId, column: t.tripId }, fieldTrips),
   ],
 );
+
+/**
+ * Hours an accompanying teacher worked on a trip outside their timetable (the compensation is
+ * decided elsewhere): per companion and day, recorded by the teacher or the presidenza. An act:
+ * cancelled, never edited.
+ */
+export const tripCompanionHours = pgTable(
+  'trip_companion_hours',
+  {
+    ...tenantColumns(),
+    companionId: text('companion_id').notNull(),
+    date: date('date').notNull(),
+    minutes: smallint('minutes').notNull(),
+    note: text('note'),
+    recordedBy: text('recorded_by')
+      .notNull()
+      .references(() => users.id),
+    ...cancellationColumns(),
+  },
+  (t) => [
+    tenantKey('trip_companion_hours', t),
+    index('trip_companion_hours_companion_idx').on(t.companionId),
+    check('trip_companion_hours_minutes_check', sql`${t.minutes} > 0 and ${t.minutes} <= 1440`),
+    check('trip_companion_hours_note_check', sql`${t.note} is null or btrim(${t.note}) <> ''`),
+    sameSchool(
+      'trip_companion_hours_companion_fk',
+      { schoolId: t.schoolId, column: t.companionId },
+      tripCompanions,
+    ),
+  ],
+);

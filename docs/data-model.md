@@ -120,6 +120,7 @@
 | `field_trip_classes`   | —        | classi per cui è l'uscita: le loro ore non si firmano mentre dura |
 | `trip_participants`    | `tpp`    | studente che partecipa: fuori classe ma presente mentre l'uscita dura; il ritiro è un annullamento |
 | `trip_companions`      | `tpc`    | docente accompagnatore; il ritiro è un annullamento |
+| `trip_companion_hours` | `tcm`  | ore di un accompagnatore fuori orario in un giorno dell'uscita approvata (il compenso resta fuori): le registra il docente o la presidenza; si annullano (dal 21/10, TRIP-2) |
 | `schools`              | —        | in più `students_per_companion` (default 15) |
 | `staff_absences`       | `sab`    | assenza del personale per giorni o per alcune ore di un giorno, con il tipo (ristretto all'amministrazione, può rivelare la salute); si annulla |
 | `staff_availability`   | `avl`    | «ora a disposizione» settimanale di un docente, con validità; si annulla |

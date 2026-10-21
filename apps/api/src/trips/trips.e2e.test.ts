@@ -177,4 +177,30 @@ describe.skipIf(!HAS_TEST_DATABASE)('field trips, end to end', () => {
       'not_your_trip',
     ]);
   });
+
+  it('records the hours of a companion outside the timetable, per teacher and trip', async () => {
+    const detail = (await s.teacher.client.get(`/field-trips/${ids.trip}`)).json();
+    const [companion] = detail.companions;
+    const hours = { date: DAY, minutes: 180, note: 'Rientro alle 20' };
+    expect(
+      error(await s.otherTeacher.client.post(`/trip-companions/${companion.id}/hours`, hours)),
+    ).toEqual([403, 'not_your_hours']);
+    expect(
+      error(
+        await s.teacher.client.post(`/trip-companions/${companion.id}/hours`, {
+          ...hours,
+          date: '2026-12-01',
+        }),
+      ),
+    ).toEqual([400, 'date_outside_trip']);
+    await created(s.teacher.client.post(`/trip-companions/${companion.id}/hours`, hours));
+    const summary = (await principal.client.get(`/field-trips/${ids.trip}/companion-hours`)).json();
+    expect(summary.companions).toMatchObject([
+      { teacherId: s.teacher.userId, totalMinutes: 180, entries: [{ date: DAY, minutes: 180 }] },
+    ]);
+    expect(error(await s.parent.client.get(`/field-trips/${ids.trip}/companion-hours`))).toEqual([
+      403,
+      'not_your_trip',
+    ]);
+  });
 });
