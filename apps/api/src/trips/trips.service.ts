@@ -20,6 +20,7 @@ import {
   memberships,
   schools,
   schoolYears,
+  studentPlans,
   students,
   type TenantTransaction,
   tripCompanionHours,
@@ -52,6 +53,8 @@ const REFUSALS = {
   slots_invalid: 'Le ore si indicano solo per un’uscita di un giorno, dalla prima all’ultima.',
   no_authorised_participants: 'Nessun partecipante ha ancora l’autorizzazione.',
   not_enough_companions: 'Gli accompagnatori non bastano per i partecipanti autorizzati.',
+  extra_companion_required:
+    'Serve un accompagnatore in più per ogni partecipante con disabilità: aggiungilo prima di approvare.',
 } as const;
 
 type Trip = typeof fieldTrips.$inferSelect;
@@ -282,10 +285,30 @@ export class TripsService {
       if (trip.cancelledAt) throw unprocessable('trip_cancelled', 'L’uscita è annullata.');
       if (trip.approvedAt) throw unprocessable('trip_approved', 'L’uscita è già approvata.');
       const detail = await this.detail(tx, trip);
+      const authorised = detail.participants.filter((p) => p.authorisation === 'accepted');
+      // Only a count: who has a PEI is never in the answer.
+      const withPei = authorised.length
+        ? await tx
+            .selectDistinct({ studentId: studentPlans.studentId })
+            .from(studentPlans)
+            .innerJoin(schoolYears, eq(schoolYears.id, studentPlans.schoolYearId))
+            .where(
+              and(
+                inArray(
+                  studentPlans.studentId,
+                  authorised.map((p) => p.studentId),
+                ),
+                eq(studentPlans.kind, 'pei'),
+                lte(schoolYears.startsOn, trip.startsOn),
+                gte(schoolYears.endsOn, trip.startsOn),
+              ),
+            )
+        : [];
       const check = checkTripApproval({
-        authorised: detail.participants.filter((p) => p.authorisation === 'accepted').length,
+        authorised: authorised.length,
         companions: detail.companions.length,
         studentsPerCompanion: detail.studentsPerCompanion,
+        withDisability: withPei.length,
       });
       if (!check.ok) throw unprocessable(check.reason, REFUSALS[check.reason]);
       await tx

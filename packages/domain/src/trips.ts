@@ -49,17 +49,25 @@ export interface ApprovalDraft {
   authorised: number;
   companions: number;
   studentsPerCompanion: number;
+  /** Authorised participants with a PEI (disability): each needs one more companion. */
+  withDisability?: number;
 }
 
 export type ApprovalCheck =
   | { ok: true }
-  | { ok: false; reason: 'no_authorised_participants' | 'not_enough_companions' };
+  | {
+      ok: false;
+      reason: 'no_authorised_participants' | 'not_enough_companions' | 'extra_companion_required';
+    };
 
 /** The presidenza approves a trip with authorised participants and enough companions for them. */
 export function checkTripApproval(draft: ApprovalDraft): ApprovalCheck {
   if (draft.authorised === 0) return { ok: false, reason: 'no_authorised_participants' };
-  if (draft.companions < requiredCompanions(draft.authorised, draft.studentsPerCompanion))
-    return { ok: false, reason: 'not_enough_companions' };
+  const base = requiredCompanions(draft.authorised, draft.studentsPerCompanion);
+  if (draft.companions < base) return { ok: false, reason: 'not_enough_companions' };
+  // One more companion for each participant with a disability (C.M. 291/1992, to be verified).
+  if (draft.companions < base + (draft.withDisability ?? 0))
+    return { ok: false, reason: 'extra_companion_required' };
   return { ok: true };
 }
 

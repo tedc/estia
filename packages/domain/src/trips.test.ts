@@ -85,3 +85,15 @@ describe('classAwayOnTrip', () => {
     expect(classAwayOnTrip(0, 0, 100)).toBe(false);
   });
 });
+
+describe('companions for participants with a disability', () => {
+  it('asks one more companion for each participant with a PEI', () => {
+    const draft = { authorised: 10, companions: 1, studentsPerCompanion: 15 };
+    expect(checkTripApproval(draft)).toEqual({ ok: true });
+    expect(checkTripApproval({ ...draft, withDisability: 1 })).toEqual({
+      ok: false,
+      reason: 'extra_companion_required',
+    });
+    expect(checkTripApproval({ ...draft, companions: 2, withDisability: 1 })).toEqual({ ok: true });
+  });
+});

@@ -1391,3 +1391,11 @@ quindi non chiede giustificazione. I giorni sono giorni di lezione della classe 
 `startsOn` (`packages/domain/src/discipline.ts` › `suspensionDays`). Se i giorni di sospensione
 debbano contare nel limite di assenze per la validità dell'anno è **da verificare** con un esperto:
 oggi non contano.
+
+## 2026-10-21 — Uscite: un accompagnatore in più per ogni partecipante con PEI
+
+All'approvazione di un'uscita (`POST /field-trips/:id/approve`) servono, oltre agli accompagnatori
+per il numero di partecipanti autorizzati, uno in più per ogni partecipante autorizzato che ha un
+PEI nell'anno dell'uscita (422 `extra_companion_required`, `packages/domain/src/trips.ts`). La
+risposta dice solo che manca un accompagnatore, mai chi ha il PEI. Il numero (uno per studente) è
+**da verificare** con un esperto (C.M. 291/1992 e regolamento d'istituto: a volte uno ogni due).
