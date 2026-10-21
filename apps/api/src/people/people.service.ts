@@ -71,6 +71,31 @@ export class PeopleService {
     ctx: SchoolContext,
     input: AddMember,
   ): Promise<{ userId: string; membershipId: string }> {
+    const userId = await this.prepareMember(ctx, input);
+    const membershipId = newId('membership');
+    await this.actions.write(ctx, async (tx) => {
+      await tx
+        .insert(memberships)
+        .values({ id: membershipId, schoolId: ctx.schoolId, userId, role: input.role });
+      return {
+        result: null,
+        record: {
+          action: 'member.add',
+          targetId: membershipId,
+          details: { userId, role: input.role },
+        },
+      };
+    });
+    return { userId, membershipId };
+  }
+
+  /**
+   * Everything of adding a member but the role itself: who may grant it, and the person, found
+   * by email or created on the auth connection (an account without a role in a school sees
+   * nothing). The caller writes the membership in its own transaction: an import writes all of
+   * them in one, so it is all or nothing.
+   */
+  async prepareMember(ctx: SchoolContext, input: AddMember): Promise<Id<'user'>> {
     requireAnyRole(ctx, ADMIN_ROLES);
     if (!mayGrantRole(ctx.effectiveRoles, input.role))
       throw forbidden(
@@ -91,21 +116,7 @@ export class PeopleService {
     // Nobody gives a role to themselves but the principal, who answers for the whole school.
     if (userId === ctx.userId && !ctx.effectiveRoles.includes('principal'))
       throw forbidden('not_for_yourself', 'Un ruolo non si assegna a sé stessi.');
-    const membershipId = newId('membership');
-    await this.actions.write(ctx, async (tx) => {
-      await tx
-        .insert(memberships)
-        .values({ id: membershipId, schoolId: ctx.schoolId, userId, role: input.role });
-      return {
-        result: null,
-        record: {
-          action: 'member.add',
-          targetId: membershipId,
-          details: { userId, role: input.role },
-        },
-      };
-    });
-    return { userId, membershipId };
+    return userId;
   }
 
   listStudents(ctx: SchoolContext): Promise<Student[]> {

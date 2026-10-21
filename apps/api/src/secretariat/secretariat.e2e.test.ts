@@ -203,6 +203,13 @@ describe.skipIf(!HAS_TEST_DATABASE)('secretariat, end to end', () => {
     ).toMatchObject({
       skipped: 1,
     });
+    // All or nothing also when a row fails while importing: the office naming itself a teacher.
+    const halfWrong = `email;nome\naltro.docente@example.test;Prof. Altro\n${s.secretaryEmail};Segreteria\n`;
+    expect(error(await s.secretary.post('/imports', { kind: 'teachers', csv: halfWrong }))).toEqual(
+      [403, 'not_for_yourself'],
+    );
+    const members = (await s.secretary.get('/members')).json();
+    expect(members.map((m: { displayName: string }) => m.displayName)).not.toContain('Prof. Altro');
     const teachers = 'email;nome\nnuovo.docente@example.test;Prof. Nuovo\n';
     expect(
       (await s.secretary.post('/imports', { kind: 'teachers', csv: teachers })).json(),

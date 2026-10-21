@@ -95,6 +95,7 @@ export async function setUpSchool(
 
   return {
     ...school,
+    secretaryEmail,
     yearId,
     classId,
     otherClassId,

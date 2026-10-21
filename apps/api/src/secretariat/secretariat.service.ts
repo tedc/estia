@@ -218,64 +218,94 @@ export class SecretariatService {
       throw unprocessable('import_has_errors', 'Ci sono righe con errori: correggile e riprova.');
     const { records } = csvRecords(input.csv);
     if (input.kind === 'students') return this.importStudents(ctx, input, records);
-    let created = 0;
-    let skipped = 0;
+    // First the people (accounts are found or created on the auth connection, and an account
+    // without a role sees nothing), then every role and link in one transaction: a row that
+    // fails leaves the school as it was.
+    const rows: {
+      userId: string;
+      studentTaxCode: string | null;
+      relationship: (typeof guardianships.$inferInsert)['relationship'] | null;
+    }[] = [];
     for (const r of records) {
       if (input.kind === 'teachers') {
         const row = readTeacherRow(r);
         if (!row.ok) continue;
-        if (await this.hasRole(ctx, row.value.email, 'teacher')) {
-          skipped++;
-          continue;
-        }
-        await this.people.addMember(ctx, { ...row.value, role: 'teacher' });
-        created++;
+        const userId = await this.people.prepareMember(ctx, { ...row.value, role: 'teacher' });
+        rows.push({ userId, studentTaxCode: null, relationship: null });
       } else {
         const row = readGuardianRow(r);
         if (!row.ok) continue;
-        const userId = (await this.hasRole(ctx, row.value.email, 'guardian'))
-          ? await this.userIdOf(ctx, row.value.email)
-          : (
-              await this.people.addMember(ctx, {
-                email: row.value.email,
-                displayName: row.value.displayName,
-                role: 'guardian',
-              })
-            ).userId;
-        const linked = await this.actions.write(ctx, async (tx) => {
-          const [student] = await tx
-            .select()
-            .from(students)
-            .where(eq(students.taxCode, row.value.studentTaxCode));
-          const existing = await tx
-            .select({ id: guardianships.id })
-            .from(guardianships)
-            .where(
-              and(
-                eq(guardianships.studentId, (student as { id: string }).id),
-                eq(guardianships.userId, userId),
-              ),
-            );
-          if (existing.length)
-            return { result: false, record: { action: 'import.guardian_skip', targetId: null } };
-          const id = newId('guardianship');
-          await tx.insert(guardianships).values({
-            id,
-            schoolId: ctx.schoolId,
-            studentId: (student as { id: string }).id,
-            userId,
-            relationship: row.value.relationship,
-          });
-          return {
-            result: true,
-            record: { action: 'guardianship.create', targetId: id, details: { imported: true } },
-          };
+        const userId = await this.people.prepareMember(ctx, {
+          email: row.value.email,
+          displayName: row.value.displayName,
+          role: 'guardian',
         });
-        if (linked) created++;
-        else skipped++;
+        rows.push({
+          userId,
+          studentTaxCode: row.value.studentTaxCode,
+          relationship: row.value.relationship,
+        });
       }
     }
-    return { kind: input.kind, created, skipped };
+    const role = input.kind === 'teachers' ? 'teacher' : 'guardian';
+    return this.actions.write(ctx, async (tx) => {
+      let created = 0;
+      let skipped = 0;
+      const createdIds: string[] = [];
+      for (const row of rows) {
+        const [member] = await tx
+          .select({ id: memberships.id })
+          .from(memberships)
+          .where(and(eq(memberships.userId, row.userId), eq(memberships.role, role)))
+          .limit(1);
+        if (!member) {
+          const membershipId = newId('membership');
+          await tx
+            .insert(memberships)
+            .values({ id: membershipId, schoolId: ctx.schoolId, userId: row.userId, role });
+          createdIds.push(membershipId);
+          if (input.kind === 'teachers') created++;
+        } else if (input.kind === 'teachers') skipped++;
+        if (input.kind === 'teachers') continue;
+        const [student] = await tx
+          .select({ id: students.id })
+          .from(students)
+          .where(eq(students.taxCode, row.studentTaxCode as string));
+        if (!student)
+          throw unprocessable(
+            'import_has_errors',
+            'Uno studente dell’importazione non esiste più: nessuna riga è stata importata.',
+          );
+        const [existing] = await tx
+          .select({ id: guardianships.id })
+          .from(guardianships)
+          .where(
+            and(eq(guardianships.studentId, student.id), eq(guardianships.userId, row.userId)),
+          );
+        if (existing) {
+          skipped++;
+          continue;
+        }
+        const id = newId('guardianship');
+        await tx.insert(guardianships).values({
+          id,
+          schoolId: ctx.schoolId,
+          studentId: student.id,
+          userId: row.userId,
+          relationship: row.relationship ?? 'other',
+        });
+        createdIds.push(id);
+        created++;
+      }
+      return {
+        result: { kind: input.kind, created, skipped },
+        record: {
+          action: 'import.run',
+          targetId: null,
+          details: { kind: input.kind, created, skipped, ids: createdIds },
+        },
+      };
+    });
   }
 
   /** The students of a year with their class, as CSV for a spreadsheet. */
@@ -559,24 +589,5 @@ export class SecretariatService {
       })),
     };
     return { response, plan, year, open };
-  }
-
-  private async hasRole(ctx: SchoolContext, email: string, role: 'teacher' | 'guardian') {
-    return this.actions.read(ctx, async (tx) => {
-      const rows = await tx
-        .select({ id: memberships.id })
-        .from(memberships)
-        .innerJoin(users, eq(users.id, memberships.userId))
-        .where(and(eq(users.email, email), eq(memberships.role, role)))
-        .limit(1);
-      return rows.length > 0;
-    });
-  }
-
-  private async userIdOf(ctx: SchoolContext, email: string): Promise<string> {
-    return this.actions.read(ctx, async (tx) => {
-      const [row] = await tx.select({ id: users.id }).from(users).where(eq(users.email, email));
-      return (row as { id: string }).id;
-    });
   }
 }

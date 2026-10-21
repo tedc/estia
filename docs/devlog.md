@@ -47,6 +47,8 @@ Breve: i dettagli stanno nei commit e nei documenti.
   `.gitignore`): ora si ignorano solo le cartelle del driver locale.
 - Correttezza: approvazione di un verbale (organi, scrutinio) e di un documento in serie con le
   nuove versioni (`lockAct`): mai una versione approvata sotto una più recente.
+- Segreteria: l'importazione di docenti e tutori è davvero «tutto o niente»: prima le persone
+  (`PeopleService.prepareMember`), poi ruoli e tutele in una sola transazione.
 
 ## 2026-10-21: oltre il registro di classe (solo API)
 
