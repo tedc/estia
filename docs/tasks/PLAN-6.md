@@ -2,7 +2,7 @@
 
 - Priorità: P1
 - Area: Delibere
-- Livello: media
+- Livello: difficile
 - Chi: —
 - File: `apps/api/src/student-plans/plan-cycle.service.ts`, `apps/api/src/common/notify.ts`
 - Esempio: `GET /school/plan-deadlines` in `apps/api/src/student-plans/plan-cycle.controller.ts`
@@ -13,3 +13,5 @@
 
 
 **Pagamenti**
+
+**Serve una migrazione (2026-10-21).** Il promemoria è una notifica di un tipo nuovo (valore dell'enum `notification_kind`) e va mandato una volta sola per scadenza: serve anche ricordare che è partito (una tabella o una colonna). Per questo il livello è salito a `difficile`.
