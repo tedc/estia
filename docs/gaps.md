@@ -39,7 +39,6 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | [AUTH-2](tasks/AUTH-2.md) | SPID/CIE collegato al profilo per codice fiscale | difficile | — |
 | [AUTH-3](tasks/AUTH-3.md) | Pulsanti SPID e CIE con la grafica ufficiale | facile | — |
 | [AUTH-4](tasks/AUTH-4.md) | Adesione SPID e federazione CIE | umano | — (serve l'umano) |
-| [AUTH-5](tasks/AUTH-5.md) | Token di sessione nel corpo della risposta di login | difficile | — |
 | [AUTH-6](tasks/AUTH-6.md) | Passaggio di consegne tra dirigenti | difficile | — |
 | [CAL-1](tasks/CAL-1.md) | Giorni di lezione aggiuntivi | difficile | — |
 | [CAL-2](tasks/CAL-2.md) | Lezioni e assenze rifiutate nei giorni di chiusura | media | — |
@@ -244,3 +243,4 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | Dati particolari solo con la capacità `students.special` (mai il DSGA) (SEC-1) | 2026-10-21 |
 | Letture rifiutate di note sanitarie e piani registrate in `audit_log` (`SchoolActions.recordingRefusal`) (REG-16) | 2026-10-21 |
 | Segnale «c'è una nota sanitaria» nella lista di evacuazione, senza il contenuto (REG-15) | 2026-10-21 |
+| Token di sessione solo nel cookie `HttpOnly`, mai nei corpi di `/api/auth/*` (AUTH-5) | 2026-10-21 |

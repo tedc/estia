@@ -17,9 +17,32 @@ export function registerAuthRoutes(fastify: FastifyInstance, auth: Auth, publicU
       }
       const cookies = response.headers.getSetCookie();
       if (cookies.length > 0) reply.header('set-cookie', cookies);
-      return reply.send(response.body ? await response.text() : null);
+      const text = response.body ? await response.text() : null;
+      return reply.send(text === null ? null : withoutSessionToken(text, response));
     },
   });
+}
+
+/**
+ * The session lives in an httpOnly cookie, which scripts cannot read. Better Auth also returns
+ * the session token in the JSON body (`token`, `session.token`): a script injected in the page
+ * could read it there and use the session elsewhere. It is removed: every client, browser or
+ * not, keeps the cookie of `set-cookie` and sends it back (docs/auth.md).
+ */
+export function withoutSessionToken(text: string, response: Response): string {
+  if (!response.headers.get('content-type')?.includes('application/json')) return text;
+  let body: unknown;
+  try {
+    body = JSON.parse(text);
+  } catch {
+    return text;
+  }
+  if (typeof body !== 'object' || body === null) return text;
+  const record = body as Record<string, unknown>;
+  delete record.token;
+  if (typeof record.session === 'object' && record.session !== null)
+    delete (record.session as Record<string, unknown>).token;
+  return JSON.stringify(record);
 }
 
 export function toFetchRequest(request: FastifyRequest, publicUrl: string): Request {

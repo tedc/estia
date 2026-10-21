@@ -101,6 +101,23 @@ describe.skipIf(!APP_URL || !AUTH_URL || !OWNER_URL)('sign-in and school context
       cookie = sessionCookie(await signIn(teacherEmail, PASSWORD));
     });
 
+    it('keeps the session token in the httpOnly cookie, never in a body scripts can read', async () => {
+      const response = await signIn(teacherEmail, PASSWORD);
+      expect(response.statusCode).toBe(200);
+      expect(response.json().token).toBeUndefined();
+      expect(response.json().user).toBeDefined();
+      const setCookie = String(response.headers['set-cookie']);
+      expect(setCookie).toMatch(/HttpOnly/i);
+      const session = await app.inject({
+        method: 'GET',
+        url: '/api/auth/get-session',
+        headers: { cookie: sessionCookie(response) },
+      });
+      expect(session.statusCode).toBe(200);
+      expect(session.json().session?.token).toBeUndefined();
+      expect(session.json().session?.userId).toBeDefined();
+    });
+
     it('lists schools and roles, acting only as teacher', async () => {
       const response = await app.inject({ method: 'GET', url: '/me', headers: { cookie } });
       expect(response.statusCode).toBe(200);

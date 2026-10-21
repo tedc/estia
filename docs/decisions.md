@@ -3,6 +3,16 @@
 Ogni voce: data, decisione, perché, alternative scartate. Le voci non si cancellano: una
 decisione superata si segna come tale e si rimanda a quella nuova.
 
+## 2026-10-21: il token di sessione solo nel cookie
+
+**Decisione.** Le risposte di `/api/auth/*` non contengono più il token di sessione (`token`,
+`session.token`): resta solo nel cookie `HttpOnly`. I client non browser usano lo stesso cookie
+(`set-cookie` del login, poi `cookie`), come scritto in `docs/auth.md`. Chiude AUTH-5.
+**Perché.** Un token nel corpo è leggibile da uno script iniettato nella pagina, e vanifica
+`HttpOnly`. La webapp non lo usava.
+**Scartato.** Il plugin «bearer» di Better Auth per i client non browser: per ora non ce ne sono;
+le integrazioni avranno chiavi proprie, non le sessioni delle persone.
+
 ## 2026-10-21: i dati particolari con una capacità propria
 
 **Decisione.** Piani (PEI, PDP, PFI) e riunioni del GLO, note sanitarie, provvedimenti, scelta

@@ -88,6 +88,10 @@ l'area didattica non gestisce le assenze del personale.
   (`apps/api/src/school-context/school-context.guard.ts`) legge i ruoli sotto RLS e risponde
   `401 not_signed_in`, `400 school_required`, `403 not_a_member` o
   `403 sign_in_method_not_allowed`.
+- **La sessione sta solo nel cookie** (`better-auth.session_token`, `HttpOnly`): l'API toglie il
+  token dai corpi JSON di `/api/auth/*` (`token`, `session.token`; `withoutSessionToken` in
+  `apps/api/src/auth/routes.ts`). Un client che non è un browser (script, app) legge il cookie
+  dall'intestazione `set-cookie` del login e lo rimanda nell'intestazione `cookie`.
 
 ## SPID e CIE
 
