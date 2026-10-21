@@ -3,6 +3,20 @@
 Ogni voce: data, decisione, perché, alternative scartate. Le voci non si cancellano: una
 decisione superata si segna come tale e si rimanda a quella nuova.
 
+## 2026-10-21: registrazioni di protocollo riservate
+
+**Decisione.** Una registrazione si può dichiarare riservata alla protocollazione
+(`reserved`, `reservedFor`, migrazione 0093; non si cambia dopo): numero, data, verso e classe
+restano nel registro per tutti i lettori; corrispondente, oggetto, riferimenti e documento li leggono
+solo il dirigente e il DSGA (`protocol.cancel`), chi l'ha registrata e le persone indicate; agli
+altri appaiono come «Riservato» e il dettaglio risponde `403 reserved_entry`. Le domande dello
+sportello del personale e le loro decisioni sono riservate di default (chi decide e il richiedente).
+Chiude PROT-6.
+**Perché.** Il protocollo lo legge tutta la segreteria; alcuni documenti (procedimenti, salute,
+richieste di autorità) devono restare a pochi senza aprire buchi nella numerazione.
+**Da verificare.** Se il registro giornaliero inviato in conservazione debba contenere anche
+l'oggetto delle riservate (oggi l'export segue chi lo scarica).
+
 ## 2026-10-21: i criteri della scuola dall'API
 
 **Decisione.** La presidenza legge e cambia dall'API i criteri che prima stavano solo nel database

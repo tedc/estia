@@ -96,7 +96,6 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | [PROT-3](tasks/PROT-3.md) | PEC in entrata e in uscita | media | — |
 | [PROT-4](tasks/PROT-4.md) | Fascicoli | difficile | — |
 | [PROT-5](tasks/PROT-5.md) | Registro di emergenza | media | — |
-| [PROT-6](tasks/PROT-6.md) | Registrazioni riservate | difficile | — |
 | [ALBO-3](tasks/ALBO-3.md) | Referto di avvenuta pubblicazione | media | — |
 | [ALBO-4](tasks/ALBO-4.md) | Pubblicare un documento già protocollato senza ricaricarlo | difficile | — |
 | [ALBO-5](tasks/ALBO-5.md) | Scadenza dei dati di Amministrazione trasparente | media | — |
@@ -244,3 +243,4 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | Valore di «+» e «-» dall'API (`/school/grade-scale-settings`), solo per i voti nuovi (CAL-6) | 2026-10-21 |
 | Numero legale e parità degli organi come regole della scuola (`/school/deliberation-settings`) (DEL-3) | 2026-10-21 |
 | Limiti del CCNL come parametri della scuola (`/school/staff-leave-settings`) (PERS-3) | 2026-10-21 |
+| Registrazioni di protocollo riservate (DS, DSGA, chi registra e chi è indicato), domande del personale riservate (PROT-6) | 2026-10-21 |

@@ -2,12 +2,13 @@ import type { RegisteredProtocolEntry, RegisterProtocolEntry } from '@registro/c
 import {
   attachments,
   communications,
+  memberships,
   protocolClasses,
   protocolEntries,
   type TenantTransaction,
 } from '@registro/db';
 import { newId, protocolSignature, protocolYearOf } from '@registro/domain';
-import { and, eq, isNull, max, sql } from 'drizzle-orm';
+import { and, eq, inArray, isNull, max, sql } from 'drizzle-orm';
 import { requireOwnerAccess } from '../attachments/owner-access';
 import { todayInItaly } from '../common/access';
 import { notFound, unprocessable } from '../common/api-errors';
@@ -56,6 +57,15 @@ export async function registerProtocolEntry(
       throw unprocessable('circular_not_published', 'Si protocolla una circolare pubblicata.');
   }
 
+  if (input.reserved && input.reservedFor?.length) {
+    const members = await tx
+      .select({ userId: memberships.userId })
+      .from(memberships)
+      .where(inArray(memberships.userId, [...input.reservedFor]));
+    if (new Set(members.map((m) => m.userId)).size !== new Set(input.reservedFor).size)
+      throw unprocessable('reserved_for_unknown', 'Una persona indicata non è della scuola.');
+  }
+
   // The time is read under the lock, so numbers follow the time of registration; at midnight of
   // 31 December the year may turn while waiting, and the lock of the new year is taken too.
   let year = protocolYearOf(todayInItaly());
@@ -88,6 +98,8 @@ export async function registerProtocolEntry(
     documentSha256,
     documentAttachmentId: input.documentAttachmentId ?? null,
     circularId: input.circularId ?? null,
+    reserved: input.reserved ?? false,
+    reservedFor: input.reserved ? [...new Set(input.reservedFor ?? [])] : [],
   });
   return {
     id,

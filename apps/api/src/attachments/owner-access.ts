@@ -32,6 +32,7 @@ import {
 import { forbidden, notFound, unprocessable } from '../common/api-errors';
 import { guardedStudents } from '../common/guardians';
 import { requireDocumentAccess } from '../documents/documents.service';
+import { mayReadReserved } from '../protocol/reserved';
 
 import type { SchoolContext } from '../school-context/school-context';
 
@@ -152,13 +153,17 @@ export async function requireOwnerAccess(
         .select({
           cancelledAt: protocolEntries.cancelledAt,
           documentSha256: protocolEntries.documentSha256,
+          reserved: protocolEntries.reserved,
+          reservedFor: protocolEntries.reservedFor,
+          registeredBy: protocolEntries.registeredBy,
         })
         .from(protocolEntries)
         .where(eq(protocolEntries.id, ownerId));
       if (!row) throw missing();
       const reader =
         hasCapability(ctx, 'protocol.register') || hasCapability(ctx, 'protocol.cancel');
-      if (!reader) throw denied();
+      // A reserved entry's document is for who may read the entry.
+      if (!reader || !mayReadReserved(ctx, row)) throw denied();
       if (mode === 'read') return;
       if (!hasCapability(ctx, 'protocol.register')) throw denied();
       // The file of an entry is its registered document: attached once it matches, never withdrawn.

@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import {
+  boolean,
   check,
   date,
   index,
@@ -70,6 +71,10 @@ export const protocolEntries = pgTable(
     documentSha256: text('document_sha256'),
     documentAttachmentId: text('document_attachment_id'),
     circularId: text('circular_id'),
+    // A reserved entry (registrazione riservata): its number stays in the register for everyone,
+    // its content only for the principal, the DSGA, who registered it and who is named here.
+    reserved: boolean('reserved').notNull().default(false),
+    reservedFor: text('reserved_for').array().notNull().default(sql`'{}'`),
     ...cancellationColumns(),
     cancellationAuthorization: text('cancellation_authorization'),
   },

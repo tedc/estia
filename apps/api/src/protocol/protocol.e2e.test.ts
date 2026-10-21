@@ -185,4 +185,37 @@ describe.skipIf(!HAS_TEST_DATABASE)('protocol, end to end', () => {
       'protocol_access_required',
     ]);
   });
+
+  it('keeps a reserved entry to the principal, the DSGA, its registrant and who is named', async () => {
+    const dsga = await addMember(s, 'dsga', 'DSGA Ferri');
+    const studentsOffice = await addMember(s, 'admin_assistant_students', 'Ufficio alunni');
+    const staffOffice = await addMember(s, 'admin_assistant_staff', 'Ufficio personale');
+    const reserved = await s.secretary.post('/protocol/entries', {
+      direction: 'incoming',
+      correspondent: 'Procura della Repubblica',
+      subject: 'Richiesta di informazioni su un alunno',
+      classId: ids.class,
+      reserved: true,
+      reservedFor: [staffOffice.userId],
+    });
+    expect(reserved.statusCode).toBe(201);
+    const id = reserved.json().id;
+    const seenBy = async (client: Client) =>
+      (await client.get(`/protocol/entries?year=${year}`))
+        .json()
+        .find((e: { id: string }) => e.id === id);
+    // The number stays in the register for every reader; the content does not.
+    expect(await seenBy(studentsOffice.client)).toMatchObject({
+      reserved: true,
+      correspondent: 'Riservato',
+      subject: 'Riservato',
+    });
+    expect(error(await studentsOffice.client.get(`/protocol/entries/${id}`))).toEqual([
+      403,
+      'reserved_entry',
+    ]);
+    for (const reader of [principal.client, dsga.client, s.secretary, staffOffice.client])
+      expect((await seenBy(reader)).subject).toBe('Richiesta di informazioni su un alunno');
+    expect((await dsga.client.get(`/protocol/entries/${id}`)).statusCode).toBe(200);
+  });
 });

@@ -61,12 +61,21 @@ describe.skipIf(!HAS_TEST_DATABASE)('personnel desk, end to end', () => {
     expect(status).toBe('pending');
     expect(protocolSignature).toMatch(/^0000001\/\d{4}$/);
     // The school had no titolario: the request is filed in «VII.4 Assenze» all the same.
+    // Reserved: the office sees the number and the class, the principal who decides the content.
     const entries = (await s.secretary.get(`/protocol/entries?year=${YEAR}`)).json();
     expect(entries).toMatchObject([
       {
         direction: 'incoming',
-        correspondent: 'Prof. Rossi',
+        correspondent: 'Riservato',
         classificationCode: 'VII.4',
+        subject: 'Riservato',
+        reserved: true,
+      },
+    ]);
+    const forPrincipal = (await principal.client.get(`/protocol/entries?year=${YEAR}`)).json();
+    expect(forPrincipal).toMatchObject([
+      {
+        correspondent: 'Prof. Rossi',
         subject: expect.stringMatching(/^Istanza del personale del /),
       },
     ]);

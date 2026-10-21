@@ -49,6 +49,13 @@ export const RegisterProtocolEntrySchema = z
     documentSha256: Sha256.optional(),
     /** The circular sent with this entry (a published, numbered one). */
     circularId: idOf('communication').optional(),
+    /**
+     * A reserved entry: the number is in the register for everyone, the content only for the
+     * principal, the DSGA, who registers it and the people named in `reservedFor`. Fixed at
+     * registration.
+     */
+    reserved: z.boolean().default(false),
+    reservedFor: z.array(idOf('user')).max(20).default([]),
   })
   .refine((v) => !(v.documentAttachmentId && v.documentSha256), {
     message: 'documentAttachmentId or documentSha256, not both',
@@ -82,6 +89,8 @@ export const ProtocolEntrySchema = RegisteredProtocolEntrySchema.extend({
   circularId: z.string().nullable(),
   registeredBy: z.string(),
   registeredByName: z.string(),
+  /** Reserved: for who may not read it, correspondent and subject read «Riservato». */
+  reserved: z.boolean().optional(),
   cancellation: CancellationSchema,
   /** The authorisation of the annulment (DPR 445/2000, art. 54), with the cancellation. */
   cancellationAuthorization: z.string().nullable(),

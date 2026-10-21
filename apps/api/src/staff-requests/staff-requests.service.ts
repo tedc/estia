@@ -132,6 +132,9 @@ export class StaffRequestsService {
         correspondent: name,
         subject: staffRequestSubject(input.kind, input.startsOn, input.endsOn),
         classId,
+        // A request of the personnel is about one person: reserved to who decides and the applicant.
+        reserved: true,
+        reservedFor: [],
       });
       const recorded = !needsApproval(input.kind);
       const staffAbsenceId = recorded
@@ -205,6 +208,8 @@ export class StaffRequestsService {
           `${String(incoming.number).padStart(7, '0')}/${incoming.year}`,
         ),
         classId: incoming.classId,
+        reserved: true,
+        reservedFor: [row.applicantId],
       });
       const staffAbsenceId = approved ? await insertAbsence(tx, ctx, row) : null;
       let hourBankEntryId: string | null = null;

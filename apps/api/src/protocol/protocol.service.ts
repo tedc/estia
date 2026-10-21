@@ -28,6 +28,7 @@ import { forbidden, notFound, unprocessable } from '../common/api-errors';
 import { cancellationBy, cancellationOf } from '../register/cancellation';
 import type { SchoolContext } from '../school-context/school-context';
 import { registerProtocolEntry } from './register';
+import { mayReadReserved } from './reserved';
 
 /**
  * The protocol register (protocollo informatico) and the titolario that classifies it. The office
@@ -160,6 +161,7 @@ export class ProtocolService {
     return this.actions.read(ctx, (tx) =>
       entriesWhere(
         tx,
+        ctx,
         and(
           eq(protocolEntries.year, query.year),
           query.direction ? eq(protocolEntries.direction, query.direction) : undefined,
@@ -171,9 +173,12 @@ export class ProtocolService {
   entry(ctx: SchoolContext, id: string): Promise<ProtocolEntry> {
     requireReader(ctx);
     return this.actions.read(ctx, async (tx) => {
-      const [found] = await entriesWhere(tx, eq(protocolEntries.id, id));
-      if (!found) throw notFound('protocol_entry_not_found', 'Registrazione inesistente.');
-      return found;
+      const [row] = await tx.select().from(protocolEntries).where(eq(protocolEntries.id, id));
+      if (!row) throw notFound('protocol_entry_not_found', 'Registrazione inesistente.');
+      if (!mayReadReserved(ctx, row))
+        throw forbidden('reserved_entry', 'La registrazione è riservata.');
+      const [found] = await entriesWhere(tx, ctx, eq(protocolEntries.id, id));
+      return found as ProtocolEntry;
     });
   }
 
@@ -212,6 +217,7 @@ export class ProtocolService {
     return this.actions.write(ctx, async (tx) => {
       const entries = await entriesWhere(
         tx,
+        ctx,
         sql`(${protocolEntries.registeredAt} at time zone 'Europe/Rome')::date = ${date}::date`,
       );
       const csv = dailyRegisterCsv(
@@ -235,7 +241,13 @@ export class ProtocolService {
   }
 }
 
-async function entriesWhere(tx: TenantTransaction, where: SQL | undefined) {
+const RESERVED = 'Riservato';
+
+/**
+ * The entries matching `where`, in order. A reserved entry keeps its number, date, direction and
+ * class for every reader; its correspondent, subject and document only for who may read it.
+ */
+async function entriesWhere(tx: TenantTransaction, ctx: SchoolContext, where: SQL | undefined) {
   const rows = await tx
     .select({ e: protocolEntries, c: protocolClasses, by: users.displayName })
     .from(protocolEntries)
@@ -243,30 +255,32 @@ async function entriesWhere(tx: TenantTransaction, where: SQL | undefined) {
     .innerJoin(users, eq(users.id, protocolEntries.registeredBy))
     .where(where)
     .orderBy(asc(protocolEntries.year), asc(protocolEntries.number));
-  return rows.map(
-    ({ e, c, by }): ProtocolEntry => ({
+  return rows.map(({ e, c, by }): ProtocolEntry => {
+    const open = mayReadReserved(ctx, e);
+    return {
       id: e.id,
       number: e.number,
       year: e.year,
       signature: protocolSignature(e.number, e.year),
       registeredAt: e.registeredAt.toISOString(),
-      documentSha256: e.documentSha256,
+      documentSha256: open ? e.documentSha256 : null,
       direction: e.direction,
-      correspondent: e.correspondent,
-      subject: e.subject,
+      correspondent: open ? e.correspondent : RESERVED,
+      subject: open ? e.subject : RESERVED,
       classId: e.classId,
       classificationCode: c.code,
       classificationTitle: c.title,
-      senderReference: e.senderReference,
-      senderDate: e.senderDate,
-      documentAttachmentId: e.documentAttachmentId,
+      senderReference: open ? e.senderReference : null,
+      senderDate: open ? e.senderDate : null,
+      documentAttachmentId: open ? e.documentAttachmentId : null,
       circularId: e.circularId,
       registeredBy: e.registeredBy,
       registeredByName: by,
+      reserved: e.reserved,
       cancellation: cancellationOf(e),
       cancellationAuthorization: e.cancellationAuthorization,
-    }),
-  );
+    };
+  });
 }
 
 /** The active classes of the titolario, by code. */

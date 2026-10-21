@@ -652,6 +652,13 @@
       "when": 1792595849846,
       "tag": "0092_bodies_and_staff_rules",
       "breakpoints": true
+    },
+    {
+      "idx": 93,
+      "version": "7",
+      "when": 1792596083909,
+      "tag": "0093_reserved_protocol",
+      "breakpoints": true
     }
   ]
 }
