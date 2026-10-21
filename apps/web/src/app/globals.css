@@ -1464,3 +1464,67 @@ textarea {
 .cell:placeholder-shown {
   border: 1px dashed var(--line-strong);
 }
+
+/* Steps of a procedure (circular, request): done in green, current in blue, a line between. */
+.steps {
+  list-style: none;
+  margin: 14px 0 0;
+  padding: 0;
+  display: grid;
+}
+.steps > li {
+  display: grid;
+  grid-template-columns: 22px 1fr;
+  gap: 10px;
+  padding: 0 0 18px;
+  position: relative;
+  font-size: 14px;
+}
+.steps > li::before {
+  content: "";
+  position: absolute;
+  left: 10px;
+  top: 22px;
+  bottom: 0;
+  width: 2px;
+  background: var(--line);
+}
+.steps > li:last-child::before {
+  display: none;
+}
+.steps .n {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--hover);
+  display: grid;
+  place-items: center;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.steps .done .n {
+  background: var(--green);
+  color: var(--on-color);
+}
+.steps .cur .n {
+  background: var(--accent);
+  color: var(--on-color);
+}
+.steps small {
+  display: block;
+  color: var(--muted);
+  font-size: 13px;
+}
+/* A document as it will be read: serif text on a card. */
+.doc {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 22px 26px;
+  background: var(--bg);
+  font-family: var(--serif);
+  font-size: 15.5px;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  max-width: 72ch;
+}

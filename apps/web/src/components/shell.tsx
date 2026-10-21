@@ -277,7 +277,7 @@ function navigation(session: Session, todo: number | null): NavGroup[] {
     groups.push({
       title: 'Amministrazione',
       items: [
-        { href: '/segreteria/circolari', label: 'Circolari', count: 'presto' },
+        { href: '/segreteria/circolari', label: 'Circolari' },
         { href: '/segreteria/protocollo', label: 'Protocollo', count: 'presto' },
         { href: '/segreteria/albo', label: 'Albo online', count: 'presto' },
         { href: '/segreteria/trasparenza', label: 'Amministrazione trasparente', count: 'presto' },

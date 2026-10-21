@@ -8,6 +8,7 @@ import {
   type MeResponse,
   MeResponseSchema,
   type MeSchool,
+  MyPermissionsSchema,
   type MyStudent,
   MyStudentSchema,
   NamedSchema,
@@ -26,7 +27,7 @@ import {
 } from 'react';
 import { z } from 'zod';
 import { ApiRequestError, api, messageOf, type RequestOptions } from '@/lib/api';
-import { type Abilities, abilitiesOf } from '@/lib/roles';
+import { type Abilities, abilitiesOf, type Capability } from '@/lib/roles';
 import { savedSchoolId } from '@/lib/school';
 
 type Named = z.infer<typeof NamedSchema>;
@@ -105,12 +106,27 @@ export function SessionProvider({ children }: { children: (s: Session) => ReactN
   }, [router]);
 
   const school = me?.schools.find((s) => s.schoolId === schoolId) ?? null;
-  const can = useMemo(() => abilitiesOf(school?.effectiveRoles ?? []), [school]);
+  const [capabilities, setCapabilities] = useState<Capability[] | null>(null);
+  // What this session may do, as capabilities: menus follow them, so new roles need no change.
+  useEffect(() => {
+    if (!schoolId) return;
+    let active = true;
+    api('/me/permissions', { schoolId, schema: MyPermissionsSchema })
+      .then((p) => active && setCapabilities(p.capabilities))
+      .catch((e: unknown) => active && setError(messageOf(e)));
+    return () => {
+      active = false;
+    };
+  }, [schoolId]);
+  const can = useMemo(
+    () => abilitiesOf(school?.effectiveRoles ?? [], capabilities ?? undefined),
+    [school, capabilities],
+  );
 
   // `version` is the reload trigger.
   // biome-ignore lint/correctness/useExhaustiveDependencies: see above.
   useEffect(() => {
-    if (!schoolId || !school) return;
+    if (!schoolId || !school || !capabilities) return;
     let active = true;
     const o = { schoolId };
     const loadStaff = async () => {
@@ -132,7 +148,7 @@ export function SessionProvider({ children }: { children: (s: Session) => ReactN
     return () => {
       active = false;
     };
-  }, [schoolId, school, can.staff, can.family, version]);
+  }, [schoolId, school, capabilities, can.staff, can.family, version]);
 
   const call = useCallback(
     <T,>(path: string, options: Omit<RequestOptions<T>, 'schoolId'> = {}) =>
@@ -141,7 +157,7 @@ export function SessionProvider({ children }: { children: (s: Session) => ReactN
   );
 
   const session = useMemo<Session | null>(() => {
-    if (!me || !schoolId || !school) return null;
+    if (!me || !schoolId || !school || !capabilities) return null;
     const myClasses = directory
       ? can.office
         ? directory.classes
@@ -166,7 +182,7 @@ export function SessionProvider({ children }: { children: (s: Session) => ReactN
       personName: (id) => people.get(id) ?? 'Docente',
       className: (id) => classes.get(id) ?? 'Classe',
     };
-  }, [me, schoolId, school, can, call, directory, myStudents]);
+  }, [me, schoolId, school, capabilities, can, call, directory, myStudents]);
 
   if (error)
     return (

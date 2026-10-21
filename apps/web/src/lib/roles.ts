@@ -1,40 +1,70 @@
-import type { MeSchool } from '@registro/contracts';
+import type { MeSchool, MyPermissions } from '@registro/contracts';
 
 type Role = MeSchool['effectiveRoles'][number];
+export type Capability = MyPermissions['capabilities'][number];
 
 /**
  * What to show to whom. Only the interface: every action is checked again by the API, which
- * answers with a clear error when a role may not do something.
+ * answers with a clear error when a role may not do something. With the capabilities of
+ * `GET /me/permissions` a new role gets the right menus without changing the web app.
  */
 export interface Abilities {
   roles: Role[];
+  /** Capabilities from the API (empty until loaded). */
+  capabilities: Capability[];
+  /** Whether the session holds a capability. */
+  has: (capability: Capability) => boolean;
   /** Staff of the school: sees classes, subjects, colleagues. */
   staff: boolean;
   /** Teaches: has a cockpit of the day. */
   teacher: boolean;
   coordinator: boolean;
-  /** Principal, vice principal or secretary: runs the school's records. */
+  /** Runs the school's records: the presidenza and the office. */
   office: boolean;
-  /** Principal or vice principal: authorises substitutions and permissions. */
+  /** Principal, vice principal or collaborator: authorises substitutions and permissions. */
   presidenza: boolean;
+  /** Personnel of the school (teachers, office, ATA): uses the personnel desk. */
+  member: boolean;
   guardian: boolean;
   student: boolean;
   /** Guardian or student: the family area. */
   family: boolean;
 }
 
-export function abilitiesOf(roles: readonly Role[]): Abilities {
-  const has = (...r: Role[]) => roles.some((x) => r.includes(x));
+// Used only before the capabilities arrive (e.g. to pick the landing page).
+const FALLBACK: Partial<Record<Role, Capability[]>> = {
+  principal: ['register.admin', 'register.read', 'presidenza', 'staff.member'],
+  vice_principal: ['register.admin', 'register.read', 'presidenza', 'staff.member'],
+  ds_collaborator: ['register.admin', 'register.read', 'presidenza', 'staff.member'],
+  secretary: ['register.admin', 'register.read', 'staff.member'],
+  dsga: ['register.admin', 'register.read', 'staff.member'],
+  admin_assistant_students: ['register.admin', 'register.read', 'staff.member'],
+  teacher: ['register.read', 'teaching', 'staff.member'],
+  class_coordinator: ['register.read', 'teaching', 'staff.member'],
+};
+
+export function abilitiesOf(
+  roles: readonly Role[],
+  capabilities?: readonly Capability[],
+): Abilities {
+  const caps = capabilities
+    ? [...capabilities]
+    : [...new Set(roles.flatMap((r) => FALLBACK[r] ?? []))];
+  const has = (c: Capability) => caps.includes(c);
+  const hasRole = (...r: Role[]) => roles.some((x) => r.includes(x));
   return {
     roles: [...roles],
-    staff: has('principal', 'vice_principal', 'secretary', 'teacher', 'class_coordinator'),
-    teacher: has('teacher', 'class_coordinator'),
-    coordinator: has('class_coordinator'),
-    office: has('principal', 'vice_principal', 'secretary'),
-    presidenza: has('principal', 'vice_principal'),
-    guardian: has('guardian'),
-    student: has('student'),
-    family: has('guardian', 'student'),
+    capabilities: caps,
+    has,
+    staff: has('register.read'),
+    teacher: has('teaching'),
+    coordinator: hasRole('class_coordinator'),
+    office: has('register.admin'),
+    presidenza: has('presidenza'),
+    member: has('staff.member'),
+    guardian: hasRole('guardian'),
+    student: hasRole('student'),
+    family: hasRole('guardian', 'student'),
   };
 }
 

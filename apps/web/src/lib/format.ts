@@ -8,6 +8,16 @@ export const ROLE_LABELS: Record<string, string> = {
   secretary: 'Segreteria',
   guardian: 'Genitore',
   student: 'Studente',
+  ds_collaborator: 'Collaboratore del DS',
+  dsga: 'DSGA',
+  admin_assistant_students: 'Assistente amministrativo (didattica)',
+  admin_assistant_staff: 'Assistente amministrativo (personale)',
+  technical_assistant: 'Assistente tecnico',
+  school_assistant: 'Collaboratore scolastico',
+  digital_animator: 'Animatore digitale',
+  civics_referent: 'Referente di educazione civica',
+  inclusion_referent: 'Referente per l’inclusione',
+  pcto_referent: 'Referente PCTO',
 };
 
 export const ATTENDANCE_LABELS: Record<string, string> = {
@@ -283,6 +293,18 @@ export const END_REASON_LABELS: Record<string, string> = {
   class_change: 'Cambio di classe',
   year_end: 'Fine dell’anno',
   other: 'Altro motivo',
+};
+
+export const ADHESION_KIND_LABELS: Record<string, string> = {
+  strike: 'Sciopero',
+  union_assembly: 'Assemblea sindacale',
+  other: 'Adesione',
+};
+
+export const ADHESION_CHOICE_LABELS: Record<string, string> = {
+  join: 'Aderisco',
+  not_join: 'Non aderisco',
+  undecided: 'Non ho ancora deciso',
 };
 
 export const STUDY_GROUP_LABELS: Record<string, string> = {

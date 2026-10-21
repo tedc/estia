@@ -9,7 +9,13 @@ import { useSession } from '@/components/session';
 import { useToast } from '@/components/toast';
 import { Block, ErrorNote, Loading, Meter, PageHead, Stat } from '@/components/ui';
 import { useLoad } from '@/components/use-load';
-import { formatDate, formatInstant, ordinal } from '@/lib/format';
+import {
+  ADHESION_CHOICE_LABELS,
+  ADHESION_KIND_LABELS,
+  formatDate,
+  formatInstant,
+  ordinal,
+} from '@/lib/format';
 
 /** One communication: the text, the read receipt for recipients, who read it for the author. */
 export default function CommunicationPage() {
@@ -35,6 +41,14 @@ export default function CommunicationPage() {
     if (ok) void reload();
   }
 
+  async function answer(choice: string) {
+    const ok = await toast.run(
+      () => call(`/communications/${id}/adhesion`, { method: 'POST', body: { choice } }),
+      'Dichiarazione registrata',
+    );
+    if (ok) void reload();
+  }
+
   if (error) return <ErrorNote error={error} retry={reload} />;
   if (!data) return <Loading />;
   const c = data.communication;
@@ -44,7 +58,7 @@ export default function CommunicationPage() {
     <>
       <PageHead
         crumbs={<Link href="/comunicazioni">Comunicazioni</Link>}
-        title={c.title}
+        title={c.number ? `Circolare n. ${c.number}: ${c.title}` : c.title}
         subtitle={`${c.authorName}, ${formatInstant(c.publishedAt)}${c.scope === 'class' && c.classGroupId && can.staff ? `, ${className(c.classGroupId)}` : ''}`}
         aside={
           r ? (
@@ -79,6 +93,25 @@ export default function CommunicationPage() {
               </button>
             ) : null}
           </div>
+          {c.adhesion && !c.cancellation && isRecipient ? (
+            <fieldset className="actions" style={{ border: 0, padding: 0, margin: '20px 0 0' }}>
+              <legend className="label" style={{ marginBottom: 6 }}>
+                {ADHESION_KIND_LABELS[c.adhesion.kind]}: la tua dichiarazione
+                {c.adhesion.dueOn ? ` entro il ${formatDate(c.adhesion.dueOn)}` : ''}
+              </legend>
+              {c.adhesion.choices.map((choice) => (
+                <button
+                  key={choice}
+                  type="button"
+                  className="btn line"
+                  aria-pressed={c.adhesion?.myChoice === choice}
+                  onClick={() => void answer(choice)}
+                >
+                  {ADHESION_CHOICE_LABELS[choice]}
+                </button>
+              ))}
+            </fieldset>
+          ) : null}
           {!c.readAt && !c.cancellation && isRecipient ? (
             <p className="label" style={{ marginTop: 8 }}>
               Con la presa visione la scuola sa che l’hai letta: resta registrata con data e ora.
@@ -86,7 +119,14 @@ export default function CommunicationPage() {
           ) : null}
         </article>
         {r ? (
-          <Block title="Presa visione" hint="Aggiornata a ogni apertura">
+          <Block
+            title="Presa visione"
+            hint={
+              r.ackDueOn
+                ? `Entro il ${formatDate(r.ackDueOn)}${r.pastDue ? ', scaduta' : ''}`
+                : 'Aggiornata a ogni apertura'
+            }
+          >
             <Meter ratio={r.total ? r.read / r.total : 0} />
             {r.readInClass.length > 0 ? (
               <p className="label" style={{ marginTop: 10 }}>
