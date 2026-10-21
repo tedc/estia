@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Colloqui</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="registro.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&amp;family=IBM+Plex+Serif:wght@500&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}a{color:#3446d9}a:hover{color:#1f2a8a}</style>
+</helmet>
+<div class="app">
+  <nav class="side" aria-label="Navigazione">
+    <div class="brand"><span class="mark">R</span><span>Registro<span class="school">IPSEOA — Istituto di prova</span></span></div>
+    <div class="group">
+      <a class="item" href="Main.dc.html">Oggi</a>
+      <a class="item" href="Agenda.dc.html">Agenda</a>
+      <a class="item" href="Comunicazioni.dc.html">Comunicazioni</a>
+      <a class="item on" href="Colloqui.dc.html">Colloqui <span class="count">5</span></a>
+    </div>
+    <div class="me">Prof.ssa Elena Rossi<br>Accesso con SPID</div>
+  </nav>
+
+  <main class="main">
+    <div class="head" style="margin-top: 0;">
+      <div><div class="crumbs">Ricevimento settimanale, mercoledì 12:10–13:10</div><h1 class="title" style="margin-top: 8px;">Colloqui</h1></div>
+      <div style="display: flex; gap: 8px;"><button class="btn line" type="button">Modifica le fasce</button><button class="btn" type="button">Apri una data in più</button></div>
+    </div>
+
+    <div class="cols" style="margin-top: 30px; align-items: flex-start; gap: 48px;">
+      <section aria-labelledby="slots" style="flex: 2 1 560px;">
+        <div class="block-head"><h2 id="slots">Mercoledì 22 ottobre</h2><span class="hint">5 prenotati su 6, 1 in attesa</span></div>
+        <table class="table">
+          <tbody>
+            <tr><td class="num muted" style="width: 1%;">12:10</td><td><div class="who"><span class="avatar">SG</span><span>Mamma di Gialli Sara, 4ª B<small>«Vorrei capire come aiutarla con lo studio»</small></span></div></td><td class="r"><span class="tag red">Media 5,60</span></td><td class="r"><a class="btn small line" href="FamigliaScheda.dc.html">Scheda</a></td></tr>
+            <tr><td class="num muted">12:20</td><td><div class="who"><span class="avatar">LM</span><span>Papà di Martini Luca, 4ª B<small>Nessun messaggio</small></span></div></td><td class="r"><span class="tag">Media 8,38</span></td><td class="r"><a class="btn small line" href="FamigliaScheda.dc.html">Scheda</a></td></tr>
+            <tr><td class="num muted">12:30</td><td><div class="who"><span class="avatar">FP</span><span>Mamma di Fabbri Paolo, 5ª A<small>In videochiamata</small></span></div></td><td class="r"><span class="tag accent">Online</span></td><td class="r"><a class="btn small line" href="#">Avvia</a></td></tr>
+            <tr class="soft"><td class="num">12:40</td><td>Libero</td><td></td><td class="r"><button class="btn small ghost" type="button">Offri al primo in attesa</button></td></tr>
+            <tr><td class="num muted">12:50</td><td><div class="who"><span class="avatar">CT</span><span>Mamma di Conti Martina, 4ª B<small>Nessun messaggio</small></span></div></td><td class="r"><span class="tag">Media 6,69</span></td><td class="r"><a class="btn small line" href="FamigliaScheda.dc.html">Scheda</a></td></tr>
+            <tr><td class="num muted">13:00</td><td><div class="who"><span class="avatar">RE</span><span>Papà di Russo Elisa, 4ª B<small>Nessun messaggio</small></span></div></td><td class="r"><span class="tag">Media 9,00</span></td><td class="r"><a class="btn small line" href="FamigliaScheda.dc.html">Scheda</a></td></tr>
+          </tbody>
+        </table>
+        <div class="callout accent" style="margin-top: 18px;"><div>Quando una famiglia disdice, il posto va da solo al primo in lista d’attesa, che riceve una notifica.</div></div>
+      </section>
+
+      <section aria-labelledby="queue" style="flex: 1 1 300px;">
+        <div class="block-head"><h2 id="queue">In attesa</h2></div>
+        <div class="todo"><div class="what">Mamma di Neri Marco, 4ª B<small>Ha chiesto un posto il 20/10 alle 21:12</small></div></div>
+        <div class="block-head" style="margin-top: 36px;"><h2>Prossime settimane</h2></div>
+        <div class="todo"><div class="what">Mercoledì 29 ottobre<small>2 prenotati su 6</small></div></div>
+        <div class="todo"><div class="what">Colloqui generali, 4 dicembre<small>Pomeriggio, apertura prenotazioni il 20 novembre</small></div></div>
+      </section>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":940}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

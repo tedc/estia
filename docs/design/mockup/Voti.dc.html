@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Voti della classe</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="registro.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&amp;family=IBM+Plex+Serif:wght@500&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}a{color:#3446d9}a:hover{color:#1f2a8a}</style>
+</helmet>
+<div class="app">
+  <nav class="side" aria-label="Navigazione">
+    <div class="brand"><span class="mark">R</span><span>Registro<span class="school">IPSEOA — Istituto di prova</span></span></div>
+    <div class="group">
+      <a class="item" href="Main.dc.html">Oggi <span class="count alert">4</span></a>
+      <a class="item" href="Agenda.dc.html">Agenda</a>
+      <a class="item" href="Comunicazioni.dc.html">Comunicazioni</a>
+      <a class="item" href="Colloqui.dc.html">Colloqui</a>
+    </div>
+    <div class="group">
+      <span class="group-title">Le mie classi</span>
+      <a class="item on" href="Classe.dc.html">4ª B <span class="count">Storia dell’arte</span></a>
+      <a class="item" href="Classe.dc.html">5ª A <span class="count">Storia dell’arte</span></a>
+      <a class="item" href="Classe.dc.html">3ª C <span class="count">Storia dell’arte</span></a>
+    </div>
+    <div class="me">Prof.ssa Elena Rossi<br>Accesso con SPID</div>
+  </nav>
+
+  <main class="main">
+    <div class="crumbs"><a href="Classe.dc.html" style="color: var(--muted)">4ª B</a><span aria-hidden="true">/</span><span>Voti</span></div>
+    <div class="head">
+      <h1 class="title">Voti di Storia dell’arte</h1>
+      <div style="display: flex; gap: 6px;">
+        <button class="btn line" type="button">Primo trimestre</button>
+        <button class="btn line" type="button">Tutte le prove</button>
+        <button class="btn" type="button">Nuova prova per tutti</button>
+      </div>
+    </div>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 48px; margin-top: 30px; align-items: flex-end;">
+      <div><div class="label">Media della classe</div><div class="big">6,58</div></div>
+      <div><div class="label">Prove nel trimestre</div><div class="big">5</div></div>
+      <div style="flex: 1 1 360px;">
+        <div class="label">Distribuzione delle medie</div>
+        <div style="display: flex; height: 10px; border-radius: 5px; overflow: hidden; margin-top: 12px;">
+          <span style="flex: 4; background: var(--red);"></span><span style="flex: 12; background: #9aa3b5;"></span><span style="flex: 8; background: var(--text);"></span>
+        </div>
+        <div style="display: flex; gap: 18px; margin-top: 8px; font-size: 13px;"><span style="color: var(--red)">4 sotto il 6</span><span class="muted">12 tra 6 e 7</span><span>8 sopra il 7</span></div>
+      </div>
+    </div>
+
+    <section class="block" aria-labelledby="grid">
+      <div class="block-head"><h2 id="grid">Registro dei voti</h2><span class="hint">Clicca una cella vuota per scrivere il voto; la proposta per lo scrutinio si aggiorna da sola</span></div>
+      <div class="wrap">
+        <table class="table">
+          <thead><tr>
+            <th scope="col">Studente</th>
+            <th scope="col" class="c">12/09<br><span style="font-weight: 400">Scritto</span></th>
+            <th scope="col" class="c">26/09<br><span style="font-weight: 400">Orale</span></th>
+            <th scope="col" class="c">03/10<br><span style="font-weight: 400">Scritto</span></th>
+            <th scope="col" class="c">17/10<br><span style="font-weight: 400">Grafico</span></th>
+            <th scope="col" class="c">20/10<br><span style="font-weight: 400">Orale</span></th>
+            <th scope="col" class="r">Media</th>
+            <th scope="col" class="r">Proposta</th>
+            <th scope="col">Andamento</th>
+          </tr></thead>
+          <tbody>
+            <tr><td>Bruni Alessio</td><td class="c"><span class="grade">7</span></td><td class="c"><span class="grade">7½</span></td><td class="c"><span class="grade">8</span></td><td class="c"><span class="grade">7</span></td><td class="c"><span class="label">assente</span></td><td class="r"><strong>7,38</strong></td><td class="r">7</td><td><svg width="90" height="22" viewBox="0 0 90 22" aria-hidden="true"><polyline points="2,12 24,9 46,6 68,12" fill="none" stroke="#1b1f27" stroke-width="1.6"/></svg></td></tr>
+            <tr><td>Conti Martina</td><td class="c"><span class="grade">6+</span></td><td class="c"><span class="grade">7</span></td><td class="c"><span class="grade">6½</span></td><td class="c"><span class="grade">7</span></td><td class="c"><button class="btn small ghost" type="button" aria-label="Aggiungi voto a Conti Martina">+</button></td><td class="r"><strong>6,69</strong></td><td class="r">7</td><td><svg width="90" height="22" viewBox="0 0 90 22" aria-hidden="true"><polyline points="2,14 24,11 46,13 68,11" fill="none" stroke="#1b1f27" stroke-width="1.6"/></svg></td></tr>
+            <tr><td><span style="color: var(--red); font-weight: 500;">Gialli Sara</span></td><td class="c"><span class="grade low">5</span></td><td class="c"><span class="grade low">5½</span></td><td class="c"><span class="grade low">5-</span></td><td class="c"><span class="grade">6</span></td><td class="c"><span class="grade new">6½</span></td><td class="r"><strong style="color: var(--red)">5,60</strong></td><td class="r" style="color: var(--red)">6*</td><td><svg width="90" height="22" viewBox="0 0 90 22" aria-hidden="true"><polyline points="2,17 20,15 38,18 56,12 74,9" fill="none" stroke="#3446d9" stroke-width="1.6"/></svg></td></tr>
+            <tr><td>Martini Luca</td><td class="c"><span class="grade">8</span></td><td class="c"><span class="grade">8½</span></td><td class="c"><span class="grade">8</span></td><td class="c"><span class="grade">9</span></td><td class="c"><button class="btn small ghost" type="button" aria-label="Aggiungi voto a Martini Luca">+</button></td><td class="r"><strong>8,38</strong></td><td class="r">8</td><td><svg width="90" height="22" viewBox="0 0 90 22" aria-hidden="true"><polyline points="2,8 24,6 46,8 68,4" fill="none" stroke="#1b1f27" stroke-width="1.6"/></svg></td></tr>
+            <tr><td>Neri Marco</td><td class="c"><span class="grade">6</span></td><td class="c"><span class="grade void">4</span></td><td class="c"><span class="grade">6½</span></td><td class="c"><span class="grade low">5½</span></td><td class="c"><span class="label">assente</span></td><td class="r"><strong>6,00</strong></td><td class="r">6</td><td><svg width="90" height="22" viewBox="0 0 90 22" aria-hidden="true"><polyline points="2,13 46,11 68,15" fill="none" stroke="#1b1f27" stroke-width="1.6"/></svg></td></tr>
+            <tr><td>Russo Elisa</td><td class="c"><span class="grade">9</span></td><td class="c"><span class="grade">9</span></td><td class="c"><span class="grade">8½</span></td><td class="c"><span class="grade">9½</span></td><td class="c"><span class="grade">9</span></td><td class="r"><strong>9,00</strong></td><td class="r">9</td><td><svg width="90" height="22" viewBox="0 0 90 22" aria-hidden="true"><polyline points="2,4 20,4 38,5 56,3 74,4" fill="none" stroke="#1b1f27" stroke-width="1.6"/></svg></td></tr>
+            <tr><td>Verdi Giulia</td><td class="c"><span class="grade">6+</span></td><td class="c"><span class="grade">7-</span></td><td class="c"><span class="grade">6</span></td><td class="c"><span class="grade">6½</span></td><td class="c"><span class="label">assente</span></td><td class="r"><strong>6,44</strong></td><td class="r">6</td><td><svg width="90" height="22" viewBox="0 0 90 22" aria-hidden="true"><polyline points="2,13 24,11 46,14 68,12" fill="none" stroke="#1b1f27" stroke-width="1.6"/></svg></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="label" style="margin-top: 12px;">* Proposta arrotondata alla sufficienza dal docente, con motivazione: «miglioramento costante nell’ultimo mese». Resta modificabile fino alla chiusura dello scrutinio.</p>
+    </section>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

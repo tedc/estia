@@ -13,6 +13,7 @@
       "!**/next-env.d.ts",
       "!**/test-results",
       "!**/playwright-report",
+      "!docs/design/mockup",
       "!**/e2e/.demo-school.json"
     ]
   },

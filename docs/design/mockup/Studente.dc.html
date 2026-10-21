@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Studente — oggi</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="registro.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&amp;family=IBM+Plex+Serif:wght@500&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}a{color:#3446d9}a:hover{color:#1f2a8a}</style>
+</helmet>
+<div class="app">
+  <nav class="side" aria-label="Navigazione">
+    <div class="brand"><span class="mark">R</span><span>Registro<span class="school">IPSEOA — Istituto di prova</span></span></div>
+    <div class="group">
+      <a class="item on" href="Studente.dc.html">Oggi</a>
+      <a class="item" href="#">Compiti <span class="count alert">3</span></a>
+      <a class="item" href="#">Verifiche <span class="count">2</span></a>
+      <a class="item" href="#">Voti</a>
+      <a class="item" href="#">Assenze</a>
+      <a class="item" href="#">Orario</a>
+      <a class="item" href="#">Comunicazioni <span class="count">1</span></a>
+    </div>
+    <div class="group">
+      <span class="group-title">Fuori dall’aula</span>
+      <a class="item" href="#">PCTO <span class="count">42 h</span></a>
+      <a class="item" href="#">Corsi e sportelli</a>
+    </div>
+    <div class="me">Giulia Verdi, 4ª B<br>Accesso con SPID</div>
+  </nav>
+
+  <main class="main">
+    <div class="head" style="margin-top: 0;">
+      <div>
+        <div class="crumbs">Mercoledì 21 ottobre</div>
+        <h1 class="title" style="margin-top: 6px;">Ciao Giulia, oggi 5 ore e una verifica.</h1>
+      </div>
+      <div style="display: flex; gap: 36px; text-align: right;">
+        <div><div class="label">Media</div><div class="big">6,62</div></div>
+        <div><div class="label">Assenze</div><div class="big">8 h</div><div class="label">su 264 consentite</div></div>
+      </div>
+    </div>
+
+    <section aria-labelledby="day" style="margin-top: 18px;">
+      <h2 id="day" style="position: absolute; width: 1px; height: 1px; overflow: hidden;">Le lezioni di oggi</h2>
+      <div class="timeline">
+        <div class="axis" aria-hidden="true"><span style="left: 0%">8:00</span><span style="left: 15.38%">9:00</span><span style="left: 30.77%">10:00</span><span style="left: 46.15%">11:00</span><span style="left: 61.54%">12:00</span><span style="left: 76.92%">13:00</span><span style="left: 92.31%">14:00</span></div>
+        <div class="track">
+          <div class="lesson done" style="left: 2.56%; width: 14.9%;"><span>08:10</span><b>Storia dell’arte</b><span>Il Partenone</span><span class="s"><span class="dot"></span>Presente</span></div>
+          <div class="lesson done" style="left: 17.95%; width: 14.9%;"><span>09:10</span><b>Inglese</b><span>Booking a room</span><span class="s"><span class="dot"></span>Presente</span></div>
+          <div class="lesson now" style="left: 33.33%; width: 14.9%;"><span>10:10</span><b>Matematica</b><span>Verifica: equazioni</span><span class="s"><span class="dot"></span>Adesso</span></div>
+          <div class="lesson later" style="left: 48.72%; width: 14.9%;"><span>11:10</span><b style="color: var(--text)">Accoglienza</b><span>Il check-in</span></div>
+          <div class="lesson later" style="left: 64.1%; width: 14.9%;"><span>12:10</span><b style="color: var(--text)">Diritto</b><span>Il contratto d’albergo</span></div>
+        </div>
+        <div class="nowline" style="left: 36.4%;" aria-hidden="true"><span>10:22</span></div>
+      </div>
+    </section>
+
+    <div class="cols" style="margin-top: 4px; align-items: flex-start;">
+      <section class="block" aria-labelledby="hw" style="flex: 1 1 380px;">
+        <div class="block-head"><h2 id="hw">Da consegnare</h2><span class="hint">Per data di consegna</span></div>
+        <div class="todo-list">
+          <div class="todo"><span class="tag amber">Domani</span><div class="what">Storia dell’arte: scheda sul fregio del Partenone<small>Assegnato il 19/10 dalla prof.ssa Rossi</small></div><button class="btn small line" type="button">Fatto</button></div>
+          <div class="todo"><span class="tag">Venerdì</span><div class="what">Inglese: esercizi 4–7 a pagina 52</div><button class="btn small line" type="button">Fatto</button></div>
+          <div class="todo"><span class="tag">Lunedì 26</span><div class="what">Accoglienza: simulazione di check-in in coppia<small>Allegato: copione.pdf</small></div><button class="btn small line" type="button">Fatto</button></div>
+        </div>
+      </section>
+
+      <section class="block" aria-labelledby="tests" style="flex: 1 1 300px;">
+        <div class="block-head"><h2 id="tests">Verifiche in arrivo</h2><span class="hint">Prossime 2 settimane</span></div>
+        <div class="todo-list">
+          <div class="todo"><span class="tag accent">Ven 23</span><div class="what">Inglese, scritto<small>Unità 3 e 4</small></div></div>
+          <div class="todo"><span class="tag accent">Mar 27</span><div class="what">Storia dell’arte, orale<small>Dall’arte arcaica a Fidia</small></div></div>
+        </div>
+      </section>
+    </div>
+
+    <section class="block" aria-labelledby="grades">
+      <div class="block-head"><h2 id="grades">Come stai andando</h2><span class="hint">Primo trimestre, il cerchio è l’ultimo voto</span></div>
+      <div class="wrap">
+        <table class="table" style="margin-top: 4px;">
+          <thead><tr><th scope="col">Materia</th><th scope="col">Voti</th><th scope="col" class="r">Media</th><th scope="col">Ultimo</th><th scope="col" class="r">Assenze</th></tr></thead>
+          <tbody>
+            <tr><th scope="row" style="text-align: left; font-weight: 500;">Accoglienza turistica</th><td><div class="dots"><span class="six"></span><i style="left: 72%"></i><i style="left: 78%"></i><i class="last" style="left: 78%; color: var(--text)"></i></div></td><td class="r"><strong>7,25</strong></td><td>8, simulazione di check-in</td><td class="r">2 h</td></tr>
+            <tr><th scope="row" style="text-align: left; font-weight: 500;">Storia dell’arte</th><td><div class="dots"><span class="six"></span><i style="left: 61%"></i><i style="left: 72%"></i><i class="last" style="left: 61%; color: var(--text)"></i></div></td><td class="r"><strong>6,44</strong></td><td>6½, orale su Mirone</td><td class="r">1 h</td></tr>
+            <tr><th scope="row" style="text-align: left; font-weight: 500;">Inglese</th><td><div class="dots"><span class="six"></span><i style="left: 67%"></i><i style="left: 72%"></i><i class="last" style="left: 67%; color: var(--text)"></i></div></td><td class="r"><strong>6,80</strong></td><td>7, listening</td><td class="r">2 h</td></tr>
+            <tr><th scope="row" style="text-align: left; font-weight: 500;">Matematica</th><td><div class="dots"><span class="six"></span><i class="low" style="left: 44%"></i><i style="left: 61%"></i><i class="low last" style="left: 50%; color: var(--red)"></i></div></td><td class="r"><strong style="color: var(--red)">5,50</strong></td><td>5, scritto</td><td class="r">3 h</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="label" style="margin-top: 12px;">Le assenze le giustifica un genitore fino ai tuoi 18 anni, il 3 febbraio 2027. Da quel giorno lo fai tu da qui.</p>
+    </section>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

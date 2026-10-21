@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Oggi — cockpit del docente</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="registro.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&amp;family=IBM+Plex+Serif:wght@500&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}a{color:#3446d9}a:hover{color:#1f2a8a}</style>
+</helmet>
+<div class="app">
+  <nav class="side" aria-label="Navigazione">
+    <div class="brand"><span class="mark">R</span><span>Registro<span class="school">IPSEOA — Istituto di prova</span></span></div>
+    <div class="group">
+      <a class="item on" href="Main.dc.html">Oggi <span class="count alert">4</span></a>
+      <a class="item" href="Agenda.dc.html">Agenda <span class="count">3</span></a>
+      <a class="item" href="Comunicazioni.dc.html">Comunicazioni <span class="count alert">2</span></a>
+      <a class="item" href="Colloqui.dc.html">Colloqui <span class="count">5</span></a>
+    </div>
+    <div class="group">
+      <span class="group-title">Le mie classi</span>
+      <a class="item" href="Classe.dc.html">4ª B <span class="count">24</span></a>
+      <a class="item" href="Classe.dc.html">5ª A <span class="count">21</span></a>
+      <a class="item" href="Classe.dc.html">3ª C <span class="count">26</span></a>
+    </div>
+    <div class="group">
+      <span class="group-title">Fine periodo</span>
+      <a class="item" href="Scrutinio.dc.html">Scrutini <span class="count">dal 18/12</span></a>
+    </div>
+    <div class="me"><span class="kbd">⌘</span> <span class="kbd">K</span> per fare tutto da tastiera<br><br>Prof.ssa Elena Rossi<br>Accesso con SPID</div>
+  </nav>
+
+  <main class="main">
+    <div class="head" style="margin-top: 0; align-items: flex-end;">
+      <div>
+        <div class="crumbs">Martedì 20 ottobre</div>
+        <h1 class="title" style="margin-top: 6px;">Buongiorno, Elena.</h1>
+      </div>
+      <div style="display: flex; gap: 36px; text-align: right;">
+        <div><div class="label">Firmate</div><div class="big">2<span style="color: var(--faint); font-size: 22px;"> / 5</span></div></div>
+        <div><div class="label">Da sistemare</div><div class="big" style="color: var(--amber)">4</div></div>
+        <div><div class="label">A rischio</div><div class="big low">3</div></div>
+      </div>
+    </div>
+
+    <section aria-labelledby="day" style="margin-top: 28px;">
+      <h2 id="day" style="position: absolute; width: 1px; height: 1px; overflow: hidden;">La tua giornata</h2>
+      <div class="timeline">
+        <div class="axis" aria-hidden="true"><span style="left: 0%">8:00</span><span style="left: 15.38%">9:00</span><span style="left: 30.77%">10:00</span><span style="left: 46.15%">11:00</span><span style="left: 61.54%">12:00</span><span style="left: 76.92%">13:00</span><span style="left: 92.31%">14:00</span></div>
+        <div class="track">
+          <div class="lesson done" style="left: 2.56%; width: 14.9%;"><span>08:10</span><b>4ª B</b><span>Il Partenone</span><span class="s"><span class="dot"></span>Firmata</span></div>
+          <div class="lesson done" style="left: 17.95%; width: 14.9%;"><span>09:10</span><b>4ª B</b><span>Fidia</span><span class="s"><span class="dot"></span>Firmata</span></div>
+          <div class="lesson todo" style="left: 33.33%; width: 14.9%;"><span>10:10</span><b>3ª C</b><span class="muted">Manca l’argomento</span><span class="s"><span class="dot"></span>Da firmare</span></div>
+          <div class="lesson now" style="left: 48.72%; width: 14.9%;"><span>11:10</span><b>5ª A</b><span>Prassitele e Lisippo</span><span class="s"><span class="dot"></span>Adesso</span></div>
+          <div class="lesson free" style="left: 64.1%; width: 14.9%;"><span>12:10</span><b>Libera</b><span>Ricevimento</span></div>
+          <div class="lesson later" style="left: 79.49%; width: 14.9%;"><span>13:10</span><b style="color: var(--text)">3ª C</b><span>Verifica scritta</span></div>
+        </div>
+        <div class="nowline" style="left: 51.28%;" aria-hidden="true"><span>11:20</span></div>
+      </div>
+    </section>
+
+    <div class="cols" style="margin-top: 12px;">
+      <section class="block" aria-labelledby="todo" style="flex: 2 1 520px;">
+        <div class="block-head"><h2 id="todo">Da sistemare</h2><span class="hint">Si chiude con un clic, o con <span class="kbd">⌘</span> <span class="kbd">K</span></span></div>
+        <div class="todo-list">
+          <div class="todo">
+            <span class="kind amber" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></span>
+            <div class="what">Firma la 3ª ora in 3ª C<small>Ti suggerisco l’argomento previsto: «Il tempio greco, piante e alzati»</small></div>
+            <button class="btn small" type="button">Firma con questo</button>
+          </div>
+          <div class="todo">
+            <span class="kind accent" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>
+            <div class="what">Due giustificazioni da accettare in 4ª B<small>Giulia Verdi per una visita medica, Marco Neri per motivi familiari</small></div>
+            <button class="btn small line" type="button">Accetta entrambe</button>
+          </div>
+          <div class="todo">
+            <span class="kind red" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg></span>
+            <div class="what">Sara Gialli sta scivolando in Storia dell’arte<small>Tre voti sotto il 6 in un mese, due assenze nelle tue ore</small></div>
+            <div class="dots" aria-hidden="true" style="width: 120px;"><span class="six"></span><i class="low" style="left: 44%"></i><i class="low" style="left: 50%"></i><i class="low" style="left: 42%"></i><i style="left: 61%; color: var(--accent)" class="last"></i></div>
+          </div>
+          <div class="todo">
+            <span class="kind amber" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></span>
+            <div class="what">Giovedì la 5ª A avrebbe tre verifiche<small>Il collegio ne ammette due. Venerdì alla 2ª ora sei in classe ed è libera.</small></div>
+            <a class="btn small line" href="Agenda.dc.html">Sposta a venerdì</a>
+          </div>
+        </div>
+      </section>
+
+      <section class="block" aria-labelledby="classes" style="flex: 1 1 320px;">
+        <div class="block-head"><h2 id="classes">Le tue classi</h2><span class="hint">Ultimi 30 giorni</span></div>
+        <div class="health" style="margin-top: 14px;">
+          <a href="Classe.dc.html"><span class="n">4ª B</span><span class="label" style="text-align: right;">22 presenti su 24<br>media 6,58</span><span class="heat" aria-hidden="true" style="grid-column: 1 / -1;"><i></i><i></i><i class="a"></i><i></i><i></i><i></i><i class="l"></i><i></i><i></i><i></i><i></i><i class="a"></i><i class="a"></i><i></i><i></i><i></i><i></i><i></i><i class="l"></i><i></i><i></i><i></i><i></i><i></i><i class="a"></i><i></i><i></i><i></i><i></i><i class="a"></i></span></a>
+          <a href="Classe.dc.html"><span class="n">5ª A</span><span class="label" style="text-align: right;">In classe adesso<br>media 7,04</span><span class="heat" aria-hidden="true" style="grid-column: 1 / -1;"><i></i><i></i><i></i><i></i><i class="l"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="a"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="l"></i><i></i><i></i></span></a>
+          <a href="Classe.dc.html"><span class="n">3ª C</span><span class="label" style="text-align: right; color: var(--amber)">1 ora da firmare<br><span class="muted">media 6,12</span></span><span class="heat" aria-hidden="true" style="grid-column: 1 / -1;"><i class="a"></i><i></i><i></i><i class="a"></i><i></i><i class="a"></i><i></i><i class="l"></i><i></i><i class="a"></i><i></i><i></i><i class="a"></i><i></i><i class="l"></i><i></i><i class="a"></i><i></i><i></i><i class="a"></i><i></i><i class="l"></i><i></i><i></i><i class="a"></i><i></i><i></i><i class="a"></i><i></i><i></i></span></a>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1180}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

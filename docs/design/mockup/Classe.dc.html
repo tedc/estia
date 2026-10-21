@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Registro di classe</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="registro.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&amp;family=IBM+Plex+Serif:wght@500&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}a{color:#3446d9}a:hover{color:#1f2a8a}</style>
+</helmet>
+<div class="app">
+  <nav class="side" aria-label="Navigazione">
+    <div class="brand"><span class="mark">R</span><span>Registro<span class="school">IPSEOA — Istituto di prova</span></span></div>
+    <div class="group">
+      <a class="item" href="Main.dc.html">Oggi <span class="count alert">4</span></a>
+      <a class="item" href="Agenda.dc.html">Agenda <span class="count">3</span></a>
+      <a class="item" href="Comunicazioni.dc.html">Comunicazioni <span class="count alert">2</span></a>
+      <a class="item" href="Colloqui.dc.html">Colloqui <span class="count">5</span></a>
+    </div>
+    <div class="group">
+      <span class="group-title">Le mie classi</span>
+      <a class="item on" href="Classe.dc.html">4ª B <span class="count">24</span></a>
+      <a class="item" href="Classe.dc.html">5ª A <span class="count">21</span></a>
+      <a class="item" href="Classe.dc.html">3ª C <span class="count">26</span></a>
+    </div>
+    <div class="me"><span class="kbd">⌘</span> <span class="kbd">K</span> «Neri assente, Sara 6½ orale»<br><br>Prof.ssa Elena Rossi<br>Accesso con SPID</div>
+  </nav>
+
+  <main class="main">
+    <div class="crumbs"><a href="Main.dc.html" style="color: var(--muted)">Oggi</a><span aria-hidden="true">/</span><span>Martedì 20 ottobre, ore 09:30, 2ª ora</span></div>
+    <div class="head">
+      <div>
+        <h1 class="title">4ª B</h1>
+        <p class="subtitle">Accoglienza turistica. Coordinatore prof. Luca Bianchi.</p>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; gap: 6px; align-items: center;">
+        <button class="btn ghost" type="button" aria-label="Giorno precedente">‹</button>
+        <button class="btn line" type="button">Martedì 20 ottobre</button>
+        <button class="btn ghost" type="button" aria-label="Giorno successivo">›</button>
+        <button class="btn line" type="button" style="color: var(--red); border-color: #e7b7b2;">Elenco di evacuazione</button>
+      </div>
+    </div>
+    <div style="display: flex; flex-wrap: wrap; gap: 4px; padding: 3px; border-radius: 9px; background: var(--surface); margin-top: 22px; width: fit-content;">
+      <a class="btn small" href="Classe.dc.html">Giornata</a>
+      <a class="btn small ghost" href="Voti.dc.html">Voti</a>
+      <a class="btn small ghost" href="Agenda.dc.html">Agenda e compiti</a>
+      <a class="btn small ghost" href="#">Note e provvedimenti</a>
+      <a class="btn small ghost" href="#">Ore obbligatorie</a>
+      <a class="btn small ghost" href="#">Studenti</a>
+    </div>
+
+    <section class="block" aria-labelledby="hours">
+      <div class="block-head"><h2 id="hours">Ore della giornata</h2><span class="hint">Firme, argomenti e attività di tutti i docenti della classe</span></div>
+      <div class="wrap">
+        <table class="table">
+          <thead><tr><th scope="col">Ora</th><th scope="col">Materia e docenti</th><th scope="col">Argomento e attività</th><th scope="col">Compiti</th><th scope="col" class="r">Firma</th></tr></thead>
+          <tbody>
+            <tr><td class="num"><strong>1ª</strong><br><span class="label">08:10</span></td>
+              <td>Storia dell’arte<br><span class="label">Rossi</span></td>
+              <td>Il Partenone e l’ordine dorico<br><span class="tag accent" style="margin-top: 4px;">Educazione civica, 1 h: tutela del patrimonio</span></td>
+              <td><span class="label">Nessuno</span></td>
+              <td class="r"><span class="tag green"><span class="dot"></span>Firmata</span></td></tr>
+            <tr class="focus"><td class="num"><strong>2ª</strong><br><span class="label">09:10</span></td>
+              <td>Storia dell’arte<br><span class="label">Rossi, con Costa (sostegno)</span></td>
+              <td><input class="input" value="Fidia e la scultura classica" aria-label="Argomento della 2ª ora" style="width: 100%; min-height: 34px;"><div class="label" style="margin-top: 4px;">Attività: lavoro a coppie sul fregio</div></td>
+              <td><span>pp. 132–135, scheda sul fregio</span><br><span class="tag">Per giovedì 22</span></td>
+              <td class="r"><button class="btn small accent" type="button">Firma</button></td></tr>
+            <tr><td class="num"><strong>3ª</strong><br><span class="label">10:10</span></td>
+              <td>Inglese<br><span class="label">Galli in supplenza per Ferri</span></td>
+              <td><span class="muted">Più tardi</span></td><td></td>
+              <td class="r"><span class="tag amber">Supplenza assegnata</span></td></tr>
+            <tr><td class="num"><strong>4ª</strong><br><span class="label">11:10</span></td>
+              <td>Religione / Attività alternativa<br><span class="label">Moretti, Sala</span></td>
+              <td><span class="muted">7 studenti in alternativa in aula 12, 2 escono da scuola</span></td><td></td>
+              <td class="r"><span class="label">Più tardi</span></td></tr>
+            <tr><td class="num"><strong>5ª</strong><br><span class="label">12:10</span></td>
+              <td>Accoglienza turistica<br><span class="label">Neri, con Costa (ITP)</span></td>
+              <td><span class="tag">Assemblea di classe dalle 12:10</span></td><td></td>
+              <td class="r"><span class="label">Più tardi</span></td></tr>
+            <tr><td class="num"><strong>6ª</strong><br><span class="label">13:10</span></td>
+              <td>Diritto<br><span class="label">Bianchi</span></td>
+              <td><span class="tag">Assemblea di classe</span> <span class="tag accent">Orientamento, 1 h</span></td><td></td>
+              <td class="r"><span class="label">Più tardi</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <div class="cols" style="align-items: flex-start;">
+      <section class="block" aria-labelledby="roll" style="flex: 3 1 640px;">
+        <div class="block-head"><h2 id="roll">Appello della 2ª ora</h2><span class="hint">In aula 19 su 24, assenti 2, fuori classe 2, entrata posticipata 1</span></div>
+        <div class="wrap">
+          <table class="table">
+            <thead><tr><th scope="col">Studente</th><th scope="col">Ultimi 30 giorni</th><th scope="col">In aula</th><th scope="col">Da sapere</th></tr></thead>
+            <tbody>
+              <tr><td><div class="who"><span class="avatar">AB</span>Bruni Alessio</div></td>
+                <td><span class="heat"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="a"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></td>
+                <td><span class="presence"><span class="p">Presente</span><span>Assente</span><span>Entrata/uscita</span></span></td>
+                <td><span class="tag">Esce alle 13:10 il martedì, permesso trasporti</span></td></tr>
+              <tr><td><div class="who"><span class="avatar">MC</span>Conti Martina</div></td>
+                <td><span class="heat"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></td>
+                <td><span class="tag accent">Fuori classe: PCTO in hotel fino alle 13:10</span></td>
+                <td><span class="label">Presente ai fini della validità</span></td></tr>
+              <tr><td><div class="who"><span class="avatar">SG</span><span>Gialli Sara<small style="color: var(--red)">Sta scivolando in Storia dell’arte</small></span></div></td>
+                <td><span class="heat"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="l"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="a"></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="a"></i><i></i><i></i><i></i><i></i><i></i></span></td>
+                <td><span class="presence"><span class="p">Presente</span><span>Assente</span><span>Entrata/uscita</span></span></td>
+                <td><span class="tag accent">PDP: tempo aggiuntivo, mappe concettuali</span></td></tr>
+              <tr><td><div class="who"><span class="avatar">LM</span>Martini Luca</div></td>
+                <td><span class="heat"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="l"></i></span></td>
+                <td><span class="presence"><span>Presente</span><span>Assente</span><span class="l">Entrato alle 09:20</span></span></td>
+                <td><span class="label">Autorizzato da Rossi, da giustificare</span></td></tr>
+              <tr><td><div class="who"><span class="avatar">MN</span>Neri Marco</div></td>
+                <td><span class="heat"><i></i><i class="a"></i><i></i><i></i><i></i><i class="a"></i><i></i><i></i><i></i><i></i><i></i><i class="a"></i><i class="a"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="a"></i></span></td>
+                <td><span class="presence"><span>Presente</span><span class="a">Assente</span><span>Entrata/uscita</span></span></td>
+                <td><span class="label">11 h di assenza nel trimestre</span></td></tr>
+              <tr><td><div class="who"><span class="avatar">ER</span>Russo Elisa</div></td>
+                <td><span class="heat"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></td>
+                <td><span class="tag accent">Fuori classe: sportello di matematica</span></td>
+                <td><span class="tag">Esonerata dalla pratica di scienze motorie</span></td></tr>
+              <tr><td><div class="who"><span class="avatar">GV</span>Verdi Giulia</div></td>
+                <td><span class="heat"><i></i><i></i><i></i><i></i><i class="a"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="a"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="a"></i></span></td>
+                <td><span class="presence"><span>Presente</span><span class="a">Assente</span><span>Entrata/uscita</span></span></td>
+                <td><span class="tag red">Farmaco salvavita in segreteria</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="label" style="margin-top: 10px;">Altri 17 studenti. Le informazioni sanitarie e le misure PDP le vedono solo i docenti della classe, e ogni lettura resta registrata.</p>
+      </section>
+
+      <aside style="flex: 1 1 300px; display: grid; gap: 0;">
+        <section class="block" aria-labelledby="ann">
+          <div class="block-head"><h2 id="ann">Annotazioni del giorno</h2><button class="btn small ghost" type="button">Aggiungi</button></div>
+          <div class="todo-list">
+            <div class="todo"><div class="what">Circolare 37 letta in classe<small>2ª ora, Rossi. Assemblea d’istituto del 28/10</small></div></div>
+            <div class="todo"><div class="what">Prova di evacuazione alle 11:30<small>Punto di raccolta B, cortile nord</small></div></div>
+            <div class="todo"><div class="what">Assemblea di classe, 5ª e 6ª ora<small>Richiesta dai rappresentanti, autorizzata il 15/10</small></div></div>
+          </div>
+        </section>
+
+        <section class="block" aria-labelledby="mand">
+          <div class="block-head"><h2 id="mand">Ore obbligatorie</h2><span class="hint">Anno in corso</span></div>
+          <div style="display: grid; gap: 18px; margin-top: 16px;">
+            <div><div style="display: flex; justify-content: space-between;"><span>Educazione civica</span><strong class="num">11 / 33 h</strong></div><div class="meter"><span style="width: 33%"></span></div><div class="label" style="margin-top: 6px;">Rossi 4 h, Bianchi 5 h, Ferri 2 h</div></div>
+            <div><div style="display: flex; justify-content: space-between;"><span>Orientamento</span><strong class="num">9 / 30 h</strong></div><div class="meter amber"><span style="width: 30%"></span></div><div class="label" style="margin-top: 6px;">In ritardo rispetto al calendario</div></div>
+            <div><div style="display: flex; justify-content: space-between;"><span>PCTO, media della classe</span><strong class="num">42 h</strong></div><div class="meter"><span style="width: 46%"></span></div></div>
+          </div>
+        </section>
+
+        <section class="block" aria-labelledby="due">
+          <div class="block-head"><h2 id="due">Compiti in scadenza</h2></div>
+          <div class="todo-list">
+            <div class="todo"><div class="what">Storia dell’arte, pp. 132–135<small>Giovedì 22</small></div></div>
+            <div class="todo"><div class="what">Inglese, unit 4 esercizi 3–6<small>Venerdì 23</small></div></div>
+          </div>
+        </section>
+
+        <section class="block" aria-labelledby="disc">
+          <div class="block-head"><h2 id="disc">Note e provvedimenti</h2></div>
+          <div style="display: grid; gap: 12px; margin-top: 12px;">
+            <div class="note red"><p>Sospensione di 2 giorni con obbligo di frequenza</p><p class="label">Martini Luca. Consiglio di classe del 14/10, dal 21 al 22 ottobre</p></div>
+            <div class="note"><p>Ottima esposizione di gruppo sul fregio</p><p class="label">Didattica, Russo e Bruni, ieri</p></div>
+          </div>
+        </section>
+      </aside>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2160}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

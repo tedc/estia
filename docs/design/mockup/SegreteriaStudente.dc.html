@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Segreteria — scheda anagrafica</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="registro.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&amp;family=IBM+Plex+Serif:wght@500&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}a{color:#3446d9}a:hover{color:#1f2a8a}</style>
+</helmet>
+<div class="app">
+  <nav class="side" aria-label="Navigazione">
+    <div class="brand"><span class="mark">R</span><span>Registro<span class="school">IPSEOA — Istituto di prova</span></span></div>
+    <div class="group">
+      <a class="item" href="SegreteriaOggi.dc.html">Oggi <span class="count alert">6</span></a>
+      <a class="item on" href="SegreteriaStudente.dc.html">Studenti <span class="count">812</span></a>
+      <a class="item" href="#">Famiglie <span class="count">1.204</span></a>
+      <a class="item" href="#">Personale <span class="count">96</span></a>
+      <a class="item" href="#">Classi <span class="count">38</span></a>
+    </div>
+    <div class="group">
+      <span class="group-title">Anno scolastico</span>
+      <a class="item" href="#">Calendario e chiusure</a>
+      <a class="item" href="#">Orario</a>
+      <a class="item" href="#">Moduli e consensi <span class="count alert">2</span></a>
+      <a class="item" href="#">Uscite e viaggi <span class="count">4</span></a>
+      <a class="item" href="Segreteria.dc.html">Avvio e passaggio d’anno</a>
+    </div>
+    <div class="me">Anna Bruni, segreteria didattica<br>Accesso con CIE</div>
+  </nav>
+
+  <main class="main">
+    <div class="crumbs"><a href="#" style="color: var(--muted)">Studenti</a> <span aria-hidden="true">/</span> 2ª A</div>
+    <div class="head">
+      <div style="display: flex; gap: 14px; align-items: center;">
+        <span class="avatar" style="width: 44px; height: 44px; font-size: 15px;">MC</span>
+        <div>
+          <h1 class="title">Matteo Conti</h1>
+          <div class="label">2ª A, enogastronomia, iscritto dal 15/9/2025</div>
+        </div>
+      </div>
+      <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+        <button class="btn line" type="button">Certificato di frequenza</button>
+        <button class="btn line" type="button">Cambia classe</button>
+        <button class="btn line" type="button">Trasferimento o ritiro</button>
+      </div>
+    </div>
+
+    <div class="callout red" style="margin-top: 22px; align-items: center;">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11V7a3 3 0 0 1 6 0v4"/><rect x="5" y="11" width="14" height="10" rx="2"/></svg>
+      <div style="flex: 1;"><strong>Decreto del tribunale del 14/10 da registrare.</strong> Finché non lo registri, Paolo Conti continua a vedere voti e assenze e a ricevere le comunicazioni.</div>
+      <button class="btn small" type="button" style="background: var(--red);">Registra il decreto</button>
+    </div>
+
+    <div class="cols" style="align-items: flex-start;">
+      <section class="block" aria-labelledby="who" style="flex: 1 1 380px;">
+        <div class="block-head"><h2 id="who">Dati anagrafici</h2><button class="btn small ghost" type="button">Modifica</button></div>
+        <dl class="props">
+          <dt>Codice fiscale</dt><dd class="num">CNTMTT10A01D612X <span class="tag green">valido</span></dd>
+          <dt>Nato il</dt><dd>1/1/2010 a Firenze, 16 anni</dd>
+          <dt>Residenza</dt><dd>Via dei Mille 12, Firenze</dd>
+          <dt>Cittadinanza</dt><dd>Italiana</dd>
+          <dt>Religione cattolica</dt><dd>Non si avvale <span class="tag">studio individuale</span></dd>
+          <dt>Piani</dt><dd><span class="tag accent">PDP 2026/27</span> <span class="label">visibile solo ai docenti della classe</span></dd>
+        </dl>
+      </section>
+
+      <section class="block" aria-labelledby="hist" style="flex: 1 1 380px;">
+        <div class="block-head"><h2 id="hist">Percorso a scuola</h2><span class="hint">Non si cancella</span></div>
+        <div class="todo-list">
+          <div class="todo"><span class="tag accent">2026/27</span><div class="what">2ª A, dal 15/9<small>In corso. 6 ore di assenza su 264 consentite.</small></div></div>
+          <div class="todo"><span class="tag">2025/26</span><div class="what">1ª C fino al 9/2, poi 1ª A<small>Cambio di classe per scelta dell’indirizzo. Ammesso alla classe successiva, credito non previsto.</small></div></div>
+        </div>
+      </section>
+    </div>
+
+    <section class="block" aria-labelledby="fam">
+      <div class="block-head"><h2 id="fam">Famiglia e persone autorizzate</h2><button class="btn small line" type="button">Aggiungi una persona</button></div>
+      <div class="wrap">
+        <table class="table" style="margin-top: 4px;">
+          <thead><tr><th scope="col">Persona</th><th scope="col">Rapporto</th><th scope="col">Vede il registro</th><th scope="col">Accesso</th><th scope="col">Può ritirarlo da scuola</th></tr></thead>
+          <tbody>
+            <tr><td><div class="who"><span class="avatar">LC</span><div>Laura Conti<small>laura.conti@example.test</small></div></div></td><td>Madre</td><td><span class="tag green">Sì</span></td><td>SPID, ultimo accesso ieri</td><td>Sì</td></tr>
+            <tr><td><div class="who"><span class="avatar">PC</span><div>Paolo Conti<small>paolo.conti@example.test</small></div></div></td><td>Padre</td><td><span class="tag amber">Sì, da togliere</span></td><td>CIE, ultimo accesso il 12/10</td><td>Sì</td></tr>
+            <tr><td><div class="who"><span class="avatar">MR</span><div>Maria Rossi<small>delega firmata il 16/9, documento in archivio</small></div></div></td><td>Nonna, delegata</td><td><span class="tag">No</span></td><td>Nessuno</td><td>Sì, fino al 31/8</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <div class="cols" style="align-items: flex-start;">
+      <section class="block" aria-labelledby="cons" style="flex: 1 1 380px;">
+        <div class="block-head"><h2 id="cons">Moduli e consensi</h2><span class="hint">Chi ha risposto e quando</span></div>
+        <div class="todo-list">
+          <div class="todo"><span class="tag green">Accettato</span><div class="what">Liberatoria per foto e video, versione 2<small>Laura Conti, 16/9 alle 20:14</small></div></div>
+          <div class="todo"><span class="tag green">Accettato</span><div class="what">Uscita alla Galleria degli Uffizi, 28/10<small>Laura Conti, 18/10 alle 7:52</small></div></div>
+          <div class="todo"><span class="tag amber">In attesa</span><div class="what">Corso di recupero di Matematica<small>Scade il 25/10</small></div></div>
+        </div>
+      </section>
+
+      <section class="block" aria-labelledby="log" style="flex: 1 1 380px;">
+        <div class="block-head"><h2 id="log">Ultime modifiche alla scheda</h2><a class="hint" href="#">Registro delle azioni</a></div>
+        <div class="todo-list" style="font-size: 14px;">
+          <div class="todo"><div class="what">Delega al ritiro aggiunta per Maria Rossi<small>Anna Bruni, 16/9 alle 11:02</small></div></div>
+          <div class="todo"><div class="what">Scelta sulla religione: non si avvale<small>Anna Bruni, su modulo firmato dalla madre, 12/9</small></div></div>
+          <div class="todo"><div class="what">Iscrizione alla 2ª A<small>Passaggio d’anno, 1/9</small></div></div>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1100}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -15,6 +15,7 @@ browser con il cookie di sessione. Leggi questo file, poi solo i file della sche
   `<fieldset>` con `<legend>`, focus visibile, niente informazione solo nel colore.
 - Testi in italiano semplice; ogni stato vuoto o errore dice cosa fare.
 - Titoli di pagina sobri (`.title`, 26 px serif): prima la densità d'informazione.
+- Riferimento visivo di ogni schermata: `docs/design/mockup/` (elenco nel README).
 - Prima di usare un'API di Next leggi `node_modules/next/dist/docs/`. Evita `useSearchParams`
   (vuole un `Suspense`): leggi `window.location.search` in un effetto.
 

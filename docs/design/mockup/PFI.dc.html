@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>PFI — progetto formativo individuale</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="registro.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&amp;family=IBM+Plex+Serif:wght@500&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}a{color:#3446d9}a:hover{color:#1f2a8a}
+.flow{display:flex;gap:0;margin-top:20px;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.flow > div{flex:1 1 0;padding:12px 14px;font-size:13.5px;border-right:1px solid var(--line)}
+.flow > div:last-child{border-right:0}
+.flow .done{background:var(--surface)}
+.flow .cur{background:var(--accent-soft);color:#1f2a8a}
+.flow b{display:block;font-size:14px}
+.lvl{display:inline-flex;gap:3px}
+.lvl i{width:18px;height:8px;border-radius:2px;background:var(--hover)}
+.lvl i.on{background:var(--text)}</style>
+</helmet>
+<div class="app">
+  <nav class="side" aria-label="Navigazione">
+    <div class="brand"><span class="mark">R</span><span>Registro<span class="school">IPSEOA — Istituto di prova</span></span></div>
+    <div class="group">
+      <a class="item" href="Main.dc.html">Oggi</a>
+      <a class="item" href="Agenda.dc.html">Agenda</a>
+      <a class="item" href="Comunicazioni.dc.html">Circolari e comunicazioni</a>
+    </div>
+    <div class="group">
+      <span class="group-title">Organi collegiali</span>
+      <a class="item" href="Seduta.dc.html">Consigli di classe</a>
+      <a class="item" href="#">Collegio dei docenti</a>
+      <a class="item" href="#">Verbali e delibere</a>
+    </div>
+    <div class="group">
+      <span class="group-title">Documenti</span>
+      <a class="item on" href="PFI.dc.html">PFI dei miei tutorati <span class="count alert">2</span></a>
+      <a class="item" href="#">PEI e PDP</a>
+      <a class="item" href="#">Piani di lavoro e programmi</a>
+    </div>
+    <div class="me">Prof.ssa Elena Rossi<br>Tutor di 4 studenti</div>
+  </nav>
+
+  <main class="main">
+    <div class="crumbs"><a href="#" style="color: var(--muted)">PFI</a> <span aria-hidden="true">/</span> 1ª A</div>
+    <div class="head">
+      <div>
+        <h1 class="title">Progetto formativo di Samuele Neri</h1>
+        <div class="label" style="margin-top: 4px;">1ª A, enogastronomia. Tutor: prof.ssa Rossi. Da approvare entro il 31 gennaio del primo anno.</div>
+      </div>
+      <div style="display: flex; gap: 8px;">
+        <button class="btn line" type="button">Versione per la famiglia</button>
+        <button class="btn" type="button">Porta al consiglio del 23/10</button>
+      </div>
+    </div>
+
+    <div class="flow" role="list" aria-label="Stato del progetto">
+      <div class="done" role="listitem"><b>Bilancio iniziale</b>Fatto il 2/10</div>
+      <div class="cur" role="listitem"><b>Obiettivi e personalizzazione</b>Bozza della tutor</div>
+      <div role="listitem"><b>Condivisione con la famiglia</b>Firma con SPID</div>
+      <div role="listitem"><b>Approvazione del consiglio</b>Delibera a verbale</div>
+      <div role="listitem"><b>Revisione</b>A fine anno, poi ogni anno</div>
+    </div>
+
+    <div class="cols" style="align-items: flex-start;">
+      <section class="block" aria-labelledby="bil" style="flex: 1 1 380px;">
+        <div class="block-head"><h2 id="bil">Bilancio personale iniziale</h2><span class="hint">Colloquio del 2/10 con lo studente e la madre</span></div>
+        <dl class="props">
+          <dt>Dalla scuola media</dt><dd>Licenziato con 7, certificazione delle competenze: livello intermedio in italiano, base in matematica</dd>
+          <dt>Interessi</dt><dd>Cucina, lavora il sabato nella pizzeria di famiglia</dd>
+          <dt>Punti di forza</dt><dd>Manualità, lavoro in gruppo, puntualità</dd>
+          <dt>Da rinforzare</dt><dd>Comprensione di testi lunghi, calcolo con le frazioni</dd>
+          <dt>Esperienze</dt><dd>Corso HACCP base nell’estate 2026 <span class="tag">attestato allegato</span></dd>
+        </dl>
+      </section>
+
+      <section class="block" aria-labelledby="ob" style="flex: 1 1 420px;">
+        <div class="block-head"><h2 id="ob">Competenze per asse</h2><span class="hint">Livello di partenza e obiettivo di fine biennio</span></div>
+        <table class="table" style="font-size: 14px;">
+          <thead><tr><th scope="col">Asse</th><th scope="col">Oggi</th><th scope="col">Obiettivo</th></tr></thead>
+          <tbody>
+            <tr><td>Linguaggi</td><td><span class="lvl" aria-label="intermedio"><i class="on"></i><i class="on"></i><i></i><i></i></span></td><td><span class="lvl" aria-label="avanzato"><i class="on"></i><i class="on"></i><i class="on"></i><i></i></span></td></tr>
+            <tr><td>Matematico</td><td><span class="lvl" aria-label="base"><i class="on"></i><i></i><i></i><i></i></span></td><td><span class="lvl" aria-label="intermedio"><i class="on"></i><i class="on"></i><i></i><i></i></span></td></tr>
+            <tr><td>Scientifico e tecnologico</td><td><span class="lvl" aria-label="intermedio"><i class="on"></i><i class="on"></i><i></i><i></i></span></td><td><span class="lvl" aria-label="intermedio"><i class="on"></i><i class="on"></i><i></i><i></i></span></td></tr>
+            <tr><td>Storico e sociale</td><td><span class="lvl" aria-label="base"><i class="on"></i><i></i><i></i><i></i></span></td><td><span class="lvl" aria-label="intermedio"><i class="on"></i><i class="on"></i><i></i><i></i></span></td></tr>
+            <tr><td>Area di indirizzo</td><td><span class="lvl" aria-label="intermedio"><i class="on"></i><i class="on"></i><i></i><i></i></span></td><td><span class="lvl" aria-label="avanzato"><i class="on"></i><i class="on"></i><i class="on"></i><i></i></span></td></tr>
+          </tbody>
+        </table>
+      </section>
+    </div>
+
+    <section class="block" aria-labelledby="pers">
+      <div class="block-head"><h2 id="pers">Personalizzazione</h2><span class="hint">Ore usate nel biennio: 24 su 264 disponibili</span></div>
+      <div class="meter" style="margin-top: 12px;"><span style="width: 9%; background: var(--accent);"></span></div>
+      <div class="todo-list" style="margin-top: 6px;">
+        <div class="todo"><span class="tag accent">12 h</span><div class="what">Sportello di Matematica, martedì alla 6ª ora<small>Collegato alla delibera del consiglio del 23/10. Presenze dal registro dello sportello.</small></div></div>
+        <div class="todo"><span class="tag accent">12 h</span><div class="what">Laboratorio di lettura con la prof.ssa Galli<small>Testi di settore: ricettari, schede tecniche, menu</small></div></div>
+        <div class="todo"><span class="tag">Da definire</span><div class="what">Primo stage in cucina nel secondo anno<small>Entrerà nel conteggio PCTO dal terzo anno</small></div><button class="btn small line" type="button">Aggiungi</button></div>
+      </div>
+    </section>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1100}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

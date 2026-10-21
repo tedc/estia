@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Famiglia — da firmare</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="registro.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&amp;family=IBM+Plex+Serif:wght@500&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}a{color:#3446d9}a:hover{color:#1f2a8a}
+.choice{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.choice label{display:flex;align-items:center;gap:6px;min-height:44px;padding:0 12px;border-radius:10px;background:#fff;box-shadow:inset 0 0 0 1px var(--line-strong);font-size:14px}
+.choice label.on{box-shadow:inset 0 0 0 2px var(--accent);color:var(--accent);font-weight:600}
+.choice input{accent-color:#3446d9}</style>
+</helmet>
+<div class="phone">
+  <div class="top">
+    <div style="display: flex; gap: 6px;">
+      <a class="tag accent" href="#" style="text-decoration: none; min-height: 32px; padding: 4px 12px;">Giulia, 4ª B</a>
+      <a class="tag" href="#" style="text-decoration: none; min-height: 32px; padding: 4px 12px;">Tommaso, 1ª A</a>
+    </div>
+    <h1 style="font-family: var(--serif); font-weight: 500; font-size: 21px; margin-top: 14px; line-height: 1.3;">Due cose da firmare</h1>
+  </div>
+
+  <form class="card" style="background: #fff; box-shadow: inset 0 0 0 1px var(--line);">
+    <div class="label">Assenza da giustificare</div>
+    <div style="font-weight: 600; font-size: 16px; margin-top: 2px;">Lunedì 19 ottobre, tutta la mattina</div>
+    <div class="label">6 ore. Le restano 256 ore di assenza consentite.</div>
+    <fieldset style="border: 0; padding: 0; margin: 0;">
+      <legend class="label" style="margin-top: 12px;">Motivo</legend>
+      <div class="choice">
+        <label class="on"><input type="radio" name="why" checked> Salute</label>
+        <label><input type="radio" name="why"> Famiglia</label>
+        <label><input type="radio" name="why"> Trasporti</label>
+        <label><input type="radio" name="why"> Altro</label>
+      </div>
+    </fieldset>
+    <button class="btn accent" type="button" style="width: 100%; justify-content: center; margin-top: 14px; min-height: 48px;">Giustifica</button>
+    <div class="label" style="margin-top: 8px; text-align: center;">Firmi con il tuo accesso SPID: non serve il libretto.</div>
+  </form>
+
+  <div class="card" style="background: #fff; box-shadow: inset 0 0 0 1px var(--line);">
+    <div class="label">Autorizzazione, scade giovedì alle 12:00</div>
+    <div style="font-weight: 600; font-size: 16px; margin-top: 2px;">Uscita a Ravenna, venerdì 24</div>
+    <div style="font-size: 14px; color: var(--muted); margin-top: 4px;">Partenza alle 7:30 da piazza della Stazione, rientro verso le 19:00. Costo 18 €, da pagare con pagoPA.</div>
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px;">
+      <button class="btn line" type="button" style="justify-content: center; min-height: 48px;">Non autorizzo</button>
+      <button class="btn" type="button" style="justify-content: center; min-height: 48px;">Autorizzo</button>
+    </div>
+  </div>
+
+  <nav class="tabbar" aria-label="Sezioni">
+    <a class="on" href="FamigliaGiustifica.dc.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V21H3z"/></svg>Oggi</a>
+    <a href="FamigliaScheda.dc.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V5"/><path d="M10 19V9"/><path d="M16 19v-6"/><path d="M22 19H2"/></svg>Andamento</a>
+    <a href="#"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>Agenda</a>
+    <a href="#"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>Messaggi</a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

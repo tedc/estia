@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Genitore — computer</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="registro.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&amp;family=IBM+Plex+Serif:wght@500&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}a{color:#3446d9}a:hover{color:#1f2a8a}
+.kid{flex:1 1 360px;min-width:0;border:1px solid var(--line);border-radius:14px;padding:18px 20px;background:#fff}
+.kid .n{font-family:var(--serif);font-size:20px}
+.kid .row{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px}
+.kid .row:last-child{border-bottom:0}</style>
+</helmet>
+<div class="app">
+  <nav class="side" aria-label="Navigazione">
+    <div class="brand"><span class="mark">R</span><span>Registro<span class="school">IPSEOA — Istituto di prova</span></span></div>
+    <div class="group">
+      <a class="item on" href="Genitore.dc.html">Oggi <span class="count alert">2</span></a>
+      <a class="item" href="#">Messaggi <span class="count">1</span></a>
+      <a class="item" href="Colloqui.dc.html">Colloqui</a>
+      <a class="item" href="Comunicazioni.dc.html">Comunicazioni <span class="count alert">1</span></a>
+    </div>
+    <div class="group">
+      <span class="group-title">Giulia, 4ª B</span>
+      <a class="item" href="FamigliaScheda.dc.html">Andamento</a>
+      <a class="item" href="#">Assenze <span class="count alert">1</span></a>
+      <a class="item" href="#">Agenda</a>
+      <a class="item" href="#">Pagelle</a>
+    </div>
+    <div class="group">
+      <span class="group-title">Tommaso, 1ª A</span>
+      <a class="item" href="#">Andamento</a>
+      <a class="item" href="#">Assenze</a>
+      <a class="item" href="#">Agenda</a>
+      <a class="item" href="#">Pagelle</a>
+    </div>
+    <div class="me">Laura Verdi<br>Accesso con SPID</div>
+  </nav>
+
+  <main class="main">
+    <div class="crumbs">Mercoledì 21 ottobre</div>
+    <h1 class="title" style="margin-top: 6px;">Dall’ultimo accesso, lunedì sera</h1>
+
+    <div class="cols" style="margin-top: 22px; gap: 16px;">
+      <section class="kid" aria-labelledby="k1">
+        <div style="display: flex; justify-content: space-between; align-items: baseline;"><h2 id="k1" class="n">Giulia</h2><span class="tag green"><span class="dot"></span>A scuola, entrata alle 8:02</span></div>
+        <div style="margin-top: 10px;">
+          <div class="row"><span>Nuovo voto in Accoglienza turistica</span><span class="grade">8</span></div>
+          <div class="row"><span>Nuovo voto in Matematica</span><span class="grade low">5</span></div>
+          <div class="row"><span>Assenza di lunedì 19 da giustificare</span><a href="FamigliaGiustifica.dc.html">Giustifica</a></div>
+          <div class="row"><span>Verifica di Inglese venerdì 23</span><span class="label">Unità 3 e 4</span></div>
+        </div>
+      </section>
+      <section class="kid" aria-labelledby="k2">
+        <div style="display: flex; justify-content: space-between; align-items: baseline;"><h2 id="k2" class="n">Tommaso</h2><span class="tag accent">Fuori classe: uscita agli Uffizi</span></div>
+        <div style="margin-top: 10px;">
+          <div class="row"><span>Nota del prof. Gori in Scienze motorie</span><span class="label">Senza scarpe da ginnastica</span></div>
+          <div class="row"><span>Compiti di Italiano per domani</span><span class="label">Riassunto, cap. 3</span></div>
+          <div class="row"><span>Nessuna assenza questo mese</span><span class="label">0 h su 264</span></div>
+        </div>
+      </section>
+    </div>
+
+    <div class="cols" style="align-items: flex-start;">
+      <section class="block" aria-labelledby="sign" style="flex: 1 1 380px;">
+        <div class="block-head"><h2 id="sign">Da firmare</h2><span class="hint">Con SPID, senza libretto</span></div>
+        <div class="todo-list">
+          <div class="todo"><span class="tag amber">Giulia</span><div class="what">Assenza di lunedì 19 ottobre<small>6 ore, tutta la mattina</small></div><a class="btn small" href="FamigliaGiustifica.dc.html">Giustifica</a></div>
+          <div class="todo"><span class="tag amber">Giulia</span><div class="what">Uscita a Ravenna, venerdì 24<small>Scade giovedì alle 12:00, costo 18 €</small></div><button class="btn small line" type="button">Rispondi</button></div>
+        </div>
+      </section>
+
+      <section class="block" aria-labelledby="meet" style="flex: 1 1 300px;">
+        <div class="block-head"><h2 id="meet">Colloqui e messaggi</h2><a class="hint" href="Colloqui.dc.html">Prenota</a></div>
+        <div class="todo-list">
+          <div class="todo"><span class="tag accent">Gio 22</span><div class="what">Prof.ssa Neri, Matematica, per Giulia<small>10:10–10:20, in presenza, aula colloqui</small></div></div>
+          <div class="todo"><div class="what">Il prof. Gori ha risposto sul certificato medico per Tommaso<small>Ieri alle 14:30. Si può scrivere ai docenti dalle 8 alle 18 nei giorni di scuola.</small></div><a class="btn small line" href="#">Leggi</a></div>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1060}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

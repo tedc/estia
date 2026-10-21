@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Comunicazioni</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="registro.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&amp;family=IBM+Plex+Serif:wght@500&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}a{color:#3446d9}a:hover{color:#1f2a8a}</style>
+</helmet>
+<div class="app">
+  <nav class="side" aria-label="Navigazione">
+    <div class="brand"><span class="mark">R</span><span>Registro<span class="school">IPSEOA — Istituto di prova</span></span></div>
+    <div class="group">
+      <a class="item" href="Main.dc.html">Oggi</a>
+      <a class="item" href="Agenda.dc.html">Agenda</a>
+      <a class="item on" href="Comunicazioni.dc.html">Comunicazioni <span class="count alert">2</span></a>
+      <a class="item" href="Colloqui.dc.html">Colloqui</a>
+    </div>
+    <div class="me">Prof. Luca Bianchi<br>Coordinatore della 4ª B</div>
+  </nav>
+
+  <main class="main">
+    <div class="head" style="margin-top: 0;"><h1 class="title">Comunicazioni</h1><button class="btn" type="button">Nuova comunicazione</button></div>
+
+    <div class="cols" style="margin-top: 30px; align-items: flex-start; gap: 48px;">
+      <section aria-label="Elenco" style="flex: 1 1 340px;">
+        <div class="todo-list">
+          <a class="todo" href="#" style="text-decoration: none; background: var(--accent-soft); border-radius: 8px; padding: 14px 12px; border-bottom: 0;"><div class="what"><strong>Uscita didattica a Firenze, 6 novembre</strong><small>4ª B, famiglie. Inviata ieri da te</small></div><span class="tag amber">42 su 48</span></a>
+          <a class="todo" href="#" style="text-decoration: none; padding: 14px 12px;"><div class="what">Circolare 37: assemblea d’istituto<small>Tutta la scuola. Dalla presidenza, 18 ottobre</small></div><span class="tag accent">Da leggere</span></a>
+          <a class="todo" href="#" style="text-decoration: none; padding: 14px 12px;"><div class="what">Circolare 36: piano delle verifiche<small>Docenti. Dalla presidenza, 15 ottobre</small></div><span class="tag accent">Da leggere</span></a>
+          <a class="todo" href="#" style="text-decoration: none; padding: 14px 12px;"><div class="what">Calendario dei colloqui di novembre<small>Famiglie. Dalla presidenza, 10 ottobre</small></div><span class="tag">Letta</span></a>
+        </div>
+      </section>
+
+      <section aria-labelledby="detail" style="flex: 2 1 560px;">
+        <div class="crumbs">Inviata lunedì 19 ottobre alle 17:40 alle famiglie della 4ª B</div>
+        <h2 id="detail" style="font-family: var(--serif); font-weight: 500; font-size: 22px; margin-top: 8px;">Uscita didattica a Firenze, 6 novembre</h2>
+        <p style="margin-top: 16px; max-width: 64ch;">Giovedì 6 novembre la classe visiterà il Museo dell’Opera del Duomo. Partenza dalla scuola alle 8:15, rientro previsto alle 13:30. Serve l’autorizzazione firmata entro venerdì 31 ottobre.</p>
+        <div style="display: flex; gap: 10px; margin-top: 14px;"><span class="tag">Richiede autorizzazione</span><span class="tag">Scadenza 31/10</span></div>
+
+        <div class="block" style="margin-top: 32px;">
+          <div class="block-head"><h3 style="font-size: 16px; font-weight: 600;">Presa visione</h3><span class="hint">Aggiornata in tempo reale</span></div>
+          <div style="display: flex; flex-wrap: wrap; gap: 40px; margin-top: 16px;">
+            <div><div class="label">Hanno letto</div><div class="big">42<span style="color: var(--faint); font-size: 22px;"> / 48</span></div></div>
+            <div><div class="label">Autorizzazioni firmate</div><div class="big">35</div></div>
+            <div style="flex: 1 1 220px;"><div class="label">Lettura</div><div class="meter"><span style="width: 87.5%"></span></div></div>
+          </div>
+          <div class="label" style="margin-top: 22px;">Non hanno ancora letto</div>
+          <table class="table" style="margin-top: 4px;">
+            <tbody>
+              <tr><td>Famiglia di Gialli Sara</td><td class="muted">2 genitori</td><td class="r"><span class="tag">Notifica inviata 2 volte</span></td></tr>
+              <tr><td>Famiglia di Neri Marco</td><td class="muted">1 genitore</td><td class="r"><span class="tag">Notifica inviata 1 volta</span></td></tr>
+              <tr><td>Famiglia di Verdi Giulia</td><td class="muted">2 genitori</td><td class="r"><span class="tag">Notifica inviata 1 volta</span></td></tr>
+            </tbody>
+          </table>
+          <div style="display: flex; gap: 8px; margin-top: 16px;"><button class="btn accent" type="button">Sollecita chi non ha letto</button><button class="btn line" type="button">Esporta l’elenco</button></div>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":940}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Segreteria — oggi</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="registro.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&amp;family=IBM+Plex+Serif:wght@500&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}a{color:#3446d9}a:hover{color:#1f2a8a}</style>
+</helmet>
+<div class="app">
+  <nav class="side" aria-label="Navigazione">
+    <div class="brand"><span class="mark">R</span><span>Registro<span class="school">IPSEOA — Istituto di prova</span></span></div>
+    <div class="group">
+      <a class="item on" href="SegreteriaOggi.dc.html">Oggi <span class="count alert">6</span></a>
+      <a class="item" href="SegreteriaStudente.dc.html">Studenti <span class="count">812</span></a>
+      <a class="item" href="#">Famiglie <span class="count">1.204</span></a>
+      <a class="item" href="#">Personale <span class="count">96</span></a>
+      <a class="item" href="#">Classi <span class="count">38</span></a>
+    </div>
+    <div class="group">
+      <span class="group-title">Anno scolastico</span>
+      <a class="item" href="#">Calendario e chiusure</a>
+      <a class="item" href="#">Orario</a>
+      <a class="item" href="#">Moduli e consensi <span class="count alert">2</span></a>
+      <a class="item" href="#">Uscite e viaggi <span class="count">4</span></a>
+      <a class="item" href="Segreteria.dc.html">Avvio e passaggio d’anno</a>
+    </div>
+    <div class="group">
+      <span class="group-title">Dati</span>
+      <a class="item" href="#">Importa e esporta</a>
+      <a class="item" href="#">Statistiche</a>
+      <a class="item" href="#">Registro delle azioni</a>
+    </div>
+    <div class="me">Anna Bruni, segreteria didattica<br>Accesso con CIE</div>
+  </nav>
+
+  <main class="main">
+    <div class="head" style="margin-top: 0;">
+      <div>
+        <div class="crumbs">Mercoledì 21 ottobre, anno 2026/27</div>
+        <h1 class="title" style="margin-top: 6px;">Segreteria didattica</h1>
+      </div>
+      <div style="display: flex; gap: 36px; text-align: right;">
+        <div><div class="label">Studenti iscritti</div><div class="big">812</div></div>
+        <div><div class="label">Famiglie con accesso</div><div class="big">91%</div></div>
+        <div><div class="label">Da sistemare</div><div class="big" style="color: var(--amber)">6</div></div>
+      </div>
+    </div>
+
+    <div class="cols" style="margin-top: 8px; align-items: flex-start;">
+      <section class="block" aria-labelledby="todo" style="flex: 2 1 560px;">
+        <div class="block-head"><h2 id="todo">Da sistemare</h2><span class="hint">In ordine di scadenza</span></div>
+        <div class="todo-list">
+          <div class="todo">
+            <span class="kind red" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11V7a3 3 0 0 1 6 0v4"/><rect x="5" y="11" width="14" height="10" rx="2"/></svg></span>
+            <div class="what">Provvedimento del giudice da registrare<small>Per uno studente di 2ª A è arrivato un decreto: un tutore non deve più vedere né essere contattato. Fino alla registrazione vede ancora tutto.</small></div>
+            <a class="btn small" href="SegreteriaStudente.dc.html">Apri la scheda</a>
+          </div>
+          <div class="todo">
+            <span class="kind amber" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3h7v7"/><path d="M10 14 21 3"/><path d="M21 14v7H3V3h7"/></svg></span>
+            <div class="what">Trasferimento in arrivo: Luca Ferri<small>Nulla osta ricevuto dall’istituto di provenienza il 19/10. Indirizzo enogastronomico, la 2ª B ha 22 posti su 26.</small></div>
+            <button class="btn small line" type="button">Iscrivi in 2ª B</button>
+          </div>
+          <div class="todo">
+            <span class="kind amber" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12h6M9 16h6"/><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/></svg></span>
+            <div class="what">Uscita a Ravenna, venerdì: 9 autorizzazioni mancanti<small>4ª B: 5 risposte mancanti, 5ª A: 4. Gli accompagnatori sono 3 per 41 partecipanti, il minimo è 1 ogni 15.</small></div>
+            <button class="btn small line" type="button">Sollecita le famiglie</button>
+          </div>
+          <div class="todo">
+            <span class="kind accent" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span>
+            <div class="what">74 genitori non hanno ancora fatto il primo accesso<small>Soprattutto nelle prime: 1ª A 14, 1ª C 11, 1ª D 9. Entrano con SPID o CIE, non serve consegnare password.</small></div>
+            <button class="btn small line" type="button">Invia le istruzioni</button>
+          </div>
+          <div class="todo">
+            <span class="kind amber" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
+            <div class="what">Ivo Sarti compie 18 anni sabato<small>Da sabato si giustifica da solo. Il regolamento d’istituto lascia ai genitori la vista su voti e assenze.</small></div>
+            <span class="tag">Automatico</span>
+          </div>
+          <div class="todo">
+            <span class="kind red" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/></svg></span>
+            <div class="what">Elenco docenti importato con 3 righe da correggere<small>Riga 14 e 52: codice fiscale non valido. Riga 77: email già usata da un’altra persona.</small></div>
+            <button class="btn small line" type="button">Correggi le righe</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="block" aria-labelledby="mov" style="flex: 1 1 300px;">
+        <div class="block-head"><h2 id="mov">Movimenti dell’anno</h2><span class="hint">Dal 15/9</span></div>
+        <dl class="props" style="margin-top: 14px;">
+          <dt>Nuove iscrizioni</dt><dd class="num">812</dd>
+          <dt>Trasferiti in entrata</dt><dd class="num">6</dd>
+          <dt>Trasferiti in uscita</dt><dd class="num">4</dd>
+          <dt>Ritirati</dt><dd class="num">2 <span class="tag amber">entro il 15 marzo</span></dd>
+          <dt>Cambi di classe</dt><dd class="num">3</dd>
+        </dl>
+        <div class="callout accent" style="margin-top: 20px;">Lo storico resta intero: chi cambia classe porta con sé voti e assenze, e le statistiche della classe di prima lo contano fino alla data del cambio.</div>
+      </section>
+    </div>
+
+    <section class="block" aria-labelledby="cls">
+      <div class="block-head"><h2 id="cls">Classi che hanno bisogno di te</h2><span class="hint">Le altre 33 sono in ordine</span></div>
+      <div class="wrap">
+        <table class="table" style="margin-top: 4px;">
+          <thead><tr><th scope="col">Classe</th><th scope="col">Studenti</th><th scope="col">Coordinatore</th><th scope="col">Famiglie con accesso</th><th scope="col" class="r">Ore non firmate ieri</th><th scope="col" class="r">Giustificazioni oltre 5 giorni</th></tr></thead>
+          <tbody>
+            <tr><th scope="row" style="text-align: left; font-weight: 600;">1ª A</th><td>25</td><td>Prof. Gori</td><td><div style="display: flex; gap: 10px; align-items: center;"><span class="num">72%</span><div class="meter amber" style="margin: 0; width: 120px;"><span style="width: 72%"></span></div></div></td><td class="r">0</td><td class="r">1</td></tr>
+            <tr><th scope="row" style="text-align: left; font-weight: 600;">3ª C</th><td>26</td><td><span class="tag red">Nessuno</span></td><td><div style="display: flex; gap: 10px; align-items: center;"><span class="num">94%</span><div class="meter" style="margin: 0; width: 120px;"><span style="width: 94%"></span></div></div></td><td class="r"><strong style="color: var(--amber)">2</strong></td><td class="r">0</td></tr>
+            <tr><th scope="row" style="text-align: left; font-weight: 600;">4ª B</th><td>24</td><td>Prof.ssa Rossi</td><td><div style="display: flex; gap: 10px; align-items: center;"><span class="num">100%</span><div class="meter" style="margin: 0; width: 120px;"><span style="width: 100%"></span></div></div></td><td class="r">0</td><td class="r"><strong style="color: var(--red)">4</strong></td></tr>
+            <tr><th scope="row" style="text-align: left; font-weight: 600;">5ª A</th><td>21</td><td>Prof. Landi</td><td><div style="display: flex; gap: 10px; align-items: center;"><span class="num">95%</span><div class="meter" style="margin: 0; width: 120px;"><span style="width: 95%"></span></div></div></td><td class="r"><strong style="color: var(--amber)">3</strong></td><td class="r">0</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1100}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

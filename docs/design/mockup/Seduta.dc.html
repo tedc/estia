@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Consiglio di classe — seduta</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="registro.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&amp;family=IBM+Plex+Serif:wght@500&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}a{color:#3446d9}a:hover{color:#1f2a8a}
+.odg{display:grid;gap:0}
+.pt{display:grid;grid-template-columns:28px 1fr auto;gap:12px;align-items:baseline;padding:14px 0;border-bottom:1px solid var(--line)}
+.pt .n{font-variant-numeric:tabular-nums;color:var(--muted);font-weight:600}
+.pt.cur{background:var(--accent-soft);margin:0 -14px;padding:14px;border-radius:10px;border-bottom:0}
+.minute{margin-top:10px;background:#fff;border-radius:9px;box-shadow:0 0 0 1px var(--accent);padding:14px 16px;font-family:var(--serif);font-size:15px;line-height:1.6}
+.vote{display:flex;gap:18px;margin-top:12px;font-size:14px;align-items:center;flex-wrap:wrap}
+.vote b{font-variant-numeric:tabular-nums}</style>
+</helmet>
+<div class="app">
+  <nav class="side" aria-label="Navigazione">
+    <div class="brand"><span class="mark">R</span><span>Registro<span class="school">IPSEOA — Istituto di prova</span></span></div>
+    <div class="group">
+      <a class="item" href="Main.dc.html">Oggi</a>
+      <a class="item" href="Agenda.dc.html">Agenda</a>
+      <a class="item" href="Comunicazioni.dc.html">Circolari e comunicazioni</a>
+      <a class="item" href="Colloqui.dc.html">Colloqui</a>
+    </div>
+    <div class="group">
+      <span class="group-title">Organi collegiali</span>
+      <a class="item on" href="Seduta.dc.html">Consigli di classe <span class="count alert">in corso</span></a>
+      <a class="item" href="#">Collegio dei docenti <span class="count">5/11</span></a>
+      <a class="item" href="#">Dipartimento di Storia dell’arte</a>
+      <a class="item" href="#">Verbali e delibere</a>
+    </div>
+    <div class="group">
+      <span class="group-title">Documenti</span>
+      <a class="item" href="PFI.dc.html">PFI dei miei tutorati <span class="count alert">2</span></a>
+      <a class="item" href="#">PEI e PDP</a>
+      <a class="item" href="#">Piani di lavoro e programmi</a>
+    </div>
+    <div class="me">Prof.ssa Elena Rossi<br>Coordinatrice della 4ª B</div>
+  </nav>
+
+  <main class="main">
+    <div class="crumbs"><a href="#" style="color: var(--muted)">Consigli di classe</a> <span aria-hidden="true">/</span> 4ª B</div>
+    <div class="head">
+      <div>
+        <h1 class="title">Consiglio della 4ª B, giovedì 23 ottobre alle 15:00</h1>
+        <div class="label" style="margin-top: 4px;">Convocato con la circolare n. 79. Presiede la coordinatrice su delega del DS, verbalizza il prof. Landi.</div>
+      </div>
+      <div style="display: flex; gap: 8px; align-items: center;">
+        <span class="tag green"><span class="dot"></span>Seduta valida, 11 docenti su 12</span>
+        <button class="btn" type="button">Chiudi e firma il verbale</button>
+      </div>
+    </div>
+
+    <div class="cols" style="margin-top: 26px; align-items: flex-start; gap: 48px;">
+      <section aria-labelledby="odg" style="flex: 2 1 580px; min-width: 0;">
+        <div class="block-head"><h2 id="odg">Ordine del giorno</h2><span class="hint">Il verbale si scrive punto per punto, durante la seduta</span></div>
+        <div class="odg">
+          <div class="pt"><span class="n">1</span><div>Insediamento e lettura del verbale precedente<div class="label">Approvato all’unanimità</div></div><span class="tag green">Fatto</span></div>
+          <div class="pt cur">
+            <span class="n" style="color: var(--accent)">2</span>
+            <div>
+              <strong>Andamento didattico e disciplinare</strong>
+              <div class="callout accent" style="margin-top: 10px; font-size: 13.5px;">Dal registro, al 22/10: media della classe 6,58; 3 studenti con almeno due insufficienze; assenze medie 9 ore; 2 note disciplinari. <button class="btn small ghost" type="button" style="color: #1f2a8a;">Inserisci nel verbale</button></div>
+              <div class="minute" aria-label="Testo del verbale, punto 2">Il consiglio rileva un andamento nel complesso regolare. Per Matematica si segnalano difficoltà diffuse nella risoluzione delle equazioni: la prof.ssa Neri propone uno sportello il martedì alla 6ª ora a partire dal 4 novembre<span style="display: inline-block; width: 2px; height: 18px; background: var(--accent); vertical-align: -3px;"></span></div>
+              <div class="vote">
+                <span class="label">Delibera: attivazione dello sportello di Matematica</span>
+                <span>Favorevoli <b>11</b></span><span>Contrari <b>0</b></span><span>Astenuti <b>0</b></span>
+                <button class="btn small accent" type="button">Registra la delibera</button>
+              </div>
+            </div>
+            <span class="tag accent">Adesso</span>
+          </div>
+          <div class="pt"><span class="n">3</span><div>Approvazione dei PFI degli studenti nuovi<div class="label">2 progetti pronti, tutor prof.ssa Rossi e prof. Gori</div></div><a class="btn small line" href="PFI.dc.html">Apri</a></div>
+          <div class="pt"><span class="n">4</span><div>PDP: conferma per 2 studenti<div class="label">Visibili solo ai componenti docenti</div></div><span class="label">Da fare</span></div>
+          <div class="pt"><span class="n">5</span><div>Uscita didattica a Ravenna del 24/10<div class="label">Accompagnatori: Rossi, Landi</div></div><span class="label">Da fare</span></div>
+          <div class="pt"><span class="n">6</span><div>Varie ed eventuali</div><span class="label">Da fare</span></div>
+        </div>
+      </section>
+
+      <aside style="flex: 1 1 300px; min-width: 0;" aria-labelledby="att">
+        <div class="block-head"><h2 id="att">Presenti</h2><span class="hint">Si firma all’ingresso</span></div>
+        <table class="table" style="font-size: 14px;">
+          <thead><tr><th scope="col">Componente</th><th scope="col" class="r">Presenti</th></tr></thead>
+          <tbody>
+            <tr><td>Docenti</td><td class="r"><strong>11</strong> su 12</td></tr>
+            <tr><td>Genitori rappresentanti</td><td class="r"><strong>2</strong> su 2</td></tr>
+            <tr><td>Studenti rappresentanti</td><td class="r"><strong>1</strong> su 2</td></tr>
+          </tbody>
+        </table>
+        <div class="todo-list" style="font-size: 14px; margin-top: 8px;">
+          <div class="todo"><span class="tag amber">Assente</span><div class="what">Prof. Bini, Inglese<small>Giustificato, ha mandato una relazione scritta</small></div></div>
+          <div class="todo"><span class="tag">Esce alle 16:00</span><div class="what">Prof.ssa Neri<small>Uscita registrata: dal punto 4 i presenti saranno 10</small></div></div>
+        </div>
+        <div class="callout" style="margin-top: 18px; font-size: 13.5px;">I genitori e gli studenti partecipano dal punto 5. Per i punti 3 e 4 il verbale resta riservato ai docenti.</div>
+      </aside>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1100}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

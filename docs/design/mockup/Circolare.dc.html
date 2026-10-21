@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Circolari</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="registro.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&amp;family=IBM+Plex+Serif:wght@500&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}a{color:#3446d9}a:hover{color:#1f2a8a}
+.steps{display:grid;gap:0;margin-top:14px}
+.steps .st{display:grid;grid-template-columns:22px 1fr;gap:10px;padding:0 0 18px;position:relative;font-size:14px}
+.steps .st::before{content:'';position:absolute;left:10px;top:22px;bottom:0;width:2px;background:var(--line)}
+.steps .st:last-child::before{display:none}
+.steps .c{width:22px;height:22px;border-radius:50%;background:var(--hover);display:grid;place-items:center;font-size:11px;font-weight:600;color:var(--muted)}
+.steps .done .c{background:var(--green);color:#fff}
+.steps .cur .c{background:var(--accent);color:#fff}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.doc{border:1px solid var(--line);border-radius:12px;padding:26px 30px;background:#fff;font-family:var(--serif);font-size:15.5px;line-height:1.65}</style>
+</helmet>
+<div class="app">
+  <nav class="side" aria-label="Navigazione">
+    <div class="brand"><span class="mark">R</span><span>Registro<span class="school">IPSEOA — Istituto di prova</span></span></div>
+    <div class="group">
+      <a class="item" href="SegreteriaOggi.dc.html">Oggi</a>
+      <a class="item on" href="Circolare.dc.html">Circolari <span class="count alert">1 in firma</span></a>
+      <a class="item" href="#">Protocollo</a>
+      <a class="item" href="#">Albo online <span class="count">12</span></a>
+      <a class="item" href="#">Amministrazione trasparente</a>
+    </div>
+    <div class="group">
+      <span class="group-title">Personale</span>
+      <a class="item" href="#">Sportello: ferie e permessi <span class="count alert">4</span></a>
+      <a class="item" href="#">Assenze e ore scoperte</a>
+      <a class="item" href="#">Scioperi e assemblee</a>
+    </div>
+    <div class="group">
+      <span class="group-title">Contabilità</span>
+      <a class="item" href="#">Pagamenti pagoPA <span class="count">3 aperti</span></a>
+    </div>
+    <div class="me">Marco Ferrante, DSGA<br>Accesso con CIE</div>
+  </nav>
+
+  <main class="main">
+    <div class="crumbs"><a href="#" style="color: var(--muted)">Circolari</a> <span aria-hidden="true">/</span> Bozza</div>
+    <div class="head">
+      <h1 class="title">Sciopero del comparto scuola, venerdì 31 ottobre</h1>
+      <div style="display: flex; gap: 8px;">
+        <button class="btn line" type="button">Anteprima per le famiglie</button>
+        <button class="btn" type="button">Invia al DS per la firma</button>
+      </div>
+    </div>
+
+    <div class="cols" style="margin-top: 22px; align-items: flex-start; gap: 48px;">
+      <div style="flex: 2 1 560px; min-width: 0;">
+        <dl class="props" style="margin-top: 0;">
+          <dt>Destinatari</dt><dd class="chips"><span class="tag accent">Tutto il personale</span><span class="tag accent">Famiglie di tutte le classi</span><span class="tag accent">Studenti</span><button class="btn small ghost" type="button">Aggiungi</button></dd>
+          <dt>Numero</dt><dd>Assegnato alla firma, sarà il n. 87 del 2026/27</dd>
+          <dt>Protocollo</dt><dd>In uscita, titolario II.10 <span class="label">registrato in automatico alla pubblicazione</span></dd>
+          <dt>Personale</dt><dd>Dichiarazione di adesione entro lunedì 27 alle 12:00 <span class="label">sì, no, non ho ancora deciso</span></dd>
+          <dt>Famiglie</dt><dd>Presa visione obbligatoria entro giovedì 30</dd>
+          <dt>Allegati</dt><dd><span class="tag">nota-ministero-sciopero.pdf</span><span class="tag">dati-adesione-precedenti.pdf</span></dd>
+          <dt>Pubblicazione</dt><dd>Anche all’albo online per 15 giorni</dd>
+        </dl>
+
+        <div class="doc" style="margin-top: 24px;">
+          <p>Si comunica che per l’intera giornata di venerdì 31 ottobre è stato proclamato uno sciopero del personale docente e ATA.</p>
+          <p style="margin-top: 12px;">Ai sensi dell’Accordo sulle norme di garanzia dei servizi pubblici essenziali, il personale è invitato a comunicare la propria adesione entro lunedì 27 ottobre alle 12:00. La comunicazione è volontaria.</p>
+          <p style="margin-top: 12px;">Le famiglie riceveranno entro giovedì 30 l’indicazione dei servizi garantiti per ciascuna classe. Non è possibile assicurare il regolare svolgimento delle lezioni.</p>
+        </div>
+      </div>
+
+      <aside style="flex: 1 1 300px; min-width: 0;" aria-labelledby="flow">
+        <div class="block-head"><h2 id="flow">Iter</h2><span class="hint">Chi ha fatto cosa</span></div>
+        <div class="steps">
+          <div class="st done"><span class="c" aria-hidden="true">✓</span><div>Redatta<div class="label">Marco Ferrante, DSGA, oggi alle 9:12</div></div></div>
+          <div class="st cur"><span class="c" aria-hidden="true">2</span><div>Firma del dirigente<div class="label">Prof.ssa Carla Monti, DS</div></div></div>
+          <div class="st"><span class="c" aria-hidden="true">3</span><div>Protocollo, numero e pubblicazione<div class="label">In automatico dopo la firma</div></div></div>
+          <div class="st"><span class="c" aria-hidden="true">4</span><div>Prese visione e adesioni<div class="label">Con l’elenco di chi manca</div></div></div>
+        </div>
+
+        <div class="block-head" style="margin-top: 18px;"><h2>Ultime pubblicate</h2><a class="hint" href="#">Tutte</a></div>
+        <div class="todo-list" style="font-size: 14px;">
+          <div class="todo"><div class="what">n. 86, collegio dei docenti del 5/11<small>Personale: 81 su 96 hanno preso visione</small><div class="meter" style="margin-top: 6px;"><span style="width: 84%"></span></div></div><button class="btn small line" type="button">Sollecita 15</button></div>
+          <div class="todo"><div class="what">n. 85, uscita alla Galleria degli Uffizi<small>Famiglie della 4ª B: 24 su 24</small><div class="meter" style="margin-top: 6px;"><span style="width: 100%"></span></div></div></div>
+          <div class="todo"><div class="what">n. 84, assemblea sindacale del 23/10<small>Adesioni del personale: 22, termine scaduto</small></div><a class="btn small line" href="#">Esiti</a></div>
+        </div>
+      </aside>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1100}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

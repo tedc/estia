@@ -1153,7 +1153,7 @@ fare, nessun errore di axe, riga in `docs/devlog.md`.
 
 **Con l'API scritta il 21/10 (rotte e voci di menu ci sono già, con `ComingSoon`: sostituiscilo con la schermata vera)**
 
-| Schermata | Rotta pronta | Mockup | Esempio da copiare | Finito quando | Chi |
+| Schermata | Rotta pronta | Mockup (`docs/design/mockup/`) | Esempio da copiare | Finito quando | Chi |
 |-----------|--------------|--------|--------------------|---------------|-----|
 | Circolari: bozza, firma del DS, numero, protocollo, pubblicazione, presa visione e chi manca | `/segreteria/circolari` | `Circolare.dc.html` | `/comunicazioni/nuova` e `/comunicazioni/[id]` | una circolare va da bozza a pubblicata con l'iter visibile | |
 | Protocollo | `/segreteria/protocollo` | — | `/segreteria/studenti` | si registra e si cerca un documento | |

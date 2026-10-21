@@ -53,6 +53,8 @@ per una schermata nuova: `apps/web/AGENTS.md`.
 
 ## Riferimento visivo
 
-Il mockup approvato (cockpit con la linea del tempo e la linea «adesso», registro di classe) ha
-dato token e forme. Titoli di pagina sobri (26 px, IBM Plex Serif): la densità d'informazione
-viene prima. Rifiutati il 20/10: stile «quaderno», Bootstrap Italia, un primo Notion debole.
+Il mockup approvato è in `docs/design/mockup/` (un file per schermata, elenco nel README): il
+cockpit con la linea del tempo e la linea «adesso» e il registro di classe hanno dato token e
+forme; ci sono anche segreteria, circolari, consiglio di classe, PFI, studente e genitore. Titoli di pagina sobri (26 px, IBM Plex Serif): la densità d'informazione
+viene prima. Rifiutati il 20/10: stile «quaderno», Bootstrap Italia, un primo Notion debole. Il 21/10 l'umano
+ha approvato il mockup tranne i titoli giganti (ora 26 px).

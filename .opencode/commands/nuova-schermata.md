@@ -3,7 +3,7 @@ description: Aggiunge una schermata alla webapp, sopra un endpoint che esiste gi
 ---
 Aggiungi la schermata descritta qui: $ARGUMENTS
 
-Leggi solo `apps/web/AGENTS.md` e segui la ricetta «Aggiungere una schermata»: endpoint e schema
+Leggi solo `apps/web/AGENTS.md` (e, se c'è, il file della schermata in `docs/design/mockup/`) e segui la ricetta «Aggiungere una schermata»: endpoint e schema
 in `packages/contracts`, una schermata simile da copiare, `useLoad` + `toast.run`, voce nella
 barra laterale per i ruoli giusti, stati vuoti che dicono cosa fare, WCAG 2.1 AA. Niente logica
 nella web: se manca un dato, aggiungi una voce in `docs/gaps.md`. Se la schermata era in

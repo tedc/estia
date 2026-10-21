@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Segreteria</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="registro.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&amp;family=IBM+Plex+Serif:wght@500&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}a{color:#3446d9}a:hover{color:#1f2a8a}</style>
+</helmet>
+<div class="app">
+  <nav class="side" aria-label="Navigazione">
+    <div class="brand"><span class="mark">R</span><span>Registro<span class="school">IPSEOA — Istituto di prova</span></span></div>
+    <div class="group">
+      <a class="item on" href="Segreteria.dc.html">Avvio dell’anno <span class="count alert">3</span></a>
+      <a class="item" href="#">Classi <span class="count">38</span></a>
+      <a class="item" href="#">Studenti <span class="count">812</span></a>
+      <a class="item" href="#">Personale <span class="count">96</span></a>
+      <a class="item" href="#">Famiglie <span class="count">1.204</span></a>
+      <a class="item" href="#">Orario</a>
+      <a class="item" href="#">Registro delle azioni</a>
+    </div>
+    <div class="me">Segreteria didattica<br>Accesso con CIE</div>
+  </nav>
+
+  <main class="main">
+    <div class="crumbs">Anno scolastico 2026/27</div>
+    <h1 class="title" style="margin-top: 8px;">Avvio dell’anno</h1>
+    <p class="subtitle">Il registro è pronto quando ogni classe ha studenti, docenti e orario. Mancano tre cose.</p>
+
+    <div class="cols" style="margin-top: 30px; align-items: flex-start; gap: 48px;">
+      <section aria-labelledby="steps" style="flex: 1 1 340px;">
+        <div class="block-head"><h2 id="steps">Elenco di controllo</h2><span class="hint">5 su 8</span></div>
+        <div class="meter" style="margin-top: 14px;"><span style="width: 62%"></span></div>
+        <div class="todo-list" style="margin-top: 8px;">
+          <div class="todo"><span class="tag green">Fatto</span><div class="what">Anno, periodi e calendario</div></div>
+          <div class="todo"><span class="tag green">Fatto</span><div class="what">38 classi e 11 indirizzi</div></div>
+          <div class="todo"><span class="tag green">Fatto</span><div class="what">96 docenti con le cattedre</div></div>
+          <div class="todo"><span class="tag green">Fatto</span><div class="what">Scala dei voti e regole sulle verifiche</div></div>
+          <div class="todo"><span class="tag green">Fatto</span><div class="what">Metodi di accesso: SPID e CIE per le famiglie</div></div>
+          <div class="todo"><span class="tag amber">In corso</span><div class="what">Studenti delle classi prime<small>Import da file in revisione, a destra</small></div></div>
+          <div class="todo"><span class="tag">Da fare</span><div class="what">Orario definitivo<small>4 classi senza orario: il monte ore non si calcola</small></div></div>
+          <div class="todo"><span class="tag">Da fare</span><div class="what">Invito alle famiglie delle prime</div></div>
+        </div>
+      </section>
+
+      <section aria-labelledby="import" style="flex: 2 1 560px;">
+        <div class="block-head"><h2 id="import">Import degli studenti delle prime</h2><span class="hint">studenti_prime_2026.csv, 214 righe</span></div>
+        <div style="display: flex; flex-wrap: wrap; gap: 40px; margin-top: 16px;">
+          <div><div class="label">Pronte</div><div class="big">209</div></div>
+          <div><div class="label">Da correggere</div><div class="big low">3</div></div>
+          <div><div class="label">Già presenti</div><div class="big">2</div></div>
+        </div>
+        <div class="wrap" style="margin-top: 16px;">
+          <table class="table">
+            <thead><tr><th scope="col">Riga</th><th scope="col">Studente</th><th scope="col">Classe</th><th scope="col">Problema</th><th scope="col"></th></tr></thead>
+            <tbody>
+              <tr><td class="num muted">17</td><td>Ferrara Nicolò</td><td>1ª D</td><td><span class="tag red">Codice fiscale non valido</span></td><td class="r"><button class="btn small line" type="button">Correggi</button></td></tr>
+              <tr><td class="num muted">58</td><td>Ricci Anna</td><td><span class="muted">vuota</span></td><td><span class="tag red">Classe mancante</span></td><td class="r"><button class="btn small line" type="button">Assegna</button></td></tr>
+              <tr><td class="num muted">121</td><td>Esposito Gabriele</td><td>1ª Z</td><td><span class="tag red">La classe 1ª Z non esiste</span></td><td class="r"><button class="btn small line" type="button">Scegli la classe</button></td></tr>
+              <tr class="soft"><td class="num">88</td><td>Moretti Chiara</td><td>1ª A</td><td>Già iscritta, verrà saltata</td><td></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div style="display: flex; gap: 8px; margin-top: 18px;"><button class="btn accent" type="button">Importa le 209 righe pronte</button><button class="btn line" type="button">Scarica le 3 righe da correggere</button></div>
+        <p class="label" style="margin-top: 10px;">Niente viene salvato finché non confermi. Ogni import resta nel registro delle azioni, con chi l’ha fatto e quando.</p>
+      </section>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":940}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

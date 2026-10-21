@@ -112,3 +112,18 @@ cui il prossimo agente riprende. Tieni il progetto compilabile a ogni passo.
 - Mai committare `.env`, chiavi o dati reali di studenti. Dati di esempio sempre inventati.
 - Mai `git push`, `git reset --hard`, `rm -rf` o operazioni sul database di produzione senza
   conferma esplicita dell'umano. L'umano è l'architetto: non ridisegnare l'applicazione.
+
+## 8. Tutto deve restare usabile da OpenCode
+
+L'umano prosegue spesso con OpenCode e modelli gratuiti, con poco contesto. Quindi, sempre:
+- tutto ciò che serve sta **nel repository**: niente percorsi temporanei, memorie private di un
+  agente o documenti esterni come unica fonte (il mockup è in `docs/design/mockup/`);
+- le mancanze in `docs/gaps.md` sono **schede piccole e autosufficienti** (file, esempio da
+  copiare, controllo, «fatto quando»);
+- una ricetta che si ripete diventa un comando in `.opencode/commands/` (`.claude/commands` è un
+  link): `prendi-compito`, `modulo-api`, `nuova-schermata`, `nuova-tabella`, `check`, `handoff`;
+- niente funzioni riservate a un solo strumento: ogni `CLAUDE.md` è un link al suo `AGENTS.md`,
+  `opencode.json` carica `memory/current-task.md`;
+- l'umano lavora «come un treno»: l'agente porta a termine tutti i passi da solo e si ferma solo
+  per azioni sulla macchina o verso l'esterno (sudo, `/etc/hosts`, push, servizi esterni);
+  commit solo dopo `pnpm check` verde, mai concatenato con `;`.

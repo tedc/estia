@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Famiglia — andamento</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="registro.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&amp;family=IBM+Plex+Serif:wght@500&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}a{color:#3446d9}a:hover{color:#1f2a8a}</style>
+</helmet>
+<div class="phone">
+  <div class="top">
+    <div class="label">Giulia Verdi, 4ª B, primo trimestre</div>
+    <h1 style="font-family: var(--serif); font-weight: 500; font-size: 21px; margin-top: 4px;">Andamento</h1>
+  </div>
+
+  <div class="card" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px;">
+    <div><div class="label">Media generale</div><div class="big" style="font-size: 24px;">6,62</div></div>
+    <div><div class="label">Assenze</div><div class="big" style="font-size: 24px;">8 h</div><div class="meter"><span style="width: 3%"></span></div><div class="label" style="margin-top: 4px;">su 264 consentite</div></div>
+  </div>
+
+  <div style="margin: 16px 16px 0;">
+    <div style="display: flex; justify-content: space-between; align-items: baseline;"><div style="font-weight: 600;">Per materia</div><span class="label">Media</span></div>
+    <table class="table" style="margin-top: 4px; font-size: 14px;">
+      <tbody>
+        <tr><td style="padding: 9px 0;">Accoglienza turistica</td><td class="r" style="padding: 9px 0;"><strong>7,25</strong></td></tr>
+        <tr><td style="padding: 9px 0;">Storia dell’arte</td><td class="r" style="padding: 9px 0;"><strong>6,44</strong></td></tr>
+        <tr><td style="padding: 9px 0;">Inglese</td><td class="r" style="padding: 9px 0;"><strong>6,80</strong></td></tr>
+        <tr><td style="padding: 9px 0;">Matematica</td><td class="r" style="padding: 9px 0;"><strong style="color: var(--red)">5,50</strong></td></tr>
+        <tr><td style="padding: 9px 0;">Diritto</td><td class="r" style="padding: 9px 0;"><strong>7,00</strong></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card" style="background: var(--red-soft);">
+    <div style="font-weight: 600; color: #6d211b;">Matematica sotto il 6</div>
+    <div style="font-size: 13.5px; color: #6d211b; margin-top: 4px;">Due voti insufficienti a ottobre. La prof.ssa Neri riceve il giovedì alle 10:10.</div>
+    <a class="btn" href="Colloqui.dc.html" style="width: 100%; justify-content: center; margin-top: 12px; min-height: 44px; background: var(--text);">Prenota un colloquio</a>
+  </div>
+
+  <nav class="tabbar" aria-label="Sezioni">
+    <a href="FamigliaOggi.dc.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V21H3z"/></svg>Oggi</a>
+    <a class="on" href="FamigliaScheda.dc.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V5"/><path d="M10 19V9"/><path d="M16 19v-6"/><path d="M22 19H2"/></svg>Andamento</a>
+    <a href="#"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>Agenda</a>
+    <a href="#"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>Messaggi</a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
