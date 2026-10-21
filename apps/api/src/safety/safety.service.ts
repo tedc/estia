@@ -134,6 +134,11 @@ export class SafetyService {
 
   /** Read through `write`: every read leaves a row in `audit_log`, without the content. */
   healthNotes(ctx: SchoolContext, studentId: string): Promise<HealthNote[]> {
+    const refusal = { action: 'health_note.read_refused', targetId: studentId };
+    return this.actions.recordingRefusal(ctx, refusal, () => this.readHealthNotes(ctx, studentId));
+  }
+
+  private readHealthNotes(ctx: SchoolContext, studentId: string): Promise<HealthNote[]> {
     return this.actions.write(ctx, async (tx) => {
       await this.requireHealthAccess(tx, ctx, studentId);
       const rows = await tx

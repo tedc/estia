@@ -52,6 +52,11 @@ export class StudentPlansService {
   }
 
   list(ctx: SchoolContext, studentId: string): Promise<StudentPlanVersion[]> {
+    const refusal = { action: 'student_plan.list_refused', targetId: studentId };
+    return this.actions.recordingRefusal(ctx, refusal, () => this.listPlans(ctx, studentId));
+  }
+
+  private listPlans(ctx: SchoolContext, studentId: string): Promise<StudentPlanVersion[]> {
     return this.actions.write(ctx, async (tx) => {
       const kinds = readableKinds(await this.relation(tx, ctx, studentId));
       if (kinds.length === 0)
@@ -71,6 +76,11 @@ export class StudentPlansService {
   }
 
   read(ctx: SchoolContext, planId: string): Promise<StudentPlan> {
+    const refusal = { action: 'student_plan.read_refused', targetId: planId };
+    return this.actions.recordingRefusal(ctx, refusal, () => this.readPlan(ctx, planId));
+  }
+
+  private readPlan(ctx: SchoolContext, planId: string): Promise<StudentPlan> {
     return this.actions.write(ctx, async (tx) => {
       const [plan] = await tx.select().from(studentPlans).where(eq(studentPlans.id, planId));
       if (!plan) throw notFound('student_plan_not_found', 'Documento inesistente.');

@@ -1,4 +1,4 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { HttpException, HttpStatus, Inject, Injectable } from '@nestjs/common';
 import { auditLog, type Database, type TenantTransaction, withTenant } from '@registro/db';
 import { newId } from '@registro/domain';
 import type { SchoolContext } from '../school-context/school-context';
@@ -40,5 +40,40 @@ export class SchoolActions {
       });
       return result;
     });
+  }
+
+  /**
+   * Runs a read of special-category data and, when it is refused (403), leaves a row in
+   * `audit_log` anyway: the refusal rolls back the read's own transaction, so the row is written
+   * in a new one. Who tried to read a health note or a plan without the right is part of the trace.
+   */
+  async recordingRefusal<T>(
+    context: SchoolContext,
+    refusal: ActionRecord,
+    run: () => Promise<T>,
+  ): Promise<T> {
+    try {
+      return await run();
+    } catch (error) {
+      if (error instanceof HttpException && error.getStatus() === HttpStatus.FORBIDDEN) {
+        const response = error.getResponse() as { error?: { code?: string } };
+        await withTenant(this.db, context.schoolId, (tx) =>
+          tx.insert(auditLog).values({
+            id: newId('audit'),
+            schoolId: context.schoolId,
+            actorId: context.userId,
+            actorKind: 'human',
+            action: refusal.action,
+            targetId: refusal.targetId,
+            details: {
+              ...refusal.details,
+              refused: response.error?.code ?? 'forbidden',
+              signInMethod: context.signInMethod,
+            },
+          }),
+        );
+      }
+      throw error;
+    }
   }
 }

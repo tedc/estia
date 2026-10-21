@@ -1,3 +1,5 @@
+import { auditLog } from '@registro/db';
+import { and, eq, like } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { HAS_TEST_DATABASE, type Harness, startHarness } from '../../test/harness';
 import {
@@ -57,6 +59,26 @@ describe.skipIf(!HAS_TEST_DATABASE)('special-category data, end to end', () => {
     expect(error(await dsga.client.get(`/students/${s.studentId}/health-notes`))[0]).toBe(403);
     expect(error(await dsga.client.get(`/students/${s.studentId}/disciplinary-measures`))[0]).toBe(
       403,
+    );
+  });
+
+  it('leaves a trace of every refused read of a plan or a health note', async () => {
+    const stranger = await addMember(s, 'guardian', 'Altro genitore');
+    expect(error(await stranger.client.get(`/student-plans/${planId}`))[0]).toBe(403);
+    expect(error(await stranger.client.get(`/students/${s.studentId}/plans`))[0]).toBe(403);
+    expect(error(await s.parent.client.get(`/students/${s.studentId}/health-notes`))[0]).toBe(403);
+    const refused = await h.owner.db
+      .select()
+      .from(auditLog)
+      .where(and(eq(auditLog.schoolId, s.schoolId), like(auditLog.action, '%_refused')));
+    expect(
+      refused.map((r) => [r.action, r.actorId, (r.details as { refused: string }).refused]),
+    ).toEqual(
+      expect.arrayContaining([
+        ['student_plan.read_refused', stranger.userId, 'not_your_student'],
+        ['student_plan.list_refused', stranger.userId, 'not_your_student'],
+        ['health_note.read_refused', s.parent.userId, 'health_access_denied'],
+      ]),
     );
   });
 });

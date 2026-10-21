@@ -63,7 +63,6 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | [REG-13](tasks/REG-13.md) | Monte minimo PCTO per tipo di istituto | difficile | — |
 | [REG-14](tasks/REG-14.md) | Lista di evacuazione per plesso o per scuola | media | — |
 | [REG-15](tasks/REG-15.md) | Segnale delle note sanitarie nella lista di evacuazione | difficile | — |
-| [REG-16](tasks/REG-16.md) | Letture rifiutate di note sanitarie e piani registrate | difficile | — |
 | [COM-1](tasks/COM-1.md) | Paginazione di `GET /me/communications` | media | — |
 | [COM-2](tasks/COM-2.md) | Sciopero: servizi garantiti comunicati alle famiglie | media | — |
 | [COM-3](tasks/COM-3.md) | Personale ATA assegnato a un plesso | difficile | — |
@@ -244,3 +243,4 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | Media della classe e materie sotto la soglia calcolate dall'API (WEBAPI-10) | 2026-10-21 |
 | Cruscotto della segreteria (`GET /office/today`): ore non firmate di ieri, giustificazioni in ritardo, genitori mai entrati, classi senza coordinatore (WEBAPI-6) | 2026-10-21 |
 | Dati particolari solo con la capacità `students.special` (mai il DSGA) (SEC-1) | 2026-10-21 |
+| Letture rifiutate di note sanitarie e piani registrate in `audit_log` (`SchoolActions.recordingRefusal`) (REG-16) | 2026-10-21 |

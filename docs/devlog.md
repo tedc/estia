@@ -66,6 +66,7 @@ Breve: i dettagli stanno nei commit e nei documenti.
 - WEBAPI-7 e WEBAPI-10: `GET /classes/:id/averages` (medie pesate per studente in un periodo, media della classe, quanti sotto la soglia della scuola), `passMark` nella scheda dello studente; la pagina dei voti e la giornata della famiglia non calcolano più medie né soglie.
 - WEBAPI-6: `GET /office/today` (modulo nuovo `office`; i genitori mai entrati da una funzione `SECURITY DEFINER` che risponde solo per la scuola corrente, migrazione 0088), usato dalla giornata della segreteria.
 - SEC-1: capacità `students.special` per piani, GLO, salute, provvedimenti, religione ed esoneri; il DSGA non li vede; il test che era in `it.skip` ora passa.
+- REG-16: un tentativo rifiutato di leggere note sanitarie o piani lascia una riga `…_refused` in `audit_log`, scritta in una transazione propria (`SchoolActions.recordingRefusal`).
 - Revisione chiusa: riepilogo in `docs/security.md`; schede nuove SEC-1 (difficile, con il test
   da sbloccare), TEST-1 (media), TRIP-3 (difficile); NOT-1 con il ricontrollo dei destinatari.
 
