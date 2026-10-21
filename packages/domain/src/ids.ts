@@ -98,6 +98,7 @@ export const ID_PREFIXES = {
   transparencyItem: 'atc',
   staffRequest: 'srq',
   paymentNotice: 'pay',
+  planNeed: 'pnd',
   authSession: 'ses',
   authAccount: 'acc',
   authVerification: 'vrf',

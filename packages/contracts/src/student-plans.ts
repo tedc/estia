@@ -184,3 +184,17 @@ export type PlanDeadlinesSettings = z.infer<typeof PlanDeadlinesSettingsSchema>;
 export type PlanDeadlines = z.infer<typeof PlanDeadlinesSchema>;
 export type PlanDeadlineRow = z.infer<typeof PlanDeadlineRowSchema>;
 export type PlanApproval = z.infer<typeof PlanApprovalSchema>;
+
+/** That a student needs a PEI or a PDP, before any version: the basis only, never the document. */
+export const RecordPlanNeedSchema = z.object({
+  kind: z.enum(['pei', 'pdp']),
+  basis: z.enum(['l104_certification', 'dsa_diagnosis', 'other_special_needs']),
+  recordedOn: DateSchema,
+});
+export const PlanNeedSchema = RecordPlanNeedSchema.extend({
+  id: z.string(),
+  studentId: z.string(),
+  cancellation: CancellationSchema,
+});
+export type RecordPlanNeed = z.infer<typeof RecordPlanNeedSchema>;
+export type PlanNeed = z.infer<typeof PlanNeedSchema>;

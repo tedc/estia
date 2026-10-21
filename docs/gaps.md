@@ -97,7 +97,6 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | [ALBO-6](tasks/ALBO-6.md) | Atti con dati oscurati in due versioni | difficile | — |
 | [PLAN-1](tasks/PLAN-1.md) | Vocabolario delle misure comuni | media | — |
 | [PLAN-2](tasks/PLAN-2.md) | Allegati e conservazione dei piani | difficile | — |
-| [PLAN-3](tasks/PLAN-3.md) | Chi deve un piano prima di averne una versione | difficile | — |
 | [PLAN-4](tasks/PLAN-4.md) | Notifica alla famiglia di una versione da firmare | media | — |
 | [PLAN-5](tasks/PLAN-5.md) | Firma dello studente maggiorenne e dei componenti del GLO | media | — |
 | [PLAN-6](tasks/PLAN-6.md) | Promemoria delle scadenze dei piani | media | — |
@@ -245,3 +244,4 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | Uscita anticipata collegata alla delega usata (`pickupDelegationId`), solo deleghe valide dello studente (REG-2) | 2026-10-21 |
 | Atto dell'albo dal documento già protocollato, stessa impronta, senza ricaricarlo (ALBO-4) | 2026-10-21 |
 | Delibera approvata all'albo in un passo, una volta (`POST /albo/deliberations/:id`) (DEL-4) | 2026-10-21 |
+| Chi deve un PEI o un PDP prima di averne una versione (`student_plan_needs`, `POST /students/:id/plan-needs`) (PLAN-3) | 2026-10-21 |

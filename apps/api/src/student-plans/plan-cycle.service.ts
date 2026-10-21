@@ -8,6 +8,8 @@ import type {
   PlanDeadlineRow,
   PlanDeadlines,
   PlanDeadlinesSettings,
+  PlanNeed,
+  RecordPlanNeed,
   SignStudentPlan,
 } from '@registro/contracts';
 import {
@@ -19,6 +21,7 @@ import {
   schools,
   schoolYears,
   studentPlanApprovals,
+  studentPlanNeeds,
   studentPlanSignatures,
   studentPlans,
   students,
@@ -300,6 +303,76 @@ export class PlanCycleService {
   }
 
   /** The deadlines in use: the school's own, the defaults of the domain elsewhere. */
+  /**
+   * Records that a student needs a PEI or a PDP (certification, diagnosis): from then on the
+   * deadlines count them, even before a first version. Who keeps special-category data.
+   */
+  recordNeed(
+    ctx: SchoolContext,
+    studentId: string,
+    input: RecordPlanNeed,
+  ): Promise<CreatedResponse> {
+    requireSpecialData(ctx);
+    const id = newId('planNeed');
+    return this.actions.write(ctx, async (tx) => {
+      await tx.insert(studentPlanNeeds).values({
+        id,
+        schoolId: ctx.schoolId,
+        studentId,
+        kind: input.kind,
+        basis: input.basis,
+        recordedOn: input.recordedOn,
+        recordedBy: ctx.userId,
+      });
+      // The basis stays out of the audit row: it is health data.
+      return {
+        result: { id },
+        record: {
+          action: 'plan_need.record',
+          targetId: id,
+          details: { studentId, kind: input.kind },
+        },
+      };
+    });
+  }
+
+  needs(ctx: SchoolContext, studentId: string): Promise<PlanNeed[]> {
+    return this.actions.read(ctx, async (tx) => {
+      const relation = await specialRelation(tx, ctx, studentId, todayInItaly());
+      if (relation !== 'admin' && relation !== 'teacher')
+        throw forbidden('plan_access_denied', 'Questo dato è riservato.');
+      const rows = await tx
+        .select()
+        .from(studentPlanNeeds)
+        .where(eq(studentPlanNeeds.studentId, studentId))
+        .orderBy(asc(studentPlanNeeds.recordedOn));
+      return rows.map((r) => ({
+        id: r.id,
+        studentId: r.studentId,
+        kind: r.kind as 'pei' | 'pdp',
+        basis: r.basis as RecordPlanNeed['basis'],
+        recordedOn: r.recordedOn,
+        cancellation: cancellationOf(r),
+      }));
+    });
+  }
+
+  cancelNeed(ctx: SchoolContext, id: string, input: CancelRequest): Promise<CreatedResponse> {
+    requireSpecialData(ctx);
+    return this.actions.write(ctx, async (tx) => {
+      const [row] = await tx.select().from(studentPlanNeeds).where(eq(studentPlanNeeds.id, id));
+      if (!row) throw notFound('plan_need_not_found', 'Bisogno inesistente.');
+      await tx
+        .update(studentPlanNeeds)
+        .set(cancellationBy(ctx, input.reason))
+        .where(eq(studentPlanNeeds.id, id));
+      return {
+        result: { id },
+        record: { action: 'plan_need.cancel', targetId: id, details: input },
+      };
+    });
+  }
+
   deadlines(ctx: SchoolContext): Promise<PlanDeadlines> {
     if (!hasCapability(ctx, 'plans.deadlines')) requireAnyRole(ctx, STAFF_ROLES);
     return this.actions.read(ctx, (tx) => schoolDeadlines(tx));
@@ -386,8 +459,14 @@ export class PlanCycleService {
             isNull(collegialBodies.cancelledAt),
           ),
         );
+      // A student owes a plan from a version, a GLO, or the need the office recorded (PLAN-3).
+      const needs = await tx
+        .select({ studentId: studentPlanNeeds.studentId, kind: studentPlanNeeds.kind })
+        .from(studentPlanNeeds)
+        .where(isNull(studentPlanNeeds.cancelledAt));
       const has = (studentId: string, kind: StudentPlanKind) =>
-        versions.some((v) => v.studentId === studentId && v.kind === kind);
+        versions.some((v) => v.studentId === studentId && v.kind === kind) ||
+        needs.some((n) => n.studentId === studentId && n.kind === kind);
       const approvals = await tx
         .select({
           studentId: studentPlans.studentId,

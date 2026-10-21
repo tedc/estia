@@ -13,6 +13,9 @@ import {
   PlanDeadlinesSchema,
   type PlanDeadlinesSettings,
   PlanDeadlinesSettingsSchema,
+  PlanNeedSchema,
+  type RecordPlanNeed,
+  RecordPlanNeedSchema,
   type SignStudentPlan,
   SignStudentPlanSchema,
 } from '@registro/contracts';
@@ -59,6 +62,34 @@ export class PlanCycleController {
     @Body(new ZodValidationPipe(SignStudentPlanSchema)) body: SignStudentPlan,
   ) {
     return this.cycle.sign(ctx, id, body);
+  }
+
+  /** That the student needs a PEI or a PDP (certification, diagnosis), before any version. */
+  @Post('students/:id/plan-needs')
+  recordNeed(
+    @CurrentSchool() ctx: SchoolContext,
+    @Param('id', new ZodValidationPipe(idOf('student'))) id: string,
+    @Body(new ZodValidationPipe(RecordPlanNeedSchema)) body: RecordPlanNeed,
+  ) {
+    return this.cycle.recordNeed(ctx, id, body);
+  }
+
+  @Get('students/:id/plan-needs')
+  @ApiOkResponse({ schema: openApiSchema(z.array(PlanNeedSchema)) })
+  needs(
+    @CurrentSchool() ctx: SchoolContext,
+    @Param('id', new ZodValidationPipe(idOf('student'))) id: string,
+  ) {
+    return this.cycle.needs(ctx, id);
+  }
+
+  @Post('plan-needs/:id/cancel')
+  cancelNeed(
+    @CurrentSchool() ctx: SchoolContext,
+    @Param('id', new ZodValidationPipe(idOf('planNeed'))) id: string,
+    @Body(new ZodValidationPipe(CancelRequestSchema)) body: CancelRequest,
+  ) {
+    return this.cycle.cancelNeed(ctx, id, body);
   }
 
   @Get('students/:id/pfi-tutors')

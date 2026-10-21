@@ -1,5 +1,5 @@
 import { auditLog } from '@registro/db';
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { HAS_TEST_DATABASE, type Harness, startHarness } from '../../test/harness';
 import { addMember, created, error, type SchoolFixture, setUpSchool } from '../../test/school';
@@ -306,7 +306,7 @@ describe.skipIf(!HAS_TEST_DATABASE)('plan cycle, end to end', () => {
     const audits = await h.owner.db
       .select()
       .from(auditLog)
-      .where(eq(auditLog.action, 'student_plan.deadlines'));
+      .where(and(eq(auditLog.action, 'student_plan.deadlines'), eq(auditLog.schoolId, s.schoolId)));
     expect(audits).toHaveLength(2);
   });
 

@@ -80,6 +80,7 @@ Breve: i dettagli stanno nei commit e nei documenti.
 - REG-2: l'uscita anticipata di un minorenne indica la delega usata (0094); delega di un altro studente, scaduta o di un tutore escluso rifiutata; in `audit_log` solo l'id.
 - ALBO-4: un atto pubblicato da una registrazione di protocollo senza impronta propria prende il documento registrato (copia dei byte, stessa impronta); mai quello di una registrazione riservata a cui non si ha accesso.
 - DEL-4: `POST /albo/deliberations/:id` pubblica una delibera approvata con il suo testo come documento, una sola volta (`already_published`, anche per la pubblicazione a mano).
+- PLAN-3: tabella `student_plan_needs` con RLS (0095, 0096): la segreteria registra che uno studente deve un PEI o un PDP; le scadenze lo contano anche senza versioni; i docenti della classe lo leggono, le famiglie no.
 - Revisione chiusa: riepilogo in `docs/security.md`; schede nuove SEC-1 (difficile, con il test
   da sbloccare), TEST-1 (media), TRIP-3 (difficile); NOT-1 con il ricontrollo dei destinatari.
 

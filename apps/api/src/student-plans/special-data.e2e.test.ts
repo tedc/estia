@@ -81,4 +81,42 @@ describe.skipIf(!HAS_TEST_DATABASE)('special-category data, end to end', () => {
       ]),
     );
   });
+
+  it('counts a student who needs a PDP among the deadlines before any version', async () => {
+    const luca = await created(
+      s.secretary.post('/students', {
+        givenName: 'Luca',
+        familyName: 'Bruni',
+        birthDate: '2010-06-01',
+      }),
+    );
+    await created(
+      s.secretary.post('/enrollments', {
+        studentId: luca,
+        classGroupId: s.classId,
+        startsOn: '2026-09-15',
+      }),
+    );
+    const need = { kind: 'pdp', basis: 'dsa_diagnosis', recordedOn: '2026-10-01' };
+    expect(error(await s.teacher.client.post(`/students/${luca}/plan-needs`, need))).toEqual([
+      403,
+      'role_required',
+    ]);
+    expect(error(await dsga.client.post(`/students/${luca}/plan-needs`, need))).toEqual([
+      403,
+      'special_data_denied',
+    ]);
+    const owed = async () =>
+      (await principal.client.get(`/plan-deadlines?schoolYearId=${s.yearId}`))
+        .json()
+        .filter((r: { studentId: string }) => r.studentId === luca);
+    expect(await owed()).toEqual([]);
+    const id = await created(s.secretary.post(`/students/${luca}/plan-needs`, need));
+    expect((await owed()).map((r: { kind: string }) => r.kind)).toContain('pdp');
+    // The class teachers read the need, families do not.
+    expect((await s.teacher.client.get(`/students/${luca}/plan-needs`)).json()).toMatchObject([
+      { id, kind: 'pdp', basis: 'dsa_diagnosis' },
+    ]);
+    expect(error(await s.parent.client.get(`/students/${luca}/plan-needs`))[0]).toBe(403);
+  });
 });

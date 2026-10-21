@@ -91,6 +91,7 @@ export const ID_PREFIX = {
   transparencyItem: 'atc',
   staffRequest: 'srq',
   paymentNotice: 'pay',
+  planNeed: 'pnd',
 } as const;
 
 /** A public id of one entity, e.g. `idOf('student')` accepts `stu_…` only. */

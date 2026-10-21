@@ -153,3 +153,40 @@ export const pfiTutors = pgTable(
     ),
   ],
 );
+
+/**
+ * That a student needs a PEI (certification under L. 104/1992) or a PDP (DSA diagnosis under
+ * L. 170/2010, or other special needs decided by the class council), recorded by the office
+ * before any version exists: the deadlines count the student from then on. Special-category
+ * data (GDPR art. 9): the basis only, never the document; annulled, never deleted.
+ */
+export const studentPlanNeeds = pgTable(
+  'student_plan_needs',
+  {
+    ...tenantColumns(),
+    studentId: text('student_id').notNull(),
+    kind: studentPlanKindEnum('kind').notNull(),
+    basis: text('basis').notNull(),
+    recordedOn: date('recorded_on').notNull(),
+    recordedBy: text('recorded_by')
+      .notNull()
+      .references(() => users.id),
+    ...cancellationColumns(),
+  },
+  (t) => [
+    tenantKey('student_plan_needs', t),
+    uniqueIndex('student_plan_needs_unique')
+      .on(t.studentId, t.kind)
+      .where(sql`${t.cancelledAt} is null`),
+    check(
+      'student_plan_needs_basis_check',
+      sql`${t.basis} in ('l104_certification', 'dsa_diagnosis', 'other_special_needs')`,
+    ),
+    check('student_plan_needs_kind_check', sql`${t.kind}::text in ('pei', 'pdp')`),
+    sameSchool(
+      'student_plan_needs_student_fk',
+      { schoolId: t.schoolId, column: t.studentId },
+      students,
+    ),
+  ],
+);
