@@ -245,6 +245,14 @@ function navigation(session: Session, todo: number | null): NavGroup[] {
         })),
       });
     groups.push({ title: 'Fine periodo', items: [{ href: '/scrutini', label: 'Scrutini' }] });
+    groups.push({
+      title: 'Lavoro del docente',
+      items: [
+        { href: '/organi', label: 'Organi collegiali', count: 'presto' },
+        { href: '/pfi', label: 'PFI dei tutorati', count: 'presto' },
+        { href: '/documenti', label: 'I miei documenti', count: 'presto' },
+      ],
+    });
   }
   if (can.office) {
     groups.push({
@@ -265,6 +273,17 @@ function navigation(session: Session, todo: number | null): NavGroup[] {
         ...(can.teacher ? [] : [{ href: '/scrutini', label: 'Scrutini' }]),
       ],
     });
+    groups.push({
+      title: 'Amministrazione',
+      items: [
+        { href: '/segreteria/circolari', label: 'Circolari', count: 'presto' },
+        { href: '/segreteria/protocollo', label: 'Protocollo', count: 'presto' },
+        { href: '/segreteria/albo', label: 'Albo online', count: 'presto' },
+        { href: '/segreteria/trasparenza', label: 'Amministrazione trasparente', count: 'presto' },
+        { href: '/segreteria/personale', label: 'Ferie e permessi', count: 'presto' },
+        { href: '/segreteria/pagamenti', label: 'Pagamenti', count: 'presto' },
+      ],
+    });
   }
   if (can.family && !can.staff) {
     groups.push({
@@ -282,6 +301,8 @@ function navigation(session: Session, todo: number | null): NavGroup[] {
           { href: `${base}/orario`, label: 'Orario' },
           ...(s.relation === 'guardian' ? [{ href: `${base}/colloqui`, label: 'Colloqui' }] : []),
           ...(s.relation === 'guardian' ? [{ href: `${base}/piano`, label: 'PEI e PDP' }] : []),
+          { href: `${base}/pagelle`, label: 'Pagelle', count: 'presto' },
+          { href: `${base}/messaggi`, label: 'Messaggi', count: 'presto' },
         ],
       });
     }
