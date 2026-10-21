@@ -2,8 +2,8 @@
 
 - Priorità: P1
 - Area: Registro di classe
-- Livello: difficile
-- Chi: —
+- Livello: umano
+- Chi: — (serve un esperto: il testo vigente dello Statuto)
 - File: `packages/domain/src/discipline.ts`, `docs/decisions.md`
 - Esempio: `packages/domain/src/discipline.test.ts`
 - Controllo: `pnpm --filter @registro/domain exec vitest run src/discipline.test.ts`, poi `pnpm check`

@@ -1,3 +1,5 @@
+import { auditLog } from '@registro/db';
+import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { HAS_TEST_DATABASE, type Harness, startHarness } from '../../test/harness';
 import {
@@ -238,5 +240,37 @@ describe.skipIf(!HAS_TEST_DATABASE)('families and guardianship, end to end', () 
     expect(await standing('2026-11-02')).toEqual([byMother]);
     // Born on 14 March 2010: from 14 March 2028 she leaves on her own.
     expect(await standing('2028-03-20')).toEqual([]);
+  });
+
+  it('records the delegation used at an early exit, never the document in the log', async () => {
+    const exitDay = '2026-11-03';
+    const nonna = await created(
+      s.parent.client.post(`/students/${s.studentId}/pickup-delegations`, {
+        delegateName: 'Nonna Bianchi',
+        identityDocument: 'Carta d’identità CA99999ZZ',
+        validFrom: '2026-10-21',
+        validTo: '2027-06-10',
+      }),
+    );
+    const exit = (studentId: string, pickupDelegationId: string, date = exitDay) =>
+      s.teacher.client.post('/attendance-events', {
+        studentId,
+        date,
+        kind: 'early_exit',
+        slot: 5,
+        minutes: 60,
+        pickupDelegationId,
+      });
+    // Another student's delegation, or one used out of its dates: refused.
+    expect(error(await exit(ids.adult as string, nonna))).toEqual([422, 'delegation_not_valid']);
+    expect(error(await exit(s.studentId, nonna, '2027-09-01'))).toEqual([
+      422,
+      'delegation_not_valid',
+    ]);
+    const event = await created(exit(s.studentId, nonna));
+    const [row] = await h.owner.db.select().from(auditLog).where(eq(auditLog.targetId, event));
+    expect(row?.details).toMatchObject({ pickupDelegationId: nonna });
+    expect(JSON.stringify(row?.details)).not.toContain('CA99999ZZ');
+    expect(JSON.stringify(row?.details)).not.toContain('Nonna');
   });
 });

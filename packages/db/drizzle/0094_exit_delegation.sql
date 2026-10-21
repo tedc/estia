@@ -1,0 +1,3 @@
+ALTER TABLE "attendance_events" ADD COLUMN "pickup_delegation_id" text;--> statement-breakpoint
+ALTER TABLE "attendance_events" ADD CONSTRAINT "attendance_events_delegation_fk" FOREIGN KEY ("school_id","pickup_delegation_id") REFERENCES "public"."pickup_delegations"("school_id","id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "attendance_events" ADD CONSTRAINT "attendance_events_delegation_check" CHECK ("attendance_events"."pickup_delegation_id" is null or "attendance_events"."kind" = 'early_exit');

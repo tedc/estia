@@ -27,9 +27,11 @@ import {
   noteStudents,
   notes,
   outOfClassActivities,
+  pickupDelegations,
   schools,
   standingPermissions,
   students,
+  type TenantTransaction,
 } from '@registro/db';
 import {
   type AttendanceAuthorisation,
@@ -503,6 +505,8 @@ export class RegisterService {
             'In quell’ora lo studente è fuori classe per un’attività della scuola: è presente.',
           );
       }
+      if (input.pickupDelegationId)
+        await this.requireDelegationOn(tx, input.studentId, input.pickupDelegationId, input);
       const authorisation = permission
         ? { kind: 'standing_permission' as const, by: permission.grantedBy }
         : input.authorisation
@@ -520,6 +524,7 @@ export class RegisterService {
         authorisation: authorisation?.kind ?? null,
         authorisedBy: authorisation?.by ?? null,
         standingPermissionId: permission?.id ?? null,
+        pickupDelegationId: input.pickupDelegationId ?? null,
         recordedBy: ctx.userId,
       });
       await notify(tx, ctx.userId, ctx.schoolId, {
@@ -537,10 +542,58 @@ export class RegisterService {
             kind: input.kind,
             derived: input.minutes === undefined && minutes !== undefined,
             authorisation: authorisation?.kind ?? null,
+            // The delegation by id only: the delegate's name and document stay out of the log.
+            pickupDelegationId: input.pickupDelegationId ?? null,
           },
         },
       };
     });
+  }
+
+  /**
+   * The delegation used at an early exit: of this student, standing and valid that day, while
+   * the student is a minor, given by a guardian not excluded since. Anything else is refused.
+   */
+  private async requireDelegationOn(
+    tx: TenantTransaction,
+    studentId: string,
+    delegationId: string,
+    input: { kind: string; date: string },
+  ) {
+    if (input.kind !== 'early_exit')
+      throw badRequest('delegation_not_allowed', 'La delega si indica per un’uscita anticipata.');
+    const [row] = await tx
+      .select({ d: pickupDelegations, birthDate: students.birthDate })
+      .from(pickupDelegations)
+      .innerJoin(students, eq(students.id, pickupDelegations.studentId))
+      .where(eq(pickupDelegations.id, delegationId));
+    const valid =
+      row &&
+      row.d.studentId === studentId &&
+      !row.d.cancelledAt &&
+      row.d.validFrom <= input.date &&
+      (row.d.validTo === null || row.d.validTo >= input.date) &&
+      !isAdult(row.birthDate, input.date);
+    if (!valid)
+      throw unprocessable(
+        'delegation_not_valid',
+        'La delega non è di questo studente o non vale in questa data.',
+      );
+    const [excluded] = await tx
+      .select({ id: guardianships.id })
+      .from(guardianships)
+      .where(
+        and(
+          eq(guardianships.studentId, studentId),
+          eq(guardianships.userId, row.d.grantedBy),
+          eq(guardianships.accessDenied, true),
+        ),
+      );
+    if (excluded)
+      throw unprocessable(
+        'delegation_not_valid',
+        'La delega non è di questo studente o non vale in questa data.',
+      );
   }
 
   cancelAttendanceEvent(
@@ -982,6 +1035,7 @@ export function toAttendanceEvent(
         ? { kind: row.authorisation, by: row.authorisedBy }
         : null,
     standingPermissionId: row.standingPermissionId,
+    pickupDelegationId: row.pickupDelegationId,
     requiresJustification: row.standingPermissionId === null,
     justified,
     cancellation: cancellationOf(row),

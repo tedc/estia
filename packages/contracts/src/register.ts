@@ -144,6 +144,11 @@ export const CreateAttendanceEventSchema = z.object({
    * presidenza that granted it is the authoriser, and no justification is needed.
    */
   standingPermissionId: idOf('standingPermission').optional(),
+  /**
+   * An early exit of a minor: the pickup delegation of the person who collected the student
+   * (valid that day, of that student). The document number is never repeated in the event.
+   */
+  pickupDelegationId: idOf('pickupDelegation').optional(),
 });
 export const AttendanceEventSchema = z.object({
   id: z.string(),
@@ -155,6 +160,8 @@ export const AttendanceEventSchema = z.object({
   clockTime: z.string().nullable(),
   authorisation: z.object({ kind: z.enum(ATTENDANCE_AUTHORISATIONS), by: z.string() }).nullable(),
   standingPermissionId: z.string().nullable(),
+  /** The pickup delegation used for an early exit, if any. */
+  pickupDelegationId: z.string().nullable().optional(),
   /** False for events under a standing permission. */
   requiresJustification: z.boolean(),
   justified: z.boolean(),

@@ -23,7 +23,7 @@ import {
   noteKindEnum,
   signatureRoleEnum,
 } from './enums';
-import { students } from './people';
+import { pickupDelegations, students } from './people';
 import { standingPermissions } from './presence';
 import { classGroups, studyGroups, subjects, teachings } from './structure';
 import { users } from './users';
@@ -231,6 +231,8 @@ export const attendanceEvents = pgTable(
     authorisedBy: text('authorised_by').references(() => users.id),
     // The standing permission the event falls under (no justification needed).
     standingPermissionId: text('standing_permission_id'),
+    // An early exit of a minor: the pickup delegation of the person who collected them.
+    pickupDelegationId: text('pickup_delegation_id'),
     recordedBy: text('recorded_by')
       .notNull()
       .references(() => users.id),
@@ -256,6 +258,15 @@ export const attendanceEvents = pgTable(
       'attendance_events_permission_check',
       // ::text: the enum value is added in the same migration and cannot be used as a literal.
       sql`(coalesce(${t.authorisation}::text, '') = 'standing_permission') = (${t.standingPermissionId} is not null)`,
+    ),
+    check(
+      'attendance_events_delegation_check',
+      sql`${t.pickupDelegationId} is null or ${t.kind} = 'early_exit'`,
+    ),
+    sameSchool(
+      'attendance_events_delegation_fk',
+      { schoolId: t.schoolId, column: t.pickupDelegationId },
+      pickupDelegations,
     ),
     sameSchool(
       'attendance_events_permission_fk',

@@ -42,13 +42,12 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | [CAL-1](tasks/CAL-1.md) | Giorni di lezione aggiuntivi | difficile | — |
 | [CAL-2](tasks/CAL-2.md) | Lezioni e assenze rifiutate nei giorni di chiusura | media | — |
 | [REG-1](tasks/REG-1.md) | Ora effettiva e autorizzazione obbligatorie per ritardi e uscite | media | — |
-| [REG-2](tasks/REG-2.md) | Uscita anticipata collegata alla delega usata | difficile | — |
 | [REG-3](tasks/REG-3.md) | Correzione tracciata degli argomenti di lezione | media | — |
 | [REG-4](tasks/REG-4.md) | Sciopero e assemblea tolgono le ore da firmare | media | — |
 | [REG-5](tasks/REG-5.md) | Gruppi e docente dell'attività alternativa alla religione | difficile | — |
 | [REG-6](tasks/REG-6.md) | Verifiche: tipi che contano e verifiche per gruppo | media | — |
 | [REG-7](tasks/REG-7.md) | Supplente che svolge la propria materia | media | — |
-| [REG-8](tasks/REG-8.md) | Provvedimenti: Statuto vigente dopo la L. 150/2024 | difficile | — |
+| [REG-8](tasks/REG-8.md) | Provvedimenti: Statuto vigente dopo la L. 150/2024 | umano | — (serve un esperto: il testo vigente dello Statuto) |
 | [REG-9](tasks/REG-9.md) | Provvedimenti: organo di garanzia e ricorso | difficile | — |
 | [REG-10](tasks/REG-10.md) | Provvedimenti: comunicazione alla famiglia ed effetto sulla frequenza | media | — |
 | [REG-12](tasks/REG-12.md) | Orientamento extracurricolare nelle classi I e II | difficile | — |
@@ -245,3 +244,4 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | Codice fiscale dello studente aggiunto o corretto (`POST /students/:id/tax-code`), valore vecchio e motivo in `audit_log` (SEG-4) | 2026-10-21 |
 | SPID/CIE collegato alla persona per codice fiscale, nessun accesso a identità sconosciute (`matchIdentity`) (AUTH-2) | 2026-10-21 |
 | Passaggio di consegne tra dirigenti (`POST /school/principal-handover`); la reggenza senza uscente è AUTH-7 (AUTH-6) | 2026-10-21 |
+| Uscita anticipata collegata alla delega usata (`pickupDelegationId`), solo deleghe valide dello studente (REG-2) | 2026-10-21 |

@@ -77,6 +77,7 @@ Breve: i dettagli stanno nei commit e nei documenti.
 - SEG-4: `POST /students/:id/tax-code` (segreteria) aggiunge o corregge il codice fiscale con motivo; il valore vecchio resta in `audit_log`; poi pagoPA intesta l'avviso.
 - AUTH-2: un'identità SPID/CIE trova la persona per codice fiscale (poi per email), non crea utenti, rifiuta un codice fiscale che contraddice l'email; da provare dal vivo con AUTH-1.
 - AUTH-6: `POST /school/principal-handover` dal dirigente uscente, con data e decreto, senza sovrapposizioni; nuova scheda AUTH-7 (umano) per la nomina senza uscente.
+- REG-2: l'uscita anticipata di un minorenne indica la delega usata (0094); delega di un altro studente, scaduta o di un tutore escluso rifiutata; in `audit_log` solo l'id.
 - Revisione chiusa: riepilogo in `docs/security.md`; schede nuove SEC-1 (difficile, con il test
   da sbloccare), TEST-1 (media), TRIP-3 (difficile); NOT-1 con il ricontrollo dei destinatari.
 

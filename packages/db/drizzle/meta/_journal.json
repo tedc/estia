@@ -659,6 +659,13 @@
       "when": 1792596083909,
       "tag": "0093_reserved_protocol",
       "breakpoints": true
+    },
+    {
+      "idx": 94,
+      "version": "7",
+      "when": 1792596795641,
+      "tag": "0094_exit_delegation",
+      "breakpoints": true
     }
   ]
 }
