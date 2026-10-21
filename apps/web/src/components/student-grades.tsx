@@ -2,7 +2,7 @@
 
 import type { StudentOverview } from '@registro/contracts';
 import { formatAverage, formatDate, GRADE_KIND_LABELS } from '@/lib/format';
-import { Block, Dots, Empty, GradeChip } from './ui';
+import { Block, Dots, Empty, GradeChip, Scroll } from './ui';
 
 /** Grades by subject with the API's averages and the trend on the 1-10 line. */
 export function StudentGrades({
@@ -20,7 +20,7 @@ export function StudentGrades({
       {subjects.length === 0 ? (
         <Empty title="Ancora nessun voto." />
       ) : (
-        <div className="wrap">
+        <Scroll>
           <table className="table">
             <thead>
               <tr>
@@ -71,7 +71,7 @@ export function StudentGrades({
               })}
             </tbody>
           </table>
-        </div>
+        </Scroll>
       )}
     </Block>
   );

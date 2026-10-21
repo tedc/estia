@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { type FormEvent, type KeyboardEvent, useState } from 'react';
 import { useSession } from '@/components/session';
 import { useToast } from '@/components/toast';
-import { Avatar, Dialog, GradeChip } from '@/components/ui';
+import { Avatar, Dialog, GradeChip, Scroll } from '@/components/ui';
 import {
   addDays,
   EXEMPTION_LABELS,
@@ -179,7 +179,7 @@ export function RollCall({
           </label>
         ) : null}
       </div>
-      <div className="wrap">
+      <Scroll>
         <table className="table">
           <caption className="sr-only">Appello della {ordinal(slot)} ora</caption>
           <thead>
@@ -412,7 +412,7 @@ export function RollCall({
             })}
           </tbody>
         </table>
-      </div>
+      </Scroll>
       {students.length === 0 ? (
         <p className="empty">
           Nessuno studente iscritto in questa data. La segreteria iscrive gli studenti.

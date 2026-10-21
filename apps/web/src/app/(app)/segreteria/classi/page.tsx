@@ -6,7 +6,7 @@ import { type FormEvent, useState } from 'react';
 import { z } from 'zod';
 import { useSession } from '@/components/session';
 import { useToast } from '@/components/toast';
-import { Block, Dialog, Empty, ErrorNote, Loading, PageHead } from '@/components/ui';
+import { Block, Dialog, Empty, ErrorNote, Loading, PageHead, Scroll } from '@/components/ui';
 import { useLoad } from '@/components/use-load';
 import { TEACHING_KIND_LABELS, todayIso } from '@/lib/format';
 
@@ -80,7 +80,7 @@ export default function ClassesPage() {
           title="Classi"
           hint="Una cattedra è docente, classe e materia: serve per firmare e dare voti"
         >
-          <div className="wrap">
+          <Scroll>
             <table className="table">
               <thead>
                 <tr>
@@ -135,7 +135,7 @@ export default function ClassesPage() {
                 })}
               </tbody>
             </table>
-          </div>
+          </Scroll>
         </Block>
       )}
       <div className="cols">

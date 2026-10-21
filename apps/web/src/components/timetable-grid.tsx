@@ -1,6 +1,7 @@
 'use client';
 
 import type { ReactNode } from 'react';
+import { Scroll } from '@/components/ui';
 import { todayIso, WEEKDAYS, weekdayOf } from '@/lib/format';
 import type { SlotClock } from '@/lib/slots';
 
@@ -30,7 +31,7 @@ export function TimetableGrid({
   const lastSlot = Math.max(5, ...items.map((i) => i.slot), Math.min(bells.length, 8));
   const today = weekdayOf(todayIso());
   return (
-    <div className="wrap" style={{ marginTop: 12 }}>
+    <Scroll style={{ marginTop: 12 }}>
       <table className="table" style={{ minWidth: 640 }}>
         <caption className="sr-only">{caption}</caption>
         <thead>
@@ -68,6 +69,6 @@ export function TimetableGrid({
           ))}
         </tbody>
       </table>
-    </div>
+    </Scroll>
   );
 }

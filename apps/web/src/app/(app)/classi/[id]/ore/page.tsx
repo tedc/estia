@@ -6,7 +6,7 @@ import { useParams } from 'next/navigation';
 import { z } from 'zod';
 import { MandatoryHours } from '@/components/register/side-panels';
 import { useSession } from '@/components/session';
-import { Block, ErrorNote, Loading } from '@/components/ui';
+import { Block, ErrorNote, Loading, Scroll } from '@/components/ui';
 import { useLoad } from '@/components/use-load';
 import { byName, hours, todayIso } from '@/lib/format';
 
@@ -45,7 +45,7 @@ export default function ClassHoursPage() {
         hint="Le attività si registrano dalla scheda dello studente"
         className="wide"
       >
-        <div className="wrap">
+        <Scroll>
           <table className="table">
             <thead>
               <tr>
@@ -79,7 +79,7 @@ export default function ClassHoursPage() {
               ))}
             </tbody>
           </table>
-        </div>
+        </Scroll>
       </Block>
     </div>
   );

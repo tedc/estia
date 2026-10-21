@@ -11,7 +11,7 @@ import {
 import Link from 'next/link';
 import { z } from 'zod';
 import { useSession } from '@/components/session';
-import { Block, Empty, ErrorNote, Icon, Loading, PageHead, Stat } from '@/components/ui';
+import { Block, Empty, ErrorNote, Icon, Loading, PageHead, Scroll, Stat } from '@/components/ui';
 import { useLoad } from '@/components/use-load';
 import { capitalize, formatMinutes, longDate, todayIso } from '@/lib/format';
 
@@ -204,7 +204,7 @@ export default function OfficeTodayPage() {
           )}
         </Block>
         <Block title="Classi" hint={`${directory.classes.length} in tutto`}>
-          <div className="wrap">
+          <Scroll>
             <table className="table">
               <thead>
                 <tr>
@@ -235,7 +235,7 @@ export default function OfficeTodayPage() {
                 ))}
               </tbody>
             </table>
-          </div>
+          </Scroll>
         </Block>
       </div>
     </>

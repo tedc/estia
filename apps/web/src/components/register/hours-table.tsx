@@ -4,7 +4,7 @@ import type { Lesson } from '@registro/contracts';
 import { type FormEvent, useState } from 'react';
 import { useSession } from '@/components/session';
 import { useToast } from '@/components/toast';
-import { Dialog } from '@/components/ui';
+import { Dialog, Scroll } from '@/components/ui';
 import {
   addDays,
   CLASS_EVENT_LABELS,
@@ -89,7 +89,7 @@ export function HoursTable({
   }
 
   return (
-    <div className="wrap">
+    <Scroll>
       <table className="table">
         <caption className="sr-only">Ore della giornata con firme, argomenti e compiti</caption>
         <thead>
@@ -340,7 +340,7 @@ export function HoursTable({
           }}
         />
       ) : null}
-    </div>
+    </Scroll>
   );
 }
 

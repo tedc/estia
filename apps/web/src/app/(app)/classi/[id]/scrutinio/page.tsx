@@ -12,7 +12,7 @@ import { type KeyboardEvent, useState } from 'react';
 import { z } from 'zod';
 import { useSession } from '@/components/session';
 import { useToast } from '@/components/toast';
-import { Block, Dialog, Empty, ErrorNote, Loading, Stat } from '@/components/ui';
+import { Block, Dialog, Empty, ErrorNote, Loading, Scroll, Stat } from '@/components/ui';
 import { useLoad } from '@/components/use-load';
 import { formatAverage, formatInstant } from '@/lib/format';
 
@@ -185,7 +185,7 @@ function Board({
         </div>
       }
     >
-      <div className="wrap">
+      <Scroll>
         <table className="table dense">
           <caption className="sr-only">
             Tabellone dello scrutinio: media e proposta per materia
@@ -339,7 +339,7 @@ function Board({
             ))}
           </tbody>
         </table>
-      </div>
+      </Scroll>
       <p className="label" style={{ marginTop: 10 }}>
         Sopra ogni proposta c’è la media del periodo calcolata dal registro. Scrivi la proposta e
         premi Invio; le frecce spostano tra le celle. Media finale e credito li calcola il registro.

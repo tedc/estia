@@ -4,7 +4,7 @@ import { ScrutinySummarySchema } from '@registro/contracts';
 import Link from 'next/link';
 import { z } from 'zod';
 import { useSession } from '@/components/session';
-import { Empty, ErrorNote, Loading, PageHead } from '@/components/ui';
+import { Empty, ErrorNote, Loading, PageHead, Scroll } from '@/components/ui';
 import { useLoad } from '@/components/use-load';
 import { formatInstant } from '@/lib/format';
 
@@ -36,7 +36,7 @@ export default function ScrutiniesPage() {
       ) : data.length === 0 ? (
         <Empty title="Nessuna classe." />
       ) : (
-        <div className="wrap" style={{ marginTop: 16 }}>
+        <Scroll style={{ marginTop: 16 }}>
           <table className="table">
             <thead>
               <tr>
@@ -74,7 +74,7 @@ export default function ScrutiniesPage() {
               ))}
             </tbody>
           </table>
-        </div>
+        </Scroll>
       )}
     </>
   );

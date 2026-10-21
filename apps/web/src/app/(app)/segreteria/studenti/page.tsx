@@ -6,7 +6,16 @@ import { type FormEvent, useState } from 'react';
 import { z } from 'zod';
 import { useSession } from '@/components/session';
 import { useToast } from '@/components/toast';
-import { Avatar, Block, Dialog, Empty, ErrorNote, Loading, PageHead } from '@/components/ui';
+import {
+  Avatar,
+  Block,
+  Dialog,
+  Empty,
+  ErrorNote,
+  Loading,
+  PageHead,
+  Scroll,
+} from '@/components/ui';
 import { useLoad } from '@/components/use-load';
 import { byName, formatDate, todayIso } from '@/lib/format';
 
@@ -100,7 +109,7 @@ export default function OfficeStudentsPage() {
         </Empty>
       ) : (
         <Block title="Anagrafiche">
-          <div className="wrap">
+          <Scroll>
             <table className="table">
               <thead>
                 <tr>
@@ -143,7 +152,7 @@ export default function OfficeStudentsPage() {
                 })}
               </tbody>
             </table>
-          </div>
+          </Scroll>
         </Block>
       )}
       {adding ? (

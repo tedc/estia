@@ -1,6 +1,7 @@
 'use client';
 
 import type { Agenda } from '@registro/contracts';
+import { Scroll } from '@/components/ui';
 import { ASSESSMENT_KIND_LABELS, addDays, shortDate, todayIso, WEEKDAYS } from '@/lib/format';
 
 export interface AgendaSource {
@@ -32,7 +33,7 @@ export function AgendaWeek({
   );
   const days = Array.from({ length: saturdayUsed ? 6 : 5 }, (_, i) => addDays(monday, i));
   return (
-    <div className="wrap" style={{ marginTop: 12 }}>
+    <Scroll style={{ marginTop: 12 }}>
       <div
         className="week"
         style={{
@@ -78,6 +79,6 @@ export function AgendaWeek({
           </div>
         ))}
       </div>
-    </div>
+    </Scroll>
   );
 }

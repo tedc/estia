@@ -10,6 +10,8 @@ test.describe('docente', () => {
     // The substitution of today is waiting to be signed.
     await expect(page.getByText(/Supplenza: 3ª ora in/)).toBeVisible();
     await expectAccessible(page);
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await expectAccessible(page);
   });
 
   test('una password sbagliata dice cosa fare', async ({ page }) => {

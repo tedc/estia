@@ -8,6 +8,9 @@ test.describe('genitore', () => {
     await expect(page).toHaveURL(/\/famiglia\/stu_/);
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Giulia');
     await expectAccessible(page);
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await expectAccessible(page);
+    await page.emulateMedia({ colorScheme: 'light' });
 
     await page.goto('/comunicazioni');
     await page.getByRole('link', { name: 'Uscita didattica a Firenze' }).click();

@@ -1,6 +1,13 @@
 'use client';
 
-import { type KeyboardEvent, type ReactNode, useEffect, useId, useRef } from 'react';
+import {
+  type CSSProperties,
+  type KeyboardEvent,
+  type ReactNode,
+  useEffect,
+  useId,
+  useRef,
+} from 'react';
 import { initials } from '@/lib/format';
 
 /** The head of every page: breadcrumbs, a sober serif title, the key numbers on the right. */
@@ -302,5 +309,15 @@ export function Segmented<T extends string>({
         </button>
       ))}
     </fieldset>
+  );
+}
+
+/** A table that may scroll sideways: reachable and scrollable from the keyboard (WCAG 2.1.1). */
+export function Scroll({ children, style }: { children: ReactNode; style?: CSSProperties }) {
+  return (
+    // biome-ignore lint/a11y/noNoninteractiveTabindex: a scrolling region must take focus to scroll by keyboard.
+    <div className="wrap" tabIndex={0} style={style}>
+      {children}
+    </div>
   );
 }

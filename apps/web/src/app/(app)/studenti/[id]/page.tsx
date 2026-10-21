@@ -19,7 +19,17 @@ import { CancelDialog } from '@/components/register/hours-table';
 import { useSession } from '@/components/session';
 import { StudentGrades } from '@/components/student-grades';
 import { useToast } from '@/components/toast';
-import { Block, Dialog, Empty, ErrorNote, Loading, Meter, PageHead, Stat } from '@/components/ui';
+import {
+  Block,
+  Dialog,
+  Empty,
+  ErrorNote,
+  Loading,
+  Meter,
+  PageHead,
+  Scroll,
+  Stat,
+} from '@/components/ui';
 import { useLoad } from '@/components/use-load';
 import {
   ATTENDANCE_LABELS,
@@ -142,7 +152,7 @@ export default function StudentPage() {
             {overview.attendance.length === 0 ? (
               <Empty title="Nessuna assenza, entrata o uscita." />
             ) : (
-              <div className="wrap">
+              <Scroll>
                 <table className="table">
                   <thead>
                     <tr>
@@ -177,7 +187,7 @@ export default function StudentPage() {
                     ))}
                   </tbody>
                 </table>
-              </div>
+              </Scroll>
             )}
           </Block>
 

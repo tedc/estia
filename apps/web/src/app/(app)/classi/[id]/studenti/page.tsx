@@ -12,7 +12,7 @@ import { useParams } from 'next/navigation';
 import { z } from 'zod';
 import { useSession } from '@/components/session';
 import { useToast } from '@/components/toast';
-import { Avatar, Block, Empty, ErrorNote, Loading } from '@/components/ui';
+import { Avatar, Block, Empty, ErrorNote, Loading, Scroll } from '@/components/ui';
 import { useLoad } from '@/components/use-load';
 import {
   byName,
@@ -91,7 +91,7 @@ export default function ClassStudentsPage() {
       title={`${rows.length} studenti`}
       hint="Le misure dei PEI e PDP le vedono solo i docenti della classe"
     >
-      <div className="wrap">
+      <Scroll>
         <table className="table">
           <thead>
             <tr>
@@ -173,7 +173,7 @@ export default function ClassStudentsPage() {
             })}
           </tbody>
         </table>
-      </div>
+      </Scroll>
     </Block>
   );
 }

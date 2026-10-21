@@ -15,7 +15,7 @@ import { z } from 'zod';
 import { CancelDialog } from '@/components/register/hours-table';
 import { useSession } from '@/components/session';
 import { useToast } from '@/components/toast';
-import { Block, Dots, Empty, ErrorNote, GradeChip, Loading, Stat } from '@/components/ui';
+import { Block, Dots, Empty, ErrorNote, GradeChip, Loading, Scroll, Stat } from '@/components/ui';
 import { useLoad } from '@/components/use-load';
 import { byName, formatAverage, formatDate, GRADE_KIND_LABELS, todayIso } from '@/lib/format';
 
@@ -240,7 +240,7 @@ export default function ClassGradesPage() {
             ) : null
           }
         >
-          <div className="wrap">
+          <Scroll>
             <table className="table dense">
               <caption className="sr-only">
                 Voti di {subjectName(subjectId)} per studente e prova
@@ -336,7 +336,7 @@ export default function ClassGradesPage() {
                 })}
               </tbody>
             </table>
-          </div>
+          </Scroll>
           {view.columns.length === 0 ? (
             <Empty title="Ancora nessun voto in questo periodo.">
               Crea una prova con «Nuova prova per tutti» e scrivi i voti nelle celle, oppure dai un

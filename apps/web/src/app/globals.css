@@ -12,6 +12,7 @@
   --faint: #6c7484;
   --ink: #1b1f27;
   --on-ink: #ffffff;
+  --on-color: #ffffff;
   --accent: #3446d9;
   --accent-ink: #1f2a8a;
   --accent-soft: #eceefc;
@@ -42,6 +43,7 @@
     --faint: #8f97a6;
     --ink: #e7e9ee;
     --on-ink: #14161b;
+    --on-color: #14161b;
     --accent: #95a3ff;
     --accent-ink: #c7cdff;
     --accent-soft: #1f2547;
@@ -473,7 +475,7 @@ textarea {
 }
 .btn.accent {
   background: var(--accent);
-  color: #fff;
+  color: var(--on-color);
 }
 .btn.line {
   background: var(--bg);
@@ -866,10 +868,10 @@ textarea {
 }
 .lesson.l-now {
   background: var(--accent);
-  color: #fff;
+  color: var(--on-color);
 }
 .lesson.l-now:hover {
-  color: #fff;
+  color: var(--on-color);
 }
 .lesson.l-later {
   background: var(--bg);
@@ -894,7 +896,7 @@ textarea {
   left: 50%;
   transform: translateX(-50%);
   background: var(--red);
-  color: #fff;
+  color: var(--on-color);
   font-size: 11px;
   font-weight: 600;
   padding: 0 6px;
@@ -1145,19 +1147,12 @@ textarea {
 }
 .presence button[aria-pressed="true"].a {
   background: var(--red);
-  color: #fff;
+  color: var(--on-color);
 }
 .presence button[aria-pressed="true"].l {
   background: var(--amber);
-  color: #fff;
+  color: var(--on-color);
 }
-@media (prefers-color-scheme: dark) {
-  .presence button[aria-pressed="true"].a,
-  .presence button[aria-pressed="true"].l {
-    color: var(--on-ink);
-  }
-}
-
 /* Health cards (classes) */
 .health {
   display: grid;
@@ -1345,7 +1340,7 @@ textarea {
 }
 .toast.error {
   background: var(--red);
-  color: #fff;
+  color: var(--on-color);
 }
 
 /* ── Phone area (families and students) ────────────────────────── */

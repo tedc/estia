@@ -21,7 +21,7 @@ Breve: i dettagli stanno nei commit e nei documenti.
   giustificazione, agenda, orario, colloqui, PEI e PDP.
 - Rotte e menu pronti per i moduli che il backend sta scrivendo (circolari, protocollo, albo,
   trasparenza, personale, pagamenti, organi collegiali, PFI, documenti, messaggi, pagelle).
-- Test: 6 unitari della web, 9 end-to-end Playwright con axe (WCAG 2.1 AA) anche a 390 px;
+- Test: 6 unitari della web, 11 end-to-end Playwright con axe (WCAG 2.1 AA, tema chiaro e scuro) anche a 390 px;
   `demo:school` crea una scuola piena di dati inventati, con SPID simulato per genitore e studente.
 - Aperto: mancanze dell'API trovate dalla web e schermate da fare in `docs/gaps.md`; e2e in CI.
 

@@ -16,7 +16,7 @@ provvedimenti disciplinari, ore di Educazione civica, orientamento e PCTO, lista
 note sanitarie, misure compensative e dispensative.
 Tutto verde (`pnpm check`, 417 test).
 Dal 21/10 la **webapp copre tutto ciò che l'API offre**, con un'area per ruolo (docente,
-segreteria, famiglia, studente), palette ⌘K e 9 test end-to-end Playwright con axe
+segreteria, famiglia, studente), palette ⌘K e 11 test end-to-end Playwright con axe
 (`apps/web/AGENTS.md`, `docs/development.md` › Test end-to-end della webapp). I moduli che il
 backend sta scrivendo hanno già rotta e voce di menu con una pagina «in preparazione».
 

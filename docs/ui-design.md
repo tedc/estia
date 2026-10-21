@@ -37,6 +37,7 @@ Nei componenti si usano solo le variabili, mai colori scritti a mano.
 | `--line`, `--line-strong`               | righe delle tabelle e dei blocchi                  |
 | `--text`, `--muted`, `--faint`          | testo (tutti almeno 4,5:1 sul fondo)               |
 | `--ink`, `--on-ink`                     | grafite #1B1F27: pulsanti, ore firmate, scheda attiva |
+| `--on-color`                            | testo sui fondi rosso, ambra e blu (chiaro o scuro) |
 | `--accent`, `--accent-soft`             | blu #3446D9: azioni, «adesso»                      |
 | `--red`, `--red-soft`                   | assenza, voto insufficiente, nota disciplinare, linea «adesso» |
 | `--amber`, `--amber-soft`               | ritardo, da firmare, da giustificare               |

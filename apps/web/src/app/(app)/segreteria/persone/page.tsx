@@ -3,7 +3,7 @@
 import { type FormEvent, useState } from 'react';
 import { useSession } from '@/components/session';
 import { useToast } from '@/components/toast';
-import { Block, Dialog, PageHead, Segmented } from '@/components/ui';
+import { Block, Dialog, PageHead, Scroll, Segmented } from '@/components/ui';
 import { ROLE_LABELS } from '@/lib/format';
 
 const STAFF = ['principal', 'vice_principal', 'secretary', 'teacher', 'class_coordinator'];
@@ -92,7 +92,7 @@ export default function PeoplePage() {
         }
       />
       <Block title={filter === 'staff' ? 'Personale' : 'Famiglie e studenti'}>
-        <div className="wrap">
+        <Scroll>
           <table className="table">
             <thead>
               <tr>
@@ -136,7 +136,7 @@ export default function PeoplePage() {
               })}
             </tbody>
           </table>
-        </div>
+        </Scroll>
         <p className="label" style={{ marginTop: 10 }}>
           Un ruolo in più (per esempio coordinatore) si dà aggiungendo di nuovo la persona, con la
           stessa email.
