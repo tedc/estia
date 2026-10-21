@@ -5,10 +5,13 @@
 - Livello: difficile
 - Chi: —
 - File: `apps/api/src/payment-gateway/payment-gateway.ts`, `apps/api/src/config.ts`
-- Esempio: `apps/api/src/payment-gateway/fake.ts`, `apps/api/src/payment-gateway/gateway.test.ts`
+- Esempio: `apps/api/src/payment-gateway/fake.ts`; il contratto di ogni driver in
+  `apps/api/src/payment-gateway/contract.ts`
 - Controllo: `pnpm --filter @registro/api exec vitest run src/payment-gateway`, poi `pnpm check`
-- Fatto quando: un driver per il partner scelto con i test del contratto di `gateway.test.ts` verdi
-  contro un server finto
+- Fatto quando: in `apps/api/src/payment-gateway/gateway.test.ts` la suite segnata
+  `// TASK PAG-2` (oggi `describe.skip`) usa il driver del partner contro un suo server finto: togli
+  lo skip e falla passare, `realPartner` compreso (un `open` ripetuto con lo stesso riferimento non
+  apre una seconda posizione; `cancel` ripetuto non è un errore)
 
 Livello alzato a `difficile` dalla revisione del 21/10: denaro e un servizio esterno. Le chiamate
 al partner avvengono dentro la transazione degli avvisi; se la transazione fallisce, le posizioni

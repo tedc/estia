@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { gatewayContract } from './contract';
 import { FakePaymentGateway } from './fake';
 
 const position = {
@@ -39,4 +40,19 @@ describe('FakePaymentGateway', () => {
       state: 'cancelled',
     });
   });
+});
+
+describe('the contract of a driver, on the fake one', () => {
+  gatewayContract(() => new FakePaymentGateway());
+});
+
+// TASK PAG-2: write the driver of the chosen partner (PAG-1) and a fake server of its API, then
+// remove the skip and make this pass, `realPartner` included.
+describe.skip('the contract of a driver, on the partner one (PAG-2)', () => {
+  gatewayContract(
+    () => {
+      throw new Error('no partner driver yet');
+    },
+    { realPartner: true },
+  );
 });
