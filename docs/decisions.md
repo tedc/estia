@@ -1027,3 +1027,13 @@ funzione usa file: lo storage si sceglie quando serve (voce in `docs/gaps.md`).
 una volta sola (modello storytold/artcraft). `memory/` contiene solo `memory/current-task.md`; gli altri
 file lì sono link ai documenti in `docs/`. Tutta l'organizzazione è in git: niente cartelle
 private come `craftrules/`, `log/`, `plan/` in storytold/photocraft.
+
+## 2026-10-21 — Migrazioni: un nostro esecutore al posto di quello di drizzle
+
+Il migratore di drizzle applica tutte le migrazioni in sospeso in una sola transazione. Postgres non
+permette di usare un valore di enum aggiunto in una transazione ancora aperta (55P04), quindi un
+database esistente non si aggiornava oltre la 0071. `runMigrations()` (`packages/db/src/migrator.ts`)
+usa la stessa tabella `drizzle.__drizzle_migrations` (hash e date identici), ma fa una transazione per
+migrazione ed esegue prima gli `ALTER TYPE … ADD VALUE` con `IF NOT EXISTS`. Regola che ne segue:
+una migrazione può usare un valore di enum aggiunto in una migrazione precedente o nella stessa.
+Il test `packages/db/src/migrator.test.ts` aggiorna un database fermo alla 0037.

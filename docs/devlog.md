@@ -205,3 +205,4 @@ Breve: i dettagli stanno nei commit e nei documenti.
 - Controlli: `pnpm layers` (dimostrato su violazioni vere), `pnpm docs:check`.
 - Numeri: 40 test (26 dominio, 12 db di cui 4 RLS su Postgres vero, 2 api), build e lint verdi.
 - Aperto: vedi `docs/gaps.md` › P0 (modello dati, remoto + CI, contatti, nome).
+- 2026-10-21 — fix(db): l'aggiornamento di un database esistente falliva (55P04: valore di enum aggiunto e usato nella stessa transazione di drizzle). Nuovo `runMigrations()` (`packages/db/src/migrator.ts`): una transazione per migrazione, `ADD VALUE` prima e idempotente, stessa tabella di drizzle; test di aggiornamento da 0037. `db:migrate` legge `.env`. Unita la webapp in `main`.

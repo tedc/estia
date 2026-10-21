@@ -1,6 +1,5 @@
-import { drizzle } from 'drizzle-orm/node-postgres';
-import { migrate } from 'drizzle-orm/node-postgres/migrator';
 import { Pool } from 'pg';
+import { runMigrations } from './migrator';
 
 // Runs as the schema owner (MIGRATION_DATABASE_URL), never as the application role.
 async function main(): Promise<void> {
@@ -8,13 +7,16 @@ async function main(): Promise<void> {
   if (!url) throw new Error('MIGRATION_DATABASE_URL is not set.');
   const pool = new Pool({ connectionString: url });
   try {
-    await migrate(drizzle(pool), { migrationsFolder: `${__dirname}/../drizzle` });
+    const applied = await runMigrations(pool);
+    process.stdout.write(`Applied ${applied} migration(s).\n`);
   } finally {
     await pool.end();
   }
 }
 
 main().catch((error: unknown) => {
-  process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);
+  const cause =
+    error instanceof Error && error.cause instanceof Error ? `: ${error.cause.message}` : '';
+  process.stderr.write(`${error instanceof Error ? error.message : String(error)}${cause}\n`);
   process.exit(1);
 });

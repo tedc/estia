@@ -1,7 +1,5 @@
-import { join } from 'node:path';
-import { drizzle } from 'drizzle-orm/node-postgres';
-import { migrate } from 'drizzle-orm/node-postgres/migrator';
 import { Pool } from 'pg';
+import { runMigrations } from './migrator';
 import { assertTestDatabase } from './test-guard';
 
 /**
@@ -15,7 +13,7 @@ export async function rebuildTestDatabase(ownerUrl: string): Promise<void> {
     await pool.query('drop schema if exists drizzle cascade');
     await pool.query('drop schema public cascade');
     await pool.query('create schema public');
-    await migrate(drizzle(pool), { migrationsFolder: join(__dirname, '../drizzle') });
+    await runMigrations(pool);
   } finally {
     await pool.end();
   }
