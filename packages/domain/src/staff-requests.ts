@@ -27,6 +27,11 @@ export interface StaffLeaveRules {
   shortPermitMinutesPerYear: number;
   /** Days of notice for ferie and short permits: they start at least this many days after today. */
   noticeDays: number;
+  /**
+   * Days of ferie a teacher may take on lesson days in a school year (CCNL 2006-09, art. 13,
+   * c. 9: six, if colleagues can cover them without extra cost). The rest go in the holidays.
+   */
+  teacherHolidayLessonDays: number;
 }
 
 export const DEFAULT_STAFF_LEAVE_RULES: StaffLeaveRules = {
@@ -36,6 +41,7 @@ export const DEFAULT_STAFF_LEAVE_RULES: StaffLeaveRules = {
   shortPermitMaxMinutes: 120,
   shortPermitMinutesPerYear: 18 * 60,
   noticeDays: 0,
+  teacherHolidayLessonDays: 6,
 };
 
 /** The ATA personnel (administrative, technical, auxiliary), whose requests the DSGA decides. */
@@ -111,7 +117,8 @@ export type StaffRequestRefusal =
   | 'holiday_days_exceeded'
   | 'personal_days_exceeded'
   | 'law_104_days_exceeded'
-  | 'short_permit_minutes_exceeded';
+  | 'short_permit_minutes_exceeded'
+  | 'holiday_lesson_days_exceeded';
 
 export type StaffRequestCheck = { ok: true } | { ok: false; reason: StaffRequestRefusal };
 
@@ -147,6 +154,8 @@ export function checkStaffRequest(
   earlier: readonly EarlierRequest[],
   today: string,
   rules: StaffLeaveRules = DEFAULT_STAFF_LEAVE_RULES,
+  /** For a teacher: the school's lesson days, to limit ferie taken during lessons. */
+  teacherLessonDays?: readonly string[],
 ): StaffRequestCheck {
   const refuse = (reason: StaffRequestRefusal): StaffRequestCheck => ({ ok: false, reason });
   if (draft.endsOn < draft.startsOn) return refuse('dates_out_of_order');
@@ -175,6 +184,17 @@ export function checkStaffRequest(
     return refuse('holiday_days_exceeded');
   if (draft.kind === 'personal_permit' && usedDays + daysInYear(draft) > rules.personalDaysPerYear)
     return refuse('personal_days_exceeded');
+  if (draft.kind === 'holiday' && teacherLessonDays) {
+    const lessons = new Set(teacherLessonDays.filter((d) => d >= year.from && d <= year.to));
+    const onLessons = (e: EarlierRequest | StaffRequestDraft) => {
+      let n = 0;
+      for (let d = e.startsOn; d <= e.endsOn; d = addDays(d, 1)) if (lessons.has(d)) n += 1;
+      return n;
+    };
+    const used = sameKind.reduce((sum, e) => sum + onLessons(e), 0);
+    if (used + onLessons(draft) > rules.teacherHolidayLessonDays)
+      return refuse('holiday_lesson_days_exceeded');
+  }
   if (short && draft.minutes !== null) {
     if (draft.minutes > rules.shortPermitMaxMinutes) return refuse('short_permit_too_long');
     const used = sameKind

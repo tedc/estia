@@ -18,6 +18,7 @@ import {
   memberships,
   protocolClasses,
   protocolEntries,
+  schoolYears,
   staffAbsences,
   staffContracts,
   staffRequests,
@@ -29,6 +30,7 @@ import {
   checkStaffRequest,
   DEFAULT_TITOLARIO,
   leaveBalance,
+  lessonDays,
   needsApproval,
   newId,
   parentTitolarioCode,
@@ -42,8 +44,9 @@ import {
   staffRequestDecider,
   staffRequestSubject,
 } from '@registro/domain';
-import { and, desc, eq, inArray, isNull, lte, type SQL, sql } from 'drizzle-orm';
+import { and, desc, eq, gte, inArray, isNull, lte, type SQL, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
+import { lessonCalendar } from '../calendar/school-calendar';
 import { hasCapability, todayInItaly } from '../common/access';
 import { SchoolActions } from '../common/actions';
 import { badRequest, forbidden, notFound, unprocessable } from '../common/api-errors';
@@ -65,6 +68,8 @@ const REFUSALS: Record<StaffRequestRefusal, string> = {
   personal_days_exceeded: 'I giorni di permesso per motivi personali sono esauriti.',
   law_104_days_exceeded: 'I giorni di permesso della L. 104/1992 del mese sono esauriti.',
   short_permit_minutes_exceeded: 'Le ore di permesso breve dell’anno scolastico sono esaurite.',
+  holiday_lesson_days_exceeded:
+    'Durante le lezioni un docente può prendere al massimo sei giorni di ferie nell’anno (CCNL, art. 13, c. 9).',
 };
 const SHAPE_REFUSALS: readonly StaffRequestRefusal[] = [
   'dates_out_of_order',
@@ -134,7 +139,12 @@ export class StaffRequestsService {
         await contractOf(tx, ctx.userId, input.startsOn),
         input.startsOn,
       );
-      const check = checkStaffRequest(draft, earlier, todayInItaly(), rules);
+      const isTeacher = ctx.roles.some((r) => r === 'teacher' || r === 'class_coordinator');
+      const teacherLessonDays =
+        input.kind === 'holiday' && isTeacher
+          ? await schoolLessonDays(tx, input.startsOn)
+          : undefined;
+      const check = checkStaffRequest(draft, earlier, todayInItaly(), rules, teacherLessonDays);
       if (!check.ok)
         throw (SHAPE_REFUSALS.includes(check.reason) ? badRequest : unprocessable)(
           check.reason,
@@ -535,4 +545,18 @@ async function contractOf(
     weeklyMinutes: row.weeklyMinutes,
     partTimeRatio: row.partTimePercent / 100,
   };
+}
+
+/** The lesson days of the whole school in the school year of `date`, for a teacher's ferie. */
+async function schoolLessonDays(
+  tx: TenantTransaction,
+  date: string,
+): Promise<string[] | undefined> {
+  const [year] = await tx
+    .select()
+    .from(schoolYears)
+    .where(and(lte(schoolYears.startsOn, date), gte(schoolYears.endsOn, date)));
+  if (!year) return undefined;
+  const calendar = await lessonCalendar(tx, year.id);
+  return calendar ? lessonDays(calendar) : undefined;
 }

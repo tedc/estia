@@ -169,7 +169,10 @@ export async function deliberationRulesOf(
 /** The CCNL limits of the school of the transaction, for `checkStaffRequest`. */
 export async function staffLeaveRulesOf(tx: TenantTransaction): Promise<StaffLeaveRules> {
   const school = await schoolOf(tx);
-  return school ? STAFF_LEAVE.read(school) : DEFAULT_STAFF_LEAVE_RULES;
+  // The six days of ferie on lessons (PERS-7) are a rule of the CCNL, not a setting yet.
+  return school
+    ? { ...DEFAULT_STAFF_LEAVE_RULES, ...STAFF_LEAVE.read(school) }
+    : DEFAULT_STAFF_LEAVE_RULES;
 }
 
 async function schoolOf(tx: TenantTransaction): Promise<School | undefined> {

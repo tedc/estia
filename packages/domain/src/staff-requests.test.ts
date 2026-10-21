@@ -199,3 +199,64 @@ describe('personal limits and balance', () => {
     ).toEqual({ ok: false, reason: 'holiday_days_exceeded' });
   });
 });
+
+describe('ferie of a teacher on lesson days', () => {
+  // Ten lesson days, Monday to Friday, in November 2026.
+  const lessonDays = [
+    '2026-11-02',
+    '2026-11-03',
+    '2026-11-04',
+    '2026-11-05',
+    '2026-11-06',
+    '2026-11-09',
+    '2026-11-10',
+    '2026-11-11',
+    '2026-11-12',
+    '2026-11-13',
+  ];
+  const holiday = (startsOn: string, endsOn: string) => ({
+    kind: 'holiday' as const,
+    startsOn,
+    endsOn,
+    fromSlot: null,
+    toSlot: null,
+    minutes: null,
+  });
+
+  it('allows six lesson days of ferie in the year, counting the earlier ones (art. 13, c. 9)', () => {
+    const earlier = [{ ...holiday('2026-11-02', '2026-11-05'), minutes: null }];
+    expect(
+      checkStaffRequest(
+        holiday('2026-11-09', '2026-11-10'),
+        earlier,
+        '2026-10-21',
+        undefined,
+        lessonDays,
+      ),
+    ).toEqual({ ok: true });
+    expect(
+      checkStaffRequest(
+        holiday('2026-11-09', '2026-11-11'),
+        earlier,
+        '2026-10-21',
+        undefined,
+        lessonDays,
+      ),
+    ).toEqual({ ok: false, reason: 'holiday_lesson_days_exceeded' });
+  });
+
+  it('does not count days without lessons, nor limit the ATA personnel', () => {
+    expect(
+      checkStaffRequest(
+        holiday('2026-11-14', '2026-11-30'),
+        [],
+        '2026-10-21',
+        undefined,
+        lessonDays,
+      ),
+    ).toEqual({ ok: true });
+    expect(checkStaffRequest(holiday('2026-11-02', '2026-11-13'), [], '2026-10-21')).toEqual({
+      ok: true,
+    });
+  });
+});

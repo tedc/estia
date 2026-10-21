@@ -1409,3 +1409,19 @@ registro (capacità `register.admin`: presidenza, segreteria, DSGA, ufficio alun
 `role_required`. Resta così finché la scuola non chiede un ufficio del personale separato: allora
 si sposterà sulla capacità `staff.admin`. Test in `apps/api/src/people/grant-roles.e2e.test.ts`.
 L'elenco del solo personale è `GET /staff-members` (senza famiglie e studenti).
+
+## 2026-10-21 — Ferie dei docenti nei giorni di lezione; visita fiscale fuori dal registro
+
+**Ferie durante le lezioni.** Un docente può prendere nei giorni di lezione al massimo sei giorni di
+ferie nell'anno scolastico (CCNL 2006-09, art. 13, c. 9, confermato dal CCNL 2019-21), contando
+le domande già presentate o approvate; oltre, `POST /staff-requests` risponde 422
+`holiday_lesson_days_exceeded` (`packages/domain/src/staff-requests.ts`, `teacherHolidayLessonDays`).
+I giorni di lezione sono quelli del calendario della scuola. La condizione del contratto («senza
+oneri per l'amministrazione», cioè se i colleghi possono sostituire) la valuta il dirigente quando
+decide: il registro non la calcola. Al personale ATA il limite non si applica.
+
+**Visita fiscale.** Il registro non chiede la visita fiscale: la richiesta all'INPS la fa il
+dirigente o la segreteria sul portale dell'INPS, che è la fonte. Il registro conserva solo la
+comunicazione di malattia (protocollata, senza diagnosi né dettagli sanitari) e l'assenza che ne
+segue. Se un giorno servisse annotare che la visita è stata chiesta, sarà una colonna nuova (una
+migrazione) e una scheda a parte. Da verificare con un esperto del personale scolastico.
