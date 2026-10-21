@@ -76,6 +76,8 @@ import { ResourcesService } from './resources/resources.service';
 import { SafetyController } from './safety/safety.controller';
 import { SafetyService } from './safety/safety.service';
 import { SchoolContextGuard } from './school-context/school-context.guard';
+import { SchoolSettingsController } from './school-settings/school-settings.controller';
+import { SchoolSettingsService } from './school-settings/school-settings.service';
 import { OutcomesController } from './scrutiny/outcomes.controller';
 import { OutcomesService } from './scrutiny/outcomes.service';
 import { ScrutinyController } from './scrutiny/scrutiny.controller';
@@ -168,6 +170,7 @@ export class AppModule implements OnApplicationShutdown {
         PublicPagesController,
         StaffRequestsController,
         PaymentsController,
+        SchoolSettingsController,
       ],
       providers: [
         { provide: APP_CONFIG, useValue: config },
@@ -224,6 +227,7 @@ export class AppModule implements OnApplicationShutdown {
         PublicPagesService,
         StaffRequestsService,
         PaymentsService,
+        SchoolSettingsService,
       ],
       exports: [AUTH],
     };

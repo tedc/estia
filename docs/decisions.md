@@ -3,6 +3,16 @@
 Ogni voce: data, decisione, perché, alternative scartate. Le voci non si cancellano: una
 decisione superata si segna come tale e si rimanda a quella nuova.
 
+## 2026-10-21: la soglia della sufficienza delle medie è della scuola
+
+**Decisione.** `schools.pass_mark` (6 di default, tra 1 e 10, migrazione 0087): la media sotto la
+quale una materia si segnala durante l'anno (cruscotto del docente, famiglia, statistiche di
+classe). La legge la presidenza con `GET /school/grade-settings` e la cambia con
+`POST /school/grade-settings` dopo la delibera del collegio; ogni modifica va in `audit_log`. Il
+modulo `apps/api/src/school-settings/` raccoglie i criteri della scuola. Chiude CAL-8.
+**Perché.** Molte scuole segnalano già da 5,5 o considerano sufficiente un 5,75: è un criterio
+deliberato, non una costante. Lo scrutinio finale resta sul 6 della legge (DPR 122/2009).
+
 ## 2026-10-21: pagine pubbliche leggibili da ogni sito, con un limite per indirizzo
 
 **Decisione.** Le rotte `/public/…` (albo online, Amministrazione trasparente) rispondono a ogni

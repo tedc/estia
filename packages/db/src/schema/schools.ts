@@ -30,6 +30,9 @@ export const schools = pgTable(
     annualMinutesBasis: annualMinutesBasisEnum('annual_minutes_basis')
       .notNull()
       .default('calendar'),
+    // The average below which a subject is flagged during the year (cockpit, family, class
+    // figures): the school's criterion, 6 by default. The scrutinio keeps the legal 6.
+    passMark: numeric('pass_mark', { precision: 4, scale: 2 }).notNull().default('6'),
     // Most insufficient subjects for which the final scrutinio proposes a suspended judgement
     // rather than a non-admission: a criterion of the collegio docenti.
     maxDebtSubjects: smallint('max_debt_subjects').notNull().default(3),
@@ -87,6 +90,7 @@ export const schools = pgTable(
       )}`,
     ),
     check('schools_max_debt_subjects_check', sql`${t.maxDebtSubjects} >= 0`),
+    check('schools_pass_mark_check', sql`${t.passMark} between 1 and 10`),
     check('schools_max_assessments_per_day_check', sql`${t.maxAssessmentsPerDay} > 0`),
     check(
       'schools_max_assessments_per_week_check',

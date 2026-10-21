@@ -49,7 +49,6 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | [CAL-5](tasks/CAL-5.md) | Giorni di preavviso e studenti per accompagnatore dall'API | media | — |
 | [CAL-6](tasks/CAL-6.md) | Scala dei voti dall'API | media | — |
 | [CAL-7](tasks/CAL-7.md) | Metodi di accesso della scuola dall'API | difficile | — |
-| [CAL-8](tasks/CAL-8.md) | Soglia della sufficienza per scuola nel cruscotto | difficile | — |
 | [REG-1](tasks/REG-1.md) | Ora effettiva e autorizzazione obbligatorie per ritardi e uscite | media | — |
 | [REG-2](tasks/REG-2.md) | Uscita anticipata collegata alla delega usata | difficile | — |
 | [REG-3](tasks/REG-3.md) | Correzione tracciata degli argomenti di lezione | media | — |
@@ -244,3 +243,4 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | Classe dello studente in `GET /me/students`, mostrata alla famiglia (WEBAPI-5) | 2026-10-21 |
 | Maggiore età e diritto di giustificare in `GET /me/students` (WEBAPI-9) | 2026-10-21 |
 | Orario e agenda del docente su tutte le classi (`GET /me/timetable`, `GET /me/agenda`) (WEBAPI-8) | 2026-10-21 |
+| Soglia della sufficienza delle medie per scuola (`pass_mark`, `POST /school/grade-settings`) nel cruscotto (CAL-8) | 2026-10-21 |

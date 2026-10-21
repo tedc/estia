@@ -26,6 +26,7 @@ export * from './protocol';
 export * from './register';
 export * from './resources';
 export * from './safety';
+export * from './school-settings';
 export * from './scrutiny';
 export * from './secretariat';
 export * from './staff';

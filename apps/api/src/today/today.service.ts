@@ -32,6 +32,7 @@ import { requireAnyRole, STAFF_ROLES, teachingsOn, todayInItaly } from '../commo
 import { SchoolActions } from '../common/actions';
 import { absencesOn } from '../cover/cover.service';
 import type { SchoolContext } from '../school-context/school-context';
+import { gradeSettingsOf } from '../school-settings/school-settings.service';
 import { yearValidity } from '../students/validity';
 import { tripHoursOfClasses } from '../trips/trip-days';
 
@@ -256,6 +257,8 @@ export class TodayService {
     subjectName: (id: string) => string,
   ): Promise<StudentAtRisk[]> {
     const result: StudentAtRisk[] = [];
+    // The school's pass mark for averages (`POST /school/grade-settings`), 6 by default.
+    const grading = await gradeSettingsOf(tx);
     for (const classGroup of classRows) {
       const enrolled = await tx
         .select({ id: students.id, givenName: students.givenName, familyName: students.familyName })
@@ -302,10 +305,10 @@ export class TodayService {
               .map((g) => ({ value: Number(g.value), weight: Number(g.weight) })),
           ),
         }));
-        const reasons = studentRiskReasons({
-          validity: validity.get(student.id)?.status ?? 'unknown',
-          averages,
-        });
+        const reasons = studentRiskReasons(
+          { validity: validity.get(student.id)?.status ?? 'unknown', averages },
+          grading,
+        );
         if (reasons.length === 0) continue;
         result.push({
           studentId: student.id,
