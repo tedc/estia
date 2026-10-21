@@ -183,4 +183,81 @@ describe.skipIf(!HAS_TEST_DATABASE)('forms and consents, end to end', () => {
     const mine = (await otherParent.client.get('/me/consent-requests')).json();
     return mine.find((r: { form: { id: string } }) => r.form.id === formId)?.requestId;
   }
+
+  it('waits for both parents when the form needs every guardian (CON-1)', async () => {
+    const father = await addMember(s, 'guardian', 'Papà Verdi');
+    await created(
+      s.secretary.post('/guardianships', {
+        studentId: s.studentId,
+        userId: father.userId,
+        relationship: 'father',
+      }),
+    );
+    const joint = async (title: string) => {
+      const id = await created(
+        s.secretary.post(
+          '/consent-forms',
+          form({
+            title,
+            audience: { studentIds: [s.studentId] },
+            allGuardians: true,
+            notify: false,
+          }),
+        ),
+      );
+      const request = (await s.parent.client.get('/me/consent-requests'))
+        .json()
+        .find((r: { form: { id: string } }) => r.form.id === id);
+      return { id, requestId: request.requestId as string };
+    };
+    const mine = async (client: Client, formId: string) =>
+      (await client.get('/me/consent-requests'))
+        .json()
+        .find((r: { form: { id: string } }) => r.form.id === formId);
+    const answer = (client: Client, requestId: string, value: string) =>
+      client.post(`/consent-requests/${requestId}/answer`, { answer: value });
+
+    // One parent accepts: the request stays pending until the other does too.
+    const trip = await joint('Viaggio di istruzione all’estero');
+    await created(answer(s.parent.client, trip.requestId, 'accepted'));
+    expect(await mine(s.parent.client, trip.id)).toMatchObject({
+      answer: null,
+      myAnswer: 'accepted',
+      canAnswer: false,
+    });
+    expect(error(await answer(s.parent.client, trip.requestId, 'accepted'))).toEqual([
+      422,
+      'already_answered',
+    ]);
+    const pending = (await s.secretary.get(`/consent-forms/${trip.id}/status`)).json();
+    expect(pending.students[0]).toMatchObject({ answer: null });
+    expect(await mine(father.client, trip.id)).toMatchObject({ canAnswer: true, myAnswer: null });
+    await created(answer(father.client, trip.requestId, 'accepted'));
+    const accepted = await mine(father.client, trip.id);
+    expect(accepted).toMatchObject({ answer: 'accepted' });
+
+    // Withdrawn by one parent: both answer again.
+    await created(
+      s.parent.client.post(`/consent-responses/${accepted.responseId}/revoke`, {
+        reason: 'Ci abbiamo ripensato',
+      }),
+    );
+    expect(await mine(father.client, trip.id)).toMatchObject({
+      answer: null,
+      myAnswer: null,
+      canAnswer: true,
+    });
+
+    // A refusal of one parent decides at once.
+    const surgery = await joint('Attività con rischio');
+    await created(answer(father.client, surgery.requestId, 'refused'));
+    expect(await mine(s.parent.client, surgery.id)).toMatchObject({
+      answer: 'refused',
+      canAnswer: false,
+    });
+    expect(error(await answer(s.parent.client, surgery.requestId, 'accepted'))).toEqual([
+      422,
+      'already_answered',
+    ]);
+  });
 });

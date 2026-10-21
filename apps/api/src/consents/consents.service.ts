@@ -14,6 +14,7 @@ import {
   communicationRecipients,
   communications,
   consentForms,
+  consentGuardianAnswers,
   consentRequests,
   consentResponses,
   enrollments,
@@ -26,14 +27,15 @@ import {
   checkConsentAnswer,
   consentRespondent,
   isAdult,
+  jointConsentAnswer,
   newId,
   tallyConsents,
 } from '@registro/domain';
-import { and, asc, desc, eq, gte, inArray, isNull, lte, or } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, inArray, isNull, lte, or, sql } from 'drizzle-orm';
 import { classOfStudent, hasAnyRole, isAdmin, teachesClass, todayInItaly } from '../common/access';
 import { SchoolActions } from '../common/actions';
 import { badRequest, forbidden, notFound, unprocessable } from '../common/api-errors';
-import { guardedStudents } from '../common/guardians';
+import { guardedStudents, guardianMayAct } from '../common/guardians';
 import { notify } from '../common/notify';
 import { cancellationBy, cancellationOf } from '../register/cancellation';
 import type { SchoolContext } from '../school-context/school-context';
@@ -54,6 +56,8 @@ export interface FormDraft {
   studentIds: readonly string[];
   previousFormId?: string | null;
   notify: boolean;
+  /** Every guardian must answer (CON-1). */
+  allGuardians?: boolean;
 }
 
 /**
@@ -100,6 +104,7 @@ export async function publishConsentForm(
     version,
     previousFormId: draft.previousFormId ?? null,
     deadline: draft.deadline,
+    allGuardians: draft.allGuardians ?? false,
     createdBy: ctx.userId,
   });
   const classes = new Map<string, string | null>();
@@ -205,6 +210,7 @@ export class ConsentsService {
         studentIds: [...studentIds],
         previousFormId: input.previousFormId ?? null,
         notify: input.notify,
+        allGuardians: input.allGuardians,
       });
       return {
         result: published,
@@ -335,6 +341,25 @@ export class ConsentsService {
         )
         .where(inArray(consentRequests.studentId, [...studentIds]))
         .orderBy(desc(consentForms.createdAt));
+      const joint = rows.filter((r) => r.form.allGuardians).map((r) => r.request.id);
+      const mineByRequest = new Map(
+        (joint.length
+          ? await tx
+              .select({
+                requestId: consentGuardianAnswers.requestId,
+                answer: consentGuardianAnswers.answer,
+              })
+              .from(consentGuardianAnswers)
+              .where(
+                and(
+                  inArray(consentGuardianAnswers.requestId, joint),
+                  eq(consentGuardianAnswers.guardianId, ctx.userId),
+                  isNull(consentGuardianAnswers.cancelledAt),
+                ),
+              )
+          : []
+        ).map((a) => [a.requestId, a.answer]),
+      );
       return rows.map((r) => ({
         requestId: r.request.id,
         form: formOf(r.form),
@@ -347,16 +372,17 @@ export class ConsentsService {
           on: today,
           deadline: r.form.deadline,
           formWithdrawn: r.form.cancelledAt !== null,
-          alreadyAnswered: r.response !== null,
+          alreadyAnswered: r.response !== null || mineByRequest.has(r.request.id),
           respondent: 'guardian',
         }).ok,
+        ...(r.form.allGuardians ? { myAnswer: mineByRequest.get(r.request.id) ?? null } : {}),
       }));
     });
   }
 
   answer(ctx: SchoolContext, requestId: string, input: AnswerConsent): Promise<CreatedResponse> {
     const id = newId('consentResponse');
-    return this.actions.write(ctx, async (tx) => {
+    return this.actions.write<CreatedResponse>(ctx, async (tx) => {
       const today = todayInItaly();
       const [row] = await tx
         .select({ request: consentRequests, form: consentForms })
@@ -381,6 +407,8 @@ export class ConsentsService {
         respondent,
       });
       if (!check.ok) throw unprocessable(check.reason, REFUSALS[check.reason]);
+      if (row.form.allGuardians && respondent === 'guardian')
+        return this.answerJointly(tx, ctx, row.request, row.form.id, input.answer, today);
       await tx.insert(consentResponses).values({
         id,
         schoolId: ctx.schoolId,
@@ -415,11 +443,86 @@ export class ConsentsService {
         .update(consentResponses)
         .set(cancellationBy(ctx, input.reason))
         .where(eq(consentResponses.id, responseId));
+      // A joint answer withdrawn: every guardian answers again (CON-1).
+      await tx
+        .update(consentGuardianAnswers)
+        .set(cancellationBy(ctx, input.reason))
+        .where(
+          and(
+            eq(consentGuardianAnswers.requestId, row.request.id),
+            isNull(consentGuardianAnswers.cancelledAt),
+          ),
+        );
       return {
         result: { id: responseId },
         record: { action: 'consent.revoke', targetId: responseId, details: input },
       };
     });
+  }
+
+  /**
+   * One guardian's answer to a form for every guardian (CON-1): recorded on its own; the
+   * request's answer follows once all who may act accepted, or as soon as one refused.
+   */
+  private async answerJointly(
+    tx: TenantTransaction,
+    ctx: SchoolContext,
+    request: typeof consentRequests.$inferSelect,
+    formId: string,
+    answer: 'accepted' | 'refused',
+    on: string,
+  ) {
+    // Two guardians answering at once must not both miss the other's answer.
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`consent:${request.id}`}))`);
+    const standing = await tx
+      .select()
+      .from(consentGuardianAnswers)
+      .where(
+        and(
+          eq(consentGuardianAnswers.requestId, request.id),
+          isNull(consentGuardianAnswers.cancelledAt),
+        ),
+      );
+    if (standing.some((a) => a.guardianId === ctx.userId))
+      throw unprocessable('already_answered', REFUSALS.already_answered);
+    const id = newId('consentGuardianAnswer');
+    await tx.insert(consentGuardianAnswers).values({
+      id,
+      schoolId: ctx.schoolId,
+      requestId: request.id,
+      guardianId: ctx.userId,
+      answer,
+    });
+    const links = await tx
+      .select({ userId: guardianships.userId })
+      .from(guardianships)
+      .where(
+        and(eq(guardianships.studentId, request.studentId), eq(guardianships.accessDenied, false)),
+      );
+    let guardians = 0;
+    for (const l of new Set(links.map((x) => x.userId)))
+      if (await guardianMayAct(tx, l, request.studentId, 'record', on)) guardians++;
+    const outcome = jointConsentAnswer([...standing.map((a) => a.answer), answer], guardians);
+    let responseId: string | null = null;
+    if (outcome !== 'pending') {
+      responseId = newId('consentResponse');
+      await tx.insert(consentResponses).values({
+        id: responseId,
+        schoolId: ctx.schoolId,
+        requestId: request.id,
+        answer: outcome,
+        respondedBy: ctx.userId,
+        respondentRole: 'guardian',
+      });
+    }
+    return {
+      result: { id },
+      record: {
+        action: 'consent.answer_guardian',
+        targetId: id,
+        details: { requestId: request.id, formId, answer, outcome, responseId },
+      },
+    };
   }
 
   private async respondent(
@@ -484,6 +587,7 @@ function formOf(row: typeof consentForms.$inferSelect): ConsentForm {
     version: row.version,
     previousFormId: row.previousFormId,
     deadline: row.deadline,
+    allGuardians: row.allGuardians,
     createdBy: row.createdBy,
     createdAt: row.createdAt.toISOString(),
     cancellation: cancellationOf(row),

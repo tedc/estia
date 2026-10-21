@@ -61,3 +61,18 @@ export function tallyConsents(
   }
   return result;
 }
+
+/**
+ * The answer of a form that needs every guardian (both parents, c.c. art. 316): refused as soon as
+ * one refuses, accepted once all who may act have accepted, otherwise still pending.
+ * `guardians` = how many guardians may answer that day.
+ */
+export function jointConsentAnswer(
+  answers: readonly ('accepted' | 'refused')[],
+  guardians: number,
+): 'accepted' | 'refused' | 'pending' {
+  if (answers.includes('refused')) return 'refused';
+  if (guardians > 0 && answers.filter((a) => a === 'accepted').length >= guardians)
+    return 'accepted';
+  return 'pending';
+}

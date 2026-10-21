@@ -3,6 +3,19 @@
 Ogni voce: data, decisione, perché, alternative scartate. Le voci non si cancellano: una
 decisione superata si segna come tale e si rimanda a quella nuova.
 
+## 2026-10-21: moduli che richiedono entrambi i genitori
+
+**Decisione.** Un modulo può chiedere la risposta di tutti i genitori o tutori che possono agire
+(`allGuardians`, colonna `consent_forms.all_guardians`). Ogni genitore risponde per sé in una
+tabella nuova (`consent_guardian_answers`, 0119/0120), così l'indice «una risposta per richiesta»
+di `consent_responses` resta com'è (niente migrazione non additiva): la risposta della richiesta si
+scrive quando tutti hanno accettato, o subito al primo rifiuto (`jointConsentAnswer`). Revocare la
+risposta annulla anche quelle dei singoli genitori: rispondono di nuovo tutti. Lo studente
+maggiorenne risponde da solo. Chiude CON-1.
+**Da verificare.** C.c., art. 316 e 337-ter: quali moduli sono «di maggiore interesse» (qui lo
+sceglie chi pubblica il modulo) e se un genitore può revocare da solo il consenso dato da entrambi.
+**Aperto.** Un genitore non ritira la propria risposta finché l'altro non ha risposto.
+
 ## 2026-10-21: gruppo e appello dell'attività alternativa alla religione
 
 **Decisione.** L'attività alternativa è un gruppo di studio di tipo `religion_alternative` (anche

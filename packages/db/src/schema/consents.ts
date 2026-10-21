@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm';
 import {
   type AnyPgColumn,
+  boolean,
   check,
   date,
   index,
@@ -31,6 +32,9 @@ export const consentForms = pgTable(
     version: smallint('version').notNull().default(1),
     previousFormId: text('previous_form_id'),
     deadline: date('deadline'),
+    // Both parents (every guardian who may act) must answer: a decision of greater importance
+    // (c.c., art. 316). The answer stands once all accepted, or as soon as one refused.
+    allGuardians: boolean('all_guardians').notNull().default(false),
     createdBy: text('created_by')
       .notNull()
       .references(() => users.id),
@@ -103,6 +107,34 @@ export const consentResponses = pgTable(
     check('consent_responses_role_check', sql`${t.respondentRole} in ('guardian', 'self')`),
     sameSchool(
       'consent_responses_request_fk',
+      { schoolId: t.schoolId, column: t.requestId },
+      consentRequests,
+    ),
+  ],
+);
+
+/**
+ * The answer of one guardian to a form that needs all of them (`consent_forms.all_guardians`):
+ * the request's answer (`consent_responses`) follows from these. An act: cancelled, never edited.
+ */
+export const consentGuardianAnswers = pgTable(
+  'consent_guardian_answers',
+  {
+    ...tenantColumns(),
+    requestId: text('request_id').notNull(),
+    guardianId: text('guardian_id')
+      .notNull()
+      .references(() => users.id),
+    answer: consentAnswerEnum('answer').notNull(),
+    ...cancellationColumns(),
+  },
+  (t) => [
+    tenantKey('consent_guardian_answers', t),
+    uniqueIndex('consent_guardian_answers_standing_unique')
+      .on(t.requestId, t.guardianId)
+      .where(sql`${t.cancelledAt} is null`),
+    sameSchool(
+      'consent_guardian_answers_request_fk',
       { schoolId: t.schoolId, column: t.requestId },
       consentRequests,
     ),

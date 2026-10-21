@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { checkConsentAnswer, consentRespondent, tallyConsents } from './consents';
+import {
+  checkConsentAnswer,
+  consentRespondent,
+  jointConsentAnswer,
+  tallyConsents,
+} from './consents';
 
 describe('consentRespondent', () => {
   it('is the student of age, otherwise an eligible guardian', () => {
@@ -55,5 +60,16 @@ describe('tallyConsents', () => {
     ]);
     expect(tally.get('4B')).toEqual({ total: 2, accepted: 1, refused: 0, pending: 1 });
     expect(tally.get('5A')).toEqual({ total: 1, accepted: 0, refused: 1, pending: 0 });
+  });
+});
+
+describe('jointConsentAnswer', () => {
+  it('waits for every guardian, and a refusal decides at once', () => {
+    expect(jointConsentAnswer([], 2)).toBe('pending');
+    expect(jointConsentAnswer(['accepted'], 2)).toBe('pending');
+    expect(jointConsentAnswer(['accepted', 'accepted'], 2)).toBe('accepted');
+    expect(jointConsentAnswer(['refused'], 2)).toBe('refused');
+    expect(jointConsentAnswer(['accepted'], 1)).toBe('accepted');
+    expect(jointConsentAnswer([], 0)).toBe('pending');
   });
 });

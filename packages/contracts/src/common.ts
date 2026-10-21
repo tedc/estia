@@ -54,6 +54,7 @@ export const ID_PREFIX = {
   consentForm: 'cnf',
   consentRequest: 'cnr',
   consentResponse: 'cns',
+  consentGuardianAnswer: 'cga',
   fieldTrip: 'trp',
   tripParticipant: 'tpp',
   tripCompanion: 'tpc',

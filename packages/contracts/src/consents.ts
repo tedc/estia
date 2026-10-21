@@ -25,6 +25,11 @@ export const CreateConsentFormSchema = z
     previousFormId: idOf('consentForm').optional(),
     /** Also a communication to who has to answer (default), with its read receipt. */
     notify: z.boolean().default(true),
+    /**
+     * Every guardian must answer (both parents, for a decision of greater importance): the answer
+     * stands once all accepted, or as soon as one refused. A student of age answers alone.
+     */
+    allGuardians: z.boolean().default(false),
   })
   .refine((v) => v.audience.classGroupIds.length + v.audience.studentIds.length > 0, {
     message: 'audience is empty',
@@ -47,6 +52,8 @@ export const ConsentFormSchema = z.object({
   version: z.number(),
   previousFormId: z.string().nullable(),
   deadline: z.string().nullable(),
+  /** Every guardian must answer (CON-1). */
+  allGuardians: z.boolean().optional(),
   createdBy: z.string(),
   createdAt: z.string(),
   cancellation: CancellationSchema,
@@ -88,6 +95,8 @@ export const MyConsentRequestSchema = z.object({
   respondedAt: z.string().nullable(),
   /** Whether I can answer now (deadline, standing form, no standing answer). */
   canAnswer: z.boolean(),
+  /** A form for every guardian: my own answer while the others are awaited. */
+  myAnswer: z.enum(CONSENT_ANSWERS).nullable().optional(),
 });
 
 export type CreateConsentForm = z.infer<typeof CreateConsentFormSchema>;

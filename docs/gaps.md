@@ -137,7 +137,6 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | [STO-1](tasks/STO-1.md) | Fornitore S3 in UE per gli allegati | umano | — (serve l'umano: la scelta del fornitore in UE) |
 | [STO-2](tasks/STO-2.md) | Antivirus sugli allegati | media | — |
 | [RES-1](tasks/RES-1.md) | Prenotazioni ricorrenti, approvazione e orario | media | — |
-| [CON-1](tasks/CON-1.md) | Moduli che richiedono entrambi i genitori | difficile | — |
 | [STAT-1](tasks/STAT-1.md) | Valutazione d'impatto del rischio di dispersione | media | — |
 | [MOB-1](tasks/MOB-1.md) | App Capacitor iOS/Android | media | — |
 | [CLI-1](tasks/CLI-1.md) | Client TypeScript generato dall'OpenAPI | media | — |
@@ -247,3 +246,4 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | ritiro entro il 15 marzo fuori dallo scrutinio; dopo, nello scrutinio con l'anno non valido (`withdrawalEffect`) (SEG-3) | 2026-10-21 |
 | elaborato di cittadinanza (`citizenship_essays`, 0117/0118) richiesto e sufficiente per l'esito di settembre con comportamento 6 (SCR-5) | 2026-10-21 |
 | gruppo `religion_alternative` solo per chi l'ha scelta, cattedra sul gruppo e `GET /study-groups/:id/roll-call` (REG-5) | 2026-10-21 |
+| moduli `allGuardians`: risposta di ogni genitore in `consent_guardian_answers` (0119/0120), richiesta in attesa finché non rispondono tutti (CON-1) | 2026-10-21 |
