@@ -277,6 +277,14 @@ export function minutesOfClock(clock: string): number {
   return (h ?? 0) * 60 + (m ?? 0);
 }
 
+export const END_REASON_LABELS: Record<string, string> = {
+  transferred: 'Trasferimento ad altra scuola',
+  withdrawn: 'Ritiro',
+  class_change: 'Cambio di classe',
+  year_end: 'Fine dell’anno',
+  other: 'Altro motivo',
+};
+
 export const STUDY_GROUP_LABELS: Record<string, string> = {
   religion: 'Religione cattolica',
   religion_alternative: 'Attività alternativa',

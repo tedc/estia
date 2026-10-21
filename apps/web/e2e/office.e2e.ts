@@ -26,4 +26,20 @@ test.describe('segreteria', () => {
     await dialog.getByRole('button', { name: 'Aggiungi al gruppo' }).click();
     await expect(page.getByRole('status').filter({ hasText: '2 studenti aggiunti' })).toBeVisible();
   });
+
+  test('registra il trasferimento di una studentessa e lo storico resta', async ({ page }) => {
+    await page.goto('/segreteria/studenti');
+    await page.getByRole('link', { name: 'Russo Elisa' }).click();
+    await expect(page.getByRole('heading', { name: 'Elisa Russo', level: 1 })).toBeVisible();
+    await page.getByRole('button', { name: 'Trasferimento o ritiro' }).click();
+    await page.getByLabel('Scuola di destinazione (per un trasferimento)').fill('Liceo Galilei');
+    await expectAccessible(page);
+    await page.getByRole('button', { name: 'Chiudi l’iscrizione' }).click();
+    await expect(page.getByRole('status').filter({ hasText: 'Iscrizione chiusa' })).toBeVisible();
+    await expect(
+      page.getByText('Trasferimento ad altra scuola, verso Liceo Galilei'),
+    ).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Trasferimento o ritiro' })).toHaveCount(0);
+    await expectAccessible(page);
+  });
 });
