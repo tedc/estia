@@ -183,3 +183,9 @@ export function dailyRegisterCsv(entries: readonly DailyRegisterEntry[]): string
     ]);
   return toCsv([header, ...rows]);
 }
+
+/**
+ * The titolario class of the signed circulars, registered in the protocol when the principal
+ * signs: «I.1 Normativa e disposizioni attuative» of the default titolario («Da verificare»).
+ */
+export const CIRCULAR_CLASS_CODE = 'I.1';

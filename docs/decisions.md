@@ -3,6 +3,18 @@
 Ogni voce: data, decisione, perché, alternative scartate. Le voci non si cancellano: una
 decisione superata si segna come tale e si rimanda a quella nuova.
 
+## 2026-10-21: la firma della circolare la protocolla; il PDF firmato digitalmente dopo
+
+**Decisione.** Quando il dirigente firma e pubblica una circolare, la stessa transazione la registra
+nel protocollo in uscita, nella classe «I.1» del titolario (creata dal titolario predefinito se la
+scuola non ne ha uno; `CIRCULAR_CLASS_CODE`, `titolarioClass` in `apps/api/src/protocol/`), e la
+risposta porta il numero di protocollo. Chiude COM-5.
+**Firma digitale del PDF.** Non ancora: serve un servizio di firma qualificata (remota, con il
+certificato del dirigente) e un formato del PDF della circolare. Oggi la «firma» è l'atto di
+pubblicazione del dirigente, registrato in `audit_log` e nel protocollo. Da decidere con l'umano il
+fornitore della firma remota (scheda nuova quando c'è).
+**Da verificare.** La classe del titolario per le circolari (I.1 o una propria della scuola).
+
 ## 2026-10-21: ricorso all'organo di garanzia
 
 **Decisione.** `disciplinary_appeals` (migrazioni 0102, 0103): il ricorso lo presenta un tutore che

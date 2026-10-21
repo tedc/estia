@@ -24,6 +24,7 @@ import {
 import {
   adhesionDueOn,
   adhesionSummary,
+  CIRCULAR_CLASS_CODE,
   checkAdhesionAnswer,
   checkDeadlines,
   isPastDue,
@@ -35,6 +36,8 @@ import { hasCapability, isAdmin, todayInItaly } from '../common/access';
 import { SchoolActions } from '../common/actions';
 import { badRequest, forbidden, notFound, unprocessable } from '../common/api-errors';
 import { notify } from '../common/notify';
+import { registerProtocolEntry } from '../protocol/register';
+import { titolarioClass } from '../protocol/titolario';
 import { cancellationOf } from '../register/cancellation';
 import type { SchoolContext } from '../school-context/school-context';
 import { resolveAudience } from './audience';
@@ -187,8 +190,24 @@ export class CircularsService {
         targetId: id,
         userIds: recipientIds,
       });
+      // The signature registers the circular in the protocol, outgoing, in the same transaction.
+      const protocol = await registerProtocolEntry(tx, ctx, {
+        direction: 'outgoing',
+        correspondent: `Destinatari della circolare n. ${number}`,
+        subject: `Circolare n. ${number}: ${row.title}`,
+        classId: await titolarioClass(tx, ctx, CIRCULAR_CLASS_CODE, 'Circolari'),
+        circularId: id,
+        reserved: false,
+        reservedFor: [],
+      });
       return {
-        result: { id, number, schoolYearId: year.id, recipientCount: recipientIds.length },
+        result: {
+          id,
+          number,
+          schoolYearId: year.id,
+          recipientCount: recipientIds.length,
+          protocolSignature: protocol.signature,
+        },
         record: {
           action: 'circular.publish',
           targetId: id,

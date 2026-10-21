@@ -51,7 +51,6 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | [REG-14](tasks/REG-14.md) | Lista di evacuazione per plesso o per scuola | media | — |
 | [COM-1](tasks/COM-1.md) | Paginazione di `GET /me/communications` | media | — |
 | [COM-2](tasks/COM-2.md) | Sciopero: servizi garantiti comunicati alle famiglie | media | — |
-| [COM-5](tasks/COM-5.md) | Circolare: firma digitale del PDF e protocollo | difficile | — |
 | [MEE-1](tasks/MEE-1.md) | Orari dei colloqui ricorrenti | media | — |
 | [MEE-2](tasks/MEE-2.md) | Colloqui generali | media | — |
 | [MEE-3](tasks/MEE-3.md) | Colloqui online e promemoria | media | — |
@@ -246,3 +245,4 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | Orari delle ore per plesso (`slot_times.campus_id`), usati per i minuti di ritardi e uscite e per la lista di evacuazione (TT-1) | 2026-10-21 |
 | Fascicoli sulla classificazione del titolario, numerati, con le registrazioni collegate (PROT-4) | 2026-10-21 |
 | Atti in due versioni: pubblica quella oscurata, l'originale (`public_notice_original`) solo per l'ufficio (ALBO-6) | 2026-10-21 |
+| La firma del DS protocolla la circolare in uscita; la firma digitale del PDF ha la sua decisione (COM-5) | 2026-10-21 |

@@ -38,6 +38,7 @@ import { hasCapability, todayInItaly } from '../common/access';
 import { SchoolActions } from '../common/actions';
 import { badRequest, forbidden, notFound, unprocessable } from '../common/api-errors';
 import { registerProtocolEntry } from '../protocol/register';
+import { titolarioClass } from '../protocol/titolario';
 import { cancellationBy, cancellationOf } from '../register/cancellation';
 import type { SchoolContext } from '../school-context/school-context';
 import { staffLeaveRulesOf } from '../school-settings/criteria';
@@ -125,7 +126,12 @@ export class StaffRequestsService {
         );
       if (input.communicationId) await this.requireStrikeCircular(tx, ctx, input.communicationId);
 
-      const classId = await requestClass(tx, ctx);
+      const classId = await titolarioClass(
+        tx,
+        ctx,
+        STAFF_REQUEST_CLASS_CODE,
+        'Assenze del personale',
+      );
       const name = await displayName(tx, ctx.userId);
       const protocol = await registerProtocolEntry(tx, ctx, {
         direction: 'incoming',
@@ -410,43 +416,4 @@ async function insertAbsence(
     recordedBy: ctx.userId,
   });
   return id;
-}
-
-/**
- * The titolario class of the requests, «VII.4 Assenze». A school without a titolario gets that
- * class (and its title) from the default one, so a request is never left unregistered; a school
- * with its own titolario must have the class.
- */
-async function requestClass(tx: TenantTransaction, ctx: SchoolContext): Promise<string> {
-  // The first requests of a school may arrive together: the titolario is read and completed one
-  // at a time, so the second one finds the class the first one created.
-  await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`titolario:${ctx.schoolId}`}))`);
-  const active = await tx
-    .select({ id: protocolClasses.id, code: protocolClasses.code })
-    .from(protocolClasses)
-    .where(isNull(protocolClasses.cancelledAt));
-  const found = active.find((c) => c.code === STAFF_REQUEST_CLASS_CODE);
-  if (found) return found.id;
-  if (active.length > 0)
-    throw unprocessable(
-      'protocol_class_missing',
-      `Il titolario della scuola non ha la classe ${STAFF_REQUEST_CLASS_CODE} (Assenze del personale).`,
-    );
-  let parentId: string | null = null;
-  for (const code of [parentTitolarioCode(STAFF_REQUEST_CLASS_CODE), STAFF_REQUEST_CLASS_CODE]) {
-    const klass = DEFAULT_TITOLARIO.find((c) => c.code === code);
-    if (!klass) continue;
-    const id = newId('protocolClass');
-    await tx.insert(protocolClasses).values({
-      id,
-      schoolId: ctx.schoolId,
-      code: klass.code,
-      title: klass.title,
-      parentId,
-      createdBy: ctx.userId,
-    });
-    parentId = id;
-  }
-  if (!parentId) throw unprocessable('protocol_class_missing', 'Titolario predefinito incompleto.');
-  return parentId;
 }

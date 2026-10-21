@@ -127,6 +127,8 @@ export const PublishedCircularSchema = z.object({
   number: z.number(),
   schoolYearId: z.string(),
   recipientCount: z.number(),
+  /** The protocol number the signature registered it with, «0000012/2026». */
+  protocolSignature: z.string().optional(),
 });
 
 export const CircularDraftSchema = z.object({

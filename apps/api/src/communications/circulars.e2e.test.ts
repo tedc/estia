@@ -297,4 +297,17 @@ describe.skipIf(!HAS_TEST_DATABASE)('circulars, end to end', () => {
     expect(await titles(here.client)).toContain('Pulizie straordinarie del plesso');
     expect(await titles(there.client)).not.toContain('Pulizie straordinarie del plesso');
   });
+
+  it('registers the signed circular in the protocol, outgoing, with its number', async () => {
+    const id = await created(draft(dsga, 'Calendario dei consigli di classe'));
+    const signed = (await principal.post(`/circulars/${id}/publish`)).json();
+    expect(signed.protocolSignature).toMatch(/^\d{7}\/\d{4}$/);
+    const year = signed.protocolSignature.split('/')[1];
+    const entries = (await dsga.get(`/protocol/entries?year=${year}`)).json();
+    expect(entries.find((e: { circularId: string | null }) => e.circularId === id)).toMatchObject({
+      direction: 'outgoing',
+      signature: signed.protocolSignature,
+      subject: `Circolare n. ${signed.number}: Calendario dei consigli di classe`,
+    });
+  });
 });
