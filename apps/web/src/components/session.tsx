@@ -26,7 +26,7 @@ import {
   useState,
 } from 'react';
 import { z } from 'zod';
-import { ApiRequestError, api, messageOf, type RequestOptions } from '@/lib/api';
+import { ApiRequestError, api, download, messageOf, type RequestOptions } from '@/lib/api';
 import { type Abilities, abilitiesOf, type Capability } from '@/lib/roles';
 import { savedSchoolId } from '@/lib/school';
 
@@ -47,6 +47,8 @@ export interface Session {
   can: Abilities;
   /** `api()` bound to the chosen school. */
   call: <T = unknown>(path: string, options?: Omit<RequestOptions<T>, 'schoolId'>) => Promise<T>;
+  /** Saves a file the API serves (attachments, CSV) in the chosen school. */
+  download: (path: string, filename: string) => Promise<void>;
   directory: Directory | null;
   /** Classes the person works in: all for the office, their own for a teacher. */
   myClasses: ClassGroup[];
@@ -174,6 +176,7 @@ export function SessionProvider({ children }: { children: (s: Session) => ReactN
       school,
       can,
       call,
+      download: (path, filename) => download(path, filename, schoolId),
       directory,
       myClasses: [...myClasses].sort((a, b) => a.name.localeCompare(b.name, 'it')),
       myStudents,

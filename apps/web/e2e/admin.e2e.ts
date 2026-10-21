@@ -59,3 +59,42 @@ test('circolare: la segreteria scrive, il dirigente firma, il docente aderisce',
   );
   await expectAccessible(page);
 });
+
+test('protocollo: carica il titolario, registra, cerca e annulla un documento', async ({
+  page,
+}) => {
+  await signInWithPassword(page, demo().principalEmail);
+  await page.waitForURL(/\/(oggi|segreteria)$/);
+  await page.goto('/segreteria/protocollo');
+  await expectAccessible(page);
+  const load = page.getByRole('button', { name: 'Carica il titolario' });
+  if (await load.isVisible()) await load.click();
+  await page.getByRole('button', { name: 'Registra un documento' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Mittente', { exact: true }).fill('Ufficio scolastico regionale');
+  await dialog.getByLabel('Oggetto', { exact: true }).fill('Nota sulle prove INVALSI');
+  await dialog.getByLabel('Protocollo del mittente (facoltativo)').fill('12345');
+  await dialog.getByLabel(/^Documento/).setInputFiles({
+    name: 'nota.pdf',
+    mimeType: 'application/pdf',
+    buffer: Buffer.from('%PDF-1.4\n% documento di prova\n%%EOF\n'),
+  });
+  await expectAccessible(page);
+  await dialog.getByRole('button', { name: 'Registra e dai il numero' }).click();
+  await expect(
+    page.getByRole('status').filter({ hasText: /Registrato con il numero/ }),
+  ).toBeVisible();
+  await page.getByPlaceholder(/Cerca per oggetto/).fill('INVALSI');
+  const row = page.getByRole('row', { name: /Nota sulle prove INVALSI/ });
+  const saved = page.waitForEvent('download');
+  await row.getByRole('button', { name: /^Scarica il documento/ }).click();
+  expect((await saved).suggestedFilename()).toMatch(/^protocollo-1-/);
+  await row.getByRole('button', { name: /^Annulla la registrazione/ }).click();
+  await page.getByLabel('Motivo').fill('Registrato due volte');
+  await page.getByLabel(/^Autorizzazione/).fill('Decreto del DS n. 3');
+  await page.getByRole('dialog').getByRole('button', { name: 'Annulla la registrazione' }).click();
+  await expect(
+    row.getByText('Annullato: Registrato due volte (Decreto del DS n. 3)'),
+  ).toBeVisible();
+  await expectAccessible(page);
+});

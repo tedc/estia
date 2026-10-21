@@ -156,7 +156,6 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | [WEBAPI-9](tasks/WEBAPI-9.md) | maggiore età in `GET /me/students`, per mostrare allo studente se può giustifica | media | — |
 | [WEBAPI-10](tasks/WEBAPI-10.md) | media della classe e materie sotto il 6 calcolate dall'API | media | — |
 | [WEBAPI-11](tasks/WEBAPI-11.md) | componenti di un gruppo di classe | media | — |
-| [SCR-W9](tasks/SCR-W9.md) | Protocollo | facile | — |
 | [SCR-W10](tasks/SCR-W10.md) | Albo online | facile | — |
 | [SCR-W11](tasks/SCR-W11.md) | Amministrazione trasparente | facile | — |
 | [SCR-W12](tasks/SCR-W12.md) | Sportello del personale (ferie e permessi, ore scoperte) | facile | — |
@@ -243,3 +242,4 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | SCR-W6: lista di evacuazione a un orario esatto | 2026-10-21 |
 | SCR-W7: lezioni di un gruppo (religione, lingue) nel registro | 2026-10-21 |
 | SCR-W8: circolari con bozza, firma del DS, numero, presa visione, adesioni e sollecito | 2026-10-21 |
+| SCR-W9: protocollo con registrazione, impronta, ricerca, annullamento, titolario e registro giornaliero | 2026-10-21 |

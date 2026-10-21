@@ -278,7 +278,7 @@ function navigation(session: Session, todo: number | null): NavGroup[] {
       title: 'Amministrazione',
       items: [
         { href: '/segreteria/circolari', label: 'Circolari' },
-        { href: '/segreteria/protocollo', label: 'Protocollo', count: 'presto' },
+        { href: '/segreteria/protocollo', label: 'Protocollo' },
         { href: '/segreteria/albo', label: 'Albo online', count: 'presto' },
         { href: '/segreteria/trasparenza', label: 'Amministrazione trasparente', count: 'presto' },
         { href: '/segreteria/personale', label: 'Ferie e permessi', count: 'presto' },

@@ -307,6 +307,12 @@ export const ADHESION_CHOICE_LABELS: Record<string, string> = {
   undecided: 'Non ho ancora deciso',
 };
 
+export const PROTOCOL_DIRECTION_LABELS: Record<string, string> = {
+  incoming: 'In entrata',
+  outgoing: 'In uscita',
+  internal: 'Interno',
+};
+
 export const STUDY_GROUP_LABELS: Record<string, string> = {
   religion: 'Religione cattolica',
   religion_alternative: 'Attività alternativa',
