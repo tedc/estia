@@ -31,6 +31,7 @@ import {
 import { SchoolActions } from '../common/actions';
 import { forbidden, notFound, unprocessable } from '../common/api-errors';
 import { guardianMayAct } from '../common/guardians';
+import { notify } from '../common/notify';
 import { cancellationBy, cancellationOf } from '../register/cancellation';
 import type { SchoolContext } from '../school-context/school-context';
 
@@ -255,6 +256,12 @@ export class MeetingsService {
         slotId: slot.id,
         studentId: input.studentId,
         guardianId: ctx.userId,
+      });
+      await notify(tx, ctx.userId, ctx.schoolId, {
+        kind: 'meeting',
+        targetId: id,
+        studentId: input.studentId,
+        userIds: [slot.teacherId],
       });
       return {
         result: { id },

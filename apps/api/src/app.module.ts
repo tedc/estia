@@ -30,6 +30,8 @@ import { MeetingsController } from './meetings/meetings.controller';
 import { MeetingsService } from './meetings/meetings.service';
 import { MessagesController } from './messages/messages.controller';
 import { MessagesService } from './messages/messages.service';
+import { NotificationsController } from './notifications/notifications.controller';
+import { NotificationsService } from './notifications/notifications.service';
 import { PeopleController } from './people/people.controller';
 import { PeopleService } from './people/people.service';
 import { ArrangementsController } from './presence/arrangements.controller';
@@ -102,6 +104,7 @@ export class AppModule implements OnApplicationShutdown {
         TripsController,
         CoverController,
         MessagesController,
+        NotificationsController,
       ],
       providers: [
         { provide: APP_CONFIG, useValue: config },
@@ -137,6 +140,7 @@ export class AppModule implements OnApplicationShutdown {
         TripsService,
         CoverService,
         MessagesService,
+        NotificationsService,
       ],
       exports: [AUTH],
     };

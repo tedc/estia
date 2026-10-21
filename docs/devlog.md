@@ -28,6 +28,9 @@ Breve: i dettagli stanno nei commit e nei documenti.
 - Messaggi tra docente e famiglia: conversazioni su uno studente, presa visione per lettore,
   finestra oraria della scuola, nessun messaggio tra famiglie, segnalazione alla presidenza.
   Test: 506 → 513.
+- Notifiche: outbox nella stessa transazione degli atti (voti, presenze, note, comunicazioni,
+  colloqui, moduli, messaggi), preferenze per tipo e canale, riepilogo giornaliero; la consegna la
+  farà un worker. Test: 513 → 521.
 
 ## 2026-10-20: registro di classe completo (solo API)
 

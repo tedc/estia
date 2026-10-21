@@ -275,3 +275,22 @@ export type StaffAbsenceKind = (typeof STAFF_ABSENCE_KINDS)[number];
  */
 export const HOUR_BANK_KINDS = ['owed', 'recovered', 'adjustment'] as const;
 export type HourBankKind = (typeof HOUR_BANK_KINDS)[number];
+
+/** What the school notifies people about. Add at the end, never rename. */
+export const NOTIFICATION_KINDS = [
+  'grade',
+  'absence',
+  'note',
+  'communication',
+  'meeting',
+  'consent_request',
+  'message',
+] as const;
+export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
+
+export const NOTIFICATION_CHANNELS = ['email', 'push'] as const;
+export type NotificationChannel = (typeof NOTIFICATION_CHANNELS)[number];
+
+/** Each notification at once, gathered in a daily digest, or not at all. */
+export const NOTIFICATION_MODES = ['immediate', 'digest', 'off'] as const;
+export type NotificationMode = (typeof NOTIFICATION_MODES)[number];

@@ -43,6 +43,7 @@ import {
 import { SchoolActions } from '../common/actions';
 import { badRequest, forbidden, notFound, unprocessable } from '../common/api-errors';
 import { guardedStudents } from '../common/guardians';
+import { familyOf, notify } from '../common/notify';
 import type { SchoolContext } from '../school-context/school-context';
 
 type Row = typeof conversations.$inferSelect;
@@ -102,13 +103,15 @@ export class MessagesService {
         subject: input.subject,
         openedBy: ctx.userId,
       });
+      const firstId = newId('message');
       await tx.insert(messages).values({
-        id: newId('message'),
+        id: firstId,
         schoolId: ctx.schoolId,
         conversationId: id,
         authorId: ctx.userId,
         body: input.body,
       });
+      await this.notifyOthers(tx, ctx, { studentId: input.studentId, staffId }, firstId);
       // The text stays out of the audit log.
       return {
         result: { id },
@@ -135,6 +138,7 @@ export class MessagesService {
         authorId: ctx.userId,
         body: input.body,
       });
+      await this.notifyOthers(tx, ctx, conversation, id);
       return {
         result: { id },
         record: { action: 'message.post', targetId: id, details: { conversationId } },
@@ -399,6 +403,22 @@ export class MessagesService {
         'outside_messaging_hours',
         `Si può scrivere ${window.from}–${window.to} nei giorni stabiliti dalla scuola.`,
       );
+  }
+
+  /** The other side hears of a new message: the family, or the member of staff. */
+  private async notifyOthers(
+    tx: TenantTransaction,
+    ctx: SchoolContext,
+    conversation: { studentId: string; staffId: string },
+    messageId: string,
+  ) {
+    const family = await familyOf(tx, [conversation.studentId]);
+    await notify(tx, ctx.userId, ctx.schoolId, {
+      kind: 'message',
+      targetId: messageId,
+      studentId: conversation.studentId,
+      userIds: ctx.userId === conversation.staffId ? family : [conversation.staffId, ...family],
+    });
   }
 
   private async message(tx: TenantTransaction, id: string) {

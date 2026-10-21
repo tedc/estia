@@ -51,7 +51,7 @@ chi la chiude la sposta in fondo con la data.
 | Voce                                                              | Dove                         | Chi |
 |-------------------------------------------------------------------|------------------------------|-----|
 | Storage file S3-compatibile in UE (scegliere: Garage, SeaweedFS, servizio gestito) | `docs/decisions.md` |   |
-| pg-boss per job in background (quando serve il primo job)         | nuova app worker             |     |
+| Worker delle notifiche: legge `notification_outbox` (pending), consegna email (SMTP in UE) e push (Web Push con VAPID), riepilogo giornaliero all'ora `schools.digest_time`, tentativi e `failed`; pg-boss o un ciclo semplice | nuova app worker (`apps/api/src/common/notify.ts` scrive la coda) |     |
 | App Capacitor iOS/Android                                         | nuova app mobile             |     |
 | Generazione di un client TypeScript dall'OpenAPI per terzi        | `packages/`                  |     |
 | `publiccode.yml` completo e pubblicazione su Developers Italia    | `publiccode.yml`             |     |
@@ -83,3 +83,4 @@ chi la chiude la sposta in fondo con la data.
 | Uscite didattiche e viaggi d'istruzione con partecipanti, accompagnatori, autorizzazioni, effetto su presenze e firme | 2026-10-21 |
 | Assenze del personale, ore scoperte, cruscotto delle supplenze con banca delle ore, supplenze nel cruscotto | 2026-10-21 |
 | Messaggi tra docente e famiglia con presa visione, orari della scuola, segnalazione alla dirigenza | 2026-10-21 |
+| Notifiche: outbox degli eventi e preferenze per utente e canale (consegna ancora da fare) | 2026-10-21 |

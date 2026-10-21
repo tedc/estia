@@ -68,6 +68,7 @@ export const ID_PREFIXES = {
   conversation: 'cnv',
   message: 'msg',
   messageReport: 'mrp',
+  notification: 'ntf',
   authSession: 'ses',
   authAccount: 'acc',
   authVerification: 'vrf',

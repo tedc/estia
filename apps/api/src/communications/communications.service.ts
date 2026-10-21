@@ -26,6 +26,7 @@ import { hasAnyRole, isAdmin, STAFF_ROLES, teachesClass, todayInItaly } from '..
 import { SchoolActions } from '../common/actions';
 import { badRequest, forbidden, notFound, unprocessable } from '../common/api-errors';
 import { communicationGuardians } from '../common/guardians';
+import { notify } from '../common/notify';
 import { cancellationBy, cancellationOf } from '../register/cancellation';
 import type { SchoolContext } from '../school-context/school-context';
 
@@ -78,6 +79,11 @@ export class CommunicationsService {
         .values(
           recipientIds.map((userId) => ({ schoolId: ctx.schoolId, communicationId: id, userId })),
         );
+      await notify(tx, ctx.userId, ctx.schoolId, {
+        kind: 'communication',
+        targetId: id,
+        userIds: recipientIds,
+      });
       return {
         result: { id, recipientCount: recipientIds.length },
         record: {

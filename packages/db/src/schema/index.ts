@@ -10,6 +10,7 @@ export * from './enums';
 export * from './health';
 export * from './meetings';
 export * from './messages';
+export * from './notifications';
 export * from './pcto';
 export * from './people';
 export * from './presence';

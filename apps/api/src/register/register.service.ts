@@ -63,6 +63,7 @@ import {
 import { SchoolActions } from '../common/actions';
 import { badRequest, forbidden, notFound, unprocessable } from '../common/api-errors';
 import { guardianMayAct } from '../common/guardians';
+import { familyOf, notify } from '../common/notify';
 import type { SchoolContext } from '../school-context/school-context';
 import { classHoursOn } from '../timetable/day-hours';
 import { tripHoursOfStudents } from '../trips/trip-days';
@@ -364,6 +365,13 @@ export class RegisterService {
         comment: input.comment ?? null,
         visibleToFamily: input.visibleToFamily,
       });
+      if (input.visibleToFamily)
+        await notify(tx, ctx.userId, ctx.schoolId, {
+          kind: 'grade',
+          targetId: id,
+          studentId: input.studentId,
+          userIds: await familyOf(tx, [input.studentId], input.date),
+        });
       return {
         result: { id },
         record: { action: 'grade.create', targetId: id, details: { studentId: input.studentId } },
@@ -512,6 +520,12 @@ export class RegisterService {
         authorisedBy: authorisation?.by ?? null,
         standingPermissionId: permission?.id ?? null,
         recordedBy: ctx.userId,
+      });
+      await notify(tx, ctx.userId, ctx.schoolId, {
+        kind: 'absence',
+        targetId: id,
+        studentId: input.studentId,
+        userIds: await familyOf(tx, [input.studentId], input.date),
       });
       return {
         result: { id },
@@ -683,6 +697,27 @@ export class RegisterService {
         authorId: ctx.userId,
         visibleToFamily: input.visibleToFamily,
       });
+      if (input.visibleToFamily) {
+        const about = studentIds.length
+          ? studentIds
+          : (
+              await tx
+                .select({ studentId: enrollments.studentId })
+                .from(enrollments)
+                .where(
+                  and(
+                    eq(enrollments.classGroupId, input.classGroupId),
+                    lte(enrollments.startsOn, input.date),
+                    or(isNull(enrollments.endsOn), gte(enrollments.endsOn, input.date)),
+                  ),
+                )
+            ).map((e) => e.studentId);
+        await notify(tx, ctx.userId, ctx.schoolId, {
+          kind: 'note',
+          targetId: id,
+          userIds: await familyOf(tx, about, input.date),
+        });
+      }
       if (studentIds.length > 0) {
         await tx
           .insert(noteStudents)

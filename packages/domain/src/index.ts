@@ -14,6 +14,7 @@ export * from './lessons';
 export * from './mandatory-hours';
 export * from './meetings';
 export * from './messages';
+export * from './notifications';
 export * from './outcomes';
 export * from './presence';
 export * from './scrutiny';

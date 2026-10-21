@@ -3,6 +3,21 @@
 Ogni voce: data, decisione, perché, alternative scartate. Le voci non si cancellano: una
 decisione superata si segna come tale e si rimanda a quella nuova.
 
+## 2026-10-21: notifiche come outbox nella stessa transazione, consegna rinviata a un worker
+
+**Decisione.** Ogni atto da notificare (voto visibile alla famiglia, evento di presenza, nota
+visibile, comunicazione, prenotazione di un colloquio, modulo da firmare, messaggio) scrive nella
+stessa transazione le righe di `notification_outbox`: una per persona e canale, secondo le sue
+preferenze (subito, nel riepilogo giornaliero, niente; default push subito ed email nel
+riepilogo), mai per l'autore. Per la famiglia valgono le regole della tutela (`familyOf`: genitori
+non esclusi, come deciso per i maggiorenni, e lo studente maggiorenne). L'outbox porta il tipo e
+l'id dell'atto, non il testo: il worker lo leggerà con le regole dell'API, così un atto annullato
+o un permesso cambiato non escono in una notifica vecchia. L'invio vero (email, push, riepilogo)
+non c'è ancora.
+**Perché.** Una notifica scritta fuori dalla transazione si perde o parte per un atto mai salvato.
+**Scartate.** Inviare dall'API durante la richiesta (lenta e fragile); pg-boss subito (serve con
+il worker, voce in `docs/gaps.md`).
+
 ## 2026-10-21: messaggi tra scuola e famiglia, non in tempo reale
 
 **Decisione.** Una conversazione (`conversations`) riguarda sempre uno studente e ha sempre un solo

@@ -34,6 +34,7 @@ import { classOfStudent, hasAnyRole, isAdmin, teachesClass, todayInItaly } from 
 import { SchoolActions } from '../common/actions';
 import { badRequest, forbidden, notFound, unprocessable } from '../common/api-errors';
 import { guardedStudents } from '../common/guardians';
+import { notify } from '../common/notify';
 import { cancellationBy, cancellationOf } from '../register/cancellation';
 import type { SchoolContext } from '../school-context/school-context';
 
@@ -131,6 +132,11 @@ export async function publishConsentForm(
       );
     }
   }
+  await notify(tx, ctx.userId, ctx.schoolId, {
+    kind: 'consent_request',
+    targetId: id,
+    userIds: await respondentsOf(tx, studentIds, today),
+  });
   return { id, requestCount: studentIds.length, communicationId };
 }
 

@@ -21,6 +21,9 @@ import {
   HOUR_BANK_KINDS,
   LESSON_TAGS,
   NOTE_KINDS,
+  NOTIFICATION_CHANNELS,
+  NOTIFICATION_KINDS,
+  NOTIFICATION_MODES,
   OUT_OF_CLASS_KINDS,
   PERIOD_KINDS,
   RELIGION_CHOICES,
@@ -80,3 +83,6 @@ export const consentAnswerEnum = pgEnum('consent_answer', CONSENT_ANSWERS);
 export const fieldTripKindEnum = pgEnum('field_trip_kind', FIELD_TRIP_KINDS);
 export const staffAbsenceKindEnum = pgEnum('staff_absence_kind', STAFF_ABSENCE_KINDS);
 export const hourBankKindEnum = pgEnum('hour_bank_kind', HOUR_BANK_KINDS);
+export const notificationKindEnum = pgEnum('notification_kind', NOTIFICATION_KINDS);
+export const notificationChannelEnum = pgEnum('notification_channel', NOTIFICATION_CHANNELS);
+export const notificationModeEnum = pgEnum('notification_mode', NOTIFICATION_MODES);

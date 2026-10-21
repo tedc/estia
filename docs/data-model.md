@@ -126,6 +126,9 @@
 | `message_reads`        | —        | presa visione di un messaggio da parte di un lettore, una volta |
 | `message_reports`      | `mrp`    | messaggio segnalato alla presidenza, con l'esito della gestione (una volta) |
 | `schools`              | —        | in più `messaging_weekdays`, `messaging_from`, `messaging_to`: quando si può scrivere |
+| `notification_outbox`  | `ntf`    | notifica da consegnare a una persona su un canale (email, push), subito o nel riepilogo di un giorno; porta il tipo e l'id dell'atto, non il contenuto; si aggiorna solo lo stato di consegna, mai cancellata |
+| `notification_preferences` | —    | scelta di una persona per tipo e canale (subito, riepilogo, niente); senza riga vale il default |
+| `schools`              | —        | in più `digest_time` (ora del riepilogo giornaliero, default 18:00) |
 
 ## Regole di dominio già implementate
 
@@ -156,6 +159,7 @@
 | Uscite e viaggi: ore solo per un'uscita di un giorno, date nell'anno, accompagnatori minimi (uno ogni N studenti, almeno uno), approvazione con partecipanti autorizzati, ore occupate in un giorno | `packages/domain/src/trips.ts` |
 | Ore scoperte: assenza per giorni o ore, ore coperte da un'assenza, ordine dei candidati (a disposizione, chi deve recuperare ore, chi ha fatto meno supplenze nel mese), saldo della banca delle ore | `packages/domain/src/cover.ts` |
 | Messaggi: finestra oraria della scuola, conversazione possibile solo se docente e famiglia riguardano lo studente | `packages/domain/src/messages.ts` |
+| Notifiche: modo per tipo e canale (default push subito, email nel riepilogo), matrice delle preferenze, giorno del riepilogo | `packages/domain/src/notifications.ts` |
 | Ruolo della firma dalla cattedra (prima quella della materia), supplente libero e diverso dall'assente, consegna dei compiti non prima della lezione | `packages/domain/src/lessons.ts` |
 
 ## Scelte da raffinare con l'uso
