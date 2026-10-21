@@ -88,3 +88,4 @@ chi la chiude la sposta in fondo con la data.
 | Documenti del docente e del consiglio di classe in versioni con stato (piano di lavoro, programma svolto, relazione finale, 15 maggio) | 2026-10-21 |
 | Organi collegiali: convocazioni, componenti con i rappresentanti, presenze, verbali approvati, registro degli eletti | 2026-10-21 |
 | Segreteria: storico delle iscrizioni, trasferimenti, ritiri, cambi di classe, passaggio al nuovo anno, importazioni ed esportazioni CSV | 2026-10-21 |
+| Statistiche e allarmi: assenze rispetto al limite, rischio di dispersione, distribuzione dei voti, ore non firmate per docente | 2026-10-21 |

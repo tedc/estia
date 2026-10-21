@@ -3,6 +3,21 @@
 Ogni voce: data, decisione, perché, alternative scartate. Le voci non si cancellano: una
 decisione superata si segna come tale e si rimanda a quella nuova.
 
+## 2026-10-21: statistiche e allarmi calcolati, senza dati particolari
+
+**Decisione.** Nessuna tabella: le statistiche si calcolano dagli atti. Per una classe (ai suoi
+docenti e all'amministrazione): assenze di ogni studente rispetto al limite della validità,
+distribuzione dei voti per materia nel periodo, segnali di rischio di dispersione. Per la scuola
+(solo dirigente e vicepreside): riepilogo per classe e ore dell'orario non firmate per docente
+(nei giorni di lezione del calendario, al massimo 62 giorni). Il rischio di dispersione è un elenco
+di segnali (assenze oltre il 15% del monte ore, media in calo di almeno un punto, almeno tre note
+disciplinari, almeno tre materie insufficienti) e un livello (attenzione con un segnale, alto con
+due): un aiuto al consiglio, non un giudizio, e non usa mai dati sanitari, religione, PEI o PDP.
+**Perché.** I dati ci sono già nel registro: chi deve intervenire li vede prima del primo
+scrutinio.
+**Da valutare.** Soglie per scuola dall'API (oggi i default di `DEFAULT_RISK_THRESHOLDS`), una
+valutazione d'impatto (GDPR, art. 35) prima di usare il rischio di dispersione su larga scala.
+
 ## 2026-10-21: segreteria: storico delle iscrizioni, passaggio d'anno, importazioni CSV
 
 **Decisione.** Le iscrizioni non si cancellano: finiscono con data e motivo (trasferimento con la

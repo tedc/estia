@@ -24,6 +24,7 @@ export * from './presence';
 export * from './scrutiny';
 export * from './secretariat';
 export * from './sign-in';
+export * from './statistics';
 export * from './student-plans';
 export * from './support';
 export * from './tax-code';

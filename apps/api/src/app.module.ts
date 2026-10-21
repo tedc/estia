@@ -55,6 +55,8 @@ import { ScrutinyController } from './scrutiny/scrutiny.controller';
 import { ScrutinyService } from './scrutiny/scrutiny.service';
 import { SecretariatController } from './secretariat/secretariat.controller';
 import { SecretariatService } from './secretariat/secretariat.service';
+import { StatisticsController } from './statistics/statistics.controller';
+import { StatisticsService } from './statistics/statistics.service';
 import { createStorage } from './storage/storage';
 import { StructureController } from './structure/structure.controller';
 import { StructureService } from './structure/structure.service';
@@ -118,6 +120,7 @@ export class AppModule implements OnApplicationShutdown {
         DocumentsController,
         BodiesController,
         SecretariatController,
+        StatisticsController,
       ],
       providers: [
         { provide: APP_CONFIG, useValue: config },
@@ -159,6 +162,7 @@ export class AppModule implements OnApplicationShutdown {
         DocumentsService,
         BodiesService,
         SecretariatService,
+        StatisticsService,
       ],
       exports: [AUTH],
     };

@@ -177,6 +177,7 @@
 | Documenti: passaggi di stato (bozza, consegnato, restituito, approvato), ambito per tipo, programma svolto dagli argomenti delle lezioni firmate, titoli del documento del 15 maggio | `packages/domain/src/documents.ts` |
 | Organi collegiali: preavviso e ordine del giorno della convocazione (urgenza motivata), chi presiede e chi verbalizza, eletti dai voti con sorteggio per la parità sull'ultimo seggio, bozza del verbale | `packages/domain/src/bodies.ts` |
 | Segreteria: fine di un'iscrizione (aperta, non prima dell'inizio, destinazione per un trasferimento), passaggio al nuovo anno dagli esiti (promossi alla classe successiva della stessa sezione, ripetenti, uscita dalla quinta, in sospeso chi non ha esito), lettura delle righe CSV (date italiane, classi «4ª B», codice fiscale), CSV per i fogli di calcolo (separatore `;`, BOM, formule disinnescate) | `packages/domain/src/secretariat.ts`, `packages/domain/src/csv.ts` |
+| Statistiche: distribuzione dei voti, andamento (seconda metà contro prima), segnali di rischio di dispersione (assenze, voti in calo, note disciplinari, insufficienze) con soglie come parametro | `packages/domain/src/statistics.ts` |
 | Ruolo della firma dalla cattedra (prima quella della materia), supplente libero e diverso dall'assente, consegna dei compiti non prima della lezione | `packages/domain/src/lessons.ts` |
 
 ## Scelte da raffinare con l'uso
