@@ -1,0 +1,11 @@
+# PLAN-4 — Notifica alla famiglia di una versione da firmare
+
+- Priorità: P1
+- Area: Delibere
+- Livello: media
+- Chi: —
+- File: `apps/api/src/student-plans/plan-cycle.service.ts`, `packages/domain/src/vocabulary.ts`
+- Esempio: `apps/api/src/common/notify.ts`
+- Controllo: `pnpm --filter @registro/api exec vitest run src/student-plans src/common`, poi `pnpm check`
+- Fatto quando: un tipo di notifica nuovo (aggiunto, non rinominato) e un test e2e che prova la
+  notifica ai tutori non esclusi all'approvazione

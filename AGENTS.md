@@ -75,7 +75,7 @@ Valgono più di qualsiasi funzionalità. Ognuna ha un controllo automatico o un 
 
 1. `memory/current-task.md`: se c'è un compito in corso, si continua quello.
 2. `docs/roadmap.md` › **Fase attuale**.
-3. `docs/gaps.md`: prendi la prima voce non assegnata della priorità più alta.
+3. `docs/gaps.md`: prendi la prima scheda libera del tuo livello (`/prendi-compito`).
 4. `docs/known-issues.md` se stai correggendo un problema.
 
 ## 5. Prima di chiudere un compito
@@ -118,10 +118,11 @@ cui il prossimo agente riprende. Tieni il progetto compilabile a ogni passo.
 L'umano prosegue spesso con OpenCode e modelli gratuiti, con poco contesto. Quindi, sempre:
 - tutto ciò che serve sta **nel repository**: niente percorsi temporanei, memorie private di un
   agente o documenti esterni come unica fonte (il mockup è in `docs/design/mockup/`);
-- le mancanze in `docs/gaps.md` sono **schede piccole e autosufficienti** (file, esempio da
-  copiare, controllo, «fatto quando»);
+- le mancanze sono **schede piccole e autosufficienti**, una per file in `docs/tasks/`, con
+  l'indice corto in `docs/gaps.md` e un **livello** (facile per un modello gratuito, media con
+  `/rivedi`, difficile per un modello forte, umano); una scheda nuova segue la stessa forma;
 - una ricetta che si ripete diventa un comando in `.opencode/commands/` (`.claude/commands` è un
-  link): `prendi-compito`, `modulo-api`, `nuova-schermata`, `nuova-tabella`, `check`, `handoff`;
+  link): `prendi-compito`, `rivedi`, `modulo-api`, `nuova-schermata`, `nuova-tabella`, `check`, `handoff`;
 - niente funzioni riservate a un solo strumento: ogni `CLAUDE.md` è un link al suo `AGENTS.md`,
   `opencode.json` carica `memory/current-task.md`;
 - l'umano lavora «come un treno»: l'agente porta a termine tutti i passi da solo e si ferma solo
