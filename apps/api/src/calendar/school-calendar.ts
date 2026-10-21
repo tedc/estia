@@ -1,5 +1,6 @@
 import {
   calendarClosures,
+  calendarExtraDays,
   type classGroups,
   schools,
   schoolYears,
@@ -66,6 +67,23 @@ export async function lessonCalendar(
       classGroupId: c.classGroupId,
       description: c.description,
     }));
+  const extraDays = (
+    await tx
+      .select()
+      .from(calendarExtraDays)
+      .where(
+        and(
+          eq(calendarExtraDays.schoolYearId, schoolYearId),
+          isNull(calendarExtraDays.cancelledAt),
+        ),
+      )
+  )
+    .filter((d) =>
+      classGroup
+        ? closureApplies(d, { classGroupId: classGroup.id, campusId: classGroup.campusId })
+        : d.campusId === null && d.classGroupId === null,
+    )
+    .map((d) => ({ date: d.date, description: d.description }));
   return {
     lessonsStartOn: year.lessonsStartOn,
     lessonsEndOn: year.lessonsEndOn,
@@ -73,6 +91,7 @@ export async function lessonCalendar(
     yearEndsOn: year.endsOn,
     weekdays: settings.lessonWeekdays,
     closures,
+    extraDays,
   };
 }
 

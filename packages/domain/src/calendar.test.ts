@@ -144,3 +144,23 @@ describe('checkClosure', () => {
     });
   });
 });
+
+describe('extra lesson days', () => {
+  it('makes a Saturday of a Monday–Friday school a lesson day, unless it is a holiday', () => {
+    const calendar = {
+      lessonsStartOn: '2026-09-14',
+      lessonsEndOn: '2027-06-08',
+      yearStartsOn: '2026-09-01',
+      yearEndsOn: '2027-08-31',
+      weekdays: [1, 2, 3, 4, 5],
+      closures: [],
+      extraDays: [
+        { date: '2026-10-24', description: 'Recupero del 2 novembre' },
+        { date: '2026-12-26', description: 'Santo Stefano' },
+      ],
+    };
+    expect(dayStatus(calendar, '2026-10-24')).toEqual({ lessonDay: true });
+    expect(dayStatus(calendar, '2026-10-31').lessonDay).toBe(false);
+    expect(dayStatus(calendar, '2026-12-26').lessonDay).toBe(false);
+  });
+});

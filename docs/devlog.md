@@ -81,6 +81,7 @@ Breve: i dettagli stanno nei commit e nei documenti.
 - ALBO-4: un atto pubblicato da una registrazione di protocollo senza impronta propria prende il documento registrato (copia dei byte, stessa impronta); mai quello di una registrazione riservata a cui non si ha accesso.
 - DEL-4: `POST /albo/deliberations/:id` pubblica una delibera approvata con il suo testo come documento, una sola volta (`already_published`, anche per la pubblicazione a mano).
 - PLAN-3: tabella `student_plan_needs` con RLS (0095, 0096): la segreteria registra che uno studente deve un PEI o un PDP; le scadenze lo contano anche senza versioni; i docenti della classe lo leggono, le famiglie no.
+- CAL-1: giorni di lezione aggiuntivi (0097, 0098) per scuola, plesso o classe; il sabato di recupero conta nel calendario, nel monte ore e nel cruscotto, con un orario datato per quel giorno.
 - Revisione chiusa: riepilogo in `docs/security.md`; schede nuove SEC-1 (difficile, con il test
   da sbloccare), TEST-1 (media), TRIP-3 (difficile); NOT-1 con il ricontrollo dei destinatari.
 

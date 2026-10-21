@@ -95,6 +95,7 @@
 | Tabella                | Prefisso | Cosa rappresenta                                                  |
 |------------------------|----------|-------------------------------------------------------------------|
 | `calendar_closures`    | `cld`    | giorni senza lezione inseriti dalla scuola (festa del patrono, vacanze del calendario regionale, chiusura deliberata, sospensione straordinaria) per tutta la scuola, un plesso o una classe; si annulla. Le festività nazionali si calcolano, non si salvano. In più: `school_years.lessons_start_on`/`lessons_end_on` (primo e ultimo giorno di lezione) e, in `schools`, `lesson_weekdays` e `annual_minutes_basis` |
+| `calendar_extra_days`  | `cxd`    | giorno di lezione aggiuntivo (sabato di recupero) per scuola, plesso o classe: giorno di lezione anche fuori dai giorni della settimana, con un orario datato per quel giorno; festività e chiusure prevalgono; si annulla (dal 21/10, CAL-1) |
 | `scrutiny_students`    | —        | in più `outcome` (ammesso, non ammesso, giudizio sospeso, anno non valido) e `outcome_motivation`, decisi a scrutinio finale aperto |
 | `scrutiny_debts`       | `dbt`    | carenza di un giudizio sospeso: materia, voto dello scrutinio, cosa recuperare; cambia solo a scrutinio aperto |
 | `recovery_results`     | `rcv`    | esito della prova di recupero di una carenza (data, voto); uno valido per carenza; si annulla |

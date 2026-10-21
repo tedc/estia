@@ -111,6 +111,11 @@ export interface LessonCalendar {
   weekdays: readonly number[];
   /** Closures that apply to the class (or school) the calendar is for. */
   closures: readonly Closure[];
+  /**
+   * Extra lesson days that apply (a recovery Saturday in a Monday–Friday school): lesson days
+   * although not lesson weekdays. A national holiday or a closure still wins.
+   */
+  extraDays?: readonly { date: string; description: string }[];
 }
 
 export type DayStatus =
@@ -130,6 +135,7 @@ export function dayStatus(calendar: LessonCalendar, date: string): DayStatus {
   if (holiday) return { lessonDay: false, reason: 'national_holiday', name: holiday.name };
   const closure = calendar.closures.find((c) => c.startsOn <= date && c.endsOn >= date);
   if (closure) return { lessonDay: false, reason: closure.kind, name: closure.description };
+  if (calendar.extraDays?.some((d) => d.date === date)) return { lessonDay: true };
   if (!calendar.weekdays.includes(isoWeekday(date)))
     return { lessonDay: false, reason: 'not_a_lesson_weekday', name: null };
   return { lessonDay: true };

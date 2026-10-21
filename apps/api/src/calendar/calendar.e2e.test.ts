@@ -148,4 +148,45 @@ describe.skipIf(!HAS_TEST_DATABASE)('school calendar, end to end', () => {
       'not_your_class',
     ]);
   });
+
+  it('adds a recovery Saturday as a lesson day: calendar, monte ore and cockpit', async () => {
+    await created(
+      principal.client.post('/school/calendar-settings', {
+        lessonWeekdays: [1, 2, 3, 4, 5],
+        annualMinutesBasis: 'calendar',
+      }),
+    );
+    const annual = async () =>
+      (await s.secretary.get(`/classes/${s.classId}/timetable?on=2026-11-04`)).json().annualMinutes;
+    const before = await annual();
+    const extra = {
+      schoolYearId: s.yearId,
+      date: '2026-11-07',
+      description: 'Recupero del 2 novembre',
+    };
+    expect(error(await s.teacher.client.post('/calendar-extra-days', extra))).toEqual([
+      403,
+      'role_required',
+    ]);
+    await created(s.secretary.post('/calendar-extra-days', extra));
+    // The Saturday has its own timetable for that day: one hour.
+    const [post] = (await s.secretary.get(`/teachings?classGroupId=${s.classId}`)).json();
+    await created(
+      s.secretary.post('/timetable-entries', {
+        teachingId: post.id,
+        weekday: 6,
+        slot: 2,
+        validFrom: '2026-11-07',
+        validTo: '2026-11-07',
+      }),
+    );
+    const week = (
+      await s.parent.client.get(`/classes/${s.classId}/calendar?from=2026-11-07&to=2026-11-07`)
+    ).json();
+    expect(week.days).toEqual([{ date: '2026-11-07', lessonDay: true, reason: null, name: null }]);
+    expect(await annual()).toBe(before + 60);
+    const today = (await s.teacher.client.get('/me/today?date=2026-11-07')).json();
+    expect(today.classesWithoutLessons).toEqual([]);
+    expect(today.unsignedHours).toMatchObject([{ classGroupId: s.classId, slot: 2 }]);
+  });
 });

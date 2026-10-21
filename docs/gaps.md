@@ -39,7 +39,6 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | [AUTH-3](tasks/AUTH-3.md) | Pulsanti SPID e CIE con la grafica ufficiale | facile | — |
 | [AUTH-4](tasks/AUTH-4.md) | Adesione SPID e federazione CIE | umano | — (serve l'umano) |
 | [AUTH-7](tasks/AUTH-7.md) | Nomina del dirigente senza un dirigente uscente | umano | — (serve l'umano: amministrazione della piattaforma) |
-| [CAL-1](tasks/CAL-1.md) | Giorni di lezione aggiuntivi | difficile | — |
 | [CAL-2](tasks/CAL-2.md) | Lezioni e assenze rifiutate nei giorni di chiusura | media | — |
 | [REG-1](tasks/REG-1.md) | Ora effettiva e autorizzazione obbligatorie per ritardi e uscite | media | — |
 | [REG-3](tasks/REG-3.md) | Correzione tracciata degli argomenti di lezione | media | — |
@@ -245,3 +244,4 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | Atto dell'albo dal documento già protocollato, stessa impronta, senza ricaricarlo (ALBO-4) | 2026-10-21 |
 | Delibera approvata all'albo in un passo, una volta (`POST /albo/deliberations/:id`) (DEL-4) | 2026-10-21 |
 | Chi deve un PEI o un PDP prima di averne una versione (`student_plan_needs`, `POST /students/:id/plan-needs`) (PLAN-3) | 2026-10-21 |
+| Giorni di lezione aggiuntivi (`calendar_extra_days`, `POST /calendar-extra-days`) nel calendario, nel monte ore e nel cruscotto (CAL-1) | 2026-10-21 |

@@ -5,11 +5,19 @@ import type {
   CancelRequest,
   ClassCalendar,
   CreateCalendarClosure,
+  CreateCalendarExtraDay,
   CreatedResponse,
   LessonDates,
   SchoolCalendar,
 } from '@registro/contracts';
-import { calendarClosures, campuses, classGroups, schools, schoolYears } from '@registro/db';
+import {
+  calendarClosures,
+  calendarExtraDays,
+  campuses,
+  classGroups,
+  schools,
+  schoolYears,
+} from '@registro/db';
 import {
   checkClosure,
   dayStatus,
@@ -140,6 +148,61 @@ export class CalendarService {
     });
   }
 
+  /** A day with lessons although not a lesson weekday: the office, inside the lesson dates. */
+  createExtraDay(ctx: SchoolContext, input: CreateCalendarExtraDay): Promise<CreatedResponse> {
+    requireAnyRole(ctx, ADMIN_ROLES);
+    const id = newId('calendarExtraDay');
+    return this.actions.write(ctx, async (tx) => {
+      const [year] = await tx
+        .select()
+        .from(schoolYears)
+        .where(eq(schoolYears.id, input.schoolYearId));
+      if (!year) throw notFound('school_year_not_found', 'Anno scolastico inesistente.');
+      if (input.date < year.startsOn || input.date > year.endsOn)
+        throw badRequest('outside_year', 'La data è fuori dall’anno scolastico.');
+      if (input.campusId && input.classGroupId)
+        throw badRequest('closure_scope', 'Un plesso o una classe, non entrambi.');
+      if (input.classGroupId) {
+        const [cls] = await tx
+          .select()
+          .from(classGroups)
+          .where(eq(classGroups.id, input.classGroupId));
+        if (!cls || cls.schoolYearId !== input.schoolYearId)
+          throw badRequest('class_not_in_year', 'La classe non è di quell’anno scolastico.');
+      }
+      await tx.insert(calendarExtraDays).values({
+        id,
+        schoolId: ctx.schoolId,
+        schoolYearId: input.schoolYearId,
+        date: input.date,
+        campusId: input.campusId ?? null,
+        classGroupId: input.classGroupId ?? null,
+        description: input.description,
+        recordedBy: ctx.userId,
+      });
+      return {
+        result: { id },
+        record: { action: 'calendar_extra_day.create', targetId: id, details: { ...input } },
+      };
+    });
+  }
+
+  cancelExtraDay(ctx: SchoolContext, id: string, input: CancelRequest): Promise<CreatedResponse> {
+    requireAnyRole(ctx, ADMIN_ROLES);
+    return this.actions.write(ctx, async (tx) => {
+      const [row] = await tx.select().from(calendarExtraDays).where(eq(calendarExtraDays.id, id));
+      if (!row) throw notFound('calendar_extra_day_not_found', 'Giorno di lezione inesistente.');
+      await tx
+        .update(calendarExtraDays)
+        .set(cancellationBy(ctx, input.reason))
+        .where(eq(calendarExtraDays.id, id));
+      return {
+        result: { id },
+        record: { action: 'calendar_extra_day.cancel', targetId: id, details: input },
+      };
+    });
+  }
+
   cancelClosure(ctx: SchoolContext, id: string, input: CancelRequest): Promise<CreatedResponse> {
     requireAnyRole(ctx, ADMIN_ROLES);
     return this.actions.write(ctx, async (tx) => {
@@ -175,6 +238,21 @@ export class CalendarService {
         annualMinutesBasis: settings.annualMinutesBasis,
         nationalHolidays: nationalHolidaysBetween(calendar.yearStartsOn, calendar.yearEndsOn),
         closures: rows.map(closureOf),
+        extraDays: (
+          await tx
+            .select()
+            .from(calendarExtraDays)
+            .where(eq(calendarExtraDays.schoolYearId, schoolYearId))
+            .orderBy(asc(calendarExtraDays.date))
+        ).map((d) => ({
+          id: d.id,
+          schoolYearId: d.schoolYearId,
+          date: d.date,
+          campusId: d.campusId,
+          classGroupId: d.classGroupId,
+          description: d.description,
+          cancellation: cancellationOf(d),
+        })),
         lessonDays: lessonDays(calendar).length,
       };
     });

@@ -41,6 +41,7 @@ export const ID_PREFIX = {
   pctoActivity: 'pct',
   healthNote: 'hln',
   calendarClosure: 'cld',
+  calendarExtraDay: 'cxd',
   scrutinyDebt: 'dbt',
   recoveryResult: 'rcv',
   deferredOutcome: 'dfo',

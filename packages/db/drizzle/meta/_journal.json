@@ -680,6 +680,20 @@
       "when": 1792597368601,
       "tag": "0096_plan_needs_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 97,
+      "version": "7",
+      "when": 1792597684095,
+      "tag": "0097_extra_lesson_days",
+      "breakpoints": true
+    },
+    {
+      "idx": 98,
+      "version": "7",
+      "when": 1792597685450,
+      "tag": "0098_extra_lesson_days_rls",
+      "breakpoints": true
     }
   ]
 }

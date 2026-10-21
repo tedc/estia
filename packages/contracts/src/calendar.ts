@@ -60,6 +60,24 @@ export const CalendarClosureSchema = z.object({
   cancellation: CancellationSchema,
 });
 
+/** A day with lessons although not a lesson weekday (a recovery Saturday). */
+export const CreateCalendarExtraDaySchema = z.object({
+  schoolYearId: idOf('schoolYear'),
+  date: DateSchema,
+  campusId: idOf('campus').optional(),
+  classGroupId: idOf('classGroup').optional(),
+  description: z.string().trim().min(3).max(300),
+});
+export const CalendarExtraDaySchema = z.object({
+  id: z.string(),
+  schoolYearId: z.string(),
+  date: z.string(),
+  campusId: z.string().nullable(),
+  classGroupId: z.string().nullable(),
+  description: z.string(),
+  cancellation: CancellationSchema,
+});
+
 export const HolidaySchema = z.object({ date: z.string(), name: z.string() });
 
 /** The calendar of a school year: settings, national holidays, closures, lesson days. */
@@ -71,6 +89,7 @@ export const SchoolCalendarSchema = z.object({
   annualMinutesBasis: z.enum(ANNUAL_MINUTES_BASES),
   nationalHolidays: z.array(HolidaySchema),
   closures: z.array(CalendarClosureSchema),
+  extraDays: z.array(CalendarExtraDaySchema).optional(),
   /** Lesson days for the whole school (closures of a campus or class not subtracted). */
   lessonDays: z.number(),
 });
@@ -94,6 +113,8 @@ export type CalendarSettings = z.infer<typeof CalendarSettingsSchema>;
 export type LessonDates = z.infer<typeof LessonDatesSchema>;
 export type CreateCalendarClosure = z.infer<typeof CreateCalendarClosureSchema>;
 export type CalendarClosure = z.infer<typeof CalendarClosureSchema>;
+export type CreateCalendarExtraDay = z.infer<typeof CreateCalendarExtraDaySchema>;
+export type CalendarExtraDay = z.infer<typeof CalendarExtraDaySchema>;
 export type SchoolCalendar = z.infer<typeof SchoolCalendarSchema>;
 export type CalendarDay = z.infer<typeof CalendarDaySchema>;
 export type ClassCalendar = z.infer<typeof ClassCalendarSchema>;
