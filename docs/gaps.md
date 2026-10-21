@@ -128,7 +128,7 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | [PAG-7](tasks/PAG-7.md) | Rate (acconto e saldo) e stato per uscita | media | — |
 | [API-2](tasks/API-2.md) | Logging strutturato con id della richiesta | media | — |
 | [OPS-1](tasks/OPS-1.md) | Dockerfile di produzione per api e web | media | — |
-| [PWA-1](tasks/PWA-1.md) | Icone PNG 192/512 per l'installazione | facile | OpenCode, 2026-10-22 |
+| [PWA-1](tasks/PWA-1.md) | Icone PNG 192/512 per l'installazione | facile | — |
 | [WEBT-1](tasks/WEBT-1.md) | Test end-to-end della webapp in CI | difficile | — |
 | [WEB-1](tasks/WEB-1.md) | Cruscotto del docente | facile | — |
 | [WEB-2](tasks/WEB-2.md) | Registro di classe completo | facile | — |
@@ -197,6 +197,7 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 
 | Voce                                                                                                                                                                                              | Data       |
 |---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|------------|
+| PWA-1: Icone PNG 192/512 per l'installazione                                                                                                                                                      | 2026-10-22 |
 | Monorepo, livelli, RLS, audit, health, PWA                                                                                                                                                        | 2026-10-17 |
 | Modello dati completo del registro core con RLS, atti immutabili, validità dell'anno                                                                                                              | 2026-10-19 |
 | Accesso con password, struttura SPID/CIE, metodi per ruolo, contesto scuola per richiesta                                                                                                         | 2026-10-19 |

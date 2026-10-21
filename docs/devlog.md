@@ -3,6 +3,12 @@
 Una voce per sessione, la più recente in alto: cosa è entrato, numeri, cosa resta aperto.
 Breve: i dettagli stanno nei commit e nei documenti.
 
+## 2026-10-22: PWA-1 — Icone PNG 192/512 per l'installazione
+
+- Generati `icon-192.png` e `icon-512.png` da `icon.svg` con sharp.
+- Manifest aggiornato con icone PNG `any` e `maskable` 192×192 e 512×512, più SVG `any`.
+- `pnpm --filter @registro/web build` verde.
+
 ## 2026-10-21: revisione di sicurezza dei moduli del 21/10 e schede difficili
 
 - API-1: errori del livello HTTP (corpo non JSON, troppo grande, tipo ignoto, rotta inesistente)
