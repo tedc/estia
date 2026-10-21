@@ -86,7 +86,7 @@ pnpm check                  # lint + typecheck + test + livelli + percorsi nei d
 pnpm build                  # se hai toccato apps/ o la configurazione di build
 ```
 
-Il commit stesso rilancia `pnpm check` (hook `.githooks/pre-commit`, attivato da `pnpm install`) e
+Il commit stesso rilancia `pnpm check` (hook `.githooks/pre-commit`, attivato da `pnpm install` su una copia nuova o da `pnpm prepare`) e
 lo rifiuta se è rosso; i commit che toccano solo `docs/` e `memory/` non lo rilanciano.
 
 Poi, sempre:
