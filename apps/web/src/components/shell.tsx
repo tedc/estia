@@ -204,6 +204,9 @@ export function Shell({ session, children }: { session: Session; children: React
             {roles}, con {METHOD[me.signInMethod]}
           </span>
           <div className="row">
+            <Link href="/notifiche" className="btn ghost small">
+              Notifiche
+            </Link>
             {me.schools.length > 1 ? (
               <Link href="/" className="btn ghost small">
                 Cambia scuola
@@ -349,6 +352,9 @@ function navigation(session: Session, todo: number | null): NavGroup[] {
           ...(s.relation === 'guardian' ? [{ href: `${base}/pagamenti`, label: 'Pagamenti' }] : []),
           { href: `${base}/pagelle`, label: 'Pagelle', count: 'presto' },
           { href: `${base}/corsi`, label: 'Corsi e sportelli' },
+          ...(s.relation === 'guardian'
+            ? [{ href: `${base}/deleghe`, label: 'Deleghe al ritiro' }]
+            : []),
           ...(s.relation === 'guardian' ? [{ href: `${base}/messaggi`, label: 'Messaggi' }] : []),
         ],
       });

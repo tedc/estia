@@ -577,3 +577,24 @@ test('recupero: la segreteria crea uno sportello, il docente registra un incontr
   await expect(page.getByText(/Presente a 1 incontri su 1/)).toBeVisible();
   await expectAccessible(page);
 });
+
+test('famiglia: il genitore delega il ritiro e sceglie le notifiche', async ({ page, context }) => {
+  await signInWithSpid(context, demo().guardianCookie);
+  await page.goto('/');
+  await expect(page).toHaveURL(/\/famiglia\/stu_/);
+  await page.getByRole('link', { name: 'Deleghe al ritiro' }).first().click();
+  await expect(page.getByRole('heading', { name: 'Deleghe al ritiro', level: 1 })).toBeVisible();
+  await page.getByLabel('Nome e cognome').fill('Carla Bianchi');
+  await page.getByLabel(/^Documento di riconoscimento/).fill('Carta d’identità CA11111BB');
+  await expectAccessible(page);
+  await page.getByRole('button', { name: 'Delega', exact: true }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Delega registrata' })).toBeVisible();
+  await expect(page.getByText('Carla Bianchi')).toBeVisible();
+
+  await page.goto('/notifiche');
+  const grades = page.getByRole('combobox', { name: 'Un voto nuovo, Email' });
+  await grades.selectOption('digest');
+  await expect(page.getByRole('status').filter({ hasText: 'Preferenza salvata' })).toBeVisible();
+  await expect(grades).toHaveValue('digest');
+  await expectAccessible(page);
+});

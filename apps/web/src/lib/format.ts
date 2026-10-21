@@ -447,6 +447,28 @@ export const SUPPORT_OUTCOME_LABELS: Record<string, string> = {
   not_recovered: 'Non recuperato',
 };
 
+export const NOTIFICATION_KIND_LABELS: Record<string, string> = {
+  grade: 'Un voto nuovo',
+  absence: 'Un’assenza, un ritardo o un’uscita',
+  note: 'Una nota',
+  communication: 'Una comunicazione o una circolare',
+  meeting: 'Un colloquio',
+  consent_request: 'Un modulo da firmare',
+  message: 'Un messaggio',
+  payment: 'Un avviso di pagamento',
+};
+
+export const NOTIFICATION_CHANNEL_LABELS: Record<string, string> = {
+  email: 'Email',
+  push: 'Notifica sul telefono',
+};
+
+export const NOTIFICATION_MODE_LABELS: Record<string, string> = {
+  immediate: 'Subito',
+  digest: 'Nel riepilogo del giorno',
+  off: 'Mai',
+};
+
 export const STUDY_GROUP_LABELS: Record<string, string> = {
   religion: 'Religione cattolica',
   religion_alternative: 'Attività alternativa',
