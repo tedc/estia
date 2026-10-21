@@ -1,0 +1,158 @@
+import { z } from 'zod';
+import { CancellationSchema, DateSchema, idOf } from './common';
+
+// Kept in sync with packages/domain/src/vocabulary.ts (a test in apps/api checks it).
+export const BODY_KINDS = [
+  'class_council',
+  'teachers_board',
+  'department',
+  'school_council',
+  'executive_board',
+  'guarantee_body',
+  'committee',
+] as const;
+export const BODY_MEMBER_ROLES = [
+  'chair',
+  'secretary',
+  'teacher',
+  'parent_rep',
+  'student_rep',
+  'staff_rep',
+  'member',
+] as const;
+export const ELECTORAL_CATEGORIES = ['parent', 'student', 'teacher', 'staff'] as const;
+
+export const CreateBodySchema = z.object({
+  schoolYearId: idOf('schoolYear'),
+  kind: z.enum(BODY_KINDS),
+  name: z.string().trim().min(3).max(200),
+  /** Only for a class council. */
+  classGroupId: idOf('classGroup').optional(),
+});
+
+export const AddBodyMemberSchema = z.object({
+  userId: idOf('user').optional(),
+  displayName: z.string().trim().min(2).max(200),
+  role: z.enum(BODY_MEMBER_ROLES),
+  startsOn: DateSchema,
+  endsOn: DateSchema.optional(),
+});
+
+export const BodySchema = z.object({
+  id: z.string(),
+  schoolYearId: z.string(),
+  kind: z.enum(BODY_KINDS),
+  name: z.string(),
+  classGroupId: z.string().nullable(),
+  cancellation: CancellationSchema,
+});
+
+export const BodyMemberSchema = z.object({
+  /** `null` for members by right (the class teachers, the elected representatives). */
+  id: z.string().nullable(),
+  userId: z.string().nullable(),
+  displayName: z.string(),
+  role: z.enum(BODY_MEMBER_ROLES),
+  byRight: z.boolean(),
+});
+
+export const ConveneMeetingSchema = z.object({
+  scheduledAt: z.iso.datetime({ offset: true }),
+  place: z.string().trim().min(2).max(300),
+  agenda: z.array(z.string().trim().min(2).max(500)).min(1).max(40),
+  /** Convened with less notice than the school's rule: why. */
+  urgentReason: z.string().trim().min(3).max(500).optional(),
+  /** Also a communication to the members with an account (default). */
+  notify: z.boolean().default(true),
+});
+
+export const RecordAttendanceSchema = z.object({
+  entries: z
+    .array(
+      z.object({
+        attendanceId: idOf('meetingAttendance'),
+        present: z.boolean(),
+        justified: z.boolean().default(false),
+      }),
+    )
+    .min(1)
+    .max(300),
+});
+
+export const CreateMeetingMinutesSchema = z.object({
+  body: z.string().trim().min(10).max(200_000).optional(),
+});
+
+export const BodyMeetingSchema = z.object({
+  id: z.string(),
+  bodyId: z.string(),
+  scheduledAt: z.string(),
+  place: z.string(),
+  urgentReason: z.string().nullable(),
+  agenda: z.array(z.object({ id: z.string(), position: z.number(), title: z.string() })),
+  attendance: z.array(
+    z.object({
+      id: z.string(),
+      userId: z.string().nullable(),
+      displayName: z.string(),
+      role: z.enum(BODY_MEMBER_ROLES),
+      present: z.boolean().nullable(),
+      justified: z.boolean(),
+    }),
+  ),
+  minutes: z.array(
+    z.object({
+      version: z.number(),
+      body: z.string(),
+      createdBy: z.string(),
+      approvedAt: z.string().nullable(),
+    }),
+  ),
+  cancellation: CancellationSchema,
+});
+
+export const RecordElectionSchema = z.object({
+  schoolYearId: idOf('schoolYear'),
+  bodyKind: z.enum(BODY_KINDS),
+  classGroupId: idOf('classGroup').optional(),
+  category: z.enum(ELECTORAL_CATEGORIES),
+  seats: z.number().int().min(1).max(30),
+  heldOn: DateSchema,
+  candidates: z
+    .array(
+      z.object({
+        displayName: z.string().trim().min(2).max(200),
+        studentId: idOf('student').optional(),
+        userId: idOf('user').optional(),
+        votes: z.number().int().min(0).max(100_000),
+      }),
+    )
+    .min(1)
+    .max(200),
+  /** A tie on the last seat: the positions (in `candidates`) drawn by lot. */
+  drawn: z.array(z.number().int().min(0)).max(30).default([]),
+});
+
+export const RepresentativeSchema = z.object({
+  candidateId: z.string(),
+  electionId: z.string(),
+  bodyKind: z.enum(BODY_KINDS),
+  classGroupId: z.string().nullable(),
+  category: z.enum(ELECTORAL_CATEGORIES),
+  displayName: z.string(),
+  studentId: z.string().nullable(),
+  userId: z.string().nullable(),
+  votes: z.number(),
+  heldOn: z.string(),
+});
+
+export type CreateBody = z.infer<typeof CreateBodySchema>;
+export type AddBodyMember = z.infer<typeof AddBodyMemberSchema>;
+export type Body = z.infer<typeof BodySchema>;
+export type BodyMember = z.infer<typeof BodyMemberSchema>;
+export type ConveneMeeting = z.infer<typeof ConveneMeetingSchema>;
+export type RecordAttendance = z.infer<typeof RecordAttendanceSchema>;
+export type CreateMeetingMinutes = z.infer<typeof CreateMeetingMinutesSchema>;
+export type BodyMeeting = z.infer<typeof BodyMeetingSchema>;
+export type RecordElection = z.infer<typeof RecordElectionSchema>;
+export type Representative = z.infer<typeof RepresentativeSchema>;

@@ -306,6 +306,7 @@ export const ATTACHMENT_OWNER_KINDS = [
   'student_plan',
   'scrutiny_minutes',
   'school_document',
+  'meeting_minutes',
 ] as const;
 export type AttachmentOwnerKind = (typeof ATTACHMENT_OWNER_KINDS)[number];
 
@@ -324,3 +325,35 @@ export type DocumentKind = (typeof DOCUMENT_KINDS)[number];
 
 export const DOCUMENT_STATUSES = ['draft', 'submitted', 'approved'] as const;
 export type DocumentStatus = (typeof DOCUMENT_STATUSES)[number];
+
+/**
+ * Collegial bodies (organi collegiali): the class council, the teachers' board (collegio dei
+ * docenti), a department, the school council (consiglio d'istituto), its executive board (giunta),
+ * the guarantee body (organo di garanzia), any other committee.
+ */
+export const BODY_KINDS = [
+  'class_council',
+  'teachers_board',
+  'department',
+  'school_council',
+  'executive_board',
+  'guarantee_body',
+  'committee',
+] as const;
+export type BodyKind = (typeof BODY_KINDS)[number];
+
+/** How someone sits in a body. */
+export const BODY_MEMBER_ROLES = [
+  'chair',
+  'secretary',
+  'teacher',
+  'parent_rep',
+  'student_rep',
+  'staff_rep',
+  'member',
+] as const;
+export type BodyMemberRole = (typeof BODY_MEMBER_ROLES)[number];
+
+/** Who elects and is elected: parents, students, teachers, administrative and auxiliary staff. */
+export const ELECTORAL_CATEGORIES = ['parent', 'student', 'teacher', 'staff'] as const;
+export type ElectoralCategory = (typeof ELECTORAL_CATEGORIES)[number];

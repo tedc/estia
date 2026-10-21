@@ -1,0 +1,78 @@
+import { describe, expect, it } from 'vitest';
+import { bodyRoleMay, checkConvocation, electionOutcome, meetingMinutesDraft } from './bodies';
+
+describe('checkConvocation', () => {
+  const now = new Date('2026-10-21T10:00:00Z');
+  const base = { now, noticeDays: 5, urgent: false, agendaItems: 2 };
+  it('wants a future date with notice and an agenda, unless urgent', () => {
+    expect(checkConvocation({ ...base, scheduledAt: new Date('2026-10-27T15:00:00Z') })).toEqual({
+      ok: true,
+    });
+    expect(
+      checkConvocation({ ...base, scheduledAt: new Date('2026-10-23T15:00:00Z') }),
+    ).toMatchObject({
+      reason: 'notice_too_short',
+    });
+    expect(
+      checkConvocation({ ...base, urgent: true, scheduledAt: new Date('2026-10-23T15:00:00Z') }),
+    ).toEqual({
+      ok: true,
+    });
+    expect(
+      checkConvocation({ ...base, scheduledAt: new Date('2026-10-20T15:00:00Z') }),
+    ).toMatchObject({
+      reason: 'in_the_past',
+    });
+    expect(
+      checkConvocation({ ...base, agendaItems: 0, scheduledAt: new Date('2026-10-30T15:00:00Z') }),
+    ).toMatchObject({ reason: 'agenda_required' });
+  });
+});
+
+describe('bodyRoleMay', () => {
+  it('lets the chair do everything and the secretary record', () => {
+    expect(bodyRoleMay('chair', 'convene')).toBe(true);
+    expect(bodyRoleMay('secretary', 'convene')).toBe(false);
+    expect(bodyRoleMay('secretary', 'minutes')).toBe(true);
+    expect(bodyRoleMay('teacher', 'attendance')).toBe(false);
+    expect(bodyRoleMay(null, 'minutes')).toBe(false);
+  });
+});
+
+describe('electionOutcome', () => {
+  it('elects the most voted, asks a draw for a tie on the last seat', () => {
+    const list = [
+      { id: 'a', votes: 10 },
+      { id: 'b', votes: 7 },
+      { id: 'c', votes: 7 },
+      { id: 'd', votes: 2 },
+      { id: 'e', votes: 0 },
+    ];
+    expect(electionOutcome(list, 1)).toEqual({ ok: true, elected: ['a'] });
+    expect(electionOutcome(list, 2)).toEqual({
+      ok: false,
+      reason: 'tie_needs_draw',
+      tied: ['b', 'c'],
+      seatsLeft: 1,
+    });
+    expect(electionOutcome(list, 2, ['c'])).toEqual({ ok: true, elected: ['a', 'c'] });
+    expect(electionOutcome(list, 2, ['d'])).toEqual({ ok: false, reason: 'draw_invalid' });
+    expect(electionOutcome(list, 3)).toEqual({ ok: true, elected: ['a', 'b', 'c'] });
+    expect(electionOutcome(list, 10)).toEqual({ ok: true, elected: ['a', 'b', 'c', 'd'] });
+  });
+});
+
+describe('meetingMinutesDraft', () => {
+  it('lists the present, the absent and the agenda', () => {
+    const text = meetingMinutesDraft({
+      bodyName: 'Consiglio della classe 4ª B',
+      scheduledAt: '2026-11-10 15:00',
+      place: 'Aula 12',
+      present: ['Prof. Rossi'],
+      absent: ['Prof. Bianchi'],
+      agenda: ['Andamento didattico', 'Uscite'],
+    });
+    expect(text).toContain('Presenti: Prof. Rossi.');
+    expect(text).toContain('2. Uscite');
+  });
+});

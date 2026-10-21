@@ -6,6 +6,8 @@ import { AgendaService } from './agenda/agenda.service';
 import { AttachmentsController } from './attachments/attachments.controller';
 import { AttachmentsService } from './attachments/attachments.service';
 import { createAuth } from './auth/auth';
+import { BodiesController } from './bodies/bodies.controller';
+import { BodiesService } from './bodies/bodies.service';
 import { CalendarController } from './calendar/calendar.controller';
 import { CalendarService } from './calendar/calendar.service';
 import { ClassEventsController } from './class-events/class-events.controller';
@@ -112,6 +114,7 @@ export class AppModule implements OnApplicationShutdown {
         NotificationsController,
         AttachmentsController,
         DocumentsController,
+        BodiesController,
       ],
       providers: [
         { provide: APP_CONFIG, useValue: config },
@@ -151,6 +154,7 @@ export class AppModule implements OnApplicationShutdown {
         NotificationsService,
         AttachmentsService,
         DocumentsService,
+        BodiesService,
       ],
       exports: [AUTH],
     };

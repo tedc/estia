@@ -1,0 +1,698 @@
+import { Injectable } from '@nestjs/common';
+import type {
+  AddBodyMember,
+  Body,
+  BodyMeeting,
+  BodyMember,
+  CancelRequest,
+  ConveneMeeting,
+  CreateBody,
+  CreatedResponse,
+  CreateMeetingMinutes,
+  RecordAttendance,
+  RecordElection,
+  Representative,
+} from '@registro/contracts';
+import {
+  agendaItems,
+  bodyMeetings,
+  bodyMembers,
+  classGroups,
+  collegialBodies,
+  communicationRecipients,
+  communications,
+  electionCandidates,
+  elections,
+  meetingAttendance,
+  meetingMinutes,
+  memberships,
+  schools,
+  students,
+  type TenantTransaction,
+  teachings,
+  users,
+} from '@registro/db';
+import {
+  type BodyMemberRole,
+  bodyRoleMay,
+  checkConvocation,
+  electionOutcome,
+  meetingMinutesDraft,
+  newId,
+} from '@registro/domain';
+import { and, asc, desc, eq, gte, inArray, isNull, lte, or } from 'drizzle-orm';
+import {
+  ADMIN_ROLES,
+  isAdmin,
+  isClassCoordinator,
+  requireAnyRole,
+  STAFF_ROLES,
+  todayInItaly,
+} from '../common/access';
+import { SchoolActions } from '../common/actions';
+import { badRequest, forbidden, notFound, unprocessable } from '../common/api-errors';
+import { notify } from '../common/notify';
+import { cancellationBy, cancellationOf } from '../register/cancellation';
+import type { SchoolContext } from '../school-context/school-context';
+
+type BodyRow = typeof collegialBodies.$inferSelect;
+
+const REFUSALS = {
+  in_the_past: 'La riunione va convocata per una data futura.',
+  notice_too_short:
+    'Il preavviso è inferiore a quello del regolamento: indica il motivo dell’urgenza.',
+  agenda_required: 'Serve un ordine del giorno.',
+} as const;
+
+/**
+ * The members of a body on `date`: those named for it, and those by right — the teachers of the
+ * class and its elected representatives for a class council, every teacher for the teachers'
+ * board.
+ */
+export async function membersOf(
+  tx: TenantTransaction,
+  body: BodyRow,
+  date: string = todayInItaly(),
+): Promise<BodyMember[]> {
+  const named = await tx
+    .select()
+    .from(bodyMembers)
+    .where(
+      and(
+        eq(bodyMembers.bodyId, body.id),
+        isNull(bodyMembers.cancelledAt),
+        lte(bodyMembers.startsOn, date),
+        or(isNull(bodyMembers.endsOn), gte(bodyMembers.endsOn, date)),
+      ),
+    );
+  const result: BodyMember[] = named.map((m) => ({
+    id: m.id,
+    userId: m.userId,
+    displayName: m.displayName,
+    role: m.role,
+    byRight: false,
+  }));
+  const has = (userId: string) => result.some((m) => m.userId === userId);
+  if (body.kind === 'class_council' && body.classGroupId) {
+    const teachers = await tx
+      .select({ id: users.id, displayName: users.displayName })
+      .from(teachings)
+      .innerJoin(users, eq(users.id, teachings.teacherId))
+      .where(
+        and(
+          eq(teachings.classGroupId, body.classGroupId),
+          or(isNull(teachings.startsOn), lte(teachings.startsOn, date)),
+          or(isNull(teachings.endsOn), gte(teachings.endsOn, date)),
+        ),
+      );
+    const [cls] = await tx.select().from(classGroups).where(eq(classGroups.id, body.classGroupId));
+    for (const t of teachers)
+      if (!has(t.id))
+        result.push({
+          id: null,
+          userId: t.id,
+          displayName: t.displayName,
+          role: cls?.coordinatorId === t.id ? 'chair' : 'teacher',
+          byRight: true,
+        });
+    for (const rep of await representativesOf(tx, body.schoolYearId, body.classGroupId))
+      if (!rep.userId || !has(rep.userId))
+        result.push({
+          id: null,
+          userId: rep.userId,
+          displayName: rep.displayName,
+          role: rep.category === 'student' ? 'student_rep' : 'parent_rep',
+          byRight: true,
+        });
+  }
+  if (body.kind === 'teachers_board') {
+    const teachers = await tx
+      .select({ id: users.id, displayName: users.displayName })
+      .from(memberships)
+      .innerJoin(users, eq(users.id, memberships.userId))
+      .where(
+        and(
+          inArray(memberships.role, ['teacher', 'class_coordinator']),
+          or(isNull(memberships.endsOn), gte(memberships.endsOn, date)),
+        ),
+      );
+    for (const t of teachers)
+      if (!has(t.id)) {
+        result.push({
+          id: null,
+          userId: t.id,
+          displayName: t.displayName,
+          role: 'teacher',
+          byRight: true,
+        });
+      }
+  }
+  return result;
+}
+
+/** The elected of a year (and class): the representatives' register. */
+async function representativesOf(
+  tx: TenantTransaction,
+  schoolYearId: string,
+  classGroupId?: string | null,
+): Promise<Representative[]> {
+  const rows = await tx
+    .select({ c: electionCandidates, e: elections, studentUser: students.userId })
+    .from(electionCandidates)
+    .innerJoin(elections, eq(elections.id, electionCandidates.electionId))
+    .leftJoin(students, eq(students.id, electionCandidates.studentId))
+    .where(
+      and(
+        eq(elections.schoolYearId, schoolYearId),
+        isNull(elections.cancelledAt),
+        eq(electionCandidates.elected, true),
+        classGroupId ? eq(elections.classGroupId, classGroupId) : undefined,
+      ),
+    )
+    .orderBy(asc(elections.bodyKind), desc(electionCandidates.votes));
+  return rows.map(({ c, e, studentUser }) => ({
+    candidateId: c.id,
+    electionId: e.id,
+    bodyKind: e.bodyKind,
+    classGroupId: e.classGroupId,
+    category: e.category,
+    displayName: c.displayName,
+    studentId: c.studentId,
+    userId: c.userId ?? studentUser ?? null,
+    votes: c.votes,
+    heldOn: e.heldOn,
+  }));
+}
+
+/**
+ * Collegial bodies: members (named and by right), convocations with notice and agenda, attendance,
+ * minutes in versions, and the register of elected representatives.
+ */
+@Injectable()
+export class BodiesService {
+  constructor(private readonly actions: SchoolActions) {}
+
+  create(ctx: SchoolContext, input: CreateBody): Promise<CreatedResponse> {
+    requireAnyRole(ctx, ADMIN_ROLES);
+    const id = newId('collegialBody');
+    return this.actions.write(ctx, async (tx) => {
+      if ((input.kind === 'class_council') !== Boolean(input.classGroupId))
+        throw badRequest(
+          'class_council_class',
+          'Il consiglio di classe, e solo lui, ha una classe.',
+        );
+      await tx.insert(collegialBodies).values({
+        id,
+        schoolId: ctx.schoolId,
+        schoolYearId: input.schoolYearId,
+        kind: input.kind,
+        name: input.name,
+        classGroupId: input.classGroupId ?? null,
+        createdBy: ctx.userId,
+      });
+      return {
+        result: { id },
+        record: { action: 'body.create', targetId: id, details: { ...input } },
+      };
+    });
+  }
+
+  list(ctx: SchoolContext, schoolYearId?: string): Promise<Body[]> {
+    requireAnyRole(ctx, STAFF_ROLES);
+    return this.actions.read(ctx, async (tx) => {
+      const rows = await tx
+        .select()
+        .from(collegialBodies)
+        .where(schoolYearId ? eq(collegialBodies.schoolYearId, schoolYearId) : undefined)
+        .orderBy(asc(collegialBodies.kind), asc(collegialBodies.name));
+      return rows.map(bodyOf);
+    });
+  }
+
+  addMember(ctx: SchoolContext, bodyId: string, input: AddBodyMember): Promise<CreatedResponse> {
+    requireAnyRole(ctx, ADMIN_ROLES);
+    const id = newId('bodyMember');
+    return this.actions.write(ctx, async (tx) => {
+      await this.body(tx, bodyId);
+      await tx.insert(bodyMembers).values({
+        id,
+        schoolId: ctx.schoolId,
+        bodyId,
+        userId: input.userId ?? null,
+        displayName: input.displayName,
+        role: input.role,
+        startsOn: input.startsOn,
+        endsOn: input.endsOn ?? null,
+      });
+      return {
+        result: { id },
+        record: { action: 'body.member', targetId: id, details: { bodyId, role: input.role } },
+      };
+    });
+  }
+
+  removeMember(ctx: SchoolContext, id: string, input: CancelRequest): Promise<CreatedResponse> {
+    requireAnyRole(ctx, ADMIN_ROLES);
+    return this.actions.write(ctx, async (tx) => {
+      const [row] = await tx.select().from(bodyMembers).where(eq(bodyMembers.id, id));
+      if (!row) throw notFound('body_member_not_found', 'Componente inesistente.');
+      await tx
+        .update(bodyMembers)
+        .set(cancellationBy(ctx, input.reason))
+        .where(eq(bodyMembers.id, id));
+      return {
+        result: { id },
+        record: { action: 'body.member_cancel', targetId: id, details: input },
+      };
+    });
+  }
+
+  members(ctx: SchoolContext, bodyId: string): Promise<BodyMember[]> {
+    return this.actions.read(ctx, async (tx) => {
+      const body = await this.body(tx, bodyId);
+      const members = await membersOf(tx, body);
+      if (!isAdmin(ctx) && !members.some((m) => m.userId === ctx.userId))
+        throw forbidden('not_a_member', 'Vedono i componenti dell’organo e la segreteria.');
+      return members;
+    });
+  }
+
+  /** Convening: notice and agenda checked; the members are invited and, if asked, notified. */
+  convene(ctx: SchoolContext, bodyId: string, input: ConveneMeeting): Promise<CreatedResponse> {
+    const id = newId('bodyMeeting');
+    return this.actions.write(ctx, async (tx) => {
+      const body = await this.body(tx, bodyId);
+      await requireBodyRole(tx, ctx, body, 'convene');
+      const [school] = await tx.select({ notice: schools.convocationNoticeDays }).from(schools);
+      const check = checkConvocation({
+        now: new Date(),
+        scheduledAt: new Date(input.scheduledAt),
+        noticeDays: school?.notice ?? 5,
+        urgent: Boolean(input.urgentReason),
+        agendaItems: input.agenda.length,
+      });
+      if (!check.ok) throw unprocessable(check.reason, REFUSALS[check.reason]);
+      await tx.insert(bodyMeetings).values({
+        id,
+        schoolId: ctx.schoolId,
+        bodyId,
+        scheduledAt: new Date(input.scheduledAt),
+        place: input.place,
+        urgentReason: input.urgentReason ?? null,
+        convenedBy: ctx.userId,
+      });
+      await tx.insert(agendaItems).values(
+        input.agenda.map((title, i) => ({
+          id: newId('agendaItem'),
+          schoolId: ctx.schoolId,
+          meetingId: id,
+          position: i + 1,
+          title,
+        })),
+      );
+      const members = await membersOf(tx, body, input.scheduledAt.slice(0, 10));
+      if (members.length)
+        await tx.insert(meetingAttendance).values(
+          members.map((m) => ({
+            id: newId('meetingAttendance'),
+            schoolId: ctx.schoolId,
+            meetingId: id,
+            userId: m.userId,
+            displayName: m.displayName,
+            role: m.role,
+          })),
+        );
+      const invited = [
+        ...new Set(members.map((m) => m.userId).filter((u): u is string => u !== null)),
+      ];
+      if (input.notify && invited.length) {
+        const communicationId = newId('communication');
+        await tx.insert(communications).values({
+          id: communicationId,
+          schoolId: ctx.schoolId,
+          authorId: ctx.userId,
+          scope: 'people',
+          audience: { userIds: invited, bodyMeetingId: id },
+          title: `Convocazione: ${body.name}`,
+          body: [
+            `${body.name} è convocato il ${input.scheduledAt} presso ${input.place}.`,
+            '',
+            'Ordine del giorno:',
+            ...input.agenda.map((a, i) => `${i + 1}. ${a}`),
+          ].join('\n'),
+        });
+        await tx
+          .insert(communicationRecipients)
+          .values(invited.map((userId) => ({ schoolId: ctx.schoolId, communicationId, userId })));
+        await notify(tx, ctx.userId, ctx.schoolId, {
+          kind: 'communication',
+          targetId: communicationId,
+          userIds: invited,
+        });
+      }
+      return {
+        result: { id },
+        record: {
+          action: 'body.convene',
+          targetId: id,
+          details: { bodyId, invited: members.length },
+        },
+      };
+    });
+  }
+
+  cancelMeeting(ctx: SchoolContext, id: string, input: CancelRequest): Promise<CreatedResponse> {
+    return this.actions.write(ctx, async (tx) => {
+      const { body } = await meetingOf(tx, id);
+      await requireBodyRole(tx, ctx, body, 'convene');
+      await tx
+        .update(bodyMeetings)
+        .set(cancellationBy(ctx, input.reason))
+        .where(eq(bodyMeetings.id, id));
+      return {
+        result: { id },
+        record: { action: 'body.meeting_cancel', targetId: id, details: input },
+      };
+    });
+  }
+
+  meetings(ctx: SchoolContext, bodyId: string): Promise<BodyMeeting[]> {
+    return this.actions.read(ctx, async (tx) => {
+      const rows = await tx
+        .select()
+        .from(bodyMeetings)
+        .where(eq(bodyMeetings.bodyId, bodyId))
+        .orderBy(desc(bodyMeetings.scheduledAt));
+      const result: BodyMeeting[] = [];
+      for (const row of rows) {
+        const detail = await meetingDetail(tx, row.id);
+        if (isAdmin(ctx) || detail.attendance.some((a) => a.userId === ctx.userId))
+          result.push(detail);
+      }
+      return result;
+    });
+  }
+
+  /** Readers: who was convened, and the administration. */
+  getMeeting(ctx: SchoolContext, id: string): Promise<BodyMeeting> {
+    return this.actions.read(ctx, async (tx) => {
+      const detail = await meetingDetail(tx, id);
+      if (!isAdmin(ctx) && !detail.attendance.some((a) => a.userId === ctx.userId))
+        throw notFound('body_meeting_not_found', 'Riunione inesistente.');
+      return detail;
+    });
+  }
+
+  recordAttendance(
+    ctx: SchoolContext,
+    id: string,
+    input: RecordAttendance,
+  ): Promise<CreatedResponse> {
+    return this.actions.write(ctx, async (tx) => {
+      const { body } = await meetingOf(tx, id);
+      await requireBodyRole(tx, ctx, body, 'attendance');
+      const rows = await tx
+        .select()
+        .from(meetingAttendance)
+        .where(eq(meetingAttendance.meetingId, id));
+      for (const entry of input.entries) {
+        if (!rows.some((r) => r.id === entry.attendanceId))
+          throw badRequest('not_convened', 'Una persona indicata non è tra i convocati.');
+        await tx
+          .update(meetingAttendance)
+          .set({
+            present: entry.present,
+            justified: entry.present ? false : entry.justified,
+            recordedBy: ctx.userId,
+            recordedAt: new Date(),
+          })
+          .where(eq(meetingAttendance.id, entry.attendanceId));
+      }
+      return {
+        result: { id },
+        record: {
+          action: 'body.attendance',
+          targetId: id,
+          details: { entries: input.entries.length },
+        },
+      };
+    });
+  }
+
+  addMinutes(
+    ctx: SchoolContext,
+    id: string,
+    input: CreateMeetingMinutes,
+  ): Promise<CreatedResponse> {
+    const minutesId = newId('meetingMinutes');
+    return this.actions.write(ctx, async (tx) => {
+      const { body, meeting } = await meetingOf(tx, id);
+      await requireBodyRole(tx, ctx, body, 'minutes');
+      const versions = await tx
+        .select()
+        .from(meetingMinutes)
+        .where(eq(meetingMinutes.meetingId, id))
+        .orderBy(desc(meetingMinutes.version));
+      if (versions.some((v) => v.approvedAt))
+        throw unprocessable('minutes_approved', 'Il verbale è già approvato.');
+      let text = input.body;
+      if (!text) {
+        const detail = await meetingDetail(tx, id);
+        text = meetingMinutesDraft({
+          bodyName: body.name,
+          scheduledAt: meeting.scheduledAt.toISOString(),
+          place: meeting.place,
+          present: detail.attendance.filter((a) => a.present).map((a) => a.displayName),
+          absent: detail.attendance
+            .filter((a) => a.present === false)
+            .map((a) => `${a.displayName}${a.justified ? ' (giustificato)' : ''}`),
+          agenda: detail.agenda.map((a) => a.title),
+        });
+      }
+      const version = (versions[0]?.version ?? 0) + 1;
+      await tx.insert(meetingMinutes).values({
+        id: minutesId,
+        schoolId: ctx.schoolId,
+        meetingId: id,
+        version,
+        body: text,
+        createdBy: ctx.userId,
+      });
+      return {
+        result: { id: minutesId },
+        record: { action: 'body.minutes', targetId: minutesId, details: { version } },
+      };
+    });
+  }
+
+  approveMinutes(ctx: SchoolContext, id: string, version: number): Promise<CreatedResponse> {
+    return this.actions.write(ctx, async (tx) => {
+      const { body } = await meetingOf(tx, id);
+      await requireBodyRole(tx, ctx, body, 'convene');
+      const versions = await tx
+        .select()
+        .from(meetingMinutes)
+        .where(eq(meetingMinutes.meetingId, id))
+        .orderBy(desc(meetingMinutes.version));
+      const row = versions.find((v) => v.version === version);
+      if (!row) throw notFound('minutes_not_found', 'Versione del verbale inesistente.');
+      if (versions[0]?.version !== version)
+        throw unprocessable('minutes_not_latest', 'Si approva l’ultima versione del verbale.');
+      await tx
+        .update(meetingMinutes)
+        .set({ approvedAt: new Date(), approvedBy: ctx.userId })
+        .where(eq(meetingMinutes.id, row.id));
+      return {
+        result: { id: row.id },
+        record: { action: 'body.minutes_approve', targetId: row.id, details: { version } },
+      };
+    });
+  }
+
+  /** The results of an election: the domain decides the elected, a tie needs the draw. */
+  recordElection(ctx: SchoolContext, input: RecordElection): Promise<CreatedResponse> {
+    requireAnyRole(ctx, ADMIN_ROLES);
+    const id = newId('election');
+    return this.actions.write(ctx, async (tx) => {
+      if ((input.bodyKind === 'class_council') !== Boolean(input.classGroupId))
+        throw badRequest(
+          'class_council_class',
+          'Le elezioni del consiglio di classe indicano la classe.',
+        );
+      const ids = input.candidates.map(() => newId('electionCandidate'));
+      const outcome = electionOutcome(
+        input.candidates.map((c, i) => ({ id: ids[i] as string, votes: c.votes })),
+        input.seats,
+        input.drawn.map((i) => ids[i] as string).filter(Boolean),
+      );
+      if (!outcome.ok)
+        throw unprocessable(
+          outcome.reason,
+          outcome.reason === 'tie_needs_draw'
+            ? 'Parità per l’ultimo seggio: indica chi è stato sorteggiato.'
+            : 'Il sorteggio deve indicare, tra i pari, tanti eletti quanti seggi restano.',
+        );
+      await tx.insert(elections).values({
+        id,
+        schoolId: ctx.schoolId,
+        schoolYearId: input.schoolYearId,
+        bodyKind: input.bodyKind,
+        classGroupId: input.classGroupId ?? null,
+        category: input.category,
+        seats: input.seats,
+        heldOn: input.heldOn,
+        recordedBy: ctx.userId,
+      });
+      await tx.insert(electionCandidates).values(
+        input.candidates.map((c, i) => ({
+          id: ids[i] as string,
+          schoolId: ctx.schoolId,
+          electionId: id,
+          displayName: c.displayName,
+          studentId: c.studentId ?? null,
+          userId: c.userId ?? null,
+          votes: c.votes,
+          elected: outcome.elected.includes(ids[i] as string),
+        })),
+      );
+      return {
+        result: { id },
+        record: {
+          action: 'election.record',
+          targetId: id,
+          details: {
+            bodyKind: input.bodyKind,
+            category: input.category,
+            elected: outcome.elected.length,
+          },
+        },
+      };
+    });
+  }
+
+  cancelElection(ctx: SchoolContext, id: string, input: CancelRequest): Promise<CreatedResponse> {
+    requireAnyRole(ctx, ADMIN_ROLES);
+    return this.actions.write(ctx, async (tx) => {
+      const [row] = await tx.select().from(elections).where(eq(elections.id, id));
+      if (!row) throw notFound('election_not_found', 'Elezione inesistente.');
+      await tx.update(elections).set(cancellationBy(ctx, input.reason)).where(eq(elections.id, id));
+      return {
+        result: { id },
+        record: { action: 'election.cancel', targetId: id, details: input },
+      };
+    });
+  }
+
+  /** The register of elected representatives: names and votes of the elected, for the school. */
+  representatives(
+    ctx: SchoolContext,
+    schoolYearId: string,
+    classGroupId?: string,
+  ): Promise<Representative[]> {
+    return this.actions.read(ctx, (tx) => representativesOf(tx, schoolYearId, classGroupId));
+  }
+
+  private async body(tx: TenantTransaction, id: string): Promise<BodyRow> {
+    const [row] = await tx.select().from(collegialBodies).where(eq(collegialBodies.id, id));
+    if (!row) throw notFound('body_not_found', 'Organo inesistente.');
+    return row;
+  }
+}
+
+export async function meetingOf(tx: TenantTransaction, id: string) {
+  const [row] = await tx
+    .select({ meeting: bodyMeetings, body: collegialBodies })
+    .from(bodyMeetings)
+    .innerJoin(collegialBodies, eq(collegialBodies.id, bodyMeetings.bodyId))
+    .where(eq(bodyMeetings.id, id));
+  if (!row) throw notFound('body_meeting_not_found', 'Riunione inesistente.');
+  return row;
+}
+export async function meetingDetail(tx: TenantTransaction, id: string): Promise<BodyMeeting> {
+  const { meeting } = await meetingOf(tx, id);
+  const agenda = await tx
+    .select()
+    .from(agendaItems)
+    .where(eq(agendaItems.meetingId, id))
+    .orderBy(asc(agendaItems.position));
+  const attendance = await tx
+    .select()
+    .from(meetingAttendance)
+    .where(eq(meetingAttendance.meetingId, id))
+    .orderBy(asc(meetingAttendance.displayName));
+  const minutes = await tx
+    .select()
+    .from(meetingMinutes)
+    .where(eq(meetingMinutes.meetingId, id))
+    .orderBy(asc(meetingMinutes.version));
+  return {
+    id: meeting.id,
+    bodyId: meeting.bodyId,
+    scheduledAt: meeting.scheduledAt.toISOString(),
+    place: meeting.place,
+    urgentReason: meeting.urgentReason,
+    agenda: agenda.map((a) => ({ id: a.id, position: a.position, title: a.title })),
+    attendance: attendance.map((a) => ({
+      id: a.id,
+      userId: a.userId,
+      displayName: a.displayName,
+      role: a.role,
+      present: a.present,
+      justified: a.justified,
+    })),
+    minutes: minutes.map((m) => ({
+      version: m.version,
+      body: m.body,
+      createdBy: m.createdBy,
+      approvedAt: m.approvedAt?.toISOString() ?? null,
+    })),
+    cancellation: cancellationOf(meeting),
+  };
+}
+export async function requireBodyRole(
+  tx: TenantTransaction,
+  ctx: SchoolContext,
+  body: BodyRow,
+  act: 'convene' | 'attendance' | 'minutes',
+) {
+  if (isAdmin(ctx)) return;
+  let role: BodyMemberRole | null =
+    (await membersOf(tx, body)).find((m) => m.userId === ctx.userId && !m.byRight)?.role ?? null;
+  if (
+    role === null &&
+    body.kind === 'class_council' &&
+    body.classGroupId &&
+    (await isClassCoordinator(tx, ctx, body.classGroupId, todayInItaly()))
+  )
+    role = 'chair';
+  if (!bodyRoleMay(role, act))
+    throw forbidden(
+      'body_role_required',
+      'Lo fa chi presiede l’organo (o il segretario per il verbale).',
+    );
+}
+/** For attachments of minutes: read like the meeting, write like the minutes. */
+export async function requireMeetingAccess(
+  tx: TenantTransaction,
+  ctx: SchoolContext,
+  meetingId: string,
+  mode: 'read' | 'write',
+) {
+  if (mode === 'write') {
+    const { body } = await meetingOf(tx, meetingId);
+    return requireBodyRole(tx, ctx, body, 'minutes');
+  }
+  const detail = await meetingDetail(tx, meetingId);
+  if (!isAdmin(ctx) && !detail.attendance.some((a) => a.userId === ctx.userId))
+    throw forbidden('attachment_access_denied', 'Non puoi vedere questo verbale.');
+}
+function bodyOf(row: BodyRow): Body {
+  return {
+    id: row.id,
+    schoolYearId: row.schoolYearId,
+    kind: row.kind,
+    name: row.name,
+    classGroupId: row.classGroupId,
+    cancellation: cancellationOf(row),
+  };
+}

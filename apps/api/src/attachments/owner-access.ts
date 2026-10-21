@@ -5,6 +5,7 @@ import {
   consentRequests,
   homeworkAssignments,
   lessons,
+  meetingMinutes,
   schoolDocuments,
   scrutinies,
   scrutinyMinutes,
@@ -13,6 +14,7 @@ import {
 } from '@registro/db';
 import { type AttachmentOwnerKind, planAccess } from '@registro/domain';
 import { and, eq } from 'drizzle-orm';
+import { requireMeetingAccess } from '../bodies/bodies.service';
 import {
   isAdmin,
   relationToStudent,
@@ -24,6 +26,7 @@ import {
 import { forbidden, notFound } from '../common/api-errors';
 import { guardedStudents } from '../common/guardians';
 import { requireDocumentAccess } from '../documents/documents.service';
+
 import type { SchoolContext } from '../school-context/school-context';
 
 export type OwnerAccess = 'read' | 'write';
@@ -105,6 +108,11 @@ export async function requireOwnerAccess(
       const [doc] = await tx.select().from(schoolDocuments).where(eq(schoolDocuments.id, ownerId));
       if (!doc) throw missing();
       return requireDocumentAccess(tx, ctx, doc, mode);
+    }
+    case 'meeting_minutes': {
+      const [row] = await tx.select().from(meetingMinutes).where(eq(meetingMinutes.id, ownerId));
+      if (!row) throw missing();
+      return requireMeetingAccess(tx, ctx, row.meetingId, mode);
     }
     case 'scrutiny_minutes': {
       const [row] = await tx

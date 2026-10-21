@@ -37,6 +37,9 @@ Breve: i dettagli stanno nei commit e nei documenti.
 - Documenti del docente: piano di lavoro, programma svolto generato dalle lezioni firmate,
   relazione finale, documento del 15 maggio; versioni con bozza, consegna, restituzione,
   approvazione. Test: 532 → 543.
+- Organi collegiali: consigli di classe (componenti di diritto e rappresentanti eletti), collegio,
+  dipartimenti, consiglio d'istituto; convocazioni con preavviso e ordine del giorno, presenze,
+  verbale in versioni approvato; registro degli eletti dai risultati. Test: 543 → 555.
 
 ## 2026-10-20: registro di classe completo (solo API)
 

@@ -5,6 +5,8 @@ import {
   ATTACHMENT_OWNER_KINDS,
   ATTENDANCE_AUTHORISATIONS,
   ATTENDANCE_KINDS,
+  BODY_KINDS,
+  BODY_MEMBER_ROLES,
   CALENDAR_CLOSURE_KINDS,
   CLASS_EVENT_KINDS,
   COMMUNICATION_SCOPES,
@@ -15,6 +17,7 @@ import {
   DISCIPLINARY_MEASURE_KINDS,
   DOCUMENT_KINDS,
   DOCUMENT_STATUSES,
+  ELECTORAL_CATEGORIES,
   EXEMPTION_KINDS,
   FIELD_TRIP_KINDS,
   FINAL_OUTCOMES,
@@ -92,3 +95,6 @@ export const notificationModeEnum = pgEnum('notification_mode', NOTIFICATION_MOD
 export const attachmentOwnerKindEnum = pgEnum('attachment_owner_kind', ATTACHMENT_OWNER_KINDS);
 export const documentKindEnum = pgEnum('document_kind', DOCUMENT_KINDS);
 export const documentStatusEnum = pgEnum('document_status', DOCUMENT_STATUSES);
+export const bodyKindEnum = pgEnum('body_kind', BODY_KINDS);
+export const bodyMemberRoleEnum = pgEnum('body_member_role', BODY_MEMBER_ROLES);
+export const electoralCategoryEnum = pgEnum('electoral_category', ELECTORAL_CATEGORIES);

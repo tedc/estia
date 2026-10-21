@@ -3,6 +3,28 @@
 Ogni voce: data, decisione, perché, alternative scartate. Le voci non si cancellano: una
 decisione superata si segna come tale e si rimanda a quella nuova.
 
+## 2026-10-21: organi collegiali, convocazioni, presenze, verbali e rappresentanti eletti
+
+**Decisione.** Un solo modello per consigli di classe, collegio dei docenti, dipartimenti,
+consiglio d'istituto, giunta, organo di garanzia e commissioni (`collegial_bodies`). I componenti
+di diritto non si copiano: il consiglio di classe sono i docenti della classe (presiede il
+coordinatore) e i rappresentanti eletti della classe; il collegio sono tutti i docenti; gli altri
+organi hanno i componenti nominati dall'amministrazione (`body_members`, con presidente e
+segretario). Convoca chi presiede (o l'amministrazione), con l'ordine del giorno e il preavviso
+della scuola (`convocation_notice_days`), oppure prima con il motivo dell'urgenza; i convocati si
+fissano alla convocazione (`meeting_attendance`) e ricevono una comunicazione. Presenze e verbale
+li registrano presidente o segretario; il verbale ha versioni, la prima può essere una bozza dai
+dati; approvata l'ultima, presenze e verbale non cambiano più. Leggono la riunione i convocati e
+l'amministrazione. Le elezioni dei rappresentanti si registrano come risultati (candidati e voti):
+gli eletti li decide il dominio, con il sorteggio indicato dalla scuola in caso di parità
+sull'ultimo seggio.
+**Perché.** Gli altri registri gestiscono i verbali come file caricati: qui la riunione, chi c'era
+e cosa si è deciso restano dati.
+**Da verificare.** Preavviso minimo e modalità di convocazione sono nel regolamento d'istituto
+(D.Lgs. 297/1994, artt. 5-10 e 37); numero di rappresentanti e criteri di parità (O.M. 215/1991):
+qui il numero di seggi lo indica la scuola. Le delibere numerate con il voto e il numero legale
+arrivano con la voce sul collegio e le delibere.
+
 ## 2026-10-21: documenti del docente e del consiglio di classe, in versioni con stato
 
 **Decisione.** `school_documents` per una cattedra (piano di lavoro, programma svolto, relazione

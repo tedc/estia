@@ -132,6 +132,15 @@
 | `attachments`          | `att`    | file allegato a un atto (comunicazione, compito, modulo, PEI/PDP, verbale dello scrutinio): nome pulito, tipo letto dal contenuto, dimensione, SHA-256, chiave di storage fatta dal server; si ritira, mai cancellato |
 | `school_documents`     | `doc`    | documento di una cattedra (piano di lavoro, programma svolto, relazione finale) o di una classe quinta (documento del 15 maggio), con lo stato bozza → consegnato → approvato; approvato è definitivo |
 | `document_versions`    | `dov`    | versione del testo di un documento: solo aggiunta, e solo in bozza |
+| `collegial_bodies`     | `bod`    | organo collegiale dell'anno: consiglio di classe (uno per classe), collegio dei docenti, dipartimento, consiglio d'istituto, giunta, organo di garanzia, commissione; si annulla |
+| `body_members`         | `bmb`    | componente nominato (presidente, segretario, membri di un dipartimento o del consiglio d'istituto) con date; i docenti della classe, i rappresentanti eletti e, per il collegio, tutti i docenti sono componenti di diritto senza riga |
+| `body_meetings`        | `bmt`    | convocazione: data e ora, luogo, motivo dell'urgenza se il preavviso è breve; si annulla |
+| `agenda_items`         | `agi`    | punto dell'ordine del giorno, in ordine |
+| `meeting_attendance`   | `mat`    | convocato (fissato alla convocazione) e presenza, con assenza giustificata; bloccata quando il verbale è approvato |
+| `meeting_minutes`      | `mmn`    | verbale della riunione in versioni, approvato una volta, poi niente più versioni |
+| `elections`            | `elc`    | risultati di un'elezione di rappresentanti (organo, classe, componente, seggi, data); niente voto online; si annulla |
+| `election_candidates`  | `ecd`    | candidato con i voti e se eletto (deciso dal dominio, sorteggio in caso di parità) |
+| `schools`              | —        | in più `convocation_notice_days` (giorni di preavviso, default 5) |
 
 ## Regole di dominio già implementate
 
@@ -165,6 +174,7 @@
 | Notifiche: modo per tipo e canale (default push subito, email nel riepilogo), matrice delle preferenze, giorno del riepilogo | `packages/domain/src/notifications.ts` |
 | Allegati: tipo dal contenuto (PDF, PNG, JPEG, WebP, documenti Office e OpenDocument dentro uno ZIP), dimensione massima, tipi ammessi, nome senza percorsi né caratteri di controllo | `packages/domain/src/files.ts` |
 | Documenti: passaggi di stato (bozza, consegnato, restituito, approvato), ambito per tipo, programma svolto dagli argomenti delle lezioni firmate, titoli del documento del 15 maggio | `packages/domain/src/documents.ts` |
+| Organi collegiali: preavviso e ordine del giorno della convocazione (urgenza motivata), chi presiede e chi verbalizza, eletti dai voti con sorteggio per la parità sull'ultimo seggio, bozza del verbale | `packages/domain/src/bodies.ts` |
 | Ruolo della firma dalla cattedra (prima quella della materia), supplente libero e diverso dall'assente, consegna dei compiti non prima della lezione | `packages/domain/src/lessons.ts` |
 
 ## Scelte da raffinare con l'uso

@@ -65,6 +65,14 @@ export const ID_PREFIX = {
   attachment: 'att',
   schoolDocument: 'doc',
   documentVersion: 'dov',
+  collegialBody: 'bod',
+  bodyMember: 'bmb',
+  bodyMeeting: 'bmt',
+  agendaItem: 'agi',
+  meetingAttendance: 'mat',
+  meetingMinutes: 'mmn',
+  election: 'elc',
+  electionCandidate: 'ecd',
 } as const;
 
 /** A public id of one entity, e.g. `idOf('student')` accepts `stu_…` only. */

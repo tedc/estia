@@ -2,6 +2,7 @@ export * from './agenda';
 export * from './attachments';
 export * from './audit';
 export * from './auth';
+export * from './bodies';
 export * from './calendar';
 export * from './class-events';
 export * from './communications';

@@ -1,0 +1,2 @@
+ALTER TABLE "schools" ADD COLUMN "convocation_notice_days" smallint DEFAULT 5 NOT NULL;--> statement-breakpoint
+ALTER TABLE "schools" ADD CONSTRAINT "schools_convocation_notice_check" CHECK ("schools"."convocation_notice_days" between 0 and 60);
