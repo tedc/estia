@@ -1359,3 +1359,13 @@ usa la stessa tabella `drizzle.__drizzle_migrations` (hash e date identici), ma 
 migrazione ed esegue prima gli `ALTER TYPE … ADD VALUE` con `IF NOT EXISTS`. Regola che ne segue:
 una migrazione può usare un valore di enum aggiunto in una migrazione precedente o nella stessa.
 Il test `packages/db/src/migrator.test.ts` aggiorna un database fermo alla 0037.
+
+## 2026-10-21 — Giorni di chiusura: rifiutati lezioni, assenze e attività fuori classe
+
+Nei giorni in cui la classe è chiusa (festività nazionale, chiusura della scuola, del plesso o della
+classe nel calendario) `POST /lessons`, `POST /attendance-events` e `POST /out-of-class` rispondono
+422 `school_closed` (`apps/api/src/common/api-errors.ts`, controllo in
+`apps/api/src/calendar/school-calendar.ts` › `requireOpenDay`). I giorni fuori dal periodo delle
+lezioni o non di lezione della settimana non si rifiutano qui: un sabato di recupero o una lezione
+prima dell'inizio si gestiscono con il calendario (CAL-1), non con un rifiuto che bloccherebbe il
+registro di una scuola configurata a metà.

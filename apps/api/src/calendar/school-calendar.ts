@@ -1,7 +1,7 @@
 import {
   calendarClosures,
   calendarExtraDays,
-  type classGroups,
+  classGroups,
   schools,
   schoolYears,
   type TenantTransaction,
@@ -14,6 +14,7 @@ import {
   type LessonCalendar,
 } from '@registro/domain';
 import { and, eq, isNull } from 'drizzle-orm';
+import { schoolClosed } from '../common/api-errors';
 
 type ClassRow = Pick<typeof classGroups.$inferSelect, 'id' | 'schoolYearId' | 'campusId'>;
 
@@ -99,4 +100,22 @@ export async function lessonCalendar(
 export async function classDayStatus(tx: TenantTransaction, classGroup: ClassRow, date: string) {
   const calendar = await lessonCalendar(tx, classGroup.schoolYearId, classGroup);
   return calendar ? dayStatus(calendar, date) : ({ lessonDay: true } as const);
+}
+
+/**
+ * Refuses an act of the register on a day the class is closed: a national holiday or a closure
+ * of the school, its plesso or the class. Days outside the lessons or off the lesson weekdays
+ * are left to the other checks.
+ */
+export async function requireOpenDay(
+  tx: TenantTransaction,
+  classGroupId: string,
+  date: string,
+): Promise<void> {
+  const [classGroup] = await tx.select().from(classGroups).where(eq(classGroups.id, classGroupId));
+  if (!classGroup) return;
+  const status = await classDayStatus(tx, classGroup, date);
+  if (status.lessonDay) return;
+  if (status.reason === 'outside_lessons' || status.reason === 'not_a_lesson_weekday') return;
+  throw schoolClosed(status.name);
 }

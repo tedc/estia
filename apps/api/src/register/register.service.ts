@@ -49,6 +49,7 @@ import {
   slotAtClock,
 } from '@registro/domain';
 import { and, asc, eq, gte, inArray, isNull, lte, or } from 'drizzle-orm';
+import { requireOpenDay } from '../calendar/school-calendar';
 import {
   classOfStudent,
   hasAnyRole,
@@ -168,6 +169,7 @@ export class RegisterService {
   createLesson(ctx: SchoolContext, input: CreateLesson): Promise<CreatedResponse> {
     const id = newId('lesson');
     return this.actions.write(ctx, async (tx) => {
+      await requireOpenDay(tx, input.classGroupId, input.date);
       const signer = await this.signerFor(tx, ctx, input.classGroupId, input.date, input.slot);
       if (signer?.substitution) {
         if (signer.substitution.subjectId !== input.subjectId)
@@ -446,6 +448,7 @@ export class RegisterService {
           'Lo studente non è iscritto a una classe in quella data.',
         );
       await requireClassRegisterAccess(tx, ctx, classGroupId, input.date);
+      await requireOpenDay(tx, classGroupId, input.date);
       const permission = input.standingPermissionId ? await this.permissionFor(tx, input) : null;
       if (permission && !input.clockTime) input.clockTime = permission.clockTime;
       const timed = input.kind === 'late_entry' || input.kind === 'early_exit';

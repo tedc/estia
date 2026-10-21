@@ -19,6 +19,7 @@ import {
 } from '@registro/db';
 import { newId, presenceAt } from '@registro/domain';
 import { and, asc, eq, gte, isNull, lte, or } from 'drizzle-orm';
+import { requireOpenDay } from '../calendar/school-calendar';
 import { classOfStudent, isAdmin, requireClassRegisterAccess } from '../common/access';
 import { SchoolActions } from '../common/actions';
 import { badRequest, forbidden, notFound, unprocessable } from '../common/api-errors';
@@ -44,6 +45,7 @@ export class PresenceService {
           'Lo studente non è iscritto a una classe in quella data.',
         );
       await requireClassRegisterAccess(tx, ctx, classGroupId, input.date);
+      await requireOpenDay(tx, classGroupId, input.date);
       const absent = await tx
         .select({ id: attendanceEvents.id })
         .from(attendanceEvents)
