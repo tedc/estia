@@ -1425,3 +1425,18 @@ dirigente o la segreteria sul portale dell'INPS, che è la fonte. Il registro co
 comunicazione di malattia (protocollata, senza diagnosi né dettagli sanitari) e l'assenza che ne
 segue. Se un giorno servisse annotare che la visita è stata chiesta, sarà una colonna nuova (una
 migrazione) e una scheda a parte. Da verificare con un esperto del personale scolastico.
+
+## 2026-10-21 — Segnatura di protocollo
+
+**Fonte.** Linee guida AgID sulla formazione, gestione e conservazione dei documenti informatici
+(maggio 2021, in vigore dal 1° gennaio 2022), allegato 6 «Comunicazione tra AOO di documenti
+amministrativi protocollati»; DPR 445/2000, art. 55 (la segnatura) e art. 57 (numero di almeno
+sette cifre, rinnovato ogni anno).
+
+**Decisione.** `protocolSegnatura` (`packages/domain/src/protocol.ts`) produce dai dati di una
+registrazione il timbro testuale («codice IPA - AOO - registro - numero - data - verso») e un
+`Segnatura.xml` con l'identificatore (codice amministrazione, AOO, registro, numero, data), verso,
+oggetto, classifica e impronta SHA-256 del documento. I codici si validano come codici (lettere,
+cifre, trattino basso). L'XML segue la struttura dell'allegato in forma ridotta: prima di
+scambiare documenti con un'altra AOO va **verificato** contro lo schema XSD ufficiale. Il collegamento
+con le registrazioni vere aspetta le colonne della scuola per IPA e AOO (scheda PROT-7).

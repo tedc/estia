@@ -189,3 +189,81 @@ export function dailyRegisterCsv(entries: readonly DailyRegisterEntry[]): string
  * signs: «I.1 Normativa e disposizioni attuative» of the default titolario («Da verificare»).
  */
 export const CIRCULAR_CLASS_CODE = 'I.1';
+
+/** What the segnatura of a protocol entry carries (Linee guida AgID 2021, allegato 6). */
+export interface SegnaturaInput {
+  /** Codice IPA of the administration, e.g. «istsc_fiis01200x». */
+  ipaCode: string;
+  /** Code of the area organizzativa omogenea (AOO), as registered on IPA. */
+  aooCode: string;
+  /** Code of the protocol register of the AOO. */
+  registerCode: string;
+  number: number;
+  /** Date of registration, YYYY-MM-DD. */
+  registeredOn: string;
+  direction: ProtocolDirection;
+  subject: string;
+  classificationCode: string;
+  /** SHA-256 of the main document, hex, if there is one. */
+  documentSha256: string | null;
+}
+
+export type SegnaturaResult =
+  | { ok: true; text: string; xml: string }
+  | { ok: false; reason: 'invalid_ipa_code' | 'invalid_aoo_code' | 'invalid_register_code' };
+
+const DIRECTION_CODES: Record<ProtocolDirection, string> = {
+  incoming: 'E',
+  outgoing: 'U',
+  internal: 'I',
+};
+
+const xmlText = (s: string) =>
+  s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+/**
+ * The segnatura di protocollo: the identifying data written on (or attached to) a registered
+ * document — administration (codice IPA), AOO, register, number of seven digits, date — and the
+ * metadata of the allegato 6 of the Linee guida AgID (subject, classification, hash of the
+ * document). `text` is the stamp printed on the document, `xml` the Segnatura.xml sent with it.
+ * The XML follows the structure of the allegato in a reduced form: to be checked against the
+ * official schema before interoperating with another AOO.
+ */
+export function protocolSegnatura(input: SegnaturaInput): SegnaturaResult {
+  if (!/^[a-z0-9_]{2,40}$/i.test(input.ipaCode)) return { ok: false, reason: 'invalid_ipa_code' };
+  if (!/^[A-Z0-9_]{1,40}$/i.test(input.aooCode)) return { ok: false, reason: 'invalid_aoo_code' };
+  if (!/^[A-Z0-9_]{1,40}$/i.test(input.registerCode))
+    return { ok: false, reason: 'invalid_register_code' };
+  const number = String(input.number).padStart(7, '0');
+  const [y, m, d] = input.registeredOn.split('-');
+  const text = [
+    input.ipaCode.toLowerCase(),
+    input.aooCode.toUpperCase(),
+    input.registerCode.toUpperCase(),
+    number,
+    `${d}/${m}/${y}`,
+    DIRECTION_CODES[input.direction],
+  ].join(' - ');
+  const hash = input.documentSha256
+    ? `\n    <Documento>\n      <Impronta algoritmo="SHA-256" codifica="hex">${xmlText(input.documentSha256)}</Impronta>\n    </Documento>`
+    : '';
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<Segnatura xmlns="http://www.agid.gov.it/protocollo/" versione="2021-05">
+  <Intestazione>
+    <Identificatore>
+      <CodiceAmministrazione>${xmlText(input.ipaCode.toLowerCase())}</CodiceAmministrazione>
+      <CodiceAOO>${xmlText(input.aooCode.toUpperCase())}</CodiceAOO>
+      <CodiceRegistro>${xmlText(input.registerCode.toUpperCase())}</CodiceRegistro>
+      <NumeroRegistrazione>${number}</NumeroRegistrazione>
+      <DataRegistrazione>${xmlText(input.registeredOn)}</DataRegistrazione>
+    </Identificatore>
+    <Verso>${DIRECTION_CODES[input.direction]}</Verso>
+    <Oggetto>${xmlText(input.subject)}</Oggetto>
+    <Classifica>${xmlText(input.classificationCode)}</Classifica>
+  </Intestazione>
+  <Descrizione>${hash}
+  </Descrizione>
+</Segnatura>
+`;
+  return { ok: true, text, xml };
+}
