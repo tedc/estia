@@ -15,6 +15,9 @@ import {
   PublishCircularSchema,
   PublishedCircularSchema,
   RemindedSchema,
+  type StrikeNoticeRequest,
+  StrikeNoticeRequestSchema,
+  StrikeNoticesSchema,
 } from '@registro/contracts';
 import { z } from 'zod';
 import { openApiSchema } from '../common/openapi-schema';
@@ -83,6 +86,17 @@ export class CircularsController {
   @ApiOkResponse({ schema: openApiSchema(AdhesionsSchema) })
   adhesions(@CurrentSchool() ctx: SchoolContext, @Param('id', idPipe) id: string) {
     return this.circulars.adhesions(ctx, id);
+  }
+
+  /** After a strike circular: the hours not guaranteed, to the families of each class touched. */
+  @Post('communications/:id/strike-notice')
+  @ApiOkResponse({ schema: openApiSchema(StrikeNoticesSchema) })
+  strikeNotice(
+    @CurrentSchool() ctx: SchoolContext,
+    @Param('id', idPipe) id: string,
+    @Body(new ZodValidationPipe(StrikeNoticeRequestSchema)) body: StrikeNoticeRequest,
+  ) {
+    return this.circulars.strikeNotice(ctx, id, body);
   }
 
   /** A reminder to whoever has not acknowledged yet. */

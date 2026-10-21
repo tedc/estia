@@ -182,6 +182,20 @@ export const AdhesionsSchema = z.object({
   ),
 });
 
+/** After a strike circular: tell the families of the classes touched which hours are not guaranteed. */
+export const StrikeNoticeRequestSchema = z.object({ date: DateSchema });
+export const StrikeNoticesSchema = z.object({
+  date: z.string(),
+  notices: z.array(
+    z.object({
+      classGroupId: z.string(),
+      communicationId: z.string(),
+      slots: z.array(z.number()),
+      recipientCount: z.number(),
+    }),
+  ),
+});
+
 export const RemindedSchema = z.object({ notified: z.number() });
 
 export type Audience = z.infer<typeof AudienceSchema>;
@@ -200,3 +214,5 @@ export type AnswerAdhesion = z.infer<typeof AnswerAdhesionSchema>;
 export type AdhesionReceipt = z.infer<typeof AdhesionReceiptSchema>;
 export type Adhesions = z.infer<typeof AdhesionsSchema>;
 export type Reminded = z.infer<typeof RemindedSchema>;
+export type StrikeNoticeRequest = z.infer<typeof StrikeNoticeRequestSchema>;
+export type StrikeNotices = z.infer<typeof StrikeNoticesSchema>;

@@ -6,6 +6,8 @@ import {
   checkAdhesionAnswer,
   checkDeadlines,
   isPastDue,
+  strikeNoticeText,
+  unguaranteedHours,
 } from './circulars';
 
 describe('circulars', () => {
@@ -61,5 +63,22 @@ describe('circulars', () => {
         ],
       ),
     ).toEqual({ join: 1, notJoin: 1, undecided: 1, noAnswer: 1 });
+  });
+});
+
+describe('unguaranteedHours', () => {
+  it('groups the hours of who joins the strike by class, sorted', () => {
+    expect(
+      unguaranteedHours([
+        { classGroupId: 'cls_a', slot: 3 },
+        { classGroupId: 'cls_b', slot: 1 },
+        { classGroupId: 'cls_a', slot: 1 },
+        { classGroupId: 'cls_a', slot: 3 },
+      ]),
+    ).toEqual([
+      { classGroupId: 'cls_a', slots: [1, 3] },
+      { classGroupId: 'cls_b', slots: [1] },
+    ]);
+    expect(strikeNoticeText('30 ottobre', '4ª B', [1, 3])).toMatch(/4ª B.*1ª, 3ª/);
   });
 });

@@ -100,3 +100,31 @@ export function adhesionSummary(
   }
   return summary;
 }
+
+/**
+ * Hours not guaranteed on a strike day, class by class: the timetable hours of the staff who
+ * declared they join. Classes in order of appearance, hours sorted and without repeats.
+ */
+export function unguaranteedHours(
+  hours: readonly { classGroupId: string; slot: number }[],
+): { classGroupId: string; slots: number[] }[] {
+  const byClass = new Map<string, Set<number>>();
+  for (const h of hours) {
+    const slots = byClass.get(h.classGroupId) ?? new Set<number>();
+    slots.add(h.slot);
+    byClass.set(h.classGroupId, slots);
+  }
+  return [...byClass.entries()].map(([classGroupId, slots]) => ({
+    classGroupId,
+    slots: [...slots].sort((a, b) => a - b),
+  }));
+}
+
+/** The notice to the families of a class: which hours of the strike day are not guaranteed. */
+export function strikeNoticeText(dateLabel: string, className: string, slots: readonly number[]) {
+  const hours = slots.map((s) => `${s}ª`).join(', ');
+  return (
+    `Per lo sciopero del ${dateLabel}, nella classe ${className} non sono garantite le ore: ` +
+    `${hours}. Le altre ore si svolgono regolarmente, salvo nuove comunicazioni.`
+  );
+}

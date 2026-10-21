@@ -12,13 +12,18 @@ import {
   type PublishCircular,
   type PublishedCircular,
   type Reminded,
+  type StrikeNoticeRequest,
+  type StrikeNotices,
 } from '@registro/contracts';
 import {
+  classGroups,
   communicationAdhesions,
   communicationRecipients,
   communications,
   schoolYears,
   type TenantTransaction,
+  teachings,
+  timetableEntries,
   users,
 } from '@registro/db';
 import {
@@ -27,12 +32,21 @@ import {
   CIRCULAR_CLASS_CODE,
   checkAdhesionAnswer,
   checkDeadlines,
+  entriesOn,
   isPastDue,
   latestAnswers,
   newId,
+  strikeNoticeText,
+  unguaranteedHours,
 } from '@registro/domain';
-import { and, asc, eq, gte, isNotNull, isNull, lte, max, sql } from 'drizzle-orm';
-import { hasCapability, isAdmin, todayInItaly } from '../common/access';
+import { and, asc, eq, gte, inArray, isNotNull, isNull, lte, max, sql } from 'drizzle-orm';
+import {
+  hasCapability,
+  isAdmin,
+  PRESIDENZA_ROLES,
+  requireAnyRole,
+  todayInItaly,
+} from '../common/access';
 import { SchoolActions } from '../common/actions';
 import { badRequest, forbidden, notFound, unprocessable } from '../common/api-errors';
 import { notify } from '../common/notify';
@@ -313,6 +327,117 @@ export class CircularsService {
           recipients: list,
         },
         record: { action: 'communication.adhesions_read', targetId: id, details: {} },
+      };
+    });
+  }
+
+  /**
+   * After a strike circular: from the declarations of who joins, the timetable hours they would
+   * teach on `date` are not guaranteed. The presidenza publishes to the families of each class
+   * touched a communication with those hours (L. 146/1990: families are told in advance).
+   */
+  strikeNotice(ctx: SchoolContext, id: string, input: StrikeNoticeRequest): Promise<StrikeNotices> {
+    requireAnyRole(ctx, PRESIDENZA_ROLES);
+    const today = todayInItaly();
+    return this.actions.write(ctx, async (tx) => {
+      const row = await this.managed(tx, ctx, id);
+      if (row.adhesionKind !== 'strike')
+        throw unprocessable(
+          'not_a_strike',
+          'Questa circolare non chiede l’adesione a uno sciopero.',
+        );
+      if (row.cancelledAt)
+        throw unprocessable('communication_withdrawn', 'La comunicazione è stata ritirata.');
+      const answers = await tx
+        .select({
+          userId: communicationAdhesions.userId,
+          choice: communicationAdhesions.choice,
+          answeredAt: communicationAdhesions.createdAt,
+        })
+        .from(communicationAdhesions)
+        .where(eq(communicationAdhesions.communicationId, id));
+      const joining = [...latestAnswers(answers).entries()]
+        .filter(([, a]) => a.choice === 'join')
+        .map(([userId]) => userId);
+      const entries = joining.length
+        ? await tx
+            .select({ entry: timetableEntries })
+            .from(timetableEntries)
+            .innerJoin(teachings, eq(teachings.id, timetableEntries.teachingId))
+            .where(inArray(teachings.teacherId, joining))
+        : [];
+      const touched = unguaranteedHours(
+        entriesOn(
+          entries.map((e) => e.entry),
+          input.date,
+        ),
+      );
+      const classes = touched.length
+        ? await tx
+            .select()
+            .from(classGroups)
+            .where(
+              inArray(
+                classGroups.id,
+                touched.map((t) => t.classGroupId),
+              ),
+            )
+        : [];
+      const dateLabel = new Intl.DateTimeFormat('it-IT', {
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric',
+        timeZone: 'UTC',
+      }).format(new Date(`${input.date}T00:00:00Z`));
+      const notices: StrikeNotices['notices'] = [];
+      for (const t of touched) {
+        const cls = classes.find((c) => c.id === t.classGroupId);
+        if (!cls) continue;
+        const audience = {
+          scope: 'class' as const,
+          classGroupId: cls.id,
+          include: ['guardians' as const],
+        };
+        const recipientIds = await resolveAudience(tx, audience, today);
+        if (recipientIds.length === 0) continue;
+        const noticeId = newId('communication');
+        const { scope, ...selection } = audience;
+        await tx.insert(communications).values({
+          id: noticeId,
+          schoolId: ctx.schoolId,
+          authorId: ctx.userId,
+          scope,
+          classGroupId: cls.id,
+          audience: selection,
+          title: `Sciopero del ${dateLabel}: ore non garantite`,
+          body: strikeNoticeText(dateLabel, `${cls.level}ª ${cls.section}`, t.slots),
+        });
+        await tx.insert(communicationRecipients).values(
+          recipientIds.map((userId) => ({
+            schoolId: ctx.schoolId,
+            communicationId: noticeId,
+            userId,
+          })),
+        );
+        await notify(tx, ctx.userId, ctx.schoolId, {
+          kind: 'communication',
+          targetId: noticeId,
+          userIds: recipientIds,
+        });
+        notices.push({
+          classGroupId: cls.id,
+          communicationId: noticeId,
+          slots: t.slots,
+          recipientCount: recipientIds.length,
+        });
+      }
+      return {
+        result: { date: input.date, notices },
+        record: {
+          action: 'circular.strike_notice',
+          targetId: id,
+          details: { date: input.date, classes: notices.length },
+        },
       };
     });
   }
