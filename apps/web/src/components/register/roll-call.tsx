@@ -1,0 +1,552 @@
+'use client';
+
+import type { AttendanceEvent, RollCallEntry } from '@registro/contracts';
+import Link from 'next/link';
+import { type FormEvent, type KeyboardEvent, useState } from 'react';
+import { useSession } from '@/components/session';
+import { useToast } from '@/components/toast';
+import { Avatar, Dialog, GradeChip } from '@/components/ui';
+import {
+  addDays,
+  EXEMPTION_LABELS,
+  GRADE_KIND_LABELS,
+  nowClock,
+  OUT_OF_CLASS_LABELS,
+  ordinal,
+  PERMISSION_LABELS,
+  PRESENCE_LABELS,
+  RELIGION_LABELS,
+  todayIso,
+  weekdayOf,
+} from '@/lib/format';
+import type { DayData } from './day-data';
+
+const CORRECTION = { reason: 'Corretto durante l’appello' };
+const HEAT = 30;
+
+type Editing = { studentId: string; kind: 'late_entry' | 'early_exit' } | null;
+
+/**
+ * The roll call of the selected hour: one tap for present or absent, the clock time for late
+ * entries and early exits, a grade written in the cell. Keys on a row: P, A, E, U.
+ */
+export function RollCall({
+  classId,
+  date,
+  slot,
+  data,
+  gradeSubjectId,
+  onChanged,
+}: {
+  classId: string;
+  date: string;
+  slot: number;
+  data: DayData;
+  gradeSubjectId: string | null;
+  onChanged: () => void;
+}) {
+  const { call, directory, personName, subjectName, me } = useSession();
+  const toast = useToast();
+  const [editing, setEditing] = useState<Editing>(null);
+  const [gradeKind, setGradeKind] = useState<'oral' | 'written' | 'practical' | 'graphic'>('oral');
+  const [outOfClass, setOutOfClass] = useState<RollCallEntry | null>(null);
+  const presidenza = (directory?.members ?? []).filter((m) =>
+    ['principal', 'vice_principal'].includes(m.role),
+  );
+  const isToday = date === todayIso();
+
+  const dayEvents = (studentId: string) =>
+    data.attendance.filter((a) => a.studentId === studentId && a.date === date && !a.cancellation);
+  const days: string[] = [];
+  for (let d = date; days.length < HEAT; d = addDays(d, -1)) if (weekdayOf(d) <= 5) days.unshift(d);
+
+  async function run(calls: [string, unknown][], done: string) {
+    const ok = await toast.run(async () => {
+      for (const [path, body] of calls) await call(path, { method: 'POST', body });
+    }, done);
+    if (ok) onChanged();
+    return ok;
+  }
+  const cancelAll = (studentId: string, kinds?: string[]): [string, unknown][] =>
+    dayEvents(studentId)
+      .filter((a) => !kinds || kinds.includes(a.kind))
+      .map((a) => [`/attendance-events/${a.id}/cancel`, CORRECTION]);
+
+  function present(studentId: string) {
+    const calls = cancelAll(studentId);
+    if (calls.length > 0) void run(calls, 'Presente');
+  }
+  function absent(studentId: string) {
+    if (dayEvents(studentId).some((a) => a.kind === 'absence')) return;
+    void run(
+      [...cancelAll(studentId), ['/attendance-events', { studentId, date, kind: 'absence' }]],
+      'Assenza registrata',
+    );
+  }
+  async function saveTimed(e: FormEvent<HTMLFormElement>, studentId: string, kind: string) {
+    e.preventDefault();
+    const form = new FormData(e.currentTarget);
+    const by = String(form.get('by') ?? 'teacher');
+    const ok = await run(
+      [
+        ...cancelAll(studentId, ['absence', kind]),
+        [
+          '/attendance-events',
+          {
+            studentId,
+            date,
+            kind,
+            clockTime: String(form.get('clock')),
+            authorisation:
+              by === 'teacher' ? { kind: 'teacher' } : { kind: 'admin', by: by.slice(6) },
+          },
+        ],
+      ],
+      kind === 'late_entry' ? 'Entrata registrata' : 'Uscita registrata',
+    );
+    if (ok) setEditing(null);
+  }
+  function applyPermission(studentId: string, permissionId: string) {
+    void run(
+      [
+        ...cancelAll(studentId, ['absence']),
+        [
+          '/attendance-events',
+          { studentId, date, kind: 'early_exit', standingPermissionId: permissionId },
+        ],
+      ],
+      'Permesso applicato',
+    );
+  }
+  async function grade(e: FormEvent<HTMLFormElement>, studentId: string) {
+    e.preventDefault();
+    const input = e.currentTarget.elements.namedItem('written') as HTMLInputElement | null;
+    const written = input?.value.trim();
+    if (!written || !gradeSubjectId) return;
+    const ok = await run(
+      [['/grades', { studentId, subjectId: gradeSubjectId, date, kind: gradeKind, written }]],
+      `Voto ${written} registrato`,
+    );
+    if (ok && input) input.value = '';
+  }
+  function onRowKey(e: KeyboardEvent, entry: RollCallEntry) {
+    if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return;
+    const k = e.key.toLowerCase();
+    if (k === 'p') present(entry.studentId);
+    else if (k === 'a') absent(entry.studentId);
+    else if (k === 'e') setEditing({ studentId: entry.studentId, kind: 'late_entry' });
+    else if (k === 'u') setEditing({ studentId: entry.studentId, kind: 'early_exit' });
+    else return;
+    e.preventDefault();
+  }
+
+  const students = data.rollCall.students;
+  const count = (s: string) => students.filter((x) => x.status === s).length;
+  const todaysGrades = data.grades.filter(
+    (g) => g.date === date && g.subjectId === gradeSubjectId && !g.cancellation,
+  );
+
+  return (
+    <>
+      <div className="actions" style={{ margin: '10px 0 4px', justifyContent: 'space-between' }}>
+        <span className="label">
+          In aula {count('present')} su {students.length}
+          {count('absent') ? `, assenti ${count('absent')}` : ''}
+          {count('out_of_class') ? `, fuori classe ${count('out_of_class')}` : ''}
+          {count('not_yet_entered') ? `, da entrare ${count('not_yet_entered')}` : ''}
+          {count('exited') ? `, usciti ${count('exited')}` : ''}
+          {data.rollCall.religionHour && count('not_attending_religion')
+            ? `, non si avvalgono di religione ${count('not_attending_religion')}`
+            : ''}
+          . Tasti sulla riga: <span className="kbd">P</span> <span className="kbd">A</span>{' '}
+          <span className="kbd">E</span> <span className="kbd">U</span>
+        </span>
+        {gradeSubjectId ? (
+          <label className="label actions">
+            Voti di {subjectName(gradeSubjectId)}:
+            <select
+              className="input small"
+              style={{ width: 'auto' }}
+              value={gradeKind}
+              onChange={(e) => setGradeKind(e.target.value as typeof gradeKind)}
+            >
+              {Object.entries(GRADE_KIND_LABELS).map(([k, v]) => (
+                <option key={k} value={k}>
+                  {v}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : null}
+      </div>
+      <div className="wrap">
+        <table className="table">
+          <caption className="sr-only">Appello della {ordinal(slot)} ora</caption>
+          <thead>
+            <tr>
+              <th scope="col">Studente</th>
+              <th scope="col">Ultimi {HEAT} giorni</th>
+              <th scope="col">In aula</th>
+              {gradeSubjectId ? <th scope="col">Voto</th> : null}
+              <th scope="col">Da sapere</th>
+            </tr>
+          </thead>
+          <tbody>
+            {students.map((entry) => {
+              const events = dayEvents(entry.studentId);
+              const absence = events.find((a) => a.kind === 'absence');
+              const late = events.find((a) => a.kind === 'late_entry');
+              const exit = events.find((a) => a.kind === 'early_exit');
+              const isEditing = editing?.studentId === entry.studentId ? editing : null;
+              const history = data.attendance.filter(
+                (a) => a.studentId === entry.studentId && !a.cancellation,
+              );
+              const name = `${entry.familyName} ${entry.givenName}`;
+              const grades = todaysGrades.filter((g) => g.studentId === entry.studentId);
+              const permissionExit = entry.permissions.find((p) => p.kind === 'early_exit');
+              return (
+                <tr
+                  key={entry.studentId}
+                  className={entry.status === 'out_of_class' ? 'soft' : undefined}
+                >
+                  <th scope="row">
+                    <div className="who">
+                      <Avatar givenName={entry.givenName} familyName={entry.familyName} />
+                      <Link href={`/studenti/${entry.studentId}`} style={{ color: 'inherit' }}>
+                        {name}
+                      </Link>
+                    </div>
+                  </th>
+                  <td>
+                    <span className="heat" aria-hidden="true">
+                      {days.map((d) => {
+                        const ev = history.filter((a) => a.date === d);
+                        const cls = ev.some((a) => a.kind === 'absence')
+                          ? 'a'
+                          : ev.length > 0
+                            ? 'l'
+                            : undefined;
+                        return <i key={d} className={cls} />;
+                      })}
+                    </span>
+                    <span className="sr-only">
+                      {history.filter((a) => a.kind === 'absence').length} assenze recenti
+                    </span>
+                  </td>
+                  <td>
+                    {isEditing ? (
+                      <form
+                        className="actions"
+                        onSubmit={(e) => void saveTimed(e, entry.studentId, isEditing.kind)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Escape') setEditing(null);
+                        }}
+                      >
+                        <span className="label">
+                          {isEditing.kind === 'late_entry' ? 'Entra alle' : 'Esce alle'}
+                        </span>
+                        <input
+                          name="clock"
+                          type="time"
+                          required
+                          className="input small"
+                          style={{ width: 110 }}
+                          defaultValue={
+                            isEditing.kind === 'early_exit' && permissionExit
+                              ? permissionExit.clockTime
+                              : isToday
+                                ? nowClock()
+                                : data.bells[slot - 1]?.startsAt
+                          }
+                          aria-label="Ora effettiva"
+                          // biome-ignore lint/a11y/noAutofocus: opened on purpose by the teacher.
+                          autoFocus
+                        />
+                        <select
+                          name="by"
+                          className="input small"
+                          style={{ width: 'auto' }}
+                          aria-label="Chi autorizza"
+                        >
+                          <option value="teacher">Autorizzo io</option>
+                          {presidenza.map((p) => (
+                            <option key={p.userId} value={`admin:${p.userId}`}>
+                              {p.displayName}
+                            </option>
+                          ))}
+                        </select>
+                        <button type="submit" className="btn small accent">
+                          Salva
+                        </button>
+                        <button
+                          type="button"
+                          className="btn small ghost"
+                          onClick={() => setEditing(null)}
+                        >
+                          Annulla
+                        </button>
+                      </form>
+                    ) : entry.status === 'out_of_class' ? (
+                      <span className="tag accent">
+                        Fuori classe: {OUT_OF_CLASS_LABELS[entry.activity ?? 'other']}
+                      </span>
+                    ) : (
+                      <fieldset
+                        className="presence"
+                        style={{ border: 0, margin: 0 }}
+                        onKeyDown={(e) => onRowKey(e, entry)}
+                      >
+                        <legend className="sr-only">Presenza di {name}</legend>
+                        <button
+                          type="button"
+                          className="p"
+                          aria-pressed={!absence && !late && !exit}
+                          onClick={() => present(entry.studentId)}
+                        >
+                          Presente
+                        </button>
+                        <button
+                          type="button"
+                          className="a"
+                          aria-pressed={Boolean(absence)}
+                          onClick={() => absent(entry.studentId)}
+                        >
+                          Assente
+                        </button>
+                        <button
+                          type="button"
+                          className="l"
+                          aria-pressed={Boolean(late)}
+                          onClick={() =>
+                            setEditing({ studentId: entry.studentId, kind: 'late_entry' })
+                          }
+                        >
+                          {late?.clockTime ? `Entrato ${late.clockTime}` : 'Entrata'}
+                        </button>
+                        <button
+                          type="button"
+                          className="l"
+                          aria-pressed={Boolean(exit)}
+                          onClick={() =>
+                            setEditing({ studentId: entry.studentId, kind: 'early_exit' })
+                          }
+                        >
+                          {exit?.clockTime ? `Uscito ${exit.clockTime}` : 'Uscita'}
+                        </button>
+                      </fieldset>
+                    )}
+                  </td>
+                  {gradeSubjectId ? (
+                    <td>
+                      <form
+                        className="actions"
+                        onSubmit={(e) => void grade(e, entry.studentId)}
+                        style={{ flexWrap: 'nowrap' }}
+                      >
+                        {grades.map((g) => (
+                          <GradeChip key={g.id} written={g.written} value={g.value} />
+                        ))}
+                        <input
+                          name="written"
+                          className="cell"
+                          style={{ width: 56 }}
+                          placeholder="voto"
+                          aria-label={`Voto di ${name}, Invio per salvare`}
+                          maxLength={10}
+                          autoComplete="off"
+                        />
+                      </form>
+                    </td>
+                  ) : null}
+                  <td>
+                    <div className="tags">
+                      {entry.status !== 'present' &&
+                      entry.status !== 'out_of_class' &&
+                      entry.status !== 'absent' ? (
+                        <span className="tag">{PRESENCE_LABELS[entry.status] ?? entry.status}</span>
+                      ) : null}
+                      {entry.religionChoice ? (
+                        <span className="tag">{RELIGION_LABELS[entry.religionChoice]}</span>
+                      ) : null}
+                      {entry.exemptions.map((x) => (
+                        <span key={x} className="tag">
+                          {EXEMPTION_LABELS[x]}
+                        </span>
+                      ))}
+                      {entry.permissions.map((p) => (
+                        <span key={p.id} className="tag amber">
+                          {PERMISSION_LABELS[p.kind]} alle {p.clockTime}, permesso
+                        </span>
+                      ))}
+                      {permissionExit && !exit ? (
+                        <button
+                          type="button"
+                          className="btn small line"
+                          onClick={() => applyPermission(entry.studentId, permissionExit.id)}
+                        >
+                          Applica il permesso
+                        </button>
+                      ) : null}
+                      {[late, exit].filter(Boolean).map((ev) => (
+                        <TimedNote
+                          key={(ev as AttendanceEvent).id}
+                          event={ev as AttendanceEvent}
+                          personName={personName}
+                          me={me.user.id}
+                        />
+                      ))}
+                      {absence && !absence.justified ? (
+                        <span className="tag amber">Da giustificare</span>
+                      ) : null}
+                      <button
+                        type="button"
+                        className="btn small ghost"
+                        onClick={() => setOutOfClass(entry)}
+                      >
+                        Fuori classe…
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      {students.length === 0 ? (
+        <p className="empty">
+          Nessuno studente iscritto in questa data. La segreteria iscrive gli studenti.
+        </p>
+      ) : null}
+      {outOfClass ? (
+        <OutOfClassDialog
+          entry={outOfClass}
+          date={date}
+          slot={slot}
+          onClose={() => setOutOfClass(null)}
+          onSaved={() => {
+            setOutOfClass(null);
+            onChanged();
+          }}
+          classId={classId}
+        />
+      ) : null}
+    </>
+  );
+}
+
+function TimedNote({
+  event,
+  personName,
+  me,
+}: {
+  event: AttendanceEvent;
+  personName: (id: string) => string;
+  me: string;
+}) {
+  const who = event.authorisation
+    ? event.authorisation.by === me
+      ? 'da te'
+      : `da ${personName(event.authorisation.by)}`
+    : '';
+  return (
+    <span className={`tag${event.requiresJustification && !event.justified ? ' amber' : ''}`}>
+      {event.kind === 'late_entry' ? 'Entrata' : 'Uscita'} alle {event.clockTime}
+      {who ? `, autorizzata ${who}` : ''}
+      {event.requiresJustification && !event.justified ? ', da giustificare' : ''}
+    </span>
+  );
+}
+
+function OutOfClassDialog({
+  entry,
+  date,
+  slot,
+  onClose,
+  onSaved,
+}: {
+  entry: RollCallEntry;
+  date: string;
+  slot: number;
+  classId: string;
+  onClose: () => void;
+  onSaved: () => void;
+}) {
+  const { call } = useSession();
+  const toast = useToast();
+  async function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const form = new FormData(e.currentTarget);
+    const note = String(form.get('note') ?? '').trim();
+    const ok = await toast.run(
+      () =>
+        call('/out-of-class', {
+          method: 'POST',
+          body: {
+            studentId: entry.studentId,
+            date,
+            fromSlot: Number(form.get('fromSlot')),
+            toSlot: Number(form.get('toSlot')),
+            kind: form.get('kind'),
+            ...(note ? { note } : {}),
+          },
+        }),
+      'Fuori classe registrato: resta presente ai fini della validità',
+    );
+    if (ok) onSaved();
+  }
+  const hours = Array.from({ length: 8 }, (_, i) => i + 1);
+  return (
+    <Dialog title={`${entry.familyName} ${entry.givenName} fuori classe`} onClose={onClose}>
+      <form className="form" onSubmit={submit}>
+        <p className="label">
+          Lo studente è a scuola per un’attività: non è un’assenza e non va giustificata.
+        </p>
+        <label className="field">
+          Attività
+          <select name="kind" defaultValue="pcto">
+            {Object.entries(OUT_OF_CLASS_LABELS).map(([k, v]) => (
+              <option key={k} value={k}>
+                {v}
+              </option>
+            ))}
+          </select>
+        </label>
+        <div className="form-row">
+          <label className="field">
+            Dalla
+            <select name="fromSlot" defaultValue={slot}>
+              {hours.map((h) => (
+                <option key={h} value={h}>
+                  {ordinal(h)} ora
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="field">
+            Alla
+            <select name="toSlot" defaultValue={slot}>
+              {hours.map((h) => (
+                <option key={h} value={h}>
+                  {ordinal(h)} ora
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+        <label className="field">
+          Nota (obbligatoria per «Altra attività»)
+          <input name="note" maxLength={500} />
+        </label>
+        <div className="actions">
+          <button type="submit" className="btn accent">
+            Registra
+          </button>
+          <button type="button" className="btn ghost" onClick={onClose}>
+            Annulla
+          </button>
+        </div>
+      </form>
+    </Dialog>
+  );
+}

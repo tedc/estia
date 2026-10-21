@@ -1,0 +1,80 @@
+'use client';
+
+import Link from 'next/link';
+import { useParams, usePathname } from 'next/navigation';
+import type { ReactNode } from 'react';
+import { useSession } from '@/components/session';
+import { Empty } from '@/components/ui';
+
+const TABS = [
+  { path: '', label: 'Giornata' },
+  { path: '/voti', label: 'Voti' },
+  { path: '/agenda', label: 'Agenda e compiti' },
+  { path: '/note', label: 'Note e provvedimenti' },
+  { path: '/ore', label: 'Ore e PCTO' },
+  { path: '/studenti', label: 'Studenti' },
+  { path: '/orario', label: 'Orario' },
+  { path: '/scrutinio', label: 'Scrutinio' },
+];
+
+/** The class register: one header, the sections as tabs, the emergency list always at hand. */
+export default function ClassLayout({ children }: { children: ReactNode }) {
+  const { id } = useParams<{ id: string }>();
+  const pathname = usePathname();
+  const { directory, personName, subjectName, me } = useSession();
+  const cls = directory?.classes.find((c) => c.id === id);
+  if (!cls)
+    return (
+      <Empty title="Classe non trovata.">
+        Forse non è più tra le tue classi: scegline una dalla barra a sinistra.
+      </Empty>
+    );
+  const base = `/classi/${id}`;
+  const teachers = (directory?.teachings ?? []).filter((t) => t.classGroupId === id);
+  const mine = teachers.filter((t) => t.teacherId === me.user.id);
+  const printable = pathname.endsWith('/evacuazione');
+
+  return (
+    <>
+      <header className="no-print">
+        <div className="crumbs">
+          <Link href="/oggi">Oggi</Link>
+          <span aria-hidden="true">/</span>
+          <span>Registro di classe</span>
+        </div>
+        <div className="head">
+          <div style={{ minWidth: 0 }}>
+            <h1 className="title">{cls.name}</h1>
+            <p className="subtitle">
+              {mine.length > 0
+                ? `Insegni ${[...new Set(mine.map((t) => subjectName(t.subjectId)))].join(', ')}. `
+                : ''}
+              {teachers.length > 0
+                ? `Docenti: ${[...new Set(teachers.map((t) => personName(t.teacherId)))].join(', ')}.`
+                : 'Nessun docente assegnato: la segreteria assegna le cattedre.'}
+            </p>
+          </div>
+          <Link
+            href={`${base}/evacuazione`}
+            className="btn line"
+            style={{ color: 'var(--red)' }}
+            aria-current={printable ? 'page' : undefined}
+          >
+            Elenco di evacuazione
+          </Link>
+        </div>
+        <nav className="tabs" aria-label="Sezioni del registro">
+          {TABS.map((t) => {
+            const href = `${base}${t.path}`;
+            return (
+              <Link key={t.path} href={href} aria-current={pathname === href ? 'page' : undefined}>
+                {t.label}
+              </Link>
+            );
+          })}
+        </nav>
+      </header>
+      {children}
+    </>
+  );
+}
