@@ -252,3 +252,26 @@ export type ConsentAnswer = (typeof CONSENT_ANSWERS)[number];
 /** A field trip within the school day (uscita didattica) or a trip of one or more days. */
 export const FIELD_TRIP_KINDS = ['outing', 'study_trip'] as const;
 export type FieldTripKind = (typeof FIELD_TRIP_KINDS)[number];
+
+/**
+ * Why a member of staff is absent, as the presidenza needs to know it: illness, leave (ferie,
+ * congedi), a short permit to be recovered (permesso breve), training, a strike, union
+ * activities, other. Restricted to the administration.
+ */
+export const STAFF_ABSENCE_KINDS = [
+  'illness',
+  'leave',
+  'short_permit',
+  'training',
+  'strike',
+  'union',
+  'other',
+] as const;
+export type StaffAbsenceKind = (typeof STAFF_ABSENCE_KINDS)[number];
+
+/**
+ * Movements of the hour bank (banca delle ore): hours a teacher owes (a short permit to recover),
+ * hours given back (a substitution done to recover them), a correction.
+ */
+export const HOUR_BANK_KINDS = ['owed', 'recovered', 'adjustment'] as const;
+export type HourBankKind = (typeof HOUR_BANK_KINDS)[number];

@@ -16,6 +16,8 @@ import { CommunicationsService } from './communications/communications.service';
 import type { AppConfig } from './config';
 import { ConsentsController } from './consents/consents.controller';
 import { ConsentsService } from './consents/consents.service';
+import { CoverController } from './cover/cover.controller';
+import { CoverService } from './cover/cover.service';
 import { DisciplineController } from './discipline/discipline.controller';
 import { DisciplineService } from './discipline/discipline.service';
 import { FamiliesController } from './families/families.controller';
@@ -96,6 +98,7 @@ export class AppModule implements OnApplicationShutdown {
         FamiliesController,
         ConsentsController,
         TripsController,
+        CoverController,
       ],
       providers: [
         { provide: APP_CONFIG, useValue: config },
@@ -129,6 +132,7 @@ export class AppModule implements OnApplicationShutdown {
         FamiliesService,
         ConsentsService,
         TripsService,
+        CoverService,
       ],
       exports: [AUTH],
     };

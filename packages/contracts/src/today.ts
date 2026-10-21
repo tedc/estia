@@ -12,7 +12,8 @@ export const UnsignedHourSchema = z.object({
   subjectId: z.string(),
   subjectName: z.string(),
   slot: z.number().nullable(),
-  basis: z.enum(['timetable', 'teaching']),
+  /** `substitution`: an hour the teacher covers for an absent colleague. */
+  basis: z.enum(['timetable', 'teaching', 'substitution']),
 });
 
 export const PendingJustificationSchema = z.object({

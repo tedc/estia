@@ -30,6 +30,8 @@ describe('contracts repeat the domain vocabularies of the modules', () => {
     ['CONSENT_FORM_KINDS', contracts.CONSENT_FORM_KINDS, domain.CONSENT_FORM_KINDS],
     ['CONSENT_ANSWERS', contracts.CONSENT_ANSWERS, domain.CONSENT_ANSWERS],
     ['FIELD_TRIP_KINDS', contracts.FIELD_TRIP_KINDS, domain.FIELD_TRIP_KINDS],
+    ['STAFF_ABSENCE_KINDS', contracts.STAFF_ABSENCE_KINDS, domain.STAFF_ABSENCE_KINDS],
+    ['HOUR_BANK_KINDS', contracts.HOUR_BANK_KINDS, domain.HOUR_BANK_KINDS],
     ['ANNUAL_MINUTES_BASES', contracts.ANNUAL_MINUTES_BASES, domain.ANNUAL_MINUTES_BASES],
     ['RELIGION_CHOICES', contracts.RELIGION_CHOICES, domain.RELIGION_CHOICES],
     ['EXEMPTION_KINDS', contracts.EXEMPTION_KINDS, domain.EXEMPTION_KINDS],

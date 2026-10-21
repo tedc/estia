@@ -18,6 +18,7 @@ import {
   GRADE_KINDS,
   GUARDIAN_RELATIONSHIPS,
   HEALTH_NOTE_KINDS,
+  HOUR_BANK_KINDS,
   LESSON_TAGS,
   NOTE_KINDS,
   OUT_OF_CLASS_KINDS,
@@ -25,6 +26,7 @@ import {
   RELIGION_CHOICES,
   ROLES,
   SIGNATURE_ROLES,
+  STAFF_ABSENCE_KINDS,
   STANDING_PERMISSION_KINDS,
   STUDENT_PLAN_KINDS,
   STUDY_GROUP_KINDS,
@@ -76,3 +78,5 @@ export const adultGuardianAccessEnum = pgEnum('adult_guardian_access', ADULT_GUA
 export const consentFormKindEnum = pgEnum('consent_form_kind', CONSENT_FORM_KINDS);
 export const consentAnswerEnum = pgEnum('consent_answer', CONSENT_ANSWERS);
 export const fieldTripKindEnum = pgEnum('field_trip_kind', FIELD_TRIP_KINDS);
+export const staffAbsenceKindEnum = pgEnum('staff_absence_kind', STAFF_ABSENCE_KINDS);
+export const hourBankKindEnum = pgEnum('hour_bank_kind', HOUR_BANK_KINDS);

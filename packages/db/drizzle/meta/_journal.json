@@ -358,6 +358,20 @@
       "when": 1792575364285,
       "tag": "0050_trips_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 51,
+      "version": "7",
+      "when": 1792575797120,
+      "tag": "0051_staff_cover",
+      "breakpoints": true
+    },
+    {
+      "idx": 52,
+      "version": "7",
+      "when": 1792575798094,
+      "tag": "0052_staff_cover_rls",
+      "breakpoints": true
     }
   ]
 }

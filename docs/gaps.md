@@ -32,7 +32,7 @@ chi la chiude la sposta in fondo con la data.
 | Cruscotto (`GET /me/today`): soglia della sufficienza per scuola (oggi 6) | `apps/api/src/today` | |
 | Interfaccia per il cruscotto del docente e per i moduli del 20/10 (verifiche, comunicazioni, colloqui, orario, scrutini, PEI/PDP) | `apps/web` | |
 | Verifiche: modifica dei limiti dall'API, scelta dei tipi che contano, verifiche per gruppo (lingue, articolazioni) | `apps/api/src/agenda` | |
-| Supplenze: ore da firmare in `GET /me/today`, supplente che svolge la propria materia, ore a disposizione nell'orario | `apps/api/src/substitutions` | |
+| Supplenze: supplente che svolge la propria materia; scadenza del recupero dei permessi brevi | `apps/api/src/substitutions` | |
 | Presenze: `clockTime` e autorizzazione obbligatori per ritardi e uscite quando la webapp li invia | `apps/api/src/register` | |
 | Religione: gruppi dell'attività alternativa e docente che la tiene; giudizio dell'attività alternativa | `apps/api/src/presence` | |
 | Annotazioni: effetto di sciopero e assemblea sulle ore da firmare | `apps/api/src/class-events` | |
@@ -81,3 +81,4 @@ chi la chiude la sposta in fondo con la data.
 | Più tutori, tutore escluso dal giudice, studenti maggiorenni, deleghe al ritiro | 2026-10-21 |
 | Moduli e consensi con risposta, versione, scadenza, stato per classe, collegati alle comunicazioni | 2026-10-21 |
 | Uscite didattiche e viaggi d'istruzione con partecipanti, accompagnatori, autorizzazioni, effetto su presenze e firme | 2026-10-21 |
+| Assenze del personale, ore scoperte, cruscotto delle supplenze con banca delle ore, supplenze nel cruscotto | 2026-10-21 |

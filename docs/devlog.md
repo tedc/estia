@@ -22,6 +22,9 @@ Breve: i dettagli stanno nei commit e nei documenti.
 - Uscite e viaggi d'istruzione: partecipanti dalle classi, accompagnatori con rapporto minimo,
   autorizzazioni come moduli, approvazione della presidenza; partecipanti fuori classe ma presenti
   nell'appello, ore della classe tolte dal cruscotto. Test: 486 → 496.
+- Assenze del personale e ore scoperte: cruscotto della vicepresidenza con i docenti liberi in
+  ordine (a disposizione, banca delle ore, carico del mese), scelta che crea la supplenza; supplenze
+  da firmare nel cruscotto del docente. Test: 496 → 506.
 
 ## 2026-10-20: registro di classe completo (solo API)
 

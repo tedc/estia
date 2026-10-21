@@ -12,10 +12,13 @@ import {
   schoolYears,
   students,
   subjects,
+  substitutions,
   type TenantTransaction,
+  teachings,
   timetableEntries,
 } from '@registro/db';
 import {
+  absenceCovers,
   type ExpectedHour,
   entriesOn,
   isValidOn,
@@ -27,6 +30,7 @@ import { and, asc, eq, gte, inArray, isNull, lte, or } from 'drizzle-orm';
 import { classDayStatus } from '../calendar/school-calendar';
 import { requireAnyRole, STAFF_ROLES, teachingsOn, todayInItaly } from '../common/access';
 import { SchoolActions } from '../common/actions';
+import { absencesOn } from '../cover/cover.service';
 import type { SchoolContext } from '../school-context/school-context';
 import { yearValidity } from '../students/validity';
 import { tripHoursOfClasses } from '../trips/trip-days';
@@ -45,7 +49,23 @@ export class TodayService {
     requireAnyRole(ctx, STAFF_ROLES);
     return this.actions.read(ctx, async (tx) => {
       const posts = await teachingsOn(tx, ctx.userId, date);
-      if (posts.length === 0)
+      // Hours the teacher covers today for an absent colleague (supplenze).
+      const covering = await tx
+        .select({
+          classGroupId: substitutions.classGroupId,
+          subjectId: teachings.subjectId,
+          slot: substitutions.slot,
+        })
+        .from(substitutions)
+        .innerJoin(teachings, eq(teachings.id, substitutions.teachingId))
+        .where(
+          and(
+            eq(substitutions.substituteId, ctx.userId),
+            eq(substitutions.date, date),
+            isNull(substitutions.cancelledAt),
+          ),
+        );
+      if (posts.length === 0 && covering.length === 0)
         return {
           date,
           unsignedHours: [],
@@ -54,17 +74,21 @@ export class TodayService {
           classesWithoutLessons: [],
         };
       const classIds = [...new Set(posts.map((p) => p.classGroupId))];
-      const subjectIds = [...new Set(posts.map((p) => p.subjectId))];
-      const classRows = await tx
+      const subjectIds = [
+        ...new Set([...posts.map((p) => p.subjectId), ...covering.map((c) => c.subjectId)]),
+      ];
+      const namedClassIds = [...new Set([...classIds, ...covering.map((c) => c.classGroupId)])];
+      const named = await tx
         .select()
         .from(classGroups)
-        .where(inArray(classGroups.id, classIds));
+        .where(inArray(classGroups.id, namedClassIds));
+      const classRows = named.filter((c) => classIds.includes(c.id));
       const subjectRows = await tx
         .select({ id: subjects.id, name: subjects.name })
         .from(subjects)
         .where(inArray(subjects.id, subjectIds));
       const className = (id: string) => {
-        const row = classRows.find((c) => c.id === id);
+        const row = named.find((c) => c.id === id);
         return row ? `${row.level}ª ${row.section}` : id;
       };
       const subjectName = (id: string) => subjectRows.find((s) => s.id === id)?.name ?? id;
@@ -81,6 +105,7 @@ export class TodayService {
             name: status.name,
           });
       }
+      const myAbsences = (await absencesOn(tx, date)).filter((a) => a.userId === ctx.userId);
       // A class on a field trip: nothing to sign in the hours it takes (the whole day, or some).
       const trips = await tripHoursOfClasses(tx, classIds, date);
       for (const [classGroupId, trip] of trips)
@@ -100,7 +125,10 @@ export class TodayService {
         )
       ).filter((hour) => {
         const trip = trips.get(hour.classGroupId);
-        return !trip || hour.slot === null || hour.slot < trip.fromSlot || hour.slot > trip.toSlot;
+        if (trip && hour.slot !== null && hour.slot >= trip.fromSlot && hour.slot <= trip.toSlot)
+          return false;
+        // Absent that hour (staff absences): someone else covers it.
+        return !myAbsences.some((a) => absenceCovers(a, date, hour.slot ?? 1));
       });
       const signed = await tx
         .select({
@@ -121,11 +149,20 @@ export class TodayService {
 
       return {
         date,
-        unsignedHours: unsignedHours(expected, signed).map((hour) => ({
+        unsignedHours: unsignedHours([...expected, ...covering], signed).map((hour) => ({
           ...hour,
           className: className(hour.classGroupId),
           subjectName: subjectName(hour.subjectId),
-          basis: hour.slot === null ? ('teaching' as const) : ('timetable' as const),
+          basis: covering.some(
+            (c) =>
+              c.classGroupId === hour.classGroupId &&
+              c.subjectId === hour.subjectId &&
+              c.slot === hour.slot,
+          )
+            ? ('substitution' as const)
+            : hour.slot === null
+              ? ('teaching' as const)
+              : ('timetable' as const),
         })),
         pendingJustifications: await this.pendingJustifications(tx, classIds),
         studentsAtRisk: await this.studentsAtRisk(tx, posts, classRows, date, subjectName),

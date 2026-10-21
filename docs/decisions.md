@@ -3,6 +3,26 @@
 Ogni voce: data, decisione, perché, alternative scartate. Le voci non si cancellano: una
 decisione superata si segna come tale e si rimanda a quella nuova.
 
+## 2026-10-21: assenze del personale, ore scoperte e cruscotto delle supplenze
+
+**Decisione.** Le assenze del personale (`staff_absences`) le registra l'amministrazione, per giorni
+o per alcune ore di un giorno; il tipo resta fuori dall'audit. Le ore scoperte non si salvano: le
+calcola `GET cover/dashboard` (solo dirigente e vicepreside) dall'orario dei docenti assenti quel
+giorno, escludendo i giorni senza lezione della classe, le ore di un'uscita approvata, le ore in
+compresenza con un collega presente e quelle già coperte. Per ogni ora: i docenti liberi (non
+assenti, senza lezione né supplenza in quell'ora), prima chi è «a disposizione»
+(`staff_availability`), poi chi deve recuperare ore (`hour_bank_entries`), poi chi ha fatto meno
+supplenze nel mese; si segnala chi insegna già nella classe. La scelta (`POST cover/assign`) crea
+la supplenza autorizzata di prima con gli stessi controlli (`insertSubstitution`) e, se recupera
+ore, il movimento della banca delle ore, nella stessa transazione. Nel cruscotto del docente le
+supplenze del giorno compaiono tra le ore da firmare (`basis: 'substitution'`) e le ore in cui è
+assente spariscono.
+**Perché.** La vicepresidenza ogni mattina rifà a mano lo stesso incrocio tra orario, assenze e
+disponibilità.
+**Da verificare.** Recupero dei permessi brevi entro i due mesi successivi (CCNL scuola, art. 16
+del 2007, confermato dal CCNL 2019-21): la scadenza non è controllata. Ordine dei candidati e ore
+eccedenti retribuite (la scuola può avere criteri diversi deliberati in contrattazione).
+
 ## 2026-10-21: uscite didattiche e viaggi d'istruzione
 
 **Decisione.** `field_trips` per un giorno (anche alcune ore) o più giorni, per una o più classi:

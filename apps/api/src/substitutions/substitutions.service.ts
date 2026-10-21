@@ -18,7 +18,7 @@ import {
 import { checkSubstitution, entriesOn, newId } from '@registro/domain';
 import { and, asc, eq, gte, inArray, isNull, lte, or, type SQL } from 'drizzle-orm';
 import { PRESIDENZA_ROLES, requireAnyRole, requireClassRegisterAccess } from '../common/access';
-import { SchoolActions } from '../common/actions';
+import { type ActionRecord, SchoolActions } from '../common/actions';
 import { badRequest, notFound, unprocessable } from '../common/api-errors';
 import { cancellationBy, cancellationOf } from '../register/cancellation';
 import type { SchoolContext } from '../school-context/school-context';
@@ -38,61 +38,7 @@ export class SubstitutionsService {
 
   create(ctx: SchoolContext, input: CreateSubstitution): Promise<CreatedResponse> {
     requireAnyRole(ctx, PRESIDENZA_ROLES);
-    const id = newId('substitution');
-    return this.actions.write(ctx, async (tx) => {
-      const [post] = await tx
-        .select({ teaching: teachings, year: schoolYears })
-        .from(teachings)
-        .innerJoin(schoolYears, eq(schoolYears.id, teachings.schoolYearId))
-        .where(eq(teachings.id, input.teachingId));
-      if (!post) throw notFound('teaching_not_found', 'Cattedra inesistente.');
-      const { teaching, year } = post;
-      if (
-        input.date < year.startsOn ||
-        input.date > year.endsOn ||
-        (teaching.startsOn && input.date < teaching.startsOn) ||
-        (teaching.endsOn && input.date > teaching.endsOn)
-      )
-        throw badRequest('teaching_not_valid_on_date', 'La cattedra non è valida in quella data.');
-      if (!(await this.isTeacher(tx, input.substituteId, input.date)))
-        throw badRequest(
-          'substitute_not_teacher',
-          'Il supplente deve essere un docente della scuola.',
-        );
-
-      const check = checkSubstitution({
-        absentTeacherId: teaching.teacherId,
-        substituteId: input.substituteId,
-        substituteBusy: await this.isBusy(tx, input.substituteId, input.date, input.slot),
-      });
-      if (!check.ok) throw unprocessable(check.reason, REFUSALS[check.reason]);
-
-      // A second standing substitution for the same hour is refused by a unique index (409).
-      await tx.insert(substitutions).values({
-        id,
-        schoolId: ctx.schoolId,
-        classGroupId: teaching.classGroupId,
-        teachingId: teaching.id,
-        date: input.date,
-        slot: input.slot,
-        substituteId: input.substituteId,
-        authorisedBy: ctx.userId,
-      });
-      return {
-        result: { id },
-        record: {
-          action: 'substitution.create',
-          targetId: id,
-          details: {
-            classGroupId: teaching.classGroupId,
-            teachingId: teaching.id,
-            date: input.date,
-            slot: input.slot,
-            substituteId: input.substituteId,
-          },
-        },
-      };
-    });
+    return this.actions.write(ctx, (tx) => insertSubstitution(tx, ctx, input));
   }
 
   /** A substitution not yet used: once the substitute has signed, the signature comes first. */
@@ -180,49 +126,116 @@ export class SubstitutionsService {
       cancellation: cancellationOf(r.substitution),
     }));
   }
+}
 
-  private async isTeacher(tx: TenantTransaction, userId: string, date: string) {
-    const rows = await tx
-      .select({ id: memberships.id })
-      .from(memberships)
-      .where(
-        and(
-          eq(memberships.userId, userId),
-          inArray(memberships.role, ['teacher', 'class_coordinator']),
-          or(isNull(memberships.startsOn), lte(memberships.startsOn, date)),
-          or(isNull(memberships.endsOn), gte(memberships.endsOn, date)),
-        ),
-      )
-      .limit(1);
-    return rows.length > 0;
-  }
+/**
+ * Inserts a substitution inside the caller's transaction (the cover dashboard uses it too), with
+ * every check: a valid teaching post, a teacher of the school, free in that hour. The caller has
+ * checked the role (presidenza).
+ */
+export async function insertSubstitution(
+  tx: TenantTransaction,
+  ctx: SchoolContext,
+  input: CreateSubstitution,
+): Promise<{ result: CreatedResponse; record: ActionRecord }> {
+  const id = newId('substitution');
+  const [post] = await tx
+    .select({ teaching: teachings, year: schoolYears })
+    .from(teachings)
+    .innerJoin(schoolYears, eq(schoolYears.id, teachings.schoolYearId))
+    .where(eq(teachings.id, input.teachingId));
+  if (!post) throw notFound('teaching_not_found', 'Cattedra inesistente.');
+  const { teaching, year } = post;
+  if (
+    input.date < year.startsOn ||
+    input.date > year.endsOn ||
+    (teaching.startsOn && input.date < teaching.startsOn) ||
+    (teaching.endsOn && input.date > teaching.endsOn)
+  )
+    throw badRequest('teaching_not_valid_on_date', 'La cattedra non è valida in quella data.');
+  if (!(await isSchoolTeacher(tx, input.substituteId, input.date)))
+    throw badRequest('substitute_not_teacher', 'Il supplente deve essere un docente della scuola.');
 
-  /** Busy in that hour: their own timetable, or another standing substitution. */
-  private async isBusy(tx: TenantTransaction, userId: string, date: string, slot: number) {
-    const own = await tx
-      .select({ entry: timetableEntries })
-      .from(timetableEntries)
-      .innerJoin(teachings, eq(teachings.id, timetableEntries.teachingId))
-      .where(and(eq(teachings.teacherId, userId), eq(timetableEntries.slot, slot)));
-    if (
-      entriesOn(
-        own.map((r) => r.entry),
-        date,
-      ).length > 0
+  const check = checkSubstitution({
+    absentTeacherId: teaching.teacherId,
+    substituteId: input.substituteId,
+    substituteBusy: await teacherBusy(tx, input.substituteId, input.date, input.slot),
+  });
+  if (!check.ok) throw unprocessable(check.reason, REFUSALS[check.reason]);
+
+  // A second standing substitution for the same hour is refused by a unique index (409).
+  await tx.insert(substitutions).values({
+    id,
+    schoolId: ctx.schoolId,
+    classGroupId: teaching.classGroupId,
+    teachingId: teaching.id,
+    date: input.date,
+    slot: input.slot,
+    substituteId: input.substituteId,
+    authorisedBy: ctx.userId,
+  });
+  return {
+    result: { id },
+    record: {
+      action: 'substitution.create',
+      targetId: id,
+      details: {
+        classGroupId: teaching.classGroupId,
+        teachingId: teaching.id,
+        date: input.date,
+        slot: input.slot,
+        substituteId: input.substituteId,
+      },
+    },
+  };
+}
+
+export async function isSchoolTeacher(tx: TenantTransaction, userId: string, date: string) {
+  const rows = await tx
+    .select({ id: memberships.id })
+    .from(memberships)
+    .where(
+      and(
+        eq(memberships.userId, userId),
+        inArray(memberships.role, ['teacher', 'class_coordinator']),
+        or(isNull(memberships.startsOn), lte(memberships.startsOn, date)),
+        or(isNull(memberships.endsOn), gte(memberships.endsOn, date)),
+      ),
     )
-      return true;
-    const covering = await tx
-      .select({ id: substitutions.id })
-      .from(substitutions)
-      .where(
-        and(
-          eq(substitutions.substituteId, userId),
-          eq(substitutions.date, date),
-          eq(substitutions.slot, slot),
-          isNull(substitutions.cancelledAt),
-        ),
-      )
-      .limit(1);
-    return covering.length > 0;
-  }
+    .limit(1);
+  return rows.length > 0;
+}
+
+/** Busy in that hour: their own timetable, or another standing substitution. */
+export async function teacherBusy(
+  tx: TenantTransaction,
+  userId: string,
+  date: string,
+  slot: number,
+): Promise<boolean> {
+  const own = await tx
+    .select({ entry: timetableEntries })
+    .from(timetableEntries)
+    .innerJoin(teachings, eq(teachings.id, timetableEntries.teachingId))
+    .where(and(eq(teachings.teacherId, userId), eq(timetableEntries.slot, slot)));
+  if (
+    entriesOn(
+      own.map((r) => r.entry),
+      date,
+    ).length > 0
+  )
+    return true;
+  const covering = await tx
+    .select({ id: substitutions.id })
+    .from(substitutions)
+    .where(
+      and(
+        eq(substitutions.substituteId, userId),
+        eq(substitutions.date, date),
+        eq(substitutions.slot, slot),
+        isNull(substitutions.cancelledAt),
+      ),
+    )
+    .limit(1);
+  return covering.length > 0;
 }

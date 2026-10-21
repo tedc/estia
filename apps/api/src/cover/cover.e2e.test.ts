@@ -1,0 +1,138 @@
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { HAS_TEST_DATABASE, type Harness, startHarness } from '../../test/harness';
+import {
+  addMember,
+  type Client,
+  created,
+  error,
+  type SchoolFixture,
+  setUpSchool,
+} from '../../test/school';
+
+// A Thursday (ISO weekday 4).
+const DAY = '2026-11-05';
+
+/** A teacher is absent: the hours left uncovered, who can take them, the substitution. */
+describe.skipIf(!HAS_TEST_DATABASE)('staff absences and cover, end to end', () => {
+  let h: Harness;
+  let s: SchoolFixture;
+  let vice: { userId: string; client: Client };
+  let busy: { userId: string; client: Client };
+  let atDisposal: { userId: string; client: Client };
+
+  beforeAll(async () => {
+    h = await startHarness();
+    s = await setUpSchool(h);
+    vice = await addMember(s, 'vice_principal', 'Vicepreside');
+    busy = await addMember(s, 'teacher', 'Prof. Occupato');
+    atDisposal = await addMember(s, 'teacher', 'Prof. Disponibile');
+    const teachings = (await s.secretary.get(`/teachings?classGroupId=${s.classId}`)).json();
+    await created(
+      s.secretary.post('/timetable-entries', {
+        teachingId: teachings[0].id,
+        weekday: 4,
+        slot: 2,
+        validFrom: '2026-09-01',
+      }),
+    );
+    const busyPost = await created(
+      s.secretary.post('/teachings', {
+        schoolYearId: s.yearId,
+        teacherId: busy.userId,
+        classGroupId: s.otherClassId,
+        subjectId: s.otherSubjectId,
+      }),
+    );
+    await created(
+      s.secretary.post('/timetable-entries', {
+        teachingId: busyPost,
+        weekday: 4,
+        slot: 2,
+        validFrom: '2026-09-01',
+      }),
+    );
+    await created(
+      s.secretary.post('/staff-availability', {
+        teacherId: atDisposal.userId,
+        weekday: 4,
+        slot: 2,
+        validFrom: '2026-09-01',
+      }),
+    );
+  });
+
+  afterAll(async () => {
+    await h?.close();
+  });
+
+  it('records the absence, restricted to the administration', async () => {
+    const absence = {
+      userId: s.teacher.userId,
+      kind: 'illness',
+      startsOn: DAY,
+      endsOn: DAY,
+      fromSlot: 1,
+      toSlot: 3,
+    };
+    expect(error(await s.otherTeacher.client.post('/staff-absences', absence))).toEqual([
+      403,
+      'role_required',
+    ]);
+    await created(s.secretary.post('/staff-absences', absence));
+    const list = (await s.secretary.get(`/staff-absences?from=${DAY}&to=${DAY}`)).json();
+    expect(list).toMatchObject([
+      { displayName: 'Prof. Rossi', kind: 'illness', fromSlot: 1, toSlot: 3 },
+    ]);
+    // The absent teacher has nothing to sign that day.
+    expect((await s.teacher.client.get(`/me/today?date=${DAY}`)).json().unsignedHours).toEqual([]);
+  });
+
+  it('shows the uncovered hour and the free teachers, best first', async () => {
+    expect(error(await s.secretary.get(`/cover/dashboard?date=${DAY}`))).toEqual([
+      403,
+      'role_required',
+    ]);
+    const dashboard = (await vice.client.get(`/cover/dashboard?date=${DAY}`)).json();
+    expect(dashboard.uncovered).toHaveLength(1);
+    const [hour] = dashboard.uncovered;
+    expect(hour).toMatchObject({ className: '4ª B', slot: 2, absentTeacherName: 'Prof. Rossi' });
+    const names = hour.candidates.map((c: { displayName: string }) => c.displayName);
+    expect(names[0]).toBe('Prof. Disponibile');
+    expect(names).toContain('Prof. Bianchi');
+    expect(names).not.toContain('Prof. Occupato');
+  });
+
+  it('creates the substitution from the choice, with the hour bank', async () => {
+    await created(
+      s.secretary.post('/hour-bank-entries', {
+        teacherId: s.otherTeacher.userId,
+        date: '2026-10-20',
+        kind: 'owed',
+        minutes: 60,
+        note: 'Permesso breve',
+      }),
+    );
+    const teachings = (await s.secretary.get(`/teachings?classGroupId=${s.classId}`)).json();
+    await created(
+      vice.client.post('/cover/assign', {
+        teachingId: teachings[0].id,
+        date: DAY,
+        slot: 2,
+        substituteId: s.otherTeacher.userId,
+        recovers: true,
+      }),
+    );
+    expect((await vice.client.get(`/cover/dashboard?date=${DAY}`)).json().uncovered).toEqual([]);
+    const bank = (
+      await s.otherTeacher.client.get(`/teachers/${s.otherTeacher.userId}/hour-bank`)
+    ).json();
+    expect(bank.balance).toBe(0);
+    expect(
+      error(await s.otherTeacher.client.get(`/teachers/${s.teacher.userId}/hour-bank`)),
+    ).toEqual([403, 'role_required']);
+    const cockpit = (await s.otherTeacher.client.get(`/me/today?date=${DAY}`)).json();
+    expect(cockpit.unsignedHours).toMatchObject([
+      { className: '4ª B', slot: 2, basis: 'substitution' },
+    ]);
+  });
+});

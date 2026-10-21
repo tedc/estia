@@ -15,6 +15,7 @@ export * from './presence';
 export * from './register';
 export * from './schools';
 export * from './scrutiny';
+export * from './staff';
 export * from './structure';
 export * from './student-plans';
 export * from './support';

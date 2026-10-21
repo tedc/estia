@@ -1,0 +1,124 @@
+import { Body, Controller, Get, Param, Post, Query, UseGuards } from '@nestjs/common';
+import { ApiOkResponse, ApiTags } from '@nestjs/swagger';
+import {
+  type AssignCover,
+  AssignCoverSchema,
+  type CancelRequest,
+  CancelRequestSchema,
+  CoverDashboardSchema,
+  type CreateAvailability,
+  CreateAvailabilitySchema,
+  type CreateHourBankEntry,
+  CreateHourBankEntrySchema,
+  type CreateStaffAbsence,
+  CreateStaffAbsenceSchema,
+  DateSchema,
+  HourBankSchema,
+  idOf,
+  StaffAbsenceSchema,
+} from '@registro/contracts';
+import { z } from 'zod';
+import { todayInItaly } from '../common/access';
+import { dateRange } from '../common/dates';
+import { openApiSchema } from '../common/openapi-schema';
+import { ZodValidationPipe } from '../common/zod-validation.pipe';
+import type { SchoolContext } from '../school-context/school-context';
+import { CurrentSchool, SchoolContextGuard } from '../school-context/school-context.guard';
+import { CoverService } from './cover.service';
+
+const optionalDate = new ZodValidationPipe(DateSchema.optional());
+const cancelBody = new ZodValidationPipe(CancelRequestSchema);
+
+@ApiTags('cover')
+@Controller()
+@UseGuards(SchoolContextGuard)
+export class CoverController {
+  constructor(private readonly cover: CoverService) {}
+
+  @Post('staff-absences')
+  createAbsence(
+    @CurrentSchool() ctx: SchoolContext,
+    @Body(new ZodValidationPipe(CreateStaffAbsenceSchema)) body: CreateStaffAbsence,
+  ) {
+    return this.cover.createAbsence(ctx, body);
+  }
+
+  @Get('staff-absences')
+  @ApiOkResponse({ schema: openApiSchema(z.array(StaffAbsenceSchema)) })
+  absences(
+    @CurrentSchool() ctx: SchoolContext,
+    @Query('from', optionalDate) from?: string,
+    @Query('to', optionalDate) to?: string,
+  ) {
+    const range = dateRange(from, to);
+    return this.cover.absences(ctx, range.from, range.to);
+  }
+
+  @Post('staff-absences/:id/cancel')
+  cancelAbsence(
+    @CurrentSchool() ctx: SchoolContext,
+    @Param('id', new ZodValidationPipe(idOf('staffAbsence'))) id: string,
+    @Body(cancelBody) body: CancelRequest,
+  ) {
+    return this.cover.cancelAbsence(ctx, id, body);
+  }
+
+  /** An «ora a disposizione» of a teacher. */
+  @Post('staff-availability')
+  createAvailability(
+    @CurrentSchool() ctx: SchoolContext,
+    @Body(new ZodValidationPipe(CreateAvailabilitySchema)) body: CreateAvailability,
+  ) {
+    return this.cover.createAvailability(ctx, body);
+  }
+
+  @Post('staff-availability/:id/cancel')
+  cancelAvailability(
+    @CurrentSchool() ctx: SchoolContext,
+    @Param('id', new ZodValidationPipe(idOf('staffAvailability'))) id: string,
+    @Body(cancelBody) body: CancelRequest,
+  ) {
+    return this.cover.cancelAvailability(ctx, id, body);
+  }
+
+  @Post('hour-bank-entries')
+  createBankEntry(
+    @CurrentSchool() ctx: SchoolContext,
+    @Body(new ZodValidationPipe(CreateHourBankEntrySchema)) body: CreateHourBankEntry,
+  ) {
+    return this.cover.createBankEntry(ctx, body);
+  }
+
+  @Post('hour-bank-entries/:id/cancel')
+  cancelBankEntry(
+    @CurrentSchool() ctx: SchoolContext,
+    @Param('id', new ZodValidationPipe(idOf('hourBankEntry'))) id: string,
+    @Body(cancelBody) body: CancelRequest,
+  ) {
+    return this.cover.cancelBankEntry(ctx, id, body);
+  }
+
+  @Get('teachers/:id/hour-bank')
+  @ApiOkResponse({ schema: openApiSchema(HourBankSchema) })
+  hourBank(
+    @CurrentSchool() ctx: SchoolContext,
+    @Param('id', new ZodValidationPipe(idOf('user'))) id: string,
+  ) {
+    return this.cover.hourBank(ctx, id);
+  }
+
+  /** The vice-presidenza dashboard: uncovered hours of `date` (today) and who can take them. */
+  @Get('cover/dashboard')
+  @ApiOkResponse({ schema: openApiSchema(CoverDashboardSchema) })
+  dashboard(@CurrentSchool() ctx: SchoolContext, @Query('date', optionalDate) date?: string) {
+    return this.cover.dashboard(ctx, date ?? todayInItaly());
+  }
+
+  @Post('cover/assign')
+  assign(
+    @CurrentSchool() ctx: SchoolContext,
+    @Body(new ZodValidationPipe(AssignCoverSchema)) body: AssignCover,
+  ) {
+    return this.cover.assign(ctx, body);
+  }
+}

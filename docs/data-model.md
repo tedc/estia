@@ -118,6 +118,9 @@
 | `trip_participants`    | `tpp`    | studente che partecipa: fuori classe ma presente mentre l'uscita dura; il ritiro è un annullamento |
 | `trip_companions`      | `tpc`    | docente accompagnatore; il ritiro è un annullamento |
 | `schools`              | —        | in più `students_per_companion` (default 15) |
+| `staff_absences`       | `sab`    | assenza del personale per giorni o per alcune ore di un giorno, con il tipo (ristretto all'amministrazione, può rivelare la salute); si annulla |
+| `staff_availability`   | `avl`    | «ora a disposizione» settimanale di un docente, con validità; si annulla |
+| `hour_bank_entries`    | `hbk`    | movimento della banca delle ore: minuti dovuti (permesso breve), recuperati (con la supplenza collegata), rettifica; si annulla |
 
 ## Regole di dominio già implementate
 
@@ -146,6 +149,7 @@
 | Famiglie: data della maggiore età (29 febbraio → 1° marzo), cosa può fare un tutore (registro, colloqui, comunicazioni, giustificazioni, deleghe) secondo esclusione del giudice, maggiore età e scelta della scuola; deleghe solo per minorenni | `packages/domain/src/guardianship.ts` |
 | Moduli e consensi: chi risponde (genitore del minorenne, studente maggiorenne), una risposta valida, scadenza, modulo ritirato, conteggio per classe | `packages/domain/src/consents.ts` |
 | Uscite e viaggi: ore solo per un'uscita di un giorno, date nell'anno, accompagnatori minimi (uno ogni N studenti, almeno uno), approvazione con partecipanti autorizzati, ore occupate in un giorno | `packages/domain/src/trips.ts` |
+| Ore scoperte: assenza per giorni o ore, ore coperte da un'assenza, ordine dei candidati (a disposizione, chi deve recuperare ore, chi ha fatto meno supplenze nel mese), saldo della banca delle ore | `packages/domain/src/cover.ts` |
 | Ruolo della firma dalla cattedra (prima quella della materia), supplente libero e diverso dall'assente, consegna dei compiti non prima della lezione | `packages/domain/src/lessons.ts` |
 
 ## Scelte da raffinare con l'uso

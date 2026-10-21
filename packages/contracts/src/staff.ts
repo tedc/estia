@@ -1,0 +1,125 @@
+import { z } from 'zod';
+import { CancellationSchema, DateSchema, idOf } from './common';
+
+// Kept in sync with packages/domain/src/vocabulary.ts (a test in apps/api checks it).
+export const STAFF_ABSENCE_KINDS = [
+  'illness',
+  'leave',
+  'short_permit',
+  'training',
+  'strike',
+  'union',
+  'other',
+] as const;
+export const HOUR_BANK_KINDS = ['owed', 'recovered', 'adjustment'] as const;
+
+const SlotSchema = z.number().int().min(1).max(12);
+
+export const CreateStaffAbsenceSchema = z.object({
+  userId: idOf('user'),
+  kind: z.enum(STAFF_ABSENCE_KINDS),
+  startsOn: DateSchema,
+  endsOn: DateSchema,
+  /** One day only: the hours of absence; omitted = the whole day. */
+  fromSlot: SlotSchema.optional(),
+  toSlot: SlotSchema.optional(),
+  note: z.string().trim().max(500).optional(),
+});
+
+export const StaffAbsenceSchema = z.object({
+  id: z.string(),
+  userId: z.string(),
+  displayName: z.string(),
+  kind: z.enum(STAFF_ABSENCE_KINDS),
+  startsOn: z.string(),
+  endsOn: z.string(),
+  fromSlot: z.number().nullable(),
+  toSlot: z.number().nullable(),
+  note: z.string().nullable(),
+  cancellation: CancellationSchema,
+});
+
+export const CreateAvailabilitySchema = z.object({
+  teacherId: idOf('user'),
+  weekday: z.number().int().min(1).max(7),
+  slot: SlotSchema,
+  validFrom: DateSchema,
+  validTo: DateSchema.optional(),
+});
+
+export const CreateHourBankEntrySchema = z.object({
+  teacherId: idOf('user'),
+  date: DateSchema,
+  kind: z.enum(HOUR_BANK_KINDS),
+  /** Positive; a correction may be negative. */
+  minutes: z
+    .number()
+    .int()
+    .min(-1440)
+    .max(1440)
+    .refine((m) => m !== 0, 'not zero'),
+  note: z.string().trim().max(500).optional(),
+});
+
+export const HourBankSchema = z.object({
+  teacherId: z.string(),
+  /** Minutes the teacher still owes (negative: the school owes them). */
+  balance: z.number(),
+  entries: z.array(
+    z.object({
+      id: z.string(),
+      date: z.string(),
+      kind: z.enum(HOUR_BANK_KINDS),
+      minutes: z.number(),
+      substitutionId: z.string().nullable(),
+      note: z.string().nullable(),
+      cancellation: CancellationSchema,
+    }),
+  ),
+});
+
+/** The vice-presidenza dashboard: hours left uncovered, and who can take each. */
+export const CoverDashboardSchema = z.object({
+  date: z.string(),
+  uncovered: z.array(
+    z.object({
+      teachingId: z.string(),
+      classGroupId: z.string(),
+      className: z.string(),
+      subjectId: z.string(),
+      subjectName: z.string(),
+      slot: z.number(),
+      durationMinutes: z.number(),
+      absentTeacherId: z.string(),
+      absentTeacherName: z.string(),
+      candidates: z.array(
+        z.object({
+          teacherId: z.string(),
+          displayName: z.string(),
+          available: z.boolean(),
+          owedMinutes: z.number(),
+          substitutionsThisMonth: z.number(),
+          /** Teaches in that class: knows the students. */
+          teachesClass: z.boolean(),
+        }),
+      ),
+    }),
+  ),
+});
+
+export const AssignCoverSchema = z.object({
+  teachingId: idOf('teaching'),
+  date: DateSchema,
+  slot: SlotSchema,
+  substituteId: idOf('user'),
+  /** The substitute recovers owed hours with it (hour bank). */
+  recovers: z.boolean().default(false),
+});
+
+export type CreateStaffAbsence = z.infer<typeof CreateStaffAbsenceSchema>;
+export type StaffAbsence = z.infer<typeof StaffAbsenceSchema>;
+export type CreateAvailability = z.infer<typeof CreateAvailabilitySchema>;
+export type CreateHourBankEntry = z.infer<typeof CreateHourBankEntrySchema>;
+export type HourBank = z.infer<typeof HourBankSchema>;
+export type CoverDashboard = z.infer<typeof CoverDashboardSchema>;
+export type AssignCover = z.infer<typeof AssignCoverSchema>;
