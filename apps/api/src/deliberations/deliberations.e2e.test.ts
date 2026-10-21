@@ -112,6 +112,9 @@ describe.skipIf(!HAS_TEST_DATABASE)('deliberations, end to end', () => {
     const meeting = (await s.secretary.get(`/body-meetings/${ids.meeting}`)).json();
     expect(meeting.minutes[0].body).toContain('Delibera n. 2 del');
     expect(meeting.minutes[0].body).toContain('prevale il voto del presidente');
+    await created(s.secretary.post(`/body-meetings/${ids.meeting}/minutes/1/approve`, {}));
+    // Once the minutes are approved, no deliberation is added to that meeting.
+    expect(error(await vote(2, [3, 0, 0]))).toEqual([422, 'minutes_approved']);
   });
 
   it('is cited by the adoption of a textbook, only when approved', async () => {

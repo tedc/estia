@@ -14,6 +14,7 @@ import {
   deliberationLinks,
   deliberations,
   meetingAttendance,
+  meetingMinutes,
   schools,
   type TenantTransaction,
 } from '@registro/db';
@@ -25,7 +26,7 @@ import {
   newId,
   voteOutcome,
 } from '@registro/domain';
-import { and, asc, eq, max, sql } from 'drizzle-orm';
+import { and, asc, eq, isNotNull, max, sql } from 'drizzle-orm';
 import { meetingOf, membersOf, requireBodyRole } from '../bodies/bodies.service';
 import {
   hasAnyRole,
@@ -79,6 +80,14 @@ export class DeliberationsService {
       await requireBodyRole(tx, ctx, body, 'minutes');
       if (meeting.cancelledAt)
         throw unprocessable('meeting_cancelled', 'La riunione è stata annullata.');
+      // Approved minutes close the meeting: nothing is deliberated in it afterwards.
+      const [approved] = await tx
+        .select({ id: meetingMinutes.id })
+        .from(meetingMinutes)
+        .where(and(eq(meetingMinutes.meetingId, meetingId), isNotNull(meetingMinutes.approvedAt)))
+        .limit(1);
+      if (approved)
+        throw unprocessable('minutes_approved', 'Il verbale della riunione è già approvato.');
       const [item] = await tx
         .select()
         .from(agendaItems)
