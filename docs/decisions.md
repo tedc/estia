@@ -3,6 +3,15 @@
 Ogni voce: data, decisione, perché, alternative scartate. Le voci non si cancellano: una
 decisione superata si segna come tale e si rimanda a quella nuova.
 
+## 2026-10-21: invito con link monouso per chi è importato senza password
+
+**Decisione.** Un docente importato senza password riceve un invito: l'importazione mette in
+`notification_outbox` una riga `invitation` (email, subito) con solo l'id della persona; il link lo
+fa il worker al momento dell'invio con il recupero password di Better Auth (token monouso, 3 giorni,
+`invitationIssuer` in `apps/api/src/worker/invitations.ts`), così il token non sta mai nella coda né
+nei log. Il link porta alla pagina `scegli-password` della webapp (SCR-W21). L'API da sola non manda
+nulla quando si chiede un reset dall'esterno. Chiude SEG-2.
+
 ## 2026-10-21: il worker delle notifiche come secondo avvio dell'API
 
 **Decisione.** Il worker sta in `apps/api` (`apps/api/src/worker.ts`, `pnpm --filter @registro/api worker`),

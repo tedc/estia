@@ -39,7 +39,8 @@ export function preferenceMatrix(
   preferences: readonly NotificationPreference[],
   defaults: Record<NotificationChannel, NotificationMode> = DEFAULT_NOTIFICATION_MODES,
 ): NotificationPreference[] {
-  return NOTIFICATION_KINDS.flatMap((kind) =>
+  // An invitation is not a choice: it goes to whoever is invited, by email, at once.
+  return NOTIFICATION_KINDS.filter((kind) => kind !== 'invitation').flatMap((kind) =>
     NOTIFICATION_CHANNELS.map((channel) => ({
       kind,
       channel,

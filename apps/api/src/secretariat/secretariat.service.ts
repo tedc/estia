@@ -16,6 +16,7 @@ import {
   enrollments,
   guardianships,
   memberships,
+  notificationOutbox,
   schoolYears,
   scrutinies,
   scrutinyStudents,
@@ -248,6 +249,11 @@ export class SecretariatService {
       }
     }
     const role = input.kind === 'teachers' ? 'teacher' : 'guardian';
+    // A teacher imported without a password is invited to choose one (families use SPID or CIE).
+    const toInvite = new Set<string>();
+    if (input.kind === 'teachers')
+      for (const row of rows)
+        if (!(await this.people.hasPassword(row.userId))) toInvite.add(row.userId);
     return this.actions.write(ctx, async (tx) => {
       let created = 0;
       let skipped = 0;
@@ -265,6 +271,16 @@ export class SecretariatService {
             .values({ id: membershipId, schoolId: ctx.schoolId, userId: row.userId, role });
           createdIds.push(membershipId);
           if (input.kind === 'teachers') created++;
+          if (toInvite.has(row.userId))
+            await tx.insert(notificationOutbox).values({
+              id: newId('notification'),
+              schoolId: ctx.schoolId,
+              userId: row.userId,
+              kind: 'invitation',
+              channel: 'email',
+              targetId: row.userId,
+              mode: 'immediate',
+            });
         } else if (input.kind === 'teachers') skipped++;
         if (input.kind === 'teachers') continue;
         const [student] = await tx

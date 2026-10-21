@@ -311,6 +311,8 @@ export const NOTIFICATION_KINDS = [
   'consent_request',
   'message',
   'payment',
+  /** The first access of a person added without a password: a link to choose it. */
+  'invitation',
 ] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 

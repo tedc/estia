@@ -294,6 +294,16 @@ export class PeopleService {
     });
   }
 
+  /** Whether the person can already sign in with a password (a credential account). */
+  async hasPassword(userId: string): Promise<boolean> {
+    const [account] = await this.authDb
+      .select({ id: authAccounts.id })
+      .from(authAccounts)
+      .where(and(eq(authAccounts.userId, userId), eq(authAccounts.providerId, 'credential')))
+      .limit(1);
+    return Boolean(account);
+  }
+
   listStudents(ctx: SchoolContext): Promise<Student[]> {
     requireAnyRole(ctx, STAFF_ROLES);
     return this.actions.read(ctx, (tx) =>

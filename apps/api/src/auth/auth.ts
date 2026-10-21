@@ -37,7 +37,20 @@ export type Auth = ReturnType<typeof createAuth>;
  * Better Auth on the `registro_auth` connection: sign-in happens before a school is known, so it
  * never touches school data. Self sign-up is off: people are added by their school.
  */
-export function createAuth(config: AppConfig, authDb: Database, logger?: JsonLogger) {
+/** What the worker does with a password link Better Auth makes (the invitation of a new person). */
+export interface AuthHooks {
+  onPasswordLink?: (user: { id: string; email: string }, url: string) => Promise<void>;
+}
+
+/** An invitation or a reset link lasts three days, then a new one is asked. */
+const PASSWORD_LINK_SECONDS = 3 * 24 * 3600;
+
+export function createAuth(
+  config: AppConfig,
+  authDb: Database,
+  logger?: JsonLogger,
+  hooks: AuthHooks = {},
+) {
   return betterAuth({
     // The library's messages only, never its arguments (queries, users, tokens).
     logger: {
@@ -68,6 +81,12 @@ export function createAuth(config: AppConfig, authDb: Database, logger?: JsonLog
       enabled: true,
       disableSignUp: true,
       minPasswordLength: MIN_PASSWORD_LENGTH,
+      // The link to choose a password, single use: the worker sends it (an invitation); the API
+      // itself sends nothing, so asking a reset from outside reveals nothing.
+      resetPasswordTokenExpiresIn: PASSWORD_LINK_SECONDS,
+      sendResetPassword: async ({ user, url }) => {
+        await hooks.onPasswordLink?.({ id: user.id, email: user.email }, url);
+      },
     },
     account: {
       // SPID and CIE identities are verified by the State: link them to the person the school

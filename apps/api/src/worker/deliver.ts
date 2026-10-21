@@ -19,6 +19,8 @@ export interface OutgoingNotification {
   kind: string;
   channel: string;
   targetId: string;
+  /** An invitation: the single-use link to choose the password, made at delivery. */
+  link?: string;
 }
 
 /** Where notifications go: email (NOT-2), push (NOT-3); a log in development. */
@@ -52,7 +54,12 @@ export interface DeliveryReport {
 export async function deliverPending(
   db: Database,
   transport: NotificationTransport,
-  options: { batch?: number; onlySchools?: readonly string[] } = {},
+  options: {
+    batch?: number;
+    onlySchools?: readonly string[];
+    /** Makes the link of an invitation; without it invitations wait in the outbox. */
+    invitations?: (userId: string) => Promise<string>;
+  } = {},
 ): Promise<DeliveryReport> {
   const report: DeliveryReport = { sent: 0, skipped: 0, failed: 0, retried: 0 };
   const schools = (
@@ -80,6 +87,7 @@ export async function deliverPending(
           report.skipped++;
           continue;
         }
+        if (row.kind === 'invitation' && !options.invitations) continue;
         try {
           await transport.send({
             id: row.id,
@@ -88,6 +96,9 @@ export async function deliverPending(
             kind: row.kind,
             channel: row.channel,
             targetId: row.targetId,
+            ...(row.kind === 'invitation' && options.invitations
+              ? { link: await options.invitations(row.userId) }
+              : {}),
           });
           await mark(tx, row.id, {
             status: 'sent',

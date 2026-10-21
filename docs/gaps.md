@@ -66,7 +66,6 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | [FAM-1](tasks/FAM-1.md) | Consenso dello studente maggiorenne per area | media | — |
 | [TRIP-1](tasks/TRIP-1.md) | Accompagnatore in più per studenti con disabilità | media | — |
 | [SEG-1](tasks/SEG-1.md) | Copia di cattedre e orario al nuovo anno | media | — |
-| [SEG-2](tasks/SEG-2.md) | Email di attivazione per i docenti importati senza password | difficile | — |
 | [SEG-3](tasks/SEG-3.md) | Ritiro entro il 15 marzo | difficile | — |
 | [RUO-1](tasks/RUO-1.md) | Vista del referente PCTO | media | — |
 | [RUO-2](tasks/RUO-2.md) | Elenco del solo personale | media | — |
@@ -132,6 +131,7 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | [SCR-W18](tasks/SCR-W18.md) | Pagelle | facile | — |
 | [SCR-W19](tasks/SCR-W19.md) | Tutori senza accesso, deleghe al ritiro, consensi e uscite nella scheda della segreteria | facile | — |
 | [SCR-W20](tasks/SCR-W20.md) | Autorizzazioni alle uscite dal telefono della famiglia | facile | — |
+| [SCR-W21](tasks/SCR-W21.md) | Scegliere la password dal link dell'invito | facile | — |
 
 ## P2
 
@@ -246,3 +246,4 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | La firma del DS protocolla la circolare in uscita; la firma digitale del PDF ha la sua decisione (COM-5) | 2026-10-21 |
 | Worker delle notifiche: legge la coda dentro `withTenant()`, una riga una volta, ricontrolla il destinatario (NOT-1) | 2026-10-21 |
 | Riepilogo giornaliero delle notifiche all'ora della scuola, un messaggio per persona e canale (NOT-4) | 2026-10-21 |
+| Invito con link monouso a scadenza per i docenti importati senza password (SEG-2) | 2026-10-21 |
