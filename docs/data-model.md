@@ -102,6 +102,10 @@
 | `scrutiny_minutes`     | `vrb`    | verbale dello scrutinio, una riga per versione; una versione si approva una volta, poi niente più versioni |
 | `class_groups`         | —        | in più `coordinator_id`: il coordinatore della classe (presiede il consiglio su delega) |
 | `schools`              | —        | in più `max_debt_subjects`: oltre quante insufficienze la proposta è la non ammissione (criterio del collegio) |
+| `support_courses`      | `spc`    | corso di recupero, sportello didattico o potenziamento: materia (obbligatoria per recupero e sportello), docente, date, capienza; si annulla |
+| `support_enrollments`  | `spe`    | studente iscritto a un corso, eventualmente per una carenza dello scrutinio (`debt_id`); esito del corso scritto una volta; il ritiro è un annullamento |
+| `support_sessions`     | `sps`    | incontro del corso: data, durata, argomento; si annulla |
+| `support_attendance`   | —        | presenza di ogni iscritto a un incontro, scritta con l'incontro |
 
 ## Regole di dominio già implementate
 
@@ -126,6 +130,7 @@
 | Misure compensative e dispensative: elenco controllato, misure in vigore dall'ultima versione dell'ultimo anno di ciascun piano, filtro per materia | `packages/domain/src/student-plans.ts` |
 | Calendario: festività nazionali (Pasqua e Lunedì dell'Angelo calcolati, 4 ottobre dal 2026), giorno di lezione o motivo per cui non lo è, chiusure per scuola, plesso o classe, monte ore dai giorni di lezione | `packages/domain/src/calendar.ts` |
 | Esito dello scrutinio finale: proposta dai voti (insufficienze, comportamento, validità), controllo della decisione del consiglio (motivazione, carenze, niente sospensione in quinta, ammissione all'esame con insufficienza motivata), completamento di settembre, bozza del verbale | `packages/domain/src/outcomes.ts` |
+| Recupero e potenziamento: materia per recupero e sportello, date nell'anno, capienza, carenza della stessa materia del corso, frequenza in minuti | `packages/domain/src/support.ts` |
 | Ruolo della firma dalla cattedra (prima quella della materia), supplente libero e diverso dall'assente, consegna dei compiti non prima della lezione | `packages/domain/src/lessons.ts` |
 
 ## Scelte da raffinare con l'uso

@@ -16,5 +16,6 @@ export * from './schools';
 export * from './scrutiny';
 export * from './structure';
 export * from './student-plans';
+export * from './support';
 export * from './timetable';
 export * from './users';

@@ -12,6 +12,8 @@ Breve: i dettagli stanno nei commit e nei documenti.
   regole che rifiutano decisioni contraddittorie; carenze, prove di recupero, completamento di
   settembre con credito; tabellone; dati della pagella; verbale in versioni approvato; coordinatore
   per classe. Test: 436 → 453.
+- Recupero e potenziamento: corsi e sportelli con iscrizioni (anche per una carenza), incontri con
+  le presenze, esito per studente; candidati dalle carenze della materia. Test: 453 → 464.
 
 ## 2026-10-20: registro di classe completo (solo API)
 

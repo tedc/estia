@@ -3,6 +3,21 @@
 Ogni voce: data, decisione, perché, alternative scartate. Le voci non si cancellano: una
 decisione superata si segna come tale e si rimanda a quella nuova.
 
+## 2026-10-21: corsi di recupero, sportelli e potenziamento collegati alle carenze
+
+**Decisione.** `support_courses` (recupero, sportello, potenziamento) li crea l'amministrazione e li
+tiene un docente, l'unico che ne scrive il registro: incontri con la presenza di ogni iscritto,
+esito per studente (recuperato, in parte, non recuperato) scritto una volta. Un'iscrizione può
+indicare la carenza dello scrutinio finale per cui si fa il corso, della stessa materia;
+`GET support-courses/:id/candidates` elenca gli studenti con una carenza nella materia non ancora
+iscritti. La famiglia e lo studente vedono i propri corsi con la frequenza e l'esito. L'esito del
+corso non sostituisce la prova di verifica del recupero (`recovery_results`), che resta l'atto per
+lo scrutinio di settembre.
+**Perché.** I corsi di recupero sono obbligatori per le carenze (O.M. 92/2007): la scuola deve
+poter dire chi li ha frequentati e con quale esito.
+**Da valutare.** Prenotazione degli sportelli da parte degli studenti, comunicazione formale alla
+famiglia che non si avvale del corso (O.M. 92/2007, art. 7).
+
 ## 2026-10-21: esiti dello scrutinio finale, carenze, settembre, pagella, verbale, coordinatore
 
 **Decisione.** Nello scrutinio finale ogni studente ha un esito deciso dal consiglio

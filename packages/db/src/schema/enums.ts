@@ -24,6 +24,8 @@ import {
   STANDING_PERMISSION_KINDS,
   STUDENT_PLAN_KINDS,
   STUDY_GROUP_KINDS,
+  SUPPORT_COURSE_KINDS,
+  SUPPORT_OUTCOMES,
   TEACHING_KINDS,
 } from '@registro/domain';
 import { pgEnum } from 'drizzle-orm/pg-core';
@@ -64,3 +66,5 @@ export const calendarClosureKindEnum = pgEnum('calendar_closure_kind', CALENDAR_
 export const annualMinutesBasisEnum = pgEnum('annual_minutes_basis', ANNUAL_MINUTES_BASES);
 export const finalOutcomeEnum = pgEnum('final_outcome', FINAL_OUTCOMES);
 export const deferredOutcomeEnum = pgEnum('deferred_outcome', DEFERRED_OUTCOMES);
+export const supportCourseKindEnum = pgEnum('support_course_kind', SUPPORT_COURSE_KINDS);
+export const supportOutcomeEnum = pgEnum('support_outcome', SUPPORT_OUTCOMES);

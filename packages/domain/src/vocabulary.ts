@@ -212,3 +212,15 @@ export type FinalOutcome = (typeof FINAL_OUTCOMES)[number];
 /** Outcome of the completion of the final scrutinio after the recovery tests (September). */
 export const DEFERRED_OUTCOMES = ['admitted', 'not_admitted'] as const;
 export type DeferredOutcome = (typeof DEFERRED_OUTCOMES)[number];
+
+/**
+ * Support activities beyond the lessons: a recovery course (corso di recupero) for the debts or
+ * the insufficiencies of a period, a help desk (sportello didattico), an enrichment course
+ * (potenziamento).
+ */
+export const SUPPORT_COURSE_KINDS = ['recovery_course', 'help_desk', 'enrichment'] as const;
+export type SupportCourseKind = (typeof SUPPORT_COURSE_KINDS)[number];
+
+/** How a student came out of a support course, as judged by its teacher. */
+export const SUPPORT_OUTCOMES = ['recovered', 'partially_recovered', 'not_recovered'] as const;
+export type SupportOutcome = (typeof SUPPORT_OUTCOMES)[number];

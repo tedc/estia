@@ -15,8 +15,8 @@ con orario e autorizzazione, fuori classe, religione, esoneri e permessi, annota
 provvedimenti disciplinari, ore di Educazione civica, orientamento e PCTO, lista di evacuazione,
 note sanitarie, misure compensative e dispensative.
 Dal 21/10 (solo API) un agente lavora su 17 moduli in ordine, un commit per voce (elenco in
-`docs/devlog.md`, voce del 21/10). Fatti: 1. calendario scolastico; 2. esiti dello scrutinio finale.
-Tutto verde (`pnpm check`, 453 test).
+`docs/devlog.md`, voce del 21/10). Fatti: 1. calendario scolastico; 2. esiti dello scrutinio finale; 3. recupero e potenziamento.
+Tutto verde (`pnpm check`, 464 test).
 
 ## Prossima azione
 

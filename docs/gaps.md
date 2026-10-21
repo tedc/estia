@@ -77,3 +77,4 @@ chi la chiude la sposta in fondo con la data.
 | Misure compensative e dispensative strutturate nel PEI/PDP, elenco per i docenti | 2026-10-20 |
 | Calendario scolastico: festività, chiusure per scuola/plesso/classe, monte ore e cruscotto che ne tengono conto | 2026-10-21 |
 | Esiti dello scrutinio finale, carenze, recupero e settembre, tabellone, pagella (dati), verbale, coordinatore per classe | 2026-10-21 |
+| Corsi di recupero, sportelli e potenziamento con iscrizioni, presenze ed esito, collegati alle carenze | 2026-10-21 |
