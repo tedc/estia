@@ -202,6 +202,28 @@ describe.skipIf(!HAS_TEST_DATABASE)('circulars, end to end', () => {
     ]);
     const mine = (await s.teacher.client.get(`/communications/${strike}`)).json();
     expect(mine.adhesion.myChoice).toBe('join');
+    // Who strikes is read by the personnel matters only, never by the students office.
+    const studentsOffice = await addMember(s, 'admin_assistant_students', 'Ufficio alunni');
+    expect(error(await studentsOffice.client.get(`/communications/${strike}/adhesions`))).toEqual([
+      403,
+      'staff_admin_required',
+    ]);
+    const staffOffice = await addMember(s, 'admin_assistant_staff', 'Ufficio personale');
+    expect((await staffOffice.client.get(`/communications/${strike}/adhesions`)).statusCode).toBe(
+      200,
+    );
+    // The office follows numbered circulars, not a teacher's message to the families.
+    const note = await created(
+      s.teacher.client.post('/communications', {
+        title: 'Materiale per il laboratorio',
+        body: 'Portare il camice.',
+        audience: { scope: 'class', classGroupId: s.classId, include: ['guardians'] },
+      }),
+    );
+    expect(error(await staffOffice.client.get(`/communications/${note}/receipts`))).toEqual([
+      403,
+      'not_your_communication',
+    ]);
   });
 
   it('admits only the choices of the kind of adhesion', async () => {

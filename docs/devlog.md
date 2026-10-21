@@ -25,6 +25,9 @@ Breve: i dettagli stanno nei commit e nei documenti.
 - Correttezza: in un'uscita approvata è fuori classe solo chi ha l'autorizzazione accettata (gli
   altri restano nell'appello e nella lista di evacuazione); un partecipante viene dalle classi
   dell'uscita.
+- Sicurezza: le adesioni a uno sciopero (nomi) le leggono solo presidenza, DSGA e ufficio del
+  personale, con la lettura registrata; l'ufficio che prepara le circolari segue solo quelle numerate,
+  non le comunicazioni di un docente alle famiglie.
 
 ## 2026-10-21: oltre il registro di classe (solo API)
 

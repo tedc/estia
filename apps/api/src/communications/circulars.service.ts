@@ -240,12 +240,21 @@ export class CircularsService {
     });
   }
 
-  /** Who answered what, and who has not answered: for the author and the administration. */
+  /**
+   * Who answered what, and who has not answered: for the author and the administration. Who
+   * strikes is about a person's union action: for a strike only the personnel matters (presidenza,
+   * DSGA, personnel office) read the names, and every read is audited.
+   */
   adhesions(ctx: SchoolContext, id: string): Promise<Adhesions> {
-    return this.actions.read(ctx, async (tx) => {
+    return this.actions.write(ctx, async (tx) => {
       const row = await this.managed(tx, ctx, id);
       if (!row.adhesionKind)
         throw unprocessable('no_adhesion_requested', ANSWER_REFUSALS.no_adhesion_requested);
+      if (row.adhesionKind === 'strike' && !hasCapability(ctx, 'staff.admin'))
+        throw forbidden(
+          'staff_admin_required',
+          'Le adesioni allo sciopero le vedono la presidenza, il DSGA e l’ufficio del personale.',
+        );
       const recipients = await tx
         .select({ userId: communicationRecipients.userId, displayName: users.displayName })
         .from(communicationRecipients)
@@ -274,14 +283,17 @@ export class CircularsService {
           a.displayName.localeCompare(b.displayName, 'it'),
       );
       return {
-        kind: row.adhesionKind,
-        dueOn: row.adhesionDueOn,
-        closed: isPastDue(row.adhesionDueOn, todayInItaly()),
-        summary: adhesionSummary(
-          recipients.map((r) => r.userId),
-          answers,
-        ),
-        recipients: list,
+        result: {
+          kind: row.adhesionKind,
+          dueOn: row.adhesionDueOn,
+          closed: isPastDue(row.adhesionDueOn, todayInItaly()),
+          summary: adhesionSummary(
+            recipients.map((r) => r.userId),
+            answers,
+          ),
+          recipients: list,
+        },
+        record: { action: 'communication.adhesions_read', targetId: id, details: {} },
       };
     });
   }
@@ -336,12 +348,16 @@ export class CircularsService {
     return found.row;
   }
 
-  /** A published communication I wrote, or one the administration or the office follows. */
+  /**
+   * A published communication I wrote, or one the administration follows; the office that drafts
+   * circulars follows the numbered circulars, not a teacher's message to the families of a class.
+   */
   private async managed(tx: TenantTransaction, ctx: SchoolContext, id: string) {
     const [row] = await tx.select().from(communications).where(eq(communications.id, id));
     if (!row || row.status === 'draft')
       throw notFound('communication_not_found', 'Comunicazione inesistente.');
-    if (!isAdmin(ctx) && row.authorId !== ctx.userId && !hasCapability(ctx, 'circulars.draft'))
+    const office = row.number !== null && hasCapability(ctx, 'circulars.draft');
+    if (!isAdmin(ctx) && row.authorId !== ctx.userId && !office)
       throw forbidden(
         'not_your_communication',
         'La segue chi ha scritto la comunicazione o la presidenza.',

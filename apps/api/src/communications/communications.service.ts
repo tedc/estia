@@ -166,7 +166,9 @@ export class CommunicationsService {
       const [row] = await tx.select().from(communications).where(eq(communications.id, id));
       if (!row || row.status === 'draft')
         throw notFound('communication_not_found', 'Comunicazione inesistente.');
-      if (!isAdmin(ctx) && row.authorId !== ctx.userId && !hasCapability(ctx, 'circulars.draft'))
+      // The office that drafts circulars follows the numbered ones, not every message.
+      const office = row.number !== null && hasCapability(ctx, 'circulars.draft');
+      if (!isAdmin(ctx) && row.authorId !== ctx.userId && !office)
         throw forbidden(
           'not_your_communication',
           'Le prese visione le vede chi ha scritto la comunicazione o la presidenza.',
