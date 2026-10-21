@@ -3,7 +3,7 @@
 - Priorità: P1
 - Area: Delibere
 - Livello: facile
-- Chi: —
+- Chi: OpenCode, 2026-10-22
 - File: `apps/web/public`, `apps/web/src/app/manifest.ts`
 - Esempio: `apps/web/public/icon.svg`
 - Controllo: `pnpm --filter @registro/web build`, poi `pnpm check`
