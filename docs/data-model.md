@@ -149,6 +149,13 @@
 | `competence_certificates` | `ccr` | certificato di uno studente per un anno: livello per asse e motivazioni, deciso dal consiglio, rilasciato una volta dal dirigente; uno valido per studente e anno; si annulla |
 | `communications`       | —        | in più le circolari: `status` (bozza → pubblicata, una volta), `number` e `school_year_id` (numero progressivo per anno, assegnato alla pubblicazione), `published_by` e `published_at` (firma del DS), `ack_due_on` (scadenza della presa visione), `adhesion_kind` e `adhesion_due_on` (adesione richiesta), `campus_id` (destinatari di un plesso) |
 | `communication_adhesions` | `cad` | risposta di un destinatario all'adesione (aderisco, non aderisco, non ho ancora deciso): solo aggiunte, vale l'ultima |
+| `student_plans`        | —        | in più il tipo `pfi` (Progetto Formativo Individuale degli istituti professionali); la versione in vigore di un tipo è l'ultima approvata (l'ultima in assoluto se nessuna è approvata) |
+| `student_plan_approvals` | `pap`  | approvazione di una versione (PEI dal GLO, PDP e PFI dal consiglio di classe): fase (iniziale, verifica intermedia, verifica finale), data della delibera, riunione facoltativa, chi la registra; una per versione, si annulla con motivo |
+| `student_plan_signatures` | `psg` | presa visione o sottoscrizione di una versione approvata da parte di un genitore (o dello studente per il suo PFI): chi e quando, una volta per persona |
+| `pfi_tutors`           | `ptr`    | docente tutor del PFI di uno studente per l'anno, tra i docenti della classe, nominato dalla presidenza; uno alla volta, si annulla |
+| `collegial_bodies`     | —        | in più il tipo `glo` (gruppo di lavoro per l'inclusione di uno studente) con `student_id`: componenti di diritto i docenti della classe e i genitori; uno per studente e anno |
+| `courses`              | —        | in più `vocational`: indirizzo professionale, i cui studenti hanno il PFI |
+| `schools`              | —        | in più `pei_initial_due_on`, `pei_interim_due_on`, `pei_final_due_on`, `pdp_initial_due_on`, `pfi_initial_due_on`, `pfi_final_due_on` (MM-DD; vuoto = default del dominio) |
 
 ## Regole di dominio già implementate
 
@@ -190,6 +197,7 @@
 | Certificazione delle competenze: modello di default (assi e livelli del DM 9/2010, da verificare), controllo di un modello della scuola, livello per ogni asse, motivazione per il livello base non raggiunto, anni di corso del modello | `packages/domain/src/competences.ts` |
 | Capacità per ruolo (minimo privilegio): amministrazione del registro, area del personale, presidenza, docenza, personale, vista di Educazione civica; ruoli ATA e referenti; `can()`, `rolesWith()`, `capabilitiesOf()` | `packages/domain/src/permissions.ts` |
 | Circolari: risposte ammesse per tipo di adesione, termine di 4 giorni per lo sciopero (parametro), scadenze non passate, riepilogo delle adesioni dall'ultima risposta di ciascuno | `packages/domain/src/circulars.ts` |
+| Piani: sezioni del PFI, organo che approva per tipo, versione in vigore dall'ultima approvata, scadenze di legge (default e parametri della scuola), scadenze dovute per studente e loro stato | `packages/domain/src/student-plans.ts` |
 | Ruolo della firma dalla cattedra (prima quella della materia), supplente libero e diverso dall'assente, consegna dei compiti non prima della lezione | `packages/domain/src/lessons.ts` |
 
 ## Scelte da raffinare con l'uso

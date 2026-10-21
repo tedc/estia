@@ -3,6 +3,44 @@
 Ogni voce: data, decisione, perché, alternative scartate. Le voci non si cancellano: una
 decisione superata si segna come tale e si rimanda a quella nuova.
 
+## 2026-10-21: ciclo di PEI, PDP e PFI (GLO, approvazione, firma della famiglia, scadenze)
+
+**Decisione.** Il PFI è un terzo tipo di `student_plans` (`pfi` in fondo a `STUDENT_PLAN_KINDS`):
+versioni, sezioni del modello, accesso e lettura registrata sono gli stessi del PEI e del PDP; in
+più lo studente legge il proprio PFI (è condiviso con lui), mai un PEI o un PDP. È ammesso solo per
+chi, nell'anno, è in una classe di un indirizzo con `courses.vocational`: il parametro sta
+nell'indirizzo e non nella scuola, perché un istituto di istruzione superiore ha spesso licei,
+tecnici e professionali insieme. Il tutor è una tabella `pfi_tutors` (nomina della presidenza, tra i
+docenti della classe, una alla volta, si annulla). Il GLO riusa gli organi collegiali: un tipo
+`glo` con `student_id`, componenti di diritto i docenti della classe e i genitori (non esclusi), gli
+specialisti nominati con il solo nome; convocazione, presenze e verbale in versioni sono quelli di
+`apps/api/src/bodies/`. Non compare nell'elenco degli organi per chi non è dell'amministrazione e
+ogni lettura delle sue riunioni finisce in `audit_log`, come il PEI. L'approvazione è una tabella a
+parte (`student_plan_approvals`, una per versione, si annulla), non colonne di `student_plans`, che
+resta senza UPDATE: la registra chi presiede la riunione indicata (GLO per il PEI, consiglio della
+classe per PDP e PFI), o senza riunione il presidente del GLO o l'amministrazione per il PEI, il
+coordinatore o la presidenza per gli altri; si approva solo l'ultima versione dell'anno. La firma
+della famiglia (`student_plan_signatures`) è una per persona e versione, solo su una versione
+approvata. In vigore è l'ultima versione approvata; per compatibilità, un tipo senza alcuna versione
+approvata (tutti i piani scritti prima di oggi) tiene l'ultima versione, con `approved: false`
+nella risposta delle misure. Le scadenze sono date MM-DD della scuola (`schools.*_due_on`, vuoto =
+`DEFAULT_PLAN_DEADLINES`): PEI 31/10, verifica intermedia 31/3, verifica finale 30/6; PDP 30/11;
+PFI 31/1 del primo anno e revisione finale 30/6 di ogni anno. Una scadenza è rispettata da
+un'approvazione della fase corrispondente; l'elenco `GET /plan-deadlines` (capacità
+`plans.deadlines`: presidenza tutto, referente inclusione solo PEI e PDP) dà studente, classe, tipo,
+fase, scadenza e stato, mai il contenuto, ed è registrato. Deve un PEI chi ne ha una versione
+(nell'anno o prima) o un GLO nell'anno; un PDP chi ne ha una versione.
+**Perché.** È il ciclo che la Segreteria Digitale e ClasseViva coprono per l'inclusione (GLO con
+verbale, approvazione, firma della famiglia, scadenzario) senza un secondo modello di documento né
+di organo; tabelle di soli inserimenti tengono gli atti intatti.
+**Da verificare.** Le date di legge: approvazione del PEI entro il 31 ottobre, verifica intermedia
+(nessuna data fissa: 31 marzo è una scelta) e finale entro il 30 giugno (D.I. 182/2020, art. 15-16,
+come modificato dal D.I. 153/2023); il PDP «entro il primo trimestre» (Linee guida DSA allegate al
+DM 12 luglio 2011, § 3.1: 30 novembre è un'interpretazione); il PFI entro il 31 gennaio del primo
+anno e il suo aggiornamento annuale (DM 92/2018, art. 3; D.Lgs. 61/2017, art. 5); le sezioni del
+PFI (non esiste un modello nazionale); se la firma del PEI spetti a tutti i componenti del GLO e
+quella del PDP anche al DS e ai docenti; se lo studente maggiorenne firmi il proprio PEI o PDP.
+
 ## 2026-10-21: circolari numerate con firma del DS, presa visione con scadenza e adesioni
 
 **Decisione.** Le circolari allargano `communications` invece di una tabella nuova: colonne

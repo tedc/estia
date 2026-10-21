@@ -7,7 +7,7 @@ import type {
   StudentPlan,
   StudentPlanVersion,
 } from '@registro/contracts';
-import { schoolYears, studentPlans, subjects, type TenantTransaction, users } from '@registro/db';
+import { schoolYears, studentPlans, subjects, type TenantTransaction } from '@registro/db';
 import {
   checkPlanMeasures,
   checkPlanSections,
@@ -15,33 +15,49 @@ import {
   newId,
   nextPlanVersion,
   PLAN_SECTIONS,
-  type PlanAccess,
   type PlanMeasure,
   planAccess,
+  STUDENT_PLAN_KINDS,
+  type StudentPlanKind,
 } from '@registro/domain';
-import { and, asc, eq, inArray } from 'drizzle-orm';
-import { relationToStudent, requireAnyRole, STAFF_ROLES, todayInItaly } from '../common/access';
+import { and, eq, inArray } from 'drizzle-orm';
+import {
+  relationToStudent,
+  requireAnyRole,
+  STAFF_ROLES,
+  type StudentRelation,
+  todayInItaly,
+} from '../common/access';
 import { SchoolActions } from '../common/actions';
-import { badRequest, forbidden, notFound } from '../common/api-errors';
+import { badRequest, forbidden, notFound, unprocessable } from '../common/api-errors';
 import type { SchoolContext } from '../school-context/school-context';
+import { approvalsOf, enrollmentInYear, planVersions } from './plan-queries';
 
 /**
- * PEI and PDP: restricted documents of one student, in versions. Every access, reads included,
- * goes through `SchoolActions.write`, so it leaves a row in `audit_log` (never the content).
+ * PEI, PDP and PFI: documents of one student, in versions. Every access, reads included, goes
+ * through `SchoolActions.write`, so it leaves a row in `audit_log` (never the content).
  */
 @Injectable()
 export class StudentPlansService {
   constructor(private readonly actions: SchoolActions) {}
 
   templates(ctx: SchoolContext): PlanTemplates {
-    requireAnyRole(ctx, [...STAFF_ROLES, 'guardian']);
-    return { pei: [...PLAN_SECTIONS.pei], pdp: [...PLAN_SECTIONS.pdp] };
+    requireAnyRole(ctx, [...STAFF_ROLES, 'guardian', 'student']);
+    return {
+      pei: [...PLAN_SECTIONS.pei],
+      pdp: [...PLAN_SECTIONS.pdp],
+      pfi: [...PLAN_SECTIONS.pfi],
+    };
   }
 
   list(ctx: SchoolContext, studentId: string): Promise<StudentPlanVersion[]> {
     return this.actions.write(ctx, async (tx) => {
-      await this.access(tx, ctx, studentId);
-      const rows = await this.versions(tx, studentId);
+      const kinds = readableKinds(await this.relation(tx, ctx, studentId));
+      if (kinds.length === 0)
+        throw forbidden('plan_access_denied', 'Questo documento è riservato.');
+      const rows = (await planVersions(tx, studentId))
+        .filter((v) => kinds.includes(v.kind))
+        .map(({ row: _row, ...version }) => version);
       return {
         result: rows,
         record: {
@@ -55,28 +71,24 @@ export class StudentPlansService {
 
   read(ctx: SchoolContext, planId: string): Promise<StudentPlan> {
     return this.actions.write(ctx, async (tx) => {
-      const [row] = await tx
-        .select({ plan: studentPlans, authorName: users.displayName })
-        .from(studentPlans)
-        .innerJoin(users, eq(users.id, studentPlans.authorId))
-        .where(eq(studentPlans.id, planId));
-      if (!row) throw notFound('student_plan_not_found', 'Documento inesistente.');
-      const access = await this.access(tx, ctx, row.plan.studentId);
+      const [plan] = await tx.select().from(studentPlans).where(eq(studentPlans.id, planId));
+      if (!plan) throw notFound('student_plan_not_found', 'Documento inesistente.');
+      const access = planAccess(await this.relation(tx, ctx, plan.studentId), plan.kind);
+      if (access === 'none') throw forbidden('plan_access_denied', 'Questo documento è riservato.');
+      const [found] = await planVersions(tx, plan.studentId, { planId });
+      if (!found) throw notFound('student_plan_not_found', 'Documento inesistente.');
+      const { row, ...version } = found;
       return {
         result: {
-          ...toVersion(row.plan, row.authorName),
-          sections: row.plan.sections as StudentPlan['sections'],
-          measures: row.plan.measures as PlanMeasure[],
+          ...version,
+          sections: row.sections as StudentPlan['sections'],
+          measures: row.measures as PlanMeasure[],
           access,
         },
         record: {
           action: 'student_plan.read',
           targetId: planId,
-          details: {
-            studentId: row.plan.studentId,
-            kind: row.plan.kind,
-            version: row.plan.version,
-          },
+          details: { studentId: plan.studentId, kind: plan.kind, version: plan.version },
         },
       };
     });
@@ -90,7 +102,9 @@ export class StudentPlansService {
   ): Promise<CreatedResponse> {
     const id = newId('studentPlan');
     return this.actions.write(ctx, async (tx) => {
-      if ((await this.access(tx, ctx, studentId)) !== 'write')
+      const access = planAccess(await this.relation(tx, ctx, studentId), input.kind);
+      if (access === 'none') throw forbidden('plan_access_denied', 'Questo documento è riservato.');
+      if (access !== 'write')
         throw forbidden('plan_read_only', 'Puoi leggere il documento, non modificarlo.');
       const check = checkPlanSections(input.kind, input.sections);
       if (!check.ok)
@@ -117,6 +131,11 @@ export class StudentPlansService {
         .from(schoolYears)
         .where(eq(schoolYears.id, input.schoolYearId));
       if (!year) throw notFound('school_year_not_found', 'Anno scolastico inesistente.');
+      if (input.kind === 'pfi' && !(await enrollmentInYear(tx, studentId, year.id))?.vocational)
+        throw unprocessable(
+          'pfi_not_vocational',
+          'Il PFI è degli studenti di un indirizzo professionale in quell’anno.',
+        );
       const existing = await tx
         .select({ version: studentPlans.version })
         .from(studentPlans)
@@ -165,6 +184,10 @@ export class StudentPlansService {
         .from(studentPlans)
         .innerJoin(schoolYears, eq(schoolYears.id, studentPlans.schoolYearId))
         .where(eq(studentPlans.studentId, studentId));
+      const approvals = await approvalsOf(
+        tx,
+        rows.map((r) => r.plan.id),
+      );
       const inForce = measuresInForce(
         rows.map((r) => ({
           id: r.plan.id,
@@ -172,6 +195,7 @@ export class StudentPlansService {
           version: r.plan.version,
           yearStartsOn: r.yearStartsOn,
           measures: r.plan.measures as PlanMeasure[],
+          approved: approvals.has(r.plan.id),
         })),
         subjectId,
       );
@@ -184,6 +208,7 @@ export class StudentPlansService {
             kind: p.kind,
             version: p.version,
             schoolYearId: yearOf.get(p.id) ?? '',
+            approved: p.approved,
           })),
           measures: inForce.measures,
         },
@@ -196,37 +221,16 @@ export class StudentPlansService {
     });
   }
 
-  /** Administration and class council write, guardians read, nobody else (the student neither). */
-  private async access(
+  private relation(
     tx: TenantTransaction,
     ctx: SchoolContext,
     studentId: string,
-  ): Promise<Exclude<PlanAccess, 'none'>> {
-    const access = planAccess(await relationToStudent(tx, ctx, studentId, todayInItaly()));
-    if (access === 'none') throw forbidden('plan_access_denied', 'Questo documento è riservato.');
-    return access;
-  }
-
-  private async versions(tx: TenantTransaction, studentId: string) {
-    const rows = await tx
-      .select({ plan: studentPlans, authorName: users.displayName })
-      .from(studentPlans)
-      .innerJoin(users, eq(users.id, studentPlans.authorId))
-      .where(eq(studentPlans.studentId, studentId))
-      .orderBy(asc(studentPlans.kind), asc(studentPlans.schoolYearId), asc(studentPlans.version));
-    return rows.map((r) => toVersion(r.plan, r.authorName));
+  ): Promise<StudentRelation> {
+    return relationToStudent(tx, ctx, studentId, todayInItaly());
   }
 }
 
-function toVersion(row: typeof studentPlans.$inferSelect, authorName: string): StudentPlanVersion {
-  return {
-    id: row.id,
-    studentId: row.studentId,
-    schoolYearId: row.schoolYearId,
-    kind: row.kind,
-    version: row.version,
-    authorId: row.authorId,
-    authorName,
-    createdAt: row.createdAt.toISOString(),
-  };
+/** The kinds of plan this person may read for the student (the student: only the PFI). */
+function readableKinds(relation: StudentRelation): StudentPlanKind[] {
+  return STUDENT_PLAN_KINDS.filter((kind) => planAccess(relation, kind) !== 'none');
 }

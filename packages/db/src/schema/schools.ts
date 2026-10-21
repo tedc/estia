@@ -46,6 +46,14 @@ export const schools = pgTable(
     digestTime: text('digest_time').notNull().default('18:00'),
     // Days of notice for convening a collegial body (school regulations).
     convocationNoticeDays: smallint('convocation_notice_days').notNull().default(5),
+    // Deadlines of PEI, PDP and PFI as MM-DD; null = the default of the domain
+    // (packages/domain/src/student-plans.ts › DEFAULT_PLAN_DEADLINES).
+    peiInitialDueOn: text('pei_initial_due_on'),
+    peiInterimDueOn: text('pei_interim_due_on'),
+    peiFinalDueOn: text('pei_final_due_on'),
+    pdpInitialDueOn: text('pdp_initial_due_on'),
+    pfiInitialDueOn: text('pfi_initial_due_on'),
+    pfiFinalDueOn: text('pfi_final_due_on'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
@@ -64,6 +72,20 @@ export const schools = pgTable(
     ),
     check('schools_digest_time_check', sql`${t.digestTime} ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'`),
     check('schools_convocation_notice_check', sql`${t.convocationNoticeDays} between 0 and 60`),
+    check(
+      'schools_plan_deadlines_check',
+      sql`${sql.join(
+        [
+          t.peiInitialDueOn,
+          t.peiInterimDueOn,
+          t.peiFinalDueOn,
+          t.pdpInitialDueOn,
+          t.pfiInitialDueOn,
+          t.pfiFinalDueOn,
+        ].map((c) => sql`coalesce(${c}, '01-01') ~ '^(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$'`),
+        sql` and `,
+      )}`,
+    ),
     check('schools_max_debt_subjects_check', sql`${t.maxDebtSubjects} >= 0`),
     check('schools_max_assessments_per_day_check', sql`${t.maxAssessmentsPerDay} > 0`),
     check(

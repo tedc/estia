@@ -63,6 +63,13 @@ Breve: i dettagli stanno nei commit e nei documenti.
   simultanee), destinatari anche per plesso, presa visione con scadenza ed elenco dei mancanti,
   sollecito, adesione (sciopero: aderisco / non aderisco / non ho ancora deciso) con riepilogo.
   Restano la comunicazione dello sciopero alle famiglie e il personale ATA per plesso. Test: 607 → 626.
+- Ciclo dei piani: PFI per gli indirizzi professionali (`courses.vocational`) con le sezioni del
+  DM 92/2018 e il tutor nominato dalla presidenza; GLO come organo collegiale dello studente
+  (componenti di diritto, verbale, letture registrate); approvazione di una versione (GLO per il PEI,
+  consiglio di classe per PDP e PFI) e annullamento; presa visione o firma della famiglia, una
+  volta; versione in vigore = ultima approvata, con compatibilità; scadenze di legge come parametri
+  della scuola ed elenco per presidenza e referente inclusione. Restano chi deve un piano senza
+  averne ancora una versione, le notifiche alla famiglia e l'interfaccia. Test: 626 → 649.
 
 ## 2026-10-20: registro di classe completo (solo API)
 

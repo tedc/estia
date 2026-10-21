@@ -30,6 +30,8 @@ export const collegialBodies = pgTable(
     kind: bodyKindEnum('kind').notNull(),
     name: text('name').notNull(),
     classGroupId: text('class_group_id'),
+    // The student of a GLO (working group for inclusion), and only of a GLO.
+    studentId: text('student_id'),
     createdBy: text('created_by')
       .notNull()
       .references(() => users.id),
@@ -45,6 +47,19 @@ export const collegialBodies = pgTable(
       sql`(${t.kind} = 'class_council') = (${t.classGroupId} is not null)`,
     ),
     check('collegial_bodies_name_check', sql`btrim(${t.name}) <> ''`),
+    // Text comparison: the enum value is added in the same migration.
+    check(
+      'collegial_bodies_student_check',
+      sql`(${t.kind}::text = 'glo') = (${t.studentId} is not null)`,
+    ),
+    uniqueIndex('collegial_bodies_student_unique')
+      .on(t.schoolYearId, t.studentId)
+      .where(sql`${t.studentId} is not null and ${t.cancelledAt} is null`),
+    sameSchool(
+      'collegial_bodies_student_fk',
+      { schoolId: t.schoolId, column: t.studentId },
+      students,
+    ),
     sameSchool(
       'collegial_bodies_school_year_fk',
       { schoolId: t.schoolId, column: t.schoolYearId },

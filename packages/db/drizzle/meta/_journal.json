@@ -519,6 +519,20 @@
       "when": 1792579513179,
       "tag": "0073_circulars_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 74,
+      "version": "7",
+      "when": 1792580335500,
+      "tag": "0074_plan_cycle",
+      "breakpoints": true
+    },
+    {
+      "idx": 75,
+      "version": "7",
+      "when": 1792580349734,
+      "tag": "0075_plan_cycle_rls",
+      "breakpoints": true
     }
   ]
 }

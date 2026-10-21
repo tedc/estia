@@ -2,11 +2,17 @@ import { describe, expect, it } from 'vitest';
 import {
   checkPlanMeasures,
   checkPlanSections,
+  DEFAULT_PLAN_DEADLINES,
+  dueDateInYear,
+  isMonthDay,
   measuresInForce,
+  milestoneStatus,
   nextPlanVersion,
   PLAN_SECTIONS,
   type PlanVersionRef,
   planAccess,
+  planDeadlines,
+  planMilestones,
 } from './student-plans';
 
 describe('PLAN_SECTIONS', () => {
@@ -65,7 +71,13 @@ describe('planAccess', () => {
 
   it('keeps everyone else out, the student included', () => {
     expect(planAccess('self')).toBe('none');
+    expect(planAccess('self', 'pei')).toBe('none');
     expect(planAccess('none')).toBe('none');
+  });
+
+  it('lets the student read their own PFI', () => {
+    expect(planAccess('self', 'pfi')).toBe('read');
+    expect(planAccess('none', 'pfi')).toBe('none');
   });
 });
 
@@ -107,7 +119,8 @@ describe('plan measures', () => {
       v: number,
       yearStartsOn: string,
       measures: PlanVersionRef['measures'],
-    ): PlanVersionRef => ({ id, kind, version: v, yearStartsOn, measures });
+      approved = false,
+    ): PlanVersionRef => ({ id, kind, version: v, yearStartsOn, measures, approved });
     const { plans, measures } = measuresInForce(
       [
         version('pln_old', 'pdp', 3, '2025-09-01', [measure('compensatory', 'Vecchia')]),
@@ -123,5 +136,71 @@ describe('plan measures', () => {
     expect(plans.map((p) => p.id)).toEqual(['pln_2']);
     expect(measures.map((m) => m.text)).toEqual(['Calcolatrice', 'Niente dettatura']);
     expect(measures[0]?.planKind).toBe('pdp');
+  });
+
+  it('prefers the latest approved version, a draft only when nothing is approved', () => {
+    const v = (id: string, version: number, approved: boolean, yearStartsOn = '2026-09-01') => ({
+      id,
+      kind: 'pei' as const,
+      version,
+      yearStartsOn,
+      measures: [],
+      approved,
+    });
+    expect(measuresInForce([v('a', 1, true), v('b', 2, false)]).plans.map((p) => p.id)).toEqual([
+      'a',
+    ]);
+    expect(
+      measuresInForce([v('old', 4, true, '2025-09-01'), v('a', 1, true), v('b', 2, true)]).plans[0]
+        ?.id,
+    ).toBe('b');
+    expect(measuresInForce([v('a', 1, false), v('b', 2, false)]).plans[0]?.id).toBe('b');
+  });
+});
+
+describe('plan deadlines', () => {
+  it('keeps the school’s own dates and the defaults elsewhere', () => {
+    expect(planDeadlines({ peiInitial: '11-15', pdpInitial: null })).toEqual({
+      ...DEFAULT_PLAN_DEADLINES,
+      peiInitial: '11-15',
+    });
+    expect(isMonthDay('10-31')).toBe(true);
+    expect(isMonthDay('02-29')).toBe(false);
+    expect(isMonthDay('13-01')).toBe(false);
+  });
+
+  it('places a month and day inside the school year', () => {
+    expect(dueDateInYear('2026-09-01', '10-31')).toBe('2026-10-31');
+    expect(dueDateInYear('2026-09-01', '01-31')).toBe('2027-01-31');
+    expect(dueDateInYear('2026-09-01', '06-30')).toBe('2027-06-30');
+  });
+
+  it('asks a PFI approval only in the first year of a vocational course', () => {
+    const base = {
+      yearStartsOn: '2026-09-01',
+      deadlines: DEFAULT_PLAN_DEADLINES,
+      pei: false,
+      pdp: false,
+    };
+    expect(planMilestones({ ...base, vocationalLevel: 1 })).toEqual([
+      { kind: 'pfi', stage: 'initial', dueOn: '2027-01-31' },
+      { kind: 'pfi', stage: 'final_review', dueOn: '2027-06-30' },
+    ]);
+    expect(planMilestones({ ...base, vocationalLevel: 3 }).map((m) => m.stage)).toEqual([
+      'final_review',
+    ]);
+    expect(planMilestones({ ...base, vocationalLevel: null })).toEqual([]);
+    expect(
+      planMilestones({ ...base, pei: true, pdp: true, vocationalLevel: null }).map(
+        (m) => `${m.kind}.${m.stage}`,
+      ),
+    ).toEqual(['pei.initial', 'pdp.initial', 'pei.interim_review', 'pei.final_review']);
+  });
+
+  it('tells met, late, open and missed', () => {
+    expect(milestoneStatus('2026-10-31', '2026-10-20', '2026-12-01')).toBe('done');
+    expect(milestoneStatus('2026-10-31', '2026-11-03', '2026-12-01')).toBe('done_late');
+    expect(milestoneStatus('2026-10-31', null, '2026-10-31')).toBe('pending');
+    expect(milestoneStatus('2026-10-31', null, '2026-11-01')).toBe('overdue');
   });
 });

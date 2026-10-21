@@ -7,8 +7,8 @@ import {
   CreateCampusSchema,
   type CreateClass,
   CreateClassSchema,
-  type CreateNamed,
-  CreateNamedSchema,
+  type CreateCourse,
+  CreateCourseSchema,
   type CreatePeriod,
   CreatePeriodSchema,
   type CreateSchoolYear,
@@ -64,13 +64,13 @@ export class StructureController {
 
   @Get('courses')
   listCourses(@CurrentSchool() ctx: SchoolContext) {
-    return this.structure.listNamed(ctx, 'courses');
+    return this.structure.listCourses(ctx);
   }
 
   @Post('courses')
   createCourse(
     @CurrentSchool() ctx: SchoolContext,
-    @Body(new ZodValidationPipe(CreateNamedSchema)) body: CreateNamed,
+    @Body(new ZodValidationPipe(CreateCourseSchema)) body: CreateCourse,
   ) {
     return this.structure.createCourse(ctx, body);
   }

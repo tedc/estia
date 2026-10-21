@@ -15,6 +15,7 @@ import type {
 } from '@registro/contracts';
 import {
   agendaItems,
+  auditLog,
   bodyMeetings,
   bodyMembers,
   classGroups,
@@ -23,6 +24,8 @@ import {
   communications,
   electionCandidates,
   elections,
+  enrollments,
+  guardianships,
   meetingAttendance,
   meetingMinutes,
   memberships,
@@ -125,6 +128,59 @@ export async function membersOf(
           byRight: true,
         });
   }
+  if (body.kind === 'glo' && body.studentId) {
+    // The GLO (D.I. 182/2020, art. 3): the teachers of the student's class and the guardians,
+    // with the specialists named for it.
+    const [enrollment] = await tx
+      .select({ classGroupId: enrollments.classGroupId })
+      .from(enrollments)
+      .where(
+        and(
+          eq(enrollments.studentId, body.studentId),
+          lte(enrollments.startsOn, date),
+          or(isNull(enrollments.endsOn), gte(enrollments.endsOn, date)),
+        ),
+      )
+      .limit(1);
+    const teachers = enrollment
+      ? await tx
+          .select({ id: users.id, displayName: users.displayName })
+          .from(teachings)
+          .innerJoin(users, eq(users.id, teachings.teacherId))
+          .where(
+            and(
+              eq(teachings.classGroupId, enrollment.classGroupId),
+              or(isNull(teachings.startsOn), lte(teachings.startsOn, date)),
+              or(isNull(teachings.endsOn), gte(teachings.endsOn, date)),
+            ),
+          )
+      : [];
+    const guardians = await tx
+      .select({ id: users.id, displayName: users.displayName })
+      .from(guardianships)
+      .innerJoin(users, eq(users.id, guardianships.userId))
+      .where(
+        and(eq(guardianships.studentId, body.studentId), eq(guardianships.accessDenied, false)),
+      );
+    for (const t of teachers)
+      if (!has(t.id))
+        result.push({
+          id: null,
+          userId: t.id,
+          displayName: t.displayName,
+          role: 'teacher',
+          byRight: true,
+        });
+    for (const g of guardians)
+      if (!has(g.id))
+        result.push({
+          id: null,
+          userId: g.id,
+          displayName: g.displayName,
+          role: 'member',
+          byRight: true,
+        });
+  }
   if (body.kind === 'teachers_board') {
     const teachers = await tx
       .select({ id: users.id, displayName: users.displayName })
@@ -201,6 +257,27 @@ export class BodiesService {
           'class_council_class',
           'Il consiglio di classe, e solo lui, ha una classe.',
         );
+      if ((input.kind === 'glo') !== Boolean(input.studentId))
+        throw badRequest('glo_student', 'Il GLO, e solo lui, è di uno studente.');
+      if (input.studentId) {
+        const [student] = await tx
+          .select({ id: students.id })
+          .from(students)
+          .where(eq(students.id, input.studentId));
+        if (!student) throw notFound('student_not_found', 'Studente inesistente.');
+        const [existing] = await tx
+          .select({ id: collegialBodies.id })
+          .from(collegialBodies)
+          .where(
+            and(
+              eq(collegialBodies.studentId, input.studentId),
+              eq(collegialBodies.schoolYearId, input.schoolYearId),
+              isNull(collegialBodies.cancelledAt),
+            ),
+          );
+        if (existing)
+          throw unprocessable('glo_exists', 'Lo studente ha già un GLO per questo anno.');
+      }
       await tx.insert(collegialBodies).values({
         id,
         schoolId: ctx.schoolId,
@@ -208,6 +285,7 @@ export class BodiesService {
         kind: input.kind,
         name: input.name,
         classGroupId: input.classGroupId ?? null,
+        studentId: input.studentId ?? null,
         createdBy: ctx.userId,
       });
       return {
@@ -217,13 +295,19 @@ export class BodiesService {
     });
   }
 
+  /** A GLO tells that a student has a PEI: only the administration sees it in the list. */
   list(ctx: SchoolContext, schoolYearId?: string): Promise<Body[]> {
     requireAnyRole(ctx, STAFF_ROLES);
     return this.actions.read(ctx, async (tx) => {
       const rows = await tx
         .select()
         .from(collegialBodies)
-        .where(schoolYearId ? eq(collegialBodies.schoolYearId, schoolYearId) : undefined)
+        .where(
+          and(
+            schoolYearId ? eq(collegialBodies.schoolYearId, schoolYearId) : undefined,
+            isAdmin(ctx) ? undefined : isNull(collegialBodies.studentId),
+          ),
+        )
         .orderBy(asc(collegialBodies.kind), asc(collegialBodies.name));
       return rows.map(bodyOf);
     });
@@ -377,7 +461,7 @@ export class BodiesService {
   }
 
   meetings(ctx: SchoolContext, bodyId: string): Promise<BodyMeeting[]> {
-    return this.actions.read(ctx, async (tx) => {
+    return this.auditedForGlo(ctx, bodyId, 'body.glo_meetings_read', async (tx) => {
       const rows = await tx
         .select()
         .from(bodyMeetings)
@@ -395,11 +479,49 @@ export class BodiesService {
 
   /** Readers: who was convened, and the administration. */
   getMeeting(ctx: SchoolContext, id: string): Promise<BodyMeeting> {
+    return this.auditedForGlo(
+      ctx,
+      null,
+      'body.glo_meeting_read',
+      async (tx) => {
+        const detail = await meetingDetail(tx, id);
+        if (!isAdmin(ctx) && !detail.attendance.some((a) => a.userId === ctx.userId))
+          throw notFound('body_meeting_not_found', 'Riunione inesistente.');
+        return detail;
+      },
+      id,
+    );
+  }
+
+  /**
+   * The meetings and minutes of a GLO are about one student's disability (GDPR art. 9): every read
+   * leaves a row in `audit_log`, like the PEI. Other bodies are read without one.
+   */
+  private async auditedForGlo<T>(
+    ctx: SchoolContext,
+    bodyId: string | null,
+    action: string,
+    work: (tx: TenantTransaction) => Promise<T>,
+    meetingId?: string,
+  ): Promise<T> {
     return this.actions.read(ctx, async (tx) => {
-      const detail = await meetingDetail(tx, id);
-      if (!isAdmin(ctx) && !detail.attendance.some((a) => a.userId === ctx.userId))
-        throw notFound('body_meeting_not_found', 'Riunione inesistente.');
-      return detail;
+      const body = bodyId
+        ? await this.body(tx, bodyId)
+        : meetingId
+          ? (await meetingOf(tx, meetingId)).body
+          : null;
+      const result = await work(tx);
+      if (body?.kind === 'glo')
+        await tx.insert(auditLog).values({
+          id: newId('audit'),
+          schoolId: ctx.schoolId,
+          actorId: ctx.userId,
+          actorKind: 'human',
+          action,
+          targetId: meetingId ?? body.id,
+          details: { bodyId: body.id, studentId: body.studentId, signInMethod: ctx.signInMethod },
+        });
+      return result;
     });
   }
 
@@ -514,6 +636,8 @@ export class BodiesService {
     requireAnyRole(ctx, ADMIN_ROLES);
     const id = newId('election');
     return this.actions.write(ctx, async (tx) => {
+      if (input.bodyKind === 'glo')
+        throw badRequest('glo_not_elected', 'Il GLO non ha componenti elette.');
       if ((input.bodyKind === 'class_council') !== Boolean(input.classGroupId))
         throw badRequest(
           'class_council_class',
@@ -693,6 +817,7 @@ function bodyOf(row: BodyRow): Body {
     kind: row.kind,
     name: row.name,
     classGroupId: row.classGroupId,
+    studentId: row.studentId,
     cancellation: cancellationOf(row),
   };
 }

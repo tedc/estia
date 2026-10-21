@@ -56,6 +56,7 @@ export const CAPABILITIES = [
   'civics.overview',
   'circulars.draft',
   'circulars.sign',
+  'plans.deadlines',
 ] as const;
 
 /** What this session may do in the school, from its effective roles. */

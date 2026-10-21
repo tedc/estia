@@ -66,6 +66,8 @@ import { StatisticsService } from './statistics/statistics.service';
 import { createStorage } from './storage/storage';
 import { StructureController } from './structure/structure.controller';
 import { StructureService } from './structure/structure.service';
+import { PlanCycleController } from './student-plans/plan-cycle.controller';
+import { PlanCycleService } from './student-plans/plan-cycle.service';
 import { StudentPlansController } from './student-plans/student-plans.controller';
 import { StudentPlansService } from './student-plans/student-plans.service';
 import { StudentOverviewService } from './students/student-overview.service';
@@ -133,6 +135,7 @@ export class AppModule implements OnApplicationShutdown {
         TextbooksController,
         CompetencesController,
         CircularsController,
+        PlanCycleController,
       ],
       providers: [
         { provide: APP_CONFIG, useValue: config },
@@ -179,6 +182,7 @@ export class AppModule implements OnApplicationShutdown {
         TextbooksService,
         CompetencesService,
         CircularsService,
+        PlanCycleService,
       ],
       exports: [AUTH],
     };

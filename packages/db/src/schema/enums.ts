@@ -38,6 +38,8 @@ import {
   NOTIFICATION_MODES,
   OUT_OF_CLASS_KINDS,
   PERIOD_KINDS,
+  PLAN_APPROVAL_STAGES,
+  PLAN_SIGNATURE_KINDS,
   RELIGION_CHOICES,
   RESOURCE_KINDS,
   ROLES,
@@ -112,3 +114,5 @@ export const adoptionStatusEnum = pgEnum('adoption_status', ADOPTION_STATUSES);
 export const communicationStatusEnum = pgEnum('communication_status', COMMUNICATION_STATUSES);
 export const adhesionKindEnum = pgEnum('adhesion_kind', ADHESION_KINDS);
 export const adhesionChoiceEnum = pgEnum('adhesion_choice', ADHESION_CHOICES);
+export const planApprovalStageEnum = pgEnum('plan_approval_stage', PLAN_APPROVAL_STAGES);
+export const planSignatureKindEnum = pgEnum('plan_signature_kind', PLAN_SIGNATURE_KINDS);

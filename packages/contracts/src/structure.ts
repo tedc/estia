@@ -54,6 +54,16 @@ export const CreateNamedSchema = z.object({
   name: z.string().trim().min(1).max(200),
   ministryCode: z.string().trim().min(1).max(20).optional(),
 });
+export const CreateCourseSchema = CreateNamedSchema.extend({
+  /** A vocational course (istituto professionale): its students have a PFI. */
+  vocational: z.boolean().default(false),
+});
+export const CourseSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  ministryCode: z.string().nullable(),
+  vocational: z.boolean(),
+});
 export const CreateCampusSchema = CreateNamedSchema.extend({
   address: z.string().trim().max(300).optional(),
 });
@@ -124,6 +134,8 @@ export const TeachingSchema = z.object({
 export type CreateSchoolYear = z.infer<typeof CreateSchoolYearSchema>;
 export type CreatePeriod = z.infer<typeof CreatePeriodSchema>;
 export type CreateNamed = z.infer<typeof CreateNamedSchema>;
+export type CreateCourse = z.infer<typeof CreateCourseSchema>;
+export type Course = z.infer<typeof CourseSchema>;
 export type CreateCampus = z.infer<typeof CreateCampusSchema>;
 export type CreateSubject = z.infer<typeof CreateSubjectSchema>;
 export type CreateClass = z.infer<typeof CreateClassSchema>;

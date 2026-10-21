@@ -100,7 +100,7 @@ export async function requireOwnerAccess(
     case 'student_plan': {
       const [row] = await tx.select().from(studentPlans).where(eq(studentPlans.id, ownerId));
       if (!row) throw missing();
-      const access = planAccess(await relationToStudent(tx, ctx, row.studentId, today));
+      const access = planAccess(await relationToStudent(tx, ctx, row.studentId, today), row.kind);
       if (access === 'write' || (access === 'read' && mode === 'read')) return;
       throw denied();
     }

@@ -59,6 +59,7 @@ describe.skipIf(!HAS_TEST_DATABASE)('staff roles and permissions, end to end', (
       'staff.member',
       'circulars.draft',
       'circulars.sign',
+      'plans.deadlines',
     ]);
     expect(await capabilities(s.parent.client)).toEqual([]);
   });

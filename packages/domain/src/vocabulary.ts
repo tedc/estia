@@ -82,8 +82,11 @@ export type AdhesionKind = (typeof ADHESION_KINDS)[number];
 export const ADHESION_CHOICES = ['join', 'not_join', 'undecided'] as const;
 export type AdhesionChoice = (typeof ADHESION_CHOICES)[number];
 
-/** Restricted plans of a student: PEI (L. 104/1992, D.Lgs. 66/2017) and PDP (L. 170/2010). */
-export const STUDENT_PLAN_KINDS = ['pei', 'pdp'] as const;
+/**
+ * Plans of a student: PEI (L. 104/1992, D.Lgs. 66/2017) and PDP (L. 170/2010), restricted; PFI,
+ * the individual training project of the vocational courses (D.Lgs. 61/2017, art. 5).
+ */
+export const STUDENT_PLAN_KINDS = ['pei', 'pdp', 'pfi'] as const;
 export type StudentPlanKind = (typeof STUDENT_PLAN_KINDS)[number];
 
 /**
@@ -361,6 +364,8 @@ export const BODY_KINDS = [
   'executive_board',
   'guarantee_body',
   'committee',
+  /** Working group for the inclusion of one student (GLO, D.I. 182/2020, art. 3). */
+  'glo',
 ] as const;
 export type BodyKind = (typeof BODY_KINDS)[number];
 
@@ -408,3 +413,18 @@ export type AdoptionKind = (typeof ADOPTION_KINDS)[number];
 /** Proposed by the teachers, approved or rejected by the teachers' board (collegio). */
 export const ADOPTION_STATUSES = ['proposed', 'approved', 'rejected'] as const;
 export type AdoptionStatus = (typeof ADOPTION_STATUSES)[number];
+
+/**
+ * Which approval of a plan this is: the first of the year (PEI by the GLO, PDP and PFI by the
+ * class council), the interim review, the final review of the year.
+ */
+export const PLAN_APPROVAL_STAGES = ['initial', 'interim_review', 'final_review'] as const;
+export type PlanApprovalStage = (typeof PLAN_APPROVAL_STAGES)[number];
+
+/** How the family takes an approved plan: having read it (presa visione) or signing it. */
+export const PLAN_SIGNATURE_KINDS = ['acknowledged', 'signed'] as const;
+export type PlanSignatureKind = (typeof PLAN_SIGNATURE_KINDS)[number];
+
+/** Where a legal deadline of a plan stands: met, met late, still open, missed. */
+export const PLAN_DEADLINE_STATUSES = ['done', 'done_late', 'pending', 'overdue'] as const;
+export type PlanDeadlineStatus = (typeof PLAN_DEADLINE_STATUSES)[number];

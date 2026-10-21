@@ -2,8 +2,10 @@ import { Injectable } from '@nestjs/common';
 import type {
   AddStudyGroupMembers,
   ClassGroup,
+  Course,
   CreateCampus,
   CreateClass,
+  CreateCourse,
   CreatedResponse,
   CreateNamed,
   CreatePeriod,
@@ -104,7 +106,23 @@ export class StructureService {
     );
   }
 
-  createCourse(ctx: SchoolContext, input: CreateNamed) {
+  /** Courses (indirizzi), with whether they are vocational (their students have a PFI). */
+  listCourses(ctx: SchoolContext): Promise<Course[]> {
+    requireAnyRole(ctx, STAFF_ROLES);
+    return this.actions.read(ctx, (tx) =>
+      tx
+        .select({
+          id: courses.id,
+          name: courses.name,
+          ministryCode: courses.ministryCode,
+          vocational: courses.vocational,
+        })
+        .from(courses)
+        .orderBy(asc(courses.name)),
+    );
+  }
+
+  createCourse(ctx: SchoolContext, input: CreateCourse) {
     return this.createNamed(ctx, 'course', input, (tx, id) =>
       tx.insert(courses).values({ id, schoolId: ctx.schoolId, ...input }),
     );

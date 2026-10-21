@@ -38,7 +38,7 @@ chi la chiude la sposta in fondo con la data.
 | Annotazioni: effetto di sciopero e assemblea sulle ore da firmare | `apps/api/src/class-events` | |
 | Provvedimenti: verifica di tipi e limiti con lo Statuto vigente (L. 150/2024), organo di garanzia, comunicazione alla famiglia, effetto sulla frequenza | `apps/api/src/discipline` | |
 | Ore obbligatorie: soglie per scuola dall'API, ore extracurricolari di orientamento (classi I e II), monte minimo PCTO per tipo di istituto (da verificare) | `apps/api/src/mandatory-hours` | |
-| Ruoli del personale: vista del referente PCTO (ore PCTO di tutte le classi) e del referente inclusione (solo l'esistenza di PEI/PDP, senza contenuto); elenco del solo personale per l'area del personale; chi assegna i ruoli del personale (oggi l'amministrazione del registro); etichette dei nuovi ruoli e menu dalle capacità nella webapp | `apps/api/src/me` | |
+| Ruoli del personale: vista del referente PCTO (ore PCTO di tutte le classi); elenco del solo personale per l'area del personale; chi assegna i ruoli del personale (oggi l'amministrazione del registro); etichette dei nuovi ruoli e menu dalle capacità nella webapp | `apps/api/src/me` | |
 | Sicurezza: lista di evacuazione per plesso o scuola, segnale delle note sanitarie nella lista, traccia delle letture rifiutate | `apps/api/src/safety` | |
 | Interfaccia per il registro di classe completo (ruoli delle firme, supplenze, compiti con consegna e le voci seguenti) | `apps/web` | |
 | Comunicazioni: paginazione di `GET /me/communications` | `apps/api/src/communications` | |
@@ -46,7 +46,8 @@ chi la chiude la sposta in fondo con la data.
 | Colloqui: orari ricorrenti (ogni martedì 10-11 a blocchi), colloqui generali, collegamento online, promemoria | `apps/api/src/meetings` | |
 | Orario: orari delle ore per plesso (oggi uno per scuola), monte ore personalizzato per studente, importazione da software d'orario | `apps/api/src/timetable` | |
 | Scrutini: ricalcolo delle proposte dopo l'apertura, giudizi di religione e attività alternativa, pubblicazione del tabellone alle famiglie (solo ammesso/non ammesso), PDF della pagella, elaborato di cittadinanza per comportamento 6, modifica di soglia e `max_debt_subjects` dall'API | `apps/api/src/scrutiny` | |
-| PEI e PDP: vocabolario delle misure comuni, versione «in vigore» solo dopo l'approvazione del GLO; traccia dei tentativi di accesso rifiutati, approvazione e firma del GLO, allegati, conservazione da concordare con il DPO | `apps/api/src/student-plans` | |
+| PEI e PDP: vocabolario delle misure comuni; traccia dei tentativi di accesso rifiutati, allegati, conservazione da concordare con il DPO | `apps/api/src/student-plans` | |
+| Piani: chi deve un PEI o un PDP prima di averne una versione (certificazione L. 104/1992 o diagnosi DSA registrata, oggi lo dice solo una versione o il GLO); notifica alla famiglia di una versione da firmare (tipo di notifica nuovo); firma dello studente maggiorenne per PEI e PDP; firma dei componenti del GLO senza account; promemoria delle scadenze in arrivo; interfaccia web | `apps/api/src/student-plans` | |
 
 ## P2
 
@@ -96,3 +97,4 @@ chi la chiude la sposta in fondo con la data.
 | Certificazione delle competenze di fine biennio con modello configurabile | 2026-10-21 |
 | Ruoli del personale (ATA, collaboratore del DS, referenti) con capacità per ruolo e `GET /me/permissions` | 2026-10-21 |
 | Circolari numerate per anno con bozza, firma del DS, presa visione con scadenza, adesione allo sciopero e destinatari per plesso | 2026-10-21 |
+| PFI con tutor, GLO con verbale, approvazione e firma della famiglia di PEI/PDP/PFI, versione in vigore approvata, scadenze di legge parametriche con elenco per presidenza e referente inclusione | 2026-10-21 |

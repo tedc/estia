@@ -1,5 +1,14 @@
 import { sql } from 'drizzle-orm';
-import { check, date, integer, pgTable, smallint, text, unique } from 'drizzle-orm/pg-core';
+import {
+  boolean,
+  check,
+  date,
+  integer,
+  pgTable,
+  smallint,
+  text,
+  unique,
+} from 'drizzle-orm/pg-core';
 import { sameSchool, tenantColumns, tenantKey } from './columns';
 import { periodKindEnum, studyGroupKindEnum, teachingKindEnum } from './enums';
 import { users } from './users';
@@ -72,6 +81,8 @@ export const courses = pgTable(
     ...tenantColumns(),
     name: text('name').notNull(),
     ministryCode: text('ministry_code'),
+    // A vocational course (istituto professionale, D.Lgs. 61/2017): its students have a PFI.
+    vocational: boolean('vocational').notNull().default(false),
   },
   (t) => [tenantKey('courses', t), unique('courses_name_unique').on(t.schoolId, t.name)],
 );

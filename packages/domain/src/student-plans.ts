@@ -1,7 +1,13 @@
-import type { PlanMeasureKind, StudentPlanKind } from './vocabulary';
+import type {
+  BodyKind,
+  PlanApprovalStage,
+  PlanDeadlineStatus,
+  PlanMeasureKind,
+  StudentPlanKind,
+} from './vocabulary';
 
 /**
- * PEI and PDP: restricted, versioned documents of one student. Only the section structure is
+ * PEI, PDP and PFI: versioned documents of one student. Only the section structure is
  * fixed here (keys and titles); the content is written by the school. Section keys are public
  * API: add, never rename.
  */
@@ -64,9 +70,40 @@ const PDP_SECTIONS: readonly PlanSection[] = [
   { key: 'patto_famiglia', title: 'Patto con la famiglia' },
 ];
 
+/**
+ * PFI of the vocational courses (D.Lgs. 61/2017, art. 5, c. 1, lett. a; DM 92/2018, art. 3): no
+ * national model; the parts the decree names, at the level of their titles (to be verified).
+ */
+const PFI_SECTIONS: readonly PlanSection[] = [
+  { key: 'dati_generali', title: 'Dati generali e docente tutor' },
+  {
+    key: 'bilancio_iniziale',
+    title:
+      'Bilancio personale iniziale: saperi e competenze acquisiti, anche in contesti non formali e informali',
+  },
+  { key: 'obiettivi', title: 'Obiettivi formativi e risultati di apprendimento attesi' },
+  {
+    key: 'azioni',
+    title: 'Azioni di personalizzazione del percorso: quote orarie, recupero, potenziamento, PCTO',
+  },
+  { key: 'revisioni', title: 'Revisioni periodiche e verifica dei risultati' },
+  { key: 'orientamento', title: 'Orientamento, riorientamento e passaggi tra percorsi' },
+];
+
 export const PLAN_SECTIONS: Record<StudentPlanKind, readonly PlanSection[]> = {
   pei: PEI_SECTIONS,
   pdp: PDP_SECTIONS,
+  pfi: PFI_SECTIONS,
+};
+
+/**
+ * Which body approves a plan: the GLO the PEI (D.I. 182/2020, art. 3), the class council the PDP
+ * and the PFI (DM 92/2018, art. 3).
+ */
+export const PLAN_APPROVING_BODY: Record<StudentPlanKind, BodyKind> = {
+  pei: 'glo',
+  pdp: 'class_council',
+  pfi: 'class_council',
 };
 
 export type PlanSections = Record<string, { text: string }>;
@@ -95,14 +132,17 @@ export function nextPlanVersion(existing: readonly number[]): number {
 export type PlanAccess = 'write' | 'read' | 'none';
 
 /**
- * Who sees a PEI or PDP: the administration and the teachers of the student's class council
- * write new versions; the student's guardians read; nobody else, the student included.
+ * Who sees a plan: the administration and the teachers of the student's class council write new
+ * versions; the student's guardians read; nobody else. The student reads their own PFI, which is
+ * shared with them (DM 92/2018, art. 3), never a PEI or a PDP.
  */
 export function planAccess(
   relation: 'admin' | 'teacher' | 'guardian' | 'self' | 'none',
+  kind?: StudentPlanKind,
 ): PlanAccess {
   if (relation === 'admin' || relation === 'teacher') return 'write';
   if (relation === 'guardian') return 'read';
+  if (relation === 'self' && kind === 'pfi') return 'read';
   return 'none';
 }
 
@@ -146,11 +186,18 @@ export interface PlanVersionRef {
   /** Start of its school year (YYYY-MM-DD): a later year wins over a higher version. */
   yearStartsOn: string;
   measures: readonly PlanMeasure[];
+  /** Approved (by the GLO or the class council) and not annulled. */
+  approved: boolean;
 }
 
+const laterThan = (a: PlanVersionRef, b: PlanVersionRef) =>
+  a.yearStartsOn > b.yearStartsOn || (a.yearStartsOn === b.yearStartsOn && a.version > b.version);
+
 /**
- * The plans in force for a student: for each kind, the latest version of the latest school year.
- * Their measures, for one subject when asked (that subject's and the general ones).
+ * The plans in force for a student: for each kind, the latest approved version (latest school
+ * year first). A kind with no approved version at all keeps the latest version, as before
+ * approvals were recorded (21/10/2026), marked not approved. Their measures, for one subject when
+ * asked (that subject's and the general ones).
  */
 export function measuresInForce(
   versions: readonly PlanVersionRef[],
@@ -161,8 +208,8 @@ export function measuresInForce(
     const current = latest.get(v.kind);
     if (
       !current ||
-      v.yearStartsOn > current.yearStartsOn ||
-      (v.yearStartsOn === current.yearStartsOn && v.version > current.version)
+      (v.approved && !current.approved) ||
+      (v.approved === current.approved && laterThan(v, current))
     )
       latest.set(v.kind, v);
   }
@@ -173,4 +220,95 @@ export function measuresInForce(
       .map((m) => ({ ...m, planKind: p.kind })),
   );
   return { plans, measures };
+}
+
+/**
+ * The legal deadlines of the plans as month and day (MM-DD) in the school year; each school may
+ * set its own (`schools.*_due_on`, null = these). PEI by 31 October, interim review, final review
+ * by 30 June (D.I. 182/2020, art. 15-16); PDP within the first trimester (Linee guida DSA, DM 12
+ * luglio 2011, § 3.1); PFI by 31 January of the first year, reviewed at the end of each year
+ * (DM 92/2018, art. 3). To be verified: `docs/decisions.md`.
+ */
+export const DEFAULT_PLAN_DEADLINES = {
+  peiInitial: '10-31',
+  peiInterim: '03-31',
+  peiFinal: '06-30',
+  pdpInitial: '11-30',
+  pfiInitial: '01-31',
+  pfiFinal: '06-30',
+} as const;
+export type PlanDeadlines = Record<keyof typeof DEFAULT_PLAN_DEADLINES, string>;
+
+/** A school's deadlines: its own where set, the defaults elsewhere. */
+export function planDeadlines(
+  own: Partial<Record<keyof PlanDeadlines, string | null>>,
+): PlanDeadlines {
+  const result = { ...DEFAULT_PLAN_DEADLINES } as PlanDeadlines;
+  for (const key of Object.keys(result) as (keyof PlanDeadlines)[]) {
+    const value = own[key];
+    if (value) result[key] = value;
+  }
+  return result;
+}
+
+/** MM-DD that exists in every year (no 29 February). */
+export function isMonthDay(value: string): boolean {
+  const m = /^(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$/.exec(value);
+  if (!m) return false;
+  const days = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][Number(m[1]) - 1] ?? 0;
+  return Number(m[2]) <= days;
+}
+
+/** The first date with this month and day on or after the start of the school year. */
+export function dueDateInYear(yearStartsOn: string, monthDay: string): string {
+  const year = Number(yearStartsOn.slice(0, 4));
+  const candidate = `${year}-${monthDay}`;
+  return candidate >= yearStartsOn ? candidate : `${year + 1}-${monthDay}`;
+}
+
+/** A deadline of one plan of one student in a school year. */
+export interface PlanMilestone {
+  kind: StudentPlanKind;
+  stage: PlanApprovalStage;
+  dueOn: string;
+}
+
+/**
+ * What a student owes in a school year: a PEI (approval, interim and final review) when they
+ * have one or a GLO; a PDP (approval) when they have one; in a vocational course the PFI,
+ * approved in the first year and reviewed at the end of every year.
+ */
+export function planMilestones(input: {
+  yearStartsOn: string;
+  deadlines: PlanDeadlines;
+  pei: boolean;
+  pdp: boolean;
+  /** Level (1–5) of the class in a vocational course, or null. */
+  vocationalLevel: number | null;
+}): PlanMilestone[] {
+  const at = (md: string) => dueDateInYear(input.yearStartsOn, md);
+  const d = input.deadlines;
+  const result: PlanMilestone[] = [];
+  if (input.pei)
+    result.push(
+      { kind: 'pei', stage: 'initial', dueOn: at(d.peiInitial) },
+      { kind: 'pei', stage: 'interim_review', dueOn: at(d.peiInterim) },
+      { kind: 'pei', stage: 'final_review', dueOn: at(d.peiFinal) },
+    );
+  if (input.pdp) result.push({ kind: 'pdp', stage: 'initial', dueOn: at(d.pdpInitial) });
+  if (input.vocationalLevel === 1)
+    result.push({ kind: 'pfi', stage: 'initial', dueOn: at(d.pfiInitial) });
+  if (input.vocationalLevel !== null)
+    result.push({ kind: 'pfi', stage: 'final_review', dueOn: at(d.pfiFinal) });
+  return result.sort((a, b) => a.dueOn.localeCompare(b.dueOn));
+}
+
+/** Met on time, met late, open, or missed (today past the due date, nothing approved). */
+export function milestoneStatus(
+  dueOn: string,
+  doneOn: string | null,
+  today: string,
+): PlanDeadlineStatus {
+  if (doneOn) return doneOn <= dueOn ? 'done' : 'done_late';
+  return today > dueOn ? 'overdue' : 'pending';
 }

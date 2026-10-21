@@ -10,6 +10,7 @@ export const BODY_KINDS = [
   'executive_board',
   'guarantee_body',
   'committee',
+  'glo',
 ] as const;
 export const BODY_MEMBER_ROLES = [
   'chair',
@@ -28,6 +29,8 @@ export const CreateBodySchema = z.object({
   name: z.string().trim().min(3).max(200),
   /** Only for a class council. */
   classGroupId: idOf('classGroup').optional(),
+  /** Only for a GLO: the student whose inclusion it works on. */
+  studentId: idOf('student').optional(),
 });
 
 export const AddBodyMemberSchema = z.object({
@@ -44,6 +47,7 @@ export const BodySchema = z.object({
   kind: z.enum(BODY_KINDS),
   name: z.string(),
   classGroupId: z.string().nullable(),
+  studentId: z.string().nullable(),
   cancellation: CancellationSchema,
 });
 

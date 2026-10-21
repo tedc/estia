@@ -24,6 +24,8 @@ export const CAPABILITIES = [
   'circulars.draft',
   /** Sign and publish circulars, which numbers them: the principal and who acts for them. */
   'circulars.sign',
+  /** The deadlines of PEI, PDP and PFI (existence and state, never content). */
+  'plans.deadlines',
 ] as const;
 export type Capability = (typeof CAPABILITIES)[number];
 
@@ -62,6 +64,7 @@ const GRANTS: Record<Capability, readonly Role[]> = {
   'civics.overview': ['civics_referent'],
   'circulars.draft': [...REGISTER_ADMIN, 'admin_assistant_staff'],
   'circulars.sign': PRESIDENZA,
+  'plans.deadlines': [...PRESIDENZA, 'inclusion_referent'],
 };
 
 /** The roles holding a capability. */

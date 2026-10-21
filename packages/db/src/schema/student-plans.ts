@@ -1,13 +1,24 @@
 import { sql } from 'drizzle-orm';
-import { check, index, jsonb, pgTable, smallint, text, unique } from 'drizzle-orm/pg-core';
-import { sameSchool, tenantColumns, tenantKey } from './columns';
-import { studentPlanKindEnum } from './enums';
+import {
+  check,
+  date,
+  index,
+  jsonb,
+  pgTable,
+  smallint,
+  text,
+  unique,
+  uniqueIndex,
+} from 'drizzle-orm/pg-core';
+import { bodyMeetings } from './bodies';
+import { cancellationColumns, sameSchool, tenantColumns, tenantKey } from './columns';
+import { planApprovalStageEnum, planSignatureKindEnum, studentPlanKindEnum } from './enums';
 import { students } from './people';
 import { schoolYears } from './structure';
 import { users } from './users';
 
 /**
- * A version of a student's PEI or PDP. Health-related, restricted data (GDPR art. 9): every
+ * A version of a student's PEI, PDP or PFI. PEI and PDP are health-related, restricted data (GDPR art. 9): every
  * read is audited. Versions are never overwritten: a change is a new row with the next number,
  * and the application role has no UPDATE or DELETE here.
  */
@@ -43,6 +54,100 @@ export const studentPlans = pgTable(
     sameSchool('student_plans_student_fk', { schoolId: t.schoolId, column: t.studentId }, students),
     sameSchool(
       'student_plans_school_year_fk',
+      { schoolId: t.schoolId, column: t.schoolYearId },
+      schoolYears,
+    ),
+  ],
+);
+
+/**
+ * The approval of a version: by the GLO for a PEI, by the class council for a PDP or a PFI, on a
+ * date, optionally with the meeting whose minutes record it. Once per version; a mistaken one is
+ * annulled with a reason, never deleted. The plan in force is the latest approved version.
+ */
+export const studentPlanApprovals = pgTable(
+  'student_plan_approvals',
+  {
+    ...tenantColumns(),
+    planId: text('plan_id').notNull(),
+    stage: planApprovalStageEnum('stage').notNull(),
+    decidedOn: date('decided_on').notNull(),
+    meetingId: text('meeting_id'),
+    approvedBy: text('approved_by')
+      .notNull()
+      .references(() => users.id),
+    ...cancellationColumns(),
+  },
+  (t) => [
+    tenantKey('student_plan_approvals', t),
+    uniqueIndex('student_plan_approvals_plan_unique')
+      .on(t.planId)
+      .where(sql`${t.cancelledAt} is null`),
+    sameSchool(
+      'student_plan_approvals_plan_fk',
+      { schoolId: t.schoolId, column: t.planId },
+      studentPlans,
+    ),
+    sameSchool(
+      'student_plan_approvals_meeting_fk',
+      { schoolId: t.schoolId, column: t.meetingId },
+      bodyMeetings,
+    ),
+  ],
+);
+
+/**
+ * A guardian (or the student, for their own PFI) acknowledging or signing an approved version:
+ * who and when, once per person and version.
+ */
+export const studentPlanSignatures = pgTable(
+  'student_plan_signatures',
+  {
+    ...tenantColumns(),
+    planId: text('plan_id').notNull(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id),
+    kind: planSignatureKindEnum('kind').notNull(),
+  },
+  (t) => [
+    tenantKey('student_plan_signatures', t),
+    unique('student_plan_signatures_unique').on(t.planId, t.userId),
+    sameSchool(
+      'student_plan_signatures_plan_fk',
+      { schoolId: t.schoolId, column: t.planId },
+      studentPlans,
+    ),
+  ],
+);
+
+/**
+ * The tutor of a student's PFI for a school year: a teacher of the class, appointed by the
+ * presidenza (D.Lgs. 61/2017, art. 5; DM 92/2018, art. 3). One at a time; a change annuls the
+ * appointment and records a new one.
+ */
+export const pfiTutors = pgTable(
+  'pfi_tutors',
+  {
+    ...tenantColumns(),
+    studentId: text('student_id').notNull(),
+    schoolYearId: text('school_year_id').notNull(),
+    teacherId: text('teacher_id')
+      .notNull()
+      .references(() => users.id),
+    appointedBy: text('appointed_by')
+      .notNull()
+      .references(() => users.id),
+    ...cancellationColumns(),
+  },
+  (t) => [
+    tenantKey('pfi_tutors', t),
+    uniqueIndex('pfi_tutors_current_unique')
+      .on(t.studentId, t.schoolYearId)
+      .where(sql`${t.cancelledAt} is null`),
+    sameSchool('pfi_tutors_student_fk', { schoolId: t.schoolId, column: t.studentId }, students),
+    sameSchool(
+      'pfi_tutors_school_year_fk',
       { schoolId: t.schoolId, column: t.schoolYearId },
       schoolYears,
     ),
