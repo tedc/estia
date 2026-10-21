@@ -52,6 +52,15 @@ export class AlboController {
     return this.albo.publish(ctx, body);
   }
 
+  /** An approved deliberation on the albo in one step, with its text as the document. */
+  @Post('albo/deliberations/:id')
+  publishDeliberation(
+    @CurrentSchool() ctx: SchoolContext,
+    @Param('id', new ZodValidationPipe(idOf('deliberation'))) id: string,
+  ) {
+    return this.albo.publishDeliberation(ctx, id);
+  }
+
   @Get('albo/notices')
   @ApiOkResponse({ schema: openApiSchema(z.array(NoticeSchema)) })
   list(

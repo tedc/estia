@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
 import type {
   CancelRequest,
@@ -9,6 +10,7 @@ import type {
 } from '@registro/contracts';
 import {
   attachments,
+  bodyMeetings,
   communications,
   deliberations,
   protocolEntries,
@@ -18,16 +20,18 @@ import {
 } from '@registro/db';
 import {
   DEFAULT_PUBLICATION_DAYS,
+  deliberationReference,
   newId,
   protocolYearOf,
   publicationPeriod,
   publicNoticeSignature,
   publicNoticeStatus,
 } from '@registro/domain';
-import { and, desc, eq, inArray, max, type SQL, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNull, max, type SQL, sql } from 'drizzle-orm';
 import { hasCapability, todayInItaly } from '../common/access';
 import { SchoolActions } from '../common/actions';
 import { forbidden, notFound, unprocessable } from '../common/api-errors';
+import { lockAct } from '../common/locks';
 import { STORAGE } from '../common/tokens';
 import { mayReadReserved } from '../protocol/reserved';
 import { cancellationBy, cancellationOf } from '../register/cancellation';
@@ -69,6 +73,49 @@ export class AlboService {
     );
   }
 
+  /**
+   * An approved deliberation on the albo in one step: the act cites it, its text is the published
+   * document (plain text, with the votes). A deliberation goes on the albo once.
+   */
+  async publishDeliberation(ctx: SchoolContext, deliberationId: string): Promise<PublishedNotice> {
+    requirePublisher(ctx);
+    const found = await this.actions.read(ctx, async (tx) => {
+      const [row] = await tx
+        .select({ d: deliberations, at: bodyMeetings.scheduledAt })
+        .from(deliberations)
+        .innerJoin(bodyMeetings, eq(bodyMeetings.id, deliberations.meetingId))
+        .where(eq(deliberations.id, deliberationId));
+      return row ?? null;
+    });
+    if (!found) throw notFound('deliberation_not_found', 'Delibera inesistente.');
+    if (found.d.outcome !== 'approved')
+      throw unprocessable('deliberation_not_approved', 'Si pubblica una delibera approvata.');
+    const reference = deliberationReference(found.d.number, todayInItaly(found.at));
+    const body = Buffer.from(
+      `${reference}\n\n${found.d.title}\n\n${found.d.text}\n\n` +
+        `Favorevoli ${found.d.votesFor}, contrari ${found.d.votesAgainst}, astenuti ${found.d.abstentions}.\n`,
+      'utf8',
+    );
+    const copy = {
+      id: newId('attachment'),
+      filename: `delibera-${found.d.number}.txt`,
+      contentType: 'text/plain; charset=utf-8',
+      sizeBytes: body.length,
+      sha256: createHash('sha256').update(body).digest('hex'),
+    };
+    await this.storage.put(`${ctx.schoolId}/${copy.id}`, body, copy.contentType);
+    return this.write(
+      ctx,
+      {
+        kind: 'deliberation',
+        subject: `${reference}: ${found.d.title}`,
+        deliberationId,
+        documentSha256: copy.sha256,
+      },
+      copy,
+    );
+  }
+
   private write(
     ctx: SchoolContext,
     input: PublishNotice,
@@ -90,6 +137,21 @@ export class AlboService {
     const period = publicationPeriod(from, input.days ?? DEFAULT_PUBLICATION_DAYS[input.kind]);
     return this.actions.write(ctx, async (tx) => {
       await requireReferences(tx, input);
+      // A deliberation goes on the albo once (an annulled act may be published again).
+      if (input.deliberationId) {
+        await lockAct(tx, 'albo_deliberation', input.deliberationId);
+        const [already] = await tx
+          .select({ id: publicNotices.id })
+          .from(publicNotices)
+          .where(
+            and(
+              eq(publicNotices.deliberationId, input.deliberationId),
+              isNull(publicNotices.cancelledAt),
+            ),
+          )
+          .limit(1);
+        if (already) throw unprocessable('already_published', 'La delibera è già all’albo.');
+      }
       // Numbered under a lock per school and year, read after the lock, as protocol entries.
       let year = protocolYearOf(todayInItaly());
       await lockYear(tx, ctx.schoolId, year);

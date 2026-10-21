@@ -79,6 +79,7 @@ Breve: i dettagli stanno nei commit e nei documenti.
 - AUTH-6: `POST /school/principal-handover` dal dirigente uscente, con data e decreto, senza sovrapposizioni; nuova scheda AUTH-7 (umano) per la nomina senza uscente.
 - REG-2: l'uscita anticipata di un minorenne indica la delega usata (0094); delega di un altro studente, scaduta o di un tutore escluso rifiutata; in `audit_log` solo l'id.
 - ALBO-4: un atto pubblicato da una registrazione di protocollo senza impronta propria prende il documento registrato (copia dei byte, stessa impronta); mai quello di una registrazione riservata a cui non si ha accesso.
+- DEL-4: `POST /albo/deliberations/:id` pubblica una delibera approvata con il suo testo come documento, una sola volta (`already_published`, anche per la pubblicazione a mano).
 - Revisione chiusa: riepilogo in `docs/security.md`; schede nuove SEC-1 (difficile, con il test
   da sbloccare), TEST-1 (media), TRIP-3 (difficile); NOT-1 con il ricontrollo dei destinatari.
 

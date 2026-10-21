@@ -185,4 +185,25 @@ describe.skipIf(!HAS_TEST_DATABASE)('deliberations, end to end', () => {
     expect(register.map((d: { number: number }) => d.number)).toEqual([1, 2, 3]);
     expect(register[1].cancellation.reason).toBe('Errore di voto');
   });
+
+  it('goes on the albo in one step, once, approved only', async () => {
+    expect(error(await s.teacher.client.post(`/albo/deliberations/${ids.books}`))).toEqual([
+      403,
+      'albo_publish_required',
+    ]);
+    expect(error(await s.secretary.post(`/albo/deliberations/${ids.rejected}`))).toEqual([
+      422,
+      'deliberation_not_approved',
+    ]);
+    const published = await s.secretary.post(`/albo/deliberations/${ids.books}`);
+    expect(published.statusCode).toBe(201);
+    const notice = (await s.secretary.get(`/albo/notices/${published.json().id}`)).json();
+    expect(notice).toMatchObject({ kind: 'deliberation', deliberationId: ids.books });
+    expect(notice.subject).toMatch(/^Delibera n\. 1 del /);
+    expect(notice.documentAttachmentId).toBeTruthy();
+    expect(error(await s.secretary.post(`/albo/deliberations/${ids.books}`))).toEqual([
+      422,
+      'already_published',
+    ]);
+  });
 });

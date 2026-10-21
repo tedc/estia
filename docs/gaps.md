@@ -87,7 +87,6 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | [PERS-7](tasks/PERS-7.md) | Ferie dei docenti nei periodi di lezione e visita fiscale | media | — |
 | [DEL-1](tasks/DEL-1.md) | Votazione segreta | media | — |
 | [DEL-2](tasks/DEL-2.md) | Presenze per punto all'ordine del giorno | media | — |
-| [DEL-4](tasks/DEL-4.md) | Delibera pubblicata all'albo | difficile | — |
 | [PROT-1](tasks/PROT-1.md) | Registro giornaliero inviato in conservazione | media | — |
 | [PROT-2](tasks/PROT-2.md) | Segnatura di protocollo | media | — |
 | [PROT-3](tasks/PROT-3.md) | PEC in entrata e in uscita | media | — |
@@ -245,3 +244,4 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | Passaggio di consegne tra dirigenti (`POST /school/principal-handover`); la reggenza senza uscente è AUTH-7 (AUTH-6) | 2026-10-21 |
 | Uscita anticipata collegata alla delega usata (`pickupDelegationId`), solo deleghe valide dello studente (REG-2) | 2026-10-21 |
 | Atto dell'albo dal documento già protocollato, stessa impronta, senza ricaricarlo (ALBO-4) | 2026-10-21 |
+| Delibera approvata all'albo in un passo, una volta (`POST /albo/deliberations/:id`) (DEL-4) | 2026-10-21 |
