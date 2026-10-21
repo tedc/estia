@@ -83,6 +83,7 @@ Breve: i dettagli stanno nei commit e nei documenti.
 - PLAN-3: tabella `student_plan_needs` con RLS (0095, 0096): la segreteria registra che uno studente deve un PEI o un PDP; le scadenze lo contano anche senza versioni; i docenti della classe lo leggono, le famiglie no.
 - CAL-1: giorni di lezione aggiuntivi (0097, 0098) per scuola, plesso o classe; il sabato di recupero conta nel calendario, nel monte ore e nel cruscotto, con un orario datato per quel giorno.
 - REG-13: tipo di istituto dell'indirizzo (0099) e monte minimo PCTO dello studente (90, 150, 210 ore, L. 145/2018, «Da verificare»).
+- REG-12: attività della classe fuori orario (0100, 0101), contate nel monte di orientamento delle classi I e II e non dove valgono le sole ore curricolari.
 - Revisione chiusa: riepilogo in `docs/security.md`; schede nuove SEC-1 (difficile, con il test
   da sbloccare), TEST-1 (media), TRIP-3 (difficile); NOT-1 con il ricontrollo dei destinatari.
 

@@ -15,11 +15,21 @@ export const MandatoryHoursSchema = z.object({
       remainingMinutes: z.number().nullable(),
       /** Only curricular hours count at this level, so the register shows the whole count. */
       curricularOnly: z.boolean(),
+      /** Minutes of activities outside the timetable counted (orientation in years I and II). */
+      extracurricularMinutes: z.number().optional(),
       byTeacher: z.array(
         z.object({ teacherId: z.string(), teacherName: z.string(), minutes: z.number() }),
       ),
     }),
   ),
+});
+
+/** An activity of the class outside the timetable (orientation in years I and II). */
+export const CreateExtracurricularActivitySchema = z.object({
+  tag: z.enum(LESSON_TAGS),
+  date: DateSchema,
+  minutes: z.number().int().min(1).max(600),
+  description: z.string().trim().min(3).max(500),
 });
 
 export const CreatePctoActivitySchema = z
@@ -62,5 +72,6 @@ export const StudentPctoSchema = z.object({
 
 export type MandatoryHours = z.infer<typeof MandatoryHoursSchema>;
 export type CreatePctoActivity = z.infer<typeof CreatePctoActivitySchema>;
+export type CreateExtracurricularActivity = z.infer<typeof CreateExtracurricularActivitySchema>;
 export type PctoActivity = z.infer<typeof PctoActivitySchema>;
 export type StudentPcto = z.infer<typeof StudentPctoSchema>;

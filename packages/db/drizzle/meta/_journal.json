@@ -701,6 +701,20 @@
       "when": 1792597960214,
       "tag": "0099_pcto_track",
       "breakpoints": true
+    },
+    {
+      "idx": 100,
+      "version": "7",
+      "when": 1792598237601,
+      "tag": "0100_extracurricular",
+      "breakpoints": true
+    },
+    {
+      "idx": 101,
+      "version": "7",
+      "when": 1792598238992,
+      "tag": "0101_extracurricular_rls",
+      "breakpoints": true
     }
   ]
 }

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  DEFAULT_HOURS_REQUIREMENTS,
   hoursToMinutes,
   mandatoryHoursProgress,
   pctoRequiredMinutes,
@@ -29,6 +30,7 @@ describe('mandatoryHoursProgress', () => {
       doneMinutes: 115,
       remainingMinutes: 33 * 60 - 115,
       curricularOnly: true,
+      extracurricularMinutes: 0,
       byTeacher: [
         { teacherId: 'usr_a', minutes: 60 },
         { teacherId: 'usr_b', minutes: 55 },
@@ -80,5 +82,18 @@ describe('pctoRequiredMinutes', () => {
     expect(pctoRequiredMinutes('liceo', { liceo: 100, tecnico: 150, professionale: 210 })).toBe(
       6000,
     );
+  });
+});
+
+describe('extracurricular orientation', () => {
+  it('counts in years I and II, never where only curricular hours count', () => {
+    const outside = [{ tag: 'orientation' as const, minutes: 120 }];
+    const first = mandatoryHoursProgress([], 1, DEFAULT_HOURS_REQUIREMENTS, outside);
+    expect(first.find((p) => p.tag === 'orientation')).toMatchObject({
+      doneMinutes: 120,
+      extracurricularMinutes: 120,
+    });
+    const fourth = mandatoryHoursProgress([], 4, DEFAULT_HOURS_REQUIREMENTS, outside);
+    expect(fourth.find((p) => p.tag === 'orientation')?.doneMinutes).toBe(0);
   });
 });

@@ -3,6 +3,8 @@ import { ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import {
   type CancelRequest,
   CancelRequestSchema,
+  type CreateExtracurricularActivity,
+  CreateExtracurricularActivitySchema,
   type CreatePctoActivity,
   CreatePctoActivitySchema,
   idOf,
@@ -46,6 +48,26 @@ export class MandatoryHoursController {
     @Body(new ZodValidationPipe(CancelRequestSchema)) body: CancelRequest,
   ) {
     return this.hours.cancelPcto(ctx, id, body);
+  }
+
+  /** An activity of the class outside the timetable (orientation in years I and II). */
+  @Post('classes/:id/extracurricular-activities')
+  addExtracurricular(
+    @CurrentSchool() ctx: SchoolContext,
+    @Param('id', new ZodValidationPipe(idOf('classGroup'))) id: string,
+    @Body(new ZodValidationPipe(CreateExtracurricularActivitySchema))
+    body: CreateExtracurricularActivity,
+  ) {
+    return this.hours.addExtracurricular(ctx, id, body);
+  }
+
+  @Post('extracurricular-activities/:id/cancel')
+  cancelExtracurricular(
+    @CurrentSchool() ctx: SchoolContext,
+    @Param('id', new ZodValidationPipe(idOf('extracurricularActivity'))) id: string,
+    @Body(new ZodValidationPipe(CancelRequestSchema)) body: CancelRequest,
+  ) {
+    return this.hours.cancelExtracurricular(ctx, id, body);
   }
 
   @Get('students/:id/pcto')

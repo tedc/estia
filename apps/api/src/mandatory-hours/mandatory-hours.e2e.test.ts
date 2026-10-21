@@ -150,4 +150,32 @@ describe.skipIf(!HAS_TEST_DATABASE)('mandatory hours and PCTO, end to end', () =
       (await s.secretary.get(`/students/${s.studentId}/pcto`)).json().requiredMinutes,
     ).toBeNull();
   });
+
+  it('counts orientation outside the timetable in years I and II only', async () => {
+    const first = await created(
+      s.secretary.post('/classes', { schoolYearId: s.yearId, level: 1, section: 'O' }),
+    );
+    const activity = {
+      tag: 'orientation',
+      date: '2026-10-20',
+      minutes: 120,
+      description: 'Visita al salone dell’orientamento',
+    };
+    expect(
+      error(await s.teacher.client.post(`/classes/${first}/extracurricular-activities`, activity)),
+    ).toEqual([403, 'not_your_class']);
+    await created(s.secretary.post(`/classes/${first}/extracurricular-activities`, activity));
+    const orientation = async (classId: string) =>
+      (await s.secretary.get(`/classes/${classId}/mandatory-hours`))
+        .json()
+        .requirements.find((r: { tag: string }) => r.tag === 'orientation');
+    expect(await orientation(first)).toMatchObject({
+      doneMinutes: 120,
+      extracurricularMinutes: 120,
+    });
+    // In year IV only curricular hours count: the same activity adds nothing.
+    const before = (await orientation(s.classId)).doneMinutes;
+    await created(s.secretary.post(`/classes/${s.classId}/extracurricular-activities`, activity));
+    expect((await orientation(s.classId)).doneMinutes).toBe(before);
+  });
 });

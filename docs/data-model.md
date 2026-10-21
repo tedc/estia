@@ -87,6 +87,7 @@
 | `disciplinary_measure_notes` | — | note disciplinari a cui il provvedimento fa seguito                |
 | `lesson_tags`          | —        | la lezione conta per Educazione civica e/o orientamento; scritta con la lezione, mai modificata |
 | `pcto_activities`      | `pct`    | ore di PCTO di uno studente: attività, date, tutor, ore (in minuti); si annulla |
+| `extracurricular_activities` | `xca` | attività della classe fuori orario che conta per un monte annuo (orientamento nelle classi I e II, DM 328/2022): data, minuti, descrizione; conta solo dove non valgono le sole ore curricolari; si annulla (dal 21/10, REG-12) |
 | `student_health_notes` | `hln`    | nota sanitaria per la sicurezza (farmaco salvavita, allergia grave, altro): la scrive l'amministrazione, la leggono solo amministrazione e docenti della classe, ogni lettura in `audit_log` senza il testo; si annulla |
 | `slot_times`           | `slt`    | orario delle ore della scuola (1ª ora 8:00–8:55…), con validità; si chiude, non si modifica. Con l'orario della classe dà i minuti persi da un ritardo o un'uscita |
 

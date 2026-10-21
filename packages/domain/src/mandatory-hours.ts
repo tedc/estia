@@ -48,6 +48,14 @@ export interface HoursProgress {
   curricularOnly: boolean;
   /** Minutes signed by each teacher; in co-teaching each signer is credited the hour. */
   byTeacher: { teacherId: string; minutes: number }[];
+  /** Extracurricular minutes counted (activities outside the timetable, where they count). */
+  extracurricularMinutes: number;
+}
+
+/** An activity of the class outside the timetable (orientation in years I and II). */
+export interface ExtracurricularActivity {
+  tag: LessonTag;
+  minutes: number;
 }
 
 /** Progress of a class of `level` towards each requirement, from its tagged lessons. */
@@ -55,10 +63,16 @@ export function mandatoryHoursProgress(
   lessons: readonly TaggedLesson[],
   level: number,
   requirements: readonly HoursRequirement[] = DEFAULT_HOURS_REQUIREMENTS,
+  extracurricular: readonly ExtracurricularActivity[] = [],
 ): HoursProgress[] {
   return requirements.map((req) => {
     const tagged = lessons.filter((l) => l.tags.includes(req.tag));
-    const doneMinutes = tagged.reduce((sum, l) => sum + l.durationMinutes, 0);
+    // Outside the timetable counts only where not only curricular hours do (orientation, I–II).
+    const extracurricularMinutes = req.curricularLevels.includes(level)
+      ? 0
+      : extracurricular.filter((a) => a.tag === req.tag).reduce((sum, a) => sum + a.minutes, 0);
+    const doneMinutes =
+      tagged.reduce((sum, l) => sum + l.durationMinutes, 0) + extracurricularMinutes;
     const byTeacher = new Map<string, number>();
     for (const l of tagged)
       for (const teacherId of new Set(l.signers))
@@ -71,6 +85,7 @@ export function mandatoryHoursProgress(
       remainingMinutes:
         requiredMinutes === null ? null : Math.max(0, requiredMinutes - doneMinutes),
       curricularOnly: req.curricularLevels.includes(level),
+      extracurricularMinutes,
       byTeacher: [...byTeacher.entries()]
         .map(([teacherId, minutes]) => ({ teacherId, minutes }))
         .sort((a, b) => b.minutes - a.minutes || a.teacherId.localeCompare(b.teacherId)),

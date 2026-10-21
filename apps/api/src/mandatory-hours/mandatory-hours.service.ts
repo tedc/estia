@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import type {
   CancelRequest,
   CreatedResponse,
+  CreateExtracurricularActivity,
   CreatePctoActivity,
   MandatoryHours,
   StudentPcto,
@@ -9,6 +10,7 @@ import type {
 import {
   classGroups,
   courses,
+  extracurricularActivities,
   lessonSignatures,
   lessons,
   lessonTags,
@@ -33,6 +35,7 @@ import {
   isAdmin,
   relationToStudent,
   requireClassRegisterAccess,
+  requireClassTeacherAccess,
   todayInItaly,
 } from '../common/access';
 import { SchoolActions } from '../common/actions';
@@ -102,6 +105,21 @@ export class MandatoryHoursService {
         row.classGroup.level,
         // The school's yearly hours (`/school/hours-settings`), the law's by default.
         await hoursRequirementsOf(tx),
+        // Activities of the class outside the timetable (orientation in years I and II).
+        (
+          await tx
+            .select({
+              tag: extracurricularActivities.tag,
+              minutes: extracurricularActivities.minutes,
+            })
+            .from(extracurricularActivities)
+            .where(
+              and(
+                eq(extracurricularActivities.classGroupId, classGroupId),
+                isNull(extracurricularActivities.cancelledAt),
+              ),
+            )
+        ).map((a) => ({ tag: a.tag as LessonTag, minutes: a.minutes })),
       );
       return {
         classGroupId,
@@ -169,6 +187,63 @@ export class MandatoryHoursService {
   }
 
   /** All the student's PCTO activities across years, and the total of those standing. */
+  /**
+   * An activity of the whole class outside the timetable (an orientation module in year I or
+   * II): a teacher of the class or the administration records it, it counts where the level allows.
+   */
+  addExtracurricular(
+    ctx: SchoolContext,
+    classGroupId: string,
+    input: CreateExtracurricularActivity,
+  ): Promise<CreatedResponse> {
+    const id = newId('extracurricularActivity');
+    return this.actions.write(ctx, async (tx) => {
+      await requireClassTeacherAccess(tx, ctx, classGroupId, todayInItaly());
+      await tx.insert(extracurricularActivities).values({
+        id,
+        schoolId: ctx.schoolId,
+        classGroupId,
+        tag: input.tag,
+        date: input.date,
+        minutes: input.minutes,
+        description: input.description,
+        recordedBy: ctx.userId,
+      });
+      return {
+        result: { id },
+        record: {
+          action: 'extracurricular.create',
+          targetId: id,
+          details: { classGroupId, tag: input.tag, minutes: input.minutes },
+        },
+      };
+    });
+  }
+
+  cancelExtracurricular(
+    ctx: SchoolContext,
+    id: string,
+    input: CancelRequest,
+  ): Promise<CreatedResponse> {
+    return this.actions.write(ctx, async (tx) => {
+      const [row] = await tx
+        .select()
+        .from(extracurricularActivities)
+        .where(eq(extracurricularActivities.id, id));
+      if (!row) throw notFound('extracurricular_not_found', 'Attività inesistente.');
+      if (row.recordedBy !== ctx.userId && !isAdmin(ctx))
+        throw forbidden('not_your_record', 'Annulla chi l’ha registrata o la segreteria.');
+      await tx
+        .update(extracurricularActivities)
+        .set(cancellationBy(ctx, input.reason))
+        .where(eq(extracurricularActivities.id, id));
+      return {
+        result: { id },
+        record: { action: 'extracurricular.cancel', targetId: id, details: input },
+      };
+    });
+  }
+
   forStudent(ctx: SchoolContext, studentId: string): Promise<StudentPcto> {
     return this.actions.read(ctx, async (tx) => {
       await relationToStudent(tx, ctx, studentId, todayInItaly());
