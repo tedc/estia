@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { HAS_TEST_DATABASE, type Harness, startHarness } from '../../test/harness';
-import { created, type SchoolFixture, setUpSchool } from '../../test/school';
+import { addMember, created, type SchoolFixture, setUpSchool } from '../../test/school';
 
 /** Acts queue notifications for the family, as each person prefers; the worker comes later. */
 describe.skipIf(!HAS_TEST_DATABASE)('notifications, end to end', () => {
@@ -70,5 +70,35 @@ describe.skipIf(!HAS_TEST_DATABASE)('notifications, end to end', () => {
     // The author is never notified of their own act, and other people see none of this.
     expect((await s.teacher.client.get('/me/notifications')).json()).toEqual([]);
     expect((await s.otherTeacher.client.get('/me/notifications')).json()).toEqual([]);
+  });
+
+  // TEST-1: an excluded guardian gets no new notification about the student.
+  it('queues nothing for a guardian excluded by a court', async () => {
+    const excluded = await addMember(s, 'guardian', 'Papà Escluso');
+    const guardianship = await created(
+      s.secretary.post('/guardianships', {
+        studentId: s.studentId,
+        userId: excluded.userId,
+        relationship: 'father',
+      }),
+    );
+    await created(
+      s.secretary.post(`/guardianships/${guardianship}/deny-access`, {
+        reason: 'Provvedimento del tribunale',
+      }),
+    );
+    const grade = await created(
+      s.teacher.client.post('/grades', {
+        studentId: s.studentId,
+        subjectId: s.subjectId,
+        date: '2026-10-22',
+        kind: 'oral',
+        written: '8',
+      }),
+    );
+    expect((await excluded.client.get('/me/notifications')).json()).toEqual([]);
+    // The other parent does get it.
+    const mine = (await s.parent.client.get('/me/notifications')).json();
+    expect(mine.some((n: { targetId: string }) => n.targetId === grade)).toBe(true);
   });
 });

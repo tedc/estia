@@ -96,6 +96,12 @@ describe.skipIf(!HAS_TEST_DATABASE)('school calendar, end to end', () => {
     expect(await annual()).toMatchObject({ annualMinutes: 240, annualMinutesSource: 'calendar' });
     const closed = await created(s.secretary.post('/calendar-closures', closure()));
     expect((await annual()).annualMinutes).toBe(180);
+    // TEST-1: a teacher does not annul a closure.
+    expect(
+      error(
+        await s.teacher.client.post(`/calendar-closures/${closed}/cancel`, { reason: 'errore' }),
+      ),
+    ).toEqual([403, 'role_required']);
     await created(
       s.secretary.post(`/calendar-closures/${closed}/cancel`, { reason: 'delibera revocata' }),
     );

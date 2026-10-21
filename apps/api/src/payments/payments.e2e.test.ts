@@ -215,4 +215,38 @@ describe.skipIf(!HAS_TEST_DATABASE)('payment notices, end to end', () => {
       anna.find((n: { fieldTripId: string | null }) => n.fieldTripId === tripId),
     ).toMatchObject({ purpose: 'trip', amountCents: 18000, status: 'to_pay' });
   });
+
+  // TEST-1: who must be refused.
+  it('keeps cancelling and refreshing to the office, the notices away from an excluded guardian', async () => {
+    for (const client of [s.teacher.client, annaMother.client]) {
+      expect(
+        error(
+          await client.post(`/payment-notices/${ids.annaNotice}/cancel`, {
+            reason: 'Emesso per errore',
+          }),
+        ),
+      ).toEqual([403, 'role_required']);
+      expect(error(await client.post(`/payment-notices/${ids.annaNotice}/refresh`, {}))).toEqual([
+        403,
+        'role_required',
+      ]);
+    }
+    const excluded = await addMember(s, 'guardian', 'Papà Bianchi');
+    const guardianship = await created(
+      s.secretary.post('/guardianships', {
+        studentId: ids.anna,
+        userId: excluded.userId,
+        relationship: 'father',
+      }),
+    );
+    await created(
+      s.secretary.post(`/guardianships/${guardianship}/deny-access`, {
+        reason: 'Provvedimento del tribunale',
+      }),
+    );
+    expect(error(await excluded.client.get(`/students/${ids.anna}/payment-notices`))).toEqual([
+      403,
+      'not_your_student',
+    ]);
+  });
 });

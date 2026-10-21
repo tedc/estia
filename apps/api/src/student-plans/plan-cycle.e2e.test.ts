@@ -340,4 +340,36 @@ describe.skipIf(!HAS_TEST_DATABASE)('plan cycle, end to end', () => {
       ),
     ).toMatchObject({ dueOn: '2026-09-10', status: 'done_late' });
   });
+
+  // TEST-1: who must be refused.
+  it('refuses the signature to an excluded guardian, the PFI tutors to other families and teachers', async () => {
+    const excluded = await addMember(s, 'guardian', 'Tutore Escluso');
+    const guardianship = await created(
+      s.secretary.post('/guardianships', {
+        studentId: s.studentId,
+        userId: excluded.userId,
+        relationship: 'legal_guardian',
+      }),
+    );
+    await created(
+      s.secretary.post(`/guardianships/${guardianship}/deny-access`, {
+        reason: 'Provvedimento del tribunale',
+      }),
+    );
+    expect(
+      error(await excluded.client.post(`/student-plans/${ids.v1}/sign`, { kind: 'signed' })),
+    ).toEqual([403, 'not_your_student']);
+    const path = `/students/${ids.vocStudent}/pfi-tutors`;
+    expect(error(await s.parent.client.get(path))).toEqual([403, 'not_your_student']);
+    expect(error(await s.teacher.client.get(path))).toEqual([403, 'not_your_student']);
+    const tutor = await created(
+      principal.client.post(path, { schoolYearId: s.yearId, teacherId: vocTeacher.userId }),
+    );
+    expect(
+      error(await s.parent.client.post(`/pfi-tutors/${tutor}/cancel`, { reason: 'Errore' })),
+    ).toEqual([403, 'role_required']);
+    expect(
+      error(await s.teacher.client.post(`/pfi-tutors/${tutor}/cancel`, { reason: 'Errore' })),
+    ).toEqual([403, 'role_required']);
+  });
 });

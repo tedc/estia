@@ -416,4 +416,20 @@ describe.skipIf(!HAS_TEST_DATABASE)('albo and transparency, end to end', () => {
     expect(sha256(off.rawPayload)).toBe(sha256(ORIGINAL));
     expect(error(await s.teacher.client.get(`/attachments/${original}/content`))[0]).toBe(403);
   });
+
+  // TEST-1: who must be refused.
+  it('keeps the office side of the albo and of transparency away from the teachers', async () => {
+    expect(error(await s.teacher.client.get(`/albo/notices/${ids.decree}`))).toEqual([
+      403,
+      'albo_access_required',
+    ]);
+    expect(
+      error(
+        await s.teacher.client.post('/transparency/sections', {
+          slug: 'sezione-del-docente',
+          title: 'Sezione del docente',
+        }),
+      ),
+    ).toEqual([403, 'albo_cancel_required']);
+  });
 });

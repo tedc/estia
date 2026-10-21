@@ -277,4 +277,33 @@ describe.skipIf(!HAS_TEST_DATABASE)('field trips, end to end', () => {
       'not_your_trip',
     ]);
   });
+
+  // TEST-1: who must be refused.
+  it('refuses participants, companions and cancelling to a teacher with no part, the list to another family', async () => {
+    const outsider = await addMember(s, 'teacher', 'Prof. Estraneo');
+    const stranger = await addMember(s, 'guardian', 'Genitore Estraneo');
+    const detail = (await s.teacher.client.get(`/field-trips/${ids.trip}`)).json();
+    const [participant] = detail.participants;
+    expect(
+      error(
+        await outsider.client.post(`/trip-participants/${participant.id}/cancel`, {
+          reason: 'Non partecipa',
+        }),
+      ),
+    ).toEqual([403, 'not_your_trip']);
+    expect(
+      error(
+        await outsider.client.post(`/field-trips/${ids.trip}/companions`, {
+          teacherId: outsider.userId,
+        }),
+      ),
+    ).toEqual([403, 'not_your_trip']);
+    expect(
+      error(await outsider.client.post(`/field-trips/${ids.trip}/cancel`, { reason: 'Maltempo' })),
+    ).toEqual([403, 'not_your_trip']);
+    expect(error(await stranger.client.get(`/classes/${s.classId}/field-trips`))).toEqual([
+      403,
+      'not_your_class',
+    ]);
+  });
 });

@@ -83,4 +83,15 @@ describe.skipIf(!HAS_TEST_DATABASE)('resource bookings, end to end', () => {
     expect((await book('08:30', '09:30')).statusCode).toBe(201);
     expect(error(await book('13:00', '12:00'))).toEqual([400, 'ends_before_start']);
   });
+
+  // TEST-1: who must be refused.
+  it('does not show the bookings to a family', async () => {
+    expect(
+      error(
+        await s.parent.client.get(
+          `/resources/${lab}/bookings?from=${encodeURIComponent(at('00:00'))}&to=${encodeURIComponent(at('23:00'))}`,
+        ),
+      ),
+    ).toEqual([403, 'role_required']);
+  });
 });

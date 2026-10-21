@@ -273,4 +273,35 @@ describe.skipIf(!HAS_TEST_DATABASE)('families and guardianship, end to end', () 
     expect(JSON.stringify(row?.details)).not.toContain('CA99999ZZ');
     expect(JSON.stringify(row?.details)).not.toContain('Nonna');
   });
+
+  // TEST-1: who must be refused.
+  it('refuses restoring access to teachers, and the delegations to other or excluded guardians', async () => {
+    const stranger = await addMember(s, 'guardian', 'Genitore Estraneo');
+    expect(
+      error(
+        await s.teacher.client.post(`/guardianships/${ids.fatherGuardianship}/restore-access`, {
+          reason: 'Errore',
+        }),
+      ),
+    ).toEqual([403, 'role_required']);
+    const list = `/students/${s.studentId}/pickup-delegations`;
+    expect(error(await stranger.client.get(list))).toEqual([403, 'not_your_student']);
+    // The father was excluded by the court earlier in this suite.
+    expect(error(await father.client.get(list))).toEqual([403, 'not_your_student']);
+    const delegation = await created(
+      s.parent.client.post(list, {
+        delegateName: 'Zia Rossi',
+        identityDocument: 'Carta d’identità CA11111BB',
+        validFrom: '2026-10-21',
+        validTo: '2027-06-10',
+      }),
+    );
+    expect(
+      error(
+        await stranger.client.post(`/pickup-delegations/${delegation}/cancel`, {
+          reason: 'revocata',
+        }),
+      ),
+    ).toEqual([403, 'may_not_delegate']);
+  });
 });

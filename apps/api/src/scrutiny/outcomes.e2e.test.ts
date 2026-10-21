@@ -181,7 +181,7 @@ describe.skipIf(!HAS_TEST_DATABASE)('final outcomes, end to end', () => {
       });
     expect(error(await complete())).toEqual([400, 'recovery_missing']);
     ids.recovery = await created(recovery(coordinator.client));
-    await created(complete());
+    ids.deferred = await created(complete());
     // The admission rests on the recovery test: that test is not annulled under it.
     expect(
       error(
@@ -222,5 +222,55 @@ describe.skipIf(!HAS_TEST_DATABASE)('final outcomes, end to end', () => {
       false,
       true,
     ]);
+  });
+
+  // TEST-1: who must be refused, endpoint by endpoint.
+  it('refuses the coordinator, report cards, debts, completions and minutes to who has no part', async () => {
+    const stranger = await addMember(s, 'guardian', 'Genitore Estraneo');
+    const excluded = await addMember(s, 'guardian', 'Papà Escluso');
+    const guardianship = await created(
+      s.secretary.post('/guardianships', {
+        studentId: s.studentId,
+        userId: excluded.userId,
+        relationship: 'father',
+      }),
+    );
+    await created(
+      s.secretary.post(`/guardianships/${guardianship}/deny-access`, {
+        reason: 'Provvedimento del tribunale',
+      }),
+    );
+    expect(
+      error(
+        await s.teacher.client.post(`/classes/${s.classId}/coordinator`, {
+          teacherId: s.teacher.userId,
+        }),
+      ),
+    ).toEqual([403, 'role_required']);
+    const card = `/scrutinies/${ids.scrutiny}/report-cards/${s.studentId}`;
+    expect(error(await stranger.client.get(card))).toEqual([403, 'not_your_student']);
+    expect(error(await excluded.client.get(card))).toEqual([403, 'not_your_student']);
+    const debts = `/students/${s.studentId}/debts`;
+    expect(error(await stranger.client.get(debts))).toEqual([403, 'not_your_student']);
+    expect(error(await s.otherTeacher.client.get(debts))).toEqual([403, 'not_your_student']);
+    expect(
+      error(
+        await s.teacher.client.post(`/scrutinies/${ids.scrutiny}/completions`, {
+          studentId: s.studentId,
+          outcome: 'admitted',
+          decidedOn: '2027-09-03',
+        }),
+      ),
+    ).toEqual([403, 'council_chair_required']);
+    expect(
+      error(
+        await s.teacher.client.post(`/deferred-outcomes/${ids.deferred}/cancel`, {
+          reason: 'errore',
+        }),
+      ),
+    ).toEqual([403, 'role_required']);
+    const minutes = `/scrutinies/${ids.scrutiny}/minutes`;
+    expect(error(await s.otherTeacher.client.get(minutes))).toEqual([403, 'not_your_class']);
+    expect(error(await s.parent.client.get(minutes))).toEqual([403, 'not_your_class']);
   });
 });

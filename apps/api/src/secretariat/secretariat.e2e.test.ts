@@ -230,4 +230,28 @@ describe.skipIf(!HAS_TEST_DATABASE)('secretariat, end to end', () => {
       true,
     );
   });
+
+  // TEST-1: who must be refused.
+  it('keeps the passage of year, the imports and the exports to the office', async () => {
+    expect(
+      error(
+        await s.teacher.client.post(`/school-years/${s.yearId}/rollover/preview`, {
+          label: '2028/29',
+          startsOn: '2028-09-01',
+          endsOn: '2029-08-31',
+        }),
+      ),
+    ).toEqual([403, 'role_required']);
+    expect(
+      error(
+        await s.teacher.client.post('/imports', {
+          kind: 'teachers',
+          csv: 'Cognome;Nome;Email\nNeri;Paolo;paolo.neri@example.test\n',
+        }),
+      ),
+    ).toEqual([403, 'role_required']);
+    expect(error(await s.teacher.client.get(`/exports/students?schoolYearId=${s.yearId}`))).toEqual(
+      [403, 'role_required'],
+    );
+  });
 });

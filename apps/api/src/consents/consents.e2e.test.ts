@@ -260,4 +260,46 @@ describe.skipIf(!HAS_TEST_DATABASE)('forms and consents, end to end', () => {
       'already_answered',
     ]);
   });
+
+  // TEST-1: who must be refused.
+  it('refuses withdrawing another’s form, revoking another family’s answer, and shows nothing to an excluded guardian', async () => {
+    const office = (
+      await s.secretary.post(
+        '/consent-forms',
+        form({ title: 'Uscita sul territorio', notify: false }),
+      )
+    ).json();
+    expect(
+      error(
+        await s.teacher.client.post(`/consent-forms/${office.id}/withdraw`, { reason: 'errore' }),
+      ),
+    ).toEqual([403, 'not_your_form']);
+    const request = (await s.parent.client.get('/me/consent-requests'))
+      .json()
+      .find((r: { form: { id: string } }) => r.form.id === office.id);
+    const response = await created(
+      s.parent.client.post(`/consent-requests/${request.requestId}/answer`, { answer: 'accepted' }),
+    );
+    expect(
+      error(
+        await otherParent.client.post(`/consent-responses/${response}/revoke`, {
+          reason: 'Non sono d’accordo',
+        }),
+      ),
+    ).toEqual([404, 'consent_response_not_found']);
+    const excluded = await addMember(s, 'guardian', 'Tutore Escluso');
+    const guardianship = await created(
+      s.secretary.post('/guardianships', {
+        studentId: s.studentId,
+        userId: excluded.userId,
+        relationship: 'legal_guardian',
+      }),
+    );
+    await created(
+      s.secretary.post(`/guardianships/${guardianship}/deny-access`, {
+        reason: 'Provvedimento del tribunale',
+      }),
+    );
+    expect((await excluded.client.get('/me/consent-requests')).json()).toEqual([]);
+  });
 });

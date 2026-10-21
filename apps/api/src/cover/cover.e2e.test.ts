@@ -166,4 +166,36 @@ describe.skipIf(!HAS_TEST_DATABASE)('staff absences and cover, end to end', () =
       [30, false],
     ]);
   });
+
+  // TEST-1: who must be refused.
+  it('keeps staff absences, the hour bank and the assignment to who handles them', async () => {
+    expect(error(await s.teacher.client.get(`/staff-absences?from=${DAY}&to=${DAY}`))).toEqual([
+      403,
+      'role_required',
+    ]);
+    expect(
+      error(
+        await s.teacher.client.post('/hour-bank-entries', {
+          teacherId: s.teacher.userId,
+          date: '2026-10-20',
+          kind: 'owed',
+          minutes: 30,
+          note: 'Permesso breve',
+        }),
+      ),
+    ).toEqual([403, 'role_required']);
+    const teachings = (await s.secretary.get(`/teachings?classGroupId=${s.classId}`)).json();
+    const assign = {
+      teachingId: teachings[0].id,
+      date: DAY,
+      slot: 3,
+      substituteId: busy.userId,
+      recovers: false,
+    };
+    expect(error(await s.teacher.client.post('/cover/assign', assign))).toEqual([
+      403,
+      'role_required',
+    ]);
+    expect(error(await s.secretary.post('/cover/assign', assign))).toEqual([403, 'role_required']);
+  });
 });

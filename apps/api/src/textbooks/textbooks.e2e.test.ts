@@ -126,4 +126,21 @@ describe.skipIf(!HAS_TEST_DATABASE)('textbook adoptions, end to end', () => {
       unpricedBooks: 0,
     });
   });
+
+  // TEST-1: who must be refused.
+  it('lets only who proposed a book withdraw the proposal', async () => {
+    const id = await created(
+      s.teacher.client.post(
+        '/textbook-adoptions',
+        book({ isbn: '9788808000002', title: 'Eserciziario', priceCents: 1200 }),
+      ),
+    );
+    expect(
+      error(
+        await s.otherTeacher.client.post(`/textbook-adoptions/${id}/withdraw`, {
+          reason: 'Non serve',
+        }),
+      ),
+    ).toEqual([403, 'not_your_proposal']);
+  });
 });

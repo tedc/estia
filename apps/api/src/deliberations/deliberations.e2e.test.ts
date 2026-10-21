@@ -206,4 +206,19 @@ describe.skipIf(!HAS_TEST_DATABASE)('deliberations, end to end', () => {
       'already_published',
     ]);
   });
+
+  // TEST-1: who must be refused.
+  it('hides a deliberation from families and lets only the chair annul it', async () => {
+    expect(error(await s.parent.client.get(`/deliberations/${ids.books}`))).toEqual([
+      403,
+      'not_a_member',
+    ]);
+    expect(
+      error(
+        await s.teacher.client.post(`/deliberations/${ids.books}/cancel`, {
+          reason: 'Errore di voto',
+        }),
+      ),
+    ).toEqual([403, 'body_role_required']);
+  });
 });

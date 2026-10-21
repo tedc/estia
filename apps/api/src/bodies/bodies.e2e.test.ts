@@ -242,4 +242,30 @@ describe.skipIf(!HAS_TEST_DATABASE)('collegial bodies, end to end', () => {
       ),
     ).toEqual([400, 'not_a_school_member']);
   });
+
+  // TEST-1: who must be refused.
+  it('keeps meetings and members to the body, elections to the administration', async () => {
+    const outsider = await addMember(s, 'teacher', 'Prof. Estraneo');
+    expect(error(await outsider.client.get(`/body-meetings/${ids.meeting}`))).toEqual([
+      404,
+      'body_meeting_not_found',
+    ]);
+    expect(error(await outsider.client.get(`/bodies/${ids.council}/members`))).toEqual([
+      403,
+      'not_a_member',
+    ]);
+    expect(
+      error(
+        await s.teacher.client.post('/elections', {
+          schoolYearId: s.yearId,
+          bodyKind: 'class_council',
+          classGroupId: s.classId,
+          category: 'parent',
+          seats: 1,
+          heldOn: '2026-10-20',
+          candidates: [{ displayName: 'Carla Neri', votes: 4 }],
+        }),
+      ),
+    ).toEqual([403, 'role_required']);
+  });
 });

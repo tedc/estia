@@ -310,4 +310,16 @@ describe.skipIf(!HAS_TEST_DATABASE)('circulars, end to end', () => {
       subject: `Circolare n. ${signed.number}: Calendario dei consigli di classe`,
     });
   });
+
+  // TEST-1: who must be refused.
+  it('keeps the drafts and the reminders to who writes the circulars', async () => {
+    expect(error(await s.teacher.client.get('/circulars/drafts'))).toEqual([
+      403,
+      'circular_drafter_required',
+    ]);
+    expect(error(await s.teacher.client.post(`/communications/${strike}/remind`))).toEqual([
+      403,
+      'not_your_communication',
+    ]);
+  });
 });

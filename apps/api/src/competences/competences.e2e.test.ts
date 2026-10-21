@@ -15,6 +15,7 @@ describe.skipIf(!HAS_TEST_DATABASE)('certification of competences, end to end', 
   let s: SchoolFixture;
   let principal: { userId: string; client: Client };
   let modelId: string;
+  let certificateId: string;
   const levels = {
     languages: 'intermediate',
     mathematics: 'basic',
@@ -71,6 +72,7 @@ describe.skipIf(!HAS_TEST_DATABASE)('certification of competences, end to end', 
       error(await record(s.secretary, { levels: { ...levels, mathematics: 'not_reached' } })),
     ).toEqual([400, 'motivation_required']);
     const id = await created(record(s.secretary));
+    certificateId = id;
     expect(
       (await s.parent.client.get(`/students/${s.studentId}/competence-certificates`)).json(),
     ).toEqual([]);
@@ -87,5 +89,24 @@ describe.skipIf(!HAS_TEST_DATABASE)('certification of competences, end to end', 
       levelLabel: 'Livello intermedio',
     });
     expect(error(await record(s.secretary))).toEqual([409, 'already_exists']);
+  });
+
+  // TEST-1: who must be refused.
+  it('keeps models and the annulment of a certificate to the administration', async () => {
+    expect(
+      error(
+        await s.teacher.client.post('/competence-models', {
+          name: 'Modello del docente',
+          reference: 'DM 9/2010',
+        }),
+      ),
+    ).toEqual([403, 'role_required']);
+    expect(
+      error(
+        await s.teacher.client.post(`/competence-certificates/${certificateId}/cancel`, {
+          reason: 'Errore',
+        }),
+      ),
+    ).toEqual([403, 'role_required']);
   });
 });

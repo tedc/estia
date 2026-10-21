@@ -260,4 +260,15 @@ describe.skipIf(!HAS_TEST_DATABASE)('protocol, end to end', () => {
       'protocol_access_required',
     ]);
   });
+
+  // TEST-1: who must be refused.
+  it('keeps the titolario and the entries away from the teachers', async () => {
+    expect(
+      error(await s.teacher.client.post('/protocol/classes', { code: 'IX', title: 'Altro' })),
+    ).toEqual([403, 'protocol_cancel_required']);
+    expect(error(await s.teacher.client.get(`/protocol/entries/${ids.first}`))).toEqual([
+      403,
+      'protocol_access_required',
+    ]);
+  });
 });

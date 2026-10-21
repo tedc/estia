@@ -174,4 +174,11 @@ describe.skipIf(!HAS_TEST_DATABASE)('statistics, end to end', () => {
       ),
     ).toEqual([403, 'not_your_class']);
   });
+
+  // TEST-1: who must be refused.
+  it('keeps the hours left unsigned to the presidenza', async () => {
+    expect(
+      error(await s.teacher.client.get('/statistics/unsigned-hours?from=2026-11-01&to=2026-11-16')),
+    ).toEqual([403, 'role_required']);
+  });
 });

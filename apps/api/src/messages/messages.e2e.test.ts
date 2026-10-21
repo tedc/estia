@@ -132,4 +132,24 @@ describe.skipIf(!HAS_TEST_DATABASE)('school–family messages, end to end', () =
       ),
     ).toEqual([422, 'report_handled']);
   });
+
+  // TEST-1: who must be refused.
+  it('keeps the reports to the presidenza and a conversation to its participants', async () => {
+    expect(error(await s.teacher.client.get('/message-reports'))).toEqual([403, 'role_required']);
+    const [report] = (await principal.client.get('/message-reports')).json();
+    expect(
+      error(
+        await s.teacher.client.post(`/message-reports/${report.id}/handle`, {
+          outcome: 'Chiuso dal docente',
+        }),
+      ),
+    ).toEqual([403, 'role_required']);
+    expect(
+      error(
+        await stranger.client.post(`/conversations/${ids.conversation}/messages`, {
+          body: 'Mi intrometto',
+        }),
+      ),
+    ).toEqual([404, 'conversation_not_found']);
+  });
 });

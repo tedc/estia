@@ -169,4 +169,19 @@ describe.skipIf(!HAS_TEST_DATABASE)('recovery and enrichment, end to end', () =>
       'not_your_course',
     ]);
   });
+
+  // TEST-1: who must be refused.
+  it('refuses the candidates to families and students, the outcome to other teachers', async () => {
+    const student = await addMember(s, 'student', 'Studente Prova');
+    const candidates = `/support-courses/${ids.course}/candidates`;
+    expect(error(await s.parent.client.get(candidates))).toEqual([403, 'not_your_course']);
+    expect(error(await student.client.get(candidates))).toEqual([403, 'not_your_course']);
+    expect(
+      error(
+        await s.otherTeacher.client.post(`/support-enrollments/${ids.enrollment}/outcome`, {
+          outcome: 'not_recovered',
+        }),
+      ),
+    ).toEqual([403, 'not_your_course']);
+  });
 });

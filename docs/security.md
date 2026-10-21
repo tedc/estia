@@ -63,8 +63,9 @@ chi pubblica; le migrazioni 0038–0085 sono solo aggiunte.
 **Chiuso dopo la revisione**: i dati particolari ora richiedono la capacità `students.special`
 (SEC-1, `docs/decisions.md`); il worker delle notifiche ricontrolla il destinatario (NOT-1);
 l'uscita di una parte della classe lascia la lezione a chi resta e gli accompagnatori risultano
-assenti (TRIP-3, quota da decidere con l'umano). **Restano aperti** (schede): test di permesso
-negato mancanti (`docs/tasks/TEST-1.md`), driver vero dei pagamenti (`docs/tasks/PAG-2.md`).
+assenti (TRIP-3, quota da decidere con l'umano); i test di permesso negato che mancavano ci sono
+tutti (TEST-1, nessun bug trovato). **Resta aperto** (scheda): driver vero dei pagamenti
+(`docs/tasks/PAG-2.md`, con la specifica eseguibile).
 
 **Da decidere** (nessuna scheda, servono l'umano o un esperto):
 - gli allegati di una comunicazione restano scaricabili da un tutore escluso dopo averla ricevuta;

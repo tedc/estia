@@ -81,4 +81,41 @@ describe.skipIf(!HAS_TEST_DATABASE)('attachments, end to end', () => {
       'attachment_not_found',
     ]);
   });
+
+  // TEST-1: who must be refused.
+  it('hides the files of a plan from other families and students, and only the uploader withdraws', async () => {
+    const student = await addMember(s, 'student', 'Studente Prova');
+    const plan = await created(
+      s.teacher.client.post(`/students/${s.studentId}/plans`, {
+        kind: 'pei',
+        schoolYearId: s.yearId,
+        sections: { quadro_informativo: { text: 'Prima stesura' } },
+      }),
+    );
+    const planQuery = `ownerKind=student_plan&ownerId=${plan}`;
+    expect((await upload('teacher', `${planQuery}&filename=relazione.pdf`, PDF)).statusCode).toBe(
+      201,
+    );
+    expect(error(await stranger.client.get(`/attachments?${planQuery}`))).toEqual([
+      403,
+      'not_your_student',
+    ]);
+    expect(error(await student.client.get(`/attachments?${planQuery}`))).toEqual([
+      403,
+      'not_your_student',
+    ]);
+    const file = (
+      await upload(
+        'teacher',
+        `ownerKind=communication&ownerId=${ids.communication}&filename=nuovo.pdf`,
+        PDF,
+      )
+    ).json().id;
+    expect(
+      error(await s.otherTeacher.client.post(`/attachments/${file}/withdraw`, { reason: 'mio' })),
+    ).toEqual([403, 'attachment_access_denied']);
+    expect(
+      error(await s.parent.client.post(`/attachments/${file}/withdraw`, { reason: 'mio' })),
+    ).toEqual([403, 'attachment_access_denied']);
+  });
 });

@@ -131,6 +131,7 @@ describe.skipIf(!HAS_TEST_DATABASE)('teacher documents, end to end', () => {
     const plan = await created(
       s.teacher.client.post('/documents', { kind: 'work_plan', teachingId: ids.teaching }),
     );
+    ids.workPlan = plan;
     expect(error(await s.parent.client.get(`/documents/${plan}`))).toEqual([
       403,
       'document_access_denied',
@@ -170,5 +171,20 @@ describe.skipIf(!HAS_TEST_DATABASE)('teacher documents, end to end', () => {
     );
     await created(coordinator.client.post(`/documents/${may}/submit`, {}));
     await created(coordinator.client.post(`/documents/${may}/approve`, {}));
+  });
+
+  // TEST-1: who must be refused.
+  it('refuses submitting and returning a document to a teacher with no part in it', async () => {
+    const outsider = await addMember(s, 'teacher', 'Prof. Estraneo');
+    expect(error(await outsider.client.post(`/documents/${ids.workPlan}/submit`, {}))).toEqual([
+      403,
+      'document_access_denied',
+    ]);
+    await created(s.teacher.client.post(`/documents/${ids.workPlan}/submit`, {}));
+    expect(
+      error(
+        await outsider.client.post(`/documents/${ids.workPlan}/return`, { reason: 'Da rifare' }),
+      ),
+    ).toEqual([403, 'document_access_denied']);
   });
 });
