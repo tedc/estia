@@ -38,6 +38,10 @@ export const schools = pgTable(
     adultGuardiansCanJustify: boolean('adult_guardians_can_justify').notNull().default(false),
     // Students per accompanying teacher on a field trip (C.M. 291/1992, to be verified).
     studentsPerCompanion: smallint('students_per_companion').notNull().default(15),
+    // When families and staff may write messages (right to disconnect): weekdays and hours.
+    messagingWeekdays: smallint('messaging_weekdays').array().notNull().default(sql`'{1,2,3,4,5}'`),
+    messagingFrom: text('messaging_from').notNull().default('08:00'),
+    messagingTo: text('messaging_to').notNull().default('19:00'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
@@ -50,6 +54,10 @@ export const schools = pgTable(
       sql`cardinality(${t.lessonWeekdays}) > 0 and ${t.lessonWeekdays} <@ '{1,2,3,4,5,6,7}'::smallint[]`,
     ),
     check('schools_students_per_companion_check', sql`${t.studentsPerCompanion} > 0`),
+    check(
+      'schools_messaging_check',
+      sql`${t.messagingWeekdays} <@ '{1,2,3,4,5,6,7}'::smallint[] and ${t.messagingFrom} ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$' and ${t.messagingTo} ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$' and ${t.messagingFrom} <= ${t.messagingTo}`,
+    ),
     check('schools_max_debt_subjects_check', sql`${t.maxDebtSubjects} >= 0`),
     check('schools_max_assessments_per_day_check', sql`${t.maxAssessmentsPerDay} > 0`),
     check(

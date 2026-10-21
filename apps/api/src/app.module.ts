@@ -28,6 +28,8 @@ import { MandatoryHoursService } from './mandatory-hours/mandatory-hours.service
 import { MeController } from './me/me.controller';
 import { MeetingsController } from './meetings/meetings.controller';
 import { MeetingsService } from './meetings/meetings.service';
+import { MessagesController } from './messages/messages.controller';
+import { MessagesService } from './messages/messages.service';
 import { PeopleController } from './people/people.controller';
 import { PeopleService } from './people/people.service';
 import { ArrangementsController } from './presence/arrangements.controller';
@@ -99,6 +101,7 @@ export class AppModule implements OnApplicationShutdown {
         ConsentsController,
         TripsController,
         CoverController,
+        MessagesController,
       ],
       providers: [
         { provide: APP_CONFIG, useValue: config },
@@ -133,6 +136,7 @@ export class AppModule implements OnApplicationShutdown {
         ConsentsService,
         TripsService,
         CoverService,
+        MessagesService,
       ],
       exports: [AUTH],
     };

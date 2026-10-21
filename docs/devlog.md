@@ -25,6 +25,9 @@ Breve: i dettagli stanno nei commit e nei documenti.
 - Assenze del personale e ore scoperte: cruscotto della vicepresidenza con i docenti liberi in
   ordine (a disposizione, banca delle ore, carico del mese), scelta che crea la supplenza; supplenze
   da firmare nel cruscotto del docente. Test: 496 → 506.
+- Messaggi tra docente e famiglia: conversazioni su uno studente, presa visione per lettore,
+  finestra oraria della scuola, nessun messaggio tra famiglie, segnalazione alla presidenza.
+  Test: 506 → 513.
 
 ## 2026-10-20: registro di classe completo (solo API)
 

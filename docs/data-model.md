@@ -121,6 +121,11 @@
 | `staff_absences`       | `sab`    | assenza del personale per giorni o per alcune ore di un giorno, con il tipo (ristretto all'amministrazione, può rivelare la salute); si annulla |
 | `staff_availability`   | `avl`    | «ora a disposizione» settimanale di un docente, con validità; si annulla |
 | `hour_bank_entries`    | `hbk`    | movimento della banca delle ore: minuti dovuti (permesso breve), recuperati (con la supplenza collegata), rettifica; si annulla |
+| `conversations`        | `cnv`    | conversazione tra un membro del personale e la famiglia di uno studente (o lo studente maggiorenne), con l'oggetto |
+| `messages`             | `msg`    | messaggio: scritto una volta, mai modificato né cancellato |
+| `message_reads`        | —        | presa visione di un messaggio da parte di un lettore, una volta |
+| `message_reports`      | `mrp`    | messaggio segnalato alla presidenza, con l'esito della gestione (una volta) |
+| `schools`              | —        | in più `messaging_weekdays`, `messaging_from`, `messaging_to`: quando si può scrivere |
 
 ## Regole di dominio già implementate
 
@@ -150,6 +155,7 @@
 | Moduli e consensi: chi risponde (genitore del minorenne, studente maggiorenne), una risposta valida, scadenza, modulo ritirato, conteggio per classe | `packages/domain/src/consents.ts` |
 | Uscite e viaggi: ore solo per un'uscita di un giorno, date nell'anno, accompagnatori minimi (uno ogni N studenti, almeno uno), approvazione con partecipanti autorizzati, ore occupate in un giorno | `packages/domain/src/trips.ts` |
 | Ore scoperte: assenza per giorni o ore, ore coperte da un'assenza, ordine dei candidati (a disposizione, chi deve recuperare ore, chi ha fatto meno supplenze nel mese), saldo della banca delle ore | `packages/domain/src/cover.ts` |
+| Messaggi: finestra oraria della scuola, conversazione possibile solo se docente e famiglia riguardano lo studente | `packages/domain/src/messages.ts` |
 | Ruolo della firma dalla cattedra (prima quella della materia), supplente libero e diverso dall'assente, consegna dei compiti non prima della lezione | `packages/domain/src/lessons.ts` |
 
 ## Scelte da raffinare con l'uso

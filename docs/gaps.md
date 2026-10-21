@@ -82,3 +82,4 @@ chi la chiude la sposta in fondo con la data.
 | Moduli e consensi con risposta, versione, scadenza, stato per classe, collegati alle comunicazioni | 2026-10-21 |
 | Uscite didattiche e viaggi d'istruzione con partecipanti, accompagnatori, autorizzazioni, effetto su presenze e firme | 2026-10-21 |
 | Assenze del personale, ore scoperte, cruscotto delle supplenze con banca delle ore, supplenze nel cruscotto | 2026-10-21 |
+| Messaggi tra docente e famiglia con presa visione, orari della scuola, segnalazione alla dirigenza | 2026-10-21 |

@@ -11,6 +11,7 @@ export * from './health';
 export * from './mandatory-hours';
 export * from './me';
 export * from './meetings';
+export * from './messages';
 export * from './people';
 export * from './presence';
 export * from './register';

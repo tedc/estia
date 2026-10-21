@@ -3,6 +3,21 @@
 Ogni voce: data, decisione, perché, alternative scartate. Le voci non si cancellano: una
 decisione superata si segna come tale e si rimanda a quella nuova.
 
+## 2026-10-21: messaggi tra scuola e famiglia, non in tempo reale
+
+**Decisione.** Una conversazione (`conversations`) riguarda sempre uno studente e ha sempre un solo
+membro del personale: un docente della classe dello studente o l'amministrazione. Le famiglie non
+si scrivono tra loro (una famiglia non può essere il «personale» di una conversazione). Leggono e
+scrivono il membro del personale e la famiglia secondo le regole della tutela (genitori non
+esclusi, studente maggiorenne); chiunque altro riceve 404. I messaggi non si modificano; la presa
+visione è per lettore, una volta. Si scrive solo nei giorni e nelle ore decisi dalla presidenza
+(default lunedì–venerdì 8–19). Un messaggio si può segnalare: da allora la presidenza legge la
+conversazione (non vi scrive) e registra l'esito una volta. Il testo non va mai in `audit_log`.
+**Perché.** Il canale deve essere tracciabile e con orari, non una chat privata.
+**Da verificare.** Le fasce orarie del diritto alla disconnessione si decidono nella contrattazione
+d'istituto (CCNL scuola 2019-21, art. 30, c. 9, lett. c8): il default è da sostituire con quello
+della scuola. Conservazione dei messaggi da concordare con il DPO.
+
 ## 2026-10-21: assenze del personale, ore scoperte e cruscotto delle supplenze
 
 **Decisione.** Le assenze del personale (`staff_absences`) le registra l'amministrazione, per giorni
