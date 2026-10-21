@@ -1,3 +1,4 @@
+import { addDays } from '@registro/domain';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { HAS_TEST_DATABASE, type Harness, startHarness } from '../../test/harness';
 import {
@@ -8,6 +9,7 @@ import {
   type SchoolFixture,
   setUpSchool,
 } from '../../test/school';
+import { todayInItaly } from '../common/access';
 
 // A Thursday (ISO weekday 4).
 const DAY = '2026-11-05';
@@ -137,6 +139,31 @@ describe.skipIf(!HAS_TEST_DATABASE)('staff absences and cover, end to end', () =
     const cockpit = (await s.otherTeacher.client.get(`/me/today?date=${DAY}`)).json();
     expect(cockpit.unsignedHours).toMatchObject([
       { className: '4ª B', slot: 2, basis: 'substitution' },
+    ]);
+  });
+
+  it('shows the owed minutes still open with their two-month deadline, expired when past', async () => {
+    const debtor = await addMember(s, 'teacher', 'Prof. Debitrice');
+    const today = todayInItaly();
+    const owed = (date: string, minutes: number) =>
+      created(
+        s.secretary.post('/hour-bank-entries', {
+          teacherId: debtor.userId,
+          date,
+          kind: 'owed',
+          minutes,
+          note: 'Permesso breve',
+        }),
+      );
+    await owed(addDays(today, -90), 60);
+    await owed(addDays(today, -10), 30);
+    const bank = (await debtor.client.get(`/teachers/${debtor.userId}/hour-bank`)).json();
+    expect(bank.balance).toBe(90);
+    expect(
+      bank.owed.map((o: { remaining: number; expired: boolean }) => [o.remaining, o.expired]),
+    ).toEqual([
+      [60, true],
+      [30, false],
     ]);
   });
 });

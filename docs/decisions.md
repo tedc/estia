@@ -3,6 +3,16 @@
 Ogni voce: data, decisione, perché, alternative scartate. Le voci non si cancellano: una
 decisione superata si segna come tale e si rimanda a quella nuova.
 
+## 2026-10-21: minuti dei permessi brevi da recuperare entro due mesi
+
+**Decisione.** La banca delle ore (`GET /teachers/:id/hour-bank`) mostra i minuti dovuti ancora
+aperti, dal più vecchio: i recuperi (anche le supplenze fatte per recuperare) pagano prima il debito
+più vecchio; ogni debito scade due mesi dopo il suo giorno (`openOwedMinutes`, `RECOVERY_MONTHS` in
+`packages/domain/src/cover.ts`) e dopo è `expired`. La trattenuta resta una decisione della scuola,
+fuori dal registro. Chiude PERS-6.
+**Da verificare.** CCNL scuola 2007, art. 16, c. 3: recupero «entro i due mesi lavorativi
+successivi»; qui due mesi di calendario.
+
 ## 2026-10-21: invito con link monouso per chi è importato senza password
 
 **Decisione.** Un docente importato senza password riceve un invito: l'importazione mette in

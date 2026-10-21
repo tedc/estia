@@ -65,6 +65,20 @@ export const HourBankSchema = z.object({
   teacherId: z.string(),
   /** Minutes the teacher still owes (negative: the school owes them). */
   balance: z.number(),
+  /**
+   * The owed minutes still open, oldest first, each to recover within two months of its day;
+   * `expired` once past (the CCNL lets the school deduct them).
+   */
+  owed: z
+    .array(
+      z.object({
+        date: z.string(),
+        remaining: z.number(),
+        dueBy: z.string(),
+        expired: z.boolean(),
+      }),
+    )
+    .optional(),
   entries: z.array(
     z.object({
       id: z.string(),

@@ -70,3 +70,70 @@ export function hourBankBalance(
     0,
   );
 }
+
+/** Months within which owed minutes are recovered (CCNL scuola 2007, art. 16; «Da verificare»). */
+export const RECOVERY_MONTHS = 2;
+
+/** The same day `months` later (the last day of the month when it has fewer days). */
+export function addMonths(date: string, months: number): string {
+  const [y, m, d] = date.split('-').map(Number) as [number, number, number];
+  const total = y * 12 + (m - 1) + months;
+  const year = Math.floor(total / 12);
+  const month = (total % 12) + 1;
+  const last = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  return `${year}-${String(month).padStart(2, '0')}-${String(Math.min(d, last)).padStart(2, '0')}`;
+}
+
+export interface OwedMinutes {
+  /** The day of the short permit the minutes are owed for. */
+  date: string;
+  /** Minutes still to recover from it. */
+  remaining: number;
+  /** The last day to recover them. */
+  dueBy: string;
+  /** Past `dueBy` and not recovered. */
+  expired: boolean;
+}
+
+/**
+ * The owed minutes still open, oldest first: recoveries (and positive adjustments the other way)
+ * pay the oldest debt first. Each debt is due within `months` of its day; after that it is
+ * expired, and the school decides (a deduction from the pay, by the CCNL). Recoveries are counted
+ * in the order of their day.
+ */
+export function openOwedMinutes(
+  entries: readonly { date: string; kind: 'owed' | 'recovered' | 'adjustment'; minutes: number }[],
+  today: string,
+  months: number = RECOVERY_MONTHS,
+): OwedMinutes[] {
+  const sorted = [...entries].sort((a, b) => a.date.localeCompare(b.date));
+  const open: { date: string; remaining: number }[] = [];
+  let credit = 0;
+  for (const e of sorted) {
+    const owed =
+      e.kind === 'owed' ? e.minutes : e.kind === 'adjustment' && e.minutes > 0 ? e.minutes : 0;
+    let paid =
+      e.kind === 'recovered'
+        ? e.minutes
+        : e.kind === 'adjustment' && e.minutes < 0
+          ? -e.minutes
+          : 0;
+    if (owed > 0) {
+      const used = Math.min(credit, owed);
+      credit -= used;
+      if (owed - used > 0) open.push({ date: e.date, remaining: owed - used });
+    }
+    while (paid > 0 && open.length > 0) {
+      const first = open[0] as { date: string; remaining: number };
+      const used = Math.min(paid, first.remaining);
+      first.remaining -= used;
+      paid -= used;
+      if (first.remaining === 0) open.shift();
+    }
+    credit += paid;
+  }
+  return open.map((o) => {
+    const dueBy = addMonths(o.date, months);
+    return { date: o.date, remaining: o.remaining, dueBy, expired: today > dueBy };
+  });
+}

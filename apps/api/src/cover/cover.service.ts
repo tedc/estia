@@ -30,6 +30,7 @@ import {
   hourBankBalance,
   isoWeekday,
   newId,
+  openOwedMinutes,
   rankCandidates,
   rolesWith,
 } from '@registro/domain';
@@ -218,6 +219,10 @@ export class CoverService {
       return {
         teacherId,
         balance: hourBankBalance(rows.filter((r) => r.cancelledAt === null)),
+        owed: openOwedMinutes(
+          rows.filter((r) => r.cancelledAt === null),
+          todayInItaly(),
+        ),
         entries: rows.map((r) => ({
           id: r.id,
           date: r.date,

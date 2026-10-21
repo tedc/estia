@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { absenceCovers, checkStaffAbsence, hourBankBalance, rankCandidates } from './cover';
+import {
+  absenceCovers,
+  addMonths,
+  checkStaffAbsence,
+  hourBankBalance,
+  openOwedMinutes,
+  rankCandidates,
+} from './cover';
 
 describe('checkStaffAbsence and absenceCovers', () => {
   it('takes hours only within one day', () => {
@@ -40,5 +47,22 @@ describe('hourBankBalance', () => {
         { kind: 'adjustment', minutes: -30 },
       ]),
     ).toBe(30);
+  });
+});
+
+describe('openOwedMinutes', () => {
+  it('pays the oldest debt first and marks what is past two months', () => {
+    const entries = [
+      { date: '2026-09-10', kind: 'owed' as const, minutes: 60 },
+      { date: '2026-10-20', kind: 'owed' as const, minutes: 120 },
+      { date: '2026-10-25', kind: 'recovered' as const, minutes: 90 },
+    ];
+    expect(openOwedMinutes(entries, '2026-11-11')).toEqual([
+      { date: '2026-10-20', remaining: 90, dueBy: '2026-12-20', expired: false },
+    ]);
+    expect(openOwedMinutes(entries.slice(0, 1), '2026-11-11')).toEqual([
+      { date: '2026-09-10', remaining: 60, dueBy: '2026-11-10', expired: true },
+    ]);
+    expect(addMonths('2026-12-31', 2)).toBe('2027-02-28');
   });
 });
