@@ -424,11 +424,17 @@ export function HoursTable({
 export function CancelDialog({
   title,
   hint,
+  confirm = 'Annulla l’atto',
+  label = 'Motivo',
   onClose,
   onConfirm,
 }: {
   title: string;
   hint?: string;
+  /** The text of the confirming button. */
+  confirm?: string;
+  /** The label of the reason field. */
+  label?: string;
   onClose: () => void;
   onConfirm: (reason: string) => Promise<void>;
 }) {
@@ -446,12 +452,12 @@ export function CancelDialog({
       >
         {hint ? <p className="label">{hint}</p> : null}
         <label className="field">
-          Motivo
+          {label}
           <input name="reason" required minLength={3} maxLength={500} />
         </label>
         <div className="actions">
           <button type="submit" className="btn danger" disabled={busy}>
-            Annulla l’atto
+            {confirm}
           </button>
           <button type="button" className="btn ghost" onClick={onClose}>
             Lascia com’è

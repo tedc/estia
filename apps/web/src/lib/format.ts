@@ -396,6 +396,19 @@ export const BODY_ROLE_LABELS: Record<string, string> = {
   member: 'Componente',
 };
 
+export const DOCUMENT_KIND_LABELS: Record<string, string> = {
+  work_plan: 'Piano di lavoro',
+  taught_programme: 'Programma svolto',
+  final_report: 'Relazione finale',
+  may_15_document: 'Documento del 15 maggio',
+};
+
+export const DOCUMENT_STATUS_LABELS: Record<string, string> = {
+  draft: 'Bozza',
+  submitted: 'Consegnato',
+  approved: 'Approvato',
+};
+
 export const STUDY_GROUP_LABELS: Record<string, string> = {
   religion: 'Religione cattolica',
   religion_alternative: 'Attività alternativa',

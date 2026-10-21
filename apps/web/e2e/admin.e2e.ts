@@ -351,3 +351,36 @@ test('PFI: la segreteria nomina il tutor, il tutor scrive e registra l’approva
   await expect(page.getByText(/Maria Verdi: firmato il/)).toBeVisible();
   await expectAccessible(page);
 });
+
+test('documenti: il programma svolto parte dagli argomenti firmati e il DS lo approva', async ({
+  page,
+}) => {
+  const school = demo();
+  await signInWithPassword(page, school.teacherEmail);
+  await expect(page).toHaveURL(/\/oggi$/);
+  await page.goto('/documenti');
+  await expectAccessible(page);
+  await page
+    .getByRole('button', { name: 'Comincia: Programma svolto, 4ª B Storia dell’arte' })
+    .click();
+  await expect(page.getByRole('status').filter({ hasText: 'Bozza preparata' })).toBeVisible();
+  const text = page.getByRole('textbox', { name: 'Testo', exact: true });
+  await expect(text).toHaveValue(/Partenone/);
+  await text.fill(`${await text.inputValue()}\n\nRipasso finale.`);
+  await page.getByRole('button', { name: 'Salva una nuova versione' }).click();
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Nuova versione salvata' }),
+  ).toBeVisible();
+  await page.getByRole('button', { name: 'Consegna' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Documento consegnato' })).toBeVisible();
+  await expectAccessible(page);
+  await signOut(page);
+
+  await signInWithPassword(page, school.principalEmail);
+  await page.waitForURL(/\/(oggi|segreteria)$/);
+  await page.goto('/documenti');
+  await page.getByRole('heading', { name: 'Consegnati, da approvare' }).waitFor();
+  await page.getByRole('button', { name: 'Apri' }).first().click();
+  await page.getByRole('button', { name: 'Approva' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Documento approvato' })).toBeVisible();
+});

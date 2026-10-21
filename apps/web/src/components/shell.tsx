@@ -251,7 +251,7 @@ function navigation(session: Session, todo: number | null): NavGroup[] {
       items: [
         { href: '/organi', label: 'Organi collegiali', prefix: true },
         { href: '/pfi', label: 'PFI dei tutorati' },
-        { href: '/documenti', label: 'I miei documenti', count: 'presto' },
+        { href: '/documenti', label: 'I miei documenti' },
       ],
     });
   }
@@ -275,6 +275,7 @@ function navigation(session: Session, todo: number | null): NavGroup[] {
         ...(can.teacher ? [] : [{ href: '/scrutini', label: 'Scrutini' }]),
         ...(can.teacher ? [] : [{ href: '/organi', label: 'Organi collegiali', prefix: true }]),
         ...(can.teacher ? [] : [{ href: '/pfi', label: 'PFI e tutor' }]),
+        ...(can.teacher ? [] : [{ href: '/documenti', label: 'Documenti dei docenti' }]),
       ],
     });
   }
