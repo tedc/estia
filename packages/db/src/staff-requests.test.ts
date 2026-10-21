@@ -9,7 +9,13 @@ import {
   seedSchool,
   type TestDatabases,
 } from '../test/database';
-import { protocolClasses, protocolEntries, staffAbsences, staffRequests } from './schema';
+import {
+  protocolClasses,
+  protocolEntries,
+  staffAbsences,
+  staffContracts,
+  staffRequests,
+} from './schema';
 import { withTenant } from './tenant';
 
 describe.skipIf(!HAS_TEST_DATABASE)('staff requests', () => {
@@ -181,5 +187,49 @@ describe.skipIf(!HAS_TEST_DATABASE)('staff requests', () => {
         () => b,
       ),
     ).toMatch(/staff_requests_protocol_fk/);
+  });
+
+  it('keeps the contracts of the personnel: cancelled, never edited, inside the school', async () => {
+    const contract = {
+      id: newId('staffContract'),
+      schoolId: a.school.id,
+      userId: a.teacher.id,
+      validFrom: '2026-09-01',
+      serviceStartOn: '2025-09-01',
+      weeklyMinutes: 1080,
+      partTimePercent: 50,
+      recordedBy: a.teacher.id,
+    };
+    expect(
+      await run((tx) =>
+        tx
+          .insert(staffContracts)
+          .values({ ...contract, id: newId('staffContract'), partTimePercent: 0 }),
+      ),
+    ).toMatch(/staff_contracts_part_time_check/);
+    expect(await run((tx) => tx.insert(staffContracts).values(contract))).toBe('no error');
+    expect(
+      await run((tx) =>
+        tx
+          .update(staffContracts)
+          .set({ partTimePercent: 100 })
+          .where(eq(staffContracts.id, contract.id)),
+      ),
+    ).toMatch(/permission denied/);
+    expect(
+      await run((tx) => tx.delete(staffContracts).where(eq(staffContracts.id, contract.id))),
+    ).toMatch(/permission denied/);
+    expect(
+      await withTenant(dbs.app.db, b.school.id, (tx) => tx.select().from(staffContracts)),
+    ).toEqual([]);
+    expect(
+      await run(
+        (tx) =>
+          tx
+            .insert(staffContracts)
+            .values({ ...contract, id: newId('staffContract'), schoolId: a.school.id }),
+        () => b,
+      ),
+    ).toMatch(/row-level security/);
   });
 });

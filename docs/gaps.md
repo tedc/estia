@@ -71,7 +71,6 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | [RUO-2](tasks/RUO-2.md) | Elenco del solo personale | media | — |
 | [PERS-1](tasks/PERS-1.md) | Sportello del personale: notifiche a richiedente e a chi decide | media | — |
 | [PERS-2](tasks/PERS-2.md) | Sportello del personale: allegati alla domanda | media | — |
-| [PERS-4](tasks/PERS-4.md) | Limiti per persona e saldo dei giorni residui | difficile | — |
 | [PERS-5](tasks/PERS-5.md) | Delega del DS al vicario | media | — |
 | [PERS-7](tasks/PERS-7.md) | Ferie dei docenti nei periodi di lezione e visita fiscale | media | — |
 | [DEL-1](tasks/DEL-1.md) | Votazione segreta | media | — |
@@ -247,3 +246,4 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | Riepilogo giornaliero delle notifiche all'ora della scuola, un messaggio per persona e canale (NOT-4) | 2026-10-21 |
 | Invito con link monouso a scadenza per i docenti importati senza password (SEG-2) | 2026-10-21 |
 | Minuti dei permessi brevi da recuperare entro due mesi, scaduti dopo (`owed` nella banca delle ore) (PERS-6) | 2026-10-21 |
+| contratto per persona (`staff_contracts`, 0114/0115), limiti personali e saldo (`GET /staff-requests/balance`) (PERS-4) | 2026-10-21 |

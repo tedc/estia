@@ -125,3 +125,36 @@ export const staffRequests = pgTable(
     ),
   ],
 );
+
+/**
+ * What a person's contract says about their leave (PERS-4): the first day of service (30 days of
+ * ferie in the first three years), the weekly hours (the yearly ceiling of short permits) and the
+ * part-time share (ferie in proportion). Recorded by the office from `validFrom`; a new row replaces
+ * the older one, which stays; a wrong row is cancelled, never edited.
+ */
+export const staffContracts = pgTable(
+  'staff_contracts',
+  {
+    ...tenantColumns(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id),
+    validFrom: date('valid_from').notNull(),
+    serviceStartOn: date('service_start_on'),
+    weeklyMinutes: smallint('weekly_minutes'),
+    partTimePercent: smallint('part_time_percent').notNull().default(100),
+    recordedBy: text('recorded_by')
+      .notNull()
+      .references(() => users.id),
+    ...cancellationColumns(),
+  },
+  (t) => [
+    tenantKey('staff_contracts', t),
+    index('staff_contracts_user_idx').on(t.userId, t.validFrom),
+    check(
+      'staff_contracts_weekly_minutes_check',
+      sql`${t.weeklyMinutes} is null or ${t.weeklyMinutes} between 60 and 3000`,
+    ),
+    check('staff_contracts_part_time_check', sql`${t.partTimePercent} between 1 and 100`),
+  ],
+);

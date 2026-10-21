@@ -3,6 +3,9 @@ import type {
   CancelRequest,
   CreatedResponse,
   DecideStaffRequest,
+  LeaveBalance,
+  LeaveBalanceQuery,
+  RecordStaffContract,
   StaffRequest,
   StaffRequestDecision,
   SubmitStaffRequest,
@@ -12,9 +15,11 @@ import {
   communicationRecipients,
   communications,
   hourBankEntries,
+  memberships,
   protocolClasses,
   protocolEntries,
   staffAbsences,
+  staffContracts,
   staffRequests,
   type TenantTransaction,
   users,
@@ -23,16 +28,21 @@ import {
   absenceKindOf,
   checkStaffRequest,
   DEFAULT_TITOLARIO,
+  leaveBalance,
   needsApproval,
   newId,
   parentTitolarioCode,
+  personalLeaveRules,
+  rolesWith,
   STAFF_REQUEST_CLASS_CODE,
+  type StaffContract,
   type StaffRequestRefusal,
+  schoolYearBounds,
   staffDecisionSubject,
   staffRequestDecider,
   staffRequestSubject,
 } from '@registro/domain';
-import { and, desc, eq, inArray, isNull, type SQL, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNull, lte, type SQL, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { hasCapability, todayInItaly } from '../common/access';
 import { SchoolActions } from '../common/actions';
@@ -118,7 +128,13 @@ export class StaffRequestsService {
             isNull(staffRequests.cancelledAt),
           ),
         );
-      const check = checkStaffRequest(draft, earlier, todayInItaly(), await staffLeaveRulesOf(tx));
+      // The limits of this person: seniority, part time and weekly hours (PERS-4).
+      const rules = personalLeaveRules(
+        await staffLeaveRulesOf(tx),
+        await contractOf(tx, ctx.userId, input.startsOn),
+        input.startsOn,
+      );
+      const check = checkStaffRequest(draft, earlier, todayInItaly(), rules);
       if (!check.ok)
         throw (SHAPE_REFUSALS.includes(check.reason) ? badRequest : unprocessable)(
           check.reason,
@@ -175,6 +191,83 @@ export class StaffRequestsService {
             endsOn: input.endsOn,
             protocol: protocol.signature,
           },
+        },
+      };
+    });
+  }
+
+  /** The contract of a member of the personnel as it matters for leave, from a date on. */
+  recordContract(ctx: SchoolContext, input: RecordStaffContract): Promise<CreatedResponse> {
+    if (!hasCapability(ctx, 'staff.admin'))
+      throw forbidden('role_required', 'Il tuo ruolo non permette questa operazione.');
+    const id = newId('staffContract');
+    return this.actions.write(ctx, async (tx) => {
+      const [member] = await tx
+        .select({ id: memberships.id })
+        .from(memberships)
+        .where(
+          and(
+            eq(memberships.userId, input.userId),
+            inArray(memberships.role, [...rolesWith('staff.member')]),
+          ),
+        )
+        .limit(1);
+      if (!member) throw notFound('member_not_found', 'Persona non del personale della scuola.');
+      await tx.insert(staffContracts).values({
+        id,
+        schoolId: ctx.schoolId,
+        userId: input.userId,
+        validFrom: input.validFrom,
+        serviceStartOn: input.serviceStartOn ?? null,
+        weeklyMinutes: input.weeklyMinutes ?? null,
+        partTimePercent: input.partTimePercent,
+        recordedBy: ctx.userId,
+      });
+      return {
+        result: { id },
+        record: { action: 'staff_contract.record', targetId: id, details: input },
+      };
+    });
+  }
+
+  /** Ferie, personal days and short permits still available to a person in a school year. */
+  balance(ctx: SchoolContext, query: LeaveBalanceQuery): Promise<LeaveBalance> {
+    const userId = query.userId ?? ctx.userId;
+    if (userId !== ctx.userId && !hasCapability(ctx, 'staff.admin'))
+      throw forbidden('role_required', 'Il tuo ruolo non permette questa operazione.');
+    if (userId === ctx.userId && !hasCapability(ctx, 'staff.member'))
+      throw forbidden('role_required', 'Il tuo ruolo non permette questa operazione.');
+    const on = query.date ?? todayInItaly();
+    return this.actions.read(ctx, async (tx) => {
+      const rules = personalLeaveRules(
+        await staffLeaveRulesOf(tx),
+        await contractOf(tx, userId, on),
+        on,
+      );
+      const earlier = await tx
+        .select({
+          kind: staffRequests.kind,
+          startsOn: staffRequests.startsOn,
+          endsOn: staffRequests.endsOn,
+          minutes: staffRequests.minutes,
+        })
+        .from(staffRequests)
+        .where(
+          and(
+            eq(staffRequests.applicantId, userId),
+            inArray(staffRequests.status, ['pending', 'approved']),
+            isNull(staffRequests.cancelledAt),
+          ),
+        );
+      const left = leaveBalance(rules, earlier, on);
+      return {
+        userId,
+        schoolYear: schoolYearBounds(on),
+        holidayDays: { allowed: rules.holidayDaysPerYear, remaining: left.holidayDays },
+        personalDays: { allowed: rules.personalDaysPerYear, remaining: left.personalDays },
+        shortPermitMinutes: {
+          allowed: rules.shortPermitMinutesPerYear,
+          remaining: left.shortPermitMinutes,
         },
       };
     });
@@ -416,4 +509,30 @@ async function insertAbsence(
     recordedBy: ctx.userId,
   });
   return id;
+}
+
+/** The contract in force on `on` (the latest from that date back), if the office recorded one. */
+async function contractOf(
+  tx: TenantTransaction,
+  userId: string,
+  on: string,
+): Promise<StaffContract | null> {
+  const [row] = await tx
+    .select()
+    .from(staffContracts)
+    .where(
+      and(
+        eq(staffContracts.userId, userId),
+        lte(staffContracts.validFrom, on),
+        isNull(staffContracts.cancelledAt),
+      ),
+    )
+    .orderBy(desc(staffContracts.validFrom), desc(staffContracts.createdAt))
+    .limit(1);
+  if (!row) return null;
+  return {
+    serviceStartOn: row.serviceStartOn,
+    weeklyMinutes: row.weeklyMinutes,
+    partTimeRatio: row.partTimePercent / 100,
+  };
 }

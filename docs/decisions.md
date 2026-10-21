@@ -3,6 +3,20 @@
 Ogni voce: data, decisione, perché, alternative scartate. Le voci non si cancellano: una
 decisione superata si segna come tale e si rimanda a quella nuova.
 
+## 2026-10-21: limiti di ferie e permessi per persona, dal contratto
+
+**Decisione.** La segreteria registra il contratto di una persona per quanto conta per le assenze
+(`POST /staff-requests/contracts`, tabella `staff_contracts`, una riga nuova da una data, mai
+modificata): inizio del servizio, ore settimanali, percentuale di part-time. I limiti della scuola
+diventano personali (`personalLeaveRules` in `packages/domain/src/staff-requests.ts`): 30 giorni di
+ferie nei primi tre anni di servizio, ferie in proporzione al part-time, permessi brevi fino alle ore
+settimanali in un anno. `GET /staff-requests/balance` mostra il residuo; una domanda oltre il residuo
+è rifiutata. Senza contratto valgono i limiti della scuola. Chiude PERS-4.
+**Da verificare.** CCNL scuola 2007, art. 13 (30 giorni nei primi tre anni, anzianità contata
+dall'inizio del servizio all'inizio dell'anno scolastico), art. 39 (part-time verticale e
+orizzontale: qui una sola proporzione, arrotondata), art. 16 (permessi brevi entro le ore
+settimanali: qui il tetto è il valore registrato). Le festività soppresse non sono contate.
+
 ## 2026-10-21: minuti dei permessi brevi da recuperare entro due mesi
 
 **Decisione.** La banca delle ore (`GET /teachers/:id/hour-bank`) mostra i minuti dovuti ancora

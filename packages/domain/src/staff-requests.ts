@@ -218,3 +218,68 @@ export function staffDecisionSubject(approved: boolean, requestSignature: string
 
 /** The titolario class the requests are filed in: «VII.4 Assenze» of the default titolario. */
 export const STAFF_REQUEST_CLASS_CODE = 'VII.4';
+
+/** What a person's contract says about their leave (staff_contracts). */
+export interface StaffContract {
+  /** First day of service in the school system (for the first three years). */
+  serviceStartOn: string | null;
+  /** Weekly hours of service in minutes (18 hours = 1080 for a teacher); null = full time. */
+  weeklyMinutes: number | null;
+  /** Share of a full time (1 = full time, 0.5 = half): part-time days of ferie are proportional. */
+  partTimeRatio: number;
+}
+
+/** Ferie in the first three years of service (CCNL scuola 2007, art. 13, c. 2: 30 days). */
+export const FIRST_YEARS_HOLIDAY_DAYS = 30;
+
+/**
+ * The limits of one person: the school's rules adjusted by seniority (30 days of ferie in the
+ * first three years of service), part time (ferie in proportion) and weekly hours (short permits
+ * up to the weekly hours in a year). «Da verificare» with the CCNL in force.
+ */
+export function personalLeaveRules(
+  base: StaffLeaveRules,
+  contract: StaffContract | null,
+  on: string,
+): StaffLeaveRules {
+  if (!contract) return base;
+  const yearStart = schoolYearBounds(on).from;
+  const firstYears =
+    contract.serviceStartOn !== null && yearsBetween(contract.serviceStartOn, yearStart) < 3;
+  const holiday = Math.min(
+    base.holidayDaysPerYear,
+    firstYears ? FIRST_YEARS_HOLIDAY_DAYS : base.holidayDaysPerYear,
+  );
+  return {
+    ...base,
+    holidayDaysPerYear: Math.round(holiday * contract.partTimeRatio),
+    shortPermitMinutesPerYear: contract.weeklyMinutes ?? base.shortPermitMinutesPerYear,
+  };
+}
+
+/** Days and minutes still available in the school year of `on`, after the standing requests. */
+export function leaveBalance(
+  rules: StaffLeaveRules,
+  earlier: readonly EarlierRequest[],
+  on: string,
+): { holidayDays: number; personalDays: number; shortPermitMinutes: number } {
+  const year = schoolYearBounds(on);
+  const days = (kind: StaffRequestKind) =>
+    earlier
+      .filter((e) => e.kind === kind)
+      .reduce((sum, e) => sum + workingDaysIn(e.startsOn, e.endsOn, year.from, year.to), 0);
+  const minutes = earlier
+    .filter((e) => e.kind === 'short_permit' && e.startsOn >= year.from && e.startsOn <= year.to)
+    .reduce((sum, e) => sum + (e.minutes ?? 0), 0);
+  return {
+    holidayDays: Math.max(0, rules.holidayDaysPerYear - days('holiday')),
+    personalDays: Math.max(0, rules.personalDaysPerYear - days('personal_permit')),
+    shortPermitMinutes: Math.max(0, rules.shortPermitMinutesPerYear - minutes),
+  };
+}
+
+function yearsBetween(from: string, to: string): number {
+  const [fy, fm, fd] = from.split('-').map(Number) as [number, number, number];
+  const [ty, tm, td] = to.split('-').map(Number) as [number, number, number];
+  return ty - fy - (tm < fm || (tm === fm && td < fd) ? 1 : 0);
+}

@@ -3,7 +3,9 @@ import {
   absenceKindOf,
   checkStaffRequest,
   DEFAULT_STAFF_LEAVE_RULES,
+  leaveBalance,
   needsApproval,
+  personalLeaveRules,
   type StaffRequestDraft,
   schoolYearBounds,
   staffDecisionSubject,
@@ -156,5 +158,44 @@ describe('protocol subjects', () => {
     expect(staffDecisionSubject(false, '0000012/2026')).toBe(
       'Rigetto della domanda prot. n. 0000012/2026',
     );
+  });
+});
+
+describe('personal limits and balance', () => {
+  const contract = { serviceStartOn: '2025-09-01', weeklyMinutes: 12 * 60, partTimeRatio: 0.5 };
+  it('gives 30 days in the first three years, in proportion to part time, and the weekly hours', () => {
+    const rules = personalLeaveRules(DEFAULT_STAFF_LEAVE_RULES, contract, '2026-11-02');
+    expect(rules.holidayDaysPerYear).toBe(15);
+    expect(rules.shortPermitMinutesPerYear).toBe(720);
+    const senior = personalLeaveRules(
+      DEFAULT_STAFF_LEAVE_RULES,
+      { serviceStartOn: '2015-09-01', weeklyMinutes: null, partTimeRatio: 1 },
+      '2026-11-02',
+    );
+    expect(senior.holidayDaysPerYear).toBe(32);
+  });
+
+  it('subtracts what is taken, and a request beyond the balance is refused', () => {
+    const rules = personalLeaveRules(DEFAULT_STAFF_LEAVE_RULES, contract, '2026-11-02');
+    const earlier = [
+      { kind: 'holiday' as const, startsOn: '2026-12-21', endsOn: '2027-01-01', minutes: null },
+    ];
+    const balance = leaveBalance(rules, earlier, '2026-11-02');
+    expect(balance.holidayDays).toBe(15 - 11);
+    expect(
+      checkStaffRequest(
+        {
+          kind: 'holiday',
+          startsOn: '2027-07-01',
+          endsOn: '2027-07-09',
+          fromSlot: null,
+          toSlot: null,
+          minutes: null,
+        },
+        earlier,
+        '2026-11-02',
+        rules,
+      ),
+    ).toEqual({ ok: false, reason: 'holiday_days_exceeded' });
   });
 });

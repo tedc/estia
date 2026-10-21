@@ -1,11 +1,17 @@
-import { Body, Controller, Get, Param, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, Query, UseGuards } from '@nestjs/common';
 import { ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import {
   type CancelRequest,
   CancelRequestSchema,
+  CreatedResponseSchema,
   type DecideStaffRequest,
   DecideStaffRequestSchema,
   idOf,
+  type LeaveBalanceQuery,
+  LeaveBalanceQuerySchema,
+  LeaveBalanceSchema,
+  type RecordStaffContract,
+  RecordStaffContractSchema,
   StaffRequestDecisionSchema,
   StaffRequestSchema,
   type SubmitStaffRequest,
@@ -41,6 +47,26 @@ export class StaffRequestsController {
   @ApiOkResponse({ schema: openApiSchema(z.array(StaffRequestSchema)) })
   mine(@CurrentSchool() ctx: SchoolContext) {
     return this.requests.mine(ctx);
+  }
+
+  /** Ferie, personal days and short permits still available (one's own, or anyone's for the office). */
+  @Get('balance')
+  @ApiOkResponse({ schema: openApiSchema(LeaveBalanceSchema) })
+  balance(
+    @CurrentSchool() ctx: SchoolContext,
+    @Query(new ZodValidationPipe(LeaveBalanceQuerySchema)) query: LeaveBalanceQuery,
+  ) {
+    return this.requests.balance(ctx, query);
+  }
+
+  /** Seniority, weekly hours and part time of a person, from a date: their leave limits. */
+  @Post('contracts')
+  @ApiOkResponse({ schema: openApiSchema(CreatedResponseSchema) })
+  recordContract(
+    @CurrentSchool() ctx: SchoolContext,
+    @Body(new ZodValidationPipe(RecordStaffContractSchema)) body: RecordStaffContract,
+  ) {
+    return this.requests.recordContract(ctx, body);
   }
 
   /** The pending requests of the principal (teachers, DSGA) or of the DSGA (ATA personnel). */

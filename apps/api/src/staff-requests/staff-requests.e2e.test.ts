@@ -249,4 +249,60 @@ describe.skipIf(!HAS_TEST_DATABASE)('personnel desk, end to end', () => {
       ),
     ).toEqual([422, 'principal_request']);
   });
+
+  it('limits each person by contract and shows the balance left (PERS-4)', async () => {
+    const junior = await addMember(s, 'teacher', 'Prof. Nuova');
+    const contract = {
+      userId: junior.userId,
+      validFrom: '2026-09-01',
+      serviceStartOn: '2025-09-01',
+      weeklyMinutes: 600,
+      partTimePercent: 50,
+    };
+    // Only who handles personnel matters records a contract or reads someone else's balance.
+    expect(error(await s.otherTeacher.client.post('/staff-requests/contracts', contract))).toEqual([
+      403,
+      'role_required',
+    ]);
+    expect(
+      error(await s.otherTeacher.client.get(`/staff-requests/balance?userId=${junior.userId}`)),
+    ).toEqual([403, 'role_required']);
+    expect(error(await s.parent.client.get('/staff-requests/balance'))).toEqual([
+      403,
+      'role_required',
+    ]);
+    expect(
+      error(
+        await s.secretary.post('/staff-requests/contracts', {
+          ...contract,
+          userId: s.parent.userId,
+        }),
+      ),
+    ).toEqual([404, 'member_not_found']);
+    await created(s.secretary.post('/staff-requests/contracts', contract));
+
+    // First three years of service: 30 days, half of them in part time; short permits up to the
+    // weekly hours.
+    const before = (await junior.client.get(`/staff-requests/balance?date=${DAY}`)).json();
+    expect(before).toMatchObject({
+      holidayDays: { allowed: 15, remaining: 15 },
+      shortPermitMinutes: { allowed: 600, remaining: 600 },
+    });
+    expect(
+      error(
+        await junior.client.post('/staff-requests', {
+          kind: 'holiday',
+          startsOn: DAY,
+          endsOn: addDays(DAY, 20),
+        }),
+      ),
+    ).toEqual([422, 'holiday_days_exceeded']);
+    await created(
+      junior.client.post('/staff-requests', { kind: 'holiday', startsOn: DAY, endsOn: DAY }),
+    );
+    const after = (
+      await s.secretary.get(`/staff-requests/balance?userId=${junior.userId}&date=${DAY}`)
+    ).json();
+    expect(after.holidayDays).toEqual({ allowed: 15, remaining: 14 });
+  });
 });

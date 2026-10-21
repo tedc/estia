@@ -107,8 +107,43 @@ export const StaffRequestSchema = z.object({
   cancellation: CancellationSchema,
 });
 
+/**
+ * The contract of a member of the personnel, as it matters for leave (PERS-4): from `validFrom`,
+ * replacing the previous one. Recorded by who handles personnel matters.
+ */
+export const RecordStaffContractSchema = z.object({
+  userId: idOf('user'),
+  validFrom: DateSchema,
+  /** First day of service: 30 days of ferie in the first three years. */
+  serviceStartOn: DateSchema.optional(),
+  /** Weekly hours of service in minutes (18 hours = 1080): the yearly ceiling of short permits. */
+  weeklyMinutes: z.number().int().min(60).max(3000).optional(),
+  /** Part time: the share of a full time, in percent (ferie in proportion). */
+  partTimePercent: z.number().int().min(1).max(100).default(100),
+});
+
+export const LeaveBalanceQuerySchema = z.object({
+  /** Someone else's balance: only who handles personnel matters. */
+  userId: idOf('user').optional(),
+  date: DateSchema.optional(),
+});
+
+const Allowance = z.object({ allowed: z.number(), remaining: z.number() });
+
+/** What a person may still ask for in the school year of `date`, standing requests subtracted. */
+export const LeaveBalanceSchema = z.object({
+  userId: z.string(),
+  schoolYear: z.object({ from: z.string(), to: z.string() }),
+  holidayDays: Allowance,
+  personalDays: Allowance,
+  shortPermitMinutes: Allowance,
+});
+
 export type SubmitStaffRequest = z.infer<typeof SubmitStaffRequestSchema>;
 export type SubmittedStaffRequest = z.infer<typeof SubmittedStaffRequestSchema>;
 export type DecideStaffRequest = z.infer<typeof DecideStaffRequestSchema>;
 export type StaffRequestDecision = z.infer<typeof StaffRequestDecisionSchema>;
 export type StaffRequest = z.infer<typeof StaffRequestSchema>;
+export type RecordStaffContract = z.infer<typeof RecordStaffContractSchema>;
+export type LeaveBalanceQuery = z.infer<typeof LeaveBalanceQuerySchema>;
+export type LeaveBalance = z.infer<typeof LeaveBalanceSchema>;

@@ -799,6 +799,20 @@
       "when": 1792600561656,
       "tag": "0113_invitation_kind",
       "breakpoints": true
+    },
+    {
+      "idx": 114,
+      "version": "7",
+      "when": 1792601088699,
+      "tag": "0114_staff_contracts",
+      "breakpoints": true
+    },
+    {
+      "idx": 115,
+      "version": "7",
+      "when": 1792601095853,
+      "tag": "0115_staff_contracts_rls",
+      "breakpoints": true
     }
   ]
 }
