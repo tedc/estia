@@ -52,6 +52,22 @@ export const ClassTimetableSchema = z.object({
   annualMinutesSource: z.enum(['timetable', 'calendar', 'class', 'none']),
 });
 
+/**
+ * A timetable file from a timetabling program: CSV with `classe;giorno;ora;materia;docente`
+ * (and optionally `durata`), valid from a date. Previewed first, then applied all or nothing.
+ */
+export const TimetableImportSchema = z.object({
+  csv: z.string().min(1).max(2_000_000),
+  validFrom: DateSchema,
+});
+export const TimetableImportPreviewSchema = z.object({
+  missingColumns: z.array(z.string()),
+  rows: z.number(),
+  valid: z.number(),
+  errors: z.array(z.object({ line: z.number(), messages: z.array(z.string()) })),
+});
+export const TimetableImportResultSchema = z.object({ created: z.number() });
+
 /** A slot of the bell schedule (orario delle ore), valid between two dates. */
 export const CreateSlotTimeSchema = z
   .object({
@@ -88,3 +104,6 @@ export type CreateTimetableEntry = z.infer<typeof CreateTimetableEntrySchema>;
 export type EndTimetableEntry = z.infer<typeof EndTimetableEntrySchema>;
 export type TimetableEntryResponse = z.infer<typeof TimetableEntrySchema>;
 export type ClassTimetable = z.infer<typeof ClassTimetableSchema>;
+export type TimetableImport = z.infer<typeof TimetableImportSchema>;
+export type TimetableImportPreview = z.infer<typeof TimetableImportPreviewSchema>;
+export type TimetableImportResult = z.infer<typeof TimetableImportResultSchema>;

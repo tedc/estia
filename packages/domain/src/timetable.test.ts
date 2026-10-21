@@ -3,8 +3,10 @@ import {
   annualMinutesFromTimetable,
   entriesOn,
   isoWeekday,
+  parseTimetableRow,
   rangesOverlap,
   type TimetableEntry,
+  timetableClashes,
   weeklyMinutes,
 } from './timetable';
 
@@ -101,5 +103,52 @@ describe('annualMinutesFromTimetable', () => {
     expect(
       annualMinutesFromTimetable([entry({ validFrom: '2027-01-01' })], '2026-10-19'),
     ).toBeNull();
+  });
+});
+
+describe('timetable files', () => {
+  const row = (extra: Record<string, string> = {}) => ({
+    classe: '4ª B',
+    giorno: 'martedì',
+    ora: '2',
+    materia: 'Matematica',
+    docente: 'Rossi@Example.test',
+    ...extra,
+  });
+
+  it('reads a row with Italian day names and default duration', () => {
+    expect(parseTimetableRow(row())).toEqual({
+      ok: true,
+      row: {
+        level: 4,
+        section: 'B',
+        weekday: 2,
+        slot: 2,
+        subject: 'Matematica',
+        teacher: 'rossi@example.test',
+        durationMinutes: 60,
+      },
+    });
+    expect(parseTimetableRow(row({ classe: '4B', giorno: '2', durata: '50' }))).toMatchObject({
+      ok: true,
+      row: { level: 4, section: 'B', durationMinutes: 50 },
+    });
+  });
+
+  it('lists what is wrong in a row', () => {
+    const result = parseTimetableRow(row({ classe: 'quarta', giorno: 'festa', ora: '13' }));
+    expect(result.ok).toBe(false);
+    expect(result.ok ? [] : result.messages).toHaveLength(3);
+  });
+
+  it('finds clashes inside the file', () => {
+    const parsed = [row(), row({ materia: 'Fisica' }), row({ classe: '5A' })].map((r) => {
+      const p = parseTimetableRow(r);
+      return p.ok ? p.row : null;
+    });
+    const clashes = timetableClashes(parsed);
+    expect([...clashes.keys()]).toEqual([1, 2]);
+    expect(clashes.get(1)).toMatch(/classe/);
+    expect(clashes.get(2)).toMatch(/docente/);
   });
 });

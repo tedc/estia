@@ -7,25 +7,35 @@ import type {
   EndTimetableEntry,
   MyTimetable,
   SlotTime,
+  TimetableImport,
+  TimetableImportPreview,
+  TimetableImportResult,
 } from '@registro/contracts';
 import {
   classGroups,
+  memberships,
   schoolYears,
   slotTimes,
   subjects,
+  type TenantTransaction,
   teachings,
   timetableEntries,
   users,
 } from '@registro/db';
 import {
+  csvRecords,
   formatClock,
   isValidOn,
   newId,
   parseClock,
+  parseTimetableRow,
   rangesOverlap,
+  TIMETABLE_COLUMNS,
+  type TimetableRow,
+  timetableClashes,
   weeklyMinutes,
 } from '@registro/domain';
-import { and, asc, eq } from 'drizzle-orm';
+import { and, asc, eq, gte, inArray, lte } from 'drizzle-orm';
 import {
   ADMIN_ROLES,
   requireAnyRole,
@@ -287,5 +297,134 @@ export class TimetableService {
         annualMinutesSource: annual.source,
       };
     });
+  }
+
+  /** What a timetable file would do: rows that cannot be applied, each with its reasons. */
+  importPreview(ctx: SchoolContext, input: TimetableImport): Promise<TimetableImportPreview> {
+    requireAnyRole(ctx, ADMIN_ROLES);
+    return this.actions.read(ctx, async (tx) => (await this.checkImport(tx, input)).preview);
+  }
+
+  /** All or nothing: with a single wrong row nothing is applied (the preview says why). */
+  importApply(ctx: SchoolContext, input: TimetableImport): Promise<TimetableImportResult> {
+    requireAnyRole(ctx, ADMIN_ROLES);
+    return this.actions.write(ctx, async (tx) => {
+      const { preview, entries } = await this.checkImport(tx, input);
+      if (preview.missingColumns.length > 0 || preview.errors.length > 0)
+        throw unprocessable(
+          'import_has_errors',
+          'Il file ha righe da correggere: guarda l’anteprima. Non è stato applicato nulla.',
+        );
+      if (entries.length > 0)
+        await tx.insert(timetableEntries).values(
+          entries.map((e) => ({
+            id: newId('timetableEntry'),
+            schoolId: ctx.schoolId,
+            classGroupId: e.classGroupId,
+            teachingId: e.teachingId,
+            weekday: e.row.weekday,
+            slot: e.row.slot,
+            durationMinutes: e.row.durationMinutes,
+            validFrom: input.validFrom,
+            validTo: null,
+          })),
+        );
+      return {
+        result: { created: entries.length },
+        record: {
+          action: 'timetable.import',
+          targetId: null,
+          details: { validFrom: input.validFrom, created: entries.length },
+        },
+      };
+    });
+  }
+
+  private async checkImport(tx: TenantTransaction, input: TimetableImport) {
+    const { header, records } = csvRecords(input.csv);
+    const missingColumns = TIMETABLE_COLUMNS.filter((c) => !header.includes(c));
+    if (missingColumns.length > 0)
+      return {
+        preview: { missingColumns, rows: records.length, valid: 0, errors: [] },
+        entries: [],
+      };
+    const [year] = await tx
+      .select()
+      .from(schoolYears)
+      .where(
+        and(lte(schoolYears.startsOn, input.validFrom), gte(schoolYears.endsOn, input.validFrom)),
+      );
+    const classes = year
+      ? await tx.select().from(classGroups).where(eq(classGroups.schoolYearId, year.id))
+      : [];
+    const subjectRows = await tx.select().from(subjects);
+    const teachers = await tx
+      .selectDistinct({ userId: users.id, email: users.email })
+      .from(memberships)
+      .innerJoin(users, eq(users.id, memberships.userId))
+      .where(inArray(memberships.role, ['teacher', 'class_coordinator']));
+    const posts = year
+      ? await tx.select().from(teachings).where(eq(teachings.schoolYearId, year.id))
+      : [];
+    const existing = await tx
+      .select({ entry: timetableEntries, teacherId: teachings.teacherId })
+      .from(timetableEntries)
+      .innerJoin(teachings, eq(teachings.id, timetableEntries.teachingId));
+    const live = existing.filter((r) =>
+      rangesOverlap(r.entry, { validFrom: input.validFrom, validTo: null }),
+    );
+
+    const parsed = records.map((r) => parseTimetableRow(r));
+    const rows = parsed.map((p) => (p.ok ? p.row : null));
+    const clashes = timetableClashes(rows);
+    const errors: TimetableImportPreview['errors'] = [];
+    const entries: { row: TimetableRow; classGroupId: string; teachingId: string }[] = [];
+    if (!year)
+      errors.push({ line: 1, messages: ['Nessun anno scolastico comprende la data di inizio.'] });
+    parsed.forEach((p, i) => {
+      const line = i + 2;
+      if (!p.ok) {
+        errors.push({ line, messages: p.messages });
+        return;
+      }
+      const messages: string[] = [];
+      const r = p.row;
+      const cls = classes.find((c) => c.level === r.level && c.section.toUpperCase() === r.section);
+      if (!cls) messages.push(`La classe ${r.level}ª ${r.section} non esiste in quell’anno.`);
+      const subject = subjectRows.find(
+        (x) => x.name.trim().toLowerCase() === r.subject.toLowerCase(),
+      );
+      if (!subject) messages.push(`La materia «${r.subject}» non esiste.`);
+      const teacher = teachers.find((t) => t.email.toLowerCase() === r.teacher);
+      if (!teacher) messages.push(`Nessun docente della scuola ha l’email ${r.teacher}.`);
+      const post =
+        cls && subject && teacher
+          ? posts.find(
+              (x) =>
+                x.classGroupId === cls.id &&
+                x.subjectId === subject.id &&
+                x.teacherId === teacher.userId,
+            )
+          : undefined;
+      if (cls && subject && teacher && !post)
+        messages.push('Manca la cattedra: assegna prima il docente alla materia nella classe.');
+      const clash = clashes.get(i);
+      if (clash) messages.push(clash);
+      if (post && teacher) {
+        const sameHour = live.filter(
+          (e) => e.entry.weekday === r.weekday && e.entry.slot === r.slot,
+        );
+        if (sameHour.some((e) => e.entry.classGroupId === post.classGroupId))
+          messages.push('Nell’orario in vigore la classe ha già quell’ora.');
+        else if (sameHour.some((e) => e.teacherId === teacher.userId))
+          messages.push('Nell’orario in vigore il docente ha già un’altra classe in quell’ora.');
+      }
+      if (messages.length > 0) errors.push({ line, messages });
+      else if (post) entries.push({ row: r, classGroupId: post.classGroupId, teachingId: post.id });
+    });
+    return {
+      preview: { missingColumns: [], rows: records.length, valid: entries.length, errors },
+      entries,
+    };
   }
 }

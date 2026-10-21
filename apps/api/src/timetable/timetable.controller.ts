@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Post, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, Post, Query, UseGuards } from '@nestjs/common';
 import { ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import {
   ClassTimetableSchema,
@@ -12,6 +12,10 @@ import {
   idOf,
   MyTimetableSchema,
   SlotTimeSchema,
+  type TimetableImport,
+  TimetableImportPreviewSchema,
+  TimetableImportResultSchema,
+  TimetableImportSchema,
 } from '@registro/contracts';
 import { z } from 'zod';
 import { todayInItaly } from '../common/access';
@@ -70,6 +74,27 @@ export class TimetableController {
     @Query('campusId', new ZodValidationPipe(idOf('campus').optional())) campusId?: string,
   ) {
     return this.timetable.slotTimesOn(ctx, on ?? todayInItaly(), campusId);
+  }
+
+  /** What a timetable file would do, row by row, before applying it. */
+  @Post('timetable-imports/preview')
+  @HttpCode(200)
+  @ApiOkResponse({ schema: openApiSchema(TimetableImportPreviewSchema) })
+  importPreview(
+    @CurrentSchool() ctx: SchoolContext,
+    @Body(new ZodValidationPipe(TimetableImportSchema)) body: TimetableImport,
+  ) {
+    return this.timetable.importPreview(ctx, body);
+  }
+
+  /** Applies a timetable file, all or nothing. */
+  @Post('timetable-imports')
+  @ApiOkResponse({ schema: openApiSchema(TimetableImportResultSchema) })
+  importApply(
+    @CurrentSchool() ctx: SchoolContext,
+    @Body(new ZodValidationPipe(TimetableImportSchema)) body: TimetableImport,
+  ) {
+    return this.timetable.importApply(ctx, body);
   }
 
   /** The teacher's own week across their classes, valid on `on` (default today). */
