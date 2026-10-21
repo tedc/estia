@@ -1479,3 +1479,15 @@ server), dagli stessi dati della pagella JSON e con gli stessi permessi. Font st
 alfabeti diversi servirà incorporare un font libero (per esempio Titillium Web, il carattere di
 Designers Italia). Il PDF non è firmato digitalmente: la firma del dirigente (PAdES) è un lavoro a
 parte. La stessa libreria servirà per l'avviso pagoPA stampabile (PAG-3).
+
+## 2026-10-21 — Titolario completato quando serve
+
+**Decisione.** Quando un caso d'uso protocolla da solo (domanda del personale, circolare firmata) e
+la classe del titolario manca, la classe si aggiunge dal titolario predefinito, con la classe che
+la contiene se manca anche quella. Si rifiuta (`protocol_class_missing`) solo un codice che non è
+nel titolario predefinito.
+
+**Perché.** Prima bastava una circolare firmata (che crea I e I.1) perché la scuola risultasse
+«con un suo titolario»: da lì ogni domanda del personale era rifiutata e il pulsante «Carica il
+titolario» spariva. L'ha trovato l'e2e dello sportello dopo l'unione dei rami del 21/10. Test:
+`apps/api/src/protocol/titolario.e2e.test.ts`.

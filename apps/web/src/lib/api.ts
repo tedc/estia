@@ -42,7 +42,9 @@ export async function api<T = unknown>(path: string, options: RequestOptions<T> 
   try {
     response = await fetch(`${API_URL}${path}`, {
       method: options.method ?? 'GET',
-      credentials: 'include',
+      // The public routes answer any site without credentials (`*`): a browser refuses them if
+      // the request carries the session cookie.
+      credentials: path.startsWith('/public/') ? 'omit' : 'include',
       headers,
       ...(options.file
         ? { body: options.file }

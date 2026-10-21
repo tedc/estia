@@ -6,9 +6,10 @@ import type { SchoolContext } from '../school-context/school-context';
 
 /**
  * The class of the titolario with `code`, for a document a use case protocols by itself (a
- * request of the personnel, a signed circular). A school without a titolario gets that class (and
- * its parent) from the default one, so the document is never left unregistered; a school with its
- * own titolario must have the class.
+ * request of the personnel, a signed circular). A class of the default titolario the school does
+ * not have yet is added (with its parent, if that is missing too), so the document is never left
+ * unregistered: a signed circular must not leave the school with a titolario of two classes that
+ * then refuses every request of the personnel. Only a code outside the default titolario is refused.
  */
 export async function titolarioClass(
   tx: TenantTransaction,
@@ -25,7 +26,7 @@ export async function titolarioClass(
     .where(isNull(protocolClasses.cancelledAt));
   const found = active.find((c) => c.code === code);
   if (found) return found.id;
-  if (active.length > 0)
+  if (!DEFAULT_TITOLARIO.some((k) => k.code === code))
     throw unprocessable(
       'protocol_class_missing',
       `Il titolario della scuola non ha la classe ${code} (${what}).`,
@@ -34,6 +35,11 @@ export async function titolarioClass(
   for (const c of [parentTitolarioCode(code), code]) {
     const klass = DEFAULT_TITOLARIO.find((k) => k.code === c);
     if (!klass) continue;
+    const existing = active.find((a) => a.code === klass.code);
+    if (existing) {
+      parentId = existing.id;
+      continue;
+    }
     const id = newId('protocolClass');
     await tx.insert(protocolClasses).values({
       id,

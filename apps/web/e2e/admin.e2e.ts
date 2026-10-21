@@ -88,7 +88,7 @@ test('protocollo: carica il titolario, registra, cerca e annulla un documento', 
   const row = page.getByRole('row', { name: /Nota sulle prove INVALSI/ });
   const saved = page.waitForEvent('download');
   await row.getByRole('button', { name: /^Scarica il documento/ }).click();
-  expect((await saved).suggestedFilename()).toMatch(/^protocollo-1-/);
+  expect((await saved).suggestedFilename()).toMatch(/^protocollo-\d+-/);
   await row.getByRole('button', { name: /^Annulla la registrazione/ }).click();
   await page.getByLabel('Motivo').fill('Registrato due volte');
   await page.getByLabel(/^Autorizzazione/).fill('Decreto del DS n. 3');
