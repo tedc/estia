@@ -29,6 +29,13 @@ Forma unica (`ApiErrorSchema`):
 `code` è stabile e documentato; `message` è per le persone e può cambiare. Mai dettagli interni
 (query, stack, nomi di tabelle) nel messaggio.
 
+`requestId` è un UUID generato dall'API (mai quello mandato dal client) e torna anche
+nell'intestazione `x-request-id` di ogni risposta. Gli errori del livello HTTP hanno codici
+stabili: `invalid_body` (400), `not_signed_in` (401), `not_found` (404), `method_not_allowed`
+(405), `body_too_large` (413), `unsupported_media_type` (415), `too_many_requests` (429),
+`internal_error` (500). Test: `apps/api/src/common/errors.e2e.test.ts`. Le rotte di better-auth
+(`/api/auth/*`) hanno ancora il formato della libreria.
+
 ## Versioni
 
 Fino alla prima scuola in produzione l'API può cambiare. Dopo: modifiche incompatibili solo

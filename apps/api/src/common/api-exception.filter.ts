@@ -87,9 +87,36 @@ function fromHttpException(exception: HttpException): ErrorBody {
     if (typeof error === 'object' && error !== null && 'code' in error)
       return response as ErrorBody;
   }
-  const code = exception.getStatus() === HttpStatus.NOT_FOUND ? 'not_found' : 'http_error';
-  return { error: { code, message: exception.message } };
+  const known = HTTP_ERRORS[exception.getStatus()];
+  if (known) return { error: known };
+  return { error: { code: 'http_error', message: exception.message } };
 }
+
+/**
+ * Errors raised by the HTTP layer before a controller runs (unknown route, body that is not JSON
+ * or too large, unknown content type): a stable code and an Italian message, never Fastify's
+ * English text, which can quote the request.
+ */
+const HTTP_ERRORS: Partial<Record<number, { code: string; message: string }>> = {
+  [HttpStatus.BAD_REQUEST]: {
+    code: 'invalid_body',
+    message: 'Il corpo della richiesta non è valido.',
+  },
+  [HttpStatus.NOT_FOUND]: { code: 'not_found', message: 'Risorsa inesistente.' },
+  [HttpStatus.METHOD_NOT_ALLOWED]: { code: 'method_not_allowed', message: 'Metodo non ammesso.' },
+  [HttpStatus.PAYLOAD_TOO_LARGE]: {
+    code: 'body_too_large',
+    message: 'Il corpo della richiesta supera il limite.',
+  },
+  [HttpStatus.UNSUPPORTED_MEDIA_TYPE]: {
+    code: 'unsupported_media_type',
+    message: 'Tipo di contenuto non ammesso.',
+  },
+  [HttpStatus.TOO_MANY_REQUESTS]: {
+    code: 'too_many_requests',
+    message: 'Troppe richieste: riprova tra poco.',
+  },
+};
 
 function withRequestId(body: ErrorBody, requestId: string): ErrorBody {
   return { error: { ...body.error, requestId } };

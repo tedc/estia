@@ -1,4 +1,5 @@
 import 'reflect-metadata';
+import { randomUUID } from 'node:crypto';
 import { NestFactory } from '@nestjs/core';
 import { FastifyAdapter, type NestFastifyApplication } from '@nestjs/platform-fastify';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
@@ -11,10 +12,18 @@ import { type AppConfig, loadConfig } from './config';
 export async function createApp(config: AppConfig): Promise<NestFastifyApplication> {
   const app = await NestFactory.create<NestFastifyApplication>(
     AppModule.forRoot(config),
-    new FastifyAdapter(),
+    // Every request gets a fresh random id, never one sent by the client: it ties an error body
+    // to its log line without letting a caller forge or reuse ids.
+    new FastifyAdapter({ genReqId: () => randomUUID(), requestIdHeader: false }),
     { logger: ['error', 'warn'] },
   );
   app.enableShutdownHooks();
+  app
+    .getHttpAdapter()
+    .getInstance()
+    .addHook('onRequest', async (request, reply) => {
+      reply.header('x-request-id', request.id);
+    });
   // Attachments arrive as raw bytes: the type is read from the content, the size is capped here.
   app
     .getHttpAdapter()

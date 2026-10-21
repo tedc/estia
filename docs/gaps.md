@@ -127,7 +127,6 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | [PAG-5](tasks/PAG-5.md) | Riconciliazione periodica e posizioni orfane | media | — |
 | [PAG-6](tasks/PAG-6.md) | Rimborso di un avviso pagato | media | — |
 | [PAG-7](tasks/PAG-7.md) | Rate (acconto e saldo) e stato per uscita | media | — |
-| [API-1](tasks/API-1.md) | Formato degli errori API uniforme | media | — |
 | [API-2](tasks/API-2.md) | Logging strutturato con id della richiesta | media | — |
 | [OPS-1](tasks/OPS-1.md) | Dockerfile di produzione per api e web | media | — |
 | [PWA-1](tasks/PWA-1.md) | Icone PNG 192/512 per l'installazione | facile | — |
@@ -242,4 +241,4 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | Ruoli di dirigenza e DSGA assegnati solo dal dirigente                                                                                                                                            | 2026-10-21 |
 | Interfaccia web completa: cruscotto, registro di classe, voti, agenda, comunicazioni, colloqui, orario, scrutini, PEI/PDP, segreteria, famiglie e studenti, ⌘K, evacuazione | 2026-10-21 |
 | Test end-to-end della webapp con Playwright e axe (manca solo la CI) | 2026-10-21 |
-
+| Formato degli errori uniforme con `requestId` UUID e `x-request-id`, codici stabili per gli errori HTTP (API-1) | 2026-10-21 |

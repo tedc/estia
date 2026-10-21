@@ -3,6 +3,11 @@
 Una voce per sessione, la più recente in alto: cosa è entrato, numeri, cosa resta aperto.
 Breve: i dettagli stanno nei commit e nei documenti.
 
+## 2026-10-21: revisione di sicurezza dei moduli del 21/10 e schede difficili
+
+- API-1: errori del livello HTTP (corpo non JSON, troppo grande, tipo ignoto, rotta inesistente)
+  con codici stabili; `requestId` UUID anche in `x-request-id`. Test: 744 → 755.
+
 ## 2026-10-21: oltre il registro di classe (solo API)
 
 - Calendario scolastico: festività nazionali calcolate, chiusure per scuola, plesso o classe,
