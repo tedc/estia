@@ -280,3 +280,27 @@ export function Icon({ name, size = 18 }: { name: keyof typeof ICONS; size?: num
     </svg>
   );
 }
+
+/** A small choice among a few values, as pressed buttons inside a labelled fieldset. */
+export function Segmented<T extends string>({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string;
+  value: T;
+  options: readonly (readonly [T, string])[];
+  onChange: (value: T) => void;
+}) {
+  return (
+    <fieldset className="tabs" style={{ marginTop: 0 }}>
+      <legend className="sr-only">{label}</legend>
+      {options.map(([k, v]) => (
+        <button key={k} type="button" aria-pressed={value === k} onClick={() => onChange(k)}>
+          {v}
+        </button>
+      ))}
+    </fieldset>
+  );
+}

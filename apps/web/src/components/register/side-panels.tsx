@@ -356,7 +356,7 @@ export function NoteDialog({
 }
 
 /** Educazione civica and orientation: done against required, and who did them. */
-export function MandatoryHours({ data }: { data: DayData }) {
+export function MandatoryHours({ data }: { data: Pick<DayData, 'hours'> }) {
   if (!data.hours) return null;
   return (
     <Block title="Ore obbligatorie" hint="Anno in corso">
