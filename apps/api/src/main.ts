@@ -7,6 +7,7 @@ import { AppModule } from './app.module';
 import type { Auth } from './auth/auth';
 import { registerAuthRoutes } from './auth/routes';
 import { JsonLogger, type LogSink } from './common/logger';
+import { RateLimiter } from './common/rate-limit';
 import { AUTH, LOGGER } from './common/tokens';
 import { type AppConfig, loadConfig } from './config';
 
@@ -15,11 +16,16 @@ export async function createApp(
   options: { logSink?: LogSink } = {},
 ): Promise<NestFastifyApplication> {
   const logger = new JsonLogger(config.LOG_LEVEL, options.logSink);
+  const publicLimiter = new RateLimiter(config.PUBLIC_RATE_LIMIT);
   const app = await NestFactory.create<NestFastifyApplication>(
     AppModule.forRoot(config, logger),
     // Every request gets a fresh random id, never one sent by the client: it ties an error body
     // to its log line without letting a caller forge or reuse ids.
-    new FastifyAdapter({ genReqId: () => randomUUID(), requestIdHeader: false }),
+    new FastifyAdapter({
+      genReqId: () => randomUUID(),
+      requestIdHeader: false,
+      trustProxy: config.TRUST_PROXY,
+    }),
     { logger },
   );
   app.enableShutdownHooks();
@@ -28,6 +34,21 @@ export async function createApp(
     .getInstance()
     .addHook('onRequest', async (request, reply) => {
       reply.header('x-request-id', request.id);
+      // The public pages answer anyone: a limit per address keeps loops and crawlers off them.
+      if (!isPublic(request.url)) return;
+      const wait = publicLimiter.take(request.ip);
+      if (wait === null) return;
+      void reply
+        .code(429)
+        .header('retry-after', String(wait))
+        .send({
+          error: {
+            code: 'too_many_requests',
+            message: 'Troppe richieste: riprova tra poco.',
+            requestId: request.id,
+          },
+        });
+      return reply;
     })
     // One line per request: the route pattern, never the URL with its ids and query.
     .addHook('onResponse', async (request, reply) => {
@@ -48,7 +69,18 @@ export async function createApp(
       { parseAs: 'buffer', bodyLimit: config.ATTACHMENT_MAX_BYTES },
       (_request, body, done) => done(null, body),
     );
-  app.enableCors({ origin: config.WEB_ORIGIN, credentials: true });
+  // The webapp calls with its session cookie, from its own origin only. The public pages (albo,
+  // Amministrazione trasparente) are read by the school's website from any origin, without
+  // cookies: the browser never sends a session there.
+  app.enableCors({
+    delegator: (request, callback) =>
+      callback(
+        null,
+        isPublic(request.url ?? '')
+          ? { origin: '*', methods: ['GET', 'HEAD'], credentials: false }
+          : { origin: config.WEB_ORIGIN, credentials: true },
+      ),
+  });
   registerAuthRoutes(
     app.getHttpAdapter().getInstance(),
     app.get<Auth>(AUTH),
@@ -63,6 +95,11 @@ export async function createApp(
     .build();
   SwaggerModule.setup('docs', app, SwaggerModule.createDocument(app, openApi));
   return app;
+}
+
+/** The routes anyone may call without signing in: `src/albo/public.controller.ts`. */
+function isPublic(url: string): boolean {
+  return url.startsWith('/public/');
 }
 
 async function bootstrap(): Promise<void> {

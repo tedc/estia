@@ -24,7 +24,12 @@ export interface Harness {
 }
 
 export async function startHarness(
-  options: { logLevel?: string; logSink?: (line: string) => void } = {},
+  options: {
+    logLevel?: string;
+    logSink?: (line: string) => void;
+    /** More configuration, as environment variables (`PUBLIC_RATE_LIMIT`, …). */
+    env?: Record<string, string>;
+  } = {},
 ): Promise<Harness> {
   const owner = createDatabase(OWNER_URL as string);
   const auth = createDatabase(AUTH_URL as string);
@@ -38,6 +43,7 @@ export async function startHarness(
       ATTACHMENT_MAX_BYTES: String(64 * 1024),
       // Quiet tests: request lines only where a test asks for them.
       LOG_LEVEL: options.logLevel ?? 'warn',
+      ...options.env,
     }),
     { logSink: options.logSink },
   );

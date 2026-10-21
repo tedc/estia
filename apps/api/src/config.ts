@@ -37,6 +37,13 @@ const ConfigSchema = z
       .positive()
       .max(50 * 1024 * 1024)
       .default(10 * 1024 * 1024),
+    // Requests per minute and address on the public pages (albo, transparency), without sign-in.
+    PUBLIC_RATE_LIMIT: z.coerce.number().int().positive().default(120),
+    // Behind a reverse proxy (Coolify, Traefik): read the client address from X-Forwarded-For.
+    TRUST_PROXY: z
+      .enum(['true', 'false'])
+      .default('false')
+      .transform((v) => v === 'true'),
     // JSON lines on standard output, never personal data (src/common/logger.ts).
     LOG_LEVEL: z.enum(LOG_LEVELS).default('info'),
     // `production` turns off what exists only for development (the fake payment partner).

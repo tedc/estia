@@ -110,8 +110,6 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | [PROT-4](tasks/PROT-4.md) | Fascicoli | difficile | — |
 | [PROT-5](tasks/PROT-5.md) | Registro di emergenza | media | — |
 | [PROT-6](tasks/PROT-6.md) | Registrazioni riservate | difficile | — |
-| [ALBO-1](tasks/ALBO-1.md) | Albo per i siti delle scuole (CORS o pagina pubblica) | media | — |
-| [ALBO-2](tasks/ALBO-2.md) | Limiti di frequenza sulle rotte pubbliche | media | — |
 | [ALBO-3](tasks/ALBO-3.md) | Referto di avvenuta pubblicazione | media | — |
 | [ALBO-4](tasks/ALBO-4.md) | Pubblicare un documento già protocollato senza ricaricarlo | difficile | — |
 | [ALBO-5](tasks/ALBO-5.md) | Scadenza dei dati di Amministrazione trasparente | media | — |
@@ -245,3 +243,4 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | Formato degli errori uniforme con `requestId` UUID e `x-request-id`, codici stabili per gli errori HTTP (API-1) | 2026-10-21 |
 | Un ufficio assegna solo i ruoli di cui ha i poteri, nessuno a sé stesso (RUO-3, revisione di sicurezza) | 2026-10-21 |
 | Log in JSON con `requestId` e modello di rotta, senza dati personali (API-2) | 2026-10-21 |
+| Pagine pubbliche leggibili da ogni sito senza credenziali, 429 oltre `PUBLIC_RATE_LIMIT` (ALBO-1, ALBO-2) | 2026-10-21 |

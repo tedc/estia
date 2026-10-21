@@ -3,6 +3,20 @@
 Ogni voce: data, decisione, perché, alternative scartate. Le voci non si cancellano: una
 decisione superata si segna come tale e si rimanda a quella nuova.
 
+## 2026-10-21: pagine pubbliche leggibili da ogni sito, con un limite per indirizzo
+
+**Decisione.** Le rotte `/public/…` (albo online, Amministrazione trasparente) rispondono a ogni
+origine con `Access-Control-Allow-Origin: *`, solo `GET`/`HEAD` e **senza credenziali**: il sito
+della scuola le legge dal browser; il resto dell'API resta per l'origine della webapp con il
+cookie. Le stesse rotte hanno un limite di richieste al minuto per indirizzo (`PUBLIC_RATE_LIMIT`,
+120 di default), oltre il quale rispondono 429 `too_many_requests` con `Retry-After`. Dietro un
+proxy l'indirizzo vero si legge da `X-Forwarded-For` con `TRUST_PROXY=true`. Chiude ALBO-1 e ALBO-2.
+**Perché.** L'albo deve stare sul sito istituzionale della scuola (L. 69/2009, art. 32): una pagina
+che lo incorpora deve poterlo leggere. Senza credenziali, un sito estraneo non vede nulla che non sia
+già pubblico. Il limite protegge il database da cicli e crawler.
+**Scartato.** Una pagina HTML pubblica generata dall'API: la grafica è del sito della scuola.
+**Limite noto.** Il contatore è in memoria per istanza: con più istanze il limite vale per istanza.
+
 ## 2026-10-21: log in JSON, per modello di rotta, senza dati personali
 
 **Decisione.** L'API scrive una riga JSON per evento su standard output (`JsonLogger`,
