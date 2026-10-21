@@ -130,6 +130,8 @@
 | `notification_preferences` | —    | scelta di una persona per tipo e canale (subito, riepilogo, niente); senza riga vale il default |
 | `schools`              | —        | in più `digest_time` (ora del riepilogo giornaliero, default 18:00) |
 | `attachments`          | `att`    | file allegato a un atto (comunicazione, compito, modulo, PEI/PDP, verbale dello scrutinio): nome pulito, tipo letto dal contenuto, dimensione, SHA-256, chiave di storage fatta dal server; si ritira, mai cancellato |
+| `school_documents`     | `doc`    | documento di una cattedra (piano di lavoro, programma svolto, relazione finale) o di una classe quinta (documento del 15 maggio), con lo stato bozza → consegnato → approvato; approvato è definitivo |
+| `document_versions`    | `dov`    | versione del testo di un documento: solo aggiunta, e solo in bozza |
 
 ## Regole di dominio già implementate
 
@@ -162,6 +164,7 @@
 | Messaggi: finestra oraria della scuola, conversazione possibile solo se docente e famiglia riguardano lo studente | `packages/domain/src/messages.ts` |
 | Notifiche: modo per tipo e canale (default push subito, email nel riepilogo), matrice delle preferenze, giorno del riepilogo | `packages/domain/src/notifications.ts` |
 | Allegati: tipo dal contenuto (PDF, PNG, JPEG, WebP, documenti Office e OpenDocument dentro uno ZIP), dimensione massima, tipi ammessi, nome senza percorsi né caratteri di controllo | `packages/domain/src/files.ts` |
+| Documenti: passaggi di stato (bozza, consegnato, restituito, approvato), ambito per tipo, programma svolto dagli argomenti delle lezioni firmate, titoli del documento del 15 maggio | `packages/domain/src/documents.ts` |
 | Ruolo della firma dalla cattedra (prima quella della materia), supplente libero e diverso dall'assente, consegna dei compiti non prima della lezione | `packages/domain/src/lessons.ts` |
 
 ## Scelte da raffinare con l'uso

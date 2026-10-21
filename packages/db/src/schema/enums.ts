@@ -13,6 +13,8 @@ import {
   DEFERRED_OUTCOMES,
   DISCIPLINARY_BODIES,
   DISCIPLINARY_MEASURE_KINDS,
+  DOCUMENT_KINDS,
+  DOCUMENT_STATUSES,
   EXEMPTION_KINDS,
   FIELD_TRIP_KINDS,
   FINAL_OUTCOMES,
@@ -88,3 +90,5 @@ export const notificationKindEnum = pgEnum('notification_kind', NOTIFICATION_KIN
 export const notificationChannelEnum = pgEnum('notification_channel', NOTIFICATION_CHANNELS);
 export const notificationModeEnum = pgEnum('notification_mode', NOTIFICATION_MODES);
 export const attachmentOwnerKindEnum = pgEnum('attachment_owner_kind', ATTACHMENT_OWNER_KINDS);
+export const documentKindEnum = pgEnum('document_kind', DOCUMENT_KINDS);
+export const documentStatusEnum = pgEnum('document_status', DOCUMENT_STATUSES);

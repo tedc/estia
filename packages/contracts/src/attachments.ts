@@ -8,6 +8,7 @@ export const ATTACHMENT_OWNER_KINDS = [
   'consent_form',
   'student_plan',
   'scrutiny_minutes',
+  'school_document',
 ] as const;
 
 /** Query of an upload: the bytes are the body (`application/octet-stream`). */

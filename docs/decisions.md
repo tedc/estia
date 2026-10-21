@@ -3,6 +3,23 @@
 Ogni voce: data, decisione, perché, alternative scartate. Le voci non si cancellano: una
 decisione superata si segna come tale e si rimanda a quella nuova.
 
+## 2026-10-21: documenti del docente e del consiglio di classe, in versioni con stato
+
+**Decisione.** `school_documents` per una cattedra (piano di lavoro, programma svolto, relazione
+finale; uno per tipo e cattedra) o per una quinta (documento del 15 maggio; uno per classe), con
+il testo in `document_versions` (solo aggiunta). Stato: bozza → consegnato → approvato, oppure
+restituito in bozza con il motivo; approvato è definitivo (trigger). Il programma svolto nasce
+dagli argomenti delle lezioni firmate dal docente in quella classe e materia, mese per mese, e si
+corregge prima di consegnarlo. Scrive il docente della cattedra, approva la presidenza; il
+documento del 15 maggio lo scrive il coordinatore e lo approva chi presiede il consiglio. Leggono
+i docenti della classe; approvati, programma svolto e documento del 15 maggio li leggono anche
+famiglie e studenti della classe. Si possono allegare file (`school_document`).
+**Perché.** Oggi questi documenti girano per email e chiavette: non si sa quale sia la versione
+consegnata né chi l'ha approvata.
+**Da verificare.** I contenuti del documento del 15 maggio li elenca l'ordinanza annuale sugli
+esami di Stato (D.Lgs. 62/2017, art. 17, c. 1): i titoli di `MAY_15_SECTIONS` vanno confrontati
+con l'ordinanza dell'anno; la sua pubblicazione all'albo arriverà con la voce sull'albo online.
+
 ## 2026-10-21: allegati con storage astratto, tipo vero del file e permessi dell'atto
 
 **Decisione.** Un'interfaccia `FileStorage` (`apps/api/src/storage/storage.ts`) con due driver: una

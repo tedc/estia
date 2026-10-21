@@ -34,6 +34,9 @@ Breve: i dettagli stanno nei commit e nei documenti.
 - Allegati: storage astratto (cartella locale, S3 firmato SigV4), tipo letto dal contenuto,
   limiti di dimensione, nessun percorso dal client, permessi dell'atto collegato, download
   registrati. Test: 521 → 532.
+- Documenti del docente: piano di lavoro, programma svolto generato dalle lezioni firmate,
+  relazione finale, documento del 15 maggio; versioni con bozza, consegna, restituzione,
+  approvazione. Test: 532 → 543.
 
 ## 2026-10-20: registro di classe completo (solo API)
 

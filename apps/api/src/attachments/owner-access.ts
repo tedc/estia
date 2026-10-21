@@ -5,6 +5,7 @@ import {
   consentRequests,
   homeworkAssignments,
   lessons,
+  schoolDocuments,
   scrutinies,
   scrutinyMinutes,
   studentPlans,
@@ -22,6 +23,7 @@ import {
 } from '../common/access';
 import { forbidden, notFound } from '../common/api-errors';
 import { guardedStudents } from '../common/guardians';
+import { requireDocumentAccess } from '../documents/documents.service';
 import type { SchoolContext } from '../school-context/school-context';
 
 export type OwnerAccess = 'read' | 'write';
@@ -98,6 +100,11 @@ export async function requireOwnerAccess(
       const access = planAccess(await relationToStudent(tx, ctx, row.studentId, today));
       if (access === 'write' || (access === 'read' && mode === 'read')) return;
       throw denied();
+    }
+    case 'school_document': {
+      const [doc] = await tx.select().from(schoolDocuments).where(eq(schoolDocuments.id, ownerId));
+      if (!doc) throw missing();
+      return requireDocumentAccess(tx, ctx, doc, mode);
     }
     case 'scrutiny_minutes': {
       const [row] = await tx

@@ -22,6 +22,8 @@ import { CoverController } from './cover/cover.controller';
 import { CoverService } from './cover/cover.service';
 import { DisciplineController } from './discipline/discipline.controller';
 import { DisciplineService } from './discipline/discipline.service';
+import { DocumentsController } from './documents/documents.controller';
+import { DocumentsService } from './documents/documents.service';
 import { FamiliesController } from './families/families.controller';
 import { FamiliesService } from './families/families.service';
 import { HealthController } from './health/health.controller';
@@ -109,6 +111,7 @@ export class AppModule implements OnApplicationShutdown {
         MessagesController,
         NotificationsController,
         AttachmentsController,
+        DocumentsController,
       ],
       providers: [
         { provide: APP_CONFIG, useValue: config },
@@ -147,6 +150,7 @@ export class AppModule implements OnApplicationShutdown {
         MessagesService,
         NotificationsService,
         AttachmentsService,
+        DocumentsService,
       ],
       exports: [AUTH],
     };

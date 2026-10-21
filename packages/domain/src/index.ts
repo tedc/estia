@@ -7,6 +7,7 @@ export * from './communications';
 export * from './consents';
 export * from './cover';
 export * from './discipline';
+export * from './documents';
 export * from './files';
 export * from './grades';
 export * from './guardianship';

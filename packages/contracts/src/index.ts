@@ -6,6 +6,7 @@ export * from './common';
 export * from './communications';
 export * from './consents';
 export * from './discipline';
+export * from './documents';
 export * from './errors';
 export * from './families';
 export * from './health';
