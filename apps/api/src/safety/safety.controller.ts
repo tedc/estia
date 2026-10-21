@@ -10,6 +10,7 @@ import {
   EvacuationListSchema,
   HealthNoteSchema,
   idOf,
+  SiteEvacuationListSchema,
 } from '@registro/contracts';
 import { z } from 'zod';
 import { clockInItaly, todayInItaly } from '../common/access';
@@ -45,6 +46,47 @@ export class SafetyController {
     return this.safety.evacuationList(
       ctx,
       id,
+      date ?? todayInItaly(),
+      time ?? (now ? clockInItaly() : null),
+      slot ?? null,
+    );
+  }
+
+  /** The evacuation list of every class of a plesso; same parameters as the class one. */
+  @Get('campuses/:id/evacuation-list')
+  @ApiOkResponse({ schema: openApiSchema(SiteEvacuationListSchema) })
+  campusEvacuation(
+    @CurrentSchool() ctx: SchoolContext,
+    @Param('id', new ZodValidationPipe(idOf('campus'))) id: string,
+    @Query('date', new ZodValidationPipe(DateSchema.optional())) date?: string,
+    @Query('time', new ZodValidationPipe(ClockSchema.optional())) time?: string,
+    @Query('slot', new ZodValidationPipe(z.coerce.number().int().min(1).max(12).optional()))
+    slot?: number,
+  ) {
+    const now = date === undefined && time === undefined;
+    return this.safety.evacuationOf(
+      ctx,
+      id,
+      date ?? todayInItaly(),
+      time ?? (now ? clockInItaly() : null),
+      slot ?? null,
+    );
+  }
+
+  /** The evacuation list of every class of the school. */
+  @Get('evacuation-list')
+  @ApiOkResponse({ schema: openApiSchema(SiteEvacuationListSchema) })
+  schoolEvacuation(
+    @CurrentSchool() ctx: SchoolContext,
+    @Query('date', new ZodValidationPipe(DateSchema.optional())) date?: string,
+    @Query('time', new ZodValidationPipe(ClockSchema.optional())) time?: string,
+    @Query('slot', new ZodValidationPipe(z.coerce.number().int().min(1).max(12).optional()))
+    slot?: number,
+  ) {
+    const now = date === undefined && time === undefined;
+    return this.safety.evacuationOf(
+      ctx,
+      null,
       date ?? todayInItaly(),
       time ?? (now ? clockInItaly() : null),
       slot ?? null,

@@ -5,10 +5,17 @@ import type {
   CreateHealthNote,
   EvacuationList,
   HealthNote,
+  SiteEvacuationList,
 } from '@registro/contracts';
-import { studentHealthNotes, type TenantTransaction } from '@registro/db';
+import {
+  campuses,
+  classGroups,
+  schoolYears,
+  studentHealthNotes,
+  type TenantTransaction,
+} from '@registro/db';
 import { expectedInRoom, newId, parseClock, slotAtMoment } from '@registro/domain';
-import { and, asc, eq, inArray, isNull } from 'drizzle-orm';
+import { and, asc, eq, gte, inArray, isNull, lte } from 'drizzle-orm';
 import {
   ADMIN_ROLES,
   relationToStudent,
@@ -47,65 +54,53 @@ export class SafetyService {
     return this.actions.read(ctx, async (tx) => {
       await requireClassRegisterAccess(tx, ctx, classGroupId, date);
       const clock = time === null ? null : (parseClock(time) as number);
-      let hour = slot;
-      if (hour === null) {
-        const bells = await bellTimesOn(tx, date, await campusOfClass(tx, classGroupId));
-        if (clock === null || bells.length === 0)
-          throw badRequest(
-            'slot_required',
-            'Indica l’ora di lezione: la scuola non ha l’orario delle ore per ricavarla.',
-          );
-        hour = slotAtMoment(clock, bells);
-        if (hour === null)
-          throw unprocessable('outside_school_hours', 'A quell’ora la classe non è a lezione.');
+      const hour = await hourOf(tx, date, clock, slot, await campusOfClass(tx, classGroupId));
+      return classEvacuation(tx, classGroupId, date, hour, clock, time);
+    });
+  }
+
+  /**
+   * The evacuation list of a whole plesso (`campusId`) or of the whole school (null) at a moment:
+   * one list per class of the year, each with who is out of class or has left in `away`.
+   * For the administration and the presidenza, who coordinate the evacuation.
+   */
+  evacuationOf(
+    ctx: SchoolContext,
+    campusId: string | null,
+    date: string,
+    time: string | null,
+    slot: number | null,
+  ): Promise<SiteEvacuationList> {
+    requireAnyRole(ctx, ADMIN_ROLES);
+    return this.actions.read(ctx, async (tx) => {
+      if (campusId) {
+        const [campus] = await tx.select().from(campuses).where(eq(campuses.id, campusId));
+        if (!campus) throw notFound('campus_not_found', 'Plesso inesistente.');
       }
-      const enrolled = await enrolledOn(tx, classGroupId, date);
-      const inputs = await presenceInputs(
-        tx,
-        classGroupId,
-        enrolled.map((s) => s.id),
-        date,
-      );
-      const religionHour = await isReligionHour(tx, classGroupId, date, hour);
-      const { expected, away } = expectedInRoom(enrolled, inputs, {
-        slot: hour,
-        clock,
-        religionHour,
-      });
-      // In an emergency who leads the class must know a note exists, not what it says.
-      const noted = new Set(
-        enrolled.length
-          ? (
-              await tx
-                .select({ studentId: studentHealthNotes.studentId })
-                .from(studentHealthNotes)
-                .where(
-                  and(
-                    inArray(
-                      studentHealthNotes.studentId,
-                      enrolled.map((s) => s.id),
-                    ),
-                    isNull(studentHealthNotes.cancelledAt),
-                  ),
-                )
-            ).map((n) => n.studentId)
-          : [],
-      );
-      const person = (s: (typeof enrolled)[number]) => ({
-        studentId: s.id,
-        givenName: s.givenName,
-        familyName: s.familyName,
-        hasHealthNote: noted.has(s.id),
-      });
-      return {
-        classGroupId,
-        date,
-        slot: hour,
-        time,
-        religionHour,
-        expected: expected.map(person),
-        away: away.map((a) => ({ ...person(a.student), status: a.presence.status })),
-      };
+      const clock = time === null ? null : (parseClock(time) as number);
+      const hour = await hourOf(tx, date, clock, slot, campusId);
+      const classes = await tx
+        .select({ id: classGroups.id, campusId: classGroups.campusId })
+        .from(classGroups)
+        .innerJoin(schoolYears, eq(schoolYears.id, classGroups.schoolYearId))
+        .where(
+          and(
+            lte(schoolYears.startsOn, date),
+            gte(schoolYears.endsOn, date),
+            campusId ? eq(classGroups.campusId, campusId) : undefined,
+          ),
+        )
+        .orderBy(asc(classGroups.level), asc(classGroups.section));
+      const lists: EvacuationList[] = [];
+      for (const c of classes) {
+        // A class of another plesso follows its own bell times; the site's hour if they have none.
+        const own =
+          c.campusId === campusId
+            ? hour
+            : await hourOf(tx, date, clock, slot, c.campusId).catch(() => hour);
+        lists.push(await classEvacuation(tx, c.id, date, own, clock, time));
+      }
+      return { campusId, date, slot: hour, time, classes: lists };
     });
   }
 
@@ -194,4 +189,79 @@ export class SafetyService {
         'Le note sanitarie sono riservate ai docenti della classe.',
       );
   }
+}
+
+/** The hour of lessons: given, or found from the bell times at `clock`. */
+async function hourOf(
+  tx: TenantTransaction,
+  date: string,
+  clock: number | null,
+  slot: number | null,
+  campusId: string | null,
+): Promise<number> {
+  if (slot !== null) return slot;
+  const bells = await bellTimesOn(tx, date, campusId);
+  if (clock === null || bells.length === 0)
+    throw badRequest(
+      'slot_required',
+      'Indica l’ora di lezione: la scuola non ha l’orario delle ore per ricavarla.',
+    );
+  const hour = slotAtMoment(clock, bells);
+  if (hour === null)
+    throw unprocessable('outside_school_hours', 'A quell’ora la classe non è a lezione.');
+  return hour;
+}
+
+/** Who is expected in the room of a class in `hour`, and who is away and why. */
+async function classEvacuation(
+  tx: TenantTransaction,
+  classGroupId: string,
+  date: string,
+  hour: number,
+  clock: number | null,
+  time: string | null,
+): Promise<EvacuationList> {
+  const enrolled = await enrolledOn(tx, classGroupId, date);
+  const inputs = await presenceInputs(
+    tx,
+    classGroupId,
+    enrolled.map((s) => s.id),
+    date,
+  );
+  const religionHour = await isReligionHour(tx, classGroupId, date, hour);
+  const { expected, away } = expectedInRoom(enrolled, inputs, { slot: hour, clock, religionHour });
+  // In an emergency who leads the class must know a note exists, not what it says.
+  const noted = new Set(
+    enrolled.length
+      ? (
+          await tx
+            .select({ studentId: studentHealthNotes.studentId })
+            .from(studentHealthNotes)
+            .where(
+              and(
+                inArray(
+                  studentHealthNotes.studentId,
+                  enrolled.map((s) => s.id),
+                ),
+                isNull(studentHealthNotes.cancelledAt),
+              ),
+            )
+        ).map((n) => n.studentId)
+      : [],
+  );
+  const person = (s: (typeof enrolled)[number]) => ({
+    studentId: s.id,
+    givenName: s.givenName,
+    familyName: s.familyName,
+    hasHealthNote: noted.has(s.id),
+  });
+  return {
+    classGroupId,
+    date,
+    slot: hour,
+    time,
+    religionHour,
+    expected: expected.map(person),
+    away: away.map((a) => ({ ...person(a.student), status: a.presence.status })),
+  };
 }

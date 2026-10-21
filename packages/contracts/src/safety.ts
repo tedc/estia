@@ -31,6 +31,16 @@ export const EvacuationListSchema = z.object({
   away: z.array(PersonSchema.extend({ status: z.enum(PRESENCE_STATUSES) })),
 });
 
+/** The evacuation list of a plesso (or of the whole school): one list per class. */
+export const SiteEvacuationListSchema = z.object({
+  /** Null: the whole school. */
+  campusId: z.string().nullable(),
+  date: z.string(),
+  slot: z.number(),
+  time: z.string().nullable(),
+  classes: z.array(EvacuationListSchema),
+});
+
 export const CreateHealthNoteSchema = z.object({
   kind: z.enum(HEALTH_NOTE_KINDS),
   text: z.string().trim().min(3).max(2000),
@@ -47,5 +57,6 @@ export const HealthNoteSchema = z.object({
 });
 
 export type EvacuationList = z.infer<typeof EvacuationListSchema>;
+export type SiteEvacuationList = z.infer<typeof SiteEvacuationListSchema>;
 export type CreateHealthNote = z.infer<typeof CreateHealthNoteSchema>;
 export type HealthNote = z.infer<typeof HealthNoteSchema>;
