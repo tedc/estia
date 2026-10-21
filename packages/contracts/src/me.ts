@@ -89,6 +89,13 @@ export const MyStudentSchema = z.object({
   givenName: z.string(),
   familyName: z.string(),
   relation: z.enum(['guardian', 'self']),
+  /** The class today («4ª B»): families do not read `/classes`. Null when not enrolled. */
+  classGroupId: z.string().nullable().optional(),
+  className: z.string().nullable().optional(),
+  /** Of age today (18 years): a student of age justifies themselves. */
+  isAdult: z.boolean().optional(),
+  /** Whether this person may justify the student's absences, as `POST /justifications` decides. */
+  mayJustify: z.boolean().optional(),
 });
 
 export type SignInMethodsResponse = z.infer<typeof SignInMethodsResponseSchema>;

@@ -135,6 +135,23 @@ describe.skipIf(!HAS_TEST_DATABASE)('families and guardianship, end to end', () 
       ),
     ).toEqual([403, 'may_not_justify']);
     expect((await adultParent.client.get(`/students/${ids.adult}/overview`)).statusCode).toBe(200);
+    // The family app says why: of age, and the parent may not justify.
+    expect((await adultParent.client.get('/me/students')).json()).toEqual([
+      expect.objectContaining({
+        id: ids.adult,
+        className: '4ª B',
+        isAdult: true,
+        mayJustify: false,
+      }),
+    ]);
+    expect((await s.parent.client.get('/me/students')).json()).toEqual([
+      expect.objectContaining({
+        id: s.studentId,
+        className: '4ª B',
+        isAdult: false,
+        mayJustify: true,
+      }),
+    ]);
     expect(
       error(
         await s.secretary.post('/school/guardian-settings', {
@@ -153,6 +170,8 @@ describe.skipIf(!HAS_TEST_DATABASE)('families and guardianship, end to end', () 
       403,
       'not_your_student',
     ]);
+    // Without access to the record, the student is not in the parent's list either.
+    expect((await adultParent.client.get('/me/students')).json()).toEqual([]);
   });
 
   it('keeps pickup delegations for minors, granted by a guardian', async () => {

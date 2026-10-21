@@ -143,11 +143,9 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | [WEB-11](tasks/WEB-11.md) | Documenti, allegati, organi collegiali e delibere | facile | — |
 | [WEB-12](tasks/WEB-12.md) | Circolari, protocollo, albo e trasparenza | facile | — |
 | [WEB-13](tasks/WEB-13.md) | Statistiche, prenotazioni, libri di testo e competenze | facile | — |
-| [WEBAPI-5](tasks/WEBAPI-5.md) | nome della classe in `GET /me/students` o nella scheda | media | — |
 | [WEBAPI-6](tasks/WEBAPI-6.md) | cruscotto della segreteria | media | — |
 | [WEBAPI-7](tasks/WEBAPI-7.md) | medie per periodo e statistiche di classe | media | — |
 | [WEBAPI-8](tasks/WEBAPI-8.md) | orario e agenda del docente su tutte le classi | media | — |
-| [WEBAPI-9](tasks/WEBAPI-9.md) | maggiore età in `GET /me/students`, per mostrare allo studente se può giustifica | media | — |
 | [WEBAPI-10](tasks/WEBAPI-10.md) | media della classe e materie sotto il 6 calcolate dall'API | media | — |
 | [SCR-W1](tasks/SCR-W1.md) | Gruppi di classe (religione, lingue, articolazioni) in segreteria | facile | — |
 | [SCR-W2](tasks/SCR-W2.md) | Ritiro o trasferimento in uscita nella scheda della segreteria | facile | — |
@@ -244,3 +242,5 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | Tutori di uno studente nella scheda della segreteria (`GET /students/:id/guardians`, già nell'API) (WEBAPI-2) | 2026-10-21 |
 | Collegare uno studente al suo account (`POST /students/:id/account`), anche dalla scheda della segreteria (WEBAPI-3) | 2026-10-21 |
 | Argomenti e compiti delle lezioni per famiglie e studenti (`GET /students/:id/lessons`), nella giornata della famiglia (WEBAPI-4) | 2026-10-21 |
+| Classe dello studente in `GET /me/students`, mostrata alla famiglia (WEBAPI-5) | 2026-10-21 |
+| Maggiore età e diritto di giustificare in `GET /me/students` (WEBAPI-9) | 2026-10-21 |

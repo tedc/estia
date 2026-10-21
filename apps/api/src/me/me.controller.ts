@@ -13,13 +13,15 @@ import {
   type SignInMethodsResponse,
   SignInMethodsResponseSchema,
 } from '@registro/contracts';
-import { type Database, guardianships, students } from '@registro/db';
-import { capabilitiesOf, effectiveRoles, type Role } from '@registro/domain';
-import { and, eq, sql } from 'drizzle-orm';
+import { classGroups, type Database, students } from '@registro/db';
+import { capabilitiesOf, effectiveRoles, isAdult, type Role } from '@registro/domain';
+import { eq, inArray, sql } from 'drizzle-orm';
 import type { FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import type { Auth } from '../auth/auth';
+import { classOfStudent, todayInItaly } from '../common/access';
 import { SchoolActions } from '../common/actions';
+import { guardedStudents } from '../common/guardians';
 import { openApiSchema } from '../common/openapi-schema';
 import { APP_CONFIG, AUTH, DATABASE } from '../common/tokens';
 import type { AppConfig } from '../config';
@@ -93,27 +95,47 @@ export class MeController {
   @ApiOkResponse({ schema: openApiSchema(z.array(MyStudentSchema)) })
   myStudents(@CurrentSchool() context: SchoolContext): Promise<MyStudent[]> {
     return this.actions.read(context, async (tx) => {
-      const columns = {
-        id: students.id,
-        givenName: students.givenName,
-        familyName: students.familyName,
-      };
-      const children = context.effectiveRoles.includes('guardian')
+      const today = todayInItaly();
+      // A guardian sees a child while they may act on the record: not when excluded by a court,
+      // nor for a student of age when the school says so (the same rule as every other read).
+      const followed = context.effectiveRoles.includes('guardian')
+        ? await guardedStudents(tx, context.userId, null, 'record', today)
+        : new Set<string>();
+      const justifying = context.effectiveRoles.includes('guardian')
+        ? await guardedStudents(tx, context.userId, [...followed], 'justify', today)
+        : new Set<string>();
+      const children = followed.size
         ? await tx
-            .select(columns)
-            .from(guardianships)
-            .innerJoin(students, eq(students.id, guardianships.studentId))
-            .where(
-              and(eq(guardianships.userId, context.userId), eq(guardianships.accessDenied, false)),
-            )
+            .select()
+            .from(students)
+            .where(inArray(students.id, [...followed]))
         : [];
       const self = context.effectiveRoles.includes('student')
-        ? await tx.select(columns).from(students).where(eq(students.userId, context.userId))
+        ? await tx.select().from(students).where(eq(students.userId, context.userId))
         : [];
-      return [
-        ...children.map((s) => ({ ...s, relation: 'guardian' as const })),
-        ...self.map((s) => ({ ...s, relation: 'self' as const })),
+      const all = [
+        ...children.map((s) => ({ s, relation: 'guardian' as const })),
+        ...self.map((s) => ({ s, relation: 'self' as const })),
       ];
+      const result: MyStudent[] = [];
+      for (const { s, relation } of all) {
+        const classGroupId = await classOfStudent(tx, s.id, today);
+        const [cls] = classGroupId
+          ? await tx.select().from(classGroups).where(eq(classGroups.id, classGroupId))
+          : [];
+        const adult = isAdult(s.birthDate, today);
+        result.push({
+          id: s.id,
+          givenName: s.givenName,
+          familyName: s.familyName,
+          relation,
+          classGroupId,
+          className: cls ? `${cls.level}ª ${cls.section}` : null,
+          isAdult: adult,
+          mayJustify: relation === 'self' ? adult : justifying.has(s.id),
+        });
+      }
+      return result;
     });
   }
 }

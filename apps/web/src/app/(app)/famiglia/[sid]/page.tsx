@@ -92,7 +92,10 @@ export default function FamilyTodayPage() {
 
   return (
     <>
-      <p className="crumbs">{capitalize(longDate(today))}</p>
+      <p className="crumbs">
+        {capitalize(longDate(today))}
+        {me.className ? ` · ${me.className}` : ''}
+      </p>
       <h1 className="title" style={{ marginTop: 4 }}>
         {isSelf ? `Ciao ${me.givenName}` : me.givenName}
         {todayEvents.length > 0 ? (
@@ -147,7 +150,7 @@ export default function FamilyTodayPage() {
                     void reload();
                   }}
                 />
-              ) : (
+              ) : (me.mayJustify ?? true) ? (
                 <button
                   type="button"
                   className="btn small"
@@ -156,6 +159,12 @@ export default function FamilyTodayPage() {
                 >
                   Giustifica
                 </button>
+              ) : (
+                <p className="label" style={{ color: 'inherit', marginTop: 6 }}>
+                  {isSelf
+                    ? 'Fino ai 18 anni giustifica un genitore.'
+                    : 'Per questo studente la giustificazione non spetta a te.'}
+                </p>
               )}
             </div>
           ))}

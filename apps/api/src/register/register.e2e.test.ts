@@ -339,7 +339,12 @@ describe.skipIf(!HAS_TEST_DATABASE)('register, end to end', () => {
 
   it("lists the parent's children", async () => {
     expect((await parent.get('/me/students')).json()).toEqual([
-      { id: ids.student, givenName: 'Giulia', familyName: 'Verdi', relation: 'guardian' },
+      expect.objectContaining({
+        id: ids.student,
+        givenName: 'Giulia',
+        familyName: 'Verdi',
+        relation: 'guardian',
+      }),
     ]);
   });
 

@@ -11,7 +11,10 @@ import { formatMinutes } from '@/lib/format';
 export default function FamilyAbsencesPage() {
   const { sid } = useParams<{ sid: string }>();
   const { myStudents } = useSession();
-  const isSelf = myStudents.find((s) => s.id === sid)?.relation === 'self';
+  const me = myStudents.find((s) => s.id === sid);
+  const isSelf = me?.relation === 'self';
+  // The API says who may justify: a student of age, a guardian the school allows.
+  const mayJustify = me?.mayJustify ?? true;
   const [open, setOpen] = useState<string | null>(null);
   const { data, error, reload } = useFamilyData(sid, 1);
   if (error) return <ErrorNote error={error} retry={reload} />;
@@ -50,7 +53,7 @@ export default function FamilyAbsencesPage() {
                     void reload();
                   }}
                 />
-              ) : (
+              ) : mayJustify ? (
                 <div>
                   <button
                     type="button"
@@ -61,12 +64,13 @@ export default function FamilyAbsencesPage() {
                     Giustifica
                   </button>
                 </div>
-              )}
-              {isSelf ? (
+              ) : (
                 <p className="label" style={{ color: 'inherit', marginTop: 6 }}>
-                  Fino ai 18 anni giustifica un genitore; da maggiorenne lo fai tu da qui.
+                  {isSelf
+                    ? 'Fino ai 18 anni giustifica un genitore; da maggiorenne lo fai tu da qui.'
+                    : 'Per questo studente la giustificazione non spetta a te.'}
                 </p>
-              ) : null}
+              )}
             </div>
           ))
         )}
