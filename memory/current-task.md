@@ -30,12 +30,12 @@ menu con una pagina «in preparazione»: le schermate vere sono compiti in `docs
 
 ## Prossima azione
 
-In corso (Claude, 21/10): revisione di sicurezza dei moduli del 21/10 **chiusa** (riepilogo in
-`docs/security.md`, migrazione 0086: il database di sviluppo va aggiornato con `pnpm db:migrate`);
-ora le schede `difficile` dell'indice, una per commit.
-Per i modelli gratuiti: schede `facile` (WEB-*, SCR-W*), poi TEST-1 (`media`, solo test). La
-scheda SEC-1 ha già il test da sbloccare (`it.skip` con `// TASK SEC-1`).
-Da far verificare a un esperto tutte le voci «Da verificare» di `docs/decisions.md` e i punti «Da
+In corso (Claude, 21/10 sera): revisione di sicurezza chiusa (`docs/security.md`); schede
+difficili una per commit. Chiuse finora: API-1, API-2, ALBO-1, ALBO-2, RUO-3, WEBAPI-1…10,
+CAL-7, CAL-8, SEC-1, REG-15, REG-16, AUTH-5. Migrazioni fino a 0089: il database di sviluppo va
+aggiornato con `pnpm db:migrate`. Criteri della scuola nel modulo `apps/api/src/school-settings/`.
+Per i modelli gratuiti: schede `facile` (WEB-*, SCR-W*), poi TEST-1 (`media`, solo test).
+Da far verificare a un esperto le voci «Da verificare» di `docs/decisions.md` e i punti «Da
 decidere» di `docs/security.md`.
 SPID dal vivo con iam-proxy-italia resta **in attesa dell'umano** (disco e `/etc/hosts`).
 
