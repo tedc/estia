@@ -40,6 +40,7 @@ import {
 } from '../common/access';
 import { SchoolActions } from '../common/actions';
 import { badRequest, forbidden, notFound, unprocessable } from '../common/api-errors';
+import { lockAct } from '../common/locks';
 import type { SchoolContext } from '../school-context/school-context';
 
 type Doc = typeof schoolDocuments.$inferSelect;
@@ -192,6 +193,7 @@ export class DocumentsService {
 
   addVersion(ctx: SchoolContext, id: string, input: AddDocumentVersion): Promise<CreatedResponse> {
     return this.actions.write(ctx, async (tx) => {
+      await lockAct(tx, 'school_document', id);
       const doc = await this.document(tx, id);
       await requireDocumentAccess(tx, ctx, doc, 'write');
       this.transition(doc, 'edit');
@@ -291,6 +293,7 @@ export class DocumentsService {
     change: (doc: Doc) => Partial<typeof schoolDocuments.$inferInsert>,
   ): Promise<CreatedResponse> {
     return this.actions.write(ctx, async (tx) => {
+      await lockAct(tx, 'school_document', id);
       const doc = await this.document(tx, id);
       await requireDocumentAccess(tx, ctx, doc, mode);
       await tx.update(schoolDocuments).set(change(doc)).where(eq(schoolDocuments.id, id));

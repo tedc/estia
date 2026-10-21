@@ -57,6 +57,7 @@ import {
 import { SchoolActions } from '../common/actions';
 import { badRequest, forbidden, notFound, unprocessable } from '../common/api-errors';
 import { guardianMayAct } from '../common/guardians';
+import { lockAct } from '../common/locks';
 import { notify } from '../common/notify';
 import { cancellationBy, cancellationOf } from '../register/cancellation';
 import type { SchoolContext } from '../school-context/school-context';
@@ -452,6 +453,7 @@ export class BodiesService {
 
   cancelMeeting(ctx: SchoolContext, id: string, input: CancelRequest): Promise<CreatedResponse> {
     return this.actions.write(ctx, async (tx) => {
+      await lockAct(tx, 'meeting', id);
       const { body } = await meetingOf(tx, id);
       await requireBodyRole(tx, ctx, body, 'convene');
       // A meeting held, with approved minutes, is an act: it is not cancelled afterwards.
@@ -581,6 +583,7 @@ export class BodiesService {
   ): Promise<CreatedResponse> {
     const minutesId = newId('meetingMinutes');
     return this.actions.write(ctx, async (tx) => {
+      await lockAct(tx, 'meeting', id);
       const { body, meeting } = await meetingOf(tx, id);
       await requireBodyRole(tx, ctx, body, 'minutes');
       refuseCancelled(meeting);
@@ -624,6 +627,7 @@ export class BodiesService {
 
   approveMinutes(ctx: SchoolContext, id: string, version: number): Promise<CreatedResponse> {
     return this.actions.write(ctx, async (tx) => {
+      await lockAct(tx, 'meeting', id);
       const { body, meeting } = await meetingOf(tx, id);
       await requireBodyRole(tx, ctx, body, 'convene');
       refuseCancelled(meeting);

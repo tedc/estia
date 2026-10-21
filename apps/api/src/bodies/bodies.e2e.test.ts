@@ -183,6 +183,23 @@ describe.skipIf(!HAS_TEST_DATABASE)('collegial bodies, end to end', () => {
     ]);
   });
 
+  it('never approves a version of the minutes while a newer one is being added', async () => {
+    const held = await created(
+      coordinator.client.post(`/bodies/${ids.council}/meetings`, {
+        scheduledAt: inDays(30),
+        place: 'Aula 12',
+        agenda: ['Andamento didattico'],
+      }),
+    );
+    await created(coordinator.client.post(`/body-meetings/${held}/minutes`, {}));
+    const [approve, add] = await Promise.all([
+      coordinator.client.post(`/body-meetings/${held}/minutes/1/approve`, {}),
+      coordinator.client.post(`/body-meetings/${held}/minutes`, { body: 'Seconda stesura.' }),
+    ]);
+    // One wins, the other is refused: never an approved version 1 under a version 2.
+    expect([approve.statusCode, add.statusCode].sort()).toEqual([201, 422]);
+  });
+
   it('lets a department be chaired by the teacher the administration names', async () => {
     const department = await created(
       s.secretary.post('/bodies', {

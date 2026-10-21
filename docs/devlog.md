@@ -43,6 +43,10 @@ Breve: i dettagli stanno nei commit e nei documenti.
   recupero su cui poggia l'esito di settembre non si annulla prima dell'esito; domande del personale
   in serie per persona (limiti) e titolario creato una volta; nessun atto in una riunione annullata,
   nessun annullamento di una riunione con verbale approvato.
+- Repository: `apps/api/src/storage/` non era mai stato committato (lo escludeva `storage/` del
+  `.gitignore`): ora si ignorano solo le cartelle del driver locale.
+- Correttezza: approvazione di un verbale (organi, scrutinio) e di un documento in serie con le
+  nuove versioni (`lockAct`): mai una versione approvata sotto una più recente.
 
 ## 2026-10-21: oltre il registro di classe (solo API)
 

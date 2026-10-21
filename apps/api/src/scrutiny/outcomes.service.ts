@@ -55,6 +55,7 @@ import {
 } from '../common/access';
 import { SchoolActions } from '../common/actions';
 import { badRequest, forbidden, notFound, unprocessable } from '../common/api-errors';
+import { lockAct } from '../common/locks';
 import { cancellationBy } from '../register/cancellation';
 import type { SchoolContext } from '../school-context/school-context';
 import { yearValidity } from '../students/validity';
@@ -565,6 +566,7 @@ export class OutcomesService {
   ): Promise<CreatedResponse> {
     const id = newId('scrutinyMinutes');
     return this.actions.write(ctx, async (tx) => {
+      await lockAct(tx, 'scrutiny_minutes', scrutinyId);
       const { scrutiny, cls, period, year } = await this.scrutinyOf(tx, scrutinyId);
       await requireCouncilChair(tx, ctx, scrutiny.classGroupId);
       const versions = await tx
@@ -597,6 +599,7 @@ export class OutcomesService {
     version: number,
   ): Promise<CreatedResponse> {
     return this.actions.write(ctx, async (tx) => {
+      await lockAct(tx, 'scrutiny_minutes', scrutinyId);
       const { scrutiny } = await this.scrutinyOf(tx, scrutinyId);
       await requireCouncilChair(tx, ctx, scrutiny.classGroupId);
       const [row] = await tx
