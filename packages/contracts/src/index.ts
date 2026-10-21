@@ -5,6 +5,7 @@ export * from './calendar';
 export * from './class-events';
 export * from './common';
 export * from './communications';
+export * from './competences';
 export * from './consents';
 export * from './discipline';
 export * from './documents';

@@ -3,6 +3,22 @@
 Ogni voce: data, decisione, perché, alternative scartate. Le voci non si cancellano: una
 decisione superata si segna come tale e si rimanda a quella nuova.
 
+## 2026-10-21: certificazione delle competenze con modello configurabile
+
+**Decisione.** Il modello (assi, competenze, livelli) è un dato della scuola (`competence_models`):
+si crea dal default del dominio (`DM_9_2010_MODEL`: asse dei linguaggi, matematico,
+scientifico-tecnologico, storico-sociale; livelli base, intermedio, avanzato e «livello base non
+raggiunto» con motivazione; rilascio alla fine del secondo anno) o con una definizione propria,
+controllata. Il consiglio di classe decide i livelli (li registra chi presiede), il dirigente
+rilascia il certificato una volta; la famiglia lo vede solo rilasciato. Un certificato valido per
+studente e anno.
+**Perché.** Il modello ministeriale è cambiato più volte e potrebbe cambiare ancora: tenerlo nel
+codice obbligherebbe a un rilascio per ogni nota.
+**Da verificare.** Che il modello vigente per l'obbligo di istruzione sia ancora quello del DM
+9/2010 (e del DM 139/2007 per gli assi), con le formule esatte delle competenze e dei livelli, e
+che si rilasci anche a chi lascia la scuola a 16 anni prima della fine del biennio: qui il default
+è una trascrizione da confrontare con il modello ufficiale.
+
 ## 2026-10-21: adozioni dei libri di testo proposte dai docenti, decise dal collegio
 
 **Decisione.** `textbook_adoptions` per l'anno d'uso, il livello e la sezione (le classi

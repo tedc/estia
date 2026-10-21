@@ -145,6 +145,8 @@
 | `resources`            | `res`    | aula o risorsa prenotabile (laboratorio, palestra, dispositivi), con plesso e capienza; si ritira con un annullamento |
 | `resource_bookings`    | `rbk`    | prenotazione [inizio, fine) con scopo e classe; due prenotazioni valide della stessa risorsa non si sovrappongono (exclusion constraint con `btree_gist`); si annulla |
 | `textbook_adoptions`   | `tba`    | libro di testo per una classe dell'anno d'uso (anno, livello, sezione, indirizzo) e una materia: nuova adozione o conferma, ISBN-13, prezzo, obbligatorio o consigliato; proposto dai docenti, deciso una volta dal collegio (con il riferimento della delibera); si ritira prima della decisione |
+| `competence_models`    | `cpm`    | modello della certificazione delle competenze come dato (assi, competenze, livelli, livello «non raggiunto», anni di corso): il default del dominio o quello della scuola; si ritira |
+| `competence_certificates` | `ccr` | certificato di uno studente per un anno: livello per asse e motivazioni, deciso dal consiglio, rilasciato una volta dal dirigente; uno valido per studente e anno; si annulla |
 
 ## Regole di dominio già implementate
 
@@ -183,6 +185,7 @@
 | Statistiche: distribuzione dei voti, andamento (seconda metà contro prima), segnali di rischio di dispersione (assenze, voti in calo, note disciplinari, insufficienze) con soglie come parametro | `packages/domain/src/statistics.ts` |
 | Prenotazioni: intervallo in ordine, nel futuro, al massimo una giornata; intervalli che si toccano non si sovrappongono | `packages/domain/src/bookings.ts` |
 | Libri di testo: ISBN-10 e ISBN-13 con la cifra di controllo, conservati come ISBN-13; decisione una volta con riferimento; costo dei libri obbligatori rispetto a un tetto | `packages/domain/src/textbooks.ts` |
+| Certificazione delle competenze: modello di default (assi e livelli del DM 9/2010, da verificare), controllo di un modello della scuola, livello per ogni asse, motivazione per il livello base non raggiunto, anni di corso del modello | `packages/domain/src/competences.ts` |
 | Ruolo della firma dalla cattedra (prima quella della materia), supplente libero e diverso dall'assente, consegna dei compiti non prima della lezione | `packages/domain/src/lessons.ts` |
 
 ## Scelte da raffinare con l'uso

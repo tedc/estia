@@ -76,6 +76,8 @@ export const ID_PREFIX = {
   resource: 'res',
   resourceBooking: 'rbk',
   textbookAdoption: 'tba',
+  competenceModel: 'cpm',
+  competenceCertificate: 'ccr',
 } as const;
 
 /** A public id of one entity, e.g. `idOf('student')` accepts `stu_…` only. */

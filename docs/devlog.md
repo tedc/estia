@@ -50,6 +50,9 @@ Breve: i dettagli stanno nei commit e nei documenti.
   constraint), anche tra richieste contemporanee. Test: 574 → 580.
 - Libri di testo: adozioni e conferme per classe e materia, ISBN controllato dal dominio,
   decisione del collegio registrata una volta, elenco per le famiglie con il costo. Test: 580 → 587.
+- Certificazione delle competenze di fine biennio con il modello come dato (default dal DM
+  9/2010, da verificare), livelli per asse decisi dal consiglio e rilascio del dirigente.
+  Test: 587 → 592.
 
 ## 2026-10-20: registro di classe completo (solo API)
 

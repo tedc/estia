@@ -83,6 +83,8 @@ export const ID_PREFIXES = {
   resource: 'res',
   resourceBooking: 'rbk',
   textbookAdoption: 'tba',
+  competenceModel: 'cpm',
+  competenceCertificate: 'ccr',
   authSession: 'ses',
   authAccount: 'acc',
   authVerification: 'vrf',

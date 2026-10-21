@@ -6,6 +6,7 @@ export * from './calendar';
 export * from './class-events';
 export * from './clock';
 export * from './communications';
+export * from './competences';
 export * from './consents';
 export * from './cover';
 export * from './csv';

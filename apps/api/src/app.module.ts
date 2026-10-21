@@ -17,6 +17,8 @@ import { ApiExceptionFilter } from './common/api-exception.filter';
 import { APP_CONFIG, AUTH, AUTH_DATABASE, DATABASE, STORAGE } from './common/tokens';
 import { CommunicationsController } from './communications/communications.controller';
 import { CommunicationsService } from './communications/communications.service';
+import { CompetencesController } from './competences/competences.controller';
+import { CompetencesService } from './competences/competences.service';
 import type { AppConfig } from './config';
 import { ConsentsController } from './consents/consents.controller';
 import { ConsentsService } from './consents/consents.service';
@@ -127,6 +129,7 @@ export class AppModule implements OnApplicationShutdown {
         StatisticsController,
         ResourcesController,
         TextbooksController,
+        CompetencesController,
       ],
       providers: [
         { provide: APP_CONFIG, useValue: config },
@@ -171,6 +174,7 @@ export class AppModule implements OnApplicationShutdown {
         StatisticsService,
         ResourcesService,
         TextbooksService,
+        CompetencesService,
       ],
       exports: [AUTH],
     };
