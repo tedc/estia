@@ -242,15 +242,16 @@ export class PaymentsService {
     if (!(gateway instanceof FakePaymentGateway))
       throw notFound('not_available', 'Disponibile solo con il driver di pagamento finto.');
     requirePayments(ctx);
+    const paidAt = input.paidAt ? new Date(input.paidAt) : new Date();
+    if (paidAt.getTime() > Date.now())
+      throw unprocessable('paid_in_future', 'Un pagamento non si registra nel futuro.');
     return this.actions.write(ctx, async (tx) => {
       const row = await this.notice(tx, id);
       if (row.cancelledAt) throw unprocessable('notice_cancelled', 'L’avviso è annullato.');
       if (row.paidAt) throw unprocessable('notice_paid', 'L’avviso è già pagato.');
-      const state = await gateway.simulatePayment(
-        ctx.schoolId,
-        row.iuv,
-        input.paidAt ? new Date(input.paidAt) : new Date(),
-      );
+      if (paidAt < row.createdAt)
+        throw unprocessable('paid_before_notice', 'Il pagamento non precede l’avviso.');
+      const state = await gateway.simulatePayment(ctx.schoolId, row.iuv, paidAt);
       await this.recordPayment(tx, row, state);
       return {
         result: await this.view(tx, id),

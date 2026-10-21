@@ -140,16 +140,23 @@ describe.skipIf(!HAS_TEST_DATABASE)('payment notices, end to end', () => {
   });
 
   it('records a simulated payment and shows the state of the class', async () => {
+    // Paid now: a payment neither precedes its notice nor lies in the future.
+    const paidAt = new Date().toISOString();
     const pay = (client: Client) =>
-      client.post(`/payment-notices/${ids.annaNotice}/simulate-payment`, {
-        paidAt: '2026-10-21T09:30:00Z',
-      });
+      client.post(`/payment-notices/${ids.annaNotice}/simulate-payment`, { paidAt });
     expect(error(await pay(annaMother.client))).toEqual([403, 'role_required']);
+    expect(
+      error(
+        await dsga.client.post(`/payment-notices/${ids.annaNotice}/simulate-payment`, {
+          paidAt: '2099-01-01T09:30:00Z',
+        }),
+      ),
+    ).toEqual([422, 'paid_in_future']);
     const paid = await pay(dsga.client);
     expect(paid.statusCode).toBe(201);
     expect(paid.json()).toMatchObject({
       status: 'paid',
-      paidAt: '2026-10-21T09:30:00.000Z',
+      paidAt,
     });
     expect(paid.json().paymentReference).toMatch(/^FAKE-99/);
     expect(error(await pay(dsga.client))).toEqual([422, 'notice_paid']);

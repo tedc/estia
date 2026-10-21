@@ -18,6 +18,15 @@ describe('loadConfig', () => {
     expect(() => loadConfig({ PORT: 'abc' })).toThrow(/DATABASE_URL[\s\S]*AUTH_SECRET[\s\S]*PORT/);
   });
 
+  it('never runs the fake payment partner in production', () => {
+    expect(loadConfig(MINIMAL).PAYMENTS_DRIVER).toBe('fake');
+    expect(loadConfig({ ...MINIMAL, NODE_ENV: 'production' }).PAYMENTS_DRIVER).toBe('none');
+    expect(() =>
+      loadConfig({ ...MINIMAL, NODE_ENV: 'production', PAYMENTS_DRIVER: 'fake' }),
+    ).toThrow(/PAYMENTS_DRIVER: the fake payment driver is for development only/);
+    expect(() => loadConfig({ ...MINIMAL, PAYMENTS_DRIVER: 'nexi' })).toThrow(/PAYMENTS_DRIVER/);
+  });
+
   it('refuses a short secret', () => {
     expect(() => loadConfig({ ...MINIMAL, AUTH_SECRET: 'corto' })).toThrow(/AUTH_SECRET/);
   });

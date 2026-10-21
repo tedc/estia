@@ -3,6 +3,15 @@
 Ogni voce: data, decisione, perché, alternative scartate. Le voci non si cancellano: una
 decisione superata si segna come tale e si rimanda a quella nuova.
 
+## 2026-10-21: niente partner di pagamento finto in produzione
+
+**Decisione.** `NODE_ENV=production` rifiuta `PAYMENTS_DRIVER=fake` all'avvio; senza un valore, in
+produzione i pagamenti sono spenti (`none`: ogni operazione risponde 503 `payments_unavailable`).
+Il pagamento simulato rifiuta una data futura o precedente all'avviso.
+**Perché.** La revisione del 21/10: con il solo driver finto, in produzione la segreteria poteva
+segnare pagato un avviso senza denaro (e il pagamento non si annulla), e le famiglie ricevevano codici
+avviso che pagoPA rifiuta.
+
 ## 2026-10-21: un ufficio assegna solo i ruoli di cui ha già i poteri
 
 **Decisione.** `mayGrantRole` (`packages/domain/src/permissions.ts`): il dirigente assegna ogni ruolo

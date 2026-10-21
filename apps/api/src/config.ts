@@ -36,8 +36,11 @@ const ConfigSchema = z
       .positive()
       .max(50 * 1024 * 1024)
       .default(10 * 1024 * 1024),
-    // pagoPA notices go through a payment partner (src/payment-gateway/): only `fake` exists.
-    PAYMENTS_DRIVER: z.string().default('fake'),
+    // `production` turns off what exists only for development (the fake payment partner).
+    NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+    // pagoPA notices go through a payment partner (src/payment-gateway/): only `fake` exists, and
+    // never in production. `none` turns payments off (503); it is the default in production.
+    PAYMENTS_DRIVER: z.string().optional(),
   })
   .superRefine((env, ctx) => {
     if (env.STORAGE_DRIVER === 's3') {
@@ -52,11 +55,18 @@ const ConfigSchema = z
         if (env[key] === undefined)
           ctx.addIssue({ code: 'custom', path: [key], message: 'required with STORAGE_DRIVER=s3' });
     }
-    if (env.PAYMENTS_DRIVER !== 'fake')
+    if (env.PAYMENTS_DRIVER !== undefined && !['none', 'fake'].includes(env.PAYMENTS_DRIVER))
       ctx.addIssue({
         code: 'custom',
         path: ['PAYMENTS_DRIVER'],
-        message: `no payment driver "${env.PAYMENTS_DRIVER}" yet: only "fake" exists, the link to a pagoPA partner is still to be built (docs/gaps.md)`,
+        message: `no payment driver "${env.PAYMENTS_DRIVER}" yet: only "none" and "fake" exist, the link to a pagoPA partner is still to be built (docs/gaps.md)`,
+      });
+    // A fake partner marks notices paid without money and hands families codes pagoPA refuses.
+    if (env.NODE_ENV === 'production' && env.PAYMENTS_DRIVER === 'fake')
+      ctx.addIssue({
+        code: 'custom',
+        path: ['PAYMENTS_DRIVER'],
+        message: 'the fake payment driver is for development only, never with NODE_ENV=production',
       });
     for (const provider of ['SPID', 'CIE'] as const) {
       const keys = [
@@ -73,7 +83,13 @@ const ConfigSchema = z
         });
       }
     }
-  });
+  })
+  .transform((env) => ({
+    ...env,
+    PAYMENTS_DRIVER: (env.PAYMENTS_DRIVER ?? (env.NODE_ENV === 'production' ? 'none' : 'fake')) as
+      | 'none'
+      | 'fake',
+  }));
 
 export type AppConfig = z.infer<typeof ConfigSchema>;
 
