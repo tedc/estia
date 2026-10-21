@@ -38,3 +38,51 @@ jobs:
       - run: psql postgres://registro:registro@localhost:5433/registro -v ON_ERROR_STOP=1 -f docker/postgres-init/01-roles.sql
       - run: pnpm check
       - run: pnpm build
+
+  # The web app against the real API and a migrated database (WEBT-1): sign in, sign an hour,
+  # mark an absence, give a grade, accessibility with axe. Invented data only.
+  web-e2e:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: registro
+          POSTGRES_PASSWORD: registro
+          POSTGRES_DB: registro
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U registro"
+          --health-interval 2s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgres://registro_app:registro_app@localhost:5433/registro
+      AUTH_DATABASE_URL: postgres://registro_auth:registro_auth@localhost:5433/registro
+      MIGRATION_DATABASE_URL: postgres://registro:registro@localhost:5433/registro
+      AUTH_SECRET: ci-only-secret-not-used-anywhere-else-0123456789
+      PAYMENTS_DRIVER: fake
+      NEXT_PUBLIC_API_URL: http://localhost:3101
+      E2E_WEB_COMMAND: start
+      TURBO_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: psql postgres://registro:registro@localhost:5433/registro -v ON_ERROR_STOP=1 -f docker/postgres-init/01-roles.sql
+      - run: pnpm --filter @registro/db... build
+      - run: pnpm --filter @registro/db db:migrate
+      - run: pnpm --filter @registro/api... build
+      - run: pnpm --filter @registro/web... build
+      - run: pnpm --filter @registro/web exec playwright install --with-deps chromium
+      - run: pnpm --filter @registro/web e2e
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-traces
+          path: apps/web/test-results
+          retention-days: 7

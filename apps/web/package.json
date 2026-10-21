@@ -10,7 +10,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "e2e": "playwright test",
-    "demo:school": "tsx --env-file=../../.env e2e/demo-school.ts"
+    "demo:school": "tsx --env-file-if-exists=../../.env e2e/demo-school.ts"
   },
   "dependencies": {
     "@registro/contracts": "workspace:*",

@@ -10,7 +10,7 @@
     "worker": "node dist/worker.js",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "seed:dev": "tsx --env-file=../../.env src/scripts/seed-dev.ts"
+    "seed:dev": "tsx --env-file-if-exists=../../.env src/scripts/seed-dev.ts"
   },
   "dependencies": {
     "@fastify/static": "10.1.6",

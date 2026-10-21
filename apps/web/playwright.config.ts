@@ -37,8 +37,9 @@ export default defineConfig({
   ],
   webServer: [
     {
-      // The API built with `pnpm --filter @registro/api build`, reading the root .env.
-      command: 'node --env-file=../../.env ../api/dist/main.js',
+      // The API built with `pnpm --filter @registro/api build`, reading the root .env if there is
+      // one (in CI the variables come from the job).
+      command: 'node --env-file-if-exists=../../.env ../api/dist/main.js',
       url: `${process.env.E2E_API_URL}/health`,
       reuseExistingServer: true,
       env: {
@@ -48,7 +49,11 @@ export default defineConfig({
       },
     },
     {
-      command: `next dev --port ${WEB_PORT}`,
+      // CI serves the production build (`E2E_WEB_COMMAND=start`, after `next build`).
+      command:
+        process.env.E2E_WEB_COMMAND === 'start'
+          ? `next start --port ${WEB_PORT}`
+          : `next dev --port ${WEB_PORT}`,
       url: process.env.E2E_WEB_URL,
       reuseExistingServer: true,
       timeout: 120_000,

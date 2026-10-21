@@ -91,7 +91,6 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | [PAG-7](tasks/PAG-7.md) | Rate (acconto e saldo) e stato per uscita | media | — |
 | [OPS-1](tasks/OPS-1.md) | Dockerfile di produzione per api e web | media | — |
 | [PWA-1](tasks/PWA-1.md) | Icone PNG 192/512 per l'installazione | facile | — |
-| [WEBT-1](tasks/WEBT-1.md) | Test end-to-end della webapp in CI | difficile | — |
 | [WEB-1](tasks/WEB-1.md) | Cruscotto del docente | facile | — |
 | [WEB-2](tasks/WEB-2.md) | Registro di classe completo | facile | — |
 | [WEB-3](tasks/WEB-3.md) | Agenda, verifiche, comunicazioni e colloqui | facile | — |
@@ -247,3 +246,4 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | gruppo `religion_alternative` solo per chi l'ha scelta, cattedra sul gruppo e `GET /study-groups/:id/roll-call` (REG-5) | 2026-10-21 |
 | moduli `allGuardians`: risposta di ogni genitore in `consent_guardian_answers` (0119/0120), richiesta in attesa finché non rispondono tutti (CON-1) | 2026-10-21 |
 | classe fuori solo oltre la quota della scuola (`trip_class_away_percent`, 100 per default, 0121), accompagnatori assenti nelle ore dell'uscita (TRIP-3) | 2026-10-21 |
+| job `web-e2e` in `.github/workflows/ci.yml` (Playwright contro l'API e un database migrato); provato in locale su porte libere, mai eseguito su GitHub (manca il remoto, INF-1) (WEBT-1) | 2026-10-21 |

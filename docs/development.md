@@ -121,6 +121,12 @@ produzione; i test dell'API restano su `registro_test`). Ogni pagina principale 
 WCAG 2.1 AA di axe (`expectAccessible` in `apps/web/e2e/fixtures.ts`); un progetto `phone` prova le
 schermate a 390 px. La prima volta: `pnpm --filter @registro/web exec playwright install chromium`.
 
+Per non disturbare API e web già accese, usa altre porte: `E2E_API_PORT=3201 E2E_WEB_PORT=3200`
+(la web va compilata con `NEXT_PUBLIC_API_URL=http://localhost:3201` e servita con
+`E2E_WEB_COMMAND=start`, che usa `next start` al posto di `next dev`). In CI il job `web-e2e` di
+`.github/workflows/ci.yml` fa lo stesso su un database migrato da zero, con le variabili del job al
+posto di `.env` (i comandi leggono `.env` solo se c'è).
+
 I test unitari della webapp (`pnpm --filter @registro/web test`) non toccano né l'API né il
 database.
 
