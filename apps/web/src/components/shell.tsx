@@ -273,6 +273,7 @@ function navigation(session: Session, todo: number | null): NavGroup[] {
         { href: '/segreteria', label: can.teacher ? 'Cruscotto' : 'Oggi' },
         { href: '/segreteria/studenti', label: 'Studenti', prefix: true },
         { href: '/segreteria/persone', label: 'Personale e famiglie' },
+        { href: '/segreteria/importa', label: 'Importa ed esporta' },
         {
           href: '/segreteria/classi',
           label: 'Classi e cattedre',

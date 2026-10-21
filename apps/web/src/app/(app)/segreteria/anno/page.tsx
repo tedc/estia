@@ -3,11 +3,12 @@
 import { PeriodSchema, SchoolYearSchema } from '@registro/contracts';
 import { type FormEvent } from 'react';
 import { z } from 'zod';
+import { Rollover } from '@/components/rollover';
 import { useSession } from '@/components/session';
 import { useToast } from '@/components/toast';
 import { Block, Empty, ErrorNote, Loading, PageHead } from '@/components/ui';
 import { useLoad } from '@/components/use-load';
-import { formatDate } from '@/lib/format';
+import { formatDate, todayIso } from '@/lib/format';
 
 const KINDS = {
   term: 'Trimestre',
@@ -50,6 +51,10 @@ export default function SchoolYearPage() {
 
   if (error) return <ErrorNote error={error} retry={reload} />;
   if (!data) return <Loading />;
+  const today = todayIso();
+  const current =
+    data.years.find((y) => y.startsOn <= today && today <= y.endsOn) ??
+    [...data.years].sort((a, b) => b.startsOn.localeCompare(a.startsOn))[0];
   return (
     <>
       <PageHead
@@ -160,6 +165,7 @@ export default function SchoolYearPage() {
           </form>
         </Block>
       </div>
+      {current ? <Rollover year={current} onDone={() => void reload()} /> : null}
     </>
   );
 }

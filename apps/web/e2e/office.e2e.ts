@@ -87,4 +87,33 @@ test.describe('segreteria', () => {
       page.getByRole('status').filter({ hasText: 'Accesso ripristinato' }),
     ).toBeVisible();
   });
+
+  test('importa i docenti da un CSV con l’anteprima e prova il passaggio d’anno', async ({
+    page,
+  }) => {
+    await page.goto('/segreteria/importa');
+    await page.getByRole('button', { name: 'Docenti' }).click();
+    const tag = demo().schoolId.slice(-6);
+    await page
+      .getByLabel('Oppure incolla qui il testo')
+      .fill(`email;nome\nbianchi+${tag}@example.test;Laura Bianchi\nsenza-email;Mario Neri`);
+    await page.getByRole('button', { name: 'Anteprima' }).click();
+    await expect(page.getByText(/^Riga 3/)).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Importa', exact: true })).toBeDisabled();
+    await expectAccessible(page);
+    await page
+      .getByLabel('Oppure incolla qui il testo')
+      .fill(`email;nome\nbianchi+${tag}@example.test;Laura Bianchi`);
+    await page.getByRole('button', { name: 'Anteprima' }).click();
+    await page.getByRole('button', { name: 'Importa', exact: true }).click();
+    await expect(page.getByRole('status').filter({ hasText: 'Importati 1' })).toBeVisible();
+
+    await page.goto('/segreteria/anno');
+    await page.getByRole('button', { name: 'Anteprima del passaggio' }).click();
+    await expect(
+      page.getByText(/Il passaggio si fa quando tutti hanno l’esito finale/),
+    ).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Conferma il passaggio' })).toBeDisabled();
+    await expectAccessible(page);
+  });
 });

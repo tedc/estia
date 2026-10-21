@@ -132,7 +132,6 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | [OPS-1](tasks/OPS-1.md) | Dockerfile di produzione per api e web | media | — |
 | [PWA-1](tasks/PWA-1.md) | Icone PNG 192/512 per l'installazione | facile | — |
 | [WEBT-1](tasks/WEBT-1.md) | Test end-to-end della webapp in CI | difficile | — |
-| [WEB-10](tasks/WEB-10.md) | Segreteria: iscrizioni, passaggio d'anno, importazioni | facile | — |
 | [WEB-13](tasks/WEB-13.md) | Statistiche, prenotazioni, libri di testo e competenze | facile | — |
 | [WEBAPI-1](tasks/WEBAPI-1.md) | comunicazioni inviate da me | media | — |
 | [WEBAPI-2](tasks/WEBAPI-2.md) | tutori di uno studente | media | — |
@@ -250,3 +249,4 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | WEB-4: orario, calendario scolastico e parametri della scuola | 2026-10-21 |
 | WEB-5: esiti dello scrutinio finale, carenze, recupero e corsi (la pagella per la famiglia resta in SCR-W18) | 2026-10-21 |
 | WEB-7: famiglie con deleghe, moduli, messaggi e notifiche; tutore escluso dalla segreteria | 2026-10-21 |
+| WEB-10: segreteria con importazioni CSV e anteprima, esportazione, cambio di classe, passaggio d’anno con anteprima | 2026-10-21 |
