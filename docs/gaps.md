@@ -90,7 +90,6 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | [SEG-4](tasks/SEG-4.md) | Codice fiscale dello studente aggiunto o corretto | difficile | — |
 | [RUO-1](tasks/RUO-1.md) | Vista del referente PCTO | media | — |
 | [RUO-2](tasks/RUO-2.md) | Elenco del solo personale | media | — |
-| [RUO-3](tasks/RUO-3.md) | Chi assegna i ruoli del personale non di dirigenza | media | — |
 | [PERS-1](tasks/PERS-1.md) | Sportello del personale: notifiche a richiedente e a chi decide | media | — |
 | [PERS-2](tasks/PERS-2.md) | Sportello del personale: allegati alla domanda | media | — |
 | [PERS-3](tasks/PERS-3.md) | Limiti del CCNL come parametri della scuola | difficile | — |
@@ -242,3 +241,4 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | Interfaccia web completa: cruscotto, registro di classe, voti, agenda, comunicazioni, colloqui, orario, scrutini, PEI/PDP, segreteria, famiglie e studenti, ⌘K, evacuazione | 2026-10-21 |
 | Test end-to-end della webapp con Playwright e axe (manca solo la CI) | 2026-10-21 |
 | Formato degli errori uniforme con `requestId` UUID e `x-request-id`, codici stabili per gli errori HTTP (API-1) | 2026-10-21 |
+| Un ufficio assegna solo i ruoli di cui ha i poteri, nessuno a sé stesso (RUO-3, revisione di sicurezza) | 2026-10-21 |

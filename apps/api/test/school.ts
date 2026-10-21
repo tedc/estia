@@ -1,5 +1,5 @@
 import { memberships } from '@registro/db';
-import { LEADERSHIP_ROLES, newId, type Role } from '@registro/domain';
+import { mayGrantRole, newId, type Role } from '@registro/domain';
 import { createPasswordUser } from '../src/auth/accounts';
 import { as, createSchool, type Harness, identitySession, passwordSession } from './harness';
 
@@ -117,8 +117,9 @@ export async function addMember(
 ): Promise<{ userId: string; client: Client }> {
   const email = `${newId('user')}@example.test`;
   const staff = STAFF.includes(role);
-  // Leadership roles are granted only by the principal: the fixture writes them directly.
-  if (LEADERSHIP_ROLES.includes(role)) {
+  // Roles the office may not grant (leadership, referents) come from the principal: the fixture
+  // writes them directly.
+  if (!mayGrantRole(['secretary'], role)) {
     const userId = await createPasswordUser(school.h.auth.db, {
       email,
       displayName,

@@ -75,7 +75,7 @@ export class PeopleService {
     if (!mayGrantRole(ctx.effectiveRoles, input.role))
       throw forbidden(
         'principal_required',
-        'Dirigenza e DSGA li nomina il dirigente; il dirigente non si nomina dall’API.',
+        'Questo ruolo lo assegna il dirigente: dirigenza, DSGA, referenti e i ruoli con poteri che non hai. Il dirigente non si nomina dall’API.',
       );
     if (input.password && !PASSWORD_ROLES.has(input.role)) {
       throw badRequest(
@@ -88,6 +88,9 @@ export class PeopleService {
       throw badRequest('invalid_tax_code', 'Codice fiscale non valido.');
 
     const userId = await this.findOrCreateUser({ ...input, taxCode });
+    // Nobody gives a role to themselves but the principal, who answers for the whole school.
+    if (userId === ctx.userId && !ctx.effectiveRoles.includes('principal'))
+      throw forbidden('not_for_yourself', 'Un ruolo non si assegna a sé stessi.');
     const membershipId = newId('membership');
     await this.actions.write(ctx, async (tx) => {
       await tx

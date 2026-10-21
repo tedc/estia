@@ -62,4 +62,15 @@ describe('mayGrantRole', () => {
     expect(mayGrantRole(['principal'], 'dsga')).toBe(true);
     expect(mayGrantRole(['principal'], 'principal')).toBe(false);
   });
+
+  it('lets an office give only what it already holds, besides teaching', () => {
+    expect(mayGrantRole(['admin_assistant_students'], 'teacher')).toBe(true);
+    expect(mayGrantRole(['admin_assistant_students'], 'guardian')).toBe(true);
+    expect(mayGrantRole(['admin_assistant_students'], 'secretary')).toBe(false);
+    expect(mayGrantRole(['admin_assistant_students'], 'admin_assistant_staff')).toBe(false);
+    expect(mayGrantRole(['admin_assistant_students'], 'inclusion_referent')).toBe(false);
+    expect(mayGrantRole(['secretary'], 'admin_assistant_staff')).toBe(true);
+    expect(mayGrantRole(['secretary'], 'civics_referent')).toBe(false);
+    expect(mayGrantRole(['principal'], 'inclusion_referent')).toBe(true);
+  });
 });

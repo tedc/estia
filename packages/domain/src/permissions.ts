@@ -126,9 +126,24 @@ export const LEADERSHIP_ROLES: readonly Role[] = [
   'dsga',
 ];
 
-/** Whether people with `granterRoles` may give `role` to someone. */
+/**
+ * What anyone who runs the register may hand out although they do not hold it: teaching posts
+ * (a secretary enrols the teachers) and being personnel.
+ */
+const GRANTABLE_WITHOUT_HOLDING: readonly Capability[] = ['teaching', 'staff.member'];
+
+/**
+ * Whether people with `granterRoles` may give `role` to someone. The principal gives every role
+ * but their own; anyone else gives only a role whose capabilities they hold already (besides
+ * teaching), so an office cannot widen its own powers or another's: the students office does not
+ * make a secretary (personnel matters) nor a referent for inclusion (plans).
+ */
 export function mayGrantRole(granterRoles: readonly Role[], role: Role): boolean {
   if (role === 'principal') return false;
-  if (LEADERSHIP_ROLES.includes(role)) return granterRoles.includes('principal');
-  return true;
+  if (granterRoles.includes('principal')) return true;
+  if (LEADERSHIP_ROLES.includes(role)) return false;
+  const held = new Set(capabilitiesOf(granterRoles));
+  return capabilitiesOf([role]).every(
+    (capability) => held.has(capability) || GRANTABLE_WITHOUT_HOLDING.includes(capability),
+  );
 }

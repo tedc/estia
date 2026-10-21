@@ -7,6 +7,8 @@ Breve: i dettagli stanno nei commit e nei documenti.
 
 - API-1: errori del livello HTTP (corpo non JSON, troppo grande, tipo ignoto, rotta inesistente)
   con codici stabili; `requestId` UUID anche in `x-request-id`. Test: 744 → 755.
+- Sicurezza: l'ufficio alunni poteva darsi il ruolo di segreteria o di referente; ora un ufficio
+  assegna solo ruoli di cui ha i poteri e mai a sé stesso (chiude RUO-3). Test: 755 → 757.
 
 ## 2026-10-21: oltre il registro di classe (solo API)
 

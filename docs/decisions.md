@@ -3,6 +3,20 @@
 Ogni voce: data, decisione, perché, alternative scartate. Le voci non si cancellano: una
 decisione superata si segna come tale e si rimanda a quella nuova.
 
+## 2026-10-21: un ufficio assegna solo i ruoli di cui ha già i poteri
+
+**Decisione.** `mayGrantRole` (`packages/domain/src/permissions.ts`): il dirigente assegna ogni ruolo
+tranne il proprio; chiunque altro gestisca il registro assegna solo un ruolo le cui capacità ha già,
+più l'insegnamento (la segreteria iscrive i docenti). Nessuno, tranne il dirigente, assegna un ruolo
+a sé stesso (`not_for_yourself`). Così i referenti (inclusione, Educazione civica, PCTO) li nomina il
+dirigente. Chiude RUO-3.
+**Perché.** La revisione del 21/10 ha trovato che l'ufficio alunni poteva darsi il ruolo di
+segreteria o di ufficio del personale (assenze del personale, banca delle ore) o di referente per
+l'inclusione (scadenze dei piani): un'escalation dei privilegi.
+**Scartato.** Una tabella a mano «chi assegna cosa»: si disallinea alla prima capacità nuova.
+**Da verificare.** Se nella prassi la segreteria del personale registra anche gli incarichi dei
+referenti su decreto del dirigente: oggi serve il dirigente.
+
 ## 2026-10-21: la dirigenza e il DSGA li nomina solo il dirigente
 
 **Decisione.** Con i ruoli del personale chiunque avesse la gestione del registro (anche l'ufficio
