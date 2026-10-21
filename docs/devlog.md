@@ -103,6 +103,7 @@ Breve: i dettagli stanno nei commit e nei documenti.
 - SCR-5: elaborato di cittadinanza per chi è sospeso con 6 in comportamento, valutato dal coordinatore a scrutinio chiuso; l'esito di settembre lo aspetta e lo vuole sufficiente; migrazioni 0117/0118.
 - REG-5: gruppo dell'attività alternativa (solo chi l'ha scelta), con il suo docente e il suo appello anche tra più classi (`GET /study-groups/:id/roll-call`).
 - CON-1: moduli per entrambi i genitori, ogni genitore risponde per sé, la risposta vale quando tutti accettano o al primo rifiuto; tabella nuova invece di cambiare l'indice esistente; migrazioni 0119/0120.
+- TRIP-3: classe fuori per un'uscita solo oltre una quota dei suoi studenti (parametro della scuola, default tutti), accompagnatori assenti nelle altre classi e tra le ore scoperte; la quota resta da decidere con l'umano; migrazione 0121.
 - Revisione chiusa: riepilogo in `docs/security.md`; schede nuove SEC-1 (difficile, con il test
   da sbloccare), TEST-1 (media), TRIP-3 (difficile); NOT-1 con il ricontrollo dei destinatari.
 

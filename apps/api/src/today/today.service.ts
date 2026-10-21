@@ -34,7 +34,7 @@ import { absencesOn } from '../cover/cover.service';
 import type { SchoolContext } from '../school-context/school-context';
 import { gradeSettingsOf } from '../school-settings/school-settings.service';
 import { yearValidity } from '../students/validity';
-import { tripHoursOfClasses } from '../trips/trip-days';
+import { tripCompanionAbsences, tripHoursOfClasses } from '../trips/trip-days';
 
 type Post = Awaited<ReturnType<typeof teachingsOn>>[number];
 
@@ -106,7 +106,11 @@ export class TodayService {
             name: status.name,
           });
       }
-      const myAbsences = (await absencesOn(tx, date)).filter((a) => a.userId === ctx.userId);
+      // My absences, and the hours I accompany a trip: someone else covers my classes then.
+      const myAbsences = [
+        ...(await absencesOn(tx, date)),
+        ...(await tripCompanionAbsences(tx, date)),
+      ].filter((a) => a.userId === ctx.userId);
       // A class on a field trip: nothing to sign in the hours it takes (the whole day, or some).
       const trips = await tripHoursOfClasses(tx, classIds, date);
       for (const [classGroupId, trip] of trips)

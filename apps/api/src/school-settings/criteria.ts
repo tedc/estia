@@ -7,6 +7,7 @@ import type {
   ScrutinySettings,
   StaffLeaveSettings,
   TextbookCapsSettings,
+  TripSettings,
 } from '@registro/contracts';
 import { schools, type TenantTransaction } from '@registro/db';
 import {
@@ -136,6 +137,12 @@ export const TEXTBOOK_CAPS: CriteriaGroup<TextbookCapsSettings> = {
     textbookCapsCents: i.capsCents.map((c) => c ?? 0),
     textbookCapTolerancePercent: i.tolerancePercent,
   }),
+};
+
+export const TRIPS: CriteriaGroup<TripSettings> = {
+  action: 'school.trip_settings',
+  read: (s) => ({ classAwayPercent: s.tripClassAwayPercent }),
+  write: (i) => ({ tripClassAwayPercent: i.classAwayPercent }),
 };
 
 /** The spending caps of the books in the school of the transaction. */

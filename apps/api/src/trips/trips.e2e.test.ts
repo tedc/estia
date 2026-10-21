@@ -162,11 +162,85 @@ describe.skipIf(!HAS_TEST_DATABASE)('field trips, end to end', () => {
         }),
       ),
     ).toEqual([422, 'student_out_of_class']);
+    // The classmate stays at school: the class is not away as a whole (TRIP-3).
     const today = (await s.teacher.client.get(`/me/today?date=${DAY}`)).json();
     expect(today.unsignedHours).toEqual([]);
-    expect(today.classesWithoutLessons).toMatchObject([
-      { reason: 'field_trip', name: 'Visita agli Uffizi' },
+    expect(today.classesWithoutLessons).toEqual([]);
+  });
+
+  it('keeps the lesson for who stays, and the companion away from the other classes (TRIP-3)', async () => {
+    const vice = await addMember(s, 'vice_principal', 'Vicepreside');
+    const teachings = (await s.secretary.get(`/teachings?classGroupId=${s.classId}`)).json();
+    const post = async (teacherId: string, classGroupId: string, subjectId: string) =>
+      created(
+        s.secretary.post('/teachings', {
+          schoolYearId: s.yearId,
+          teacherId,
+          classGroupId,
+          subjectId,
+        }),
+      );
+    const hour = (teachingId: string, slot: number) =>
+      created(
+        s.secretary.post('/timetable-entries', {
+          teachingId,
+          weekday: 4,
+          slot,
+          validFrom: '2026-09-01',
+        }),
+      );
+    await hour(teachings[0].id, 3);
+    await hour(await post(s.otherTeacher.userId, s.classId, s.otherSubjectId), 4);
+    await hour(await post(s.teacher.userId, s.otherClassId, s.otherSubjectId), 5);
+    await hour(await post(s.otherTeacher.userId, s.otherClassId, s.subjectId), 6);
+    await created(
+      s.secretary.post('/staff-absences', {
+        userId: s.otherTeacher.userId,
+        kind: 'leave',
+        startsOn: DAY,
+        endsOn: DAY,
+        fromSlot: 6,
+        toSlot: 6,
+      }),
+    );
+
+    // (1) Who does not accompany still signs the hour of the class, half of it at school.
+    const other = (await s.otherTeacher.client.get(`/me/today?date=${DAY}`)).json();
+    expect(other.unsignedHours).toMatchObject([{ className: '4ª B', slot: 4 }]);
+    // The companion is away: nothing of theirs to sign that day.
+    expect((await s.teacher.client.get(`/me/today?date=${DAY}`)).json().unsignedHours).toEqual([]);
+
+    // (2) The companion's hours are uncovered, in the class and in the other one, and the
+    // companion is not free for someone else's hour.
+    const dashboard = (await vice.client.get(`/cover/dashboard?date=${DAY}`)).json();
+    const uncovered = dashboard.uncovered.map(
+      (u: { className: string; slot: number; absentTeacherName: string }) => [
+        u.className,
+        u.slot,
+        u.absentTeacherName,
+      ],
+    );
+    expect(uncovered).toEqual([
+      ['4ª B', 3, 'Prof. Rossi'],
+      ['5ª A', 5, 'Prof. Rossi'],
+      ['5ª A', 6, 'Prof. Bianchi'],
     ]);
+    const sixth = dashboard.uncovered.find((u: { slot: number }) => u.slot === 6);
+    expect(sixth.candidates.map((c: { displayName: string }) => c.displayName)).not.toContain(
+      'Prof. Rossi',
+    );
+
+    // A school that counts the class away from half of it: the class's hours leave the lists.
+    expect(
+      error(await s.teacher.client.post('/school/trip-settings', { classAwayPercent: 50 })),
+    ).toEqual([403, 'role_required']);
+    await created(principal.client.post('/school/trip-settings', { classAwayPercent: 50 }));
+    expect((await s.otherTeacher.client.get(`/me/today?date=${DAY}`)).json().unsignedHours).toEqual(
+      [],
+    );
+    const after = (await vice.client.get(`/cover/dashboard?date=${DAY}`)).json();
+    expect(after.uncovered.map((u: { slot: number }) => u.slot)).toEqual([5, 6]);
+    await created(principal.client.post('/school/trip-settings', { classAwayPercent: 100 }));
   });
 
   it('is listed for the families of the class', async () => {

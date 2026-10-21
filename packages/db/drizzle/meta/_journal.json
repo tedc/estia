@@ -848,6 +848,13 @@
       "when": 1792602327609,
       "tag": "0120_consent_all_guardians_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 121,
+      "version": "7",
+      "when": 1792602647329,
+      "tag": "0121_trip_class_away",
+      "breakpoints": true
     }
   ]
 }

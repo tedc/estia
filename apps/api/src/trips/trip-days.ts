@@ -1,13 +1,16 @@
 import {
   consentRequests,
   consentResponses,
+  enrollments,
   fieldTripClasses,
   fieldTrips,
+  schools,
   type TenantTransaction,
+  tripCompanions,
   tripParticipants,
 } from '@registro/db';
-import { tripSlotsOn } from '@registro/domain';
-import { and, eq, gte, inArray, isNotNull, isNull, lte } from 'drizzle-orm';
+import { classAwayOnTrip, tripSlotsOn } from '@registro/domain';
+import { and, eq, gte, inArray, isNotNull, isNull, lte, or } from 'drizzle-orm';
 
 /** Approved, standing trips that include `date`. */
 function onDate(date: string) {
@@ -28,6 +31,7 @@ export async function tripHoursOfStudents(
   tx: TenantTransaction,
   studentIds: readonly string[],
   date: string,
+  tripId?: string,
 ): Promise<{ studentId: string; fromSlot: number; toSlot: number }[]> {
   if (studentIds.length === 0) return [];
   const rows = await tx
@@ -53,6 +57,7 @@ export async function tripHoursOfStudents(
       and(
         inArray(tripParticipants.studentId, [...studentIds]),
         isNull(tripParticipants.cancelledAt),
+        tripId ? eq(fieldTrips.id, tripId) : undefined,
         onDate(date),
       ),
     );
@@ -62,7 +67,12 @@ export async function tripHoursOfStudents(
   });
 }
 
-/** The classes on an approved trip on `date`, with the hours it takes (whole day = 1–12). */
+/**
+ * The classes away on an approved trip on `date`, with the hours it takes (whole day = 1–12): a
+ * class counts as away once the school's share of its students are authorised participants
+ * (`schools.trip_class_away_percent`, all of them by default, TRIP-3). With some students at
+ * school the lesson goes on, and its teacher still signs it.
+ */
 export async function tripHoursOfClasses(
   tx: TenantTransaction,
   classGroupIds: readonly string[],
@@ -78,9 +88,26 @@ export async function tripHoursOfClasses(
     .from(fieldTripClasses)
     .innerJoin(fieldTrips, eq(fieldTrips.id, fieldTripClasses.tripId))
     .where(and(inArray(fieldTripClasses.classGroupId, [...classGroupIds]), onDate(date)));
+  const [school] = await tx.select({ awayPercent: schools.tripClassAwayPercent }).from(schools);
   for (const r of rows) {
     const slots = tripSlotsOn(r.trip, date);
-    if (slots)
+    if (!slots) continue;
+    const enrolled = (
+      await tx
+        .select({ studentId: enrollments.studentId })
+        .from(enrollments)
+        .where(
+          and(
+            eq(enrollments.classGroupId, r.classGroupId),
+            lte(enrollments.startsOn, date),
+            or(isNull(enrollments.endsOn), gte(enrollments.endsOn, date)),
+          ),
+        )
+    ).map((e) => e.studentId);
+    const away = new Set(
+      (await tripHoursOfStudents(tx, enrolled, date, r.trip.id)).map((a) => a.studentId),
+    );
+    if (classAwayOnTrip(new Set(enrolled).size, away.size, school?.awayPercent ?? 100))
       result.set(r.classGroupId, {
         ...slots,
         title: r.trip.title,
@@ -88,4 +115,25 @@ export async function tripHoursOfClasses(
       });
   }
   return result;
+}
+
+/**
+ * The accompanying teachers of the approved trips on `date`, as absences of those hours: away from
+ * their other classes, which the cover dashboard shows as uncovered (TRIP-3).
+ */
+export async function tripCompanionAbsences(
+  tx: TenantTransaction,
+  date: string,
+): Promise<
+  { userId: string; startsOn: string; endsOn: string; fromSlot: number; toSlot: number }[]
+> {
+  const rows = await tx
+    .select({ trip: fieldTrips, teacherId: tripCompanions.teacherId })
+    .from(tripCompanions)
+    .innerJoin(fieldTrips, eq(fieldTrips.id, tripCompanions.tripId))
+    .where(and(isNull(tripCompanions.cancelledAt), onDate(date)));
+  return rows.flatMap((r) => {
+    const slots = tripSlotsOn(r.trip, date);
+    return slots ? [{ userId: r.teacherId, startsOn: date, endsOn: date, ...slots }] : [];
+  });
 }

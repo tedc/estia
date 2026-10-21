@@ -93,6 +93,12 @@ export const TextbookCapsSettingsSchema = z.object({
   tolerancePercent: z.number().int().min(0).max(100),
 });
 
+/** From what share of its students on a trip a class counts as away (TRIP-3), in percent. */
+export const TripSettingsSchema = z.object({
+  classAwayPercent: z.number().int().min(1).max(100),
+});
+
+export type TripSettings = z.infer<typeof TripSettingsSchema>;
 export type TextbookCapsSettings = z.infer<typeof TextbookCapsSettingsSchema>;
 export type DeliberationSettings = z.infer<typeof DeliberationSettingsSchema>;
 export type StaffLeaveSettings = z.infer<typeof StaffLeaveSettingsSchema>;

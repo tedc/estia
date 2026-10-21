@@ -49,7 +49,7 @@ import { badRequest, notFound } from '../common/api-errors';
 import { cancellationBy, cancellationOf } from '../register/cancellation';
 import type { SchoolContext } from '../school-context/school-context';
 import { insertSubstitution, teacherBusy } from '../substitutions/substitutions.service';
-import { tripHoursOfClasses } from '../trips/trip-days';
+import { tripCompanionAbsences, tripHoursOfClasses } from '../trips/trip-days';
 
 type Absence = typeof staffAbsences.$inferSelect;
 
@@ -240,7 +240,14 @@ export class CoverService {
   dashboard(ctx: SchoolContext, date: string): Promise<CoverDashboard> {
     requireAnyRole(ctx, PRESIDENZA_ROLES);
     return this.actions.read(ctx, async (tx) => {
-      const absences = await absencesOn(tx, date);
+      // Staff absences, and the companions of a trip in its hours (TRIP-3).
+      const absences: {
+        userId: string;
+        startsOn: string;
+        endsOn: string;
+        fromSlot: number | null;
+        toSlot: number | null;
+      }[] = [...(await absencesOn(tx, date)), ...(await tripCompanionAbsences(tx, date))];
       const absentAt = (userId: string, slot: number) =>
         absences.some((a) => a.userId === userId && absenceCovers(a, date, slot));
       const uncovered: CoverDashboard['uncovered'] = [];

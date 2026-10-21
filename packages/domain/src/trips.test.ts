@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { checkTrip, checkTripApproval, requiredCompanions, tripSlotsOn } from './trips';
+import {
+  checkTrip,
+  checkTripApproval,
+  classAwayOnTrip,
+  requiredCompanions,
+  tripSlotsOn,
+} from './trips';
 
 const year = { startsOn: '2026-09-01', endsOn: '2027-08-31' };
 
@@ -67,5 +73,15 @@ describe('tripSlotsOn', () => {
         '2026-11-05',
       ),
     ).toEqual({ fromSlot: 2, toSlot: 4 });
+  });
+});
+
+describe('classAwayOnTrip', () => {
+  it('counts the class away from the school share of its students on the trip', () => {
+    expect(classAwayOnTrip(20, 20, 100)).toBe(true);
+    expect(classAwayOnTrip(20, 19, 100)).toBe(false);
+    expect(classAwayOnTrip(20, 15, 75)).toBe(true);
+    expect(classAwayOnTrip(20, 0, 1)).toBe(false);
+    expect(classAwayOnTrip(0, 0, 100)).toBe(false);
   });
 });

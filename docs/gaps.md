@@ -35,7 +35,6 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 |----|--------|---------|-----|
 | [AUTH-1](tasks/AUTH-1.md) | Prova completa SPID/CIE con iam-proxy-italia | umano | — (serve l'umano: 5-7 GB di disco e una riga in `/etc/hosts` con `sudo`) |
 | [TEST-1](tasks/TEST-1.md) | Test di permesso negato che mancano (moduli del 21/10) | media | — |
-| [TRIP-3](tasks/TRIP-3.md) | Uscita di una parte della classe e accompagnatori assenti | difficile | — |
 | [AUTH-3](tasks/AUTH-3.md) | Pulsanti SPID e CIE con la grafica ufficiale | facile | — |
 | [AUTH-4](tasks/AUTH-4.md) | Adesione SPID e federazione CIE | umano | — (serve l'umano) |
 | [AUTH-7](tasks/AUTH-7.md) | Nomina del dirigente senza un dirigente uscente | umano | — (serve l'umano: amministrazione della piattaforma) |
@@ -247,3 +246,4 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | elaborato di cittadinanza (`citizenship_essays`, 0117/0118) richiesto e sufficiente per l'esito di settembre con comportamento 6 (SCR-5) | 2026-10-21 |
 | gruppo `religion_alternative` solo per chi l'ha scelta, cattedra sul gruppo e `GET /study-groups/:id/roll-call` (REG-5) | 2026-10-21 |
 | moduli `allGuardians`: risposta di ogni genitore in `consent_guardian_answers` (0119/0120), richiesta in attesa finché non rispondono tutti (CON-1) | 2026-10-21 |
+| classe fuori solo oltre la quota della scuola (`trip_class_away_percent`, 100 per default, 0121), accompagnatori assenti nelle ore dell'uscita (TRIP-3) | 2026-10-21 |

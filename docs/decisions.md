@@ -3,6 +3,20 @@
 Ogni voce: data, decisione, perché, alternative scartate. Le voci non si cancellano: una
 decisione superata si segna come tale e si rimanda a quella nuova.
 
+## 2026-10-21: uscita di una parte della classe e accompagnatori assenti
+
+**Decisione.** Una classe è «fuori» per un'uscita solo quando una quota dei suoi iscritti quel
+giorno sono partecipanti autorizzati: parametro della scuola `trip_class_away_percent`
+(`POST /school/trip-settings`, 0121), **100 per default** (tutti). Sotto la quota la lezione
+continua per chi resta: il docente che non accompagna firma l'ora e la vicepresidenza la vede
+(`classAwayOnTrip` in `packages/domain/src/trips.ts`, `tripHoursOfClasses`). Gli accompagnatori
+di un'uscita approvata sono assenti nelle ore dell'uscita (`tripCompanionAbsences`): le loro ore
+nelle altre classi, e nella classe se resta qualcuno, compaiono tra le ore scoperte di
+`GET /cover/dashboard`, e non sono tra i docenti liberi. Chiude TRIP-3.
+**Da decidere con l'umano.** La quota (tutti? la maggioranza?): il default 100 è la scelta
+prudente, perché nessuno studente resta senza lezione registrata. Da verificare con la prassi delle
+scuole e il regolamento d'istituto.
+
 ## 2026-10-21: moduli che richiedono entrambi i genitori
 
 **Decisione.** Un modulo può chiedere la risposta di tutti i genitori o tutori che possono agire

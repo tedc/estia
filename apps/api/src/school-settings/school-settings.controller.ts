@@ -21,6 +21,8 @@ import {
   StaffLeaveSettingsSchema,
   type TextbookCapsSettings,
   TextbookCapsSettingsSchema,
+  type TripSettings,
+  TripSettingsSchema,
 } from '@registro/contracts';
 import { openApiSchema } from '../common/openapi-schema';
 import { ZodValidationPipe } from '../common/zod-validation.pipe';
@@ -35,6 +37,7 @@ import {
   SCRUTINY,
   STAFF_LEAVE,
   TEXTBOOK_CAPS,
+  TRIPS,
 } from './criteria';
 import { SchoolSettingsService } from './school-settings.service';
 
@@ -193,5 +196,20 @@ export class SchoolSettingsController {
     @Body(new ZodValidationPipe(TextbookCapsSettingsSchema)) body: TextbookCapsSettings,
   ) {
     return this.settings.updateCriteria(ctx, TEXTBOOK_CAPS, body);
+  }
+
+  /** From what share of its students on a trip a class counts as away. */
+  @Get('trip-settings')
+  @ApiOkResponse({ schema: openApiSchema(TripSettingsSchema) })
+  trips(@CurrentSchool() ctx: SchoolContext) {
+    return this.settings.criteria(ctx, TRIPS);
+  }
+
+  @Post('trip-settings')
+  updateTrips(
+    @CurrentSchool() ctx: SchoolContext,
+    @Body(new ZodValidationPipe(TripSettingsSchema)) body: TripSettings,
+  ) {
+    return this.settings.updateCriteria(ctx, TRIPS, body);
   }
 }

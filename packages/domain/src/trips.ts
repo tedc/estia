@@ -71,3 +71,12 @@ export function tripSlotsOn(
   if (date < trip.startsOn || date > trip.endsOn) return null;
   return { fromSlot: trip.fromSlot ?? 1, toSlot: trip.toSlot ?? 12 };
 }
+
+/**
+ * Whether a class counts as away on a trip: at least `awayPercent` of the students enrolled that
+ * day are participants authorised to go (a school's criterion, 100 = all). Below it the lesson
+ * goes on for who stays, and its teacher still signs the hour.
+ */
+export function classAwayOnTrip(enrolled: number, away: number, awayPercent: number): boolean {
+  return enrolled > 0 && away > 0 && away * 100 >= enrolled * awayPercent;
+}
