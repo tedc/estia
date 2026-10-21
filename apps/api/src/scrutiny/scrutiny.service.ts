@@ -28,6 +28,7 @@ import { requireClassRegisterAccess, requireCouncilChair, todayInItaly } from '.
 import { SchoolActions } from '../common/actions';
 import { badRequest, notFound, unprocessable } from '../common/api-errors';
 import type { SchoolContext } from '../school-context/school-context';
+import { lateWithdrawals } from '../students/withdrawals';
 
 // Not graded with a number in the scrutinio (IRC) or not a subject of their own (sostegno).
 const UNGRADED_TEACHINGS = ['religion', 'support'] as const;
@@ -70,7 +71,9 @@ export class ScrutinyService {
             or(isNull(enrollments.endsOn), gte(enrollments.endsOn, period.endsOn)),
           ),
         );
-      const studentIds = [...new Set(enrolled.map((e) => e.studentId))];
+      // A student who withdrew after 15 March stays in the final scrutinio (SEG-3).
+      const late = isFinal ? [...(await lateWithdrawals(tx, classGroup.id)).keys()] : [];
+      const studentIds = [...new Set([...enrolled.map((e) => e.studentId), ...late])];
       if (studentIds.length === 0)
         throw unprocessable('no_students', 'Nessuno studente iscritto alla fine del periodo.');
       const posts = await tx
@@ -308,9 +311,15 @@ export class ScrutinyService {
       const upper = new Set(input.upperBandStudentIds);
       if ([...upper].some((s) => !people.some((p) => p.studentId === s)))
         throw badRequest('student_not_in_scrutiny', 'Uno studente indicato non è nello scrutinio.');
+      // Excluded from the scrutinio for a year not valid: no grades, no average, no credit.
+      const excluded = new Set(
+        locked.isFinal
+          ? people.filter((p) => p.outcome === 'year_not_valid').map((p) => p.studentId)
+          : [],
+      );
       if (
-        proposals.some((p) => p.proposedGrade === null) ||
-        people.some((p) => p.behaviourGrade === null)
+        proposals.some((p) => p.proposedGrade === null && !excluded.has(p.studentId)) ||
+        people.some((p) => p.behaviourGrade === null && !excluded.has(p.studentId))
       )
         throw unprocessable(
           'scrutiny_incomplete',
@@ -321,6 +330,10 @@ export class ScrutinyService {
 
       const credits: Record<string, number | null> = {};
       for (const person of people) {
+        if (excluded.has(person.studentId)) {
+          credits[person.studentId] = null;
+          continue;
+        }
         const behaviour = person.behaviourGrade as number;
         const average = scrutinyAverage([
           ...proposals

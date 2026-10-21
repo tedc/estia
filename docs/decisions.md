@@ -3,6 +3,18 @@
 Ogni voce: data, decisione, perché, alternative scartate. Le voci non si cancellano: una
 decisione superata si segna come tale e si rimanda a quella nuova.
 
+## 2026-10-21: ritiro dalla frequenza entro il 15 marzo
+
+**Decisione.** Chi si ritira (fine dell'iscrizione con motivo `withdrawn`) entro il 15 marzo non è
+nello scrutinio finale e non conta come ripetente; chi si ritira dopo resta nello scrutinio finale
+con l'anno non valido (`withdrawalEffect` in `packages/domain/src/secretariat.ts`,
+`apps/api/src/students/withdrawals.ts`): la validità è `over_limit` con `withdrawnOn` e l'unico
+esito ammesso è «anno non valido». Uno studente con l'anno non valido è escluso dallo scrutinio
+(DPR 122/2009, art. 14, c. 7): non servono i voti, e alla chiusura non ha media né credito. Chiude
+SEG-3.
+**Da verificare.** C.M. 20/2011 e prassi: la data del 15 marzo (qui `WITHDRAWAL_DEADLINE`,
+parametro della regola) e se il ritiro tardivo vale come non ammissione ai fini della ripetenza.
+
 ## 2026-10-21: tetti di spesa dei libri di testo, per anno di corso
 
 **Decisione.** La presidenza imposta i tetti di spesa dei libri obbligatori per anno di corso (1–5)

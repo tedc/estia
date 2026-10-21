@@ -17,6 +17,7 @@ import {
 import { and, eq, inArray, isNotNull, isNull } from 'drizzle-orm';
 import { calendarSettings, lessonCalendar } from '../calendar/school-calendar';
 import { todayInItaly } from '../common/access';
+import { lateWithdrawals } from './withdrawals';
 
 /**
  * Year validity (DPR 122/2009, art. 14, c. 7) of some students of one class, in one pass.
@@ -99,6 +100,10 @@ export async function yearValidity(
       ? dayLessons.filter((l) => l.date === e.date).reduce((sum, l) => sum + l.minutes, 0)
       : (e.minutes ?? 0);
   const annualMinutes = classGroup ? (await annualMinutesOf(tx, classGroup)).minutes : null;
+  // Withdrawn after 15 March: the year is not valid, whatever was recorded before (SEG-3).
+  const withdrawn = classGroupId
+    ? await lateWithdrawals(tx, classGroupId, studentIds)
+    : new Map<string, string>();
 
   for (const studentId of studentIds) {
     const own = events.filter((e) => e.studentId === studentId);
@@ -106,16 +111,24 @@ export async function yearValidity(
     const derogatedMinutes = own
       .filter((e) => derogated.has(e.id))
       .reduce((sum, e) => sum + minutesOf(e), 0);
+    const validity: AttendanceValidityResponse = annualMinutes
+      ? attendanceValidity({ annualMinutes, absentMinutes, derogatedMinutes })
+      : {
+          status: 'unknown',
+          allowedAbsentMinutes: null,
+          countedAbsentMinutes: absentMinutes - derogatedMinutes,
+          remainingMinutes: null,
+        };
     result.set(
       studentId,
-      annualMinutes
-        ? attendanceValidity({ annualMinutes, absentMinutes, derogatedMinutes })
-        : {
-            status: 'unknown',
-            allowedAbsentMinutes: null,
-            countedAbsentMinutes: absentMinutes - derogatedMinutes,
-            remainingMinutes: null,
-          },
+      withdrawn.has(studentId)
+        ? {
+            ...validity,
+            status: 'over_limit',
+            remainingMinutes: validity.remainingMinutes === null ? null : 0,
+            withdrawnOn: withdrawn.get(studentId) as string,
+          }
+        : validity,
     );
   }
   return result;

@@ -743,22 +743,27 @@ export class OutcomesService {
       .where(
         and(eq(scrutinyGrades.scrutinyId, scrutiny.id), eq(scrutinyGrades.studentId, studentId)),
       );
-    if (student.behaviourGrade === null || proposals.some((p) => p.proposedGrade === null))
+    const validity = (await yearValidity(tx, scrutiny.classGroupId, [studentId])).get(studentId);
+    const yearValid = validity?.status !== 'over_limit';
+    // A year not valid excludes from the scrutinio (DPR 122/2009, art. 14, c. 7): no grades needed,
+    // and the only outcome is «year not valid» (a student withdrawn after 15 March, SEG-3).
+    if (
+      yearValid &&
+      (student.behaviourGrade === null || proposals.some((p) => p.proposedGrade === null))
+    )
       throw unprocessable(
         'scrutiny_incomplete',
         'Prima dell’esito servono tutti i voti e il voto di comportamento.',
       );
-    const validity = (await yearValidity(tx, scrutiny.classGroupId, [studentId])).get(studentId);
     return {
       student,
       input: {
         level: cls.level,
-        grades: proposals.map((p) => ({
-          subjectId: p.subjectId,
-          grade: p.proposedGrade as number,
-        })),
-        behaviourGrade: student.behaviourGrade,
-        yearValid: validity?.status !== 'over_limit',
+        grades: proposals
+          .filter((p) => p.proposedGrade !== null)
+          .map((p) => ({ subjectId: p.subjectId, grade: p.proposedGrade as number })),
+        behaviourGrade: student.behaviourGrade ?? 0,
+        yearValid,
       },
     };
   }

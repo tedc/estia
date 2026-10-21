@@ -29,6 +29,24 @@ export function checkEnrollmentEnd(input: {
   return { ok: true };
 }
 
+/** Last day (month-day of the second calendar year of the school year) of a withdrawal without effects. */
+export const WITHDRAWAL_DEADLINE = '03-15';
+
+/**
+ * What a withdrawal from attendance means for the year (C.M. 20/2011,
+ * «Da verificare»): by 15 March the student is not scrutinised and is not a repeater the next year
+ * (`not_repeating`); later the student stays in the final scrutinio, with the year not valid
+ * (`scrutinised_year_invalid`). `deadline` is a parameter: the date is not in a law of its own.
+ */
+export function withdrawalEffect(
+  withdrawnOn: string,
+  schoolYearStartsOn: string,
+  deadline: string = WITHDRAWAL_DEADLINE,
+): 'not_repeating' | 'scrutinised_year_invalid' {
+  const last = `${Number(schoolYearStartsOn.slice(0, 4)) + 1}-${deadline}`;
+  return withdrawnOn <= last ? 'not_repeating' : 'scrutinised_year_invalid';
+}
+
 export interface RolloverClass {
   id: string;
   level: number;

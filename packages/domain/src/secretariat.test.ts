@@ -7,6 +7,7 @@ import {
   readGuardianRow,
   readStudentRow,
   rolloverPlan,
+  withdrawalEffect,
 } from './secretariat';
 
 describe('checkEnrollmentEnd', () => {
@@ -86,5 +87,14 @@ describe('import rows', () => {
       }),
     ).toMatchObject({ ok: true, value: { relationship: 'mother' } });
     expect(missingColumns('teachers', ['email'])).toEqual(['nome']);
+  });
+});
+
+describe('withdrawalEffect', () => {
+  it('by 15 March: not scrutinised, not a repeater; later: scrutinised with the year not valid', () => {
+    expect(withdrawalEffect('2027-03-15', '2026-09-01')).toBe('not_repeating');
+    expect(withdrawalEffect('2026-12-01', '2026-09-01')).toBe('not_repeating');
+    expect(withdrawalEffect('2027-03-16', '2026-09-01')).toBe('scrutinised_year_invalid');
+    expect(withdrawalEffect('2027-03-20', '2026-09-01', '03-31')).toBe('not_repeating');
   });
 });

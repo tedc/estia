@@ -14,6 +14,8 @@ export const AttendanceValiditySchema = z.object({
   allowedAbsentMinutes: z.number().nullable(),
   countedAbsentMinutes: z.number(),
   remainingMinutes: z.number().nullable(),
+  /** Withdrawn after 15 March: the year is not valid (SEG-3). */
+  withdrawnOn: z.string().optional(),
 });
 
 /** What a family, the student or a teacher sees of one student. Hidden entries are filtered out. */

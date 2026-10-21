@@ -66,7 +66,6 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | [FAM-1](tasks/FAM-1.md) | Consenso dello studente maggiorenne per area | media | — |
 | [TRIP-1](tasks/TRIP-1.md) | Accompagnatore in più per studenti con disabilità | media | — |
 | [SEG-1](tasks/SEG-1.md) | Copia di cattedre e orario al nuovo anno | media | — |
-| [SEG-3](tasks/SEG-3.md) | Ritiro entro il 15 marzo | difficile | — |
 | [RUO-1](tasks/RUO-1.md) | Vista del referente PCTO | media | — |
 | [RUO-2](tasks/RUO-2.md) | Elenco del solo personale | media | — |
 | [PERS-1](tasks/PERS-1.md) | Sportello del personale: notifiche a richiedente e a chi decide | media | — |
@@ -247,3 +246,4 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | Minuti dei permessi brevi da recuperare entro due mesi, scaduti dopo (`owed` nella banca delle ore) (PERS-6) | 2026-10-21 |
 | contratto per persona (`staff_contracts`, 0114/0115), limiti personali e saldo (`GET /staff-requests/balance`) (PERS-4) | 2026-10-21 |
 | tetti per anno di corso (`/school/textbook-caps-settings`, 0116), avviso nell'elenco della classe e in `GET /textbook-adoptions/costs` (TXB-1) | 2026-10-21 |
+| ritiro entro il 15 marzo fuori dallo scrutinio; dopo, nello scrutinio con l'anno non valido (`withdrawalEffect`) (SEG-3) | 2026-10-21 |

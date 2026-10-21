@@ -99,6 +99,7 @@ Breve: i dettagli stanno nei commit e nei documenti.
 - PERS-6: la banca delle ore mostra i debiti aperti dal più vecchio, con la scadenza a due mesi e `expired` dopo; i recuperi (anche in supplenza) pagano prima il più vecchio.
 - PERS-4: limiti di ferie e permessi per persona (anzianità, part-time, ore settimanali) dal contratto registrato dalla segreteria, saldo residuo e domanda oltre il saldo rifiutata; migrazioni 0114/0115.
 - TXB-1: tetti di spesa dei libri per anno di corso con quota di sforamento, avviso per classe e per anno (proposte comprese); migrazione 0116.
+- SEG-3: ritiro entro il 15 marzo fuori dallo scrutinio finale, ritiro tardivo nello scrutinio con l'anno non valido; con l'anno non valido non servono voti, niente media né credito.
 - Revisione chiusa: riepilogo in `docs/security.md`; schede nuove SEC-1 (difficile, con il test
   da sbloccare), TEST-1 (media), TRIP-3 (difficile); NOT-1 con il ricontrollo dei destinatari.
 
