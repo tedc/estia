@@ -130,6 +130,19 @@ export class CommunicationsService {
     });
   }
 
+  /** What I published (drafts of circulars aside), newest first: their receipts are mine to follow. */
+  sent(ctx: SchoolContext): Promise<Communication[]> {
+    return this.actions.read(ctx, async (tx) => {
+      const rows = await tx
+        .select({ c: communications, author: users.displayName })
+        .from(communications)
+        .innerJoin(users, eq(users.id, communications.authorId))
+        .where(and(eq(communications.authorId, ctx.userId), eq(communications.status, 'published')))
+        .orderBy(desc(communications.createdAt));
+      return rows.map((r) => toCommunication(r.c, r.author, null, undefined));
+    });
+  }
+
   get(ctx: SchoolContext, id: string): Promise<Communication> {
     return this.actions.read(ctx, async (tx) => {
       const { row, author, receipt } = await this.visible(tx, ctx, id);

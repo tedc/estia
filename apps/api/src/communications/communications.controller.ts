@@ -41,6 +41,13 @@ export class CommunicationsController {
     return this.communicationsService.mine(ctx);
   }
 
+  /** The communications I published, also those I do not receive myself. */
+  @Get('me/communications/sent')
+  @ApiOkResponse({ schema: openApiSchema(z.array(CommunicationSchema)) })
+  sent(@CurrentSchool() ctx: SchoolContext) {
+    return this.communicationsService.sent(ctx);
+  }
+
   @Get('communications/:id')
   @ApiOkResponse({ schema: openApiSchema(CommunicationSchema) })
   get(@CurrentSchool() ctx: SchoolContext, @Param('id', idPipe) id: string) {

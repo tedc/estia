@@ -9,17 +9,21 @@ import { Empty, ErrorNote, Loading, PageHead, Segmented } from '@/components/ui'
 import { useLoad } from '@/components/use-load';
 import { formatInstant } from '@/lib/format';
 
-/** Communications received, unread first; staff can write a new one. */
+/** Communications received, unread first; staff can write a new one and follow what they sent. */
 export default function CommunicationsPage() {
   const { call, can } = useSession();
-  const [filter, setFilter] = useState<'unread' | 'all'>('all');
+  const [filter, setFilter] = useState<'unread' | 'all' | 'sent'>('all');
   const { data, error, reload } = useLoad(
-    () => call('/me/communications', { schema: z.array(CommunicationSchema) }),
-    [call],
+    () =>
+      call(filter === 'sent' ? '/me/communications/sent' : '/me/communications', {
+        schema: z.array(CommunicationSchema),
+      }),
+    [call, filter === 'sent'],
   );
-  const unread = (data ?? []).filter((c) => !c.readAt && !c.cancellation);
+  const sentView = filter === 'sent';
+  const unread = sentView ? [] : (data ?? []).filter((c) => !c.readAt && !c.cancellation);
   const list = (data ?? [])
-    .filter((c) => filter === 'all' || (!c.readAt && !c.cancellation))
+    .filter((c) => filter !== 'unread' || (!c.readAt && !c.cancellation))
     .sort(
       (a, b) =>
         Number(Boolean(a.readAt)) - Number(Boolean(b.readAt)) ||
@@ -31,9 +35,11 @@ export default function CommunicationsPage() {
         title="Comunicazioni"
         subtitle={
           data
-            ? unread.length > 0
-              ? `${unread.length} da leggere: la presa visione resta registrata con data e ora.`
-              : 'Hai letto tutto.'
+            ? sentView
+              ? 'Quelle che hai pubblicato: apri una comunicazione per vedere chi l’ha letta.'
+              : unread.length > 0
+                ? `${unread.length} da leggere: la presa visione resta registrata con data e ora.`
+                : 'Hai letto tutto.'
             : undefined
         }
         aside={
@@ -45,6 +51,7 @@ export default function CommunicationsPage() {
               options={[
                 ['all', 'Tutte'],
                 ['unread', 'Da leggere'],
+                ...(can.staff ? ([['sent', 'Inviate']] as const) : []),
               ]}
             />
             {can.staff ? (
@@ -61,7 +68,11 @@ export default function CommunicationsPage() {
       ) : list.length === 0 ? (
         <Empty
           title={
-            filter === 'unread' ? 'Nessuna comunicazione da leggere.' : 'Nessuna comunicazione.'
+            filter === 'unread'
+              ? 'Nessuna comunicazione da leggere.'
+              : sentView
+                ? 'Non hai ancora pubblicato comunicazioni.'
+                : 'Nessuna comunicazione.'
           }
         >
           Qui arrivano circolari e avvisi della scuola e dei docenti.
@@ -95,6 +106,8 @@ export default function CommunicationsPage() {
               </div>
               {c.cancellation ? (
                 <span className="tag">Ritirata</span>
+              ) : sentView ? (
+                <span className="tag">Inviata</span>
               ) : c.readAt ? (
                 <span className="tag green">Letta</span>
               ) : (

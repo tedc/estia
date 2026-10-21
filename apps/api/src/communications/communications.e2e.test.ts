@@ -139,4 +139,18 @@ describe.skipIf(!HAS_TEST_DATABASE)('communications with read receipts, end to e
       .find((c: { id: string }) => c.id === classNotice);
     expect(notice.cancellation).toMatchObject({ reason: 'data sbagliata' });
   });
+
+  it('lists what I published, also when I do not receive it', async () => {
+    const toFamilies = await s.teacher.client.post('/communications', {
+      title: 'Solo per le famiglie',
+      body: 'Portare il pranzo al sacco.',
+      audience: { scope: 'class', classGroupId: s.classId, include: ['guardians'] },
+    });
+    const sent = (await s.teacher.client.get('/me/communications/sent')).json();
+    expect(sent.map((c: { id: string }) => c.id)).toEqual(
+      expect.arrayContaining([classNotice, toFamilies.json().id]),
+    );
+    expect((await s.otherTeacher.client.get('/me/communications/sent')).json()).toEqual([]);
+    expect((await s.parent.client.get('/me/communications/sent')).json()).toEqual([]);
+  });
 });

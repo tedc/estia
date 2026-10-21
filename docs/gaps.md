@@ -143,7 +143,6 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | [WEB-11](tasks/WEB-11.md) | Documenti, allegati, organi collegiali e delibere | facile | — |
 | [WEB-12](tasks/WEB-12.md) | Circolari, protocollo, albo e trasparenza | facile | — |
 | [WEB-13](tasks/WEB-13.md) | Statistiche, prenotazioni, libri di testo e competenze | facile | — |
-| [WEBAPI-1](tasks/WEBAPI-1.md) | comunicazioni inviate da me | media | — |
 | [WEBAPI-2](tasks/WEBAPI-2.md) | tutori di uno studente | media | — |
 | [WEBAPI-3](tasks/WEBAPI-3.md) | collegare uno studente al suo account | media | — |
 | [WEBAPI-4](tasks/WEBAPI-4.md) | argomenti delle lezioni per famiglie e studenti | media | — |
@@ -244,3 +243,4 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | Un ufficio assegna solo i ruoli di cui ha i poteri, nessuno a sé stesso (RUO-3, revisione di sicurezza) | 2026-10-21 |
 | Log in JSON con `requestId` e modello di rotta, senza dati personali (API-2) | 2026-10-21 |
 | Pagine pubbliche leggibili da ogni sito senza credenziali, 429 oltre `PUBLIC_RATE_LIMIT` (ALBO-1, ALBO-2) | 2026-10-21 |
+| Comunicazioni inviate da me (`GET /me/communications/sent`), vista «Inviate» nella webapp (WEBAPI-1) | 2026-10-21 |
