@@ -384,3 +384,57 @@ test('documenti: il programma svolto parte dagli argomenti firmati e il DS lo ap
   await page.getByRole('button', { name: 'Approva' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Documento approvato' })).toBeVisible();
 });
+
+test('messaggi: la famiglia scrive a un docente, il docente risponde', async ({
+  page,
+  context,
+}) => {
+  const school = demo();
+  // Messages are allowed only in the school's hours: open them all day for the test.
+  await signInWithPassword(page, school.principalEmail);
+  await page.waitForURL(/\/(oggi|segreteria)$/);
+  await page.goto('/messaggi');
+  await page.getByRole('button', { name: 'Orari dei messaggi' }).click();
+  for (const day of ['Sabato', 'Domenica']) await page.getByLabel(day).check();
+  await page.getByLabel('Dalle', { exact: true }).fill('00:00');
+  await page.getByLabel('Alle', { exact: true }).fill('23:59');
+  await page.getByRole('button', { name: 'Salva' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Orari salvati' })).toBeVisible();
+  await signOut(page);
+
+  await signInWithSpid(context, school.guardianCookie);
+  await page.goto('/');
+  await expect(page).toHaveURL(/\/famiglia\/stu_/);
+  await page.getByRole('link', { name: 'Messaggi' }).first().click();
+  await expect(page.getByText('Nessun messaggio.')).toBeVisible();
+  await page.getByRole('button', { name: 'Scrivi a un docente' }).click();
+  const to = await page
+    .locator('select[name=staffId] option', { hasText: 'Rossi' })
+    .first()
+    .getAttribute('value');
+  await page.getByLabel('A chi').selectOption(to ?? '');
+  await page.getByLabel('Oggetto').fill('Certificato medico');
+  await page.getByLabel('Messaggio').fill('Giulia ha portato il certificato in segreteria.');
+  await expectAccessible(page);
+  await page.getByRole('button', { name: 'Invia', exact: true }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Messaggio inviato' })).toBeVisible();
+  await expect(page.getByText('Non ancora letto')).toBeVisible();
+  await signOut(page);
+
+  await signInWithPassword(page, school.teacherEmail);
+  await expect(page).toHaveURL(/\/oggi$/);
+  await page.goto('/messaggi');
+  await page.getByRole('button', { name: 'Certificato medico' }).click();
+  await page.getByLabel('Rispondi').fill('Grazie, lo vedo.');
+  await page.getByRole('button', { name: 'Invia', exact: true }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Messaggio inviato' })).toBeVisible();
+  await expectAccessible(page);
+  await signOut(page);
+
+  await signInWithSpid(context, school.guardianCookie);
+  await page.goto('/');
+  await page.getByRole('link', { name: 'Messaggi' }).first().click();
+  await page.getByRole('button', { name: 'Certificato medico' }).click();
+  await expect(page.getByText('Grazie, lo vedo.')).toBeVisible();
+  await expect(page.getByText(/^Letto /)).toBeVisible();
+});

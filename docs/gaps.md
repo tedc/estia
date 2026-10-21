@@ -157,7 +157,6 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | [WEBAPI-13](tasks/WEBAPI-13.md) | verbale delle sedute diviso per punto all'ordine del giorno | media | — |
 | [WEBAPI-14](tasks/WEBAPI-14.md) | studenti di cui sono tutor PFI | media | — |
 | [WEBAPI-15](tasks/WEBAPI-15.md) | indirizzo e plesso di una classe già creata | media | — |
-| [SCR-W17](tasks/SCR-W17.md) | Messaggi tra famiglie e docenti | facile | — |
 | [SCR-W18](tasks/SCR-W18.md) | Pagelle | facile | — |
 | [SCR-W19](tasks/SCR-W19.md) | Tutori senza accesso, deleghe al ritiro, consensi e uscite nella scheda della segreteria | facile | — |
 | [SCR-W20](tasks/SCR-W20.md) | Autorizzazioni alle uscite dal telefono della famiglia | facile | — |
@@ -247,3 +246,4 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | WEB-6: PEI, PDP e PFI con versioni, approvazione, firma della famiglia e misure per i docenti | 2026-10-21 |
 | SCR-W16: documenti del docente in versioni, consegna e approvazione | 2026-10-21 |
 | WEB-11: documenti, organi collegiali, verbali e delibere | 2026-10-21 |
+| SCR-W17: messaggi tra famiglie e docenti con presa visione, segnalazione e orari | 2026-10-21 |

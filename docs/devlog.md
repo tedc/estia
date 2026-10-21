@@ -227,3 +227,4 @@ Breve: i dettagli stanno nei commit e nei documenti.
 - 2026-10-21 — feat(web): WEB-6 chiusa con SCR-W15 (approvazione e firma in `apps/web/src/components/plan-view.tsx`).
 - 2026-10-21 — feat(web): SCR-W16 `/documenti` (per cattedra piano di lavoro, programma svolto dagli argomenti firmati, relazione finale; documento del 15 maggio per le quinte; versioni, consegna, approvazione o restituzione); `CancelDialog` accetta testo del pulsante ed etichetta. E2e in `admin.e2e.ts`.
 - 2026-10-21 — feat(web): WEB-11 chiusa con SCR-W14 e SCR-W16.
+- 2026-10-21 — feat(web): SCR-W17 `/famiglia/[sid]/messaggi` (scrivere ai docenti della classe) e `/messaggi` per il personale (conversazioni, risposta, scrivere a una famiglia; per la presidenza segnalazioni e orari dei messaggi); conversazione in `apps/web/src/components/conversation.tsx`. E2e in `admin.e2e.ts`.

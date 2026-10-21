@@ -232,6 +232,7 @@ function navigation(session: Session, todo: number | null): NavGroup[] {
         { href: '/oggi', label: 'Oggi', ...(todo ? { count: todo, alert: true } : {}) },
         { href: '/agenda', label: 'Agenda' },
         { href: '/comunicazioni', label: 'Comunicazioni', prefix: true },
+        { href: '/messaggi', label: 'Messaggi' },
         { href: '/colloqui', label: 'Colloqui' },
         { href: '/orario', label: 'Orario' },
       ],
@@ -274,6 +275,7 @@ function navigation(session: Session, todo: number | null): NavGroup[] {
         ...(can.teacher ? [] : [{ href: '/comunicazioni', label: 'Comunicazioni', prefix: true }]),
         ...(can.teacher ? [] : [{ href: '/scrutini', label: 'Scrutini' }]),
         ...(can.teacher ? [] : [{ href: '/organi', label: 'Organi collegiali', prefix: true }]),
+        ...(can.teacher || !can.presidenza ? [] : [{ href: '/messaggi', label: 'Messaggi' }]),
         ...(can.teacher ? [] : [{ href: '/pfi', label: 'PFI e tutor' }]),
         ...(can.teacher ? [] : [{ href: '/documenti', label: 'Documenti dei docenti' }]),
       ],
@@ -333,7 +335,7 @@ function navigation(session: Session, todo: number | null): NavGroup[] {
             : []),
           ...(s.relation === 'guardian' ? [{ href: `${base}/pagamenti`, label: 'Pagamenti' }] : []),
           { href: `${base}/pagelle`, label: 'Pagelle', count: 'presto' },
-          { href: `${base}/messaggi`, label: 'Messaggi', count: 'presto' },
+          ...(s.relation === 'guardian' ? [{ href: `${base}/messaggi`, label: 'Messaggi' }] : []),
         ],
       });
     }
