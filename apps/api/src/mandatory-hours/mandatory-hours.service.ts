@@ -25,6 +25,7 @@ import {
 import { and, asc, eq, gte, inArray, isNull, lte } from 'drizzle-orm';
 import {
   classOfStudent,
+  hasCapability,
   isAdmin,
   relationToStudent,
   requireClassRegisterAccess,
@@ -43,10 +44,14 @@ import type { SchoolContext } from '../school-context/school-context';
 export class MandatoryHoursService {
   constructor(private readonly actions: SchoolActions) {}
 
-  /** Progress of a class in its school year, with each teacher's contribution. */
+  /**
+   * Progress of a class in its school year, with each teacher's contribution: for whoever acts on
+   * its register, and for the Educazione civica referent of the school (aggregates only).
+   */
   forClass(ctx: SchoolContext, classGroupId: string): Promise<MandatoryHours> {
     return this.actions.read(ctx, async (tx) => {
-      await requireClassRegisterAccess(tx, ctx, classGroupId, todayInItaly());
+      if (!hasCapability(ctx, 'civics.overview'))
+        await requireClassRegisterAccess(tx, ctx, classGroupId, todayInItaly());
       const [row] = await tx
         .select({ classGroup: classGroups, year: schoolYears })
         .from(classGroups)

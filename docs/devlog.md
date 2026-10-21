@@ -53,6 +53,11 @@ Breve: i dettagli stanno nei commit e nei documenti.
 - Certificazione delle competenze di fine biennio con il modello come dato (default dal DM
   9/2010, da verificare), livelli per asse decisi dal consiglio e rilascio del dirigente.
   Test: 587 → 592.
+- Ruoli del personale (collaboratore del DS, DSGA, assistenti amministrativi delle due aree,
+  assistente tecnico, collaboratore scolastico, animatore digitale, referenti) e capacità per
+  ruolo nel dominio, da cui derivano gli insiemi di ruoli dell'API; `GET /me/permissions`;
+  referente di Educazione civica sul monte ore di ogni classe. Restano le viste dei referenti
+  PCTO e inclusione. Test: 592 → 607.
 
 ## 2026-10-20: registro di classe completo (solo API)
 

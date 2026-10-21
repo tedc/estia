@@ -37,7 +37,8 @@ chi la chiude la sposta in fondo con la data.
 | Religione: gruppi dell'attività alternativa e docente che la tiene; giudizio dell'attività alternativa | `apps/api/src/presence` | |
 | Annotazioni: effetto di sciopero e assemblea sulle ore da firmare | `apps/api/src/class-events` | |
 | Provvedimenti: verifica di tipi e limiti con lo Statuto vigente (L. 150/2024), organo di garanzia, comunicazione alla famiglia, effetto sulla frequenza | `apps/api/src/discipline` | |
-| Ore obbligatorie: soglie per scuola dall'API, ore extracurricolari di orientamento (classi I e II), monte minimo PCTO per tipo di istituto (da verificare), referente di Educazione civica | `apps/api/src/mandatory-hours` | |
+| Ore obbligatorie: soglie per scuola dall'API, ore extracurricolari di orientamento (classi I e II), monte minimo PCTO per tipo di istituto (da verificare) | `apps/api/src/mandatory-hours` | |
+| Ruoli del personale: vista del referente PCTO (ore PCTO di tutte le classi) e del referente inclusione (solo l'esistenza di PEI/PDP, senza contenuto); elenco del solo personale per l'area del personale; chi assegna i ruoli del personale (oggi l'amministrazione del registro); etichette dei nuovi ruoli e menu dalle capacità nella webapp | `apps/api/src/me` | |
 | Sicurezza: lista di evacuazione per plesso o scuola, segnale delle note sanitarie nella lista, traccia delle letture rifiutate | `apps/api/src/safety` | |
 | Interfaccia per il registro di classe completo (ruoli delle firme, supplenze, compiti con consegna e le voci seguenti) | `apps/web` | |
 | Comunicazioni: paginazione di `GET /me/communications` | `apps/api/src/communications` | |
@@ -92,3 +93,4 @@ chi la chiude la sposta in fondo con la data.
 | Prenotazione di aule e risorse con conflitti rifiutati dal database | 2026-10-21 |
 | Libri di testo: adozioni e conferme con ISBN validato, decise dal collegio | 2026-10-21 |
 | Certificazione delle competenze di fine biennio con modello configurabile | 2026-10-21 |
+| Ruoli del personale (ATA, collaboratore del DS, referenti) con capacità per ruolo e `GET /me/permissions` | 2026-10-21 |

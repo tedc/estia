@@ -22,6 +22,7 @@ export * from './meetings';
 export * from './messages';
 export * from './notifications';
 export * from './outcomes';
+export * from './permissions';
 export * from './presence';
 export * from './scrutiny';
 export * from './secretariat';

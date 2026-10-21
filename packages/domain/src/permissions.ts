@@ -1,0 +1,74 @@
+import type { Role } from './vocabulary';
+
+/**
+ * What a role lets a person do in a school. The API checks capabilities, not role names, so a new
+ * role inherits the right permissions by being listed here. Returned by `GET /me/permissions`:
+ * add values at the end, never rename or remove one.
+ */
+export const CAPABILITIES = [
+  /** Run the school's records: structure, students, enrollments, outcomes, every class. */
+  'register.admin',
+  /** Read the school's records (structure, people, students): administration and teachers. */
+  'register.read',
+  /** Personnel matters: staff absences, availability for substitutions, hour bank. */
+  'staff.admin',
+  /** The presidenza: substitutions, late entries and early exits, standing permissions. */
+  'presidenza',
+  /** Teaching posts and the class register of the classes taught. */
+  'teaching',
+  /** A member of the school's personnel: may sign in with the school's own credentials. */
+  'staff.member',
+  /** Educazione civica hours of every class (L. 92/2019): its coordinating teacher. */
+  'civics.overview',
+] as const;
+export type Capability = (typeof CAPABILITIES)[number];
+
+const PRESIDENZA: readonly Role[] = ['principal', 'vice_principal', 'ds_collaborator'];
+const REGISTER_ADMIN: readonly Role[] = [
+  ...PRESIDENZA,
+  'secretary',
+  'dsga',
+  'admin_assistant_students',
+];
+const STAFF_ADMIN: readonly Role[] = [...PRESIDENZA, 'secretary', 'dsga', 'admin_assistant_staff'];
+const TEACHING: readonly Role[] = ['teacher', 'class_coordinator'];
+
+/**
+ * Least privilege: technical assistants, school assistants (collaboratori scolastici) and the
+ * digital animator are personnel without access to students' data; a referent is a teacher with
+ * one more role, and sees through it only the aggregate it coordinates.
+ */
+const GRANTS: Record<Capability, readonly Role[]> = {
+  'register.admin': REGISTER_ADMIN,
+  'register.read': [...REGISTER_ADMIN, ...TEACHING],
+  'staff.admin': STAFF_ADMIN,
+  presidenza: PRESIDENZA,
+  teaching: TEACHING,
+  'staff.member': [
+    ...REGISTER_ADMIN,
+    'admin_assistant_staff',
+    ...TEACHING,
+    'technical_assistant',
+    'school_assistant',
+    'digital_animator',
+    'civics_referent',
+    'inclusion_referent',
+    'pcto_referent',
+  ],
+  'civics.overview': ['civics_referent'],
+};
+
+/** The roles holding a capability. */
+export function rolesWith(capability: Capability): readonly Role[] {
+  return GRANTS[capability];
+}
+
+/** Whether any of these roles holds the capability. */
+export function can(roles: readonly Role[], capability: Capability): boolean {
+  return roles.some((role) => GRANTS[capability].includes(role));
+}
+
+/** Every capability these roles hold, in the order of `CAPABILITIES`. */
+export function capabilitiesOf(roles: readonly Role[]): Capability[] {
+  return CAPABILITIES.filter((capability) => can(roles, capability));
+}

@@ -498,6 +498,13 @@
       "when": 1792578593441,
       "tag": "0070_competences_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 71,
+      "version": "7",
+      "when": 1792579011562,
+      "tag": "0071_staff_roles",
+      "breakpoints": true
     }
   ]
 }

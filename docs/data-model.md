@@ -37,7 +37,7 @@
 | Tabella           | Prefisso | Cosa rappresenta                                                       |
 |-------------------|----------|------------------------------------------------------------------------|
 | `users`           | `usr`    | chi accede; **globale**: la stessa persona può stare in più scuole. L'app la vede solo se ha un ruolo nella scuola corrente |
-| `memberships`     | `mbr`    | utente × scuola × ruolo (dirigente, vicepreside, docente, coordinatore, segreteria, genitore, studente) |
+| `memberships`     | `mbr`    | utente × scuola × ruolo (dirigente, vicepreside, collaboratore del DS, docente, coordinatore, segreteria, DSGA, assistenti amministrativi delle due aree, assistente tecnico, collaboratore scolastico, animatore digitale, referenti, genitore, studente) |
 | `students`        | `stu`    | anagrafica; può avere un utente, se accede                             |
 | `enrollments`     | `enr`    | studente × classe, con date di ingresso e uscita (trasferimenti)       |
 | `guardianships`   | `gdn`    | genitore o tutore × studente, con i permessi (giustificare, ricevere comunicazioni) |
@@ -186,6 +186,7 @@
 | Prenotazioni: intervallo in ordine, nel futuro, al massimo una giornata; intervalli che si toccano non si sovrappongono | `packages/domain/src/bookings.ts` |
 | Libri di testo: ISBN-10 e ISBN-13 con la cifra di controllo, conservati come ISBN-13; decisione una volta con riferimento; costo dei libri obbligatori rispetto a un tetto | `packages/domain/src/textbooks.ts` |
 | Certificazione delle competenze: modello di default (assi e livelli del DM 9/2010, da verificare), controllo di un modello della scuola, livello per ogni asse, motivazione per il livello base non raggiunto, anni di corso del modello | `packages/domain/src/competences.ts` |
+| Capacità per ruolo (minimo privilegio): amministrazione del registro, area del personale, presidenza, docenza, personale, vista di Educazione civica; ruoli ATA e referenti; `can()`, `rolesWith()`, `capabilitiesOf()` | `packages/domain/src/permissions.ts` |
 | Ruolo della firma dalla cattedra (prima quella della materia), supplente libero e diverso dall'assente, consegna dei compiti non prima della lezione | `packages/domain/src/lessons.ts` |
 
 ## Scelte da raffinare con l'uso

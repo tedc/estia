@@ -4,6 +4,8 @@ import {
   type MeResponse,
   MeResponseSchema,
   type MeSchool,
+  type MyPermissions,
+  MyPermissionsSchema,
   type MyStudent,
   MyStudentSchema,
   type SchoolContextResponse,
@@ -12,7 +14,7 @@ import {
   SignInMethodsResponseSchema,
 } from '@registro/contracts';
 import { type Database, guardianships, students } from '@registro/db';
-import { effectiveRoles, type Role } from '@registro/domain';
+import { capabilitiesOf, effectiveRoles, type Role } from '@registro/domain';
 import { and, eq, sql } from 'drizzle-orm';
 import type { FastifyRequest } from 'fastify';
 import { z } from 'zod';
@@ -70,6 +72,18 @@ export class MeController {
       schoolId: context.schoolId,
       userId: context.userId,
       effectiveRoles: context.effectiveRoles,
+    };
+  }
+
+  /** What I may do in the school of the X-School-Id header: capabilities of my effective roles. */
+  @Get('permissions')
+  @UseGuards(SchoolContextGuard)
+  @ApiOkResponse({ schema: openApiSchema(MyPermissionsSchema) })
+  getPermissions(@CurrentSchool() context: SchoolContext): MyPermissions {
+    return {
+      schoolId: context.schoolId,
+      effectiveRoles: context.effectiveRoles,
+      capabilities: capabilitiesOf(context.effectiveRoles),
     };
   }
 

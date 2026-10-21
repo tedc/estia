@@ -4,7 +4,7 @@
 
 | Ruolo                                  | Password | SPID | CIE |
 |----------------------------------------|----------|------|-----|
-| Dirigente, vicepreside, docente, coordinatore, segreteria | sì | sì | sì |
+| Personale (tutti i ruoli della tabella sotto) | sì | sì | sì |
 | Genitore o tutore                      | **no**   | sì   | sì  |
 | Studente                               | **no**   | sì   | sì  |
 
@@ -19,6 +19,47 @@ la scuola può dare anche credenziali proprie. La tabella è `DEFAULT_SIGN_IN_PO
 **Il controllo è per sessione, a ogni richiesta.** Una persona che è docente e genitore ed è
 entrata con la password agisce **solo come docente** (`effectiveRoles()`); per agire da genitore
 deve entrare con SPID o CIE.
+
+## Ruoli e capacità
+
+L'API non controlla i nomi dei ruoli ma le **capacità** (`packages/domain/src/permissions.ts`):
+un ruolo nuovo eredita i permessi giusti stando in questa tabella. `GET /me/permissions` restituisce
+le capacità della sessione nella scuola dell'header `X-School-Id`, calcolate dai ruoli effettivi.
+`ADMIN_ROLES`, `STAFF_ROLES`, `STAFF_ADMIN_ROLES` e `PRESIDENZA_ROLES` di
+`apps/api/src/common/access.ts` derivano da qui.
+
+| Capacità          | Cosa permette                                                             |
+|-------------------|---------------------------------------------------------------------------|
+| `register.admin`  | gestire il registro: struttura, studenti, iscrizioni, esiti, tutte le classi |
+| `register.read`   | leggere il registro della scuola (struttura, persone, studenti)           |
+| `staff.admin`     | personale: assenze del personale, disponibilità, banca delle ore          |
+| `presidenza`      | supplenze, ritardi e uscite, permessi permanenti, cruscotti               |
+| `teaching`        | cattedre e registro delle proprie classi                                  |
+| `staff.member`    | membro del personale: può entrare anche con la password della scuola      |
+| `civics.overview` | monte ore di Educazione civica di tutte le classi (solo i totali)         |
+
+| Ruolo                                  | Valore                     | Capacità                                                         |
+|----------------------------------------|----------------------------|------------------------------------------------------------------|
+| Dirigente scolastico                   | `principal`                | register.admin, register.read, staff.admin, presidenza, staff.member |
+| Vicepreside                            | `vice_principal`           | come il dirigente                                                |
+| Collaboratore del DS                   | `ds_collaborator`          | come il vicepreside                                              |
+| Segreteria (ruolo storico, entrambe le aree) | `secretary`          | register.admin, register.read, staff.admin, staff.member         |
+| DSGA                                   | `dsga`                     | register.admin, register.read, staff.admin, staff.member         |
+| Assistente amministrativo, area didattica | `admin_assistant_students` | register.admin, register.read, staff.member                   |
+| Assistente amministrativo, area del personale | `admin_assistant_staff` | staff.admin, staff.member                                     |
+| Docente, coordinatore di classe        | `teacher`, `class_coordinator` | teaching, register.read, staff.member                        |
+| Assistente tecnico                     | `technical_assistant`      | staff.member                                                     |
+| Collaboratore scolastico               | `school_assistant`         | staff.member                                                     |
+| Animatore digitale                     | `digital_animator`         | staff.member                                                     |
+| Referente di Educazione civica         | `civics_referent`          | staff.member, civics.overview                                    |
+| Referente per l'inclusione, referente PCTO | `inclusion_referent`, `pcto_referent` | staff.member (vista dedicata non ancora fatta)       |
+| Genitore o tutore, studente            | `guardian`, `student`      | nessuna: vedono solo i propri figli o sé stessi                  |
+
+**Minimo privilegio.** Assistente tecnico, collaboratore scolastico e animatore digitale non
+vedono voti né dati degli studenti. Un referente è un docente con un ruolo in più: il ruolo di
+referente aggiunge solo la vista d'insieme che coordina, mai le schede degli studenti; le
+cattedre restano quelle del ruolo di docente. L'area del personale non legge gli studenti,
+l'area didattica non gestisce le assenze del personale.
 
 ## Come funziona
 

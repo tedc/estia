@@ -8,15 +8,23 @@ import {
   type TenantTransaction,
   teachings,
 } from '@registro/db';
-import type { Role } from '@registro/domain';
+import { type Capability, can, type Role, rolesWith } from '@registro/domain';
 import { and, eq, gte, isNull, lte, or } from 'drizzle-orm';
 import type { SchoolContext } from '../school-context/school-context';
 import { forbidden } from './api-errors';
 import { guardedStudents, guardianMayAct } from './guardians';
 
-/** Who runs the school's records: structure, people, every class. */
-export const ADMIN_ROLES: readonly Role[] = ['principal', 'vice_principal', 'secretary'];
-export const STAFF_ROLES: readonly Role[] = [...ADMIN_ROLES, 'teacher', 'class_coordinator'];
+/** Who runs the school's records: structure, people, every class (`register.admin`). */
+export const ADMIN_ROLES: readonly Role[] = rolesWith('register.admin');
+/** Who reads the school's records: the administration and the teachers (`register.read`). */
+export const STAFF_ROLES: readonly Role[] = rolesWith('register.read');
+/** Who handles personnel matters: staff absences, availability, hour bank (`staff.admin`). */
+export const STAFF_ADMIN_ROLES: readonly Role[] = rolesWith('staff.admin');
+
+/** Whether the roles this session acts in hold a capability (`packages/domain` permissions). */
+export function hasCapability(context: SchoolContext, capability: Capability): boolean {
+  return can(context.effectiveRoles, capability);
+}
 
 export function hasAnyRole(context: SchoolContext, roles: readonly Role[]): boolean {
   return context.effectiveRoles.some((role) => roles.includes(role));
@@ -31,10 +39,10 @@ export function requireAnyRole(context: SchoolContext, roles: readonly Role[]): 
 export const isAdmin = (context: SchoolContext) => hasAnyRole(context, ADMIN_ROLES);
 
 /**
- * The presidenza: principal and vice-principal. They authorise substitutions (supplenze), late
- * entries and early exits, standing permissions.
+ * The presidenza: principal, vice-principal and collaborators of the principal. They authorise
+ * substitutions (supplenze), late entries and early exits, standing permissions.
  */
-export const PRESIDENZA_ROLES: readonly Role[] = ['principal', 'vice_principal'];
+export const PRESIDENZA_ROLES: readonly Role[] = rolesWith('presidenza');
 
 /** The teaching posts of a teacher in a class valid on `date`: they decide the signing role. */
 export async function postsInClass(

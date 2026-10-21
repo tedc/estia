@@ -19,7 +19,7 @@ import {
   students,
   users,
 } from '@registro/db';
-import { checkEnrollmentEnd, type Id, newId, normalizeTaxCode } from '@registro/domain';
+import { checkEnrollmentEnd, type Id, newId, normalizeTaxCode, rolesWith } from '@registro/domain';
 import { hashPassword } from 'better-auth/crypto';
 import { and, asc, eq, gte, isNull, lte, or } from 'drizzle-orm';
 import { ADMIN_ROLES, requireAnyRole, STAFF_ROLES, todayInItaly } from '../common/access';
@@ -28,13 +28,8 @@ import { badRequest, notFound } from '../common/api-errors';
 import { AUTH_DATABASE } from '../common/tokens';
 import type { SchoolContext } from '../school-context/school-context';
 
-const PASSWORD_ROLES = new Set([
-  'principal',
-  'vice_principal',
-  'teacher',
-  'class_coordinator',
-  'secretary',
-]);
+/** The personnel may get the school's own password; families sign in with SPID or CIE. */
+const PASSWORD_ROLES = new Set(rolesWith('staff.member'));
 
 @Injectable()
 export class PeopleService {

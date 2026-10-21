@@ -22,6 +22,16 @@ export const DEFAULT_SIGN_IN_POLICY: SignInPolicy = {
   secretary: ['password', 'spid', 'cie'],
   guardian: ['spid', 'cie'],
   student: ['spid', 'cie'],
+  ds_collaborator: ['password', 'spid', 'cie'],
+  dsga: ['password', 'spid', 'cie'],
+  admin_assistant_students: ['password', 'spid', 'cie'],
+  admin_assistant_staff: ['password', 'spid', 'cie'],
+  technical_assistant: ['password', 'spid', 'cie'],
+  school_assistant: ['password', 'spid', 'cie'],
+  digital_animator: ['password', 'spid', 'cie'],
+  civics_referent: ['password', 'spid', 'cie'],
+  inclusion_referent: ['password', 'spid', 'cie'],
+  pcto_referent: ['password', 'spid', 'cie'],
 };
 
 /**

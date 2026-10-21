@@ -35,9 +35,9 @@ import {
 import { and, asc, eq, gte, inArray, isNull, lte, or } from 'drizzle-orm';
 import { classDayStatus } from '../calendar/school-calendar';
 import {
-  ADMIN_ROLES,
   PRESIDENZA_ROLES,
   requireAnyRole,
+  STAFF_ADMIN_ROLES,
   teachesClass,
   teachingsOn,
 } from '../common/access';
@@ -74,7 +74,7 @@ export class CoverService {
   constructor(private readonly actions: SchoolActions) {}
 
   createAbsence(ctx: SchoolContext, input: CreateStaffAbsence): Promise<CreatedResponse> {
-    requireAnyRole(ctx, ADMIN_ROLES);
+    requireAnyRole(ctx, STAFF_ADMIN_ROLES);
     const id = newId('staffAbsence');
     return this.actions.write(ctx, async (tx) => {
       const check = checkStaffAbsence({
@@ -116,12 +116,12 @@ export class CoverService {
   }
 
   cancelAbsence(ctx: SchoolContext, id: string, input: CancelRequest): Promise<CreatedResponse> {
-    requireAnyRole(ctx, ADMIN_ROLES);
+    requireAnyRole(ctx, STAFF_ADMIN_ROLES);
     return this.cancel(ctx, id, input, staffAbsences, 'staff_absence');
   }
 
   absences(ctx: SchoolContext, from: string, to: string): Promise<StaffAbsence[]> {
-    requireAnyRole(ctx, ADMIN_ROLES);
+    requireAnyRole(ctx, STAFF_ADMIN_ROLES);
     return this.actions.read(ctx, async (tx) => {
       const rows = await tx
         .select({ row: staffAbsences, displayName: users.displayName })
@@ -145,7 +145,7 @@ export class CoverService {
   }
 
   createAvailability(ctx: SchoolContext, input: CreateAvailability): Promise<CreatedResponse> {
-    requireAnyRole(ctx, ADMIN_ROLES);
+    requireAnyRole(ctx, STAFF_ADMIN_ROLES);
     const id = newId('staffAvailability');
     return this.actions.write(ctx, async (tx) => {
       await this.requireMember(tx, input.teacherId);
@@ -171,12 +171,12 @@ export class CoverService {
     id: string,
     input: CancelRequest,
   ): Promise<CreatedResponse> {
-    requireAnyRole(ctx, ADMIN_ROLES);
+    requireAnyRole(ctx, STAFF_ADMIN_ROLES);
     return this.cancel(ctx, id, input, staffAvailability, 'staff_availability');
   }
 
   createBankEntry(ctx: SchoolContext, input: CreateHourBankEntry): Promise<CreatedResponse> {
-    requireAnyRole(ctx, ADMIN_ROLES);
+    requireAnyRole(ctx, STAFF_ADMIN_ROLES);
     const id = newId('hourBankEntry');
     return this.actions.write(ctx, async (tx) => {
       if (input.kind !== 'adjustment' && input.minutes < 0)
@@ -200,13 +200,13 @@ export class CoverService {
   }
 
   cancelBankEntry(ctx: SchoolContext, id: string, input: CancelRequest): Promise<CreatedResponse> {
-    requireAnyRole(ctx, ADMIN_ROLES);
+    requireAnyRole(ctx, STAFF_ADMIN_ROLES);
     return this.cancel(ctx, id, input, hourBankEntries, 'hour_bank');
   }
 
   /** The administration, or the teacher their own. */
   hourBank(ctx: SchoolContext, teacherId: string): Promise<HourBank> {
-    if (teacherId !== ctx.userId) requireAnyRole(ctx, ADMIN_ROLES);
+    if (teacherId !== ctx.userId) requireAnyRole(ctx, STAFF_ADMIN_ROLES);
     return this.actions.read(ctx, async (tx) => {
       const rows = await tx
         .select()

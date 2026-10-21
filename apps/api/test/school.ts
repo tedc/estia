@@ -10,6 +10,16 @@ const STAFF: readonly Role[] = [
   'teacher',
   'class_coordinator',
   'secretary',
+  'ds_collaborator',
+  'dsga',
+  'admin_assistant_students',
+  'admin_assistant_staff',
+  'technical_assistant',
+  'school_assistant',
+  'digital_animator',
+  'civics_referent',
+  'inclusion_referent',
+  'pcto_referent',
 ];
 
 export type Client = ReturnType<typeof as>;

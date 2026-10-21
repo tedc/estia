@@ -3,6 +3,29 @@
 Ogni voce: data, decisione, perché, alternative scartate. Le voci non si cancellano: una
 decisione superata si segna come tale e si rimanda a quella nuova.
 
+## 2026-10-21: ruoli del personale e capacità
+
+**Decisione.** Nuovi ruoli in fondo a `ROLES` (e all'enum `role`): collaboratore del DS, DSGA,
+assistente amministrativo dell'area didattica e dell'area del personale, assistente tecnico,
+collaboratore scolastico, animatore digitale, referenti di Educazione civica, inclusione e PCTO.
+L'API controlla capacità (`packages/domain/src/permissions.ts`), non nomi di ruolo: `ADMIN_ROLES`,
+`STAFF_ROLES`, `PRESIDENZA_ROLES` derivano da lì, e le assenze del personale e la banca delle ore
+passano a `STAFF_ADMIN_ROLES` (`staff.admin`). Il collaboratore del DS ha ciò che ha il
+vicepreside; il DSGA ha entrambe le aree; l'area didattica gestisce studenti, iscrizioni ed esiti
+ma non il personale; l'area del personale gestisce assenze e banca delle ore ma non legge gli
+studenti. Assistente tecnico, collaboratore scolastico e animatore digitale sono personale
+(password ammessa) senza dati degli studenti. Il referente di Educazione civica vede il monte ore
+di ogni classe (solo totali e docenti, nessuno studente); per i referenti PCTO e inclusione la
+vista dedicata resta da fare. `GET /me/permissions` dice alla webapp cosa mostrare.
+**Perché.** Minimo privilegio (GDPR, art. 25 e 32): chi non ne ha bisogno per il proprio lavoro
+non vede voti, assenze o piani degli studenti; un ruolo nuovo non obbliga a rivedere ogni modulo.
+**Da verificare.** I profili ATA e le loro mansioni nel CCNL istruzione e ricerca 2019-21
+(tabella dei profili, area A collaboratore scolastico, area B assistente amministrativo e
+tecnico, area D DSGA) e se l'assistente tecnico debba vedere dati della classe in laboratorio;
+l'organizzazione degli uffici (DPR 275/1999) e la delega dei collaboratori del DS (D.Lgs.
+165/2001, art. 25, c. 5; L. 107/2015, c. 83); le funzioni del referente di Educazione civica
+(L. 92/2019 e linee guida) e se debba vedere anche le ore di orientamento.
+
 ## 2026-10-21: certificazione delle competenze con modello configurabile
 
 **Decisione.** Il modello (assi, competenze, livelli) è un dato della scuola (`competence_models`):

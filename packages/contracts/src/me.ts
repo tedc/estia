@@ -10,6 +10,16 @@ export const RoleSchema = z.enum([
   'secretary',
   'guardian',
   'student',
+  'ds_collaborator',
+  'dsga',
+  'admin_assistant_students',
+  'admin_assistant_staff',
+  'technical_assistant',
+  'school_assistant',
+  'digital_animator',
+  'civics_referent',
+  'inclusion_referent',
+  'pcto_referent',
 ]);
 
 export const SignInMethodSchema = z.enum(['password', 'spid', 'cie']);
@@ -34,6 +44,25 @@ export const SchoolContextResponseSchema = z.object({
   userId: z.string(),
   effectiveRoles: z.array(RoleSchema),
 });
+
+/** Kept in sync with packages/domain/src/permissions.ts; add at the end, never rename. */
+export const CAPABILITIES = [
+  'register.admin',
+  'register.read',
+  'staff.admin',
+  'presidenza',
+  'teaching',
+  'staff.member',
+  'civics.overview',
+] as const;
+
+/** What this session may do in the school, from its effective roles. */
+export const MyPermissionsSchema = z.object({
+  schoolId: z.string(),
+  effectiveRoles: z.array(RoleSchema),
+  capabilities: z.array(z.enum(CAPABILITIES)),
+});
+export type MyPermissions = z.infer<typeof MyPermissionsSchema>;
 
 export type MeResponse = z.infer<typeof MeResponseSchema>;
 export type MeSchool = z.infer<typeof MeSchoolSchema>;

@@ -12,6 +12,16 @@ export const ROLES = [
   'secretary',
   'guardian',
   'student',
+  'ds_collaborator',
+  'dsga',
+  'admin_assistant_students',
+  'admin_assistant_staff',
+  'technical_assistant',
+  'school_assistant',
+  'digital_animator',
+  'civics_referent',
+  'inclusion_referent',
+  'pcto_referent',
 ] as const;
 export type Role = (typeof ROLES)[number];
 
