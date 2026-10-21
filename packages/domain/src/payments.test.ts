@@ -1,0 +1,66 @@
+import { describe, expect, it } from 'vitest';
+import {
+  checkDebtor,
+  checkNoticeCancellation,
+  iuvWithCheckDigits,
+  noticeCodeOf,
+  paymentStatus,
+  paymentSummary,
+} from './payments';
+
+describe('checkDebtor', () => {
+  it('wants a codice fiscale, normalized', () => {
+    expect(checkDebtor(null)).toEqual({ ok: false, reason: 'debtor_tax_code_missing' });
+    expect(checkDebtor('  ')).toEqual({ ok: false, reason: 'debtor_tax_code_missing' });
+    expect(checkDebtor('ABC')).toEqual({ ok: false, reason: 'debtor_tax_code_invalid' });
+    expect(checkDebtor('rssmra85t10a562s')).toEqual({ ok: true, taxCode: 'RSSMRA85T10A562S' });
+  });
+});
+
+describe('paymentStatus', () => {
+  const notice = { paid: false, cancelled: false, dueOn: '2026-11-30' };
+  it('is to pay until the due date, then expired', () => {
+    expect(paymentStatus(notice, '2026-11-30')).toBe('to_pay');
+    expect(paymentStatus(notice, '2026-12-01')).toBe('expired');
+  });
+  it('keeps paid and cancelled as recorded', () => {
+    expect(paymentStatus({ ...notice, paid: true }, '2027-01-01')).toBe('paid');
+    expect(paymentStatus({ ...notice, cancelled: true }, '2026-11-01')).toBe('cancelled');
+  });
+});
+
+describe('checkNoticeCancellation', () => {
+  it('refuses paid and cancelled notices', () => {
+    expect(checkNoticeCancellation('to_pay')).toEqual({ ok: true });
+    expect(checkNoticeCancellation('expired')).toEqual({ ok: true });
+    expect(checkNoticeCancellation('paid')).toEqual({ ok: false, reason: 'notice_paid' });
+    expect(checkNoticeCancellation('cancelled')).toEqual({ ok: false, reason: 'notice_cancelled' });
+  });
+});
+
+describe('paymentSummary', () => {
+  it('counts by status and sums what is collected and outstanding', () => {
+    expect(
+      paymentSummary([
+        { status: 'paid', amountCents: 1500 },
+        { status: 'to_pay', amountCents: 1500 },
+        { status: 'expired', amountCents: 1000 },
+        { status: 'cancelled', amountCents: 1500 },
+      ]),
+    ).toEqual({
+      counts: { to_pay: 1, paid: 1, expired: 1, cancelled: 1 },
+      outstandingCents: 2500,
+      paidCents: 1500,
+    });
+  });
+});
+
+describe('iuvWithCheckDigits', () => {
+  it('appends the remainder by 93 of the aux digit, segregation code and base', () => {
+    const iuv = iuvWithCheckDigits('99', '0000000000001');
+    expect(iuv).toBe(`990000000000001${(3990000000000001n % 93n).toString().padStart(2, '0')}`);
+    expect(iuv).toHaveLength(17);
+    expect(noticeCodeOf(iuv as string)).toMatch(/^399\d{15}$/);
+    expect(iuvWithCheckDigits('9', '1')).toBeNull();
+  });
+});

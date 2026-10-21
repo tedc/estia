@@ -3,6 +3,52 @@
 Ogni voce: data, decisione, perché, alternative scartate. Le voci non si cancellano: una
 decisione superata si segna come tale e si rimanda a quella nuova.
 
+## 2026-10-21: pagamenti pagoPA dietro un'interfaccia verso il partner, con il solo driver finto
+
+**Decisione.** Un avviso di pagamento (`payment_notices`) è una posizione debitoria per uno
+studente: chi ha la capacità `payments.manage` (dirigente, DSGA, segreteria, ufficio alunni) li
+emette per uno studente, per tutti gli iscritti di una classe o per i partecipanti di
+un'uscita (`field_trips`, voce 6) in un colpo, uno per studente, con finalità, causale (al più
+140 caratteri), importo in centesimi e scadenza non passata. Il debitore è lo studente,
+identificato dal codice fiscale che pagoPA richiede: se manca (o non è valido) anche per un solo
+studente la richiesta si rifiuta tutta (`debtor_tax_code_missing`, `debtor_tax_code_invalid`) e
+nessuna posizione si apre. Il pagatore è il genitore, che lo indica sul canale pagoPA: il
+registro non lo registra. Il registro non parla con pagoPA: parla con un partner tecnologico o
+intermediario attraverso `PaymentGateway` (aprire la posizione e ottenere IUV e codice avviso,
+annullarla, leggerne lo stato), scelto da `PAYMENTS_DRIVER` come lo storage degli allegati.
+Esiste solo il driver finto (`fake`, predefinito): posizioni in memoria, IUV con codice di
+segregazione 99 (codici avviso che iniziano per 399, riconoscibili), pagamento simulato con
+`POST /payment-notices/:id/simulate-payment`, che con un altro driver risponde 404; un valore
+diverso da `fake` fa fallire l'avvio con un messaggio che rimanda a `docs/gaps.md`. Lo stato è
+calcolato: annullato, pagato (data e identificativo del pagamento riportati dal partner, una
+volta sola, `refresh` li legge), scaduto dal giorno dopo la scadenza, altrimenti da pagare. Un
+avviso non si modifica: si annulla con motivo, prima presso il partner e poi nel registro, e
+mai dopo il pagamento (un rimborso è un altro atto). La famiglia (genitori non esclusi, come
+per il resto del fascicolo) e lo studente maggiorenne vedono gli avvisi dello studente, i
+docenti no; alla creazione la famiglia riceve la notifica `payment` (valore nuovo in fondo a
+`NOTIFICATION_KINDS`). In `audit_log` vanno numero, finalità, importo e scadenza, mai codice
+fiscale o nomi.
+
+**Perché.** Le scuole incassano contributi, quote di viaggi e assicurazione con pagoPA (oggi
+con PagoInRete o con il partner della segreteria digitale): un'interfaccia stretta tiene il
+registro indipendente dal partner scelto e permette di sviluppare e provare tutto il flusso
+senza un'adesione vera. La posizione si apre presso il partner dentro la transazione del
+registro: se la transazione fallisce dopo, la posizione resta orfana presso il partner, e il
+driver vero dovrà usare l'id dell'avviso come chiave di idempotenza e riconciliare
+(`docs/gaps.md`).
+
+**Da verificare.** L'obbligo per le pubbliche amministrazioni, scuole comprese, di accettare i
+pagamenti attraverso pagoPA (art. 5 del CAD, D.Lgs. 82/2005, e Linee guida AgID per
+l'effettuazione dei pagamenti elettronici a favore delle PA; per le scuole la nota del
+Ministero sull'uso di PagoInRete del 2020) e se la scuola debba passare per PagoInRete o possa
+usare un altro partner tecnologico. Che i contributi scolastici siano volontari e non
+obbligatori (note ministeriali del 2012 e 2013 sui contributi delle famiglie): la finalità
+`contribution` non lo impone, la causale deve dirlo e nessuna conseguenza nel registro dipende
+dal pagamento. Quali dati personali passano al partner (oggi codice fiscale, nome e cognome
+dello studente, causale, importo, scadenza), con quale ruolo (responsabile del trattamento,
+art. 28 GDPR) e che la causale non contenga dati particolari (per esempio una dieta o una
+disabilità). Se il debitore debba essere lo studente o il genitore che ne ha la responsabilità.
+
 ## 2026-10-21: sportello del personale con protocollo automatico e assenze generate dall'approvazione
 
 **Decisione.** Le domande del personale stanno in `staff_requests` (ferie, permessi retribuiti,

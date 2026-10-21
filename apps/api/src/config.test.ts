@@ -49,6 +49,13 @@ describe('loadConfig', () => {
     expect(config.SPID_OIDC_CLIENT_ID).toBe('registro');
   });
 
+  it('uses the fake payment driver and refuses one that does not exist yet', () => {
+    expect(loadConfig(MINIMAL).PAYMENTS_DRIVER).toBe('fake');
+    expect(() => loadConfig({ ...MINIMAL, PAYMENTS_DRIVER: 'pagoinrete' })).toThrow(
+      /PAYMENTS_DRIVER: no payment driver "pagoinrete" yet/,
+    );
+  });
+
   it('wants every S3 setting with the S3 driver', () => {
     expect(() => loadConfig({ ...MINIMAL, STORAGE_DRIVER: 's3', S3_BUCKET: 'registro' })).toThrow(
       /S3_ENDPOINT[\s\S]*S3_REGION[\s\S]*S3_ACCESS_KEY_ID[\s\S]*S3_SECRET_ACCESS_KEY/,

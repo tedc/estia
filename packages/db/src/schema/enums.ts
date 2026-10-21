@@ -39,6 +39,7 @@ import {
   NOTIFICATION_KINDS,
   NOTIFICATION_MODES,
   OUT_OF_CLASS_KINDS,
+  PAYMENT_PURPOSES,
   PERIOD_KINDS,
   PLAN_APPROVAL_STAGES,
   PLAN_SIGNATURE_KINDS,
@@ -130,3 +131,4 @@ export const protocolDirectionEnum = pgEnum('protocol_direction', PROTOCOL_DIREC
 export const publicNoticeKindEnum = pgEnum('public_notice_kind', PUBLIC_NOTICE_KINDS);
 export const staffRequestKindEnum = pgEnum('staff_request_kind', STAFF_REQUEST_KINDS);
 export const staffRequestStatusEnum = pgEnum('staff_request_status', STAFF_REQUEST_STATUSES);
+export const paymentPurposeEnum = pgEnum('payment_purpose', PAYMENT_PURPOSES);

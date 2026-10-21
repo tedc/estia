@@ -16,8 +16,8 @@ provvedimenti disciplinari, ore di Educazione civica, orientamento e PCTO, lista
 note sanitarie, misure compensative e dispensative.
 Dal 21/10 (solo API) un agente lavora su 25 moduli in ordine (17 della prima richiesta, 18–25 aggiunte
 dall'umano), un commit per voce (elenco in
-`docs/devlog.md`, voce del 21/10). Fatti: 1. calendario scolastico; 2. esiti dello scrutinio finale; 3. recupero e potenziamento; 4. famiglie e tutela; 5. moduli e consensi; 6. uscite e viaggi; 7. assenze del personale e ore scoperte; 8. messaggi; 9. notifiche (solo coda e preferenze); 10. allegati; 11. documenti del docente; 12. organi collegiali; 13. segreteria; 14. statistiche; 15. prenotazioni; 16. libri di testo; 17. certificazione delle competenze; 18. ruoli del personale; 19. circolari; 20. PFI e ciclo di PEI/PDP; 21. collegio dei docenti e delibere; 22. protocollo informatico; 23. albo online e Amministrazione trasparente; 24. sportello del personale.
-Tutto verde (`pnpm check`, 714 test).
+`docs/devlog.md`, voce del 21/10). Fatti: 1. calendario scolastico; 2. esiti dello scrutinio finale; 3. recupero e potenziamento; 4. famiglie e tutela; 5. moduli e consensi; 6. uscite e viaggi; 7. assenze del personale e ore scoperte; 8. messaggi; 9. notifiche (solo coda e preferenze); 10. allegati; 11. documenti del docente; 12. organi collegiali; 13. segreteria; 14. statistiche; 15. prenotazioni; 16. libri di testo; 17. certificazione delle competenze; 18. ruoli del personale; 19. circolari; 20. PFI e ciclo di PEI/PDP; 21. collegio dei docenti e delibere; 22. protocollo informatico; 23. albo online e Amministrazione trasparente; 24. sportello del personale; 25. pagamenti pagoPA.
+Tutto verde (`pnpm check`, 735 test).
 
 ## Prossima azione
 

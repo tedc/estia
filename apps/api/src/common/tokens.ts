@@ -5,3 +5,5 @@ export const AUTH = Symbol('AUTH');
 export const AUTH_DATABASE = Symbol('AUTH_DATABASE');
 // Where attachment bytes live (src/storage/storage.ts).
 export const STORAGE = Symbol('STORAGE');
+// The pagoPA payment partner (src/payment-gateway/gateway.ts).
+export const PAYMENT_GATEWAY = Symbol('PAYMENT_GATEWAY');

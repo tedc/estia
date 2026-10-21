@@ -63,6 +63,7 @@ export const CAPABILITIES = [
   'albo.cancel',
   'staff_requests.decide_teachers',
   'staff_requests.decide_ata',
+  'payments.manage',
 ] as const;
 
 /** What this session may do in the school, from its effective roles. */

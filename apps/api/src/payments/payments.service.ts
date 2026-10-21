@@ -1,0 +1,400 @@
+import { Inject, Injectable } from '@nestjs/common';
+import type {
+  CancelRequest,
+  ClassPayments,
+  CreatedPaymentNotices,
+  CreatedResponse,
+  CreatePaymentNotices,
+  PaymentNotice,
+  SimulatePayment,
+} from '@registro/contracts';
+import {
+  classGroups,
+  enrollments,
+  fieldTrips,
+  paymentNotices,
+  students,
+  type TenantTransaction,
+  tripParticipants,
+} from '@registro/db';
+import {
+  checkDebtor,
+  checkNoticeCancellation,
+  isAdult,
+  newId,
+  paymentStatus,
+  paymentSummary,
+} from '@registro/domain';
+import { and, asc, desc, eq, gte, inArray, isNull, lte, or, type SQL } from 'drizzle-orm';
+import { classOfStudent, hasCapability, relationToStudent, todayInItaly } from '../common/access';
+import { SchoolActions } from '../common/actions';
+import { badRequest, forbidden, notFound, unprocessable } from '../common/api-errors';
+import { familyOf, notify } from '../common/notify';
+import { PAYMENT_GATEWAY } from '../common/tokens';
+import { FakePaymentGateway } from '../payment-gateway/fake';
+import type { PaymentGateway, PositionState } from '../payment-gateway/payment-gateway';
+import { cancellationBy, cancellationOf } from '../register/cancellation';
+import type { SchoolContext } from '../school-context/school-context';
+
+type Row = typeof paymentNotices.$inferSelect;
+
+/**
+ * pagoPA payment notices: issued by the office (one debt position per student at the payment
+ * partner), seen by the family and the student of age, paid as the partner reports, cancelled
+ * with a reason here and at the partner. Never edited.
+ */
+@Injectable()
+export class PaymentsService {
+  constructor(
+    private readonly actions: SchoolActions,
+    @Inject(PAYMENT_GATEWAY) private readonly gateway: PaymentGateway,
+  ) {}
+
+  create(ctx: SchoolContext, input: CreatePaymentNotices): Promise<CreatedPaymentNotices> {
+    requirePayments(ctx);
+    return this.actions.write(ctx, async (tx) => {
+      const today = todayInItaly();
+      if (input.dueOn < today)
+        throw unprocessable('due_date_past', 'La scadenza dell’avviso è già passata.');
+      if (input.fieldTripId) {
+        const [trip] = await tx
+          .select()
+          .from(fieldTrips)
+          .where(eq(fieldTrips.id, input.fieldTripId));
+        if (!trip) throw notFound('field_trip_not_found', 'Uscita inesistente.');
+        if (trip.cancelledAt) throw unprocessable('trip_cancelled', 'L’uscita è annullata.');
+      }
+      const debtors = await this.debtors(tx, input, today);
+      if (debtors.length === 0)
+        throw unprocessable('no_debtors', 'Nessuno studente a cui intestare l’avviso.');
+      // pagoPA identifies the debtor by codice fiscale: every student needs one, or none is issued.
+      for (const reason of ['debtor_tax_code_missing', 'debtor_tax_code_invalid'] as const) {
+        const wrong = debtors.filter((d) => {
+          const check = checkDebtor(d.taxCode);
+          return !check.ok && check.reason === reason;
+        });
+        if (wrong.length > 0)
+          throw unprocessable(
+            reason,
+            `${reason === 'debtor_tax_code_missing' ? 'Manca' : 'Non è valido'} il codice fiscale di: ${wrong
+              .map((d) => `${d.givenName} ${d.familyName}`)
+              .join(', ')}. Serve a pagoPA per intestare l’avviso.`,
+          );
+      }
+      const ids: string[] = [];
+      for (const debtor of debtors) {
+        const id = newId('paymentNotice');
+        const position = await this.gateway.open({
+          reference: id,
+          schoolId: ctx.schoolId,
+          debtor: {
+            taxCode: (checkDebtor(debtor.taxCode) as { taxCode: string }).taxCode,
+            fullName: `${debtor.givenName} ${debtor.familyName}`,
+          },
+          description: input.description,
+          amountCents: input.amountCents,
+          dueOn: input.dueOn,
+        });
+        await tx.insert(paymentNotices).values({
+          id,
+          schoolId: ctx.schoolId,
+          studentId: debtor.id,
+          classGroupId: debtor.classGroupId,
+          fieldTripId: input.fieldTripId ?? null,
+          purpose: input.purpose,
+          description: input.description,
+          amountCents: input.amountCents,
+          dueOn: input.dueOn,
+          gateway: this.gateway.name,
+          iuv: position.iuv,
+          noticeCode: position.noticeCode,
+          createdBy: ctx.userId,
+        });
+        await notify(tx, ctx.userId, ctx.schoolId, {
+          kind: 'payment',
+          targetId: id,
+          studentId: debtor.id,
+          userIds: await familyOf(tx, [debtor.id], today),
+        });
+        ids.push(id);
+      }
+      const recipients = input.recipients;
+      return {
+        result: { ids },
+        record: {
+          action: 'payment_notice.create',
+          targetId:
+            recipients.kind === 'student'
+              ? recipients.studentId
+              : recipients.kind === 'class'
+                ? recipients.classGroupId
+                : (input.fieldTripId ?? null),
+          // Amounts and purpose only: no codice fiscale, no names in the audit trail.
+          details: {
+            recipients: recipients.kind,
+            count: ids.length,
+            purpose: input.purpose,
+            amountCents: input.amountCents,
+            dueOn: input.dueOn,
+            fieldTripId: input.fieldTripId ?? null,
+            gateway: this.gateway.name,
+          },
+        },
+      };
+    });
+  }
+
+  /** The notices of a student: their family, the student of age, the payments office. */
+  forStudent(ctx: SchoolContext, studentId: string): Promise<PaymentNotice[]> {
+    return this.actions.read(ctx, async (tx) => {
+      const today = todayInItaly();
+      const relation = await relationToStudent(tx, ctx, studentId, today);
+      if (
+        relation === 'teacher' ||
+        (relation === 'admin' && !hasCapability(ctx, 'payments.manage'))
+      )
+        throw forbidden(
+          'payments_not_visible',
+          'Gli avvisi di pagamento li vedono la famiglia e chi segue i pagamenti.',
+        );
+      if (relation === 'self') {
+        const [student] = await tx
+          .select({ birthDate: students.birthDate })
+          .from(students)
+          .where(eq(students.id, studentId));
+        if (!student || !isAdult(student.birthDate, today))
+          throw forbidden(
+            'payments_not_visible',
+            'Gli avvisi di pagamento di uno studente minorenne li vede la famiglia.',
+          );
+      }
+      return this.notices(tx, eq(paymentNotices.studentId, studentId), today);
+    });
+  }
+
+  /** The state of a class: every notice issued to its students, by status and amount. */
+  forClass(ctx: SchoolContext, classGroupId: string): Promise<ClassPayments> {
+    requirePayments(ctx);
+    return this.actions.read(ctx, async (tx) => {
+      const [cls] = await tx
+        .select({ id: classGroups.id })
+        .from(classGroups)
+        .where(eq(classGroups.id, classGroupId));
+      if (!cls) throw notFound('class_not_found', 'Classe inesistente.');
+      const notices = await this.notices(
+        tx,
+        eq(paymentNotices.classGroupId, classGroupId),
+        todayInItaly(),
+      );
+      return { classGroupId, notices, summary: paymentSummary(notices) };
+    });
+  }
+
+  /** Cancelled with a reason, at the partner first: a paid notice is not cancelled. */
+  cancel(ctx: SchoolContext, id: string, input: CancelRequest): Promise<CreatedResponse> {
+    requirePayments(ctx);
+    return this.actions.write(ctx, async (tx) => {
+      const row = await this.notice(tx, id);
+      this.requireCancellable(row);
+      const state = await this.gateway.state(ctx.schoolId, row.iuv);
+      if (state.state === 'paid')
+        throw unprocessable(
+          'notice_paid',
+          'Il pagamento risulta già eseguito presso pagoPA: aggiorna lo stato dell’avviso.',
+        );
+      if (state.state === 'open') await this.gateway.cancel(ctx.schoolId, row.iuv);
+      await tx
+        .update(paymentNotices)
+        .set(cancellationBy(ctx, input.reason))
+        .where(eq(paymentNotices.id, id));
+      return {
+        result: { id },
+        record: { action: 'payment_notice.cancel', targetId: id, details: input },
+      };
+    });
+  }
+
+  /** Reads the position at the partner and records the payment it reports. */
+  refresh(ctx: SchoolContext, id: string): Promise<PaymentNotice> {
+    requirePayments(ctx);
+    return this.actions.write(ctx, async (tx) => {
+      const row = await this.notice(tx, id);
+      const state =
+        row.paidAt || row.cancelledAt ? null : await this.gateway.state(ctx.schoolId, row.iuv);
+      if (state) await this.recordPayment(tx, row, state);
+      return {
+        result: await this.view(tx, id),
+        record: {
+          action: 'payment_notice.refresh',
+          targetId: id,
+          details: { state: state?.state ?? null },
+        },
+      };
+    });
+  }
+
+  /**
+   * Development and tests only: pays the position at the fake partner and records it. With a
+   * real partner the endpoint does not exist (404).
+   */
+  simulatePayment(ctx: SchoolContext, id: string, input: SimulatePayment): Promise<PaymentNotice> {
+    const gateway = this.gateway;
+    if (!(gateway instanceof FakePaymentGateway))
+      throw notFound('not_available', 'Disponibile solo con il driver di pagamento finto.');
+    requirePayments(ctx);
+    return this.actions.write(ctx, async (tx) => {
+      const row = await this.notice(tx, id);
+      if (row.cancelledAt) throw unprocessable('notice_cancelled', 'L’avviso è annullato.');
+      if (row.paidAt) throw unprocessable('notice_paid', 'L’avviso è già pagato.');
+      const state = await gateway.simulatePayment(
+        ctx.schoolId,
+        row.iuv,
+        input.paidAt ? new Date(input.paidAt) : new Date(),
+      );
+      await this.recordPayment(tx, row, state);
+      return {
+        result: await this.view(tx, id),
+        record: { action: 'payment_notice.simulate_payment', targetId: id, details: {} },
+      };
+    });
+  }
+
+  private async recordPayment(tx: TenantTransaction, row: Row, state: PositionState) {
+    if (state.state !== 'paid') return;
+    await tx
+      .update(paymentNotices)
+      .set({
+        paidAt: state.paidAt,
+        paymentReference: state.paymentReference,
+        paymentRecordedAt: new Date(),
+      })
+      .where(eq(paymentNotices.id, row.id));
+  }
+
+  private requireCancellable(row: Row) {
+    const check = checkNoticeCancellation(
+      paymentStatus(
+        { paid: row.paidAt !== null, cancelled: row.cancelledAt !== null, dueOn: row.dueOn },
+        todayInItaly(),
+      ),
+    );
+    if (!check.ok)
+      throw unprocessable(
+        check.reason,
+        check.reason === 'notice_paid' ? 'L’avviso è già pagato.' : 'L’avviso è già annullato.',
+      );
+  }
+
+  /** The students a request is for, with their codice fiscale and the class they are in. */
+  private async debtors(tx: TenantTransaction, input: CreatePaymentNotices, today: string) {
+    const recipients = input.recipients;
+    let rows: { id: string; classGroupId: string | null }[];
+    if (recipients.kind === 'student') {
+      rows = [
+        {
+          id: recipients.studentId,
+          classGroupId: await classOfStudent(tx, recipients.studentId, today),
+        },
+      ];
+    } else if (recipients.kind === 'class') {
+      const [cls] = await tx
+        .select({ id: classGroups.id })
+        .from(classGroups)
+        .where(eq(classGroups.id, recipients.classGroupId));
+      if (!cls) throw notFound('class_not_found', 'Classe inesistente.');
+      rows = await tx
+        .select({ id: enrollments.studentId, classGroupId: enrollments.classGroupId })
+        .from(enrollments)
+        .where(
+          and(
+            eq(enrollments.classGroupId, recipients.classGroupId),
+            lte(enrollments.startsOn, today),
+            or(isNull(enrollments.endsOn), gte(enrollments.endsOn, today)),
+          ),
+        );
+    } else {
+      if (!input.fieldTripId)
+        throw badRequest('field_trip_required', 'Indica l’uscita di cui avvisare i partecipanti.');
+      const participants = await tx
+        .select({ id: tripParticipants.studentId })
+        .from(tripParticipants)
+        .where(
+          and(eq(tripParticipants.tripId, input.fieldTripId), isNull(tripParticipants.cancelledAt)),
+        );
+      rows = [];
+      for (const p of participants)
+        rows.push({ id: p.id, classGroupId: await classOfStudent(tx, p.id, today) });
+    }
+    if (rows.length === 0) return [];
+    const people = await tx
+      .select({
+        id: students.id,
+        givenName: students.givenName,
+        familyName: students.familyName,
+        taxCode: students.taxCode,
+      })
+      .from(students)
+      .where(
+        inArray(
+          students.id,
+          rows.map((r) => r.id),
+        ),
+      )
+      .orderBy(asc(students.familyName), asc(students.givenName));
+    if (recipients.kind === 'student' && people.length === 0)
+      throw notFound('student_not_found', 'Studente inesistente.');
+    const classOf = new Map(rows.map((r) => [r.id, r.classGroupId]));
+    return people.map((p) => ({ ...p, classGroupId: classOf.get(p.id) ?? null }));
+  }
+
+  private async notice(tx: TenantTransaction, id: string): Promise<Row> {
+    const [row] = await tx.select().from(paymentNotices).where(eq(paymentNotices.id, id));
+    if (!row) throw notFound('payment_notice_not_found', 'Avviso di pagamento inesistente.');
+    return row;
+  }
+
+  private async view(tx: TenantTransaction, id: string): Promise<PaymentNotice> {
+    const [notice] = await this.notices(tx, eq(paymentNotices.id, id), todayInItaly());
+    if (!notice) throw notFound('payment_notice_not_found', 'Avviso di pagamento inesistente.');
+    return notice;
+  }
+
+  private async notices(
+    tx: TenantTransaction,
+    where: SQL,
+    today: string,
+  ): Promise<PaymentNotice[]> {
+    const rows = await tx
+      .select({ n: paymentNotices, givenName: students.givenName, familyName: students.familyName })
+      .from(paymentNotices)
+      .innerJoin(students, eq(students.id, paymentNotices.studentId))
+      .where(where)
+      .orderBy(desc(paymentNotices.dueOn), asc(students.familyName), asc(students.givenName));
+    return rows.map(({ n, givenName, familyName }) => ({
+      id: n.id,
+      studentId: n.studentId,
+      studentName: `${givenName} ${familyName}`,
+      classGroupId: n.classGroupId,
+      fieldTripId: n.fieldTripId,
+      purpose: n.purpose,
+      description: n.description,
+      amountCents: n.amountCents,
+      dueOn: n.dueOn,
+      noticeCode: n.noticeCode,
+      iuv: n.iuv,
+      status: paymentStatus(
+        { paid: n.paidAt !== null, cancelled: n.cancelledAt !== null, dueOn: n.dueOn },
+        today,
+      ),
+      paidAt: n.paidAt?.toISOString() ?? null,
+      paymentReference: n.paymentReference,
+      createdAt: n.createdAt.toISOString(),
+      cancellation: cancellationOf(n),
+    }));
+  }
+}
+
+function requirePayments(ctx: SchoolContext) {
+  if (!hasCapability(ctx, 'payments.manage'))
+    throw forbidden('role_required', 'Il tuo ruolo non permette questa operazione.');
+}

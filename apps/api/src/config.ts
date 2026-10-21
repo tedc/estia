@@ -36,6 +36,8 @@ const ConfigSchema = z
       .positive()
       .max(50 * 1024 * 1024)
       .default(10 * 1024 * 1024),
+    // pagoPA notices go through a payment partner (src/payment-gateway/): only `fake` exists.
+    PAYMENTS_DRIVER: z.string().default('fake'),
   })
   .superRefine((env, ctx) => {
     if (env.STORAGE_DRIVER === 's3') {
@@ -50,6 +52,12 @@ const ConfigSchema = z
         if (env[key] === undefined)
           ctx.addIssue({ code: 'custom', path: [key], message: 'required with STORAGE_DRIVER=s3' });
     }
+    if (env.PAYMENTS_DRIVER !== 'fake')
+      ctx.addIssue({
+        code: 'custom',
+        path: ['PAYMENTS_DRIVER'],
+        message: `no payment driver "${env.PAYMENTS_DRIVER}" yet: only "fake" exists, the link to a pagoPA partner is still to be built (docs/gaps.md)`,
+      });
     for (const provider of ['SPID', 'CIE'] as const) {
       const keys = [
         `${provider}_OIDC_DISCOVERY_URL`,

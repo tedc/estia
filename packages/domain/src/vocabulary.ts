@@ -310,6 +310,7 @@ export const NOTIFICATION_KINDS = [
   'meeting',
   'consent_request',
   'message',
+  'payment',
 ] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 
@@ -507,3 +508,17 @@ export type StaffRequestKind = (typeof STAFF_REQUEST_KINDS)[number];
  */
 export const STAFF_REQUEST_STATUSES = ['pending', 'approved', 'rejected', 'recorded'] as const;
 export type StaffRequestStatus = (typeof STAFF_REQUEST_STATUSES)[number];
+
+/**
+ * What a pagoPA payment notice (avviso di pagamento) is for: a contribution to the school (in
+ * most cases voluntary), a field trip or study trip, the school insurance, something else.
+ */
+export const PAYMENT_PURPOSES = ['contribution', 'trip', 'insurance', 'other'] as const;
+export type PaymentPurpose = (typeof PAYMENT_PURPOSES)[number];
+
+/**
+ * Where a payment notice stands: to be paid, paid (as the payment partner reported), expired
+ * (computed: not paid after its due date), cancelled with a reason.
+ */
+export const PAYMENT_STATUSES = ['to_pay', 'paid', 'expired', 'cancelled'] as const;
+export type PaymentStatus = (typeof PAYMENT_STATUSES)[number];

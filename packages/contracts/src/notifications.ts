@@ -9,6 +9,7 @@ export const NOTIFICATION_KINDS = [
   'meeting',
   'consent_request',
   'message',
+  'payment',
 ] as const;
 export const NOTIFICATION_CHANNELS = ['email', 'push'] as const;
 export const NOTIFICATION_MODES = ['immediate', 'digest', 'off'] as const;

@@ -47,6 +47,11 @@ export const CAPABILITIES = [
   'staff_requests.decide_teachers',
   /** Decide the requests of the ATA personnel at the personnel desk: the DSGA. */
   'staff_requests.decide_ata',
+  /**
+   * Issue and cancel pagoPA payment notices and follow their state by class: the DSGA, who runs
+   * the school's accounts, the office and the principal.
+   */
+  'payments.manage',
 ] as const;
 export type Capability = (typeof CAPABILITIES)[number];
 
@@ -92,6 +97,7 @@ const GRANTS: Record<Capability, readonly Role[]> = {
   'albo.cancel': ['principal', 'dsga'],
   'staff_requests.decide_teachers': ['principal'],
   'staff_requests.decide_ata': ['dsga'],
+  'payments.manage': ['principal', 'dsga', 'secretary', 'admin_assistant_students'],
 };
 
 /** The roles holding a capability. */

@@ -20,6 +20,10 @@ chi la chiude la sposta in fondo con la data.
 | Collegamento di SPID/CIE al profilo per codice fiscale (non solo email) | `apps/api/src/auth`      |     |
 | Pulsanti SPID e CIE con la grafica ufficiale (oggi pulsanti testuali) | `apps/web`                 |     |
 | Adesione SPID (AgID o aggregatore) e federazione CIE              | fuori dal codice             |     |
+| Pagamenti pagoPA, collegamento vero: driver di `PaymentGateway` per un partner tecnologico o intermediario (adesione a PagoPA S.p.A. con il codice IPA della scuola, oppure PagoInRete del Ministero), dati dell'ente creditore nell'avviso, avviso stampabile con QR code e ricevuta | `apps/api/src/payment-gateway/payment-gateway.ts` | |
+| Pagamenti pagoPA: esito del pagamento notificato dal partner (callback firmata) e riconciliazione periodica, oggi solo lettura su richiesta (`refresh`); posizioni orfane presso il partner se la transazione fallisce dopo l'apertura | `apps/api/src/payments/payments.service.ts` | |
+| Codice fiscale dello studente: nessun endpoint per aggiungerlo o correggerlo dopo l'inserimento, e senza codice fiscale l'avviso pagoPA si rifiuta (`debtor_tax_code_missing`) | `apps/api/src/people/people.controller.ts` | |
+| Pagamenti: rimborso di un avviso pagato, rate (acconto e saldo) come piano, stato per uscita o viaggio, interfaccia web per segreteria e famiglie | `apps/api/src/payments/payments.service.ts` | |
 | La risposta di login contiene il token di sessione nel corpo: valutare se toglierlo per i browser | `apps/api/src/auth` | |
 | Interfaccia per la segreteria (oggi la struttura si crea solo via API) | `apps/web`             |     |
 | Modifica della scala dei voti e dei metodi di accesso della scuola dall'API | `apps/api`        |     |
@@ -105,3 +109,4 @@ chi la chiude la sposta in fondo con la data.
 | Protocollo informatico con titolario, impronta del documento, annullamento autorizzato e registro giornaliero | 2026-10-21 |
 | Albo online con periodo di pubblicazione e archivio storico, Amministrazione trasparente a sezioni, pagine pubbliche senza accesso | 2026-10-21 |
 | Sportello del personale: ferie, permessi, congedi, malattia e scioperi con protocollo automatico, decisione di DS o DSGA, assenze e banca delle ore generate | 2026-10-21 |
+| Pagamenti pagoPA: avvisi per studente, classe o partecipanti di un'uscita, interfaccia verso il partner con driver finto, pagamento simulato, annullamento e stato per classe | 2026-10-21 |

@@ -19,7 +19,14 @@ import { ClassEventsController } from './class-events/class-events.controller';
 import { ClassEventsService } from './class-events/class-events.service';
 import { SchoolActions } from './common/actions';
 import { ApiExceptionFilter } from './common/api-exception.filter';
-import { APP_CONFIG, AUTH, AUTH_DATABASE, DATABASE, STORAGE } from './common/tokens';
+import {
+  APP_CONFIG,
+  AUTH,
+  AUTH_DATABASE,
+  DATABASE,
+  PAYMENT_GATEWAY,
+  STORAGE,
+} from './common/tokens';
 import { CircularsController } from './communications/circulars.controller';
 import { CircularsService } from './communications/circulars.service';
 import { CommunicationsController } from './communications/communications.controller';
@@ -49,6 +56,9 @@ import { MessagesController } from './messages/messages.controller';
 import { MessagesService } from './messages/messages.service';
 import { NotificationsController } from './notifications/notifications.controller';
 import { NotificationsService } from './notifications/notifications.service';
+import { createPaymentGateway } from './payment-gateway/gateway';
+import { PaymentsController } from './payments/payments.controller';
+import { PaymentsService } from './payments/payments.service';
 import { PeopleController } from './people/people.controller';
 import { PeopleService } from './people/people.service';
 import { ArrangementsController } from './presence/arrangements.controller';
@@ -152,6 +162,7 @@ export class AppModule implements OnApplicationShutdown {
         AlboController,
         PublicPagesController,
         StaffRequestsController,
+        PaymentsController,
       ],
       providers: [
         { provide: APP_CONFIG, useValue: config },
@@ -160,6 +171,7 @@ export class AppModule implements OnApplicationShutdown {
         { provide: AUTH, useValue: createAuth(config, authDb.db) },
         { provide: APP_FILTER, useClass: ApiExceptionFilter },
         { provide: STORAGE, useValue: createStorage(config) },
+        { provide: PAYMENT_GATEWAY, useValue: createPaymentGateway(config) },
         SchoolContextGuard,
         SchoolActions,
         StructureService,
@@ -205,6 +217,7 @@ export class AppModule implements OnApplicationShutdown {
         TransparencyService,
         PublicPagesService,
         StaffRequestsService,
+        PaymentsService,
       ],
       exports: [AUTH],
     };
