@@ -3,7 +3,7 @@
 import { SignInMethodsResponseSchema } from '@registro/contracts';
 import { useRouter } from 'next/navigation';
 import { type FormEvent, useEffect, useState } from 'react';
-import { api } from '@/lib/api';
+import { api, messageOf } from '@/lib/api';
 
 type Methods = { password: boolean; spid: boolean; cie: boolean };
 
@@ -16,7 +16,7 @@ export default function SignInPage() {
   useEffect(() => {
     api('/me/sign-in-methods', { schema: SignInMethodsResponseSchema })
       .then(setMethods)
-      .catch((e: Error) => setError(e.message));
+      .catch((e: unknown) => setError(messageOf(e)));
   }, []);
 
   async function signInWithPassword(event: FormEvent<HTMLFormElement>) {
@@ -31,8 +31,7 @@ export default function SignInPage() {
       });
       router.replace('/');
     } catch {
-      setError('Email o password non corretti.');
-    } finally {
+      setError('Email o password non corretti. Controlla e riprova.');
       setBusy(false);
     }
   }
@@ -47,7 +46,7 @@ export default function SignInPage() {
       });
       if (result.url) window.location.assign(result.url);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Accesso non riuscito.');
+      setError(messageOf(e));
       setBusy(false);
     }
   }
@@ -55,25 +54,26 @@ export default function SignInPage() {
   return (
     <main className="signin">
       <div className="signin-card">
-        <div>
-          <h1 className="title" style={{ fontSize: 40 }}>
-            Registro
-          </h1>
-          <p className="muted" style={{ marginTop: 6 }}>
-            Il registro elettronico della scuola.
-          </p>
+        <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
+          <span className="mark" aria-hidden="true" style={{ width: 34, height: 34, fontSize: 19 }}>
+            R
+          </span>
+          <div>
+            <h1 className="title">Registro</h1>
+            <p className="label">Il registro elettronico della scuola</p>
+          </div>
         </div>
         {error ? (
-          <p className="message error" role="alert">
+          <p className="callout red" role="alert">
             {error}
           </p>
         ) : null}
         {methods && (methods.spid || methods.cie) ? (
-          <div style={{ display: 'grid', gap: 8 }}>
+          <div className="stack tight">
             {methods.spid ? (
               <button
                 type="button"
-                className="identity"
+                className="btn accent"
                 disabled={busy}
                 onClick={() => signInWithIdentity('spid')}
               >
@@ -83,7 +83,7 @@ export default function SignInPage() {
             {methods.cie ? (
               <button
                 type="button"
-                className="identity"
+                className="btn accent"
                 disabled={busy}
                 onClick={() => signInWithIdentity('cie')}
               >
@@ -93,12 +93,12 @@ export default function SignInPage() {
             <p className="divider">personale della scuola</p>
           </div>
         ) : null}
-        <form style={{ display: 'grid', gap: 14 }} onSubmit={signInWithPassword}>
-          <label>
+        <form className="form" onSubmit={signInWithPassword}>
+          <label className="field">
             Email
             <input name="email" type="email" autoComplete="username" required />
           </label>
-          <label>
+          <label className="field">
             Password
             <input
               name="password"
@@ -108,12 +108,12 @@ export default function SignInPage() {
               minLength={12}
             />
           </label>
-          <button type="submit" disabled={busy}>
+          <button type="submit" className="btn" disabled={busy}>
             {busy ? 'Accesso in corso…' : 'Accedi'}
           </button>
         </form>
-        <p className="muted" style={{ fontSize: 13 }}>
-          Genitori e studenti entrano con SPID o CIE.
+        <p className="label">
+          Genitori e studenti entrano con SPID o CIE: la password serve solo al personale.
         </p>
       </div>
     </main>

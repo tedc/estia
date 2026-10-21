@@ -14,7 +14,7 @@ export class ApiRequestError extends Error {
   }
 }
 
-interface RequestOptions<T> {
+export interface RequestOptions<T> {
   method?: 'GET' | 'POST';
   body?: unknown;
   schoolId?: string | null;
@@ -42,17 +42,26 @@ export async function api<T = unknown>(path: string, options: RequestOptions<T> 
     throw new ApiRequestError(
       0,
       'network_error',
-      'Il registro non è raggiungibile. Controlla la connessione.',
+      'Il registro non è raggiungibile. Controlla la connessione e riprova.',
     );
   }
 
   const text = await response.text();
-  const json: unknown = text ? JSON.parse(text) : null;
+  let json: unknown = null;
+  try {
+    json = text ? JSON.parse(text) : null;
+  } catch {
+    json = null;
+  }
   if (!response.ok) {
     const parsed = ApiErrorSchema.safeParse(json);
     throw parsed.success
       ? new ApiRequestError(response.status, parsed.data.error.code, parsed.data.error.message)
-      : new ApiRequestError(response.status, 'unexpected_error', 'Si è verificato un errore.');
+      : new ApiRequestError(
+          response.status,
+          'unexpected_error',
+          'Si è verificato un errore. Riprova tra poco.',
+        );
   }
   if (!options.schema) return json as T;
   const parsed = options.schema.safeParse(json);
@@ -61,4 +70,8 @@ export async function api<T = unknown>(path: string, options: RequestOptions<T> 
   return parsed.data;
 }
 
-export const apiUrl = (path: string) => `${API_URL}${path}`;
+/** The message to show for any failure: the API's own, or a generic one. */
+export function messageOf(error: unknown): string {
+  if (error instanceof ApiRequestError || error instanceof Error) return error.message;
+  return 'Operazione non riuscita.';
+}

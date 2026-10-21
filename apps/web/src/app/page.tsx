@@ -1,88 +1,96 @@
 'use client';
 
+import { type MeResponse, MeResponseSchema } from '@registro/contracts';
 import { useRouter } from 'next/navigation';
-import { useEffect } from 'react';
-import { useSession } from '@/components/use-session';
+import { useEffect, useState } from 'react';
+import { ApiRequestError, api, messageOf } from '@/lib/api';
 import { ROLE_LABELS } from '@/lib/format';
+import { abilitiesOf, homeOf } from '@/lib/roles';
 import { saveSchoolId } from '@/lib/school';
 
-/** School picker. With exactly one usable school it goes straight in. */
+/** School picker. With exactly one usable school it goes straight to the person's home. */
 export default function HomePage() {
   const router = useRouter();
-  const { me, error } = useSession({ needsSchool: false });
-  const usable = me?.schools.filter((s) => s.effectiveRoles.length > 0) ?? [];
+  const [me, setMe] = useState<MeResponse | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (me && usable.length === 1 && me.schools.length === 1) {
-      saveSchoolId(usable[0]?.schoolId ?? '');
-      router.replace('/scuola');
-    }
-  }, [me, usable, router]);
+    api('/me', { schema: MeResponseSchema })
+      .then((loaded) => {
+        const usable = loaded.schools.filter((s) => s.effectiveRoles.length > 0);
+        const only = usable[0];
+        if (only && loaded.schools.length === 1) {
+          saveSchoolId(only.schoolId);
+          router.replace(homeOf(abilitiesOf(only.effectiveRoles)));
+          return;
+        }
+        setMe(loaded);
+      })
+      .catch((e: unknown) => {
+        if (e instanceof ApiRequestError && e.status === 401) router.replace('/accedi');
+        else setError(messageOf(e));
+      });
+  }, [router]);
 
-  function choose(schoolId: string) {
-    saveSchoolId(schoolId);
-    router.push('/scuola');
+  function choose(school: MeResponse['schools'][number]) {
+    saveSchoolId(school.schoolId);
+    router.push(homeOf(abilitiesOf(school.effectiveRoles)));
   }
 
   if (error)
     return (
-      <main className="page">
-        <p className="message error">{error}</p>
+      <main className="signin">
+        <p className="callout red" role="alert">
+          {error}
+        </p>
       </main>
     );
   if (!me)
     return (
-      <main className="page">
-        <p className="muted">Caricamento…</p>
+      <main className="signin">
+        <p className="muted" role="status">
+          Apro il registro…
+        </p>
       </main>
     );
 
   return (
-    <main className="page" style={{ maxWidth: 720 }}>
-      <h1 className="title">Scegli la scuola</h1>
-      {me.schools.length === 0 ? (
-        <p>Non hai ruoli in nessuna scuola. Rivolgiti alla segreteria.</p>
-      ) : null}
-      <div className="list" style={{ marginTop: 24 }}>
-        {me.schools.map((school) => {
-          const blocked = school.roles.filter((r) => !school.effectiveRoles.includes(r));
-          return (
-            <div
-              key={school.schoolId}
-              style={{
-                padding: '18px 0',
-                borderBottom: '1px solid var(--line)',
-                display: 'grid',
-                gap: 8,
-              }}
-            >
-              <h2
-                className="big"
-                style={{ fontFamily: 'var(--serif)', fontWeight: 500, fontSize: 24 }}
-              >
-                {school.schoolName}
-              </h2>
-              <p>
-                {school.effectiveRoles.length > 0
-                  ? `Puoi agire come: ${school.effectiveRoles.map((r) => ROLE_LABELS[r]).join(', ')}.`
-                  : 'Con questo accesso non puoi agire in questa scuola.'}
-              </p>
-              {blocked.length > 0 ? (
-                <p className="muted">
-                  Per agire come {blocked.map((r) => ROLE_LABELS[r]?.toLowerCase()).join(', ')}{' '}
-                  entra con SPID o CIE.
+    <main className="signin">
+      <div className="signin-card" style={{ width: 'min(560px, 100%)' }}>
+        <h1 className="title">Scegli la scuola</h1>
+        {me.schools.length === 0 ? (
+          <p>
+            Non hai ruoli in nessuna scuola. Chiedi alla segreteria di aggiungerti con l’email{' '}
+            <strong>{me.user.email}</strong>.
+          </p>
+        ) : null}
+        <ul className="plain stack">
+          {me.schools.map((school) => {
+            const blocked = school.roles.filter((r) => !school.effectiveRoles.includes(r));
+            return (
+              <li key={school.schoolId} className="card">
+                <h2 style={{ fontSize: 17, fontWeight: 600 }}>{school.schoolName}</h2>
+                <p className="label" style={{ marginTop: 4 }}>
+                  {school.effectiveRoles.length > 0
+                    ? `Entri come ${school.effectiveRoles.map((r) => ROLE_LABELS[r]?.toLowerCase()).join(', ')}.`
+                    : 'Con questo accesso non puoi agire in questa scuola.'}
+                  {blocked.length > 0
+                    ? ` Per agire come ${blocked.map((r) => ROLE_LABELS[r]?.toLowerCase()).join(', ')} entra con SPID o CIE.`
+                    : ''}
                 </p>
-              ) : null}
-              <button
-                type="button"
-                disabled={school.effectiveRoles.length === 0}
-                onClick={() => choose(school.schoolId)}
-              >
-                Entra
-              </button>
-            </div>
-          );
-        })}
+                <button
+                  type="button"
+                  className="btn"
+                  style={{ marginTop: 10 }}
+                  disabled={school.effectiveRoles.length === 0}
+                  onClick={() => choose(school)}
+                >
+                  Entra
+                </button>
+              </li>
+            );
+          })}
+        </ul>
       </div>
     </main>
   );

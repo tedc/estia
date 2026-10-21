@@ -18,20 +18,48 @@
     "lineWidth": 100
   },
   "javascript": {
-    "parser": { "unsafeParameterDecoratorsEnabled": true },
-    "formatter": { "quoteStyle": "single", "semicolons": "always" }
+    "parser": {
+      "unsafeParameterDecoratorsEnabled": true
+    },
+    "formatter": {
+      "quoteStyle": "single",
+      "semicolons": "always"
+    }
   },
   "linter": {
     "rules": {
       "preset": "recommended",
-      "style": { "useImportType": "off" },
-      "suspicious": { "noConsole": "error" }
+      "style": {
+        "useImportType": "off"
+      },
+      "suspicious": {
+        "noConsole": "error"
+      }
     }
   },
   "overrides": [
     {
-      "includes": ["scripts/**", "**/src/scripts/**", "**/*.test.ts", "**/seed.ts"],
-      "linter": { "rules": { "suspicious": { "noConsole": "off" } } }
+      "includes": ["scripts/**", "**/src/scripts/**", "**/e2e/**", "**/*.test.ts", "**/seed.ts"],
+      "linter": {
+        "rules": {
+          "suspicious": {
+            "noConsole": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": ["apps/web/**/*.css"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noDescendingSpecificity": "off"
+          },
+          "complexity": {
+            "noImportantStyles": "off"
+          }
+        }
+      }
     }
   ]
 }

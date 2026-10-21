@@ -1,0 +1,314 @@
+'use client';
+
+import { TodayResponseSchema } from '@registro/contracts';
+import Link from 'next/link';
+import { usePathname, useRouter } from 'next/navigation';
+import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
+import { api } from '@/lib/api';
+import { ROLE_LABELS } from '@/lib/format';
+import { clearSchoolId } from '@/lib/school';
+import { type Command, useCommands, useOpenPalette } from './palette';
+import type { Session } from './session';
+import { Icon } from './ui';
+
+const METHOD = { password: 'password', spid: 'SPID', cie: 'CIE' } as const;
+
+interface NavItem {
+  href: string;
+  label: string;
+  count?: number | string;
+  alert?: boolean;
+  /** Also current on deeper paths. */
+  prefix?: boolean;
+}
+interface NavGroup {
+  title?: string;
+  items: NavItem[];
+}
+
+/** Sidebar shaped by the role of who signed in, the page on the right, ⌘K everywhere. */
+export function Shell({ session, children }: { session: Session; children: ReactNode }) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const openPalette = useOpenPalette();
+  const [drawer, setDrawer] = useState(false);
+  const [todo, setTodo] = useState<number | null>(null);
+  const { can, me, school } = session;
+
+  // The cockpit count in the sidebar: hours to sign and justifications to accept.
+  useEffect(() => {
+    if (!can.teacher) return;
+    session
+      .call('/me/today', { schema: TodayResponseSchema })
+      .then((t) => setTodo(t.unsignedHours.length + t.pendingJustifications.length))
+      .catch(() => setTodo(null));
+  }, [can.teacher, session]);
+
+  // Close the phone menu after moving to another page.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: pathname is the trigger.
+  useEffect(() => {
+    setDrawer(false);
+  }, [pathname]);
+
+  const signOut = useCallback(async () => {
+    await api('/api/auth/sign-out', { method: 'POST', body: {} }).catch(() => undefined);
+    clearSchoolId();
+    router.replace('/accedi');
+  }, [router]);
+
+  const groups = useMemo(() => navigation(session, todo), [session, todo]);
+  const commands = useMemo<Command[]>(() => {
+    const go = (href: string) => () => router.push(href);
+    const list: Command[] = groups.flatMap((g) =>
+      g.items.map((i) => ({
+        id: `nav-${i.href}`,
+        label: i.label,
+        group: g.title ?? 'Vai a',
+        run: go(i.href),
+      })),
+    );
+    for (const c of session.myClasses) {
+      list.push(
+        {
+          id: `v-${c.id}`,
+          label: `Voti della ${c.name}`,
+          group: 'Classi',
+          run: go(`/classi/${c.id}/voti`),
+        },
+        {
+          id: `a-${c.id}`,
+          label: `Agenda della ${c.name}`,
+          group: 'Classi',
+          run: go(`/classi/${c.id}/agenda`),
+        },
+        {
+          id: `e-${c.id}`,
+          label: `Elenco di evacuazione della ${c.name}`,
+          group: 'Classi',
+          keywords: 'emergenza sicurezza stampa',
+          run: go(`/classi/${c.id}/evacuazione`),
+        },
+        {
+          id: `s-${c.id}`,
+          label: `Scrutinio della ${c.name}`,
+          group: 'Classi',
+          run: go(`/classi/${c.id}/scrutinio`),
+        },
+      );
+    }
+    if (can.staff)
+      list.push({
+        id: 'new-com',
+        label: 'Nuova comunicazione',
+        group: 'Azioni',
+        keywords: 'circolare avviso scrivi',
+        run: go('/comunicazioni/nuova'),
+      });
+    list.push({
+      id: 'out',
+      label: 'Esci dal registro',
+      group: 'Azioni',
+      run: () => void signOut(),
+    });
+    return list;
+  }, [groups, session.myClasses, can.staff, router, signOut]);
+  useCommands(commands);
+
+  const current = (item: NavItem) =>
+    pathname === item.href || (item.prefix && pathname.startsWith(`${item.href}/`));
+  const roles = school.effectiveRoles.map((r) => ROLE_LABELS[r] ?? r).join(', ');
+
+  return (
+    <div className="app">
+      <a className="skip" href="#contenuto">
+        Vai al contenuto
+      </a>
+      <div className="topbar">
+        <button
+          type="button"
+          className="btn ghost icon"
+          aria-label="Apri il menu"
+          aria-expanded={drawer}
+          aria-controls="menu"
+          onClick={() => setDrawer(true)}
+        >
+          <Icon name="menu" />
+        </button>
+        <span className="grow">{school.schoolName}</span>
+        <button
+          type="button"
+          className="btn ghost icon"
+          aria-label="Cerca un comando"
+          onClick={openPalette}
+        >
+          <Icon name="search" />
+        </button>
+      </div>
+      {drawer ? (
+        <button
+          type="button"
+          className="drawer-scrim"
+          aria-label="Chiudi il menu"
+          onClick={() => setDrawer(false)}
+        />
+      ) : null}
+      <aside className="side" id="menu" data-open={drawer}>
+        <Link href={groups[0]?.items[0]?.href ?? '/'} className="brand">
+          <span className="mark" aria-hidden="true">
+            R
+          </span>
+          <span>
+            Registro
+            <small>{school.schoolName}</small>
+          </span>
+        </Link>
+        <button
+          type="button"
+          className="btn line small"
+          onClick={openPalette}
+          style={{ justifyContent: 'space-between' }}
+        >
+          <span>Cerca o fai…</span>
+          <span>
+            <span className="kbd">⌘</span> <span className="kbd">K</span>
+          </span>
+        </button>
+        {groups.map((g, gi) => (
+          <nav
+            // biome-ignore lint/suspicious/noArrayIndexKey: groups are fixed per role.
+            key={gi}
+            className="nav-group"
+            aria-label={g.title ?? 'Principale'}
+          >
+            {g.title ? <h2 className="nav-title">{g.title}</h2> : null}
+            {g.items.map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                className="nav-item"
+                aria-current={current(item) ? 'page' : undefined}
+              >
+                <span>{item.label}</span>
+                {item.count !== undefined ? (
+                  <span className={`count${item.alert ? ' alert' : ''}`}>{item.count}</span>
+                ) : null}
+              </Link>
+            ))}
+          </nav>
+        ))}
+        <div className="side-foot">
+          <span>
+            {me.user.displayName}
+            <br />
+            {roles}, con {METHOD[me.signInMethod]}
+          </span>
+          <div className="row">
+            {me.schools.length > 1 ? (
+              <Link href="/" className="btn ghost small">
+                Cambia scuola
+              </Link>
+            ) : null}
+            <button type="button" className="btn ghost small" onClick={signOut}>
+              Esci
+            </button>
+          </div>
+        </div>
+      </aside>
+      <main className="main" id="contenuto" tabIndex={-1}>
+        {children}
+      </main>
+      {can.family && !can.staff ? <FamilyTabbar session={session} pathname={pathname} /> : null}
+    </div>
+  );
+}
+
+function navigation(session: Session, todo: number | null): NavGroup[] {
+  const { can } = session;
+  const groups: NavGroup[] = [];
+  if (can.teacher) {
+    groups.push({
+      items: [
+        { href: '/oggi', label: 'Oggi', ...(todo ? { count: todo, alert: true } : {}) },
+        { href: '/agenda', label: 'Agenda' },
+        { href: '/comunicazioni', label: 'Comunicazioni', prefix: true },
+        { href: '/colloqui', label: 'Colloqui' },
+        { href: '/orario', label: 'Orario' },
+      ],
+    });
+    if (session.myClasses.length > 0)
+      groups.push({
+        title: 'Le mie classi',
+        items: session.myClasses.map((c) => ({
+          href: `/classi/${c.id}`,
+          label: c.name,
+          prefix: true,
+        })),
+      });
+    groups.push({ title: 'Fine periodo', items: [{ href: '/scrutini', label: 'Scrutini' }] });
+  }
+  if (can.office) {
+    groups.push({
+      title: can.teacher ? 'Segreteria' : undefined,
+      items: [
+        { href: '/segreteria', label: can.teacher ? 'Cruscotto' : 'Oggi' },
+        { href: '/segreteria/studenti', label: 'Studenti', prefix: true },
+        { href: '/segreteria/persone', label: 'Personale e famiglie' },
+        {
+          href: '/segreteria/classi',
+          label: 'Classi e cattedre',
+          count: session.directory?.classes.length,
+        },
+        { href: '/segreteria/orario', label: 'Orario e campanelle' },
+        { href: '/segreteria/anno', label: 'Anno e periodi' },
+        ...(can.presidenza ? [{ href: '/segreteria/supplenze', label: 'Supplenze' }] : []),
+        ...(can.teacher ? [] : [{ href: '/comunicazioni', label: 'Comunicazioni', prefix: true }]),
+        ...(can.teacher ? [] : [{ href: '/scrutini', label: 'Scrutini' }]),
+      ],
+    });
+  }
+  if (can.family && !can.staff) {
+    groups.push({
+      items: [{ href: '/comunicazioni', label: 'Comunicazioni', prefix: true }],
+    });
+    for (const s of session.myStudents) {
+      const base = `/famiglia/${s.id}`;
+      groups.push({
+        title: s.relation === 'self' ? 'Il mio registro' : s.givenName,
+        items: [
+          { href: base, label: 'Oggi' },
+          { href: `${base}/andamento`, label: s.relation === 'self' ? 'Voti' : 'Andamento' },
+          { href: `${base}/assenze`, label: 'Assenze' },
+          { href: `${base}/agenda`, label: 'Agenda e compiti' },
+          { href: `${base}/orario`, label: 'Orario' },
+          ...(s.relation === 'guardian' ? [{ href: `${base}/colloqui`, label: 'Colloqui' }] : []),
+          ...(s.relation === 'guardian' ? [{ href: `${base}/piano`, label: 'PEI e PDP' }] : []),
+        ],
+      });
+    }
+  }
+  return groups;
+}
+
+/** On the phone the family area has the five things they open most, at the thumb. */
+function FamilyTabbar({ session, pathname }: { session: Session; pathname: string }) {
+  const match = /^\/famiglia\/([^/]+)/.exec(pathname);
+  const sid = match?.[1] ?? session.myStudents[0]?.id;
+  if (!sid) return null;
+  const base = `/famiglia/${sid}`;
+  const items = [
+    { href: base, label: 'Oggi' },
+    { href: `${base}/andamento`, label: 'Andamento' },
+    { href: `${base}/agenda`, label: 'Agenda' },
+    { href: `${base}/assenze`, label: 'Assenze' },
+    { href: '/comunicazioni', label: 'Avvisi' },
+  ];
+  return (
+    <nav className="tabbar" aria-label="Sezioni">
+      {items.map((i) => (
+        <Link key={i.href} href={i.href} aria-current={pathname === i.href ? 'page' : undefined}>
+          {i.label}
+        </Link>
+      ))}
+    </nav>
+  );
+}
