@@ -336,6 +336,8 @@ export const ATTACHMENT_OWNER_KINDS = [
   'protocol_entry',
   'public_notice',
   'transparency_item',
+  /** The unredacted original of an act of the albo: for the office, never public. */
+  'public_notice_original',
 ] as const;
 export type AttachmentOwnerKind = (typeof ATTACHMENT_OWNER_KINDS)[number];
 

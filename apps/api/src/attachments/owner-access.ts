@@ -211,6 +211,30 @@ export async function requireOwnerAccess(
         throw unprocessable('notice_document_present', 'L’atto ha già il suo documento.');
       return;
     }
+    case 'public_notice_original': {
+      const [row] = await tx
+        .select({
+          cancelledAt: publicNotices.cancelledAt,
+          originalSha256: publicNotices.originalSha256,
+        })
+        .from(publicNotices)
+        .where(eq(publicNotices.id, ownerId));
+      if (!row) throw missing();
+      // The unredacted original: the office that publishes and who answers for publication.
+      if (!isAlboReader(ctx)) throw denied();
+      if (mode === 'read') return;
+      if (!hasCapability(ctx, 'albo.publish')) throw denied();
+      if (!upload)
+        throw unprocessable('published_document_kept', 'Il documento pubblicato non si ritira.');
+      if (row.cancelledAt)
+        throw unprocessable('notice_cancelled', 'La pubblicazione è stata annullata.');
+      if (!row.originalSha256 || row.originalSha256 !== upload.sha256)
+        throw unprocessable(
+          'not_the_declared_original',
+          'Il file non ha l’impronta dell’originale dichiarata alla pubblicazione.',
+        );
+      return;
+    }
     case 'transparency_item': {
       const [row] = await tx
         .select({ cancelledAt: transparencyItems.cancelledAt })

@@ -85,7 +85,6 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | [PROT-5](tasks/PROT-5.md) | Registro di emergenza | media | — |
 | [ALBO-3](tasks/ALBO-3.md) | Referto di avvenuta pubblicazione | media | — |
 | [ALBO-5](tasks/ALBO-5.md) | Scadenza dei dati di Amministrazione trasparente | media | — |
-| [ALBO-6](tasks/ALBO-6.md) | Atti con dati oscurati in due versioni | difficile | — |
 | [PLAN-1](tasks/PLAN-1.md) | Vocabolario delle misure comuni | media | — |
 | [PLAN-4](tasks/PLAN-4.md) | Notifica alla famiglia di una versione da firmare | media | — |
 | [PLAN-5](tasks/PLAN-5.md) | Firma dello studente maggiorenne e dei componenti del GLO | media | — |
@@ -246,3 +245,4 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | Circolare di plesso letta in classe solo nelle classi di quel plesso (COM-4) | 2026-10-21 |
 | Orari delle ore per plesso (`slot_times.campus_id`), usati per i minuti di ritardi e uscite e per la lista di evacuazione (TT-1) | 2026-10-21 |
 | Fascicoli sulla classificazione del titolario, numerati, con le registrazioni collegate (PROT-4) | 2026-10-21 |
+| Atti in due versioni: pubblica quella oscurata, l'originale (`public_notice_original`) solo per l'ufficio (ALBO-6) | 2026-10-21 |

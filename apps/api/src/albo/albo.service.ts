@@ -30,7 +30,7 @@ import {
 import { and, desc, eq, inArray, isNull, max, type SQL, sql } from 'drizzle-orm';
 import { hasCapability, todayInItaly } from '../common/access';
 import { SchoolActions } from '../common/actions';
-import { forbidden, notFound, unprocessable } from '../common/api-errors';
+import { badRequest, forbidden, notFound, unprocessable } from '../common/api-errors';
 import { lockAct } from '../common/locks';
 import { STORAGE } from '../common/tokens';
 import { mayReadReserved } from '../protocol/reserved';
@@ -56,6 +56,14 @@ export class AlboService {
    */
   async publish(ctx: SchoolContext, input: PublishNotice): Promise<PublishedNotice> {
     requirePublisher(ctx);
+    if (
+      input.originalSha256 &&
+      (!input.documentSha256 || input.originalSha256 === input.documentSha256)
+    )
+      throw badRequest(
+        'original_needs_redacted',
+        'L’originale accompagna una versione oscurata diversa, da pubblicare.',
+      );
     const source =
       input.protocolEntryId && !input.documentSha256
         ? await this.actions.read(ctx, (tx) =>
@@ -182,6 +190,7 @@ export class AlboService {
         deliberationId: input.deliberationId ?? null,
         circularId: input.circularId ?? null,
         documentSha256: input.documentSha256 ?? null,
+        originalSha256: input.originalSha256 ?? null,
       });
       if (copy)
         await tx.insert(attachments).values({
@@ -318,11 +327,11 @@ async function noticesWhere(tx: TenantTransaction, where: SQL | undefined): Prom
     .orderBy(desc(publicNotices.year), desc(publicNotices.number));
   const files = rows.length
     ? await tx
-        .select({ id: attachments.id, ownerId: attachments.ownerId })
+        .select({ id: attachments.id, ownerId: attachments.ownerId, kind: attachments.ownerKind })
         .from(attachments)
         .where(
           and(
-            eq(attachments.ownerKind, 'public_notice'),
+            inArray(attachments.ownerKind, ['public_notice', 'public_notice_original']),
             inArray(
               attachments.ownerId,
               rows.map((r) => r.n.id),
@@ -330,7 +339,12 @@ async function noticesWhere(tx: TenantTransaction, where: SQL | undefined): Prom
           ),
         )
     : [];
-  const fileOf = new Map(files.map((f) => [f.ownerId, f.id]));
+  const fileOf = new Map(
+    files.filter((f) => f.kind === 'public_notice').map((f) => [f.ownerId, f.id]),
+  );
+  const originalOf = new Map(
+    files.filter((f) => f.kind === 'public_notice_original').map((f) => [f.ownerId, f.id]),
+  );
   const today = todayInItaly();
   return rows.map(({ n, by }) => ({
     id: n.id,
@@ -348,6 +362,8 @@ async function noticesWhere(tx: TenantTransaction, where: SQL | undefined): Prom
     circularId: n.circularId,
     documentSha256: n.documentSha256,
     documentAttachmentId: fileOf.get(n.id) ?? null,
+    originalSha256: n.originalSha256,
+    originalAttachmentId: originalOf.get(n.id) ?? null,
     publishedBy: n.publishedBy,
     publishedByName: by,
     cancellation: cancellationOf(n),

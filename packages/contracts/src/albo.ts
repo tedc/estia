@@ -34,6 +34,11 @@ export const PublishNoticeSchema = z.object({
   deliberationId: idOf('deliberation').optional(),
   circularId: idOf('communication').optional(),
   documentSha256: Sha256.optional(),
+  /**
+   * The unredacted original when `documentSha256` is a version with personal data blacked out
+   * (Garante, linee guida 2014): attached as `public_notice_original`, for the office only.
+   */
+  originalSha256: Sha256.optional(),
 });
 
 export const PublishedNoticeSchema = z.object({
@@ -58,6 +63,9 @@ export const NoticeSchema = PublishedNoticeSchema.extend({
   circularId: z.string().nullable(),
   documentSha256: z.string().nullable(),
   documentAttachmentId: z.string().nullable(),
+  /** The unredacted original (office only), when the published document is blacked out. */
+  originalSha256: z.string().nullable().optional(),
+  originalAttachmentId: z.string().nullable().optional(),
   publishedBy: z.string(),
   publishedByName: z.string(),
   cancellation: CancellationSchema,

@@ -41,6 +41,9 @@ export const publicNotices = pgTable(
     deliberationId: text('deliberation_id'),
     circularId: text('circular_id'),
     documentSha256: text('document_sha256'),
+    // The unredacted original, when the published document has personal data blacked out: the
+    // office keeps it, the public never sees it.
+    originalSha256: text('original_sha256'),
     ...cancellationColumns(),
   },
   (t) => [

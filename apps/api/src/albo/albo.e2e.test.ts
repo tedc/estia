@@ -370,4 +370,50 @@ describe.skipIf(!HAS_TEST_DATABASE)('albo and transparency, end to end', () => {
     expect(download.statusCode).toBe(200);
     expect(sha256(download.rawPayload)).toBe(sha256(DOC));
   });
+
+  it('publishes the redacted version, keeps the original for the office', async () => {
+    const REDACTED = Buffer.from('%PDF-1.7\n7 0 obj << >> endobj\ntrailer\n%%EOF\n');
+    const ORIGINAL = Buffer.from('%PDF-1.7\n8 0 obj << >> endobj\ntrailer\n%%EOF\n');
+    expect(
+      error(
+        await s.secretary.post('/albo/notices', {
+          kind: 'ranking',
+          subject: 'Graduatoria interna',
+          originalSha256: sha256(ORIGINAL),
+        }),
+      ),
+    ).toEqual([400, 'original_needs_redacted']);
+    const id = await created(
+      s.secretary.post('/albo/notices', {
+        kind: 'ranking',
+        subject: 'Graduatoria interna dei docenti',
+        documentSha256: sha256(REDACTED),
+        originalSha256: sha256(ORIGINAL),
+      }),
+    );
+    const upload = (kind: string, body: Buffer) =>
+      s.secretary.postBytes(
+        `/attachments?ownerKind=${kind}&ownerId=${id}&filename=graduatoria.pdf`,
+        body,
+      );
+    expect(error(await upload('public_notice_original', REDACTED))).toEqual([
+      422,
+      'not_the_declared_original',
+    ]);
+    const published = (await upload('public_notice', REDACTED)).json().id;
+    const original = (await upload('public_notice_original', ORIGINAL)).json().id;
+    // The public gets the redacted file; the original is not public, whatever the id.
+    const pub = await anonymous(`/public/schools/${code}/files/${published}`);
+    expect(sha256(pub.rawPayload)).toBe(sha256(REDACTED));
+    expect((await anonymous(`/public/schools/${code}/files/${original}`)).statusCode).toBe(404);
+    // The office reads both.
+    const notice = (await s.secretary.get(`/albo/notices/${id}`)).json();
+    expect(notice).toMatchObject({
+      documentAttachmentId: published,
+      originalAttachmentId: original,
+    });
+    const off = await s.secretary.get(`/attachments/${original}/content`);
+    expect(sha256(off.rawPayload)).toBe(sha256(ORIGINAL));
+    expect(error(await s.teacher.client.get(`/attachments/${original}/content`))[0]).toBe(403);
+  });
 });

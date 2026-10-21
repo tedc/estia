@@ -91,6 +91,7 @@ Breve: i dettagli stanno nei commit e nei documenti.
 - COM-4: una comunicazione di plesso si legge in classe solo nelle classi di quel plesso (`readableInClass` con il plesso della classe).
 - TT-1: un plesso ha le sue campanelle (0107), ora per ora; ritardi, uscite e lista di evacuazione di una sua classe le usano.
 - PROT-4: fascicoli (0108, 0109) numerati per classe del titolario e anno senza buchi, con le registrazioni collegate (le riservate senza oggetto), chiusi una volta.
+- ALBO-6: un atto dichiara l'impronta dell'originale oltre a quella della versione oscurata (0110); il pubblico scarica solo l'oscurata, l'ufficio entrambe.
 - Revisione chiusa: riepilogo in `docs/security.md`; schede nuove SEC-1 (difficile, con il test
   da sbloccare), TEST-1 (media), TRIP-3 (difficile); NOT-1 con il ricontrollo dei destinatari.
 
