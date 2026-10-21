@@ -2,7 +2,7 @@
 
 - Priorità: P1
 - Area: Famiglie, consensi e uscite
-- Livello: media
+- Livello: difficile
 - Chi: —
 - File: `packages/domain/src/guardianship.ts`, `apps/api/src/families/families.service.ts`
 - Esempio: la specifica `apps/api/src/families/fam-1.e2e.test.ts` (test saltati, già scritti)
@@ -13,3 +13,5 @@
 
 Test di permesso negato che devono restare verdi: `apps/api/src/families/families.e2e.test.ts` (`not_your_student`, accesso `communications_only`), `apps/api/src/worker/deliver.e2e.test.ts` (`recipient_no_longer_allowed`).
 Regola di legge incerta: età e consenso per i dati scolastici (GDPR, art. 8) sono «Da verificare»: una voce in `docs/decisions.md`.
+
+**Serve una migrazione (2026-10-21).** La scelta dello studente maggiorenne per area (voti, assenze, comunicazioni…) va salvata: serve una tabella (per esempio `adult_student_consents` con area e scelta) letta da `packages/domain/src/guardianship.ts` › `guardianMay`. Per questo il livello è salito a `difficile`.

@@ -2,7 +2,7 @@
 
 - Priorità: P1
 - Area: Segreteria
-- Livello: media
+- Livello: difficile
 - Chi: —
 - File: `apps/api/src/staff-requests/staff-requests.service.ts`, `packages/domain/src/vocabulary.ts`
 - Esempio: la specifica `apps/api/src/staff-requests/pers-1.e2e.test.ts` (test saltati, già scritti)
@@ -11,3 +11,5 @@
   puoi aggiustare la specifica se serve, ma spiega perché nel commit
 
 Test di permesso negato che devono restare verdi: `apps/api/src/staff-requests/staff-requests.e2e.test.ts` (`role_required`, `not_your_decision`, `own_request`).
+
+**Serve una migrazione (2026-10-21).** Le notifiche hanno un tipo dall'enum Postgres `notification_kind` (`packages/domain/src/vocabulary.ts` › `NOTIFICATION_KINDS`), che non ha un tipo per le domande del personale: aggiungerlo è un `ALTER TYPE … ADD VALUE`. Per questo il livello è salito a `difficile`.

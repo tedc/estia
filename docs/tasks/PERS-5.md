@@ -2,7 +2,7 @@
 
 - Priorità: P1
 - Area: Segreteria
-- Livello: media
+- Livello: difficile
 - Chi: —
 - File: `packages/domain/src/permissions.ts`, `apps/api/src/staff-requests/staff-requests.service.ts`
 - Esempio: la specifica `apps/api/src/staff-requests/pers-5.e2e.test.ts` (test saltati, già scritti)
@@ -11,3 +11,5 @@
   puoi aggiustare la specifica se serve, ma spiega perché nel commit
 
 Test di permesso negato che devono restare verdi: `apps/api/src/staff-requests/staff-requests.e2e.test.ts` (`not_your_decision`, `own_request`), `apps/api/src/me/staff-roles.e2e.test.ts` (capacità), `apps/api/src/people/grant-roles.e2e.test.ts` (nessuna autoassegnazione).
+
+**Serve una migrazione (2026-10-21).** Una delega datata del DS al vicario va salvata (chi, a chi, da quando a quando, per che cosa): serve una tabella nuova. Per questo il livello è salito a `difficile`.

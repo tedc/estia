@@ -2,7 +2,7 @@
 
 - Priorità: P1
 - Area: Delibere
-- Livello: media
+- Livello: difficile
 - Chi: —
 - File: `apps/api/src/protocol/protocol.service.ts`
 - Esempio: il driver finto in `apps/api/src/payment-gateway/fake.ts`
@@ -10,3 +10,5 @@
 - Fatto quando: togli lo skip in `apps/api/src/protocol/prot-1.e2e.test.ts` (`// TASK PROT-1`) e fallo passare;
   la specifica dice endpoint, corpi, stati e codici di errore attesi
 - Test di permesso negato che devono restare verdi: `apps/api/src/protocol/protocol.e2e.test.ts` (`protocol_access_required`, `protocol_register_required`, `protocol_cancel_required`)
+
+**Serve una migrazione (2026-10-21).** L'invio in conservazione del registro giornaliero (una volta per giorno, con l'esito) va registrato: serve una tabella nuova (per esempio `protocol_daily_deliveries`). Per questo il livello è salito a `difficile`.

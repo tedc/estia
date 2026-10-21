@@ -37,57 +37,34 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | [AUTH-3](tasks/AUTH-3.md) | Pulsanti SPID e CIE con la grafica ufficiale | facile | — |
 | [AUTH-4](tasks/AUTH-4.md) | Adesione SPID e federazione CIE | umano | — (serve l'umano) |
 | [AUTH-7](tasks/AUTH-7.md) | Nomina del dirigente senza un dirigente uscente | umano | — (serve l'umano: amministrazione della piattaforma) |
-| [CAL-2](tasks/CAL-2.md) | Lezioni e assenze rifiutate nei giorni di chiusura | facile | — |
-| [REG-1](tasks/REG-1.md) | Ora effettiva e autorizzazione obbligatorie per ritardi e uscite | media | — |
-| [REG-3](tasks/REG-3.md) | Correzione tracciata degli argomenti di lezione | media | — |
-| [REG-4](tasks/REG-4.md) | Sciopero e assemblea tolgono le ore da firmare | facile | — |
-| [REG-6](tasks/REG-6.md) | Verifiche: tipi che contano e verifiche per gruppo | media | — |
-| [REG-7](tasks/REG-7.md) | Supplente che svolge la propria materia | media | — |
+| [REG-3](tasks/REG-3.md) | Correzione tracciata degli argomenti di lezione | difficile | — |
+| [REG-6](tasks/REG-6.md) | Verifiche: tipi che contano e verifiche per gruppo | difficile | — |
 | [REG-8](tasks/REG-8.md) | Provvedimenti: Statuto vigente dopo la L. 150/2024 | umano | — (serve un esperto: il testo vigente dello Statuto) |
-| [REG-10](tasks/REG-10.md) | Provvedimenti: comunicazione alla famiglia ed effetto sulla frequenza | media | — |
-| [REG-14](tasks/REG-14.md) | Lista di evacuazione per plesso o per scuola | media | — |
-| [COM-1](tasks/COM-1.md) | Paginazione di `GET /me/communications` | facile | — |
-| [COM-2](tasks/COM-2.md) | Sciopero: servizi garantiti comunicati alle famiglie | media | — |
-| [MEE-1](tasks/MEE-1.md) | Orari dei colloqui ricorrenti | facile | — |
-| [MEE-2](tasks/MEE-2.md) | Colloqui generali | media | — |
-| [MEE-3](tasks/MEE-3.md) | Colloqui online e promemoria | media | — |
-| [TT-2](tasks/TT-2.md) | Monte ore personalizzato per studente | media | — |
-| [TT-3](tasks/TT-3.md) | Importazione dell'orario da un software d'orario | media | — |
-| [SCR-1](tasks/SCR-1.md) | Ricalcolo delle proposte dopo l'apertura | media | — |
-| [SCR-2](tasks/SCR-2.md) | Giudizi di religione e dell'attività alternativa | media | — |
-| [SCR-3](tasks/SCR-3.md) | Tabellone pubblicato alle famiglie | media | — |
-| [SCR-4](tasks/SCR-4.md) | PDF della pagella | media | — |
-| [REC-1](tasks/REC-1.md) | Prenotazione degli sportelli dagli studenti | media | — |
-| [REC-2](tasks/REC-2.md) | Comunicazione formale di non avvalimento dei corsi di recupero | media | — |
-| [FAM-1](tasks/FAM-1.md) | Consenso dello studente maggiorenne per area | media | — |
-| [TRIP-1](tasks/TRIP-1.md) | Accompagnatore in più per studenti con disabilità | media | — |
-| [SEG-1](tasks/SEG-1.md) | Copia di cattedre e orario al nuovo anno | facile | — |
-| [RUO-1](tasks/RUO-1.md) | Vista del referente PCTO | media | — |
-| [RUO-2](tasks/RUO-2.md) | Elenco del solo personale | media | — |
-| [PERS-1](tasks/PERS-1.md) | Sportello del personale: notifiche a richiedente e a chi decide | media | — |
-| [PERS-2](tasks/PERS-2.md) | Sportello del personale: allegati alla domanda | media | — |
-| [PERS-5](tasks/PERS-5.md) | Delega del DS al vicario | media | — |
-| [PERS-7](tasks/PERS-7.md) | Ferie dei docenti nei periodi di lezione e visita fiscale | media | — |
-| [DEL-1](tasks/DEL-1.md) | Votazione segreta | media | — |
-| [DEL-2](tasks/DEL-2.md) | Presenze per punto all'ordine del giorno | media | — |
-| [PROT-1](tasks/PROT-1.md) | Registro giornaliero inviato in conservazione | media | — |
-| [PROT-2](tasks/PROT-2.md) | Segnatura di protocollo | media | — |
-| [PROT-3](tasks/PROT-3.md) | PEC in entrata e in uscita | media | — |
-| [PROT-5](tasks/PROT-5.md) | Registro di emergenza | media | — |
-| [ALBO-3](tasks/ALBO-3.md) | Referto di avvenuta pubblicazione | media | — |
-| [ALBO-5](tasks/ALBO-5.md) | Scadenza dei dati di Amministrazione trasparente | media | — |
-| [PLAN-1](tasks/PLAN-1.md) | Vocabolario delle misure comuni | media | — |
-| [PLAN-4](tasks/PLAN-4.md) | Notifica alla famiglia di una versione da firmare | media | — |
-| [PLAN-5](tasks/PLAN-5.md) | Firma dello studente maggiorenne e dei componenti del GLO | media | — |
-| [PLAN-6](tasks/PLAN-6.md) | Promemoria delle scadenze dei piani | media | — |
+| [MEE-2](tasks/MEE-2.md) | Colloqui generali | difficile | — |
+| [MEE-3](tasks/MEE-3.md) | Colloqui online e promemoria | difficile | — |
+| [TT-2](tasks/TT-2.md) | Monte ore personalizzato per studente | difficile | — |
+| [SCR-1](tasks/SCR-1.md) | Ricalcolo delle proposte dopo l'apertura | difficile | — |
+| [SCR-2](tasks/SCR-2.md) | Giudizi di religione e dell'attività alternativa | difficile | — |
+| [SCR-3](tasks/SCR-3.md) | Tabellone pubblicato alle famiglie | difficile | — |
+| [REC-2](tasks/REC-2.md) | Comunicazione formale di non avvalimento dei corsi di recupero | difficile | — |
+| [FAM-1](tasks/FAM-1.md) | Consenso dello studente maggiorenne per area | difficile | — |
+| [PERS-1](tasks/PERS-1.md) | Sportello del personale: notifiche a richiedente e a chi decide | difficile | — |
+| [PERS-2](tasks/PERS-2.md) | Sportello del personale: allegati alla domanda | difficile | — |
+| [PERS-5](tasks/PERS-5.md) | Delega del DS al vicario | difficile | — |
+| [DEL-1](tasks/DEL-1.md) | Votazione segreta | difficile | — |
+| [DEL-2](tasks/DEL-2.md) | Presenze per punto all'ordine del giorno | difficile | — |
+| [PROT-1](tasks/PROT-1.md) | Registro giornaliero inviato in conservazione | difficile | — |
+| [PROT-5](tasks/PROT-5.md) | Registro di emergenza | difficile | — |
+| [PLAN-4](tasks/PLAN-4.md) | Notifica alla famiglia di una versione da firmare | difficile | — |
+| [PLAN-5](tasks/PLAN-5.md) | Firma dello studente maggiorenne e dei componenti del GLO | difficile | — |
+| [PLAN-6](tasks/PLAN-6.md) | Promemoria delle scadenze dei piani | difficile | — |
 | [PLAN-7](tasks/PLAN-7.md) | Tempi di conservazione dei piani e dei loro allegati | umano | — (serve l'umano con il DPO) |
 | [PAG-1](tasks/PAG-1.md) | Adesione a pagoPA | umano | — (serve l'umano) |
 | [PAG-2](tasks/PAG-2.md) | Driver vero di `PaymentGateway` | difficile | — |
-| [PAG-3](tasks/PAG-3.md) | Avviso stampabile con QR code e ricevuta | media | — |
-| [PAG-4](tasks/PAG-4.md) | Esito del pagamento notificato dal partner | media | — |
-| [PAG-5](tasks/PAG-5.md) | Riconciliazione periodica e posizioni orfane | media | — |
-| [PAG-6](tasks/PAG-6.md) | Rimborso di un avviso pagato | media | — |
-| [PAG-7](tasks/PAG-7.md) | Rate (acconto e saldo) e stato per uscita | media | — |
+| [PROT-7](tasks/PROT-7.md) | Segnatura nelle registrazioni di protocollo | difficile | — |
+| [PROT-8](tasks/PROT-8.md) | Driver PEC vero (IMAP e SMTP del gestore) | umano | — |
+| [PAG-3](tasks/PAG-3.md) | Avviso stampabile con QR code e ricevuta | difficile | — |
+| [PAG-6](tasks/PAG-6.md) | Rimborso di un avviso pagato | difficile | — |
 | [OPS-1](tasks/OPS-1.md) | Dockerfile di produzione per api e web | media | — |
 | [PWA-1](tasks/PWA-1.md) | Icone PNG 192/512 per l'installazione | facile | — |
 | [WEBAPI-11](tasks/WEBAPI-11.md) | componenti di un gruppo di classe | media | — |
@@ -95,10 +72,9 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | [WEBAPI-13](tasks/WEBAPI-13.md) | verbale delle sedute diviso per punto all'ordine del giorno | media | — |
 | [WEBAPI-14](tasks/WEBAPI-14.md) | studenti di cui sono tutor PFI | media | — |
 | [WEBAPI-15](tasks/WEBAPI-15.md) | indirizzo e plesso di una classe già creata | media | — |
-| [WEBAPI-16](tasks/WEBAPI-16.md) | pagelle di uno studente per la famiglia | media | — |
 | [WEBAPI-17](tasks/WEBAPI-17.md) | moduli e consensi di uno studente per la segreteria | media | — |
 | [WEBAPI-18](tasks/WEBAPI-18.md) | parametri della scuola in lettura | media | — |
-| [SCR-W18](tasks/SCR-W18.md) | Pagelle | facile | — (bloccata da WEBAPI-16) |
+| [SCR-W18](tasks/SCR-W18.md) | Pagelle | facile | — |
 | [SCR-W21](tasks/SCR-W21.md) | Scegliere la password dal link dell'invito | facile | — |
 
 ## P2
@@ -107,8 +83,7 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 |----|--------|---------|-----|
 | [NOT-3](tasks/NOT-3.md) | Worker: push (Web Push con VAPID) | facile | — |
 | [STO-1](tasks/STO-1.md) | Fornitore S3 in UE per gli allegati | umano | — (serve l'umano: la scelta del fornitore in UE) |
-| [STO-2](tasks/STO-2.md) | Antivirus sugli allegati | media | — |
-| [RES-1](tasks/RES-1.md) | Prenotazioni ricorrenti, approvazione e orario | media | — |
+| [RES-1](tasks/RES-1.md) | Prenotazioni ricorrenti, approvazione e orario | difficile | — |
 | [STAT-1](tasks/STAT-1.md) | Valutazione d'impatto del rischio di dispersione | media | — |
 | [MOB-1](tasks/MOB-1.md) | App Capacitor iOS/Android | media | — |
 | [CLI-1](tasks/CLI-1.md) | Client TypeScript generato dall'OpenAPI | media | — |
@@ -255,3 +230,30 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | WEB-7: famiglie con deleghe, moduli, messaggi e notifiche; tutore escluso dalla segreteria | 2026-10-21 |
 | WEB-10: segreteria con importazioni CSV e anteprima, esportazione, cambio di classe, passaggio d’anno con anteprima | 2026-10-21 |
 | WEB-13: statistiche, prenotazioni, libri di testo e certificazione delle competenze | 2026-10-21 |
+| REG-1: Ora effettiva e autorizzazione obbligatorie per ritardi e uscite | 2026-10-21 |
+| REG-4: Sciopero e assemblea tolgono le ore da firmare | 2026-10-21 |
+| REG-7: Supplente che svolge la propria materia | 2026-10-21 |
+| REG-10: Provvedimenti: comunicazione alla famiglia ed effetto sulla frequenza | 2026-10-21 |
+| REG-14: Lista di evacuazione per plesso o per scuola | 2026-10-21 |
+| COM-1: Paginazione di `GET /me/communications` | 2026-10-21 |
+| COM-2: Sciopero: servizi garantiti comunicati alle famiglie | 2026-10-21 |
+| MEE-1: Orari dei colloqui ricorrenti | 2026-10-21 |
+| TT-3: Importazione dell'orario da un software d'orario | 2026-10-21 |
+| REC-1: Prenotazione degli sportelli dagli studenti | 2026-10-21 |
+| TRIP-1: Accompagnatore in più per studenti con disabilità | 2026-10-21 |
+| SEG-1: Copia di cattedre e orario al nuovo anno | 2026-10-21 |
+| RUO-1: Vista del referente PCTO | 2026-10-21 |
+| RUO-2: Elenco del solo personale | 2026-10-21 |
+| PERS-7: Ferie dei docenti nei periodi di lezione e visita fiscale | 2026-10-21 |
+| PLAN-1: Vocabolario delle misure comuni | 2026-10-21 |
+| PROT-2: Segnatura di protocollo | 2026-10-21 |
+| PROT-3: PEC in entrata e in uscita | 2026-10-21 |
+| ALBO-3: Referto di avvenuta pubblicazione | 2026-10-21 |
+| ALBO-5: Scadenza dei dati di Amministrazione trasparente | 2026-10-21 |
+| STO-2: Antivirus sugli allegati | 2026-10-21 |
+| PAG-4: Esito del pagamento notificato dal partner | 2026-10-21 |
+| PAG-5: Riconciliazione periodica e posizioni orfane | 2026-10-21 |
+| PAG-7: Rate (acconto e saldo) e stato per uscita | 2026-10-21 |
+| SCR-4: PDF della pagella | 2026-10-21 |
+| CAL-2: Lezioni e assenze rifiutate nei giorni di chiusura | 2026-10-21 |
+| WEBAPI-16: pagelle di uno studente per la famiglia | 2026-10-21 |

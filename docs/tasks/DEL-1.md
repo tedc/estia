@@ -2,7 +2,7 @@
 
 - Priorità: P1
 - Area: Delibere
-- Livello: media
+- Livello: difficile
 - Chi: —
 - File: `packages/domain/src/deliberations.ts`, `apps/api/src/deliberations/deliberations.service.ts`
 - Esempio: la specifica `apps/api/src/deliberations/del-1.e2e.test.ts` (test saltati, già scritti)
@@ -12,3 +12,5 @@
 
 Test di permesso negato che devono restare verdi: `apps/api/src/deliberations/deliberations.e2e.test.ts` (`body_role_required`, `not_a_member`).
 Regola di legge incerta: quando il voto è segreto (D.Lgs. 297/1994 e regolamenti degli organi) è «Da verificare»: una voce in `docs/decisions.md`.
+
+**Serve una migrazione (2026-10-21).** Una votazione segreta va registrata come tale: oggi `deliberations` non ha una colonna per il tipo di votazione, e nel segreto il voto del presidente non prevale in parità, quindi cambia anche il controllo `deliberations_outcome_check`. Per questo il livello è salito a `difficile`.

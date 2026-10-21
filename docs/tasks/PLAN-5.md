@@ -2,7 +2,7 @@
 
 - Priorità: P1
 - Area: Delibere
-- Livello: media
+- Livello: difficile
 - Chi: —
 - File: `apps/api/src/student-plans/plan-cycle.service.ts`
 - Esempio: la firma della famiglia in `apps/api/src/student-plans/plan-cycle.e2e.test.ts`
@@ -12,3 +12,5 @@
 - Test di permesso negato che devono restare verdi: `apps/api/src/student-plans/plan-cycle.e2e.test.ts` (`plan_signature_denied`, `plan_already_signed`, `body_role_required`) e `apps/api/src/student-plans/special-data.e2e.test.ts` (`special_data_denied`)
 
 Chi firma per uno studente maggiorenne (lo studente da solo? anche i genitori?) è una regola di legge: se incerta, un parametro della scuola con una voce «Da verificare» in `docs/decisions.md`.
+
+**Serve una migrazione (2026-10-21).** I componenti del GLO senza account non hanno dove stare (serve una tabella con nome e qualifica), e la firma dello studente maggiorenne va distinta da quella della famiglia in `plan_signatures`. Per questo il livello è salito a `difficile`.

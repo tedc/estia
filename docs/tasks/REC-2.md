@@ -2,7 +2,7 @@
 
 - Priorità: P1
 - Area: Scrutini e recupero
-- Livello: media
+- Livello: difficile
 - Chi: —
 - File: `apps/api/src/support/support.service.ts`
 - Esempio: la specifica `apps/api/src/support/rec-2.e2e.test.ts` (test saltati, già scritti)
@@ -12,3 +12,5 @@
 
 Test di permesso negato che devono restare verdi: `apps/api/src/support/support.e2e.test.ts` (`role_required`, `not_your_course`), `apps/api/src/families/families.e2e.test.ts` (escluso e maggiorenne).
 Regola di legge incerta: la forma della dichiarazione (O.M. 92/2007, art. 7) è «Da verificare»: una voce in `docs/decisions.md`.
+
+**Serve una migrazione (2026-10-21).** La dichiarazione di non avvalersi del corso (chi, quando, per quale carenza) è un atto da conservare: serve una tabella o colonne su `scrutiny_debts`. Per questo il livello è salito a `difficile`.

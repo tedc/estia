@@ -14,7 +14,8 @@
 
 Stato (21/10): la vista della pagella è pronta (`apps/web/src/components/report-card.tsx`, con
 «Stampa») e si apre dal tabellone dello scrutinio chiuso. Per la famiglia manca l'elenco delle
-pagelle: **bloccata da [WEBAPI-16](WEBAPI-16.md)**. Quando c'è, `/famiglia/[sid]/pagelle` elenca
-le pagelle e apre `ReportCardView`.
+pagelle, ora sbloccata: l'API c'è (`GET /students/:id/report-cards`, WEBAPI-16, e il PDF della
+pagella con SCR-4, vedi `docs/api.md`). `/famiglia/[sid]/pagelle` elenca le pagelle e apre
+`ReportCardView`.
 
 Comando: `/nuova-schermata`.

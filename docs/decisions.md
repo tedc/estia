@@ -1440,3 +1440,42 @@ oggetto, classifica e impronta SHA-256 del documento. I codici si validano come 
 cifre, trattino basso). L'XML segue la struttura dell'allegato in forma ridotta: prima di
 scambiare documenti con un'altra AOO va **verificato** contro lo schema XSD ufficiale. Il collegamento
 con le registrazioni vere aspetta le colonne della scuola per IPA e AOO (scheda PROT-7).
+
+## 2026-10-21 — Antivirus sugli allegati: ClamAV via clamd, controllo prima di salvare
+
+Ogni allegato si controlla prima che un solo byte arrivi allo storage
+(`apps/api/src/storage/virus-scanner.ts`): un file infetto riceve 422 `file_infected`; se il
+controllo non riesce (demone spento, tempo scaduto) 422 `virus_scan_failed`, mai «pulito» per
+difetto. In produzione `VIRUS_SCANNER=clamd` con `CLAMD_HOST`/`CLAMD_PORT`: ClamAV è libero, gira in
+UE sulla nostra infrastruttura e il file non esce verso terzi. In sviluppo e nei test il driver
+`test-signature` riconosce solo il file di prova EICAR: non protegge da nulla e serve a provare la
+catena. `none` lo spegne. Da aggiungere al deploy (OPS-1): il container ufficiale di ClamAV con le firme
+aggiornate.
+
+## 2026-10-21 — pagoPA: callback firmata del partner e riconciliazione
+
+**Callback.** Il partner notifica un pagamento con `POST /payments/callback` (senza sessione né
+intestazione della scuola): corpo `{ schoolId, iuv, paidAt, paymentReference }`, intestazione
+`x-signature` = HMAC-SHA256 esadecimale dei quattro campi uniti da a capo, con il segreto
+`PAYMENTS_CALLBACK_SECRET` concordato con il partner (`packages/domain/src/payments.ts`).
+Firma sbagliata o segreto non configurato: 401 `invalid_signature`, senza leggere nulla. La scrittura
+avviene dentro la scuola indicata (RLS) ed è registrata in `audit_log` come `actorKind: 'system'`
+(`SchoolActions.system`). Ripetere la callback non cambia nulla. Si firmano i campi e non il corpo
+grezzo perché Fastify consegna il JSON già letto; il formato esatto va **concordato** con il
+partner scelto (PAG-1, PAG-2) e adattato nel driver.
+
+**Riconciliazione.** `POST /payment-notices/reconcile` (chi gestisce i pagamenti, da chiamare
+periodicamente) legge presso il partner ogni avviso aperto e registra i pagamenti; poi annulla
+presso il partner le posizioni aperte che il registro non conosce (aperte da una richiesta la cui
+transazione è fallita), perché nessuna famiglia possa pagarle. L'interfaccia `PaymentGateway` ha
+per questo `openPositions(schoolId)`.
+
+## 2026-10-21 — PDF generati dall'API con pdf-lib
+
+La pagella in PDF (`GET /scrutinies/:id/report-cards/:studentId/pdf`) si costruisce nell'API con
+`pdf-lib` 1.17.1 (MIT, JavaScript puro, nessun binario né servizio esterno: i dati non escono dal
+server), dagli stessi dati della pagella JSON e con gli stessi permessi. Font standard Helvetica
+(WinAnsi): i caratteri che non ha diventano «?» invece di far fallire il documento; per nomi in
+alfabeti diversi servirà incorporare un font libero (per esempio Titillium Web, il carattere di
+Designers Italia). Il PDF non è firmato digitalmente: la firma del dirigente (PAdES) è un lavoro a
+parte. La stessa libreria servirà per l'avviso pagoPA stampabile (PAG-3).

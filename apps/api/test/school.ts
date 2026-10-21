@@ -115,7 +115,7 @@ export async function addMember(
   school: { h: Harness; schoolId: string; secretary: Client },
   role: Role,
   displayName: string,
-): Promise<{ userId: string; client: Client }> {
+): Promise<{ userId: string; email: string; client: Client }> {
   const email = `${newId('user')}@example.test`;
   const staff = STAFF.includes(role);
   // Roles the office may not grant (leadership, referents) come from the principal: the fixture
@@ -131,6 +131,7 @@ export async function addMember(
       .values({ id: newId('membership'), schoolId: school.schoolId, userId, role });
     return {
       userId,
+      email,
       client: as(school.h, await passwordSession(school.h, email, PASSWORD), school.schoolId),
     };
   }
@@ -145,7 +146,7 @@ export async function addMember(
   const cookie = staff
     ? await passwordSession(school.h, email, PASSWORD)
     : await identitySession(school.h, userId, 'spid');
-  return { userId, client: as(school.h, cookie, school.schoolId) };
+  return { userId, email, client: as(school.h, cookie, school.schoolId) };
 }
 
 export async function created(

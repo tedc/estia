@@ -2,7 +2,7 @@
 
 - Priorità: P1
 - Area: Registro di classe
-- Livello: media
+- Livello: difficile
 - Chi: —
 - File: `docs/data-model.md`, `apps/api/src/register/register.service.ts`
 - Esempio: la specifica `apps/api/src/register/reg-3.e2e.test.ts` (test saltati, `// TASK REG-3`)
@@ -10,3 +10,5 @@
 - Fatto quando: togli lo skip in `apps/api/src/register/reg-3.e2e.test.ts` e fallo passare: prima la decisione in `docs/decisions.md`; poi `POST /lessons/:id/topic` (solo chi ha firmato, solo il giorno della lezione: `not_your_lesson` 403, `topic_correction_closed` 422) con la versione precedente conservata in `topicHistory` (tabella nuova, solo in aggiunta)
 
 Test di permesso negato che devono restare verdi: `apps/api/src/register/register.e2e.test.ts` (`not_your_class`, `not_your_lesson`).
+
+**Serve una migrazione (2026-10-21).** Conservare la versione precedente dell'argomento corretto vuol dire una tabella nuova (per esempio `lesson_topic_revisions`, con autore, data e testo precedente) o colonne nuove su `lessons`: oggi la lezione si annulla e si riscrive (`apps/api/src/register/cancellation.ts`). Prima serve la decisione dell'umano «correggere sì o no»; se sì, è un lavoro da `difficile`.

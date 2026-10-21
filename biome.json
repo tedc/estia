@@ -7,7 +7,7 @@
       "!**/.next",
       "!**/.turbo",
       "!**/.playwright-mcp",
-      "!**/.claude/worktrees",
+      "!.claude/worktrees",
       "!**/node_modules",
       "!**/drizzle/meta",
       "!**/next-env.d.ts",

@@ -2,7 +2,7 @@
 
 - Priorità: P1
 - Area: Scrutini e recupero
-- Livello: media
+- Livello: difficile
 - Chi: —
 - File: `apps/api/src/scrutiny/outcomes.service.ts`, `apps/api/src/scrutiny/outcomes.controller.ts`
 - Esempio: la specifica `apps/api/src/scrutiny/scr-3.e2e.test.ts` (test saltati, già scritti)
@@ -12,3 +12,5 @@
 
 Test di permesso negato che devono restare verdi: `apps/api/src/scrutiny/outcomes.e2e.test.ts` (`not_your_class`, l'ultimo test «refuses … to who has no part»), `apps/api/src/families/families.e2e.test.ts` (`not_your_student`).
 Regola di legge incerta: come si legge una sospensione del giudizio sul tabellone (indicazioni del Garante) è «Da verificare»: una voce in `docs/decisions.md`.
+
+**Serve una migrazione (2026-10-21).** La pubblicazione del tabellone è un fatto da registrare (chi e quando): serve una colonna su `scrutinies` (per esempio `published_at`, `published_by`) con il suo `GRANT UPDATE`. Per questo il livello è salito a `difficile`.

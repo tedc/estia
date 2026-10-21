@@ -2,7 +2,7 @@
 
 - Priorità: P1
 - Area: Delibere
-- Livello: media
+- Livello: difficile
 - Chi: —
 - File: `apps/api/src/deliberations/deliberations.service.ts`, `apps/api/src/bodies/bodies.service.ts`
 - Esempio: la specifica `apps/api/src/deliberations/del-2.e2e.test.ts` (test saltati, già scritti)
@@ -11,3 +11,5 @@
   puoi aggiustare la specifica se serve, ma spiega perché nel commit
 
 Test di permesso negato che devono restare verdi: `apps/api/src/deliberations/deliberations.e2e.test.ts` (`body_role_required`, `not_a_member`), `apps/api/src/bodies/bodies.e2e.test.ts`.
+
+**Serve una migrazione (2026-10-21).** Le presenze per punto all'ordine del giorno (chi esce prima di un punto) vogliono una tabella nuova, o una colonna su `agenda_items` con i presenti al voto. Per questo il livello è salito a `difficile`.

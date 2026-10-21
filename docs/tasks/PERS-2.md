@@ -2,7 +2,7 @@
 
 - Priorità: P1
 - Area: Segreteria
-- Livello: media
+- Livello: difficile
 - Chi: —
 - File: `apps/api/src/attachments/owner-access.ts`, `packages/domain/src/vocabulary.ts`
 - Esempio: la specifica `apps/api/src/staff-requests/pers-2.e2e.test.ts` (test saltati, già scritti)
@@ -11,3 +11,5 @@
   puoi aggiustare la specifica se serve, ma spiega perché nel commit
 
 Test di permesso negato che devono restare verdi: `apps/api/src/attachments/attachments.e2e.test.ts` (`attachment_access_denied`), `apps/api/src/staff-requests/staff-requests.e2e.test.ts` (`role_required`, `not_your_decision`, `own_request`).
+
+**Serve una migrazione (2026-10-21).** Il proprietario di un allegato ha un tipo dall'enum Postgres `attachment_owner_kind` (`ATTACHMENT_OWNER_KINDS`), che non ha `staff_request`: aggiungerlo è un `ALTER TYPE … ADD VALUE`, più la regola di lettura in `apps/api/src/attachments/owner-access.ts`. Per questo il livello è salito a `difficile`.

@@ -34,7 +34,7 @@ describe.skipIf(!HAS_TEST_DATABASE)('help desk booked by students', () => {
     s = await setUpSchool(h);
     const giuliaAccount = await addMember(s, 'student', 'Giulia Verdi');
     await created(
-      s.secretary.post(`/students/${s.studentId}/account`, { userId: giuliaAccount.userId }),
+      s.secretary.post(`/students/${s.studentId}/account`, { email: giuliaAccount.email }),
     );
     giulia = giuliaAccount.client;
     marcoId = await created(
@@ -52,9 +52,7 @@ describe.skipIf(!HAS_TEST_DATABASE)('help desk booked by students', () => {
       }),
     );
     const marcoAccount = await addMember(s, 'student', 'Marco Neri');
-    await created(
-      s.secretary.post(`/students/${marcoId}/account`, { userId: marcoAccount.userId }),
-    );
+    await created(s.secretary.post(`/students/${marcoId}/account`, { email: marcoAccount.email }));
     marco = marcoAccount.client;
     ids.desk = await created(s.secretary.post('/support-courses', course()));
     ids.recovery = await created(
