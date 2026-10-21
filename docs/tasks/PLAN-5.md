@@ -7,5 +7,8 @@
 - File: `apps/api/src/student-plans/plan-cycle.service.ts`
 - Esempio: la firma della famiglia in `apps/api/src/student-plans/plan-cycle.e2e.test.ts`
 - Controllo: `pnpm --filter @registro/api exec vitest run src/student-plans`, poi `pnpm check`
-- Fatto quando: un test e2e prova la firma dello studente maggiorenne e la presenza registrata dei
-  componenti del GLO senza account
+- Fatto quando: togli lo skip in `apps/api/src/student-plans/plan-5.e2e.test.ts` (`// TASK PLAN-5`) e fallo passare;
+  la specifica dice endpoint, corpi, stati e codici di errore attesi
+- Test di permesso negato che devono restare verdi: `apps/api/src/student-plans/plan-cycle.e2e.test.ts` (`plan_signature_denied`, `plan_already_signed`, `body_role_required`) e `apps/api/src/student-plans/special-data.e2e.test.ts` (`special_data_denied`)
+
+Chi firma per uno studente maggiorenne (lo studente da solo? anche i genitori?) è una regola di legge: se incerta, un parametro della scuola con una voce «Da verificare» in `docs/decisions.md`.

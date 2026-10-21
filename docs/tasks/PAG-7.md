@@ -7,8 +7,9 @@
 - File: `packages/domain/src/payments.ts`, `apps/api/src/payments/payments.service.ts`
 - Esempio: lo stato per classe in `apps/api/src/payments/payments.e2e.test.ts`
 - Controllo: `pnpm --filter @registro/api exec vitest run src/payments`, poi `pnpm check`
-- Fatto quando: un test e2e prova un piano in due rate per i partecipanti di un viaggio e lo stato
-  dei pagamenti per quel viaggio
+- Fatto quando: togli lo skip in `apps/api/src/payments/pag-7.e2e.test.ts` (`// TASK PAG-7`) e fallo passare;
+  la specifica dice endpoint, corpi, stati e codici di errore attesi
+- Test di permesso negato che devono restare verdi: `apps/api/src/payments/payments.e2e.test.ts` (`role_required`, `not_your_student`, `payments_not_visible`)
 
 
 **Piattaforma**

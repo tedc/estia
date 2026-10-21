@@ -5,7 +5,8 @@
 - Livello: media
 - Chi: —
 - File: `docs/data-model.md`, `apps/api/src/register/register.service.ts`
-- Esempio: `apps/api/src/register/cancellation.ts`
+- Esempio: la specifica `apps/api/src/register/reg-3.e2e.test.ts` (test saltati, `// TASK REG-3`)
 - Controllo: `pnpm --filter @registro/api exec vitest run src/register`, poi `pnpm check`
-- Fatto quando: decisione in `docs/decisions.md` (da valutare con l'uso); se sì, un test e2e prova
-  che l'argomento si corregge entro la giornata con la versione precedente conservata
+- Fatto quando: togli lo skip in `apps/api/src/register/reg-3.e2e.test.ts` e fallo passare: prima la decisione in `docs/decisions.md`; poi `POST /lessons/:id/topic` (solo chi ha firmato, solo il giorno della lezione: `not_your_lesson` 403, `topic_correction_closed` 422) con la versione precedente conservata in `topicHistory` (tabella nuova, solo in aggiunta)
+
+Test di permesso negato che devono restare verdi: `apps/api/src/register/register.e2e.test.ts` (`not_your_class`, `not_your_lesson`).

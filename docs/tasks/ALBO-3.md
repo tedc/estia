@@ -7,4 +7,6 @@
 - File: `apps/api/src/albo/albo.service.ts`, `apps/api/src/albo/albo.controller.ts`
 - Esempio: il registro giornaliero in `apps/api/src/protocol/register.ts`
 - Controllo: `pnpm --filter @registro/api exec vitest run src/albo`, poi `pnpm check`
-- Fatto quando: un test e2e prova il referto di un atto a fine pubblicazione, con date e impronta
+- Fatto quando: togli lo skip in `apps/api/src/albo/albo-3.e2e.test.ts` (`// TASK ALBO-3`) e fallo passare;
+  la specifica dice endpoint, corpi, stati e codici di errore attesi
+- Test di permesso negato che devono restare verdi: `apps/api/src/albo/albo.e2e.test.ts` (`albo_access_required`, `albo_publish_required`) e `apps/api/src/albo/public-access.e2e.test.ts`

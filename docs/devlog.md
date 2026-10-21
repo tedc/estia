@@ -106,6 +106,12 @@ Breve: i dettagli stanno nei commit e nei documenti.
 - TRIP-3: classe fuori per un'uscita solo oltre una quota dei suoi studenti (parametro della scuola, default tutti), accompagnatori assenti nelle altre classi e tra le ore scoperte; la quota resta da decidere con l'umano; migrazione 0121.
 - WEBT-1: i test Playwright della webapp (accesso, firma, assenza, voto, axe) girano nel job CI `web-e2e` su un database migrato da zero; i comandi leggono `.env` solo se c'è; provati in locale su 3200/3201 (11 verdi), su GitHub mai eseguiti finché manca il remoto (INF-1).
 - NOT-2: il worker manda le notifiche email per SMTP (client minimo sui socket di Node, STARTTLS con certificato verificato, testo senza contenuti dell'atto), tentativi fino a `failed` anche per i riepiloghi; il fornitore UE resta da scegliere.
+- TEST-1: test di permesso negato per tutte le 43 righe dell'elenco (73 controlli in 23 file e2e), nessuna chiamata rifiutata risponde 2xx.
+- Specifiche eseguibili per le schede `media` (49 su 55): un file e2e per scheda con test saltati
+  marcati `// TASK <ID>` (94 test), e la scheda dice «togli lo skip e fallo passare», con i test di
+  permesso negato da tenere verdi; CAL-2, REG-4, COM-1, MEE-1, SEG-1 scese a `facile`. Senza
+  specifica (non testabili dall'API): OPS-1, STAT-1, MOB-1, CLI-1, PUB-1, TS-1. PAG-2 (difficile)
+  ha il contratto dei driver con la suite del partner saltata.
 - Revisione chiusa: riepilogo in `docs/security.md`; schede nuove SEC-1 (difficile, con il test
   da sbloccare), TEST-1 (media), TRIP-3 (difficile); NOT-1 con il ricontrollo dei destinatari.
 

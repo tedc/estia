@@ -5,7 +5,9 @@
 - Livello: media
 - Chi: —
 - File: `apps/api/src/staff-requests/staff-requests.service.ts`, `packages/domain/src/vocabulary.ts`
-- Esempio: `apps/api/src/common/notify.ts`
+- Esempio: la specifica `apps/api/src/staff-requests/pers-1.e2e.test.ts` (test saltati, già scritti)
 - Controllo: `pnpm --filter @registro/api exec vitest run src/staff-requests`, poi `pnpm check`
-- Fatto quando: un test e2e prova una notifica in coda a chi decide alla presentazione e al
-  richiedente alla decisione, senza il tipo della domanda nel testo
+- Fatto quando: togli lo skip in `apps/api/src/staff-requests/pers-1.e2e.test.ts` (commento `// TASK PERS-1`) e fallo passare;
+  puoi aggiustare la specifica se serve, ma spiega perché nel commit
+
+Test di permesso negato che devono restare verdi: `apps/api/src/staff-requests/staff-requests.e2e.test.ts` (`role_required`, `not_your_decision`, `own_request`).

@@ -5,8 +5,9 @@
 - Livello: media
 - Chi: —
 - File: `apps/api/src/agenda/agenda.service.ts`, `packages/domain/src/assessments.ts`
-- Esempio: `apps/api/src/agenda/agenda.e2e.test.ts`
+- Esempio: la specifica `apps/api/src/agenda/reg-6.e2e.test.ts` (test saltati, `// TASK REG-6`)
 - Controllo: `pnpm --filter @registro/domain exec vitest run src/assessments.test.ts`,
   `pnpm --filter @registro/api exec vitest run src/agenda`, poi `pnpm check`
-- Fatto quando: un test prova che la scuola sceglie quali tipi contano nel limite giornaliero e che
-  una verifica di un gruppo (lingue, articolazioni) conta solo per i suoi studenti
+- Fatto quando: togli lo skip in `apps/api/src/agenda/reg-6.e2e.test.ts` e fallo passare: `POST /school/assessment-settings` (presidenza) con `countedKinds`; `POST /assessments` accetta `studyGroupId` e una verifica di gruppo conta solo per i suoi studenti nel limite giornaliero (regola in `packages/domain/src/assessments.ts`)
+
+Test di permesso negato che devono restare verdi: `apps/api/src/agenda/agenda.e2e.test.ts` (`not_your_class`) e `apps/api/src/school-settings/school-settings.e2e.test.ts` (`role_required`).

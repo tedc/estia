@@ -5,7 +5,8 @@
 - Livello: media
 - Chi: —
 - File: `apps/api/src/timetable/timetable.service.ts`, `packages/domain/src/csv.ts`
-- Esempio: le importazioni CSV in `apps/api/src/secretariat/secretariat.service.ts`
+- Esempio: la specifica `apps/api/src/timetable/tt-3.e2e.test.ts` (test saltati, `// TASK TT-3`)
 - Controllo: `pnpm --filter @registro/api exec vitest run src/timetable`, poi `pnpm check`
-- Fatto quando: un test e2e prova l'anteprima e l'applicazione tutto o niente di un file d'orario,
-  con le righe errate elencate
+- Fatto quando: togli lo skip in `apps/api/src/timetable/tt-3.e2e.test.ts` e fallo passare: le importazioni accettano `kind: 'timetable'` (`Classe;Giorno;Ora;Materia;Durata`, aggiunto in fondo a `IMPORT_KINDS`) con anteprima, righe errate elencate, applicazione tutto o niente sulle cattedre esistenti, nessun doppione
+
+Test di permesso negato che devono restare verdi: `apps/api/src/secretariat/secretariat.e2e.test.ts` (`role_required`, `not_for_yourself`).

@@ -34,22 +34,21 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | ID | Scheda | Livello | Chi |
 |----|--------|---------|-----|
 | [AUTH-1](tasks/AUTH-1.md) | Prova completa SPID/CIE con iam-proxy-italia | umano | — (serve l'umano: 5-7 GB di disco e una riga in `/etc/hosts` con `sudo`) |
-| [TEST-1](tasks/TEST-1.md) | Test di permesso negato che mancano (moduli del 21/10) | media | — |
 | [AUTH-3](tasks/AUTH-3.md) | Pulsanti SPID e CIE con la grafica ufficiale | facile | — |
 | [AUTH-4](tasks/AUTH-4.md) | Adesione SPID e federazione CIE | umano | — (serve l'umano) |
 | [AUTH-7](tasks/AUTH-7.md) | Nomina del dirigente senza un dirigente uscente | umano | — (serve l'umano: amministrazione della piattaforma) |
-| [CAL-2](tasks/CAL-2.md) | Lezioni e assenze rifiutate nei giorni di chiusura | media | — |
+| [CAL-2](tasks/CAL-2.md) | Lezioni e assenze rifiutate nei giorni di chiusura | facile | — |
 | [REG-1](tasks/REG-1.md) | Ora effettiva e autorizzazione obbligatorie per ritardi e uscite | media | — |
 | [REG-3](tasks/REG-3.md) | Correzione tracciata degli argomenti di lezione | media | — |
-| [REG-4](tasks/REG-4.md) | Sciopero e assemblea tolgono le ore da firmare | media | — |
+| [REG-4](tasks/REG-4.md) | Sciopero e assemblea tolgono le ore da firmare | facile | — |
 | [REG-6](tasks/REG-6.md) | Verifiche: tipi che contano e verifiche per gruppo | media | — |
 | [REG-7](tasks/REG-7.md) | Supplente che svolge la propria materia | media | — |
 | [REG-8](tasks/REG-8.md) | Provvedimenti: Statuto vigente dopo la L. 150/2024 | umano | — (serve un esperto: il testo vigente dello Statuto) |
 | [REG-10](tasks/REG-10.md) | Provvedimenti: comunicazione alla famiglia ed effetto sulla frequenza | media | — |
 | [REG-14](tasks/REG-14.md) | Lista di evacuazione per plesso o per scuola | media | — |
-| [COM-1](tasks/COM-1.md) | Paginazione di `GET /me/communications` | media | — |
+| [COM-1](tasks/COM-1.md) | Paginazione di `GET /me/communications` | facile | — |
 | [COM-2](tasks/COM-2.md) | Sciopero: servizi garantiti comunicati alle famiglie | media | — |
-| [MEE-1](tasks/MEE-1.md) | Orari dei colloqui ricorrenti | media | — |
+| [MEE-1](tasks/MEE-1.md) | Orari dei colloqui ricorrenti | facile | — |
 | [MEE-2](tasks/MEE-2.md) | Colloqui generali | media | — |
 | [MEE-3](tasks/MEE-3.md) | Colloqui online e promemoria | media | — |
 | [TT-2](tasks/TT-2.md) | Monte ore personalizzato per studente | media | — |
@@ -62,7 +61,7 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | [REC-2](tasks/REC-2.md) | Comunicazione formale di non avvalimento dei corsi di recupero | media | — |
 | [FAM-1](tasks/FAM-1.md) | Consenso dello studente maggiorenne per area | media | — |
 | [TRIP-1](tasks/TRIP-1.md) | Accompagnatore in più per studenti con disabilità | media | — |
-| [SEG-1](tasks/SEG-1.md) | Copia di cattedre e orario al nuovo anno | media | — |
+| [SEG-1](tasks/SEG-1.md) | Copia di cattedre e orario al nuovo anno | facile | — |
 | [RUO-1](tasks/RUO-1.md) | Vista del referente PCTO | media | — |
 | [RUO-2](tasks/RUO-2.md) | Elenco del solo personale | media | — |
 | [PERS-1](tasks/PERS-1.md) | Sportello del personale: notifiche a richiedente e a chi decide | media | — |
@@ -247,3 +246,4 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | classe fuori solo oltre la quota della scuola (`trip_class_away_percent`, 100 per default, 0121), accompagnatori assenti nelle ore dell'uscita (TRIP-3) | 2026-10-21 |
 | job `web-e2e` in `.github/workflows/ci.yml` (Playwright contro l'API e un database migrato); provato in locale su porte libere, mai eseguito su GitHub (manca il remoto, INF-1) (WEBT-1) | 2026-10-21 |
 | email per SMTP dal worker (`NOTIFY_TRANSPORT=email`, client senza dipendenze con STARTTLS obbligatorio), tentativi fino a `failed` provati con un server finto (NOT-2) | 2026-10-21 |
+| 73 controlli di permesso negato in 23 file e2e, uno per ogni riga dell'elenco; nessun bug trovato (TEST-1) | 2026-10-21 |

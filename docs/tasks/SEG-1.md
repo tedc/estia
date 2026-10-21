@@ -2,10 +2,12 @@
 
 - Priorità: P1
 - Area: Segreteria
-- Livello: media
+- Livello: facile
 - Chi: —
 - File: `apps/api/src/secretariat/secretariat.service.ts`
-- Esempio: il passaggio d'anno in `apps/api/src/secretariat/secretariat.e2e.test.ts`
+- Esempio: la specifica `apps/api/src/secretariat/seg-1.e2e.test.ts` (test saltati, già scritti)
 - Controllo: `pnpm --filter @registro/api exec vitest run src/secretariat`, poi `pnpm check`
-- Fatto quando: un test e2e prova che, a scelta, il passaggio d'anno copia cattedre e orario sulle
-  classi nuove, con anteprima
+- Fatto quando: togli lo skip in `apps/api/src/secretariat/seg-1.e2e.test.ts` (commento `// TASK SEG-1`) e fallo passare;
+  puoi aggiustare la specifica se serve, ma spiega perché nel commit
+
+Livello proposto `facile` dopo la specifica: nessuna migrazione, nessun permesso nuovo, nessuna regola di legge.

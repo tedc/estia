@@ -7,5 +7,6 @@
 - File: `apps/api/src/protocol/protocol.service.ts`
 - Esempio: l'interfaccia `apps/api/src/storage/storage.ts`
 - Controllo: `pnpm --filter @registro/api exec vitest run src/protocol`, poi `pnpm check`
-- Fatto quando: interfaccia PEC con driver finto e un test e2e che prova un messaggio in entrata
-  protocollato con l'impronta
+- Fatto quando: togli lo skip in `apps/api/src/protocol/prot-3.e2e.test.ts` (`// TASK PROT-3`) e fallo passare;
+  la specifica dice endpoint, corpi, stati e codici di errore attesi
+- Test di permesso negato che devono restare verdi: `apps/api/src/protocol/protocol.e2e.test.ts` (`protocol_access_required`, `protocol_register_required`) e le registrazioni riservate dello stesso file

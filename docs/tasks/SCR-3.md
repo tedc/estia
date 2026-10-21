@@ -5,7 +5,10 @@
 - Livello: media
 - Chi: —
 - File: `apps/api/src/scrutiny/outcomes.service.ts`, `apps/api/src/scrutiny/outcomes.controller.ts`
-- Esempio: `apps/api/src/scrutiny/outcomes.e2e.test.ts`
+- Esempio: la specifica `apps/api/src/scrutiny/scr-3.e2e.test.ts` (test saltati, già scritti)
 - Controllo: `pnpm --filter @registro/api exec vitest run src/scrutiny`, poi `pnpm check`
-- Fatto quando: un test e2e prova che le famiglie della classe vedono solo «ammesso / non ammesso»
-  (senza voti, indicazioni del Garante) dopo la pubblicazione e non prima
+- Fatto quando: togli lo skip in `apps/api/src/scrutiny/scr-3.e2e.test.ts` (commento `// TASK SCR-3`) e fallo passare;
+  puoi aggiustare la specifica se serve, ma spiega perché nel commit
+
+Test di permesso negato che devono restare verdi: `apps/api/src/scrutiny/outcomes.e2e.test.ts` (`not_your_class`, l'ultimo test «refuses … to who has no part»), `apps/api/src/families/families.e2e.test.ts` (`not_your_student`).
+Regola di legge incerta: come si legge una sospensione del giudizio sul tabellone (indicazioni del Garante) è «Da verificare»: una voce in `docs/decisions.md`.

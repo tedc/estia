@@ -5,7 +5,7 @@
 - Livello: media
 - Chi: —
 - File: `apps/api/src/scrutiny/scrutiny.service.ts`
-- Esempio: `apps/api/src/scrutiny/scrutiny.e2e.test.ts`
+- Esempio: la specifica `apps/api/src/scrutiny/scr-1.e2e.test.ts` (test saltati, già scritti)
 - Controllo: `pnpm --filter @registro/api exec vitest run src/scrutiny`, poi `pnpm check`
-- Fatto quando: un test e2e prova che un voto aggiunto dopo l'apertura cambia la proposta solo con
-  un ricalcolo esplicito, e mai dopo la chiusura
+- Fatto quando: togli lo skip in `apps/api/src/scrutiny/scr-1.e2e.test.ts` (commento `// TASK SCR-1`) e fallo passare;
+  puoi aggiustare la specifica se serve, ma spiega perché nel commit

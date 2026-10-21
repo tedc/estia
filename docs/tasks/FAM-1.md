@@ -5,8 +5,11 @@
 - Livello: media
 - Chi: —
 - File: `packages/domain/src/guardianship.ts`, `apps/api/src/families/families.service.ts`
-- Esempio: `adult_guardian_access` in `packages/domain/src/guardianship.ts`
+- Esempio: la specifica `apps/api/src/families/fam-1.e2e.test.ts` (test saltati, già scritti)
 - Controllo: `pnpm --filter @registro/domain exec vitest run src/guardianship.test.ts`,
   `pnpm --filter @registro/api exec vitest run src/families`, poi `pnpm check`
-- Fatto quando: un test e2e prova che lo studente maggiorenne toglie ai genitori i voti ma lascia le
-  comunicazioni, e che la scelta della scuola resta il default
+- Fatto quando: togli lo skip in `apps/api/src/families/fam-1.e2e.test.ts` (commento `// TASK FAM-1`) e fallo passare;
+  puoi aggiustare la specifica se serve, ma spiega perché nel commit
+
+Test di permesso negato che devono restare verdi: `apps/api/src/families/families.e2e.test.ts` (`not_your_student`, accesso `communications_only`), `apps/api/src/worker/deliver.e2e.test.ts` (`recipient_no_longer_allowed`).
+Regola di legge incerta: età e consenso per i dati scolastici (GDPR, art. 8) sono «Da verificare»: una voce in `docs/decisions.md`.
