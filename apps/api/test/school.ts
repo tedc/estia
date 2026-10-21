@@ -1,5 +1,5 @@
 import { memberships } from '@registro/db';
-import { newId, type Role } from '@registro/domain';
+import { LEADERSHIP_ROLES, newId, type Role } from '@registro/domain';
 import { createPasswordUser } from '../src/auth/accounts';
 import { as, createSchool, type Harness, identitySession, passwordSession } from './harness';
 
@@ -117,6 +117,21 @@ export async function addMember(
 ): Promise<{ userId: string; client: Client }> {
   const email = `${newId('user')}@example.test`;
   const staff = STAFF.includes(role);
+  // Leadership roles are granted only by the principal: the fixture writes them directly.
+  if (LEADERSHIP_ROLES.includes(role)) {
+    const userId = await createPasswordUser(school.h.auth.db, {
+      email,
+      displayName,
+      password: PASSWORD,
+    });
+    await school.h.owner.db
+      .insert(memberships)
+      .values({ id: newId('membership'), schoolId: school.schoolId, userId, role });
+    return {
+      userId,
+      client: as(school.h, await passwordSession(school.h, email, PASSWORD), school.schoolId),
+    };
+  }
   const response = await school.secretary.post('/members', {
     email,
     displayName,

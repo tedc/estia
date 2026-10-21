@@ -3,6 +3,16 @@
 Ogni voce: data, decisione, perché, alternative scartate. Le voci non si cancellano: una
 decisione superata si segna come tale e si rimanda a quella nuova.
 
+## 2026-10-21: la dirigenza e il DSGA li nomina solo il dirigente
+
+**Decisione.** Con i ruoli del personale chiunque avesse la gestione del registro (anche l'ufficio
+alunni) poteva dare a qualcuno il ruolo di dirigente o di vicepreside. Ora i ruoli di dirigenza e il
+DSGA (`LEADERSHIP_ROLES`) li assegna solo il dirigente (`mayGrantRole`), e il ruolo di dirigente non
+si assegna dall'API: il primo dirigente nasce con la scuola.
+**Perché.** Un ufficio non deve potersi dare, o dare a un altro, i poteri della presidenza.
+**Da valutare.** Passaggio di consegne tra dirigenti (reggenza, nuovo incarico), che oggi richiede
+un intervento sul database.
+
 ## 2026-10-21: pagamenti pagoPA dietro un'interfaccia verso il partner, con il solo driver finto
 
 **Decisione.** Un avviso di pagamento (`payment_notices`) è una posizione debitoria per uno

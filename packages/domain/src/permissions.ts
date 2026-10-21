@@ -114,3 +114,21 @@ export function can(roles: readonly Role[], capability: Capability): boolean {
 export function capabilitiesOf(roles: readonly Role[]): Capability[] {
   return CAPABILITIES.filter((capability) => can(roles, capability));
 }
+
+/**
+ * Roles only the principal grants: the leadership of the school and the DSGA. Nobody grants the
+ * principal through the API (the first principal comes with the school).
+ */
+export const LEADERSHIP_ROLES: readonly Role[] = [
+  'principal',
+  'vice_principal',
+  'ds_collaborator',
+  'dsga',
+];
+
+/** Whether people with `granterRoles` may give `role` to someone. */
+export function mayGrantRole(granterRoles: readonly Role[], role: Role): boolean {
+  if (role === 'principal') return false;
+  if (LEADERSHIP_ROLES.includes(role)) return granterRoles.includes('principal');
+  return true;
+}

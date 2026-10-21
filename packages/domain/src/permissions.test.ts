@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CAPABILITIES, can, capabilitiesOf, rolesWith } from './permissions';
+import { CAPABILITIES, can, capabilitiesOf, mayGrantRole, rolesWith } from './permissions';
 import { DEFAULT_SIGN_IN_POLICY } from './sign-in';
 import { ROLES } from './vocabulary';
 
@@ -51,5 +51,15 @@ describe('permissions', () => {
   it('lists every capability once', () => {
     expect(new Set(CAPABILITIES).size).toBe(CAPABILITIES.length);
     expect(capabilitiesOf([...ROLES])).toEqual([...CAPABILITIES]);
+  });
+});
+
+describe('mayGrantRole', () => {
+  it('leaves leadership roles to the principal, and the principal to nobody', () => {
+    expect(mayGrantRole(['secretary'], 'teacher')).toBe(true);
+    expect(mayGrantRole(['secretary'], 'vice_principal')).toBe(false);
+    expect(mayGrantRole(['dsga'], 'dsga')).toBe(false);
+    expect(mayGrantRole(['principal'], 'dsga')).toBe(true);
+    expect(mayGrantRole(['principal'], 'principal')).toBe(false);
   });
 });

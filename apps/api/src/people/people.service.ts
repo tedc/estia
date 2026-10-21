@@ -19,12 +19,19 @@ import {
   students,
   users,
 } from '@registro/db';
-import { checkEnrollmentEnd, type Id, newId, normalizeTaxCode, rolesWith } from '@registro/domain';
+import {
+  checkEnrollmentEnd,
+  type Id,
+  mayGrantRole,
+  newId,
+  normalizeTaxCode,
+  rolesWith,
+} from '@registro/domain';
 import { hashPassword } from 'better-auth/crypto';
 import { and, asc, eq, gte, isNull, lte, or } from 'drizzle-orm';
 import { ADMIN_ROLES, requireAnyRole, STAFF_ROLES, todayInItaly } from '../common/access';
 import { SchoolActions } from '../common/actions';
-import { badRequest, notFound } from '../common/api-errors';
+import { badRequest, forbidden, notFound } from '../common/api-errors';
 import { AUTH_DATABASE } from '../common/tokens';
 import type { SchoolContext } from '../school-context/school-context';
 
@@ -65,6 +72,11 @@ export class PeopleService {
     input: AddMember,
   ): Promise<{ userId: string; membershipId: string }> {
     requireAnyRole(ctx, ADMIN_ROLES);
+    if (!mayGrantRole(ctx.effectiveRoles, input.role))
+      throw forbidden(
+        'principal_required',
+        'Dirigenza e DSGA li nomina il dirigente; il dirigente non si nomina dall’API.',
+      );
     if (input.password && !PASSWORD_ROLES.has(input.role)) {
       throw badRequest(
         'password_not_allowed',
