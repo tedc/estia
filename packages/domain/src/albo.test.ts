@@ -7,6 +7,8 @@ import {
   publicationPeriod,
   publicNoticeSignature,
   publicNoticeStatus,
+  transparencyExpiresOn,
+  transparencyIsPublic,
 } from './albo';
 import { PUBLIC_NOTICE_KINDS } from './vocabulary';
 
@@ -54,5 +56,13 @@ describe('amministrazione trasparente', () => {
       expect(seen.has(s.slug)).toBe(false);
       seen.add(s.slug);
     }
+  });
+});
+
+describe('transparency contents expire after five years', () => {
+  it('counts five years from 1 January of the following year', () => {
+    expect(transparencyExpiresOn('2020-03-15')).toBe('2026-01-01');
+    expect(transparencyIsPublic('2020-03-15', '2025-12-31')).toBe(true);
+    expect(transparencyIsPublic('2020-03-15', '2026-01-01')).toBe(false);
   });
 });

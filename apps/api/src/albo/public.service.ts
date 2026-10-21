@@ -15,6 +15,7 @@ import {
   protocolSignature,
   publicNoticeSignature,
   publicNoticeStatus,
+  transparencyIsPublic,
 } from '@registro/domain';
 import { and, asc, desc, eq, gte, inArray, isNull, lt, lte, sql } from 'drizzle-orm';
 import { todayInItaly } from '../common/access';
@@ -185,7 +186,12 @@ async function currentItems(tx: TenantTransaction) {
     .where(and(isNull(transparencyItems.cancelledAt), isNull(transparencySections.cancelledAt)))
     .orderBy(desc(transparencyItems.createdAt));
   const replaced = await replacements(tx);
-  return rows.map((r) => r.i).filter((i) => !replaced.has(i.id));
+  // Five years on, a content leaves the public pages (D.Lgs. 33/2013, art. 8, c. 3).
+  const today = todayInItaly();
+  return rows
+    .map((r) => r.i)
+    .filter((i) => !replaced.has(i.id))
+    .filter((i) => transparencyIsPublic(todayInItaly(i.createdAt), today));
 }
 
 async function filesOf(

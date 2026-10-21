@@ -41,6 +41,21 @@ export function publicNoticeStatus(
   return 'archived';
 }
 
+/**
+ * Until when a content of Amministrazione trasparente stays published: five years from 1 January
+ * of the year after the publication (D.Lgs. 33/2013, art. 8, c. 3). Then it leaves the public
+ * pages and stays in the school's archive. Longer terms set by other rules (acts still in force)
+ * are to be handled when they come up.
+ */
+export function transparencyExpiresOn(publishedOn: string): string {
+  return `${Number(publishedOn.slice(0, 4)) + 6}-01-01`;
+}
+
+/** Whether a content of Amministrazione trasparente is still on the public pages `today`. */
+export function transparencyIsPublic(publishedOn: string, today: string): boolean {
+  return today < transparencyExpiresOn(publishedOn);
+}
+
 /** The number on the albo as written on the act: «12/2026». */
 export function publicNoticeSignature(number: number, year: number): string {
   return `${number}/${year}`;
