@@ -1,0 +1,137 @@
+'use client';
+
+import { type BookableMeetingSlot, BookableMeetingSlotSchema } from '@registro/contracts';
+import { useParams } from 'next/navigation';
+import { useState } from 'react';
+import { z } from 'zod';
+import { CancelDialog } from '@/components/register/hours-table';
+import { useSession } from '@/components/session';
+import { useToast } from '@/components/toast';
+import { Block, Empty, ErrorNote, Loading } from '@/components/ui';
+import { useLoad } from '@/components/use-load';
+import { addDays, capitalize, clockOf, dateOfInstant, longDate, todayIso } from '@/lib/format';
+
+/** The teachers of the class and their free slots: book in one tap, cancel with a reason. */
+export default function FamilyMeetingsPage() {
+  const { sid } = useParams<{ sid: string }>();
+  const { call } = useSession();
+  const toast = useToast();
+  const today = todayIso();
+  const [cancelling, setCancelling] = useState<BookableMeetingSlot | null>(null);
+  const { data, error, reload } = useLoad(
+    () =>
+      call(`/students/${sid}/meeting-slots?from=${today}&to=${addDays(today, 60)}`, {
+        schema: z.array(BookableMeetingSlotSchema),
+      }),
+    [call, sid, today],
+  );
+
+  async function book(slot: BookableMeetingSlot) {
+    if (
+      await toast.run(
+        () =>
+          call('/meeting-bookings', { method: 'POST', body: { slotId: slot.id, studentId: sid } }),
+        `Prenotato con ${slot.teacherName} alle ${clockOf(slot.startsAt)}`,
+      )
+    )
+      void reload();
+  }
+
+  if (error) return <ErrorNote error={error} retry={reload} />;
+  if (!data) return <Loading />;
+  const mine = data.filter((s) => s.myBookingId);
+  const teachers = [...new Set(data.map((s) => s.teacherId))];
+  return (
+    <>
+      <h1 className="title">Colloqui</h1>
+      <Block title="Le tue prenotazioni">
+        {mine.length === 0 ? (
+          <p className="empty">Nessun colloquio prenotato.</p>
+        ) : (
+          <ul className="plain todo-list">
+            {mine.map((s) => (
+              <li key={s.id} className="todo">
+                <div className="what">
+                  {s.teacherName}, {s.subjectNames.join(', ')}
+                  <small>
+                    {capitalize(longDate(dateOfInstant(s.startsAt)))} alle {clockOf(s.startsAt)}
+                    {s.location ? `, ${s.location}` : ''}
+                  </small>
+                </div>
+                <button type="button" className="btn small ghost" onClick={() => setCancelling(s)}>
+                  Disdici
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Block>
+      {teachers.length === 0 ? (
+        <Empty title="Nessun docente ha pubblicato orari di ricevimento.">
+          Quando li pubblicano, li trovi qui e prenoti con un tocco.
+        </Empty>
+      ) : (
+        teachers.map((t) => {
+          const slots = data.filter((s) => s.teacherId === t);
+          const first = slots[0];
+          return (
+            <Block
+              key={t}
+              title={first?.teacherName ?? 'Docente'}
+              hint={first?.subjectNames.join(', ')}
+            >
+              <div className="chooser">
+                {slots.map((s) => {
+                  const full = s.booked >= s.capacity && !s.myBookingId;
+                  return (
+                    <button
+                      key={s.id}
+                      type="button"
+                      className={`btn small ${s.myBookingId ? 'accent' : 'line'}`}
+                      disabled={full || Boolean(s.myBookingId)}
+                      onClick={() => void book(s)}
+                      aria-label={`${longDate(dateOfInstant(s.startsAt))} alle ${clockOf(s.startsAt)}${full ? ', pieno' : s.myBookingId ? ', prenotato' : ', prenota'}`}
+                    >
+                      {capitalize(
+                        longDate(dateOfInstant(s.startsAt)).split(' ').slice(0, 2).join(' '),
+                      )}{' '}
+                      {clockOf(s.startsAt)}
+                      {s.myBookingId ? ' ✓' : full ? ' (pieno)' : ''}
+                    </button>
+                  );
+                })}
+              </div>
+              {first?.location ? (
+                <p className="label" style={{ marginTop: 6 }}>
+                  {first.location}
+                </p>
+              ) : null}
+            </Block>
+          );
+        })
+      )}
+      {cancelling?.myBookingId ? (
+        <CancelDialog
+          title={`Disdici il colloquio con ${cancelling.teacherName}`}
+          hint="Il docente vede la disdetta e il posto torna libero."
+          onClose={() => setCancelling(null)}
+          onConfirm={async (reason) => {
+            if (
+              await toast.run(
+                () =>
+                  call(`/meeting-bookings/${cancelling.myBookingId}/cancel`, {
+                    method: 'POST',
+                    body: { reason },
+                  }),
+                'Colloquio disdetto',
+              )
+            ) {
+              setCancelling(null);
+              void reload();
+            }
+          }}
+        />
+      ) : null}
+    </>
+  );
+}
