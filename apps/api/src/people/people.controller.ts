@@ -15,6 +15,8 @@ import {
   idOf,
   type LinkStudentAccount,
   LinkStudentAccountSchema,
+  type PrincipalHandover,
+  PrincipalHandoverSchema,
   type SetStudentTaxCode,
   SetStudentTaxCodeSchema,
   StudentAccountSchema,
@@ -110,5 +112,14 @@ export class PeopleController {
     @Body(new ZodValidationPipe(SetStudentTaxCodeSchema)) body: SetStudentTaxCode,
   ) {
     return this.people.setStudentTaxCode(ctx, id, body);
+  }
+
+  /** The outgoing principal names the new one from a date (passaggio di consegne). */
+  @Post('school/principal-handover')
+  handOverPrincipal(
+    @CurrentSchool() ctx: SchoolContext,
+    @Body(new ZodValidationPipe(PrincipalHandoverSchema)) body: PrincipalHandover,
+  ) {
+    return this.people.handOverPrincipal(ctx, body);
   }
 }

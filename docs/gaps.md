@@ -38,7 +38,7 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | [TRIP-3](tasks/TRIP-3.md) | Uscita di una parte della classe e accompagnatori assenti | difficile | — |
 | [AUTH-3](tasks/AUTH-3.md) | Pulsanti SPID e CIE con la grafica ufficiale | facile | — |
 | [AUTH-4](tasks/AUTH-4.md) | Adesione SPID e federazione CIE | umano | — (serve l'umano) |
-| [AUTH-6](tasks/AUTH-6.md) | Passaggio di consegne tra dirigenti | difficile | — |
+| [AUTH-7](tasks/AUTH-7.md) | Nomina del dirigente senza un dirigente uscente | umano | — (serve l'umano: amministrazione della piattaforma) |
 | [CAL-1](tasks/CAL-1.md) | Giorni di lezione aggiuntivi | difficile | — |
 | [CAL-2](tasks/CAL-2.md) | Lezioni e assenze rifiutate nei giorni di chiusura | media | — |
 | [REG-1](tasks/REG-1.md) | Ora effettiva e autorizzazione obbligatorie per ritardi e uscite | media | — |
@@ -244,3 +244,4 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | Registrazioni di protocollo riservate (DS, DSGA, chi registra e chi è indicato), domande del personale riservate (PROT-6) | 2026-10-21 |
 | Codice fiscale dello studente aggiunto o corretto (`POST /students/:id/tax-code`), valore vecchio e motivo in `audit_log` (SEG-4) | 2026-10-21 |
 | SPID/CIE collegato alla persona per codice fiscale, nessun accesso a identità sconosciute (`matchIdentity`) (AUTH-2) | 2026-10-21 |
+| Passaggio di consegne tra dirigenti (`POST /school/principal-handover`); la reggenza senza uscente è AUTH-7 (AUTH-6) | 2026-10-21 |

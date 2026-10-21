@@ -91,7 +91,19 @@ export const SetStudentTaxCodeSchema = z.object({
   reason: z.string().trim().min(3).max(500),
 });
 
+/** The outgoing principal hands the school over to the new one, from a date. */
+export const PrincipalHandoverSchema = z.object({
+  email: z.string().trim().toLowerCase().email(),
+  displayName: z.string().trim().min(1).max(200),
+  taxCode: TAX_CODE.optional(),
+  /** The first day of the new principal; the outgoing one ends the day before. */
+  from: DateSchema,
+  /** The decree of appointment (or of reggenza) of the new principal. */
+  decree: z.string().trim().min(3).max(300),
+});
+
 export type AddMember = z.infer<typeof AddMemberSchema>;
+export type PrincipalHandover = z.infer<typeof PrincipalHandoverSchema>;
 export type SetStudentTaxCode = z.infer<typeof SetStudentTaxCodeSchema>;
 export type LinkStudentAccount = z.infer<typeof LinkStudentAccountSchema>;
 export type StudentAccount = z.infer<typeof StudentAccountSchema>;

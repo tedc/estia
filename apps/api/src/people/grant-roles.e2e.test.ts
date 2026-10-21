@@ -1,4 +1,6 @@
+import { auditLog } from '@registro/db';
 import { newId } from '@registro/domain';
+import { and, eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   as,
@@ -8,6 +10,7 @@ import {
   startHarness,
 } from '../../test/harness';
 import { addMember, type Client, error, type SchoolFixture, setUpSchool } from '../../test/school';
+import { todayInItaly } from '../common/access';
 
 /** The leadership of the school is named by the principal, not by the offices. */
 describe.skipIf(!HAS_TEST_DATABASE)('granting roles, end to end', () => {
@@ -70,5 +73,45 @@ describe.skipIf(!HAS_TEST_DATABASE)('granting roles, end to end', () => {
     expect((await principal.client.post('/members', member('inclusion_referent'))).statusCode).toBe(
       201,
     );
+  });
+
+  it('hands the school over from the outgoing principal to the new one, on record', async () => {
+    const handover = {
+      email: 'nuova.dirigente@example.test',
+      displayName: 'Nuova Dirigente',
+      from: todayInItaly(),
+      decree: 'Decreto USR n. 123 del 2026',
+    };
+    expect(error(await s.secretary.post('/school/principal-handover', handover))).toEqual([
+      403,
+      'principal_required',
+    ]);
+    expect(
+      error(
+        await principal.client.post('/school/principal-handover', {
+          ...handover,
+          from: '2020-01-01',
+        }),
+      ),
+    ).toEqual([400, 'handover_in_past']);
+    const done = await principal.client.post('/school/principal-handover', handover);
+    expect(done.statusCode).toBe(201);
+    // From today the outgoing principal no longer acts as principal here.
+    expect(error(await principal.client.get('/me/school'))).toEqual([403, 'not_a_member']);
+    const [row] = await h.owner.db
+      .select()
+      .from(auditLog)
+      .where(and(eq(auditLog.action, 'principal.handover'), eq(auditLog.schoolId, s.schoolId)));
+    expect(row?.details).toMatchObject({
+      from: principal.userId,
+      to: done.json().userId,
+      decree: 'Decreto USR n. 123 del 2026',
+    });
+    const members = (await s.secretary.get('/members')).json();
+    expect(
+      members
+        .filter((m: { role: string }) => m.role === 'principal')
+        .map((m: { displayName: string }) => m.displayName),
+    ).toContain('Nuova Dirigente');
   });
 });

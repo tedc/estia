@@ -3,6 +3,14 @@
 Ogni voce: data, decisione, perché, alternative scartate. Le voci non si cancellano: una
 decisione superata si segna come tale e si rimanda a quella nuova.
 
+## 2026-10-21: passaggio di consegne tra dirigenti dall'API
+
+**Decisione.** `POST /school/principal-handover` (solo il dirigente in carica): nomina il nuovo
+dirigente da una data con il decreto; il ruolo del dirigente uscente finisce il giorno prima, così
+non ci sono mai due dirigenti insieme. In `audit_log` restano uscente, entrante, data e decreto.
+Chiude AUTH-6. La nomina senza un uscente (reggenza improvvisa, prima attivazione) richiede
+un'amministrazione della piattaforma: scheda AUTH-7 (umano).
+
 ## 2026-10-21: registrazioni di protocollo riservate
 
 **Decisione.** Una registrazione si può dichiarare riservata alla protocollazione

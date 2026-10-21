@@ -9,6 +9,7 @@ import type {
   Enrollment,
   LinkStudentAccount,
   Member,
+  PrincipalHandover,
   SetStudentTaxCode,
   Student,
   StudentAccount,
@@ -23,6 +24,7 @@ import {
   users,
 } from '@registro/db';
 import {
+  addDays,
   checkEnrollmentEnd,
   type Id,
   mayGrantRole,
@@ -31,7 +33,7 @@ import {
   rolesWith,
 } from '@registro/domain';
 import { hashPassword } from 'better-auth/crypto';
-import { and, asc, eq, gte, isNull, lte, or } from 'drizzle-orm';
+import { and, asc, eq, gte, inArray, isNull, lte, or } from 'drizzle-orm';
 import { ADMIN_ROLES, requireAnyRole, STAFF_ROLES, todayInItaly } from '../common/access';
 import { SchoolActions } from '../common/actions';
 import { badRequest, forbidden, notFound, unprocessable } from '../common/api-errors';
@@ -200,6 +202,66 @@ export class PeopleService {
         },
       };
     });
+  }
+
+  /**
+   * The handover between principals (passaggio di consegne): the outgoing principal names the
+   * new one from a date, with the decree; the outgoing principal's role ends the day before. Two
+   * principals never overlap, and nobody else hands the school over.
+   */
+  async handOverPrincipal(
+    ctx: SchoolContext,
+    input: PrincipalHandover,
+  ): Promise<{ userId: string; membershipId: string }> {
+    if (!ctx.effectiveRoles.includes('principal'))
+      throw forbidden('principal_required', 'Il passaggio di consegne lo fa il dirigente uscente.');
+    const today = todayInItaly();
+    if (input.from < today)
+      throw badRequest('handover_in_past', 'Il passaggio di consegne non si fa nel passato.');
+    const taxCode = input.taxCode ? normalizeTaxCode(input.taxCode) : null;
+    if (input.taxCode && !taxCode)
+      throw badRequest('invalid_tax_code', 'Codice fiscale non valido.');
+    const userId = await this.findOrCreateUser({
+      email: input.email,
+      displayName: input.displayName,
+      role: 'principal',
+      taxCode,
+    });
+    if (userId === ctx.userId)
+      throw unprocessable('handover_to_yourself', 'Il nuovo dirigente è un’altra persona.');
+    const membershipId = newId('membership');
+    const lastDay = addDays(input.from, -1);
+    await this.actions.write(ctx, async (tx) => {
+      const outgoing = await tx
+        .select()
+        .from(memberships)
+        .where(and(eq(memberships.userId, ctx.userId), eq(memberships.role, 'principal')));
+      await tx
+        .update(memberships)
+        .set({ endsOn: lastDay })
+        .where(
+          inArray(
+            memberships.id,
+            outgoing.map((m) => m.id),
+          ),
+        );
+      await tx.insert(memberships).values({
+        id: membershipId,
+        schoolId: ctx.schoolId,
+        userId,
+        role: 'principal',
+        startsOn: input.from,
+      });
+      return {
+        result: null,
+        record: {
+          action: 'principal.handover',
+          targetId: membershipId,
+          details: { from: ctx.userId, to: userId, startsOn: input.from, decree: input.decree },
+        },
+      };
+    });
+    return { userId, membershipId };
   }
 
   listStudents(ctx: SchoolContext): Promise<Student[]> {
