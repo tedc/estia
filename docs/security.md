@@ -61,9 +61,8 @@ chi pubblica; le migrazioni 0038–0085 sono solo aggiunte.
 | bassa   | Domande del personale in contemporanea: limiti superati, titolario doppio     | lock per persona e per titolario                                 |
 
 **Chiuso dopo la revisione**: i dati particolari ora richiedono la capacità `students.special`
-(SEC-1, `docs/decisions.md`). **Restano aperti** (schede): test di permesso negato mancanti (`docs/tasks/TEST-1.md`), uscita di una
-parte della classe (`docs/tasks/TRIP-3.md`), ricontrollo dei destinatari nel worker delle notifiche
-(`docs/tasks/NOT-1.md`), driver vero dei pagamenti (`docs/tasks/PAG-2.md`).
+(SEC-1, `docs/decisions.md`); il worker delle notifiche ricontrolla il destinatario (NOT-1). **Restano aperti** (schede): test di permesso negato mancanti (`docs/tasks/TEST-1.md`), uscita di una
+parte della classe (`docs/tasks/TRIP-3.md`), driver vero dei pagamenti (`docs/tasks/PAG-2.md`).
 
 **Da decidere** (nessuna scheda, servono l'umano o un esperto):
 - gli allegati di una comunicazione restano scaricabili da un tutore escluso dopo averla ricevuta;

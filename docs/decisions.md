@@ -3,6 +3,19 @@
 Ogni voce: data, decisione, perché, alternative scartate. Le voci non si cancellano: una
 decisione superata si segna come tale e si rimanda a quella nuova.
 
+## 2026-10-21: il worker delle notifiche come secondo avvio dell'API
+
+**Decisione.** Il worker sta in `apps/api` (`apps/api/src/worker.ts`, `pnpm --filter @registro/api worker`),
+non in un'app separata: usa le stesse regole dell'API (`guardianMayAct`) senza duplicarle e senza
+rompere i livelli. Si collega come `registro_app`; una funzione `SECURITY DEFINER`
+(`registro_schools_with_pending_notifications`, migrazione 0111) gli dice quali scuole aprire, poi
+lavora dentro `withTenant()`. Prende le righe con `FOR UPDATE SKIP LOCKED` (più copie non consegnano
+due volte), ricontrolla il destinatario (un tutore escluso dopo l'evento: `skipped`), riprova fino
+a 5 volte (`failed`), e nel log scrive solo la classe dell'errore. Trasporto: un log finché non ci
+sono email (NOT-2) e push (NOT-3). Chiude NOT-1.
+**Scartato.** Un'app separata in `apps/`: avrebbe dovuto copiare le regole dei tutori o farle scendere nel
+dominio insieme alle query.
+
 ## 2026-10-21: la firma della circolare la protocolla; il PDF firmato digitalmente dopo
 
 **Decisione.** Quando il dirigente firma e pubblica una circolare, la stessa transazione la registra

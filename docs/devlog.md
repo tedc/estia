@@ -93,6 +93,7 @@ Breve: i dettagli stanno nei commit e nei documenti.
 - PROT-4: fascicoli (0108, 0109) numerati per classe del titolario e anno senza buchi, con le registrazioni collegate (le riservate senza oggetto), chiusi una volta.
 - ALBO-6: un atto dichiara l'impronta dell'originale oltre a quella della versione oscurata (0110); il pubblico scarica solo l'oscurata, l'ufficio entrambe.
 - COM-5: la firma del dirigente registra la circolare nel protocollo in uscita nella stessa transazione (`titolarioClass`, classe I.1); la firma digitale del PDF è rinviata con una decisione.
+- NOT-1: worker delle notifiche (`apps/api/src/worker.ts`, 0111): consegna una volta sola anche con più copie, salta i tutori esclusi dopo l'evento, riprova fino a 5 volte; trasporto di log finché non ci sono email e push.
 - Revisione chiusa: riepilogo in `docs/security.md`; schede nuove SEC-1 (difficile, con il test
   da sbloccare), TEST-1 (media), TRIP-3 (difficile); NOT-1 con il ricontrollo dei destinatari.
 

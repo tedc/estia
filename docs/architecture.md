@@ -123,3 +123,9 @@ stessa transazione.
 | Agenti AI              | server MCP sopra l'API, permessi per ruolo   | fase 3           |
 
 Le motivazioni sono in `docs/decisions.md`.
+
+## Worker delle notifiche
+
+`apps/api/src/worker.ts` è un secondo avvio dell'API: consegna `notification_outbox` scuola per scuola
+dentro `withTenant()`, con `FOR UPDATE SKIP LOCKED` (`apps/api/src/worker/deliver.ts`). Decisione in
+`docs/decisions.md` (21/10).

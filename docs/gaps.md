@@ -137,11 +137,10 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 
 | ID | Scheda | Livello | Chi |
 |----|--------|---------|-----|
-| [NOT-1](tasks/NOT-1.md) | Worker delle notifiche: lettura della coda | difficile | — |
 | [NOT-2](tasks/NOT-2.md) | Worker: consegna email (SMTP in UE) | difficile | — |
 | [NOT-3](tasks/NOT-3.md) | Worker: push (Web Push con VAPID) | facile | — |
 | [NOT-4](tasks/NOT-4.md) | Worker: riepilogo giornaliero | difficile | — |
-| [STO-1](tasks/STO-1.md) | Fornitore S3 in UE per gli allegati | difficile | — |
+| [STO-1](tasks/STO-1.md) | Fornitore S3 in UE per gli allegati | umano | — (serve l'umano: la scelta del fornitore in UE) |
 | [STO-2](tasks/STO-2.md) | Antivirus sugli allegati | media | — |
 | [RES-1](tasks/RES-1.md) | Prenotazioni ricorrenti, approvazione e orario | media | — |
 | [TXB-1](tasks/TXB-1.md) | Tetti di spesa dei libri per scuola | difficile | — |
@@ -246,3 +245,4 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | Fascicoli sulla classificazione del titolario, numerati, con le registrazioni collegate (PROT-4) | 2026-10-21 |
 | Atti in due versioni: pubblica quella oscurata, l'originale (`public_notice_original`) solo per l'ufficio (ALBO-6) | 2026-10-21 |
 | La firma del DS protocolla la circolare in uscita; la firma digitale del PDF ha la sua decisione (COM-5) | 2026-10-21 |
+| Worker delle notifiche: legge la coda dentro `withTenant()`, una riga una volta, ricontrolla il destinatario (NOT-1) | 2026-10-21 |

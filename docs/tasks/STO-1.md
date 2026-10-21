@@ -2,8 +2,8 @@
 
 - Priorità: P2
 - Area: 
-- Livello: difficile
-- Chi: —
+- Livello: umano
+- Chi: — (serve l'umano: la scelta del fornitore in UE)
 - File: `apps/api/src/storage/s3.ts`, `docs/decisions.md`
 - Esempio: `apps/api/src/storage/storage.test.ts`
 - Controllo: `pnpm --filter @registro/api exec vitest run src/storage`, poi `pnpm check`
