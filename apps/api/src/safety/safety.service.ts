@@ -8,7 +8,7 @@ import type {
 } from '@registro/contracts';
 import { studentHealthNotes, type TenantTransaction } from '@registro/db';
 import { expectedInRoom, newId, parseClock, slotAtMoment } from '@registro/domain';
-import { asc, eq } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNull } from 'drizzle-orm';
 import {
   ADMIN_ROLES,
   relationToStudent,
@@ -72,10 +72,30 @@ export class SafetyService {
         clock,
         religionHour,
       });
+      // In an emergency who leads the class must know a note exists, not what it says.
+      const noted = new Set(
+        enrolled.length
+          ? (
+              await tx
+                .select({ studentId: studentHealthNotes.studentId })
+                .from(studentHealthNotes)
+                .where(
+                  and(
+                    inArray(
+                      studentHealthNotes.studentId,
+                      enrolled.map((s) => s.id),
+                    ),
+                    isNull(studentHealthNotes.cancelledAt),
+                  ),
+                )
+            ).map((n) => n.studentId)
+          : [],
+      );
       const person = (s: (typeof enrolled)[number]) => ({
         studentId: s.id,
         givenName: s.givenName,
         familyName: s.familyName,
+        hasHealthNote: noted.has(s.id),
       });
       return {
         classGroupId,

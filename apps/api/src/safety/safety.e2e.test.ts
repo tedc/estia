@@ -156,6 +156,15 @@ describe.skipIf(!HAS_TEST_DATABASE)('evacuation list and health notes, end to en
       error(await s.teacher.client.post(`/students/${s.studentId}/health-notes`, note)),
     ).toEqual([403, 'role_required']);
     ids.note = await created(s.secretary.post(`/students/${s.studentId}/health-notes`, note));
+    // The evacuation list says there is a note, never what it says.
+    const evacuation = await s.teacher.client.get(
+      `/classes/${s.classId}/evacuation-list?date=${DAY}&slot=1`,
+    );
+    const everyone = [...evacuation.json().expected, ...evacuation.json().away];
+    expect(everyone.find((p: { studentId: string }) => p.studentId === s.studentId)).toMatchObject({
+      hasHealthNote: true,
+    });
+    expect(evacuation.body).not.toContain('Adrenalina');
     const read = (await s.teacher.client.get(`/students/${s.studentId}/health-notes`)).json();
     expect(read).toMatchObject([{ id: ids.note, kind: 'life_saving_medication', text: note.text }]);
     expect(error(await s.parent.client.get(`/students/${s.studentId}/health-notes`))).toEqual([

@@ -9,6 +9,11 @@ const PersonSchema = z.object({
   studentId: z.string(),
   givenName: z.string(),
   familyName: z.string(),
+  /**
+   * The student has a standing health note (life-saving medication, severe allergy): only that
+   * there is one; the content is at `GET /students/:id/health-notes`, for who may read it.
+   */
+  hasHealthNote: z.boolean().optional(),
 });
 
 /**
