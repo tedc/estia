@@ -41,6 +41,12 @@ const missing = () => notFound('attachment_owner_not_found', 'L’atto a cui all
 const denied = () =>
   forbidden('attachment_access_denied', 'Non puoi vedere o allegare a questo atto.');
 
+const approvedAct = () =>
+  unprocessable(
+    'act_approved',
+    'L’atto è approvato: i suoi allegati non si aggiungono né si ritirano.',
+  );
+
 /**
  * The permission on a file is the permission on the act it is attached to: this decides, for
  * each kind of act, who may read (download) and who may write (attach, withdraw). An upload passes its fingerprint,
@@ -115,21 +121,30 @@ export async function requireOwnerAccess(
     case 'school_document': {
       const [doc] = await tx.select().from(schoolDocuments).where(eq(schoolDocuments.id, ownerId));
       if (!doc) throw missing();
-      return requireDocumentAccess(tx, ctx, doc, mode);
+      await requireDocumentAccess(tx, ctx, doc, mode);
+      // An approved document is an act: its files are neither added nor withdrawn.
+      if (mode === 'write' && doc.status === 'approved') throw approvedAct();
+      return;
     }
     case 'meeting_minutes': {
       const [row] = await tx.select().from(meetingMinutes).where(eq(meetingMinutes.id, ownerId));
       if (!row) throw missing();
-      return requireMeetingAccess(tx, ctx, row.meetingId, mode);
+      await requireMeetingAccess(tx, ctx, row.meetingId, mode);
+      if (mode === 'write' && row.approvedAt) throw approvedAct();
+      return;
     }
     case 'scrutiny_minutes': {
       const [row] = await tx
-        .select({ classGroupId: scrutinies.classGroupId })
+        .select({ classGroupId: scrutinies.classGroupId, approvedAt: scrutinyMinutes.approvedAt })
         .from(scrutinyMinutes)
         .innerJoin(scrutinies, eq(scrutinies.id, scrutinyMinutes.scrutinyId))
         .where(eq(scrutinyMinutes.id, ownerId));
       if (!row) throw missing();
-      if (mode === 'write') return requireCouncilChair(tx, ctx, row.classGroupId);
+      if (mode === 'write') {
+        await requireCouncilChair(tx, ctx, row.classGroupId);
+        if (row.approvedAt) throw approvedAct();
+        return;
+      }
       return requireClassRegisterAccess(tx, ctx, row.classGroupId, today);
     }
     case 'protocol_entry': {

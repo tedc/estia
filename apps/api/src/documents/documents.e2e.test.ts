@@ -9,6 +9,8 @@ import {
   setUpSchool,
 } from '../../test/school';
 
+const PDF = Buffer.from('%PDF-1.7\n1 0 obj << >> endobj\ntrailer\n%%EOF\n');
+
 /** Teacher documents in versions, the programme drafted from the lessons, the 15 May document. */
 describe.skipIf(!HAS_TEST_DATABASE)('teacher documents, end to end', () => {
   let h: Harness;
@@ -79,6 +81,12 @@ describe.skipIf(!HAS_TEST_DATABASE)('teacher documents, end to end', () => {
   });
 
   it('goes draft → submitted → returned → approved, then is final', async () => {
+    const attach = () =>
+      s.teacher.client.postBytes(
+        `/attachments?ownerKind=school_document&ownerId=${ids.programme}&filename=programma.pdf`,
+        PDF,
+      );
+    ids.file = await created(attach());
     await created(
       s.teacher.client.post(`/documents/${ids.programme}/versions`, { body: 'Programma rivisto.' }),
     );
@@ -109,6 +117,11 @@ describe.skipIf(!HAS_TEST_DATABASE)('teacher documents, end to end', () => {
         }),
       ),
     ).toEqual([422, 'document_approved']);
+    // Its files are part of the act: none added, none withdrawn.
+    expect(error(await attach())).toEqual([422, 'act_approved']);
+    expect(
+      error(await s.teacher.client.post(`/attachments/${ids.file}/withdraw`, { reason: 'errore' })),
+    ).toEqual([422, 'act_approved']);
     // Approved, the programme is read by the class and its families.
     const forParent = (await s.parent.client.get(`/documents/${ids.programme}`)).json();
     expect(forParent.versions.map((v: { version: number }) => v.version)).toEqual([1, 2, 3]);

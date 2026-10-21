@@ -11,6 +11,8 @@ Breve: i dettagli stanno nei commit e nei documenti.
   assegna solo ruoli di cui ha i poteri e mai a sé stesso (chiude RUO-3). Test: 755 → 757.
 - Sicurezza: il partner di pagamento finto non parte in produzione (`NODE_ENV`), pagamenti spenti
   con `PAYMENTS_DRIVER=none` (503); pagamento simulato mai nel futuro.
+- Sicurezza: gli allegati di un documento approvato e di un verbale approvato (organi collegiali,
+  scrutinio) non si aggiungono né si ritirano (`act_approved`); il verbale espone il suo `id`.
 
 ## 2026-10-21: oltre il registro di classe (solo API)
 

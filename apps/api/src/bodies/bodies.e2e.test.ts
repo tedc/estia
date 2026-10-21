@@ -11,6 +11,7 @@ import {
 
 const inDays = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString();
 
+const PDF = Buffer.from('%PDF-1.7\n1 0 obj << >> endobj\ntrailer\n%%EOF\n');
 /** Class council and department: elected representatives, convocations, attendance, minutes. */
 describe.skipIf(!HAS_TEST_DATABASE)('collegial bodies, end to end', () => {
   let h: Harness;
@@ -135,7 +136,18 @@ describe.skipIf(!HAS_TEST_DATABASE)('collegial bodies, end to end', () => {
     await created(coordinator.client.post(`/body-meetings/${ids.meeting}/minutes`, {}));
     const after = (await s.parent.client.get(`/body-meetings/${ids.meeting}`)).json();
     expect(after.minutes[0].body).toContain('Assenti: Paolo Bruni (giustificato).');
+    const attach = () =>
+      coordinator.client.postBytes(
+        `/attachments?ownerKind=meeting_minutes&ownerId=${after.minutes[0].id}&filename=allegato.pdf`,
+        PDF,
+      );
+    const file = await created(attach());
     await created(coordinator.client.post(`/body-meetings/${ids.meeting}/minutes/1/approve`, {}));
+    // Approved minutes are an act: their files are neither added nor withdrawn.
+    expect(error(await attach())).toEqual([422, 'act_approved']);
+    expect(
+      error(await coordinator.client.post(`/attachments/${file}/withdraw`, { reason: 'errore' })),
+    ).toEqual([422, 'act_approved']);
     expect(
       error(
         await coordinator.client.post(`/body-meetings/${ids.meeting}/attendance`, {

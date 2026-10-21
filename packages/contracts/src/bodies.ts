@@ -106,6 +106,8 @@ export const BodyMeetingSchema = z.object({
   ),
   minutes: z.array(
     z.object({
+      /** The id files are attached to (`ownerKind=meeting_minutes`). */
+      id: z.string(),
       version: z.number(),
       body: z.string(),
       createdBy: z.string(),

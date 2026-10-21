@@ -787,6 +787,7 @@ export async function meetingDetail(tx: TenantTransaction, id: string): Promise<
       body: m.body,
       createdBy: m.createdBy,
       approvedAt: m.approvedAt?.toISOString() ?? null,
+      id: m.id,
     })),
     cancellation: cancellationOf(meeting),
   };
