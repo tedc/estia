@@ -57,3 +57,10 @@ export type ScrutinySettings = z.infer<typeof ScrutinySettingsSchema>;
 export type OrganisationSettings = z.infer<typeof OrganisationSettingsSchema>;
 export type RiskSettings = z.infer<typeof RiskSettingsSchema>;
 export type HoursSettings = z.infer<typeof HoursSettingsSchema>;
+
+/** What «+» and «-» add to or take from a grade (CAL-6): new grades only, old ones keep theirs. */
+export const GradeScaleSettingsSchema = z.object({
+  plusValue: z.number().min(0).max(0.5).multipleOf(0.05),
+  minusValue: z.number().min(0).max(0.5).multipleOf(0.05),
+});
+export type GradeScaleSettings = z.infer<typeof GradeScaleSettingsSchema>;

@@ -1,6 +1,8 @@
 import { Body, Controller, Get, Post, UseGuards } from '@nestjs/common';
 import { ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import {
+  type GradeScaleSettings,
+  GradeScaleSettingsSchema,
   type GradeSettings,
   GradeSettingsSchema,
   type HoursSettings,
@@ -18,7 +20,7 @@ import { openApiSchema } from '../common/openapi-schema';
 import { ZodValidationPipe } from '../common/zod-validation.pipe';
 import type { SchoolContext } from '../school-context/school-context';
 import { CurrentSchool, SchoolContextGuard } from '../school-context/school-context.guard';
-import { HOURS, ORGANISATION, RISK, SCRUTINY } from './criteria';
+import { GRADE_SCALE, HOURS, ORGANISATION, RISK, SCRUTINY } from './criteria';
 import { SchoolSettingsService } from './school-settings.service';
 
 @ApiTags('school-settings')
@@ -116,5 +118,20 @@ export class SchoolSettingsController {
     @Body(new ZodValidationPipe(HoursSettingsSchema)) body: HoursSettings,
   ) {
     return this.settings.updateCriteria(ctx, HOURS, body);
+  }
+
+  /** What «+» and «-» are worth in the grades typed from now on. */
+  @Get('grade-scale-settings')
+  @ApiOkResponse({ schema: openApiSchema(GradeScaleSettingsSchema) })
+  gradeScale(@CurrentSchool() ctx: SchoolContext) {
+    return this.settings.criteria(ctx, GRADE_SCALE);
+  }
+
+  @Post('grade-scale-settings')
+  updateGradeScale(
+    @CurrentSchool() ctx: SchoolContext,
+    @Body(new ZodValidationPipe(GradeScaleSettingsSchema)) body: GradeScaleSettings,
+  ) {
+    return this.settings.updateCriteria(ctx, GRADE_SCALE, body);
   }
 }

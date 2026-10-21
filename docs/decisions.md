@@ -10,8 +10,9 @@ decisione superata si segna come tale e si rimanda a quella nuova.
 (`/school/scrutiny-settings`: arrotondamento delle proposte, carenze massime per il giudizio
 sospeso), regolamento (`/school/organisation-settings`: preavviso delle convocazioni, studenti per
 accompagnatore), segnali di rischio (`/school/risk-settings`), ore annue di Educazione civica e
-orientamento (`/school/hours-settings`). Il personale li legge, ogni modifica va in `audit_log`.
-Chiude CAL-3, CAL-4, CAL-5, REG-11.
+orientamento (`/school/hours-settings`), valore di «+» e «-» (`/school/grade-scale-settings`, migrazione
+0091: vale per i voti nuovi, quelli già dati tengono il valore con cui sono stati salvati). Il
+personale li legge, ogni modifica va in `audit_log`. Chiude CAL-3, CAL-4, CAL-5, CAL-6, REG-11.
 **Perché.** Sono delibere del collegio o del consiglio d'istituto, diverse da scuola a scuola; prima
 si cambiavano solo a mano nel database.
 **Da verificare.** I default: 33 ore di Educazione civica (L. 92/2019), 30 di orientamento

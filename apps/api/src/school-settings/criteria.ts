@@ -1,4 +1,5 @@
 import type {
+  GradeScaleSettings,
   HoursSettings,
   OrganisationSettings,
   RiskSettings,
@@ -74,6 +75,15 @@ export const HOURS: CriteriaGroup<HoursSettings> = {
   write: (i) => ({
     civicEducationMinutes: i.civicEducationHours * 60,
     orientationMinutes: i.orientationHours * 60,
+  }),
+};
+
+export const GRADE_SCALE: CriteriaGroup<GradeScaleSettings> = {
+  action: 'school.grade_scale_settings',
+  read: (s) => ({ plusValue: Number(s.gradePlusValue), minusValue: Number(s.gradeMinusValue) }),
+  write: (i) => ({
+    gradePlusValue: i.plusValue.toFixed(2),
+    gradeMinusValue: i.minusValue.toFixed(2),
   }),
 };
 

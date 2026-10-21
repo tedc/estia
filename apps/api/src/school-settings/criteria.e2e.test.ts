@@ -119,4 +119,34 @@ describe.skipIf(!HAS_TEST_DATABASE)('school criteria, end to end', () => {
       }),
     ]);
   });
+
+  it('values «+» as the presidenza decides, for new grades only', async () => {
+    const grade = (date: string) =>
+      s.teacher.client.post('/grades', {
+        studentId: s.studentId,
+        subjectId: s.subjectId,
+        date,
+        kind: 'written',
+        written: '6+',
+      });
+    const before = await created(grade('2026-10-20'));
+    expect(
+      error(
+        await s.teacher.client.post('/school/grade-scale-settings', {
+          plusValue: 0.5,
+          minusValue: 0.25,
+        }),
+      ),
+    ).toEqual([403, 'role_required']);
+    await created(
+      principal.client.post('/school/grade-scale-settings', { plusValue: 0.5, minusValue: 0.25 }),
+    );
+    const after = await created(grade('2026-10-21'));
+    const grades = (
+      await s.teacher.client.get(`/classes/${s.classId}/grades?subjectId=${s.subjectId}`)
+    ).json();
+    const value = (id: string) => Number(grades.find((g: { id: string }) => g.id === id).value);
+    expect(value(before)).toBe(6.25);
+    expect(value(after)).toBe(6.5);
+  });
 });

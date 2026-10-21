@@ -42,7 +42,6 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | [AUTH-6](tasks/AUTH-6.md) | Passaggio di consegne tra dirigenti | difficile | — |
 | [CAL-1](tasks/CAL-1.md) | Giorni di lezione aggiuntivi | difficile | — |
 | [CAL-2](tasks/CAL-2.md) | Lezioni e assenze rifiutate nei giorni di chiusura | media | — |
-| [CAL-6](tasks/CAL-6.md) | Scala dei voti dall'API | media | — |
 | [REG-1](tasks/REG-1.md) | Ora effettiva e autorizzazione obbligatorie per ritardi e uscite | media | — |
 | [REG-2](tasks/REG-2.md) | Uscita anticipata collegata alla delega usata | difficile | — |
 | [REG-3](tasks/REG-3.md) | Correzione tracciata degli argomenti di lezione | media | — |
@@ -244,3 +243,4 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | Soglie di rischio delle statistiche per scuola (`/school/risk-settings`) (CAL-4) | 2026-10-21 |
 | Preavviso delle convocazioni e studenti per accompagnatore dall'API (`/school/organisation-settings`) (CAL-5) | 2026-10-21 |
 | Ore annue di Educazione civica e orientamento per scuola (`/school/hours-settings`) (REG-11) | 2026-10-21 |
+| Valore di «+» e «-» dall'API (`/school/grade-scale-settings`), solo per i voti nuovi (CAL-6) | 2026-10-21 |
