@@ -1,4 +1,6 @@
 import {
+  consentRequests,
+  consentResponses,
   fieldTripClasses,
   fieldTrips,
   type TenantTransaction,
@@ -17,7 +19,11 @@ function onDate(date: string) {
   );
 }
 
-/** The hours some students are away on an approved trip on `date` (out of class, present). */
+/**
+ * The hours some students are away on an approved trip on `date` (out of class, present): the
+ * participants whose authorisation was accepted. Who was refused or never answered stays at
+ * school, in the roll call and on the evacuation list.
+ */
 export async function tripHoursOfStudents(
   tx: TenantTransaction,
   studentIds: readonly string[],
@@ -28,6 +34,21 @@ export async function tripHoursOfStudents(
     .select({ trip: fieldTrips, studentId: tripParticipants.studentId })
     .from(tripParticipants)
     .innerJoin(fieldTrips, eq(fieldTrips.id, tripParticipants.tripId))
+    .innerJoin(
+      consentRequests,
+      and(
+        eq(consentRequests.formId, fieldTrips.consentFormId),
+        eq(consentRequests.studentId, tripParticipants.studentId),
+      ),
+    )
+    .innerJoin(
+      consentResponses,
+      and(
+        eq(consentResponses.requestId, consentRequests.id),
+        isNull(consentResponses.cancelledAt),
+        eq(consentResponses.answer, 'accepted'),
+      ),
+    )
     .where(
       and(
         inArray(tripParticipants.studentId, [...studentIds]),

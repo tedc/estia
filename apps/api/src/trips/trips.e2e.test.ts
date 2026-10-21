@@ -22,6 +22,36 @@ describe.skipIf(!HAS_TEST_DATABASE)('field trips, end to end', () => {
     h = await startHarness();
     s = await setUpSchool(h);
     principal = await addMember(s, 'principal', 'Dirigente');
+    // A classmate whose family never answers the authorisation: stays at school.
+    ids.classmate = await created(
+      s.secretary.post('/students', {
+        givenName: 'Luca',
+        familyName: 'Bruni',
+        birthDate: '2010-06-01',
+      }),
+    );
+    await created(
+      s.secretary.post('/enrollments', {
+        studentId: ids.classmate,
+        classGroupId: s.classId,
+        startsOn: '2026-09-15',
+      }),
+    );
+    // A student of another class: not the organiser's to add.
+    ids.outsider = await created(
+      s.secretary.post('/students', {
+        givenName: 'Sara',
+        familyName: 'Monti',
+        birthDate: '2009-02-01',
+      }),
+    );
+    await created(
+      s.secretary.post('/enrollments', {
+        studentId: ids.outsider,
+        classGroupId: s.otherClassId,
+        startsOn: '2026-09-15',
+      }),
+    );
   });
 
   afterAll(async () => {
@@ -54,7 +84,16 @@ describe.skipIf(!HAS_TEST_DATABASE)('field trips, end to end', () => {
     ).toEqual([400, 'slots_invalid']);
     ids.trip = await created(s.teacher.client.post('/field-trips', trip));
     const detail = (await s.teacher.client.get(`/field-trips/${ids.trip}`)).json();
-    expect(detail.participants).toMatchObject([{ studentId: s.studentId, authorisation: null }]);
+    expect(detail.participants.map((p: { studentId: string }) => p.studentId).sort()).toEqual(
+      [s.studentId, ids.classmate].sort(),
+    );
+    expect(
+      error(
+        await s.teacher.client.post(`/field-trips/${ids.trip}/participants`, {
+          studentId: ids.outsider,
+        }),
+      ),
+    ).toEqual([422, 'student_not_in_trip_classes']);
     expect(detail.requiredCompanions).toBe(0);
   });
 
@@ -74,6 +113,7 @@ describe.skipIf(!HAS_TEST_DATABASE)('field trips, end to end', () => {
       }),
     );
     const [request] = (await s.parent.client.get('/me/consent-requests')).json();
+    // Two participants, one authorised: enough to approve, one companion still needed.
     await created(
       s.parent.client.post(`/consent-requests/${request.requestId}/answer`, { answer: 'accepted' }),
     );
@@ -98,7 +138,19 @@ describe.skipIf(!HAS_TEST_DATABASE)('field trips, end to end', () => {
     const roll = (
       await s.teacher.client.get(`/classes/${s.classId}/roll-call?date=${DAY}&slot=3`)
     ).json();
-    expect(roll.students[0]).toMatchObject({ status: 'out_of_class', activity: 'field_trip' });
+    const of = (id: string) => roll.students.find((x: { studentId: string }) => x.studentId === id);
+    expect(of(s.studentId)).toMatchObject({ status: 'out_of_class', activity: 'field_trip' });
+    // Without an authorisation the classmate stays at school: in class, absences recorded.
+    expect(of(ids.classmate as string).status).not.toBe('out_of_class');
+    await created(
+      s.teacher.client.post('/attendance-events', {
+        studentId: ids.classmate,
+        date: DAY,
+        kind: 'hourly_absence',
+        slot: 3,
+        minutes: 60,
+      }),
+    );
     expect(
       error(
         await s.teacher.client.post('/attendance-events', {

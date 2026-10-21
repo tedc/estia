@@ -142,6 +142,18 @@ export class TripsService {
       const trip = await this.editable(tx, ctx, tripId);
       const classGroupId = await classOfStudent(tx, input.studentId, trip.startsOn);
       if (!classGroupId) throw badRequest('student_not_enrolled', 'Lo studente non è iscritto.');
+      // A participant comes from the classes of the trip: an organiser does not reach into others.
+      const [ofTrip] = await tx
+        .select({ classGroupId: fieldTripClasses.classGroupId })
+        .from(fieldTripClasses)
+        .where(
+          and(eq(fieldTripClasses.tripId, tripId), eq(fieldTripClasses.classGroupId, classGroupId)),
+        );
+      if (!ofTrip)
+        throw unprocessable(
+          'student_not_in_trip_classes',
+          'Lo studente non è di una classe dell’uscita.',
+        );
       await tx.insert(tripParticipants).values({
         id,
         schoolId: ctx.schoolId,

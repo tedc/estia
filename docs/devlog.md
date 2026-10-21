@@ -22,6 +22,9 @@ Breve: i dettagli stanno nei commit e nei documenti.
 - Sicurezza: il GLO si chiude al tutore escluso dopo la convocazione (riunioni, verbali, allegati,
   delibere) e segue la regola della scuola per i maggiorenni; il registro degli eletti è per il
   personale.
+- Correttezza: in un'uscita approvata è fuori classe solo chi ha l'autorizzazione accettata (gli
+  altri restano nell'appello e nella lista di evacuazione); un partecipante viene dalle classi
+  dell'uscita.
 
 ## 2026-10-21: oltre il registro di classe (solo API)
 
