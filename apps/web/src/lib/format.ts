@@ -348,6 +348,33 @@ export const STAFF_REQUEST_STATUS_LABELS: Record<string, string> = {
   recorded: 'Registrata',
 };
 
+export const PAYMENT_PURPOSE_LABELS: Record<string, string> = {
+  contribution: 'Contributo',
+  trip: 'Uscita o viaggio',
+  insurance: 'Assicurazione',
+  other: 'Altro',
+};
+
+export const PAYMENT_STATUS_LABELS: Record<string, string> = {
+  to_pay: 'Da pagare',
+  paid: 'Pagato',
+  expired: 'Scaduto',
+  cancelled: 'Annullato',
+};
+
+/** Tag colour of a payment: amber to pay, green paid, red expired. */
+export const PAYMENT_TONE: Record<string, string> = {
+  to_pay: 'amber',
+  paid: 'green',
+  expired: 'red',
+  cancelled: '',
+};
+
+/** «12,50 €» from cents. */
+export function euro(cents: number): string {
+  return new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR' }).format(cents / 100);
+}
+
 export const STUDY_GROUP_LABELS: Record<string, string> = {
   religion: 'Religione cattolica',
   religion_alternative: 'Attività alternativa',

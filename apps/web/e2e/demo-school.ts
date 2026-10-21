@@ -142,6 +142,26 @@ async function linkStudentAccount(studentId: string, userId: string): Promise<vo
   }
 }
 
+/**
+ * The students made by `seed:dev` have no codice fiscale, and no endpoint adds one yet (SEG-4):
+ * invented ones are written directly, so that pagoPA notices can be addressed to them.
+ */
+async function giveTaxCodes(codes: [string, string][]): Promise<void> {
+  const url = process.env.MIGRATION_DATABASE_URL;
+  if (!url || !isLocal(url)) throw new Error('MIGRATION_DATABASE_URL must be set and local.');
+  const db = new Client({ connectionString: url });
+  await db.connect();
+  try {
+    for (const [studentId, taxCode] of codes)
+      await db.query('update students set tax_code = $1 where id = $2 and tax_code is null', [
+        taxCode,
+        studentId,
+      ]);
+  } finally {
+    await db.end();
+  }
+}
+
 export async function createDemoSchool(): Promise<DemoSchool> {
   if (!isLocal(API_URL)) throw new Error('Refusing a non-local API.');
   const output = execFileSync('pnpm', ['--filter', '@registro/api', 'seed:dev'], {
@@ -207,16 +227,18 @@ export async function createDemoSchool(): Promise<DemoSchool> {
     role: 'class_coordinator',
   });
 
-  for (const [givenName, familyName] of [
-    ['Alessio', 'Bruni'],
-    ['Martina', 'Conti'],
-    ['Luca', 'Martini'],
-    ['Elisa', 'Russo'],
+  // Invented codici fiscali: pagoPA needs one to address a payment notice.
+  for (const [givenName, familyName, taxCode] of [
+    ['Alessio', 'Bruni', 'BRNLSS10C12D612A'],
+    ['Martina', 'Conti', 'CNTMTN10C52D612B'],
+    ['Luca', 'Martini', 'MRTLCU10C12D612C'],
+    ['Elisa', 'Russo', 'RSSLSE10C52D612D'],
   ]) {
     const { id } = await office.post<{ id: string }>('/students', {
       givenName,
       familyName,
       birthDate: '2010-03-12',
+      taxCode,
     });
     await office.post('/enrollments', {
       studentId: id,
@@ -232,6 +254,11 @@ export async function createDemoSchool(): Promise<DemoSchool> {
     if (!found) throw new Error(`No student ${familyName}`);
     return found.studentId;
   };
+  await giveTaxCodes([
+    [sid('Verdi'), 'VRDGLI10C52D612E'],
+    [sid('Gialli'), 'GLLSRA10C52D612F'],
+    [sid('Neri'), 'NREMRC10C12D612G'],
+  ]);
   await office.post('/guardianships', {
     studentId: sid('Verdi'),
     userId: guardian,

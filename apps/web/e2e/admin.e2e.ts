@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { demo, expectAccessible, signInWithPassword } from './fixtures';
+import { demo, expectAccessible, signInWithPassword, signInWithSpid } from './fixtures';
 
 // Administration: circulars, protocol, albo, transparency, personnel desk, payments.
 async function signOut(page: Page) {
@@ -212,4 +212,37 @@ test('sportello: il docente chiede le ferie, il DS le accoglie e copre le ore', 
   await first.click();
   await expect(page.getByRole('status').filter({ hasText: 'Ora coperta' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Copri' })).toHaveCount(before - 1);
+});
+
+test('pagamenti: avviso per la classe, un pagamento, la famiglia vede il suo', async ({
+  page,
+  context,
+}) => {
+  await signInWithPassword(page, demo().secretaryEmail);
+  await expect(page).toHaveURL(/\/segreteria$/);
+  await page.goto('/segreteria/pagamenti');
+  await expect(page.getByText('Nessun avviso per questa classe.')).toBeVisible();
+  await page.getByRole('button', { name: 'Nuovo avviso' }).click();
+  await page.getByLabel(/^Causale/).fill('Contributo volontario 2026/27');
+  await page.getByLabel('Importo in euro').fill('25,50');
+  await page.getByLabel('Scadenza').fill(nextSchoolDay());
+  await expectAccessible(page);
+  await page.getByRole('button', { name: 'Crea gli avvisi' }).click();
+  await expect(page.getByRole('status').filter({ hasText: '7 avvisi creati' })).toBeVisible();
+  await page.getByRole('button', { name: /^Simula il pagamento di .*Bruni/ }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Pagamento simulato' })).toBeVisible();
+  await expect(
+    page.getByRole('row', { name: /Bruni/ }).getByText('Pagato', { exact: true }),
+  ).toBeVisible();
+  await expectAccessible(page);
+  await signOut(page);
+
+  await signInWithSpid(context, demo().guardianCookie);
+  await page.goto('/');
+  await expect(page).toHaveURL(/\/famiglia\/stu_/);
+  await page.getByRole('link', { name: 'Pagamenti' }).first().click();
+  await expect(page.getByRole('heading', { name: 'Pagamenti', level: 1 })).toBeVisible();
+  await expect(page.getByText('Contributo volontario 2026/27')).toBeVisible();
+  await expect(page.getByText('25,50 €')).toBeVisible();
+  await expectAccessible(page);
 });

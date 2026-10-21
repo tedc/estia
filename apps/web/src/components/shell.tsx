@@ -291,9 +291,7 @@ function navigation(session: Session, todo: number | null): NavGroup[] {
           { href: '/segreteria/trasparenza', label: 'Amministrazione trasparente' },
         ]
       : []),
-    ...(any('payments.manage')
-      ? [{ href: '/segreteria/pagamenti', label: 'Pagamenti', count: 'presto' }]
-      : []),
+    ...(any('payments.manage') ? [{ href: '/segreteria/pagamenti', label: 'Pagamenti' }] : []),
   ];
   if (admin.length > 0) groups.push({ title: 'Amministrazione', items: admin });
   if (can.member) {
@@ -328,6 +326,7 @@ function navigation(session: Session, todo: number | null): NavGroup[] {
           { href: `${base}/orario`, label: 'Orario' },
           ...(s.relation === 'guardian' ? [{ href: `${base}/colloqui`, label: 'Colloqui' }] : []),
           ...(s.relation === 'guardian' ? [{ href: `${base}/piano`, label: 'PEI e PDP' }] : []),
+          ...(s.relation === 'guardian' ? [{ href: `${base}/pagamenti`, label: 'Pagamenti' }] : []),
           { href: `${base}/pagelle`, label: 'Pagelle', count: 'presto' },
           { href: `${base}/messaggi`, label: 'Messaggi', count: 'presto' },
         ],
