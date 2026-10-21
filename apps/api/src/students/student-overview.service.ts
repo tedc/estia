@@ -25,6 +25,7 @@ import { notFound } from '../common/api-errors';
 import { cancellationOf } from '../register/cancellation';
 import { toAttendanceEvent, toGrade } from '../register/register.service';
 import type { SchoolContext } from '../school-context/school-context';
+import { gradeSettingsOf } from '../school-settings/school-settings.service';
 import { yearValidity } from './validity';
 
 const UNKNOWN: AttendanceValidityResponse = {
@@ -138,6 +139,7 @@ export class StudentOverviewService {
         attendance: visibleEvents.map((e) => toAttendanceEvent(e, justifiedIds.has(e.id))),
         validity: (await yearValidity(tx, classGroupId, [studentId])).get(studentId) ?? UNKNOWN,
         notes: studentNotes,
+        passMark: (await gradeSettingsOf(tx)).passMark,
       };
     });
   }

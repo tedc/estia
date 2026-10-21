@@ -79,6 +79,8 @@ export default function FamilyTodayPage() {
     'Materia';
   const v = o.validity;
   const overall = o.averages.filter((a) => a.average !== null);
+  // The school's pass mark, from the API (6 unless the collegio decided otherwise).
+  const passMark = o.passMark ?? 6;
 
   async function acknowledge(id: string) {
     if (
@@ -107,9 +109,11 @@ export default function FamilyTodayPage() {
 
       <div className="stats" style={{ marginTop: 14 }}>
         <div className="stat">
-          <div className="label">Materie sotto il 6</div>
-          <div className={`value${overall.some((a) => (a.average ?? 10) < 6) ? ' red-text' : ''}`}>
-            {overall.filter((a) => (a.average ?? 10) < 6).length}
+          <div className="label">Materie sotto il {String(passMark).replace('.', ',')}</div>
+          <div
+            className={`value${overall.some((a) => (a.average ?? 10) < passMark) ? ' red-text' : ''}`}
+          >
+            {overall.filter((a) => (a.average ?? 10) < passMark).length}
             <small> su {overall.length}</small>
           </div>
         </div>

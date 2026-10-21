@@ -63,6 +63,7 @@ Breve: i dettagli stanno nei commit e nei documenti.
 - WEBAPI-5 e WEBAPI-9: `GET /me/students` con classe, maggiore età e `mayJustify` (la stessa regola di `POST /justifications`); la lista segue la regola della scuola per i genitori dei maggiorenni; la webapp mostra la classe e il pulsante «Giustifica» solo a chi può.
 - WEBAPI-8: `GET /me/timetable` e `GET /me/agenda` (una chiamata per tutte le classi del docente); la pagina «Il mio orario» li usa. Il cruscotto «Oggi» fa ancora una chiamata per classe per lezioni, appello e iscritti.
 - CAL-8: `schools.pass_mark` (0087) con `GET`/`POST /school/grade-settings` nel modulo nuovo `school-settings`; il cruscotto segnala le medie sotto la soglia della scuola.
+- WEBAPI-7 e WEBAPI-10: `GET /classes/:id/averages` (medie pesate per studente in un periodo, media della classe, quanti sotto la soglia della scuola), `passMark` nella scheda dello studente; la pagina dei voti e la giornata della famiglia non calcolano più medie né soglie.
 - Revisione chiusa: riepilogo in `docs/security.md`; schede nuove SEC-1 (difficile, con il test
   da sbloccare), TEST-1 (media), TRIP-3 (difficile); NOT-1 con il ricontrollo dei destinatari.
 

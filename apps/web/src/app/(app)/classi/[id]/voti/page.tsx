@@ -1,12 +1,12 @@
 'use client';
 
 import {
+  ClassAveragesSchema,
   EnrollmentSchema,
   type Grade,
   GradeSchema,
   PeriodSchema,
   SchoolYearSchema,
-  StudentOverviewSchema,
 } from '@registro/contracts';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
@@ -27,7 +27,8 @@ interface Column {
 
 /**
  * The grade book of one subject: one column per test, grades typed in the cell, Enter goes to
- * the next student. Averages come from the API (`/students/:id/overview`).
+ * the next student. Averages, class average and the count under the pass mark come from the API
+ * (`GET /classes/:id/averages`), for the period chosen.
  */
 export default function ClassGradesPage() {
   const { id: classId } = useParams<{ id: string }>();
@@ -55,20 +56,20 @@ export default function ClassGradesPage() {
       call('/school-years', { schema: z.array(SchoolYearSchema) }),
     ]);
     const year = years.find((y) => y.startsOn <= today && today <= y.endsOn) ?? years[0];
-    const [periods, overviews] = await Promise.all([
-      year
-        ? call(`/school-years/${year.id}/periods`, { schema: z.array(PeriodSchema) })
-        : Promise.resolve([]),
-      Promise.all(
-        enrollments.map((e) =>
-          call(`/students/${e.studentId}/overview`, { schema: StudentOverviewSchema }).catch(
-            () => null,
-          ),
-        ),
-      ),
-    ]);
-    return { enrollments, grades, periods, overviews };
+    const periods = year
+      ? await call(`/school-years/${year.id}/periods`, { schema: z.array(PeriodSchema) })
+      : [];
+    return { enrollments, grades, periods };
   }, [call, classId, subjectId, today]);
+
+  const period = data?.periods.find((p) => p.id === periodId);
+  const averages = useLoad(async () => {
+    if (!subjectId) return null;
+    const range = period ? `&from=${period.startsOn}&to=${period.endsOn}` : '';
+    return call(`/classes/${classId}/averages?subjectId=${subjectId}${range}`, {
+      schema: ClassAveragesSchema,
+    });
+  }, [call, classId, subjectId, period?.id, data]);
 
   const view = useMemo(() => {
     if (!data) return null;
@@ -84,12 +85,9 @@ export default function ClassGradesPage() {
     );
     const students = data.enrollments.map((e) => ({ ...e.student, id: e.studentId })).sort(byName);
     const averageOf = (studentId: string) =>
-      data.overviews
-        .find((o) => o?.student.id === studentId)
-        ?.averages.find((a) => a.subjectId === subjectId)?.average ?? null;
-    const averages = students.map((s) => averageOf(s.id)).filter((a): a is number => a !== null);
-    return { columns, students, grades, averageOf, averages };
-  }, [data, periodId, extra, subjectId]);
+      averages.data?.students.find((a) => a.studentId === studentId)?.average ?? null;
+    return { columns, students, grades, averageOf };
+  }, [data, periodId, extra, averages.data]);
 
   async function save(studentId: string, column: Column, input: HTMLInputElement) {
     const written = input.value.trim();
@@ -137,10 +135,8 @@ export default function ClassGradesPage() {
       </Empty>
     );
 
-  const classAverage =
-    view && view.averages.length > 0
-      ? view.averages.reduce((a, b) => a + b, 0) / view.averages.length
-      : null;
+  const classAverage = averages.data?.classAverage ?? null;
+  const passMark = averages.data?.passMark ?? 6;
 
   return (
     <>
@@ -183,10 +179,14 @@ export default function ClassGradesPage() {
             <Stat
               label="Media della classe"
               value={formatAverage(classAverage)}
-              tone={classAverage !== null && classAverage < 6 ? 'red' : undefined}
+              tone={classAverage !== null && classAverage < passMark ? 'red' : undefined}
             />
             <Stat label="Prove" value={view.columns.length} />
-            <Stat label="Sotto il 6" value={view.averages.filter((a) => a < 6).length} tone="red" />
+            <Stat
+              label={`Sotto il ${String(passMark).replace('.', ',')}`}
+              value={averages.data?.belowPassMark ?? 0}
+              tone="red"
+            />
           </div>
         ) : null}
       </div>
@@ -321,7 +321,7 @@ export default function ClassGradesPage() {
                         );
                       })}
                       <td className="r">
-                        <strong className={avg !== null && avg < 6 ? 'red-text' : undefined}>
+                        <strong className={avg !== null && avg < passMark ? 'red-text' : undefined}>
                           {formatAverage(avg)}
                         </strong>
                       </td>

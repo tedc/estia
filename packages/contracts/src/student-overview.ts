@@ -22,6 +22,8 @@ export const StudentOverviewSchema = z.object({
   classGroupId: z.string().nullable(),
   grades: z.array(GradeSchema),
   averages: z.array(SubjectAverageSchema),
+  /** The school's pass mark for averages: a subject under it is flagged. */
+  passMark: z.number().optional(),
   attendance: z.array(AttendanceEventSchema),
   validity: AttendanceValiditySchema,
   notes: z.array(NoteSchema),

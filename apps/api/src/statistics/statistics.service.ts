@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type {
   ClassAttendanceStats,
+  ClassAverages,
   ClassRisk,
   GradeStats,
   SchoolStats,
@@ -41,6 +42,7 @@ import {
 import { SchoolActions } from '../common/actions';
 import { badRequest, notFound } from '../common/api-errors';
 import type { SchoolContext } from '../school-context/school-context';
+import { gradeSettingsOf } from '../school-settings/school-settings.service';
 import { annualMinutesOf, yearValidity } from '../students/validity';
 
 const MAX_UNSIGNED_RANGE_DAYS = 62;
@@ -331,6 +333,75 @@ export class StatisticsService {
         });
     }
     return result;
+  }
+
+  /**
+   * The averages of one subject in a class, by student, between two dates (default the year):
+   * weighted like the register, with the class average and the count under the school's pass
+   * mark. The figures the class page shows, computed here and not in the browser.
+   */
+  averages(
+    ctx: SchoolContext,
+    classGroupId: string,
+    subjectId: string,
+    from?: string,
+    to?: string,
+  ): Promise<ClassAverages> {
+    return this.actions.read(ctx, async (tx) => {
+      await requireClassTeacherAccess(tx, ctx, classGroupId, todayInItaly());
+      const cls = await this.cls(tx, classGroupId);
+      const [year] = await tx
+        .select()
+        .from(schoolYears)
+        .where(eq(schoolYears.id, cls.schoolYearId));
+      const range = {
+        from: from ?? year?.startsOn ?? todayInItaly(),
+        to: to ?? year?.endsOn ?? todayInItaly(),
+      };
+      const { passMark } = await gradeSettingsOf(tx);
+      const enrolled = await this.enrolled(tx, classGroupId, range.to);
+      const rows = enrolled.length
+        ? await tx
+            .select({ studentId: grades.studentId, value: grades.value, weight: grades.weight })
+            .from(grades)
+            .where(
+              and(
+                inArray(
+                  grades.studentId,
+                  enrolled.map((e) => e.id),
+                ),
+                eq(grades.subjectId, subjectId),
+                gte(grades.date, range.from),
+                lte(grades.date, range.to),
+                isNull(grades.cancelledAt),
+              ),
+            )
+        : [];
+      const students = enrolled.map((e) => {
+        const own = rows.filter((r) => r.studentId === e.id);
+        return {
+          studentId: e.id,
+          givenName: e.givenName,
+          familyName: e.familyName,
+          average: weightedAverage(
+            own.map((r) => ({ value: Number(r.value), weight: Number(r.weight) })),
+          ),
+          grades: own.length,
+        };
+      });
+      const known = students.map((st) => st.average).filter((a): a is number => a !== null);
+      return {
+        classGroupId,
+        subjectId,
+        ...range,
+        passMark,
+        students,
+        classAverage: known.length
+          ? Math.round((known.reduce((a, b) => a + b, 0) / known.length) * 100) / 100
+          : null,
+        belowPassMark: known.filter((a) => a < passMark).length,
+      };
+    });
   }
 
   private async enrolled(tx: TenantTransaction, classGroupId: string, date: string) {

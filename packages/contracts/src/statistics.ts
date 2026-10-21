@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { DateSchema, idOf } from './common';
 
 const ValidityStatusSchema = z.enum(['ok', 'at_risk', 'over_limit', 'unknown']);
 
@@ -94,3 +95,38 @@ export type ClassRisk = z.infer<typeof ClassRiskSchema>;
 export type GradeStats = z.infer<typeof GradeStatsSchema>;
 export type SchoolStats = z.infer<typeof SchoolStatsSchema>;
 export type UnsignedHoursStats = z.infer<typeof UnsignedHoursStatsSchema>;
+
+/**
+ * The averages of one subject in a class between two dates (a period, or the year): weighted as
+ * the register weighs them, with the class average and how many are under the school's pass mark.
+ */
+export const ClassAveragesQuerySchema = z
+  .object({
+    subjectId: idOf('subject'),
+    from: DateSchema.optional(),
+    to: DateSchema.optional(),
+  })
+  .refine((q) => !q.from || !q.to || q.from <= q.to, { message: 'from must not follow to' });
+export const ClassAveragesSchema = z.object({
+  classGroupId: z.string(),
+  subjectId: z.string(),
+  from: z.string(),
+  to: z.string(),
+  /** The school's pass mark (`GET /school/grade-settings`). */
+  passMark: z.number(),
+  students: z.array(
+    z.object({
+      studentId: z.string(),
+      givenName: z.string(),
+      familyName: z.string(),
+      /** Null without grades in the range. */
+      average: z.number().nullable(),
+      grades: z.number(),
+    }),
+  ),
+  /** The mean of the students' averages; null when no student has one. */
+  classAverage: z.number().nullable(),
+  belowPassMark: z.number(),
+});
+export type ClassAveragesQuery = z.infer<typeof ClassAveragesQuerySchema>;
+export type ClassAverages = z.infer<typeof ClassAveragesSchema>;

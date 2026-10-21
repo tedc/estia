@@ -2,6 +2,9 @@ import { Controller, Get, Param, Query, UseGuards } from '@nestjs/common';
 import { ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import {
   ClassAttendanceStatsSchema,
+  type ClassAveragesQuery,
+  ClassAveragesQuerySchema,
+  ClassAveragesSchema,
   ClassRiskSchema,
   DateSchema,
   GradeStatsSchema,
@@ -37,6 +40,17 @@ export class StatisticsController {
   @ApiOkResponse({ schema: openApiSchema(ClassRiskSchema) })
   risk(@CurrentSchool() ctx: SchoolContext, @Param('id', classId) id: string) {
     return this.statistics.risk(ctx, id);
+  }
+
+  /** One subject's averages in the class, by student, for a period or the year. */
+  @Get('classes/:id/averages')
+  @ApiOkResponse({ schema: openApiSchema(ClassAveragesSchema) })
+  averages(
+    @CurrentSchool() ctx: SchoolContext,
+    @Param('id', classId) id: string,
+    @Query(new ZodValidationPipe(ClassAveragesQuerySchema)) query: ClassAveragesQuery,
+  ) {
+    return this.statistics.averages(ctx, id, query.subjectId, query.from, query.to);
   }
 
   @Get('classes/:id/statistics/grades')

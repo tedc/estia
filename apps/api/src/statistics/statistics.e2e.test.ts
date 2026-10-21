@@ -147,4 +147,31 @@ describe.skipIf(!HAS_TEST_DATABASE)('statistics, end to end', () => {
       200,
     );
   });
+
+  it('computes the averages of a subject in the class, for a period, with the pass mark', async () => {
+    // Grades of 1, 5, 12 and 19 October: 8, 7, 5, 5.
+    const year = (
+      await s.teacher.client.get(`/classes/${s.classId}/averages?subjectId=${s.subjectId}`)
+    ).json();
+    expect(year).toMatchObject({
+      passMark: 6,
+      classAverage: 6.25,
+      belowPassMark: 0,
+      students: [{ studentId: s.studentId, average: 6.25, grades: 4 }],
+    });
+    const late = (
+      await s.teacher.client.get(
+        `/classes/${s.classId}/averages?subjectId=${s.subjectId}&from=2026-10-10&to=2026-10-31`,
+      )
+    ).json();
+    expect(late).toMatchObject({ classAverage: 5, belowPassMark: 1 });
+    expect(
+      error(await s.parent.client.get(`/classes/${s.classId}/averages?subjectId=${s.subjectId}`)),
+    ).toEqual([403, 'not_your_class']);
+    expect(
+      error(
+        await s.otherTeacher.client.get(`/classes/${s.classId}/averages?subjectId=${s.subjectId}`),
+      ),
+    ).toEqual([403, 'not_your_class']);
+  });
 });
