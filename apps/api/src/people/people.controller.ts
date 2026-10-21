@@ -17,6 +17,8 @@ import {
   LinkStudentAccountSchema,
   type PrincipalHandover,
   PrincipalHandoverSchema,
+  type SetMemberCampus,
+  SetMemberCampusSchema,
   type SetStudentTaxCode,
   SetStudentTaxCodeSchema,
   StudentAccountSchema,
@@ -121,5 +123,15 @@ export class PeopleController {
     @Body(new ZodValidationPipe(PrincipalHandoverSchema)) body: PrincipalHandover,
   ) {
     return this.people.handOverPrincipal(ctx, body);
+  }
+
+  /** The plesso a member of the personnel works in. */
+  @Post('memberships/:id/campus')
+  setMemberCampus(
+    @CurrentSchool() ctx: SchoolContext,
+    @Param('id', new ZodValidationPipe(idOf('membership'))) id: string,
+    @Body(new ZodValidationPipe(SetMemberCampusSchema)) body: SetMemberCampus,
+  ) {
+    return this.people.setMemberCampus(ctx, id, body);
   }
 }

@@ -5,6 +5,8 @@ import { RoleSchema } from './me';
 // Kept in sync with packages/domain/src/vocabulary.ts (a test in apps/api checks it).
 export const COMMUNICATION_SCOPES = ['school', 'class', 'people', 'campus'] as const;
 export const CLASS_AUDIENCES = ['teachers', 'guardians', 'students'] as const;
+/** A plesso also has its personnel: the members assigned to it (ATA staff above all). */
+export const CAMPUS_AUDIENCES = [...CLASS_AUDIENCES, 'staff'] as const;
 export const COMMUNICATION_STATUSES = ['draft', 'published'] as const;
 export const ADHESION_KINDS = ['strike', 'union_assembly', 'other'] as const;
 export const ADHESION_CHOICES = ['join', 'not_join', 'undecided'] as const;
@@ -21,11 +23,11 @@ export const AudienceSchema = z.discriminatedUnion('scope', [
   }),
   /** Named members of the school. */
   z.object({ scope: z.literal('people'), userIds: z.array(idOf('user')).min(1).max(500) }),
-  /** A plesso: the teachers, guardians and/or students of its classes. */
+  /** A plesso: the teachers, guardians and/or students of its classes, and/or its personnel. */
   z.object({
     scope: z.literal('campus'),
     campusId: idOf('campus'),
-    include: z.array(z.enum(CLASS_AUDIENCES)).min(1),
+    include: z.array(z.enum(CAMPUS_AUDIENCES)).min(1),
   }),
 ]);
 

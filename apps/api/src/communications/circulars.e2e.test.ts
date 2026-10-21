@@ -267,4 +267,34 @@ describe.skipIf(!HAS_TEST_DATABASE)('circulars, end to end', () => {
     const mine = (await s.otherTeacher.client.get('/me/communications')).json();
     expect(mine[0]).toMatchObject({ title: 'Chiusura del plesso', scope: 'campus', campusId });
   });
+
+  it('reaches the personnel of a plesso, not those of another', async () => {
+    const roma = await created(s.secretary.post('/campuses', { name: 'Plesso di via Milano' }));
+    const napoli = await created(s.secretary.post('/campuses', { name: 'Plesso di via Torino' }));
+    const assistant = async (name: string, campusId: string) => {
+      const member = await addMember(s, 'school_assistant', name);
+      const members = (await s.secretary.get('/members')).json();
+      const { membershipId } = members.find(
+        (m: { userId: string; role: string }) =>
+          m.userId === member.userId && m.role === 'school_assistant',
+      );
+      expect(
+        error(await s.teacher.client.post(`/memberships/${membershipId}/campus`, { campusId })),
+      ).toEqual([403, 'role_required']);
+      await created(s.secretary.post(`/memberships/${membershipId}/campus`, { campusId }));
+      return member;
+    };
+    const here = await assistant('Collaboratore Milano', roma);
+    const there = await assistant('Collaboratore Torino', napoli);
+    const id = await created(
+      draft(dsga, 'Pulizie straordinarie del plesso', {
+        audience: { scope: 'campus', campusId: roma, include: ['staff'] },
+      }),
+    );
+    await created(principal.post(`/circulars/${id}/publish`));
+    const titles = async (client: typeof here.client) =>
+      (await client.get('/me/communications')).json().map((c: { title: string }) => c.title);
+    expect(await titles(here.client)).toContain('Pulizie straordinarie del plesso');
+    expect(await titles(there.client)).not.toContain('Pulizie straordinarie del plesso');
+  });
 });

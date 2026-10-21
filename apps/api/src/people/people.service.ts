@@ -10,6 +10,7 @@ import type {
   LinkStudentAccount,
   Member,
   PrincipalHandover,
+  SetMemberCampus,
   SetStudentTaxCode,
   Student,
   StudentAccount,
@@ -34,7 +35,13 @@ import {
 } from '@registro/domain';
 import { hashPassword } from 'better-auth/crypto';
 import { and, asc, eq, gte, inArray, isNull, lte, or } from 'drizzle-orm';
-import { ADMIN_ROLES, requireAnyRole, STAFF_ROLES, todayInItaly } from '../common/access';
+import {
+  ADMIN_ROLES,
+  requireAnyRole,
+  STAFF_ADMIN_ROLES,
+  STAFF_ROLES,
+  todayInItaly,
+} from '../common/access';
 import { SchoolActions } from '../common/actions';
 import { badRequest, forbidden, notFound, unprocessable } from '../common/api-errors';
 import { AUTH_DATABASE } from '../common/tokens';
@@ -262,6 +269,29 @@ export class PeopleService {
       };
     });
     return { userId, membershipId };
+  }
+
+  /** The plesso a member of the personnel works in (campus circulars reach them there). */
+  setMemberCampus(
+    ctx: SchoolContext,
+    membershipId: string,
+    input: SetMemberCampus,
+  ): Promise<CreatedResponse> {
+    requireAnyRole(ctx, [...new Set([...ADMIN_ROLES, ...STAFF_ADMIN_ROLES])]);
+    return this.actions.write(ctx, async (tx) => {
+      const [row] = await tx.select().from(memberships).where(eq(memberships.id, membershipId));
+      if (!row) throw notFound('membership_not_found', 'Ruolo inesistente.');
+      if (!rolesWith('staff.member').includes(row.role))
+        throw unprocessable('not_personnel', 'Il plesso si assegna al personale della scuola.');
+      await tx
+        .update(memberships)
+        .set({ campusId: input.campusId })
+        .where(eq(memberships.id, membershipId));
+      return {
+        result: { id: membershipId },
+        record: { action: 'member.campus', targetId: membershipId, details: input },
+      };
+    });
   }
 
   listStudents(ctx: SchoolContext): Promise<Student[]> {

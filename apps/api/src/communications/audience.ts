@@ -8,6 +8,7 @@ import {
   type TenantTransaction,
   teachings,
 } from '@registro/db';
+import { rolesWith } from '@registro/domain';
 import { and, eq, gte, inArray, isNotNull, isNull, lte, or } from 'drizzle-orm';
 import { badRequest } from '../common/api-errors';
 import { communicationGuardians } from '../common/guardians';
@@ -64,7 +65,16 @@ export async function resolveAudience(
               ),
             )
         ).map((r) => r.id);
-  if (classIds.length === 0) return [];
+  // The personnel assigned to the plesso (collaboratori scolastici, assistants), not to another.
+  if (audience.scope === 'campus' && (audience.include as readonly string[]).includes('staff')) {
+    const rows = await tx
+      .select({ userId: memberships.userId, role: memberships.role })
+      .from(memberships)
+      .where(and(eq(memberships.campusId, audience.campusId), activeMember));
+    const staff = rolesWith('staff.member');
+    for (const r of rows) if (staff.includes(r.role)) ids.add(r.userId);
+  }
+  if (classIds.length === 0) return [...ids];
   const enrolled = and(
     inArray(enrollments.classGroupId, classIds),
     lte(enrollments.startsOn, today),

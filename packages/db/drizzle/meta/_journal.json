@@ -743,6 +743,13 @@
       "when": 1792598713284,
       "tag": "0105_trip_companion_hours_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 106,
+      "version": "7",
+      "when": 1792598919158,
+      "tag": "0106_membership_campus",
+      "breakpoints": true
     }
   ]
 }

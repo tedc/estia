@@ -102,7 +102,11 @@ export const PrincipalHandoverSchema = z.object({
   decree: z.string().trim().min(3).max(300),
 });
 
+/** The plesso a member of the personnel works in; null = the whole school. */
+export const SetMemberCampusSchema = z.object({ campusId: idOf('campus').nullable() });
+
 export type AddMember = z.infer<typeof AddMemberSchema>;
+export type SetMemberCampus = z.infer<typeof SetMemberCampusSchema>;
 export type PrincipalHandover = z.infer<typeof PrincipalHandoverSchema>;
 export type SetStudentTaxCode = z.infer<typeof SetStudentTaxCodeSchema>;
 export type LinkStudentAccount = z.infer<typeof LinkStudentAccountSchema>;

@@ -11,7 +11,7 @@ import {
 } from 'drizzle-orm/pg-core';
 import { cancellationColumns, sameSchool, tenantColumns, tenantKey } from './columns';
 import { enrollmentEndReasonEnum, guardianRelationshipEnum, roleEnum } from './enums';
-import { classGroups, studyGroups } from './structure';
+import { campuses, classGroups, studyGroups } from './structure';
 import { users } from './users';
 
 /** A role of a user in a school; several rows for several roles. */
@@ -25,9 +25,12 @@ export const memberships = pgTable(
     role: roleEnum('role').notNull(),
     startsOn: date('starts_on'),
     endsOn: date('ends_on'),
+    // The plesso a member of the personnel works in (ATA staff above all); null = the whole school.
+    campusId: text('campus_id'),
   },
   (t) => [
     tenantKey('memberships', t),
+    sameSchool('memberships_campus_fk', { schoolId: t.schoolId, column: t.campusId }, campuses),
     unique('memberships_role_unique').on(t.schoolId, t.userId, t.role),
     index('memberships_user_idx').on(t.userId),
   ],
