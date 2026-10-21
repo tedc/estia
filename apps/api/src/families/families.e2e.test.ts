@@ -182,4 +182,42 @@ describe.skipIf(!HAS_TEST_DATABASE)('families and guardianship, end to end', () 
       ).json(),
     ).toEqual([]);
   });
+
+  it('drops the delegations of a guardian the court excludes, and all of them at 18', async () => {
+    const tutor = await addMember(s, 'guardian', 'Tutrice Galli');
+    const guardianship = await created(
+      s.secretary.post('/guardianships', {
+        studentId: s.studentId,
+        userId: tutor.userId,
+        relationship: 'legal_guardian',
+      }),
+    );
+    const delegation = {
+      delegateName: 'Zio Galli',
+      identityDocument: 'Patente U1000000',
+      validFrom: '2026-10-21',
+    };
+    const byTutor = await created(
+      tutor.client.post(`/students/${s.studentId}/pickup-delegations`, delegation),
+    );
+    const byMother = await created(
+      s.parent.client.post(`/students/${s.studentId}/pickup-delegations`, {
+        ...delegation,
+        delegateName: 'Nonno Verdi',
+      }),
+    );
+    const standing = async (on: string) =>
+      (await s.teacher.client.get(`/students/${s.studentId}/pickup-delegations?on=${on}`))
+        .json()
+        .map((d: { id: string }) => d.id);
+    expect(await standing('2026-11-02')).toEqual([byTutor, byMother]);
+    await created(
+      s.secretary.post(`/guardianships/${guardianship}/deny-access`, {
+        reason: 'Provvedimento del tribunale',
+      }),
+    );
+    expect(await standing('2026-11-02')).toEqual([byMother]);
+    // Born on 14 March 2010: from 14 March 2028 she leaves on her own.
+    expect(await standing('2028-03-20')).toEqual([]);
+  });
 });

@@ -157,7 +157,23 @@ export class FamiliesService {
   delegations(ctx: SchoolContext, studentId: string, on?: string): Promise<PickupDelegation[]> {
     return this.actions.read(ctx, async (tx) => {
       await relationToStudent(tx, ctx, studentId, todayInItaly());
-      const rows = await tx
+      const [student] = await tx
+        .select({ birthDate: students.birthDate })
+        .from(students)
+        .where(eq(students.id, studentId));
+      // Of age, the student leaves on their own: no delegation stands any more.
+      if (on && student && isAdult(student.birthDate, on)) return [];
+      const excluded = new Set(
+        (
+          await tx
+            .select({ userId: guardianships.userId })
+            .from(guardianships)
+            .where(
+              and(eq(guardianships.studentId, studentId), eq(guardianships.accessDenied, true)),
+            )
+        ).map((g) => g.userId),
+      );
+      const all = await tx
         .select()
         .from(pickupDelegations)
         .where(
@@ -173,6 +189,8 @@ export class FamiliesService {
           ),
         )
         .orderBy(asc(pickupDelegations.validFrom));
+      // A delegation given by a guardian the court excluded no longer stands.
+      const rows = on ? all.filter((r) => !excluded.has(r.grantedBy)) : all;
       return rows.map((r) => ({
         id: r.id,
         studentId: r.studentId,
@@ -195,6 +213,18 @@ export class FamiliesService {
         .update(guardianships)
         .set({ accessDenied: denied, accessDeniedReason: denied ? reason : null })
         .where(eq(guardianships.id, id));
+      // The pickup delegations that guardian gave for the student fall with the exclusion.
+      if (denied)
+        await tx
+          .update(pickupDelegations)
+          .set(cancellationBy(ctx, 'Tutore escluso dalla responsabilità genitoriale'))
+          .where(
+            and(
+              eq(pickupDelegations.studentId, row.studentId),
+              eq(pickupDelegations.grantedBy, row.userId),
+              isNull(pickupDelegations.cancelledAt),
+            ),
+          );
       return {
         result: { id },
         record: {

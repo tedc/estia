@@ -17,6 +17,8 @@ Breve: i dettagli stanno nei commit e nei documenti.
   statistiche della classe (`requireClassTeacherAccess`).
 - Sicurezza: moduli e consensi, una nuova versione la pubblica solo chi poteva ritirare la vecchia;
   lo stato di un modulo mostra al docente solo le sue classi.
+- Sicurezza: le deleghe al ritiro date da un tutore escluso dal giudice cadono con l'esclusione;
+  dai 18 anni dello studente nessuna delega vale più.
 
 ## 2026-10-21: oltre il registro di classe (solo API)
 
