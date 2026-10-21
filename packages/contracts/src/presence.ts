@@ -177,6 +177,22 @@ export const RollCallSchema = z.object({
   students: z.array(RollCallEntrySchema),
 });
 
+/**
+ * The roll call of a study group in one hour (the alternative activity to religion, a language
+ * group): its members enrolled that day, from any class, and where they are.
+ */
+export const StudyGroupRollCallSchema = z.object({
+  studyGroupId: z.string(),
+  name: z.string(),
+  kind: z.string(),
+  date: z.string(),
+  slot: z.number(),
+  students: z.array(
+    RollCallEntrySchema.extend({ classGroupId: z.string(), className: z.string() }),
+  ),
+});
+
+export type StudyGroupRollCall = z.infer<typeof StudyGroupRollCallSchema>;
 export type CreateOutOfClass = z.infer<typeof CreateOutOfClassSchema>;
 export type OutOfClass = z.infer<typeof OutOfClassSchema>;
 export type CreateReligionChoice = z.infer<typeof CreateReligionChoiceSchema>;

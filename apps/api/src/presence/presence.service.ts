@@ -5,10 +5,20 @@ import type {
   CreateOutOfClass,
   OutOfClass,
   RollCall,
+  StudyGroupRollCall,
 } from '@registro/contracts';
-import { attendanceEvents, enrollments, outOfClassActivities } from '@registro/db';
+import {
+  attendanceEvents,
+  classGroups,
+  enrollments,
+  outOfClassActivities,
+  students,
+  studyGroupMembers,
+  studyGroups,
+  teachings,
+} from '@registro/db';
 import { newId, presenceAt } from '@registro/domain';
-import { and, asc, eq, gte, isNull, lte } from 'drizzle-orm';
+import { and, asc, eq, gte, isNull, lte, or } from 'drizzle-orm';
 import { classOfStudent, isAdmin, requireClassRegisterAccess } from '../common/access';
 import { SchoolActions } from '../common/actions';
 import { badRequest, forbidden, notFound, unprocessable } from '../common/api-errors';
@@ -161,6 +171,96 @@ export class PresenceService {
             status: presence.status,
             activity: presence.status === 'out_of_class' ? presence.activity : null,
             religionChoice: presence.status === 'not_attending_religion' ? presence.choice : null,
+            exemptions: acts?.exemptions ?? [],
+            permissions: acts?.permissions ?? [],
+          };
+        }),
+      };
+    });
+  }
+
+  /**
+   * The roll call of a study group in one hour, for its teacher (a teaching post on the group)
+   * or the administration: the alternative activity to religion gathers students of several
+   * classes, each with the presence of their own class that day (REG-5).
+   */
+  groupRollCall(
+    ctx: SchoolContext,
+    studyGroupId: string,
+    date: string,
+    slot: number,
+  ): Promise<StudyGroupRollCall> {
+    return this.actions.read(ctx, async (tx) => {
+      const [group] = await tx.select().from(studyGroups).where(eq(studyGroups.id, studyGroupId));
+      if (!group) throw notFound('study_group_not_found', 'Gruppo inesistente.');
+      if (!isAdmin(ctx)) {
+        const [post] = await tx
+          .select({ id: teachings.id })
+          .from(teachings)
+          .where(
+            and(
+              eq(teachings.studyGroupId, studyGroupId),
+              eq(teachings.teacherId, ctx.userId),
+              or(isNull(teachings.startsOn), lte(teachings.startsOn, date)),
+              or(isNull(teachings.endsOn), gte(teachings.endsOn, date)),
+            ),
+          )
+          .limit(1);
+        if (!post) throw forbidden('not_your_group', 'L’appello del gruppo è del suo docente.');
+      }
+      const members = await tx
+        .select({
+          studentId: students.id,
+          givenName: students.givenName,
+          familyName: students.familyName,
+          classGroupId: classGroups.id,
+          level: classGroups.level,
+          section: classGroups.section,
+        })
+        .from(studyGroupMembers)
+        .innerJoin(enrollments, eq(enrollments.id, studyGroupMembers.enrollmentId))
+        .innerJoin(students, eq(students.id, enrollments.studentId))
+        .innerJoin(classGroups, eq(classGroups.id, enrollments.classGroupId))
+        .where(
+          and(
+            eq(studyGroupMembers.studyGroupId, studyGroupId),
+            lte(enrollments.startsOn, date),
+            or(isNull(enrollments.endsOn), gte(enrollments.endsOn, date)),
+          ),
+        )
+        .orderBy(asc(students.familyName), asc(students.givenName));
+      const inputs = new Map<string, Awaited<ReturnType<typeof presenceInputs>>>();
+      for (const classGroupId of new Set(members.map((m) => m.classGroupId)))
+        inputs.set(
+          classGroupId,
+          await presenceInputs(
+            tx,
+            classGroupId,
+            members.filter((m) => m.classGroupId === classGroupId).map((m) => m.studentId),
+            date,
+          ),
+        );
+      return {
+        studyGroupId,
+        name: group.name,
+        kind: group.kind,
+        date,
+        slot,
+        students: members.map((m) => {
+          const acts = inputs.get(m.classGroupId)?.get(m.studentId);
+          // In the group's own hour the student is where the group is: never «not attending».
+          const presence = acts
+            ? presenceAt(acts, { slot, clock: null, religionHour: false })
+            : { status: 'present' as const };
+          return {
+            studentId: m.studentId,
+            givenName: m.givenName,
+            familyName: m.familyName,
+            classGroupId: m.classGroupId,
+            className: `${m.level}ª ${m.section}`,
+            status: presence.status,
+            activity: presence.status === 'out_of_class' ? presence.activity : null,
+            religionChoice: null,
             exemptions: acts?.exemptions ?? [],
             permissions: acts?.permissions ?? [],
           };

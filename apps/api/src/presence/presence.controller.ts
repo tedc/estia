@@ -9,6 +9,7 @@ import {
   idOf,
   OutOfClassSchema,
   RollCallSchema,
+  StudyGroupRollCallSchema,
 } from '@registro/contracts';
 import { z } from 'zod';
 import { todayInItaly } from '../common/access';
@@ -68,5 +69,17 @@ export class PresenceController {
     @Query('date', optionalDatePipe) date?: string,
   ) {
     return this.presence.rollCall(ctx, id, date ?? todayInItaly(), slot);
+  }
+
+  /** The members of a study group in one hour: the alternative activity, a language group. */
+  @Get('study-groups/:id/roll-call')
+  @ApiOkResponse({ schema: openApiSchema(StudyGroupRollCallSchema) })
+  groupRollCall(
+    @CurrentSchool() ctx: SchoolContext,
+    @Param('id', new ZodValidationPipe(idOf('studyGroup'))) id: string,
+    @Query('slot', slotPipe) slot: number,
+    @Query('date', optionalDatePipe) date?: string,
+  ) {
+    return this.presence.groupRollCall(ctx, id, date ?? todayInItaly(), slot);
   }
 }

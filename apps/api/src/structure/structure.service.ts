@@ -22,6 +22,7 @@ import {
   enrollments,
   memberships,
   periods,
+  religionChoices,
   schoolYears,
   studyGroupMembers,
   studyGroups,
@@ -29,7 +30,7 @@ import {
   teachings,
 } from '@registro/db';
 import { newId } from '@registro/domain';
-import { and, asc, eq, inArray } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNull } from 'drizzle-orm';
 import { ADMIN_ROLES, requireAnyRole, STAFF_ROLES } from '../common/access';
 import { SchoolActions } from '../common/actions';
 import { badRequest, notFound } from '../common/api-errors';
@@ -193,7 +194,7 @@ export class StructureService {
       if (!group) throw notFound('study_group_not_found', 'Gruppo inesistente.');
       // Members must be enrolled in a class of the group's school year.
       const valid = await tx
-        .select({ id: enrollments.id })
+        .select({ id: enrollments.id, studentId: enrollments.studentId })
         .from(enrollments)
         .innerJoin(classGroups, eq(classGroups.id, enrollments.classGroupId))
         .where(
@@ -207,6 +208,29 @@ export class StructureService {
           'enrollment_not_in_year',
           'Ogni iscrizione deve appartenere all’anno del gruppo.',
         );
+      }
+      // The alternative activity gathers only who chose it for that year (REG-5).
+      if (group.kind === 'religion_alternative') {
+        const choosing = await tx
+          .select({ studentId: religionChoices.studentId })
+          .from(religionChoices)
+          .where(
+            and(
+              eq(religionChoices.schoolYearId, group.schoolYearId),
+              eq(religionChoices.choice, 'alternative_activity'),
+              inArray(
+                religionChoices.studentId,
+                valid.map((v) => v.studentId),
+              ),
+              isNull(religionChoices.cancelledAt),
+            ),
+          );
+        const chose = new Set(choosing.map((c) => c.studentId));
+        if (valid.some((v) => !chose.has(v.studentId)))
+          throw badRequest(
+            'not_alternative_activity',
+            'Nel gruppo dell’attività alternativa va solo chi l’ha scelta per l’anno.',
+          );
       }
       await tx
         .insert(studyGroupMembers)

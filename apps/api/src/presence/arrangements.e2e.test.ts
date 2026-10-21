@@ -189,4 +189,80 @@ describe.skipIf(!HAS_TEST_DATABASE)('religion, exemptions and permissions, end t
     const overview = (await s.teacher.client.get(`/students/${s.studentId}/overview`)).json();
     expect(overview.validity.countedAbsentMinutes).toBe(0);
   });
+
+  it('gathers the alternative activity in a group with its teacher and its roll call (REG-5)', async () => {
+    const student = async (givenName: string, classGroupId: string, choice: string) => {
+      const id = await created(
+        s.secretary.post('/students', {
+          givenName,
+          familyName: 'Alternativa',
+          birthDate: '2010-02-01',
+        }),
+      );
+      await created(
+        s.secretary.post('/enrollments', { studentId: id, classGroupId, startsOn: '2026-09-15' }),
+      );
+      await created(
+        s.secretary.post('/religion-choices', { studentId: id, schoolYearId: s.yearId, choice }),
+      );
+      const [enrollment] = (await s.secretary.get(`/students/${id}/enrollments`)).json();
+      return { id, enrollmentId: enrollment.id as string };
+    };
+    const marta = await student('Marta', s.classId, 'alternative_activity');
+    const sara = await student('Sara', s.otherClassId, 'alternative_activity');
+    const [bruni] = (await s.secretary.get(`/students/${ids.other}/enrollments`)).json();
+    const group = await created(
+      s.secretary.post('/study-groups', {
+        schoolYearId: s.yearId,
+        kind: 'religion_alternative',
+        name: 'Attività alternativa',
+      }),
+    );
+    // Only who chose the alternative activity: not who leaves school in those hours.
+    expect(
+      error(
+        await s.secretary.post(`/study-groups/${group}/members`, { enrollmentIds: [bruni.id] }),
+      ),
+    ).toEqual([400, 'not_alternative_activity']);
+    await created(
+      s.secretary.post(`/study-groups/${group}/members`, {
+        enrollmentIds: [marta.enrollmentId, sara.enrollmentId],
+      }),
+    );
+    const alternativeTeacher = await addMember(s, 'teacher', 'Prof. Alterni');
+    const subject = await created(s.secretary.post('/subjects', { name: 'Attività alternativa' }));
+    await created(
+      s.secretary.post('/teachings', {
+        schoolYearId: s.yearId,
+        teacherId: alternativeTeacher.userId,
+        classGroupId: s.classId,
+        studyGroupId: group,
+        subjectId: subject,
+      }),
+    );
+    await created(
+      s.secretary.post('/attendance-events', { studentId: sara.id, date: DAY, kind: 'absence' }),
+    );
+    const groupRoll = (path: string) =>
+      alternativeTeacher.client.get(`/study-groups/${group}/roll-call?date=${DAY}&slot=4${path}`);
+    expect(
+      error(await s.teacher.client.get(`/study-groups/${group}/roll-call?date=${DAY}&slot=4`)),
+    ).toEqual([403, 'not_your_group']);
+    const roll = (await groupRoll('')).json();
+    expect(
+      roll.students.map((x: { givenName: string; className: string; status: string }) => [
+        x.givenName,
+        x.className,
+        x.status,
+      ]),
+    ).toEqual([
+      ['Marta', '4ª B', 'present'],
+      ['Sara', '5ª A', 'absent'],
+    ]);
+    // In the class roll call of the religion hour, Marta is with the alternative activity.
+    const religion = await rollCall(4);
+    expect(
+      religion.students.find((x: { studentId: string }) => x.studentId === marta.id),
+    ).toMatchObject({ status: 'not_attending_religion', religionChoice: 'alternative_activity' });
+  });
 });

@@ -3,6 +3,16 @@
 Ogni voce: data, decisione, perché, alternative scartate. Le voci non si cancellano: una
 decisione superata si segna come tale e si rimanda a quella nuova.
 
+## 2026-10-21: gruppo e appello dell'attività alternativa alla religione
+
+**Decisione.** L'attività alternativa è un gruppo di studio di tipo `religion_alternative` (anche
+tra più classi) in cui la segreteria mette solo chi l'ha scelta per l'anno
+(`not_alternative_activity`); il suo docente ha una cattedra sul gruppo (`teachings.study_group_id`)
+e il suo appello (`GET /study-groups/:id/roll-call`, anche per gli altri gruppi) mostra i membri
+con la presenza della loro classe quel giorno. Nessuna tabella nuova. Chiude REG-5.
+**Aperto.** Il docente del gruppo vede l'appello ma non registra assenze: le scrive il registro
+della classe dello studente. Se serve, è una scheda nuova.
+
 ## 2026-10-21: elaborato di cittadinanza con 6 in comportamento
 
 **Decisione.** Uno studente sospeso con 6 in comportamento ha l'esito di settembre solo dopo la

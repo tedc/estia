@@ -43,7 +43,6 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | [REG-1](tasks/REG-1.md) | Ora effettiva e autorizzazione obbligatorie per ritardi e uscite | media | — |
 | [REG-3](tasks/REG-3.md) | Correzione tracciata degli argomenti di lezione | media | — |
 | [REG-4](tasks/REG-4.md) | Sciopero e assemblea tolgono le ore da firmare | media | — |
-| [REG-5](tasks/REG-5.md) | Gruppi e docente dell'attività alternativa alla religione | difficile | — |
 | [REG-6](tasks/REG-6.md) | Verifiche: tipi che contano e verifiche per gruppo | media | — |
 | [REG-7](tasks/REG-7.md) | Supplente che svolge la propria materia | media | — |
 | [REG-8](tasks/REG-8.md) | Provvedimenti: Statuto vigente dopo la L. 150/2024 | umano | — (serve un esperto: il testo vigente dello Statuto) |
@@ -247,3 +246,4 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | tetti per anno di corso (`/school/textbook-caps-settings`, 0116), avviso nell'elenco della classe e in `GET /textbook-adoptions/costs` (TXB-1) | 2026-10-21 |
 | ritiro entro il 15 marzo fuori dallo scrutinio; dopo, nello scrutinio con l'anno non valido (`withdrawalEffect`) (SEG-3) | 2026-10-21 |
 | elaborato di cittadinanza (`citizenship_essays`, 0117/0118) richiesto e sufficiente per l'esito di settembre con comportamento 6 (SCR-5) | 2026-10-21 |
+| gruppo `religion_alternative` solo per chi l'ha scelta, cattedra sul gruppo e `GET /study-groups/:id/roll-call` (REG-5) | 2026-10-21 |
