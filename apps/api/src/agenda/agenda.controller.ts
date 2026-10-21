@@ -28,6 +28,19 @@ const DEFAULT_DAYS = 14;
 export class AgendaController {
   constructor(private readonly agendaService: AgendaService) {}
 
+  /** Assessments and homework of every class the teacher teaches; by default the next two weeks. */
+  @Get('me/agenda')
+  @ApiOkResponse({ schema: openApiSchema(AgendaSchema) })
+  getMyAgenda(
+    @CurrentSchool() ctx: SchoolContext,
+    @Query('from', optionalDatePipe) from?: string,
+    @Query('to', optionalDatePipe) to?: string,
+  ) {
+    const start = from ?? todayInItaly();
+    const range = dateRange(start, to ?? addDays(start, DEFAULT_DAYS));
+    return this.agendaService.myAgenda(ctx, range.from, range.to);
+  }
+
   /** Assessments and homework of a class; by default the next two weeks. */
   @Get('classes/:id/agenda')
   @ApiOkResponse({ schema: openApiSchema(AgendaSchema) })

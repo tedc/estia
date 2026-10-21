@@ -1,6 +1,6 @@
 'use client';
 
-import { ClassTimetableSchema, SlotTimeSchema } from '@registro/contracts';
+import { MyTimetableSchema, SlotTimeSchema } from '@registro/contracts';
 import Link from 'next/link';
 import { z } from 'zod';
 import { useSession } from '@/components/session';
@@ -10,27 +10,20 @@ import { useLoad } from '@/components/use-load';
 import { formatMinutes, todayIso } from '@/lib/format';
 import { bellSchedule } from '@/lib/slots';
 
-/** The teacher's own week, gathered from the timetables of their classes. */
+/** The teacher's own week across their classes (`GET /me/timetable`). */
 export default function MyTimetablePage() {
-  const { call, myClasses, me } = useSession();
+  const { call } = useSession();
   const today = todayIso();
   const { data, error, reload } = useLoad(async () => {
-    const [slotTimes, timetables] = await Promise.all([
+    const [slotTimes, week] = await Promise.all([
       call(`/slot-times?on=${today}`, { schema: z.array(SlotTimeSchema) }),
-      Promise.all(
-        myClasses.map(async (c) => ({
-          cls: c,
-          t: await call(`/classes/${c.id}/timetable?on=${today}`, { schema: ClassTimetableSchema }),
-        })),
-      ),
+      call(`/me/timetable?on=${today}`, { schema: MyTimetableSchema }),
     ]);
-    return { bells: bellSchedule(slotTimes), timetables };
-  }, [call, myClasses, today]);
+    return { bells: bellSchedule(slotTimes), week };
+  }, [call, today]);
   if (error) return <ErrorNote error={error} retry={reload} />;
   if (!data) return <Loading />;
-  const mine = data.timetables.flatMap(({ cls, t }) =>
-    t.entries.filter((e) => e.teacherId === me.user.id).map((e) => ({ ...e, className: cls.name })),
-  );
+  const mine = data.week.entries;
   const minutes = mine.reduce((n, e) => n + e.durationMinutes, 0);
   return (
     <>

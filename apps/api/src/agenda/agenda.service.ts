@@ -20,11 +20,13 @@ import {
   DEFAULT_ASSESSMENT_LIMITS,
   newId,
 } from '@registro/domain';
-import { and, asc, eq, gte, isNotNull, isNull, lte, ne } from 'drizzle-orm';
+import { and, asc, eq, gte, inArray, isNotNull, isNull, lte, ne } from 'drizzle-orm';
 import {
   isAdmin,
+  requireAnyRole,
   requireClassReadAccess,
   requireClassRegisterAccess,
+  teachingsOn,
   todayInItaly,
 } from '../common/access';
 import { SchoolActions } from '../common/actions';
@@ -45,69 +47,19 @@ export class AgendaService {
   agenda(ctx: SchoolContext, classGroupId: string, from: string, to: string): Promise<Agenda> {
     return this.actions.read(ctx, async (tx) => {
       await requireClassReadAccess(tx, ctx, classGroupId, todayInItaly());
-      const planned = await tx
-        .select()
-        .from(assessments)
-        .where(
-          and(
-            eq(assessments.classGroupId, classGroupId),
-            gte(assessments.date, from),
-            lte(assessments.date, to),
-            isNull(assessments.cancelledAt),
-          ),
-        )
-        .orderBy(asc(assessments.date), asc(assessments.createdAt));
-      const homework = await tx
-        .select()
-        .from(lessons)
-        .where(
-          and(
-            eq(lessons.classGroupId, classGroupId),
-            gte(lessons.date, from),
-            lte(lessons.date, to),
-            isNull(lessons.cancelledAt),
-            isNotNull(lessons.homework),
-            ne(lessons.homework, ''),
-          ),
-        )
-        .orderBy(asc(lessons.date), asc(lessons.slot));
-      const due = await tx
-        .select({ assignment: homeworkAssignments, lesson: lessons })
-        .from(homeworkAssignments)
-        .innerJoin(lessons, eq(lessons.id, homeworkAssignments.lessonId))
-        .where(
-          and(
-            eq(lessons.classGroupId, classGroupId),
-            gte(homeworkAssignments.dueOn, from),
-            lte(homeworkAssignments.dueOn, to),
-            isNull(homeworkAssignments.cancelledAt),
-            isNull(lessons.cancelledAt),
-          ),
-        )
-        .orderBy(asc(homeworkAssignments.dueOn), asc(lessons.date), asc(lessons.slot));
-      return {
-        from,
-        to,
-        assessments: planned.map(toAssessment),
-        assignments: due.map(({ assignment, lesson }) => ({
-          id: assignment.id,
-          lessonId: lesson.id,
-          classGroupId: lesson.classGroupId,
-          subjectId: lesson.subjectId,
-          assignedOn: lesson.date,
-          dueOn: assignment.dueOn,
-          text: assignment.text,
-          assignedBy: assignment.assignedBy,
-        })),
-        homework: homework.map((l) => ({
-          lessonId: l.id,
-          classGroupId: l.classGroupId,
-          subjectId: l.subjectId,
-          date: l.date,
-          slot: l.slot,
-          homework: l.homework ?? '',
-        })),
-      };
+      return agendaOf(tx, [classGroupId], from, to);
+    });
+  }
+
+  /**
+   * The agenda of every class the teacher teaches today, in one answer: assessments and homework
+   * of the classes, whoever set them (the limits are per class).
+   */
+  myAgenda(ctx: SchoolContext, from: string, to: string): Promise<Agenda> {
+    return this.actions.read(ctx, async (tx) => {
+      requireAnyRole(ctx, ['teacher', 'class_coordinator']);
+      const posts = await teachingsOn(tx, ctx.userId, todayInItaly());
+      return agendaOf(tx, [...new Set(posts.map((p) => p.classGroupId))], from, to);
     });
   }
 
@@ -217,5 +169,79 @@ function toAssessment(row: typeof assessments.$inferSelect) {
     kind: row.kind,
     description: row.description,
     cancellation: cancellationOf(row),
+  };
+}
+
+/** Assessments and homework of some classes between two dates (no access check: the caller's). */
+async function agendaOf(
+  tx: TenantTransaction,
+  classGroupIds: string[],
+  from: string,
+  to: string,
+): Promise<Agenda> {
+  if (classGroupIds.length === 0)
+    return { from, to, assessments: [], assignments: [], homework: [] };
+  const planned = await tx
+    .select()
+    .from(assessments)
+    .where(
+      and(
+        inArray(assessments.classGroupId, classGroupIds),
+        gte(assessments.date, from),
+        lte(assessments.date, to),
+        isNull(assessments.cancelledAt),
+      ),
+    )
+    .orderBy(asc(assessments.date), asc(assessments.createdAt));
+  const homework = await tx
+    .select()
+    .from(lessons)
+    .where(
+      and(
+        inArray(lessons.classGroupId, classGroupIds),
+        gte(lessons.date, from),
+        lte(lessons.date, to),
+        isNull(lessons.cancelledAt),
+        isNotNull(lessons.homework),
+        ne(lessons.homework, ''),
+      ),
+    )
+    .orderBy(asc(lessons.date), asc(lessons.slot));
+  const due = await tx
+    .select({ assignment: homeworkAssignments, lesson: lessons })
+    .from(homeworkAssignments)
+    .innerJoin(lessons, eq(lessons.id, homeworkAssignments.lessonId))
+    .where(
+      and(
+        inArray(lessons.classGroupId, classGroupIds),
+        gte(homeworkAssignments.dueOn, from),
+        lte(homeworkAssignments.dueOn, to),
+        isNull(homeworkAssignments.cancelledAt),
+        isNull(lessons.cancelledAt),
+      ),
+    )
+    .orderBy(asc(homeworkAssignments.dueOn), asc(lessons.date), asc(lessons.slot));
+  return {
+    from,
+    to,
+    assessments: planned.map(toAssessment),
+    assignments: due.map(({ assignment, lesson }) => ({
+      id: assignment.id,
+      lessonId: lesson.id,
+      classGroupId: lesson.classGroupId,
+      subjectId: lesson.subjectId,
+      assignedOn: lesson.date,
+      dueOn: assignment.dueOn,
+      text: assignment.text,
+      assignedBy: assignment.assignedBy,
+    })),
+    homework: homework.map((l) => ({
+      lessonId: l.id,
+      classGroupId: l.classGroupId,
+      subjectId: l.subjectId,
+      date: l.date,
+      slot: l.slot,
+      homework: l.homework ?? '',
+    })),
   };
 }

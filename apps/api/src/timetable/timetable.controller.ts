@@ -10,6 +10,7 @@ import {
   type EndTimetableEntry,
   EndTimetableEntrySchema,
   idOf,
+  MyTimetableSchema,
   SlotTimeSchema,
 } from '@registro/contracts';
 import { z } from 'zod';
@@ -68,6 +69,16 @@ export class TimetableController {
     @Query('on', new ZodValidationPipe(DateSchema.optional())) on?: string,
   ) {
     return this.timetable.slotTimesOn(ctx, on ?? todayInItaly());
+  }
+
+  /** The teacher's own week across their classes, valid on `on` (default today). */
+  @Get('me/timetable')
+  @ApiOkResponse({ schema: openApiSchema(MyTimetableSchema) })
+  myTimetable(
+    @CurrentSchool() ctx: SchoolContext,
+    @Query('on', new ZodValidationPipe(DateSchema.optional())) on?: string,
+  ) {
+    return this.timetable.myTimetable(ctx, on ?? todayInItaly());
   }
 
   /** The timetable valid on `on` (default today) and the annual minutes it gives. */

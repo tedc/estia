@@ -33,6 +33,14 @@ export const TimetableEntrySchema = z.object({
   validTo: z.string().nullable(),
 });
 
+/** A teacher's own week across their classes, valid on a date. */
+export const MyTimetableSchema = z.object({
+  on: z.string(),
+  entries: z.array(TimetableEntrySchema.extend({ className: z.string() })),
+  weeklyMinutes: z.number(),
+});
+export type MyTimetable = z.infer<typeof MyTimetableSchema>;
+
 /** The timetable of a class valid on a date, and the annual minutes it gives. */
 export const ClassTimetableSchema = z.object({
   classGroupId: z.string(),

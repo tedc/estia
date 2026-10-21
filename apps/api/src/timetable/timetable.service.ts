@@ -5,6 +5,7 @@ import type {
   CreateSlotTime,
   CreateTimetableEntry,
   EndTimetableEntry,
+  MyTimetable,
   SlotTime,
 } from '@registro/contracts';
 import {
@@ -181,6 +182,49 @@ export class TimetableService {
           validFrom: r.validFrom,
           validTo: r.validTo,
         }));
+    });
+  }
+
+  /** The teacher's own entries in every class, valid on `on`: one call instead of one per class. */
+  myTimetable(ctx: SchoolContext, on: string): Promise<MyTimetable> {
+    return this.actions.read(ctx, async (tx) => {
+      requireAnyRole(ctx, ['teacher', 'class_coordinator']);
+      const rows = await tx
+        .select({
+          entry: timetableEntries,
+          subjectId: subjects.id,
+          subjectName: subjects.name,
+          teacherName: users.displayName,
+          level: classGroups.level,
+          section: classGroups.section,
+        })
+        .from(timetableEntries)
+        .innerJoin(teachings, eq(teachings.id, timetableEntries.teachingId))
+        .innerJoin(subjects, eq(subjects.id, teachings.subjectId))
+        .innerJoin(users, eq(users.id, teachings.teacherId))
+        .innerJoin(classGroups, eq(classGroups.id, timetableEntries.classGroupId))
+        .where(eq(teachings.teacherId, ctx.userId))
+        .orderBy(asc(timetableEntries.weekday), asc(timetableEntries.slot));
+      const valid = rows.filter((r) => isValidOn(r.entry, on));
+      return {
+        on,
+        entries: valid.map((r) => ({
+          id: r.entry.id,
+          classGroupId: r.entry.classGroupId,
+          className: `${r.level}ª ${r.section}`,
+          teachingId: r.entry.teachingId,
+          subjectId: r.subjectId,
+          subjectName: r.subjectName,
+          teacherId: ctx.userId,
+          teacherName: r.teacherName,
+          weekday: r.entry.weekday,
+          slot: r.entry.slot,
+          durationMinutes: r.entry.durationMinutes,
+          validFrom: r.entry.validFrom,
+          validTo: r.entry.validTo,
+        })),
+        weeklyMinutes: weeklyMinutes(valid.map((r) => r.entry)),
+      };
     });
   }
 
