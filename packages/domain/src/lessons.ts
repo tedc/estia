@@ -50,3 +50,16 @@ export type HomeworkDueCheck = { ok: true } | { ok: false; reason: 'due_before_a
 export function checkHomeworkDue(assignedOn: string, dueOn: string): HomeworkDueCheck {
   return dueOn >= assignedOn ? { ok: true } : { ok: false, reason: 'due_before_assigned' };
 }
+
+/**
+ * The subject of a lesson a substitute records: the absent teacher's, or one the substitute
+ * teaches (a substitute who does their own subject, e.g. a maths teacher covering an hour of
+ * art doing maths). The lesson then counts for that subject.
+ */
+export function substituteMayRecord(
+  substitutionSubjectId: string,
+  ownSubjectIds: readonly string[],
+  lessonSubjectId: string,
+): boolean {
+  return lessonSubjectId === substitutionSubjectId || ownSubjectIds.includes(lessonSubjectId);
+}

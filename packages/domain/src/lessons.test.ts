@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { checkHomeworkDue, checkSubstitution, signatureRoleFor } from './lessons';
+import {
+  checkHomeworkDue,
+  checkSubstitution,
+  signatureRoleFor,
+  substituteMayRecord,
+} from './lessons';
 
 describe('signatureRoleFor', () => {
   it('prefers the post of the lesson subject', () => {
@@ -47,5 +52,13 @@ describe('checkHomeworkDue', () => {
     ['2026-10-20', '2026-10-19', false],
   ])('assigned %s, due %s: %s', (assignedOn, dueOn, ok) => {
     expect(checkHomeworkDue(assignedOn, dueOn).ok).toBe(ok);
+  });
+});
+
+describe('substituteMayRecord', () => {
+  it('allows the absent teacher’s subject or one of the substitute’s own', () => {
+    expect(substituteMayRecord('sbj_art', ['sbj_maths'], 'sbj_art')).toBe(true);
+    expect(substituteMayRecord('sbj_art', ['sbj_maths'], 'sbj_maths')).toBe(true);
+    expect(substituteMayRecord('sbj_art', ['sbj_maths'], 'sbj_latin')).toBe(false);
   });
 });

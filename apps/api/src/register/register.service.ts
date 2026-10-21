@@ -47,6 +47,7 @@ import {
   type SignatureRole,
   signatureRoleFor,
   slotAtClock,
+  substituteMayRecord,
 } from '@registro/domain';
 import { and, asc, eq, gte, inArray, isNull, lte, or } from 'drizzle-orm';
 import { requireOpenDay } from '../calendar/school-calendar';
@@ -61,6 +62,7 @@ import {
   STAFF_ROLES,
   standingSubstitution,
   teachesClass,
+  teachingsOn,
   todayInItaly,
 } from '../common/access';
 import { SchoolActions } from '../common/actions';
@@ -172,10 +174,11 @@ export class RegisterService {
       await requireOpenDay(tx, input.classGroupId, input.date);
       const signer = await this.signerFor(tx, ctx, input.classGroupId, input.date, input.slot);
       if (signer?.substitution) {
-        if (signer.substitution.subjectId !== input.subjectId)
+        const own = (await teachingsOn(tx, ctx.userId, input.date)).map((p) => p.subjectId);
+        if (!substituteMayRecord(signer.substitution.subjectId, own, input.subjectId))
           throw badRequest(
             'substitution_subject_mismatch',
-            'In supplenza si firma l’ora della materia del docente assente.',
+            'In supplenza si firma l’ora della materia del docente assente o di una tua materia.',
           );
       } else {
         await requireClassRegisterAccess(tx, ctx, input.classGroupId, input.date, input.subjectId);

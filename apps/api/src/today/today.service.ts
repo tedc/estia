@@ -181,7 +181,18 @@ export class TodayService {
 
       return {
         date,
-        unsignedHours: unsignedHours([...expected, ...covering], signed).map((hour) => ({
+        unsignedHours: unsignedHours(
+          [...expected, ...covering],
+          // A substitute may do their own subject: any lesson of mine in a covered hour counts.
+          [
+            ...signed,
+            ...covering
+              .filter((c) =>
+                signed.some((s) => s.classGroupId === c.classGroupId && s.slot === c.slot),
+              )
+              .map((c) => ({ classGroupId: c.classGroupId, subjectId: c.subjectId, slot: c.slot })),
+          ],
+        ).map((hour) => ({
           ...hour,
           className: className(hour.classGroupId),
           subjectName: subjectName(hour.subjectId),
