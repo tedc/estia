@@ -8,16 +8,16 @@ test.describe('segreteria', () => {
     await expect(page).toHaveURL(/\/segreteria$/);
   });
 
-  test('crea un gruppo di religione e ci aggiunge due studenti', async ({ page }) => {
+  test('crea un gruppo di lingua e ci aggiunge due studenti', async ({ page }) => {
     await page.goto('/segreteria/gruppi');
-    await expect(page.getByText('Nessun gruppo.')).toBeVisible();
+    await expect(page.getByRole('row', { name: /Religione cattolica 4ª B/ })).toBeVisible();
     await expectAccessible(page);
     await page.getByRole('button', { name: 'Nuovo gruppo' }).click();
-    await page.getByLabel('Nome').fill('Religione 4ª B');
-    await page.getByLabel('Tipo').selectOption('religion');
+    await page.getByLabel('Nome').fill('Lingua tedesca 4ª B');
+    await page.getByLabel('Tipo').selectOption('language');
     await page.getByRole('button', { name: 'Crea il gruppo' }).click();
     await expect(page.getByRole('status').filter({ hasText: 'Gruppo creato' })).toBeVisible();
-    const row = page.getByRole('row', { name: /Religione 4ª B/ });
+    const row = page.getByRole('row', { name: /Lingua tedesca 4ª B/ });
     await row.getByRole('button', { name: 'Aggiungi studenti' }).click();
     const dialog = page.getByRole('dialog');
     await dialog.getByLabel('Verdi Giulia').check();

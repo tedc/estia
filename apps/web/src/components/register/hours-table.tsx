@@ -1,10 +1,12 @@
 'use client';
 
-import type { Lesson } from '@registro/contracts';
+import { type Lesson, StudyGroupSchema } from '@registro/contracts';
 import { type FormEvent, useState } from 'react';
+import { z } from 'zod';
 import { useSession } from '@/components/session';
 import { useToast } from '@/components/toast';
 import { Dialog, Scroll } from '@/components/ui';
+import { useLoad } from '@/components/use-load';
 import {
   addDays,
   CLASS_EVENT_LABELS,
@@ -63,6 +65,24 @@ export function HoursTable({
     (t) => t.classGroupId === classId && t.teacherId === me.user.id,
   );
   const mySubjects = [...new Set(myPosts.map((t) => t.subjectId))];
+  /** A post of a study group (religion, a language): its lessons are for the group only. */
+  const groupOf = (subjectId: string) =>
+    myPosts.find((t) => t.subjectId === subjectId && t.studyGroupId)?.studyGroupId ?? null;
+  const groupIds = [
+    ...new Set(
+      [...myPosts.map((t) => t.studyGroupId), ...data.lessons.map((l) => l.studyGroupId)].filter(
+        (g): g is string => Boolean(g),
+      ),
+    ),
+  ];
+  const { data: groups } = useLoad(
+    () =>
+      groupIds.length > 0
+        ? call('/study-groups', { schema: z.array(StudyGroupSchema) })
+        : Promise.resolve([]),
+    [call, groupIds.length > 0],
+  );
+  const groupName = (id: string) => groups?.find((g) => g.id === id)?.name ?? 'gruppo';
   const live = data.lessons.filter((l) => !l.cancellation);
   const lastSlot = Math.max(
     6,
@@ -78,13 +98,16 @@ export function HoursTable({
     const homework = String(form.get('homework') ?? '').trim();
     const dueOn = String(form.get('dueOn') ?? '');
     const tags = ['civic_education', 'orientation'].filter((t) => form.get(t) === 'on');
+    const subjectId = String(form.get('subjectId'));
+    const studyGroupId = groupOf(subjectId);
     const ok = await toast.run(
       () =>
         call('/lessons', {
           method: 'POST',
           body: {
             classGroupId: classId,
-            subjectId: String(form.get('subjectId')),
+            ...(studyGroupId ? { studyGroupId } : {}),
+            subjectId,
             date,
             slot,
             topic,
@@ -125,10 +148,20 @@ export function HoursTable({
         <tbody>
           {slots.map((slot) => {
             const bell = data.bells[slot - 1];
-            const lesson = live.find((l) => l.slot === slot) ?? null;
             const planned = data.timetable.entries.filter(
               (e) => e.slot === slot && e.weekday === wd,
             );
+            // Two groups may have a lesson in the same hour (religion and the alternative):
+            // a teacher of a group sees the lesson of their group.
+            const myGroup = planned
+              .filter((p) => p.teacherId === me.user.id)
+              .map((p) => groupOf(p.subjectId))
+              .find(Boolean);
+            const lesson =
+              (myGroup
+                ? live.find((l) => l.slot === slot && l.studyGroupId === myGroup)
+                : live.find((l) => l.slot === slot && !l.studyGroupId)) ??
+              (myGroup ? null : (live.find((l) => l.slot === slot) ?? null));
             const sub = data.substitutions.find((s) => s.slot === slot && !s.cancellation);
             const events = data.events.filter(
               (ev) =>
@@ -170,6 +203,11 @@ export function HoursTable({
                   {lesson ? (
                     <>
                       {subjectName(lesson.subjectId)}
+                      {lesson.studyGroupId ? (
+                        <span className="tag" style={{ marginLeft: 6 }}>
+                          Solo {groupName(lesson.studyGroupId)}
+                        </span>
+                      ) : null}
                       <br />
                       <span className="label">
                         {lesson.signatures
@@ -244,6 +282,14 @@ export function HoursTable({
                         ) : (
                           <input type="hidden" name="subjectId" value={subjectChoices[0] ?? ''} />
                         )}
+                        {subjectChoices.some((sub) => groupOf(sub)) ? (
+                          <span className="tag">
+                            Per il gruppo{' '}
+                            {groupName(
+                              groupOf(subjectChoices.find((sub) => groupOf(sub)) ?? '') ?? '',
+                            )}
+                          </span>
+                        ) : null}
                         <label className="check" style={{ fontSize: 13 }}>
                           <input type="checkbox" name="civic_education" /> Ed. civica
                         </label>

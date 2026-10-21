@@ -225,7 +225,7 @@ export async function createDemoSchool(): Promise<DemoSchool> {
     });
   }
   const roster = await office.get<
-    { studentId: string; student: { givenName: string; familyName: string } }[]
+    { id: string; studentId: string; student: { givenName: string; familyName: string } }[]
   >(`/classes/${cls.id}/enrollments`);
   const sid = (familyName: string) => {
     const found = roster.find((e) => e.student.familyName === familyName);
@@ -273,6 +273,41 @@ export async function createDemoSchool(): Promise<DemoSchool> {
         slot,
         validFrom: year.startsOn,
       });
+
+  // Catholic religion is taught to a group, in a 7th hour: who chose the alternative activity
+  // (Russo) is not in it, and Galli signs for the group only.
+  const religion = await subjectId('Religione cattolica');
+  const group = await office.post<{ id: string }>('/study-groups', {
+    schoolYearId: year.id,
+    kind: 'religion',
+    name: 'Religione cattolica 4ª B',
+  });
+  await office.post(`/study-groups/${group.id}/members`, {
+    enrollmentIds: roster.filter((e) => e.student.familyName !== 'Russo').map((e) => e.id),
+  });
+  const religionPost = (
+    await office.post<{ id: string }>('/teachings', {
+      schoolYearId: year.id,
+      teacherId: galli,
+      classGroupId: cls.id,
+      studyGroupId: group.id,
+      subjectId: religion,
+      kind: 'religion',
+    })
+  ).id;
+  await office.post('/slot-times', {
+    slot: 7,
+    startsAt: '14:10',
+    endsAt: '15:10',
+    validFrom: year.startsOn,
+  });
+  for (let day = 1; day <= 5; day++)
+    await office.post('/timetable-entries', {
+      teachingId: religionPost,
+      weekday: day,
+      slot: 7,
+      validFrom: year.startsOn,
+    });
 
   await office.post('/religion-choices', {
     studentId: sid('Russo'),

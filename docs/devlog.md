@@ -214,3 +214,4 @@ Breve: i dettagli stanno nei commit e nei documenti.
 - 2026-10-21 — feat(web): SCR-W4 «Annulla» con motivo sui compiti assegnati (riga dell’ora) e sul fuori classe (appello); e2e in `apps/web/e2e/register.e2e.ts`.
 - 2026-10-21 — feat(web): SCR-W5 in `/oggi` il coordinatore e la presidenza accettano ogni giustificazione con «Rientra nelle deroghe» (`countsAsDerogation`); e2e in `register.e2e.ts`.
 - 2026-10-21 — feat(web): SCR-W6 campo «Alle» nella lista di evacuazione (`?date=…&time=HH:MM`), accanto alla scelta dell’ora; e2e in `register.e2e.ts`.
+- 2026-10-21 — feat(web): SCR-W7 il docente di una cattedra di gruppo firma con `studyGroupId` e vede «Solo <gruppo>»; la cattedra si assegna a un gruppo in «Classi e cattedre»; la scuola di prova ha un gruppo di religione con Galli in 7ª ora; e2e in `register.e2e.ts` (18 e2e verdi).

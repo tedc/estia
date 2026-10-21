@@ -55,3 +55,17 @@ test.describe('registro di classe', () => {
     await expect(page.getByRole('button', { name: /^Accetta la giustificazione/ })).toHaveCount(0);
   });
 });
+
+test('il docente di religione firma la lezione solo per il suo gruppo', async ({ page }) => {
+  const school = demo();
+  await signInWithPassword(page, school.teacherEmail.replace('docente+', 'galli+'));
+  await expect(page).toHaveURL(/\/oggi$/);
+  await page.goto(`/classi/${school.classId}?ora=7`);
+  await expect(page.getByText('Per il gruppo Religione cattolica 4ª B')).toBeVisible();
+  const topic = page.getByLabel('Argomento della 7ª ora');
+  await topic.fill('Le parabole');
+  await topic.press('Enter');
+  await expect(page.getByRole('status').filter({ hasText: '7ª ora firmata' })).toBeVisible();
+  await expect(page.getByText('Solo Religione cattolica 4ª B')).toBeVisible();
+  await expectAccessible(page);
+});

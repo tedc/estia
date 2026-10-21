@@ -1,6 +1,6 @@
 'use client';
 
-import { NamedSchema, SchoolYearSchema } from '@registro/contracts';
+import { NamedSchema, SchoolYearSchema, StudyGroupSchema } from '@registro/contracts';
 import Link from 'next/link';
 import { type FormEvent, useState } from 'react';
 import { z } from 'zod';
@@ -18,12 +18,13 @@ export default function ClassesPage() {
   const [teachingFor, setTeachingFor] = useState<string | null>(null);
   const today = todayIso();
   const { data, error, reload } = useLoad(async () => {
-    const [years, courses, campuses] = await Promise.all([
+    const [years, courses, campuses, groups] = await Promise.all([
       call('/school-years', { schema: z.array(SchoolYearSchema) }),
       call('/courses', { schema: z.array(NamedSchema) }),
       call('/campuses', { schema: z.array(NamedSchema) }),
+      call('/study-groups', { schema: z.array(StudyGroupSchema) }),
     ]);
-    return { years, courses, campuses };
+    return { years, courses, campuses, groups };
   }, [call]);
 
   async function post(path: string, body: unknown, done: string) {
@@ -59,6 +60,9 @@ export default function ClassesPage() {
         subtitle={year ? `Anno ${year.label}` : 'Crea prima l’anno scolastico in «Anno e periodi».'}
         aside={
           <div className="actions">
+            <Link className="btn line" href="/segreteria/gruppi">
+              Gruppi
+            </Link>
             <button type="button" className="btn line" onClick={() => setDialog('subject')}>
               Nuova materia
             </button>
@@ -110,6 +114,9 @@ export default function ClassesPage() {
                             {posts.map((t) => (
                               <span key={t.id} className="tag">
                                 {subjectName(t.subjectId)}: {personName(t.teacherId)}
+                                {t.studyGroupId
+                                  ? ` (${data.groups.find((g) => g.id === t.studyGroupId)?.name ?? 'gruppo'})`
+                                  : ''}
                                 {t.kind !== 'curricular'
                                   ? ` (${TEACHING_KIND_LABELS[t.kind]?.toLowerCase()})`
                                   : ''}
@@ -315,11 +322,13 @@ export default function ClassesPage() {
               onSubmit={(e) => {
                 e.preventDefault();
                 const f = new FormData(e.currentTarget);
+                const studyGroupId = String(f.get('studyGroupId') ?? '');
                 void post(
                   '/teachings',
                   {
                     schoolYearId: year.id,
                     classGroupId: teachingFor,
+                    ...(studyGroupId ? { studyGroupId } : {}),
                     teacherId: String(f.get('teacherId')),
                     subjectId: String(f.get('subjectId')),
                     kind: String(f.get('kind')),
@@ -346,6 +355,19 @@ export default function ClassesPage() {
                       {s.name}
                     </option>
                   ))}
+                </select>
+              </label>
+              <label className="field">
+                Gruppo (facoltativo: firma e voti solo per i suoi studenti)
+                <select name="studyGroupId" defaultValue="">
+                  <option value="">Tutta la classe</option>
+                  {data.groups
+                    .filter((g) => g.schoolYearId === year.id)
+                    .map((g) => (
+                      <option key={g.id} value={g.id}>
+                        {g.name}
+                      </option>
+                    ))}
                 </select>
               </label>
               <label className="field">
