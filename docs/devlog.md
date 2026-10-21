@@ -35,6 +35,10 @@ Breve: i dettagli stanno nei commit e nei documenti.
 - Privacy: l'archivio pubblico dell'albo non mostra più oggetto e motivo di annullamento.
 - Privacy: l'oggetto a protocollo delle domande del personale è uguale per ogni tipo, così malattia
   e sciopero non si distinguono dalle ferie leggendo il protocollo.
+- Database (0086, solo aggiunte): testi obbligatori non vuoti e facoltativi mai stringa vuota
+  (`CHECK … NOT VALID`, l'aggiornamento non fallisce sui dati vecchi), motivazione obbligatoria per
+  il non ammesso, allegati congelati sugli atti approvati (trigger), un solo documento per atto
+  dell'albo (indice unico). Il database di sviluppo va aggiornato con `pnpm db:migrate`.
 
 ## 2026-10-21: oltre il registro di classe (solo API)
 

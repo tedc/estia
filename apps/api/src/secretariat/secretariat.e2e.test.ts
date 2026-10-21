@@ -101,6 +101,8 @@ describe.skipIf(!HAS_TEST_DATABASE)('secretariat, end to end', () => {
           scrutinyId: id,
           studentId,
           outcome: outcome as 'admitted',
+          // A student not admitted has the motivation of the council (database check).
+          outcomeMotivation: outcome === 'not_admitted' ? 'Carenze gravi in più materie' : null,
         })),
       );
       await h.owner.db
