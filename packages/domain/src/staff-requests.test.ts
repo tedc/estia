@@ -145,13 +145,13 @@ describe('checkStaffRequest', () => {
 describe('protocol subjects', () => {
   it('keeps health and strikes out of the subject', () => {
     expect(staffRequestSubject('holiday', '2026-11-05', '2026-11-06')).toBe(
-      'Richiesta di ferie dal 05/11/2026 al 06/11/2026',
+      'Istanza del personale dal 05/11/2026 al 06/11/2026',
     );
     expect(staffRequestSubject('illness', '2026-11-05', '2026-11-05')).toBe(
-      'Comunicazione di assenza del 05/11/2026',
+      'Istanza del personale del 05/11/2026',
     );
     expect(staffRequestSubject('law_104_permit', '2026-11-05', '2026-11-05')).toBe(
-      'Richiesta di permesso del 05/11/2026',
+      'Istanza del personale del 05/11/2026',
     );
     expect(staffDecisionSubject(false, '0000012/2026')).toBe(
       'Rigetto della domanda prot. n. 0000012/2026',

@@ -195,31 +195,20 @@ export function checkStaffRequest(
   return { ok: true };
 }
 
-const SUBJECTS: Record<StaffRequestKind, string> = {
-  holiday: 'Richiesta di ferie',
-  paid_permit: 'Richiesta di permesso',
-  personal_permit: 'Richiesta di permesso',
-  short_permit: 'Richiesta di permesso',
-  law_104_permit: 'Richiesta di permesso',
-  union_permit: 'Richiesta di permesso',
-  leave: 'Richiesta di congedo',
-  // The protocol is read by the whole office: an illness or a strike stay a neutral «assenza».
-  illness: 'Comunicazione di assenza',
-  strike: 'Comunicazione di assenza',
-};
-
 const italian = (date: string) => `${date.slice(8, 10)}/${date.slice(5, 7)}/${date.slice(0, 4)}`;
 
 /**
- * The subject of the protocol entry of a request, without health or union details: «Richiesta
- * di ferie dal 05/11/2026 al 06/11/2026».
+ * The subject of the protocol entry of a request: the same words for every kind, «Istanza del
+ * personale dal 05/11/2026 al 06/11/2026». The protocol is read by the whole office: a
+ * subject that told an illness or a strike from a holiday would tell it to them all. The kind
+ * stays in the request, read by who decides.
  */
-export function staffRequestSubject(kind: StaffRequestKind, startsOn: string, endsOn: string) {
+export function staffRequestSubject(_kind: StaffRequestKind, startsOn: string, endsOn: string) {
   const days =
     startsOn === endsOn
       ? `del ${italian(startsOn)}`
       : `dal ${italian(startsOn)} al ${italian(endsOn)}`;
-  return `${SUBJECTS[kind]} ${days}`;
+  return `Istanza del personale ${days}`;
 }
 
 /** The subject of the outgoing entry of the decision. */

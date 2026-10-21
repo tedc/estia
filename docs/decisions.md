@@ -104,7 +104,8 @@ non ha ancora un titolario, il caso d'uso crea solo «VII Personale» e «VII.4 
 predefinito (il protocollo vuole sempre una classe); se la scuola ha un suo titolario senza
 VII.4, la domanda si rifiuta (`protocol_class_missing`) invece di aggiungere classi a un piano
 altrui. Anche la decisione si protocolla, in uscita, con la stessa classe. L'oggetto è neutro
-(«Richiesta di permesso», «Comunicazione di assenza» per malattia e sciopero): il protocollo è
+e uguale per ogni tipo («Istanza del personale dal … al …», dalla revisione del 21/10: prima
+«Comunicazione di assenza» distingueva malattia e sciopero dalle richieste): il protocollo è
 letto da tutta la segreteria. Chi decide si fissa alla presentazione dai ruoli del richiedente:
 il dirigente (capacità `staff_requests.decide_teachers`) per i docenti e per il DSGA, il DSGA
 (`staff_requests.decide_ata`) per il personale ATA; il dirigente non decide quelle ATA e

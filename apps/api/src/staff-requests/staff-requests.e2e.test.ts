@@ -67,7 +67,7 @@ describe.skipIf(!HAS_TEST_DATABASE)('personnel desk, end to end', () => {
         direction: 'incoming',
         correspondent: 'Prof. Rossi',
         classificationCode: 'VII.4',
-        subject: expect.stringMatching(/^Richiesta di ferie del /),
+        subject: expect.stringMatching(/^Istanza del personale del /),
       },
     ]);
 
