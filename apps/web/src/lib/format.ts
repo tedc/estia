@@ -409,6 +409,13 @@ export const DOCUMENT_STATUS_LABELS: Record<string, string> = {
   approved: 'Approvato',
 };
 
+export const OUTCOME_LABELS: Record<string, string> = {
+  admitted: 'Ammesso alla classe successiva',
+  not_admitted: 'Non ammesso',
+  suspended_judgement: 'Giudizio sospeso',
+  year_not_valid: 'Anno non valido per le assenze',
+};
+
 export const STUDY_GROUP_LABELS: Record<string, string> = {
   religion: 'Religione cattolica',
   religion_alternative: 'Attività alternativa',

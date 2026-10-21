@@ -157,7 +157,8 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | [WEBAPI-13](tasks/WEBAPI-13.md) | verbale delle sedute diviso per punto all'ordine del giorno | media | — |
 | [WEBAPI-14](tasks/WEBAPI-14.md) | studenti di cui sono tutor PFI | media | — |
 | [WEBAPI-15](tasks/WEBAPI-15.md) | indirizzo e plesso di una classe già creata | media | — |
-| [SCR-W18](tasks/SCR-W18.md) | Pagelle | facile | — |
+| [WEBAPI-16](tasks/WEBAPI-16.md) | pagelle di uno studente per la famiglia | media | — |
+| [SCR-W18](tasks/SCR-W18.md) | Pagelle | facile | — (bloccata da WEBAPI-16) |
 | [SCR-W19](tasks/SCR-W19.md) | Tutori senza accesso, deleghe al ritiro, consensi e uscite nella scheda della segreteria | facile | — |
 | [SCR-W20](tasks/SCR-W20.md) | Autorizzazioni alle uscite dal telefono della famiglia | facile | — |
 
