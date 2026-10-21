@@ -218,4 +218,46 @@ describe.skipIf(!HAS_TEST_DATABASE)('protocol, end to end', () => {
       expect((await seenBy(reader)).subject).toBe('Richiesta di informazioni su un alunno');
     expect((await dsga.client.get(`/protocol/entries/${id}`)).statusCode).toBe(200);
   });
+
+  it('keeps a fascicolo on a class of the titolario, numbered, with its entries', async () => {
+    const open = (subject: string) =>
+      s.secretary.post('/protocol/files', { classId: ids.class, subject });
+    expect(
+      error(
+        await s.teacher.client.post('/protocol/files', { classId: ids.class, subject: 'Gara' }),
+      ),
+    ).toEqual([403, 'protocol_register_required']);
+    const first = await created(open('Gara per il servizio di trasporto'));
+    const second = await created(open('Gara per le uscite didattiche'));
+    const entry = await created(
+      s.secretary.post('/protocol/entries', {
+        direction: 'outgoing',
+        correspondent: 'Ditta di trasporti',
+        subject: 'Lettera di invito alla gara',
+        classId: ids.class,
+      }),
+    );
+    await created(s.secretary.post(`/protocol/files/${first}/entries`, { entryId: entry }));
+    expect(
+      error(await s.secretary.post(`/protocol/files/${first}/entries`, { entryId: entry })),
+    ).toEqual([409, 'already_exists']);
+    const file = (await s.secretary.get(`/protocol/files/${first}`)).json();
+    expect(file).toMatchObject({
+      classificationCode: 'VII.1',
+      number: 1,
+      signature: `VII.1/${year}/1`,
+    });
+    expect(file.entries).toMatchObject([
+      { entryId: entry, subject: 'Lettera di invito alla gara' },
+    ]);
+    expect((await s.secretary.get(`/protocol/files/${second}`)).json().number).toBe(2);
+    await created(s.secretary.post(`/protocol/files/${first}/close`));
+    expect(
+      error(await s.secretary.post(`/protocol/files/${first}/entries`, { entryId: entry })),
+    ).toEqual([422, 'file_closed']);
+    expect(error(await s.teacher.client.get(`/protocol/files/${first}`))).toEqual([
+      403,
+      'protocol_access_required',
+    ]);
+  });
 });

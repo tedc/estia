@@ -11,9 +11,14 @@ import {
   type DailyRegisterQuery,
   DailyRegisterQuerySchema,
   DailyRegisterSchema,
+  type FileProtocolEntry,
+  FileProtocolEntrySchema,
   idOf,
   LoadedTitolarioSchema,
+  type OpenProtocolFile,
+  OpenProtocolFileSchema,
   ProtocolEntrySchema,
+  ProtocolFileSchema,
   type ProtocolListQuery,
   ProtocolListQuerySchema,
   RegisteredProtocolEntrySchema,
@@ -27,6 +32,7 @@ import { openApiSchema } from '../common/openapi-schema';
 import { ZodValidationPipe } from '../common/zod-validation.pipe';
 import type { SchoolContext } from '../school-context/school-context';
 import { CurrentSchool, SchoolContextGuard } from '../school-context/school-context.guard';
+import { ProtocolFilesService } from './files.service';
 import { ProtocolService } from './protocol.service';
 
 const entryId = new ZodValidationPipe(idOf('protocolEntry'));
@@ -36,7 +42,10 @@ const classId = new ZodValidationPipe(idOf('protocolClass'));
 @Controller()
 @UseGuards(SchoolContextGuard)
 export class ProtocolController {
-  constructor(private readonly protocol: ProtocolService) {}
+  constructor(
+    private readonly protocol: ProtocolService,
+    private readonly files: ProtocolFilesService,
+  ) {}
 
   /** The titolario of the school, retired classes included. */
   @Get('protocol/classes')
@@ -129,5 +138,40 @@ export class ProtocolController {
         )
         .send(csv);
     else await reply.send(register);
+  }
+
+  /** A fascicolo on a class of the titolario («VII.4/2026/3»). */
+  @Post('protocol/files')
+  openFile(
+    @CurrentSchool() ctx: SchoolContext,
+    @Body(new ZodValidationPipe(OpenProtocolFileSchema)) body: OpenProtocolFile,
+  ) {
+    return this.files.open(ctx, body);
+  }
+
+  @Get('protocol/files/:id')
+  @ApiOkResponse({ schema: openApiSchema(ProtocolFileSchema) })
+  file(
+    @CurrentSchool() ctx: SchoolContext,
+    @Param('id', new ZodValidationPipe(idOf('protocolFile'))) id: string,
+  ) {
+    return this.files.get(ctx, id);
+  }
+
+  @Post('protocol/files/:id/entries')
+  addToFile(
+    @CurrentSchool() ctx: SchoolContext,
+    @Param('id', new ZodValidationPipe(idOf('protocolFile'))) id: string,
+    @Body(new ZodValidationPipe(FileProtocolEntrySchema)) body: FileProtocolEntry,
+  ) {
+    return this.files.addEntry(ctx, id, body);
+  }
+
+  @Post('protocol/files/:id/close')
+  closeFile(
+    @CurrentSchool() ctx: SchoolContext,
+    @Param('id', new ZodValidationPipe(idOf('protocolFile'))) id: string,
+  ) {
+    return this.files.close(ctx, id);
   }
 }

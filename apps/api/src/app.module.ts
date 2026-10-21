@@ -69,6 +69,7 @@ import { ArrangementsController } from './presence/arrangements.controller';
 import { ArrangementsService } from './presence/arrangements.service';
 import { PresenceController } from './presence/presence.controller';
 import { PresenceService } from './presence/presence.service';
+import { ProtocolFilesService } from './protocol/files.service';
 import { ProtocolController } from './protocol/protocol.controller';
 import { ProtocolService } from './protocol/protocol.service';
 import { RegisterController } from './register/register.controller';
@@ -232,6 +233,7 @@ export class AppModule implements OnApplicationShutdown {
         PaymentsService,
         SchoolSettingsService,
         OfficeService,
+        ProtocolFilesService,
       ],
       exports: [AUTH],
     };

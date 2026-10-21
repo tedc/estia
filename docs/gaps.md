@@ -82,7 +82,6 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | [PROT-1](tasks/PROT-1.md) | Registro giornaliero inviato in conservazione | media | — |
 | [PROT-2](tasks/PROT-2.md) | Segnatura di protocollo | media | — |
 | [PROT-3](tasks/PROT-3.md) | PEC in entrata e in uscita | media | — |
-| [PROT-4](tasks/PROT-4.md) | Fascicoli | difficile | — |
 | [PROT-5](tasks/PROT-5.md) | Registro di emergenza | media | — |
 | [ALBO-3](tasks/ALBO-3.md) | Referto di avvenuta pubblicazione | media | — |
 | [ALBO-5](tasks/ALBO-5.md) | Scadenza dei dati di Amministrazione trasparente | media | — |
@@ -246,3 +245,4 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | Personale assegnato a un plesso (`memberships.campus_id`) e raggiunto dalle circolari del plesso (`include: ['staff']`) (COM-3) | 2026-10-21 |
 | Circolare di plesso letta in classe solo nelle classi di quel plesso (COM-4) | 2026-10-21 |
 | Orari delle ore per plesso (`slot_times.campus_id`), usati per i minuti di ritardi e uscite e per la lista di evacuazione (TT-1) | 2026-10-21 |
+| Fascicoli sulla classificazione del titolario, numerati, con le registrazioni collegate (PROT-4) | 2026-10-21 |

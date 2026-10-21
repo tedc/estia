@@ -128,3 +128,32 @@ export type CancelProtocolEntry = z.infer<typeof CancelProtocolEntrySchema>;
 export type ProtocolListQuery = z.infer<typeof ProtocolListQuerySchema>;
 export type DailyRegisterQuery = z.infer<typeof DailyRegisterQuerySchema>;
 export type DailyRegister = z.infer<typeof DailyRegisterSchema>;
+
+/** A fascicolo: the documents of one matter, in a class of the titolario. */
+export const OpenProtocolFileSchema = z.object({
+  classId: idOf('protocolClass'),
+  subject: z.string().trim().min(3).max(500),
+});
+export const FileProtocolEntrySchema = z.object({ entryId: idOf('protocolEntry') });
+export const ProtocolFileSchema = z.object({
+  id: z.string(),
+  classId: z.string(),
+  classificationCode: z.string(),
+  year: z.number(),
+  number: z.number(),
+  /** «VII.4/2026/3». */
+  signature: z.string(),
+  subject: z.string(),
+  closedAt: z.string().nullable(),
+  entries: z.array(
+    z.object({
+      linkId: z.string(),
+      entryId: z.string(),
+      signature: z.string(),
+      subject: z.string(),
+    }),
+  ),
+});
+export type OpenProtocolFile = z.infer<typeof OpenProtocolFileSchema>;
+export type FileProtocolEntry = z.infer<typeof FileProtocolEntrySchema>;
+export type ProtocolFile = z.infer<typeof ProtocolFileSchema>;

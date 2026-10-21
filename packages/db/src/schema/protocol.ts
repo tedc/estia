@@ -122,3 +122,66 @@ export const protocolEntries = pgTable(
     ),
   ],
 );
+
+/**
+ * A fascicolo: the documents of one matter, in one class of the titolario, numbered per class and
+ * year («VII.4/2026/3»). Opened, then closed; entries are added to it, never removed (a link is
+ * annulled with a reason).
+ */
+export const protocolFiles = pgTable(
+  'protocol_files',
+  {
+    ...tenantColumns(),
+    classId: text('class_id').notNull(),
+    year: smallint('year').notNull(),
+    number: integer('number').notNull(),
+    subject: text('subject').notNull(),
+    openedBy: text('opened_by')
+      .notNull()
+      .references(() => users.id),
+    closedAt: timestamp('closed_at', { withTimezone: true }),
+    closedBy: text('closed_by').references(() => users.id),
+  },
+  (t) => [
+    tenantKey('protocol_files', t),
+    uniqueIndex('protocol_files_number_unique').on(t.schoolId, t.classId, t.year, t.number),
+    check('protocol_files_number_check', sql`${t.number} > 0`),
+    check('protocol_files_subject_check', sql`btrim(${t.subject}) <> ''`),
+    check('protocol_files_closed_check', sql`(${t.closedAt} is null) = (${t.closedBy} is null)`),
+    sameSchool(
+      'protocol_files_class_fk',
+      { schoolId: t.schoolId, column: t.classId },
+      protocolClasses,
+    ),
+  ],
+);
+
+/** An entry filed in a fascicolo. */
+export const protocolFileEntries = pgTable(
+  'protocol_file_entries',
+  {
+    ...tenantColumns(),
+    fileId: text('file_id').notNull(),
+    entryId: text('entry_id').notNull(),
+    addedBy: text('added_by')
+      .notNull()
+      .references(() => users.id),
+    ...cancellationColumns(),
+  },
+  (t) => [
+    tenantKey('protocol_file_entries', t),
+    uniqueIndex('protocol_file_entries_unique')
+      .on(t.fileId, t.entryId)
+      .where(sql`${t.cancelledAt} is null`),
+    sameSchool(
+      'protocol_file_entries_file_fk',
+      { schoolId: t.schoolId, column: t.fileId },
+      protocolFiles,
+    ),
+    sameSchool(
+      'protocol_file_entries_entry_fk',
+      { schoolId: t.schoolId, column: t.entryId },
+      protocolEntries,
+    ),
+  ],
+);
