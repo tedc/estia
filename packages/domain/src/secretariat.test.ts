@@ -7,6 +7,7 @@ import {
   readGuardianRow,
   readStudentRow,
   rolloverPlan,
+  teachingSource,
   withdrawalEffect,
 } from './secretariat';
 
@@ -96,5 +97,20 @@ describe('withdrawalEffect', () => {
     expect(withdrawalEffect('2026-12-01', '2026-09-01')).toBe('not_repeating');
     expect(withdrawalEffect('2027-03-16', '2026-09-01')).toBe('scrutinised_year_invalid');
     expect(withdrawalEffect('2027-03-20', '2026-09-01', '03-31')).toBe('not_repeating');
+  });
+});
+
+describe('teachingSource', () => {
+  const old = [
+    { id: 'a', level: 3, section: 'B' },
+    { id: 'b', level: 4, section: 'B' },
+    { id: 'c', level: 5, section: 'A' },
+  ];
+
+  it('takes the class one level below in the same section, else the same class', () => {
+    expect(teachingSource({ level: 4, section: 'B' }, old)?.id).toBe('a');
+    expect(teachingSource({ level: 5, section: 'B' }, old)?.id).toBe('b');
+    expect(teachingSource({ level: 5, section: 'A' }, old)?.id).toBe('c');
+    expect(teachingSource({ level: 1, section: 'C' }, old)).toBeNull();
   });
 });

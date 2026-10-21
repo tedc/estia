@@ -35,10 +35,18 @@ export const RolloverRequestSchema = z
     label: z.string().regex(/^\d{4}\/\d{2}$/, 'expected e.g. 2027/28'),
     startsOn: DateSchema,
     endsOn: DateSchema,
+    /** Copy the teaching posts to the new classes (from the same section, one level below). */
+    copyTeachings: z.boolean().default(false),
+    /** Also copy their timetable hours, valid from the first day of the new year. */
+    copyTimetable: z.boolean().default(false),
   })
   .refine((v) => v.startsOn < v.endsOn, {
     message: 'startsOn must precede endsOn',
     path: ['endsOn'],
+  })
+  .refine((v) => !v.copyTimetable || v.copyTeachings, {
+    message: 'the timetable is copied with the teaching posts',
+    path: ['copyTimetable'],
   });
 
 export const RolloverPlanSchema = z.object({
@@ -54,6 +62,15 @@ export const RolloverPlanSchema = z.object({
     }),
   ),
   graduating: z.array(z.object({ studentId: z.string(), studentName: z.string() })),
+  /** With `copyTeachings`: what each new class receives, and from which class. */
+  copies: z.array(
+    z.object({
+      toClass: z.string(),
+      fromClass: z.string(),
+      teachings: z.number(),
+      timetableEntries: z.number(),
+    }),
+  ),
   /** Without a final outcome: the passage is refused while there are any. */
   pending: z.array(
     z.object({ studentId: z.string(), studentName: z.string(), fromClass: z.string() }),
@@ -64,6 +81,8 @@ export const RolloverResultSchema = z.object({
   schoolYearId: z.string(),
   classes: z.number(),
   enrollments: z.number(),
+  teachings: z.number(),
+  timetableEntries: z.number(),
 });
 
 export const ImportRequestSchema = z.object({

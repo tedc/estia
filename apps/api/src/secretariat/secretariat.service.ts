@@ -22,6 +22,8 @@ import {
   scrutinyStudents,
   students,
   type TenantTransaction,
+  teachings,
+  timetableEntries,
   users,
 } from '@registro/db';
 import {
@@ -36,6 +38,7 @@ import {
   readStudentRow,
   readTeacherRow,
   rolloverPlan,
+  teachingSource,
   toCsv,
 } from '@registro/domain';
 import { and, asc, eq, gte, inArray, isNotNull, isNull, or } from 'drizzle-orm';
@@ -145,7 +148,7 @@ export class SecretariatService {
   rollover(ctx: SchoolContext, yearId: string, input: RolloverRequest): Promise<RolloverResult> {
     requireAnyRole(ctx, ADMIN_ROLES);
     return this.actions.write(ctx, async (tx) => {
-      const { response, plan, year, open } = await this.plan(tx, yearId, input);
+      const { response, plan, year, open, copies } = await this.plan(tx, yearId, input);
       if (response.pending.length > 0)
         throw unprocessable('pending_outcomes', 'Alcuni studenti non hanno ancora l’esito finale.');
       const nextYearId = newId('schoolYear');
@@ -186,11 +189,47 @@ export class SecretariatService {
             startsOn: input.startsOn,
           })),
         );
+      let copiedPosts = 0;
+      let copiedEntries = 0;
+      for (const c of copies) {
+        const classGroupId = created.get(`${c.to.level}|${c.to.section}`) as string;
+        for (const post of c.posts) {
+          const teachingId = newId('teaching');
+          await tx.insert(teachings).values({
+            id: teachingId,
+            schoolId: ctx.schoolId,
+            schoolYearId: nextYearId,
+            teacherId: post.teacherId,
+            classGroupId,
+            subjectId: post.subjectId,
+            kind: post.kind,
+          });
+          copiedPosts++;
+          const own = c.entries.filter((e) => e.teachingId === post.id);
+          if (own.length)
+            await tx.insert(timetableEntries).values(
+              own.map((e) => ({
+                id: newId('timetableEntry'),
+                schoolId: ctx.schoolId,
+                classGroupId,
+                teachingId,
+                weekday: e.weekday,
+                slot: e.slot,
+                durationMinutes: e.durationMinutes,
+                validFrom: input.startsOn,
+                validTo: null,
+              })),
+            );
+          copiedEntries += own.length;
+        }
+      }
       return {
         result: {
           schoolYearId: nextYearId,
           classes: plan.classes.length,
           enrollments: plan.moves.length,
+          teachings: copiedPosts,
+          timetableEntries: copiedEntries,
         },
         record: {
           action: 'school_year.rollover',
@@ -200,6 +239,8 @@ export class SecretariatService {
             classes: plan.classes.length,
             moves: plan.moves.length,
             graduating: plan.graduating.length,
+            teachings: copiedPosts,
+            timetableEntries: copiedEntries,
           },
         },
       };
@@ -598,12 +639,60 @@ export class SecretariatService {
         repeats: m.repeats,
       })),
       graduating: plan.graduating.map((id) => ({ studentId: id, studentName: name(id) })),
+      copies: [],
       pending: plan.pending.map((id) => ({
         studentId: id,
         studentName: name(id),
         fromClass: from(id),
       })),
     };
-    return { response, plan, year, open };
+    const copies: {
+      to: { level: number; section: string };
+      from: (typeof classes)[number];
+      posts: (typeof teachings.$inferSelect)[];
+      entries: (typeof timetableEntries.$inferSelect)[];
+    }[] = [];
+    if (input.copyTeachings) {
+      const posts = classIds.length
+        ? (
+            await tx
+              .select()
+              .from(teachings)
+              .where(and(inArray(teachings.classGroupId, classIds), isNull(teachings.studyGroupId)))
+          ).filter((t) => t.endsOn === null || t.endsOn >= year.endsOn)
+        : [];
+      const entries =
+        input.copyTimetable && posts.length
+          ? (
+              await tx
+                .select()
+                .from(timetableEntries)
+                .where(
+                  inArray(
+                    timetableEntries.teachingId,
+                    posts.map((p) => p.id),
+                  ),
+                )
+            ).filter((e) => e.validTo === null || e.validTo >= year.endsOn)
+          : [];
+      for (const c of plan.classes) {
+        const from = teachingSource(c, classes);
+        if (!from) continue;
+        const own = posts.filter((p) => p.classGroupId === from.id);
+        copies.push({
+          to: c,
+          from,
+          posts: own,
+          entries: entries.filter((e) => own.some((p) => p.id === e.teachingId)),
+        });
+      }
+    }
+    response.copies = copies.map((c) => ({
+      toClass: className(c.to),
+      fromClass: className(c.from),
+      teachings: c.posts.length,
+      timetableEntries: c.entries.length,
+    }));
+    return { response, plan, year, open, copies };
   }
 }

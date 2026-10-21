@@ -218,3 +218,19 @@ export function readTeacherRow(
 export function missingColumns(kind: ImportKind, header: readonly string[]): string[] {
   return IMPORT_COLUMNS[kind].filter((c) => !header.includes(c));
 }
+
+/**
+ * Where the teaching posts of a new class come from when the passage copies them: the class of
+ * the same section one level below (the students and, usually, the teachers move up together),
+ * otherwise the class of the same level and section (a repeated class). `null`: nothing to copy.
+ */
+export function teachingSource<T extends { level: number; section: string }>(
+  next: { level: number; section: string },
+  previous: readonly T[],
+): T | null {
+  return (
+    previous.find((c) => c.section === next.section && c.level === next.level - 1) ??
+    previous.find((c) => c.section === next.section && c.level === next.level) ??
+    null
+  );
+}
