@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { BODY_KINDS } from './bodies';
 import { RoleSchema } from './me';
 
 /**
@@ -64,3 +65,24 @@ export const GradeScaleSettingsSchema = z.object({
   minusValue: z.number().min(0).max(0.5).multipleOf(0.05),
 });
 export type GradeScaleSettings = z.infer<typeof GradeScaleSettingsSchema>;
+
+/** The school's regulations on collegial bodies (DEL-3): quorum and ties. */
+export const DeliberationSettingsSchema = z.object({
+  /** Bodies that meet validly only with every member present («collegio perfetto»). */
+  allMembersFor: z.array(z.enum(BODY_KINDS)).max(20),
+  tieRule: z.enum(['chair_prevails', 'rejected']),
+});
+
+/** Limits of the CCNL applied by the personnel desk (PERS-3). */
+export const StaffLeaveSettingsSchema = z.object({
+  holidayDaysPerYear: z.number().int().min(0).max(60),
+  personalDaysPerYear: z.number().int().min(0).max(30),
+  law104DaysPerMonth: z.number().int().min(0).max(10),
+  shortPermitMaxMinutes: z.number().int().min(1).max(480),
+  shortPermitMinutesPerYear: z.number().int().min(0).max(10_000),
+  /** Days in advance a holiday or a short permit is asked. */
+  noticeDays: z.number().int().min(0).max(60),
+});
+
+export type DeliberationSettings = z.infer<typeof DeliberationSettingsSchema>;
+export type StaffLeaveSettings = z.infer<typeof StaffLeaveSettingsSchema>;

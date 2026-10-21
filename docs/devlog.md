@@ -72,6 +72,7 @@ Breve: i dettagli stanno nei commit e nei documenti.
 - CAL-7: la presidenza toglie la password a dei ruoli del personale (`schools.password_disabled_roles`, 0089); il contesto di scuola applica la regola; la presidenza non si chiude fuori.
 - CAL-3, CAL-4, CAL-5, REG-11: criteri della scuola dall'API (`/school/scrutiny-settings`, `organisation-settings`, `risk-settings`, `hours-settings`, migrazione 0090), usati da scrutinio, convocazioni, uscite, statistiche e monte ore.
 - CAL-6: `/school/grade-scale-settings` (grant 0091); i voti già dati non cambiano.
+- DEL-3 e PERS-3: regolamento degli organi (`/school/deliberation-settings`) e limiti del CCNL (`/school/staff-leave-settings`) dall'API, migrazione 0092; delibere e sportello del personale li usano.
 - Revisione chiusa: riepilogo in `docs/security.md`; schede nuove SEC-1 (difficile, con il test
   da sbloccare), TEST-1 (media), TRIP-3 (difficile); NOT-1 con il ricontrollo dei destinatari.
 

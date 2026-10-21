@@ -1,16 +1,25 @@
 import type {
+  DeliberationSettings,
   GradeScaleSettings,
   HoursSettings,
   OrganisationSettings,
   RiskSettings,
   ScrutinySettings,
+  StaffLeaveSettings,
 } from '@registro/contracts';
 import { schools, type TenantTransaction } from '@registro/db';
 import {
+  type BodyKind,
   DEFAULT_HOURS_REQUIREMENTS,
+  DEFAULT_QUORUM_RULES,
   DEFAULT_RISK_THRESHOLDS,
+  DEFAULT_STAFF_LEAVE_RULES,
+  DEFAULT_TIE_RULE,
   type HoursRequirement,
+  type QuorumRule,
   type RiskThresholds,
+  type StaffLeaveRules,
+  type TieRule,
 } from '@registro/domain';
 
 type School = typeof schools.$inferSelect;
@@ -86,6 +95,54 @@ export const GRADE_SCALE: CriteriaGroup<GradeScaleSettings> = {
     gradeMinusValue: i.minusValue.toFixed(2),
   }),
 };
+
+export const DELIBERATIONS: CriteriaGroup<DeliberationSettings> = {
+  action: 'school.deliberation_settings',
+  read: (s) => ({
+    allMembersFor: [...s.quorumAllKinds].sort(),
+    tieRule: s.tieRule as TieRule,
+  }),
+  write: (i) => ({ quorumAllKinds: [...new Set(i.allMembersFor)].sort(), tieRule: i.tieRule }),
+};
+
+export const STAFF_LEAVE: CriteriaGroup<StaffLeaveSettings> = {
+  action: 'school.staff_leave_settings',
+  read: (s) => ({
+    holidayDaysPerYear: s.staffHolidayDays,
+    personalDaysPerYear: s.staffPersonalDays,
+    law104DaysPerMonth: s.staffLaw104DaysPerMonth,
+    shortPermitMaxMinutes: s.staffShortPermitMaxMinutes,
+    shortPermitMinutesPerYear: s.staffShortPermitMinutesPerYear,
+    noticeDays: s.staffNoticeDays,
+  }),
+  write: (i) => ({
+    staffHolidayDays: i.holidayDaysPerYear,
+    staffPersonalDays: i.personalDaysPerYear,
+    staffLaw104DaysPerMonth: i.law104DaysPerMonth,
+    staffShortPermitMaxMinutes: i.shortPermitMaxMinutes,
+    staffShortPermitMinutesPerYear: i.shortPermitMinutesPerYear,
+    staffNoticeDays: i.noticeDays,
+  }),
+};
+
+/** The quorum and tie rules of a kind of body in the school of the transaction. */
+export async function deliberationRulesOf(
+  tx: TenantTransaction,
+  kind: BodyKind,
+): Promise<{ quorumRule: QuorumRule; tieRule: TieRule }> {
+  const school = await schoolOf(tx);
+  if (!school) return { quorumRule: DEFAULT_QUORUM_RULES[kind], tieRule: DEFAULT_TIE_RULE };
+  return {
+    quorumRule: school.quorumAllKinds.includes(kind) ? 'all' : DEFAULT_QUORUM_RULES[kind],
+    tieRule: school.tieRule as TieRule,
+  };
+}
+
+/** The CCNL limits of the school of the transaction, for `checkStaffRequest`. */
+export async function staffLeaveRulesOf(tx: TenantTransaction): Promise<StaffLeaveRules> {
+  const school = await schoolOf(tx);
+  return school ? STAFF_LEAVE.read(school) : DEFAULT_STAFF_LEAVE_RULES;
+}
 
 async function schoolOf(tx: TenantTransaction): Promise<School | undefined> {
   const [school] = await tx.select().from(schools);

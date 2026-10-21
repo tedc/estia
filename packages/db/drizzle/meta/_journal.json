@@ -645,6 +645,13 @@
       "when": 1792595730998,
       "tag": "0091_grade_scale_grant",
       "breakpoints": true
+    },
+    {
+      "idx": 92,
+      "version": "7",
+      "when": 1792595849846,
+      "tag": "0092_bodies_and_staff_rules",
+      "breakpoints": true
     }
   ]
 }

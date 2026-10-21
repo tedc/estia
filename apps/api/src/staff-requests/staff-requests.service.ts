@@ -22,7 +22,6 @@ import {
 import {
   absenceKindOf,
   checkStaffRequest,
-  DEFAULT_STAFF_LEAVE_RULES,
   DEFAULT_TITOLARIO,
   needsApproval,
   newId,
@@ -41,6 +40,7 @@ import { badRequest, forbidden, notFound, unprocessable } from '../common/api-er
 import { registerProtocolEntry } from '../protocol/register';
 import { cancellationBy, cancellationOf } from '../register/cancellation';
 import type { SchoolContext } from '../school-context/school-context';
+import { staffLeaveRulesOf } from '../school-settings/criteria';
 
 const REFUSALS: Record<StaffRequestRefusal, string> = {
   dates_out_of_order: 'La fine non può precedere l’inizio.',
@@ -117,7 +117,7 @@ export class StaffRequestsService {
             isNull(staffRequests.cancelledAt),
           ),
         );
-      const check = checkStaffRequest(draft, earlier, todayInItaly(), DEFAULT_STAFF_LEAVE_RULES);
+      const check = checkStaffRequest(draft, earlier, todayInItaly(), await staffLeaveRulesOf(tx));
       if (!check.ok)
         throw (SHAPE_REFUSALS.includes(check.reason) ? badRequest : unprocessable)(
           check.reason,

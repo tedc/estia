@@ -1,3 +1,4 @@
+import { addDays, isoWeekday } from '@registro/domain';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { HAS_TEST_DATABASE, type Harness, startHarness } from '../../test/harness';
 import {
@@ -8,6 +9,7 @@ import {
   type SchoolFixture,
   setUpSchool,
 } from '../../test/school';
+import { todayInItaly } from '../common/access';
 
 const inDays = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString();
 
@@ -148,5 +150,96 @@ describe.skipIf(!HAS_TEST_DATABASE)('school criteria, end to end', () => {
     const value = (id: string) => Number(grades.find((g: { id: string }) => g.id === id).value);
     expect(value(before)).toBe(6.25);
     expect(value(after)).toBe(6.5);
+  });
+
+  it('applies the CCNL limits the school sets to the personnel desk', async () => {
+    let day = addDays(todayInItaly(), 10);
+    while (isoWeekday(day) > 5) day = addDays(day, 1);
+    const holiday = { kind: 'holiday', startsOn: day, endsOn: day };
+    await created(
+      principal.client.post('/school/staff-leave-settings', {
+        holidayDaysPerYear: 32,
+        personalDaysPerYear: 3,
+        law104DaysPerMonth: 3,
+        shortPermitMaxMinutes: 120,
+        shortPermitMinutesPerYear: 1080,
+        noticeDays: 30,
+      }),
+    );
+    expect(error(await s.teacher.client.post('/staff-requests', holiday))).toEqual([
+      422,
+      'notice_too_short',
+    ]);
+    await created(
+      principal.client.post('/school/staff-leave-settings', {
+        holidayDaysPerYear: 32,
+        personalDaysPerYear: 3,
+        law104DaysPerMonth: 3,
+        shortPermitMaxMinutes: 120,
+        shortPermitMinutesPerYear: 1080,
+        noticeDays: 5,
+      }),
+    );
+    expect((await s.teacher.client.post('/staff-requests', holiday)).statusCode).toBe(201);
+  });
+
+  it('applies the quorum of the regulations to the deliberations', async () => {
+    const board = await created(
+      s.secretary.post('/bodies', {
+        schoolYearId: s.yearId,
+        kind: 'school_council',
+        name: 'Consiglio d’istituto',
+      }),
+    );
+    for (const userId of [s.teacher.userId, s.otherTeacher.userId, s.parent.userId])
+      await created(
+        s.secretary.post(`/bodies/${board}/members`, {
+          userId,
+          displayName: 'Componente',
+          role: 'member',
+          startsOn: '2026-09-01',
+        }),
+      );
+    const meeting = await created(
+      s.secretary.post(`/bodies/${board}/meetings`, {
+        scheduledAt: inDays(3),
+        place: 'Aula magna',
+        agenda: ['Bilancio'],
+        notify: false,
+      }),
+    );
+    const detail = (await s.secretary.get(`/body-meetings/${meeting}`)).json();
+    // All present but one.
+    await created(
+      s.secretary.post(`/body-meetings/${meeting}/attendance`, {
+        entries: detail.attendance.map((a: { id: string }, i: number) => ({
+          attendanceId: a.id,
+          present: i > 0,
+        })),
+      }),
+    );
+    const vote = () =>
+      s.secretary.post(`/body-meetings/${meeting}/deliberations`, {
+        agendaItemId: detail.agenda[0].id,
+        title: 'Approvazione del bilancio',
+        text: 'Il consiglio approva il bilancio.',
+        votesFor: detail.attendance.length - 1,
+        votesAgainst: 0,
+        abstentions: 0,
+      });
+    await created(
+      principal.client.post('/school/deliberation-settings', {
+        allMembersFor: ['school_council'],
+        tieRule: 'chair_prevails',
+      }),
+    );
+    expect(error(await vote())).toEqual([422, 'quorum_not_reached']);
+    await created(
+      principal.client.post('/school/deliberation-settings', {
+        allMembersFor: [],
+        tieRule: 'chair_prevails',
+      }),
+    );
+    expect((await vote()).statusCode).toBe(201);
   });
 });

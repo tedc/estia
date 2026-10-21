@@ -1,6 +1,6 @@
 import { sql } from 'drizzle-orm';
 import { boolean, check, numeric, pgTable, smallint, text, timestamp } from 'drizzle-orm/pg-core';
-import { adultGuardianAccessEnum, annualMinutesBasisEnum, roleEnum } from './enums';
+import { adultGuardianAccessEnum, annualMinutesBasisEnum, bodyKindEnum, roleEnum } from './enums';
 
 /** The tenant. Every tenant-scoped table references it and is protected by RLS on `school_id`. */
 export const schools = pgTable(
@@ -44,6 +44,19 @@ export const schools = pgTable(
     // Hours a year of Educazione civica (L. 92/2019: 33) and orientation (DM 328/2022: 30).
     civicEducationMinutes: smallint('civic_education_minutes').notNull().default(1980),
     orientationMinutes: smallint('orientation_minutes').notNull().default(1800),
+    // Regulations of the collegial bodies: kinds that need every member present («collegio
+    // perfetto»), and what a tie does. Default: half plus one, the chair prevails.
+    quorumAllKinds: bodyKindEnum('quorum_all_kinds').array().notNull().default(sql`'{}'`),
+    tieRule: text('tie_rule').notNull().default('chair_prevails'),
+    // Limits of the CCNL for the personnel desk (packages/domain/src/staff-requests.ts).
+    staffHolidayDays: smallint('staff_holiday_days').notNull().default(32),
+    staffPersonalDays: smallint('staff_personal_days').notNull().default(3),
+    staffLaw104DaysPerMonth: smallint('staff_law104_days_per_month').notNull().default(3),
+    staffShortPermitMaxMinutes: smallint('staff_short_permit_max_minutes').notNull().default(120),
+    staffShortPermitMinutesPerYear: smallint('staff_short_permit_minutes_per_year')
+      .notNull()
+      .default(1080),
+    staffNoticeDays: smallint('staff_notice_days').notNull().default(0),
     // The average below which a subject is flagged during the year (cockpit, family, class
     // figures): the school's criterion, 6 by default. The scrutinio keeps the legal 6.
     passMark: numeric('pass_mark', { precision: 4, scale: 2 }).notNull().default('6'),
@@ -108,6 +121,11 @@ export const schools = pgTable(
     check(
       'schools_risk_check',
       sql`${t.riskAbsenceShare} > 0 and ${t.riskAbsenceShare} <= 1 and ${t.riskGradeDrop} > 0 and ${t.riskDisciplinaryNotes} > 0 and ${t.riskInsufficientSubjects} > 0`,
+    ),
+    check('schools_tie_rule_check', sql`${t.tieRule} in ('chair_prevails', 'rejected')`),
+    check(
+      'schools_staff_limits_check',
+      sql`${t.staffHolidayDays} >= 0 and ${t.staffPersonalDays} >= 0 and ${t.staffLaw104DaysPerMonth} >= 0 and ${t.staffShortPermitMaxMinutes} > 0 and ${t.staffShortPermitMinutesPerYear} >= 0 and ${t.staffNoticeDays} >= 0`,
     ),
     check(
       'schools_hours_check',

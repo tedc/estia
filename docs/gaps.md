@@ -84,14 +84,12 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | [RUO-2](tasks/RUO-2.md) | Elenco del solo personale | media | — |
 | [PERS-1](tasks/PERS-1.md) | Sportello del personale: notifiche a richiedente e a chi decide | media | — |
 | [PERS-2](tasks/PERS-2.md) | Sportello del personale: allegati alla domanda | media | — |
-| [PERS-3](tasks/PERS-3.md) | Limiti del CCNL come parametri della scuola | difficile | — |
 | [PERS-4](tasks/PERS-4.md) | Limiti per persona e saldo dei giorni residui | difficile | — |
 | [PERS-5](tasks/PERS-5.md) | Delega del DS al vicario | media | — |
 | [PERS-6](tasks/PERS-6.md) | Recupero dei permessi brevi entro due mesi | difficile | — |
 | [PERS-7](tasks/PERS-7.md) | Ferie dei docenti nei periodi di lezione e visita fiscale | media | — |
 | [DEL-1](tasks/DEL-1.md) | Votazione segreta | media | — |
 | [DEL-2](tasks/DEL-2.md) | Presenze per punto all'ordine del giorno | media | — |
-| [DEL-3](tasks/DEL-3.md) | Regole delle delibere come colonne della scuola | difficile | — |
 | [DEL-4](tasks/DEL-4.md) | Delibera pubblicata all'albo | difficile | — |
 | [PROT-1](tasks/PROT-1.md) | Registro giornaliero inviato in conservazione | media | — |
 | [PROT-2](tasks/PROT-2.md) | Segnatura di protocollo | media | — |
@@ -244,3 +242,5 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | Preavviso delle convocazioni e studenti per accompagnatore dall'API (`/school/organisation-settings`) (CAL-5) | 2026-10-21 |
 | Ore annue di Educazione civica e orientamento per scuola (`/school/hours-settings`) (REG-11) | 2026-10-21 |
 | Valore di «+» e «-» dall'API (`/school/grade-scale-settings`), solo per i voti nuovi (CAL-6) | 2026-10-21 |
+| Numero legale e parità degli organi come regole della scuola (`/school/deliberation-settings`) (DEL-3) | 2026-10-21 |
+| Limiti del CCNL come parametri della scuola (`/school/staff-leave-settings`) (PERS-3) | 2026-10-21 |

@@ -1,6 +1,8 @@
 import { Body, Controller, Get, Post, UseGuards } from '@nestjs/common';
 import { ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import {
+  type DeliberationSettings,
+  DeliberationSettingsSchema,
   type GradeScaleSettings,
   GradeScaleSettingsSchema,
   type GradeSettings,
@@ -15,12 +17,22 @@ import {
   ScrutinySettingsSchema,
   type SignInSettings,
   SignInSettingsSchema,
+  type StaffLeaveSettings,
+  StaffLeaveSettingsSchema,
 } from '@registro/contracts';
 import { openApiSchema } from '../common/openapi-schema';
 import { ZodValidationPipe } from '../common/zod-validation.pipe';
 import type { SchoolContext } from '../school-context/school-context';
 import { CurrentSchool, SchoolContextGuard } from '../school-context/school-context.guard';
-import { GRADE_SCALE, HOURS, ORGANISATION, RISK, SCRUTINY } from './criteria';
+import {
+  DELIBERATIONS,
+  GRADE_SCALE,
+  HOURS,
+  ORGANISATION,
+  RISK,
+  SCRUTINY,
+  STAFF_LEAVE,
+} from './criteria';
 import { SchoolSettingsService } from './school-settings.service';
 
 @ApiTags('school-settings')
@@ -133,5 +145,35 @@ export class SchoolSettingsController {
     @Body(new ZodValidationPipe(GradeScaleSettingsSchema)) body: GradeScaleSettings,
   ) {
     return this.settings.updateCriteria(ctx, GRADE_SCALE, body);
+  }
+
+  /** Regulations of the collegial bodies: who must all be present, what a tie does. */
+  @Get('deliberation-settings')
+  @ApiOkResponse({ schema: openApiSchema(DeliberationSettingsSchema) })
+  deliberations(@CurrentSchool() ctx: SchoolContext) {
+    return this.settings.criteria(ctx, DELIBERATIONS);
+  }
+
+  @Post('deliberation-settings')
+  updateDeliberations(
+    @CurrentSchool() ctx: SchoolContext,
+    @Body(new ZodValidationPipe(DeliberationSettingsSchema)) body: DeliberationSettings,
+  ) {
+    return this.settings.updateCriteria(ctx, DELIBERATIONS, body);
+  }
+
+  /** Limits of the CCNL for holidays and permits. */
+  @Get('staff-leave-settings')
+  @ApiOkResponse({ schema: openApiSchema(StaffLeaveSettingsSchema) })
+  staffLeave(@CurrentSchool() ctx: SchoolContext) {
+    return this.settings.criteria(ctx, STAFF_LEAVE);
+  }
+
+  @Post('staff-leave-settings')
+  updateStaffLeave(
+    @CurrentSchool() ctx: SchoolContext,
+    @Body(new ZodValidationPipe(StaffLeaveSettingsSchema)) body: StaffLeaveSettings,
+  ) {
+    return this.settings.updateCriteria(ctx, STAFF_LEAVE, body);
   }
 }

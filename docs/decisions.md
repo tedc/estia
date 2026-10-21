@@ -12,7 +12,11 @@ sospeso), regolamento (`/school/organisation-settings`: preavviso delle convocaz
 accompagnatore), segnali di rischio (`/school/risk-settings`), ore annue di Educazione civica e
 orientamento (`/school/hours-settings`), valore di «+» e «-» (`/school/grade-scale-settings`, migrazione
 0091: vale per i voti nuovi, quelli già dati tengono il valore con cui sono stati salvati). Il
-personale li legge, ogni modifica va in `audit_log`. Chiude CAL-3, CAL-4, CAL-5, CAL-6, REG-11.
+personale li legge, ogni modifica va in `audit_log`. Poi anche numero legale e parità degli organi
+(`/school/deliberation-settings`: organi che deliberano solo con tutti i componenti, voto del
+presidente o rigetto in caso di parità) e limiti del CCNL dello sportello del personale
+(`/school/staff-leave-settings`: ferie, permessi, L. 104, permessi brevi, preavviso), migrazione
+0092. Chiude CAL-3, CAL-4, CAL-5, CAL-6, REG-11, DEL-3, PERS-3.
 **Perché.** Sono delibere del collegio o del consiglio d'istituto, diverse da scuola a scuola; prima
 si cambiavano solo a mano nel database.
 **Da verificare.** I default: 33 ore di Educazione civica (L. 92/2019), 30 di orientamento

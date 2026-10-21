@@ -18,14 +18,7 @@ import {
   schools,
   type TenantTransaction,
 } from '@registro/db';
-import {
-  type BodyKind,
-  DEFAULT_QUORUM_RULES,
-  DEFAULT_TIE_RULE,
-  deliberationReference,
-  newId,
-  voteOutcome,
-} from '@registro/domain';
+import { type BodyKind, deliberationReference, newId, voteOutcome } from '@registro/domain';
 import { and, asc, eq, isNotNull, max, sql } from 'drizzle-orm';
 import { meetingOf, membersOf, requireBodyRole } from '../bodies/bodies.service';
 import {
@@ -40,6 +33,7 @@ import { SchoolActions } from '../common/actions';
 import { forbidden, notFound, unprocessable } from '../common/api-errors';
 import { cancellationBy, cancellationOf } from '../register/cancellation';
 import type { SchoolContext } from '../school-context/school-context';
+import { deliberationRulesOf } from '../school-settings/criteria';
 import { linkDeliberation, requireAuthorisingDeliberation } from './authorising';
 
 const REFUSALS = {
@@ -108,8 +102,8 @@ export class DeliberationsService {
         votesAgainst: input.votesAgainst,
         abstentions: input.abstentions,
         chairVote: input.chairVote ?? null,
-        quorumRule: DEFAULT_QUORUM_RULES[body.kind],
-        tieRule: DEFAULT_TIE_RULE,
+        // The school's regulations (`/school/deliberation-settings`), the law's by default.
+        ...(await deliberationRulesOf(tx, body.kind)),
       });
       if (!vote.ok) throw unprocessable(vote.reason, REFUSALS[vote.reason]);
       const [last] = await tx
