@@ -57,6 +57,7 @@ Breve: i dettagli stanno nei commit e nei documenti.
 - ALBO-1 e ALBO-2: CORS aperto senza credenziali sulle sole rotte `/public/`, limite per indirizzo
   con 429 e `Retry-After` (`PUBLIC_RATE_LIMIT`, `TRUST_PROXY`).
 - WEBAPI-1: `GET /me/communications/sent` e la vista «Inviate» delle comunicazioni per il personale.
+- WEBAPI-2: la scheda della segreteria mostra genitori e tutori (`GET /students/:id/guardians` esisteva già), con gli esclusi e la maggiore età.
 - Revisione chiusa: riepilogo in `docs/security.md`; schede nuove SEC-1 (difficile, con il test
   da sbloccare), TEST-1 (media), TRIP-3 (difficile); NOT-1 con il ricontrollo dei destinatari.
 

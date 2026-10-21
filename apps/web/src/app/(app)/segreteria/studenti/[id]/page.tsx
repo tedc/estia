@@ -1,6 +1,6 @@
 'use client';
 
-import { EnrollmentSchema, StudentSchema } from '@registro/contracts';
+import { EnrollmentSchema, StudentGuardiansSchema, StudentSchema } from '@registro/contracts';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { type FormEvent, useState } from 'react';
@@ -18,10 +18,7 @@ const RELATIONS = {
   other: 'Altro',
 };
 
-/**
- * The office's card of one student: personal data, class with history of the year, family.
- * Guardians already linked are not listed yet: the endpoint is a gap (docs/gaps.md).
- */
+/** The office's card of one student: personal data, class with history of the year, family. */
 export default function OfficeStudentPage() {
   const { id } = useParams<{ id: string }>();
   const { call, directory, reload: reloadDirectory } = useSession();
@@ -29,15 +26,17 @@ export default function OfficeStudentPage() {
   const today = todayIso();
   const [moving, setMoving] = useState(false);
   const { data, error, reload } = useLoad(async () => {
-    const [students, enrollments] = await Promise.all([
+    const [students, enrollments, family] = await Promise.all([
       call('/students', { schema: z.array(StudentSchema) }),
       Promise.all(
         (directory?.classes ?? []).map((c) =>
           call(`/classes/${c.id}/enrollments?date=${today}`, { schema: z.array(EnrollmentSchema) }),
         ),
       ),
+      call(`/students/${id}/guardians`, { schema: StudentGuardiansSchema }),
     ]);
     return {
+      family,
       student: students.find((s) => s.id === id) ?? null,
       enrollment: enrollments.flat().find((e) => e.studentId === id) ?? null,
     };
@@ -79,6 +78,7 @@ export default function OfficeStudentPage() {
     if (ok) {
       form.reset();
       reloadDirectory();
+      void reload();
     }
   }
 
@@ -176,6 +176,27 @@ export default function OfficeStudentPage() {
           title="Famiglia"
           hint="Genitori e tutori entrano con SPID o CIE: non serve una password"
         >
+          {data.family.guardians.length === 0 ? (
+            <p className="muted">Nessun genitore o tutore collegato.</p>
+          ) : (
+            <ul className="plain">
+              {data.family.guardians.map((g) => (
+                <li key={g.guardianshipId}>
+                  <strong>{g.displayName}</strong> · {RELATIONS[g.relationship]}
+                  {g.canJustify ? ' · giustifica' : ''}
+                  {g.receivesCommunications ? ' · riceve le comunicazioni' : ''}
+                  {g.accessDenied ? (
+                    <span className="tag amber" style={{ marginLeft: 8 }}>
+                      Escluso: {g.accessDeniedReason}
+                    </span>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          )}
+          {data.family.isAdult ? (
+            <p className="muted">Maggiorenne dal {formatDate(data.family.adulthoodDate)}.</p>
+          ) : null}
           <form className="form" style={{ marginTop: 12 }} onSubmit={addGuardian}>
             <div className="form-row">
               <label className="field">
