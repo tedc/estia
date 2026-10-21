@@ -336,4 +336,38 @@ describe.skipIf(!HAS_TEST_DATABASE)('albo and transparency, end to end', () => {
       error(await anonymous(`/public/schools/${codeOf(other)}/files/${ids.newerFile}`)),
     ).toEqual([404, 'file_not_public']);
   });
+
+  it('publishes a protocolled document with its registered file, without uploading it again', async () => {
+    await principal.client.post('/protocol/classes/defaults');
+    const classes = (await s.secretary.get('/protocol/classes')).json();
+    const classId = classes.find((c: { code: string }) => c.code === 'I.1')?.id ?? classes[0].id;
+    const DOC = Buffer.from('%PDF-1.7\n3 0 obj << >> endobj\ntrailer\n%%EOF\n');
+    const entry = await s.secretary.post('/protocol/entries', {
+      direction: 'outgoing',
+      correspondent: 'Albo online',
+      subject: 'Bando per la selezione di esperti esterni',
+      classId,
+      documentSha256: sha256(DOC),
+    });
+    expect(entry.statusCode).toBe(201);
+    const file = await s.secretary.postBytes(
+      `/attachments?ownerKind=protocol_entry&ownerId=${entry.json().id}&filename=bando.pdf`,
+      DOC,
+    );
+    expect(file.statusCode).toBe(201);
+    const published = await s.secretary.post('/albo/notices', {
+      kind: 'call',
+      subject: 'Bando per la selezione di esperti esterni',
+      protocolEntryId: entry.json().id,
+    });
+    expect(published.statusCode).toBe(201);
+    const notice = (await s.secretary.get(`/albo/notices/${published.json().id}`)).json();
+    expect(notice.documentSha256).toBe(sha256(DOC));
+    expect(notice.documentAttachmentId).toBeTruthy();
+    const download = await anonymous(
+      `/public/schools/${code}/files/${notice.documentAttachmentId}`,
+    );
+    expect(download.statusCode).toBe(200);
+    expect(sha256(download.rawPayload)).toBe(sha256(DOC));
+  });
 });

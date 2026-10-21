@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import type {
   CancelRequest,
   CreatedResponse,
@@ -28,8 +28,11 @@ import { and, desc, eq, inArray, max, type SQL, sql } from 'drizzle-orm';
 import { hasCapability, todayInItaly } from '../common/access';
 import { SchoolActions } from '../common/actions';
 import { forbidden, notFound, unprocessable } from '../common/api-errors';
+import { STORAGE } from '../common/tokens';
+import { mayReadReserved } from '../protocol/reserved';
 import { cancellationBy, cancellationOf } from '../register/cancellation';
 import type { SchoolContext } from '../school-context/school-context';
+import type { FileStorage } from '../storage/file-storage';
 
 /**
  * The albo online (L. 69/2009, art. 32): the office publishes acts for a period; when it ends
@@ -38,10 +41,45 @@ import type { SchoolContext } from '../school-context/school-context';
  */
 @Injectable()
 export class AlboService {
-  constructor(private readonly actions: SchoolActions) {}
+  constructor(
+    private readonly actions: SchoolActions,
+    @Inject(STORAGE) private readonly storage: FileStorage,
+  ) {}
 
-  publish(ctx: SchoolContext, input: PublishNotice): Promise<PublishedNotice> {
+  /**
+   * Publishes an act. An act from the protocol, without a fingerprint of its own, takes the
+   * registered document of the entry: the same bytes, the same fingerprint, no new upload.
+   */
+  async publish(ctx: SchoolContext, input: PublishNotice): Promise<PublishedNotice> {
     requirePublisher(ctx);
+    const source =
+      input.protocolEntryId && !input.documentSha256
+        ? await this.actions.read(ctx, (tx) =>
+            protocolDocument(tx, ctx, input.protocolEntryId as string),
+          )
+        : null;
+    const copy = source
+      ? { ...source, id: newId('attachment'), body: await this.storage.get(source.storageKey) }
+      : null;
+    if (copy) await this.storage.put(`${ctx.schoolId}/${copy.id}`, copy.body, copy.contentType);
+    return this.write(
+      ctx,
+      { ...input, documentSha256: input.documentSha256 ?? copy?.sha256 },
+      copy,
+    );
+  }
+
+  private write(
+    ctx: SchoolContext,
+    input: PublishNotice,
+    copy: {
+      id: string;
+      filename: string;
+      contentType: string;
+      sizeBytes: number;
+      sha256: string;
+    } | null,
+  ): Promise<PublishedNotice> {
     const today = todayInItaly();
     const from = input.publishedFrom ?? today;
     if (from < today)
@@ -83,6 +121,19 @@ export class AlboService {
         circularId: input.circularId ?? null,
         documentSha256: input.documentSha256 ?? null,
       });
+      if (copy)
+        await tx.insert(attachments).values({
+          id: copy.id,
+          schoolId: ctx.schoolId,
+          ownerKind: 'public_notice',
+          ownerId: id,
+          filename: copy.filename,
+          contentType: copy.contentType,
+          sizeBytes: copy.sizeBytes,
+          sha256: copy.sha256,
+          storageKey: `${ctx.schoolId}/${copy.id}`,
+          uploadedBy: ctx.userId,
+        });
       return {
         result: {
           id,
@@ -146,6 +197,26 @@ export class AlboService {
 }
 
 /** The acts an act of the albo publishes must exist in the school and stand. */
+/** The registered document of a protocol entry, if it has its file; never a reserved one's. */
+async function protocolDocument(tx: TenantTransaction, ctx: SchoolContext, entryId: string) {
+  const [entry] = await tx.select().from(protocolEntries).where(eq(protocolEntries.id, entryId));
+  if (!entry || !entry.documentSha256) return null;
+  if (!mayReadReserved(ctx, entry))
+    throw forbidden('reserved_entry', 'La registrazione è riservata.');
+  const [file] = await tx
+    .select()
+    .from(attachments)
+    .where(
+      and(
+        eq(attachments.ownerKind, 'protocol_entry'),
+        eq(attachments.ownerId, entryId),
+        eq(attachments.sha256, entry.documentSha256),
+      ),
+    )
+    .limit(1);
+  return file ?? null;
+}
+
 async function requireReferences(tx: TenantTransaction, input: PublishNotice) {
   if (input.protocolEntryId) {
     const [row] = await tx

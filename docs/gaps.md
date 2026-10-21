@@ -94,7 +94,6 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | [PROT-4](tasks/PROT-4.md) | Fascicoli | difficile | — |
 | [PROT-5](tasks/PROT-5.md) | Registro di emergenza | media | — |
 | [ALBO-3](tasks/ALBO-3.md) | Referto di avvenuta pubblicazione | media | — |
-| [ALBO-4](tasks/ALBO-4.md) | Pubblicare un documento già protocollato senza ricaricarlo | difficile | — |
 | [ALBO-5](tasks/ALBO-5.md) | Scadenza dei dati di Amministrazione trasparente | media | — |
 | [ALBO-6](tasks/ALBO-6.md) | Atti con dati oscurati in due versioni | difficile | — |
 | [PLAN-1](tasks/PLAN-1.md) | Vocabolario delle misure comuni | media | — |
@@ -245,3 +244,4 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | SPID/CIE collegato alla persona per codice fiscale, nessun accesso a identità sconosciute (`matchIdentity`) (AUTH-2) | 2026-10-21 |
 | Passaggio di consegne tra dirigenti (`POST /school/principal-handover`); la reggenza senza uscente è AUTH-7 (AUTH-6) | 2026-10-21 |
 | Uscita anticipata collegata alla delega usata (`pickupDelegationId`), solo deleghe valide dello studente (REG-2) | 2026-10-21 |
+| Atto dell'albo dal documento già protocollato, stessa impronta, senza ricaricarlo (ALBO-4) | 2026-10-21 |
