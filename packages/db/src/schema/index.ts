@@ -8,6 +8,7 @@ export * from './class-events';
 export * from './communications';
 export * from './competences';
 export * from './consents';
+export * from './deliberations';
 export * from './discipline';
 export * from './documents';
 export * from './enums';

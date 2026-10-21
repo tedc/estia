@@ -121,6 +121,12 @@ export const CreateStandingPermissionSchema = z
     reason: z.string().trim().min(3).max(500),
     /** The collegio's derogations cover it: its minutes do not count against year validity. */
     countsAsDerogation: z.boolean().default(false),
+    /** The deliberation of the teachers' board whose derogations cover it. */
+    deliberationId: idOf('deliberation').optional(),
+  })
+  .refine((v) => !v.deliberationId || v.countsAsDerogation, {
+    message: 'a deliberation is cited only for a derogation',
+    path: ['deliberationId'],
   })
   .refine((v) => v.startsOn <= v.endsOn, {
     message: 'startsOn must not follow endsOn',

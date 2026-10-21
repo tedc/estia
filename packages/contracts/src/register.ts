@@ -165,9 +165,16 @@ export const CreateJustificationSchema = z.object({
   attendanceEventId: idOf('absence'),
   reason: z.string().trim().min(3).max(1000),
 });
-export const AcceptJustificationSchema = z.object({
-  countsAsDerogation: z.boolean().default(false),
-});
+export const AcceptJustificationSchema = z
+  .object({
+    countsAsDerogation: z.boolean().default(false),
+    /** The deliberation of the teachers' board whose derogations cover it. */
+    deliberationId: idOf('deliberation').optional(),
+  })
+  .refine((v) => !v.deliberationId || v.countsAsDerogation, {
+    message: 'a deliberation is cited only for a derogation',
+    path: ['deliberationId'],
+  });
 
 export const CreateNoteSchema = z.object({
   classGroupId: idOf('classGroup'),

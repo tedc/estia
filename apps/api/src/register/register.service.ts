@@ -64,6 +64,7 @@ import { SchoolActions } from '../common/actions';
 import { badRequest, forbidden, notFound, unprocessable } from '../common/api-errors';
 import { guardianMayAct } from '../common/guardians';
 import { familyOf, notify } from '../common/notify';
+import { linkDeliberation, requireAuthorisingDeliberation } from '../deliberations/authorising';
 import type { SchoolContext } from '../school-context/school-context';
 import { classHoursOn } from '../timetable/day-hours';
 import { tripHoursOfStudents } from '../trips/trip-days';
@@ -633,6 +634,10 @@ export class RegisterService {
           'La deroga la riconosce il coordinatore o la presidenza.',
         );
       }
+      // The derogations are the teachers' board's (DPR 122/2009, art. 14, c. 7): the deliberation,
+      // when cited, must be an approved one of the board.
+      if (input.deliberationId)
+        await requireAuthorisingDeliberation(tx, input.deliberationId, ['teachers_board']);
       // Acceptance and derogation are one act; the trigger refuses any later change.
       await tx
         .update(justifications)
@@ -642,6 +647,8 @@ export class RegisterService {
           countsAsDerogation: input.countsAsDerogation,
         })
         .where(eq(justifications.id, justificationId));
+      if (input.deliberationId)
+        await linkDeliberation(tx, ctx, input.deliberationId, 'justification', justificationId);
       return {
         result: { id: justificationId },
         record: { action: 'justification.accept', targetId: justificationId, details: input },

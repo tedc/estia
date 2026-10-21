@@ -18,6 +18,8 @@ import {
   CONSENT_ANSWERS,
   CONSENT_FORM_KINDS,
   DEFERRED_OUTCOMES,
+  DELIBERATION_LINK_KINDS,
+  DELIBERATION_OUTCOMES,
   DISCIPLINARY_BODIES,
   DISCIPLINARY_MEASURE_KINDS,
   DOCUMENT_KINDS,
@@ -51,6 +53,7 @@ import {
   SUPPORT_COURSE_KINDS,
   SUPPORT_OUTCOMES,
   TEACHING_KINDS,
+  VOTE_CHOICES,
 } from '@registro/domain';
 import { pgEnum } from 'drizzle-orm/pg-core';
 
@@ -116,3 +119,6 @@ export const adhesionKindEnum = pgEnum('adhesion_kind', ADHESION_KINDS);
 export const adhesionChoiceEnum = pgEnum('adhesion_choice', ADHESION_CHOICES);
 export const planApprovalStageEnum = pgEnum('plan_approval_stage', PLAN_APPROVAL_STAGES);
 export const planSignatureKindEnum = pgEnum('plan_signature_kind', PLAN_SIGNATURE_KINDS);
+export const deliberationOutcomeEnum = pgEnum('deliberation_outcome', DELIBERATION_OUTCOMES);
+export const deliberationLinkKindEnum = pgEnum('deliberation_link_kind', DELIBERATION_LINK_KINDS);
+export const voteChoiceEnum = pgEnum('vote_choice', VOTE_CHOICES);

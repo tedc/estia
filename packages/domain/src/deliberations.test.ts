@@ -1,0 +1,97 @@
+import { describe, expect, it } from 'vitest';
+import { meetingMinutesDraft } from './bodies';
+import {
+  deliberationMinutesLine,
+  deliberationReference,
+  quorumOf,
+  quorumRequired,
+  voteOutcome,
+} from './deliberations';
+
+const base = {
+  members: 10,
+  present: 6,
+  votesFor: 4,
+  votesAgainst: 1,
+  abstentions: 1,
+  quorumRule: 'half_plus_one' as const,
+  tieRule: 'chair_prevails' as const,
+};
+
+describe('quorum', () => {
+  it('is half plus one of the members in office, or all of them', () => {
+    expect(quorumRequired(10, 'half_plus_one')).toBe(6);
+    expect(quorumRequired(7, 'half_plus_one')).toBe(4);
+    expect(quorumRequired(7, 'all')).toBe(7);
+    expect(quorumOf(10, 5, 'half_plus_one').reached).toBe(false);
+    expect(quorumOf(0, 0, 'half_plus_one').reached).toBe(false);
+  });
+});
+
+describe('voteOutcome', () => {
+  it('approves by the majority of the votes cast, abstentions aside', () => {
+    expect(voteOutcome(base)).toMatchObject({ ok: true, outcome: 'approved', tie: false });
+    expect(voteOutcome({ ...base, votesFor: 1, votesAgainst: 2, abstentions: 3 })).toMatchObject({
+      ok: true,
+      outcome: 'rejected',
+    });
+  });
+
+  it('refuses without the quorum, with more voters than present, or with no vote', () => {
+    expect(voteOutcome({ ...base, present: 5 })).toMatchObject({ reason: 'quorum_not_reached' });
+    expect(voteOutcome({ ...base, votesFor: 6 })).toMatchObject({ reason: 'votes_exceed_present' });
+    expect(voteOutcome({ ...base, votesFor: 0, votesAgainst: 0, abstentions: 0 })).toMatchObject({
+      reason: 'no_votes',
+    });
+  });
+
+  it('on a tie lets the chair prevail, when the rule says so', () => {
+    const tie = { ...base, votesFor: 3, votesAgainst: 3, abstentions: 0 };
+    expect(voteOutcome(tie)).toMatchObject({ ok: false, reason: 'chair_vote_required' });
+    expect(voteOutcome({ ...tie, chairVote: 'for' })).toMatchObject({
+      outcome: 'approved',
+      decidedByChair: true,
+    });
+    expect(voteOutcome({ ...tie, chairVote: 'against' })).toMatchObject({ outcome: 'rejected' });
+    expect(voteOutcome({ ...tie, chairVote: 'abstain' })).toMatchObject({
+      outcome: 'rejected',
+      decidedByChair: false,
+    });
+    expect(voteOutcome({ ...tie, tieRule: 'rejected' })).toMatchObject({ outcome: 'rejected' });
+    expect(voteOutcome({ ...base, votesFor: 0, votesAgainst: 0, abstentions: 6 })).toMatchObject({
+      outcome: 'rejected',
+      tie: false,
+    });
+  });
+});
+
+describe('citations', () => {
+  it('cites a deliberation and puts it under its agenda item in the minutes', () => {
+    expect(deliberationReference(3, '2027-05-15')).toBe('Delibera n. 3 del 15/05/2027');
+    expect(
+      deliberationMinutesLine({
+        number: 2,
+        meetingDate: '2027-05-15',
+        title: 'Deroghe',
+        outcome: 'approved',
+        votesFor: 3,
+        votesAgainst: 3,
+        abstentions: 0,
+        decidedByChair: true,
+      }),
+    ).toBe(
+      'Delibera n. 2 del 15/05/2027: «Deroghe», approvata (favorevoli 3, contrari 3, astenuti 0; parità, prevale il voto del presidente).',
+    );
+    const text = meetingMinutesDraft({
+      bodyName: 'Collegio dei docenti',
+      scheduledAt: '2027-05-15T15:00:00Z',
+      place: 'Aula magna',
+      present: ['A'],
+      absent: [],
+      agenda: ['Libri di testo', 'Varie'],
+      deliberations: [{ position: 1, line: 'Delibera n. 1: approvata (10 favorevoli).' }],
+    });
+    expect(text).toContain('Punto 1: Libri di testo\n\nDelibera n. 1: approvata (10 favorevoli).');
+    expect(text).not.toContain('Punto 2: Varie\n\nDelibera');
+  });
+});

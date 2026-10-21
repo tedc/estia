@@ -70,6 +70,14 @@ Breve: i dettagli stanno nei commit e nei documenti.
   volta; versione in vigore = ultima approvata, con compatibilità; scadenze di legge come parametri
   della scuola ed elenco per presidenza e referente inclusione. Restano chi deve un piano senza
   averne ancora una versione, le notifiche alla famiglia e l'interfaccia. Test: 626 → 649.
+- Delibere degli organi collegiali: numero legale dalle presenze (metà più uno, regola per tipo di
+  organo), votazione palese con esito calcolato dal dominio e parità decisa dal voto del presidente,
+  numero progressivo per organo senza buchi (lock + indice unico), annullamento con motivo, registro
+  e lettura con gli atti collegati; collegamento delibera → atto per adozioni dei libri (delibera
+  approvata del collegio), giustificazioni e permessi in deroga, limiti delle verifiche cambiati
+  dalla presidenza (`POST /school/assessment-limits`); verbale bozza con le delibere. Restano la
+  votazione segreta, le presenze per punto, le regole come colonne della scuola e la pubblicazione
+  all'albo. Test: 649 → 664.
 
 ## 2026-10-20: registro di classe completo (solo API)
 

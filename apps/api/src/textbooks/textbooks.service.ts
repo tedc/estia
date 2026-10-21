@@ -26,6 +26,7 @@ import {
 } from '../common/access';
 import { SchoolActions } from '../common/actions';
 import { badRequest, forbidden, notFound, unprocessable } from '../common/api-errors';
+import { linkDeliberation, requireAuthorisingDeliberation } from '../deliberations/authorising';
 import { cancellationBy, cancellationOf } from '../register/cancellation';
 import type { SchoolContext } from '../school-context/school-context';
 
@@ -78,18 +79,32 @@ export class TextbooksService {
       const row = await this.adoption(tx, id);
       if (row.cancelledAt)
         throw unprocessable('adoption_withdrawn', 'La proposta è stata ritirata.');
-      const check = checkAdoptionDecision({ status: row.status, reference: input.reference });
-      if (!check.ok) throw unprocessable(check.reason, 'La proposta è già stata decisa.');
+      // A deliberation in the register must be an approved one of the teachers' board (D.Lgs.
+      // 297/1994, art. 7): the reference is then taken from it.
+      const deliberation = input.deliberationId
+        ? await requireAuthorisingDeliberation(tx, input.deliberationId, ['teachers_board'])
+        : null;
+      const reference = input.reference ?? deliberation?.reference ?? '';
+      const check = checkAdoptionDecision({ status: row.status, reference });
+      if (!check.ok)
+        throw unprocessable(
+          check.reason,
+          check.reason === 'already_decided'
+            ? 'La proposta è già stata decisa.'
+            : 'Serve il riferimento alla delibera.',
+        );
       await tx
         .update(textbookAdoptions)
         .set({
           status: input.status,
           decidedOn: input.decidedOn,
-          decisionReference: input.reference,
+          decisionReference: reference,
+          decisionDeliberationId: deliberation?.id ?? null,
           decidedBy: ctx.userId,
           decidedAt: new Date(),
         })
         .where(eq(textbookAdoptions.id, id));
+      if (deliberation) await linkDeliberation(tx, ctx, deliberation.id, 'textbook_adoption', id);
       return {
         result: { id },
         record: { action: 'textbook.decide', targetId: id, details: { ...input } },
@@ -169,6 +184,7 @@ export class TextbooksService {
       status: a.status,
       decidedOn: a.decidedOn,
       decisionReference: a.decisionReference,
+      decisionDeliberationId: a.decisionDeliberationId,
       cancellation: cancellationOf(a),
     }));
   }

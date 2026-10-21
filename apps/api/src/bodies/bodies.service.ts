@@ -22,6 +22,7 @@ import {
   collegialBodies,
   communicationRecipients,
   communications,
+  deliberations,
   electionCandidates,
   elections,
   enrollments,
@@ -39,6 +40,7 @@ import {
   type BodyMemberRole,
   bodyRoleMay,
   checkConvocation,
+  deliberationMinutesLine,
   electionOutcome,
   meetingMinutesDraft,
   newId,
@@ -589,6 +591,7 @@ export class BodiesService {
             .filter((a) => a.present === false)
             .map((a) => `${a.displayName}${a.justified ? ' (giustificato)' : ''}`),
           agenda: detail.agenda.map((a) => a.title),
+          deliberations: await deliberationLinesOf(tx, id, meeting.scheduledAt),
         });
       }
       const version = (versions[0]?.version ?? 0) + 1;
@@ -721,6 +724,21 @@ export class BodiesService {
     if (!row) throw notFound('body_not_found', 'Organo inesistente.');
     return row;
   }
+}
+
+/** The deliberations of a meeting (not annulled), worded for the minutes under their item. */
+async function deliberationLinesOf(tx: TenantTransaction, meetingId: string, at: Date) {
+  const rows = await tx
+    .select({ d: deliberations, position: agendaItems.position })
+    .from(deliberations)
+    .innerJoin(agendaItems, eq(agendaItems.id, deliberations.agendaItemId))
+    .where(and(eq(deliberations.meetingId, meetingId), isNull(deliberations.cancelledAt)))
+    .orderBy(asc(deliberations.number));
+  const meetingDate = todayInItaly(at);
+  return rows.map(({ d, position }) => ({
+    position,
+    line: deliberationMinutesLine({ ...d, meetingDate }),
+  }));
 }
 
 export async function meetingOf(tx: TenantTransaction, id: string) {

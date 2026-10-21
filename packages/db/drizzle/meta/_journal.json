@@ -533,6 +533,20 @@
       "when": 1792580349734,
       "tag": "0075_plan_cycle_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 76,
+      "version": "7",
+      "when": 1792581119729,
+      "tag": "0076_deliberations",
+      "breakpoints": true
+    },
+    {
+      "idx": 77,
+      "version": "7",
+      "when": 1792581129001,
+      "tag": "0077_deliberations_rls",
+      "breakpoints": true
     }
   ]
 }

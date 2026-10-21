@@ -79,6 +79,8 @@ export interface MinutesInput {
   present: readonly string[];
   absent: readonly string[];
   agenda: readonly string[];
+  /** The deliberations recorded on an item (1-based position), already worded. */
+  deliberations?: readonly { position: number; line: string }[];
 }
 
 /** A first draft of the minutes from the convocation and the attendance. */
@@ -93,6 +95,11 @@ export function meetingMinutesDraft(input: MinutesInput): string {
     'Ordine del giorno:',
     ...input.agenda.map((item, i) => `${i + 1}. ${item}`),
     '',
-    ...input.agenda.flatMap((item, i) => [`Punto ${i + 1}: ${item}`, '', '']),
+    ...input.agenda.flatMap((item, i) => [
+      `Punto ${i + 1}: ${item}`,
+      '',
+      ...(input.deliberations ?? []).filter((d) => d.position === i + 1).map((d) => d.line),
+      '',
+    ]),
   ].join('\n');
 }

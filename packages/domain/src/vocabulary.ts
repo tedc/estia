@@ -428,3 +428,23 @@ export type PlanSignatureKind = (typeof PLAN_SIGNATURE_KINDS)[number];
 /** Where a legal deadline of a plan stands: met, met late, still open, missed. */
 export const PLAN_DEADLINE_STATUSES = ['done', 'done_late', 'pending', 'overdue'] as const;
 export type PlanDeadlineStatus = (typeof PLAN_DEADLINE_STATUSES)[number];
+
+/** The outcome of an open vote (votazione palese) on a deliberation. */
+export const DELIBERATION_OUTCOMES = ['approved', 'rejected'] as const;
+export type DeliberationOutcome = (typeof DELIBERATION_OUTCOMES)[number];
+
+/**
+ * The acts a deliberation authorises: a justification or a standing permission counted as a
+ * derogation for year validity, a textbook adoption, the school's limits on assessments.
+ */
+export const DELIBERATION_LINK_KINDS = [
+  'justification',
+  'standing_permission',
+  'textbook_adoption',
+  'assessment_limits',
+] as const;
+export type DeliberationLinkKind = (typeof DELIBERATION_LINK_KINDS)[number];
+
+/** How the chair voted: it breaks a tie when the rule says so. */
+export const VOTE_CHOICES = ['for', 'against', 'abstain'] as const;
+export type VoteChoice = (typeof VOTE_CHOICES)[number];

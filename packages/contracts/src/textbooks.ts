@@ -22,12 +22,22 @@ export const ProposeAdoptionSchema = z.object({
   required: z.boolean().default(true),
 });
 
-export const DecideAdoptionSchema = z.object({
-  status: z.enum(['approved', 'rejected']),
-  decidedOn: DateSchema,
-  /** The decision of the teachers' board, e.g. «Delibera n. 12 del 15/05/2027». */
-  reference: z.string().trim().min(3).max(300),
-});
+export const DecideAdoptionSchema = z
+  .object({
+    status: z.enum(['approved', 'rejected']),
+    decidedOn: DateSchema,
+    /** The decision of the teachers' board, e.g. «Delibera n. 12 del 15/05/2027». */
+    reference: z.string().trim().min(3).max(300).optional(),
+    /**
+     * The deliberation in the register: an approved one of the teachers' board. When given, the
+     * reference is taken from it.
+     */
+    deliberationId: idOf('deliberation').optional(),
+  })
+  .refine((v) => v.reference !== undefined || v.deliberationId !== undefined, {
+    message: 'reference or deliberationId is required',
+    path: ['reference'],
+  });
 
 export const AdoptionSchema = z.object({
   id: z.string(),
@@ -47,6 +57,7 @@ export const AdoptionSchema = z.object({
   status: z.enum(ADOPTION_STATUSES),
   decidedOn: z.string().nullable(),
   decisionReference: z.string().nullable(),
+  decisionDeliberationId: z.string().nullable(),
   cancellation: CancellationSchema,
 });
 

@@ -12,6 +12,7 @@ import {
   uniqueIndex,
 } from 'drizzle-orm/pg-core';
 import { cancellationColumns, sameSchool, tenantColumns, tenantKey } from './columns';
+import { deliberations } from './deliberations';
 import { adoptionKindEnum, adoptionStatusEnum } from './enums';
 import { courses, schoolYears, subjects } from './structure';
 import { users } from './users';
@@ -44,6 +45,8 @@ export const textbookAdoptions = pgTable(
     status: adoptionStatusEnum('status').notNull().default('proposed'),
     decidedOn: date('decided_on'),
     decisionReference: text('decision_reference'),
+    // The deliberation of the teachers' board that decided it, when recorded in the register.
+    decisionDeliberationId: text('decision_deliberation_id'),
     decidedBy: text('decided_by').references(() => users.id),
     decidedAt: timestamp('decided_at', { withTimezone: true }),
     ...cancellationColumns(),
@@ -60,6 +63,11 @@ export const textbookAdoptions = pgTable(
     check(
       'textbook_adoptions_decision_check',
       sql`(${t.status} = 'proposed' and ${t.decidedOn} is null) or (${t.status} <> 'proposed' and ${t.decidedOn} is not null and ${t.decisionReference} is not null and ${t.decidedBy} is not null)`,
+    ),
+    sameSchool(
+      'textbook_adoptions_deliberation_fk',
+      { schoolId: t.schoolId, column: t.decisionDeliberationId },
+      deliberations,
     ),
     sameSchool(
       'textbook_adoptions_school_year_fk',

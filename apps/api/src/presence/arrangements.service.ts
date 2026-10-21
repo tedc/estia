@@ -29,6 +29,7 @@ import {
 } from '../common/access';
 import { SchoolActions } from '../common/actions';
 import { badRequest, notFound } from '../common/api-errors';
+import { linkDeliberation, requireAuthorisingDeliberation } from '../deliberations/authorising';
 import { cancellationBy, cancellationOf } from '../register/cancellation';
 import type { SchoolContext } from '../school-context/school-context';
 
@@ -174,6 +175,8 @@ export class ArrangementsService {
       );
     const id = newId('standingPermission');
     return this.actions.write(ctx, async (tx) => {
+      if (input.deliberationId)
+        await requireAuthorisingDeliberation(tx, input.deliberationId, ['teachers_board']);
       await tx.insert(standingPermissions).values({
         id,
         schoolId: ctx.schoolId,
@@ -187,6 +190,8 @@ export class ArrangementsService {
         countsAsDerogation: input.countsAsDerogation,
         grantedBy: ctx.userId,
       });
+      if (input.deliberationId)
+        await linkDeliberation(tx, ctx, input.deliberationId, 'standing_permission', id);
       return {
         result: { id },
         record: {

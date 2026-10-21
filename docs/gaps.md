@@ -98,3 +98,4 @@ chi la chiude la sposta in fondo con la data.
 | Ruoli del personale (ATA, collaboratore del DS, referenti) con capacità per ruolo e `GET /me/permissions` | 2026-10-21 |
 | Circolari numerate per anno con bozza, firma del DS, presa visione con scadenza, adesione allo sciopero e destinatari per plesso | 2026-10-21 |
 | PFI con tutor, GLO con verbale, approvazione e firma della famiglia di PEI/PDP/PFI, versione in vigore approvata, scadenze di legge parametriche con elenco per presidenza e referente inclusione | 2026-10-21 |
+| Collegio dei docenti e consiglio d'istituto: delibere numerate con numero legale e votazione palese, collegate agli atti che autorizzano | 2026-10-21 |

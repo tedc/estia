@@ -1,0 +1,308 @@
+import { Injectable } from '@nestjs/common';
+import type {
+  CancelRequest,
+  CreatedResponse,
+  Deliberation,
+  RecordDeliberation,
+  RecordedDeliberation,
+  SetAssessmentLimits,
+} from '@registro/contracts';
+import {
+  agendaItems,
+  bodyMeetings,
+  collegialBodies,
+  deliberationLinks,
+  deliberations,
+  meetingAttendance,
+  schools,
+  type TenantTransaction,
+} from '@registro/db';
+import {
+  type BodyKind,
+  DEFAULT_QUORUM_RULES,
+  DEFAULT_TIE_RULE,
+  deliberationReference,
+  newId,
+  voteOutcome,
+} from '@registro/domain';
+import { and, asc, eq, max, sql } from 'drizzle-orm';
+import { meetingOf, membersOf, requireBodyRole } from '../bodies/bodies.service';
+import {
+  hasAnyRole,
+  isAdmin,
+  PRESIDENZA_ROLES,
+  requireAnyRole,
+  STAFF_ROLES,
+  todayInItaly,
+} from '../common/access';
+import { SchoolActions } from '../common/actions';
+import { forbidden, notFound, unprocessable } from '../common/api-errors';
+import { cancellationBy, cancellationOf } from '../register/cancellation';
+import type { SchoolContext } from '../school-context/school-context';
+import { linkDeliberation, requireAuthorisingDeliberation } from './authorising';
+
+const REFUSALS = {
+  quorum_not_reached: 'Manca il numero legale: registra le presenze della riunione.',
+  votes_exceed_present: 'I votanti superano i presenti.',
+  no_votes: 'Nessun voto espresso.',
+  chair_vote_required: 'Parità: indica come ha votato il presidente, il cui voto prevale.',
+} as const;
+
+/** Bodies whose register of deliberations every member of the staff reads. */
+const PUBLIC_REGISTER: readonly BodyKind[] = [
+  'teachers_board',
+  'school_council',
+  'executive_board',
+];
+
+/** Who deliberates the limits on assessments: the teachers' board or the school council. */
+const LIMITS_BODIES: readonly BodyKind[] = ['teachers_board', 'school_council'];
+
+type Row = typeof deliberations.$inferSelect;
+
+/**
+ * Deliberations: recorded on an item of a meeting's agenda with the quorum and an open vote,
+ * numbered per body without holes, annulled and never changed; the acts they authorise.
+ */
+@Injectable()
+export class DeliberationsService {
+  constructor(private readonly actions: SchoolActions) {}
+
+  record(
+    ctx: SchoolContext,
+    meetingId: string,
+    input: RecordDeliberation,
+  ): Promise<RecordedDeliberation> {
+    const id = newId('deliberation');
+    return this.actions.write(ctx, async (tx) => {
+      const { meeting, body } = await meetingOf(tx, meetingId);
+      await requireBodyRole(tx, ctx, body, 'minutes');
+      if (meeting.cancelledAt)
+        throw unprocessable('meeting_cancelled', 'La riunione è stata annullata.');
+      const [item] = await tx
+        .select()
+        .from(agendaItems)
+        .where(eq(agendaItems.id, input.agendaItemId));
+      if (!item || item.meetingId !== meetingId)
+        throw notFound('agenda_item_not_found', 'Il punto non è nell’ordine del giorno.');
+      // One deliberation at a time per body: the next number is read and taken under the lock and
+      // committed with the deliberation, so numbers have no holes and no duplicates.
+      await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`deliberations:${body.id}`}))`);
+      const attendance = await tx
+        .select({ present: meetingAttendance.present })
+        .from(meetingAttendance)
+        .where(eq(meetingAttendance.meetingId, meetingId));
+      const vote = voteOutcome({
+        members: attendance.length,
+        present: attendance.filter((a) => a.present === true).length,
+        votesFor: input.votesFor,
+        votesAgainst: input.votesAgainst,
+        abstentions: input.abstentions,
+        chairVote: input.chairVote ?? null,
+        quorumRule: DEFAULT_QUORUM_RULES[body.kind],
+        tieRule: DEFAULT_TIE_RULE,
+      });
+      if (!vote.ok) throw unprocessable(vote.reason, REFUSALS[vote.reason]);
+      const [last] = await tx
+        .select({ number: max(deliberations.number) })
+        .from(deliberations)
+        .where(eq(deliberations.bodyId, body.id));
+      const number = (last?.number ?? 0) + 1;
+      await tx.insert(deliberations).values({
+        id,
+        schoolId: ctx.schoolId,
+        bodyId: body.id,
+        schoolYearId: body.schoolYearId,
+        meetingId,
+        agendaItemId: item.id,
+        number,
+        title: input.title,
+        text: input.text,
+        membersCount: vote.quorum.members,
+        presentCount: vote.quorum.present,
+        votesFor: input.votesFor,
+        votesAgainst: input.votesAgainst,
+        abstentions: input.abstentions,
+        chairVote: input.chairVote ?? null,
+        decidedByChair: vote.decidedByChair,
+        outcome: vote.outcome,
+        recordedBy: ctx.userId,
+      });
+      const reference = deliberationReference(number, todayInItaly(meeting.scheduledAt));
+      return {
+        result: { id, number, outcome: vote.outcome, reference },
+        record: {
+          action: 'deliberation.record',
+          targetId: id,
+          details: {
+            bodyId: body.id,
+            meetingId,
+            number,
+            outcome: vote.outcome,
+            votesFor: input.votesFor,
+            votesAgainst: input.votesAgainst,
+            abstentions: input.abstentions,
+            present: vote.quorum.present,
+            members: vote.quorum.members,
+          },
+        },
+      };
+    });
+  }
+
+  cancel(ctx: SchoolContext, id: string, input: CancelRequest): Promise<CreatedResponse> {
+    return this.actions.write(ctx, async (tx) => {
+      const row = await this.row(tx, id);
+      const { body } = await meetingOf(tx, row.meetingId);
+      await requireBodyRole(tx, ctx, body, 'convene');
+      if (row.cancelledAt) throw unprocessable('already_cancelled', 'La delibera è già annullata.');
+      await tx
+        .update(deliberations)
+        .set(cancellationBy(ctx, input.reason))
+        .where(eq(deliberations.id, id));
+      return {
+        result: { id },
+        record: { action: 'deliberation.cancel', targetId: id, details: input },
+      };
+    });
+  }
+
+  /** The register of the deliberations of a body (of one school year), by number. */
+  register(ctx: SchoolContext, bodyId: string): Promise<Deliberation[]> {
+    return this.actions.read(ctx, async (tx) => {
+      const [body] = await tx.select().from(collegialBodies).where(eq(collegialBodies.id, bodyId));
+      if (!body) throw notFound('body_not_found', 'Organo inesistente.');
+      await requireRegisterAccess(tx, ctx, body);
+      const rows = await this.rows(tx, eq(deliberations.bodyId, bodyId));
+      return rows;
+    });
+  }
+
+  get(ctx: SchoolContext, id: string): Promise<Deliberation> {
+    return this.actions.read(ctx, async (tx) => {
+      const [found] = await this.rows(tx, eq(deliberations.id, id));
+      if (!found) throw notFound('deliberation_not_found', 'Delibera inesistente.');
+      const [body] = await tx
+        .select()
+        .from(collegialBodies)
+        .where(eq(collegialBodies.id, found.bodyId));
+      if (body) await requireRegisterAccess(tx, ctx, body);
+      const links = await tx
+        .select()
+        .from(deliberationLinks)
+        .where(eq(deliberationLinks.deliberationId, id))
+        .orderBy(asc(deliberationLinks.createdAt));
+      return {
+        ...found,
+        links: links.map((l) => ({
+          id: l.id,
+          kind: l.kind,
+          targetId: l.targetId,
+          createdBy: l.createdBy,
+          createdAt: l.createdAt.toISOString(),
+        })),
+      };
+    });
+  }
+
+  /** The presidenza changes the limits on assessments, citing the deliberation that sets them. */
+  setAssessmentLimits(ctx: SchoolContext, input: SetAssessmentLimits): Promise<CreatedResponse> {
+    requireAnyRole(ctx, PRESIDENZA_ROLES);
+    return this.actions.write(ctx, async (tx) => {
+      const deliberation = await requireAuthorisingDeliberation(
+        tx,
+        input.deliberationId,
+        LIMITS_BODIES,
+      );
+      const [before] = await tx
+        .select({
+          maxPerDay: schools.maxAssessmentsPerDay,
+          maxPerWeek: schools.maxAssessmentsPerWeek,
+        })
+        .from(schools)
+        .where(eq(schools.id, ctx.schoolId));
+      await tx
+        .update(schools)
+        .set({ maxAssessmentsPerDay: input.maxPerDay, maxAssessmentsPerWeek: input.maxPerWeek })
+        .where(eq(schools.id, ctx.schoolId));
+      await linkDeliberation(tx, ctx, input.deliberationId, 'assessment_limits', ctx.schoolId);
+      return {
+        result: { id: ctx.schoolId },
+        record: {
+          action: 'school.assessment_limits',
+          targetId: ctx.schoolId,
+          details: {
+            before: before ?? null,
+            maxPerDay: input.maxPerDay,
+            maxPerWeek: input.maxPerWeek,
+            deliberationId: input.deliberationId,
+            reference: deliberation.reference,
+          },
+        },
+      };
+    });
+  }
+
+  private async rows(
+    tx: TenantTransaction,
+    where: ReturnType<typeof and>,
+  ): Promise<Deliberation[]> {
+    const rows = await tx
+      .select({ d: deliberations, at: bodyMeetings.scheduledAt, position: agendaItems.position })
+      .from(deliberations)
+      .innerJoin(bodyMeetings, eq(bodyMeetings.id, deliberations.meetingId))
+      .innerJoin(agendaItems, eq(agendaItems.id, deliberations.agendaItemId))
+      .where(where)
+      .orderBy(asc(deliberations.number));
+    return rows.map(({ d, at, position }) => deliberationOf(d, at, position));
+  }
+
+  private async row(tx: TenantTransaction, id: string): Promise<Row> {
+    const [row] = await tx.select().from(deliberations).where(eq(deliberations.id, id));
+    if (!row) throw notFound('deliberation_not_found', 'Delibera inesistente.');
+    return row;
+  }
+}
+
+function deliberationOf(d: Row, at: Date, position: number): Deliberation {
+  const meetingDate = todayInItaly(at);
+  return {
+    id: d.id,
+    bodyId: d.bodyId,
+    schoolYearId: d.schoolYearId,
+    meetingId: d.meetingId,
+    meetingDate,
+    agendaItemId: d.agendaItemId,
+    agendaPosition: position,
+    number: d.number,
+    reference: deliberationReference(d.number, meetingDate),
+    title: d.title,
+    text: d.text,
+    membersCount: d.membersCount,
+    presentCount: d.presentCount,
+    votesFor: d.votesFor,
+    votesAgainst: d.votesAgainst,
+    abstentions: d.abstentions,
+    chairVote: d.chairVote,
+    decidedByChair: d.decidedByChair,
+    outcome: d.outcome,
+    links: [],
+    cancellation: cancellationOf(d),
+  };
+}
+
+/**
+ * The deliberations of the teachers' board and of the councils are read by the staff; those of
+ * other bodies (a class council, a GLO) by its members and the administration.
+ */
+async function requireRegisterAccess(
+  tx: TenantTransaction,
+  ctx: SchoolContext,
+  body: typeof collegialBodies.$inferSelect,
+) {
+  if (isAdmin(ctx)) return;
+  if (PUBLIC_REGISTER.includes(body.kind) && hasAnyRole(ctx, STAFF_ROLES)) return;
+  const members = await membersOf(tx, body);
+  if (!members.some((m) => m.userId === ctx.userId))
+    throw forbidden('not_a_member', 'Vedono le delibere i componenti dell’organo e la segreteria.');
+}

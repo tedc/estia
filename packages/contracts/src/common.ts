@@ -82,6 +82,8 @@ export const ID_PREFIX = {
   pfiTutor: 'ptr',
   planApproval: 'pap',
   planSignature: 'psg',
+  deliberation: 'dlb',
+  deliberationLink: 'dll',
 } as const;
 
 /** A public id of one entity, e.g. `idOf('student')` accepts `stu_…` only. */

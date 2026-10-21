@@ -11,6 +11,7 @@ export * from './competences';
 export * from './consents';
 export * from './cover';
 export * from './csv';
+export * from './deliberations';
 export * from './discipline';
 export * from './documents';
 export * from './files';

@@ -156,6 +156,8 @@
 | `collegial_bodies`     | —        | in più il tipo `glo` (gruppo di lavoro per l'inclusione di uno studente) con `student_id`: componenti di diritto i docenti della classe e i genitori; uno per studente e anno |
 | `courses`              | —        | in più `vocational`: indirizzo professionale, i cui studenti hanno il PFI |
 | `schools`              | —        | in più `pei_initial_due_on`, `pei_interim_due_on`, `pei_final_due_on`, `pdp_initial_due_on`, `pfi_initial_due_on`, `pfi_final_due_on` (MM-DD; vuoto = default del dominio) |
+| `deliberations`        | `dlb`    | delibera di un organo collegiale su un punto dell'ordine del giorno di una riunione: titolo, testo, componenti in carica e presenti (numero legale), votazione palese (favorevoli, contrari, astenuti, voto del presidente), esito approvata/respinta; numero progressivo per organo (quindi per anno) senza buchi; si annulla con motivo e tiene il numero, mai modificata |
+| `deliberation_links`   | `dll`    | atto autorizzato da una delibera (tipo e id): giustificazione o permesso permanente in deroga alla validità dell'anno, adozione di un libro di testo, limiti delle verifiche della scuola; scritto con l'atto, mai modificato |
 
 ## Regole di dominio già implementate
 
@@ -198,6 +200,7 @@
 | Capacità per ruolo (minimo privilegio): amministrazione del registro, area del personale, presidenza, docenza, personale, vista di Educazione civica; ruoli ATA e referenti; `can()`, `rolesWith()`, `capabilitiesOf()` | `packages/domain/src/permissions.ts` |
 | Circolari: risposte ammesse per tipo di adesione, termine di 4 giorni per lo sciopero (parametro), scadenze non passate, riepilogo delle adesioni dall'ultima risposta di ciascuno | `packages/domain/src/circulars.ts` |
 | Piani: sezioni del PFI, organo che approva per tipo, versione in vigore dall'ultima approvata, scadenze di legge (default e parametri della scuola), scadenze dovute per studente e loro stato | `packages/domain/src/student-plans.ts` |
+| Numero legale (metà più uno dei componenti in carica, o tutti, per tipo di organo) ed esito della votazione palese (maggioranza dei voti validamente espressi, parità con prevalenza del voto del presidente), riferimento «Delibera n. X del gg/mm/aaaa» e riga del verbale | `packages/domain/src/deliberations.ts` |
 | Ruolo della firma dalla cattedra (prima quella della materia), supplente libero e diverso dall'assente, consegna dei compiti non prima della lezione | `packages/domain/src/lessons.ts` |
 
 ## Scelte da raffinare con l'uso

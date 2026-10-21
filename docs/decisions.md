@@ -3,6 +3,43 @@
 Ogni voce: data, decisione, perché, alternative scartate. Le voci non si cancellano: una
 decisione superata si segna come tale e si rimanda a quella nuova.
 
+## 2026-10-21: delibere numerate degli organi collegiali e atti che autorizzano
+
+**Decisione.** Una delibera (`deliberations`) è di un organo, su un punto dell'ordine del giorno di
+una sua riunione, e la registra chi presiede o il segretario (o l'amministrazione). Il numero legale
+si calcola dalle presenze della riunione (`meeting_attendance`: convocati = componenti in carica,
+presenti = `present`) con una regola per tipo di organo (`DEFAULT_QUORUM_RULES`: metà più uno, cioè
+`floor(n/2) + 1`, per tutti; `all` disponibile per un collegio perfetto); componenti e presenti
+restano scritti nella delibera. L'esito lo calcola il dominio: maggioranza dei voti validamente
+espressi, astenuti esclusi; a parità prevale il voto del presidente (`DEFAULT_TIE_RULE`), che va
+indicato; presidente astenuto o tutti astenuti → respinta. Rifiutata senza numero legale, con più
+votanti che presenti o senza voti; la base dati controlla di nuovo voti ed esito. Il numero è
+progressivo per organo, e quindi per anno perché un organo è di un anno, con lo stesso meccanismo
+delle circolari (`pg_advisory_xact_lock` per organo + indice unico), assegnato alla registrazione;
+una delibera annullata tiene il numero. Gli atti autorizzati sono in `deliberation_links` (tipo +
+id), scritti con l'atto: l'adozione di un libro (`textbook_adoptions.decision_deliberation_id`,
+aggiunto, il riferimento testuale resta e si ricava dalla delibera se manca) vuole una delibera
+approvata del collegio; la giustificazione accettata in deroga e il permesso permanente in deroga
+possono citare una delibera approvata del collegio (facoltativa, per non rompere i client; solo se
+`countsAsDerogation`); i limiti delle verifiche si cambiano con `POST /school/assessment-limits`
+(presidenza) citando una delibera approvata del collegio o del consiglio d'istituto, con il valore
+precedente in `audit_log`. Il verbale bozza riporta le delibere sotto il loro punto. Il registro
+delle delibere del collegio, del consiglio d'istituto e della giunta lo legge il personale; quello
+degli altri organi i componenti e l'amministrazione.
+
+**Perché.** ClasseViva e la Segreteria Digitale tengono il registro delle delibere numerato con
+l'esito e lo citano negli atti: qui serve a rendere controllabile chi ha autorizzato una deroga,
+un libro o un limite. Il numero legale e la parità sono regole di legge che il dominio calcola, non
+che la persona dichiara.
+
+**Da verificare.** D.Lgs. 297/1994, art. 37, c. 2-3 (validità con la metà più uno dei componenti in
+carica; maggioranza assoluta dei voti validamente espressi; parità → prevale il voto del
+presidente) e artt. 7, 8 (collegio dei docenti, consiglio d'istituto): se «metà più uno» con un
+numero dispari di componenti vada arrotondato per eccesso (oggi `floor(n/2) + 1`), se gli astenuti
+vadano esclusi dai voti espressi anche per il consiglio d'istituto secondo il regolamento della
+scuola, e se il consiglio di classe in sede di scrutinio richieda tutti i componenti (`all`). DPR
+122/2009, art. 14, c. 7 per le deroghe del collegio.
+
 ## 2026-10-21: ciclo di PEI, PDP e PFI (GLO, approvazione, firma della famiglia, scadenze)
 
 **Decisione.** Il PFI è un terzo tipo di `student_plans` (`pfi` in fondo a `STUDENT_PLAN_KINDS`):
