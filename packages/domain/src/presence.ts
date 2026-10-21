@@ -29,6 +29,8 @@ export interface PresenceInput {
   outOfClass: readonly OutOfClassSpan[];
   /** The student's choice about religion teaching for the year, if recorded. */
   religionChoice?: ReligionChoice | null;
+  /** Suspended from lessons that day (allontanamento, not «con obbligo di frequenza»). */
+  suspended?: boolean;
 }
 
 /** The moment asked about: an hour, and the clock time when it is "now" or a given time. */
@@ -42,6 +44,7 @@ export interface Moment {
 export type Presence =
   | { status: 'present' }
   | { status: 'absent' }
+  | { status: 'suspended' }
   | { status: 'not_yet_entered' }
   | { status: 'exited' }
   | { status: 'out_of_class'; activity: OutOfClassKind }
@@ -56,6 +59,8 @@ export type Presence =
  */
 export function presenceAt(input: PresenceInput, at: Moment): Presence {
   const { events } = input;
+  // A suspension is not an absence to justify: the student is away by the school's decision.
+  if (input.suspended) return { status: 'suspended' };
   if (events.some((e) => e.kind === 'absence')) return { status: 'absent' };
   if (events.some((e) => e.kind === 'hourly_absence' && e.slot === at.slot))
     return { status: 'absent' };

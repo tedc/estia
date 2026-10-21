@@ -31,6 +31,8 @@ export const PRESENCE_STATUSES = [
   'exited',
   'out_of_class',
   'not_attending_religion',
+  // Away by a disciplinary suspension: not an absence to justify.
+  'suspended',
 ] as const;
 
 const SlotSchema = z.number().int().min(1).max(12);

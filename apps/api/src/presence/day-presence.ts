@@ -1,6 +1,7 @@
 import {
   attendanceEvents,
   classGroups,
+  disciplinaryMeasures,
   enrollments,
   exemptions,
   lessons,
@@ -13,17 +14,21 @@ import {
   timetableEntries,
 } from '@registro/db';
 import {
+  addDays,
   type DayEvent,
   type ExemptionKind,
   entriesOn,
   formatClock,
+  lessonDays,
   type OutOfClassSpan,
   parseClock,
   permissionAppliesOn,
   type ReligionChoice,
   type StandingPermissionKind,
+  suspensionDays,
 } from '@registro/domain';
 import { and, asc, eq, gte, inArray, isNull, lte, or } from 'drizzle-orm';
+import { lessonCalendar } from '../calendar/school-calendar';
 import { tripHoursOfStudents } from '../trips/trip-days';
 
 /** Students enrolled in a class on `date`, by name. */
@@ -49,6 +54,8 @@ export interface DayActs {
   religionChoice: ReligionChoice | null;
   exemptions: ExemptionKind[];
   permissions: { id: string; kind: StandingPermissionKind; clockTime: string }[];
+  /** Away from lessons by a disciplinary suspension. */
+  suspended: boolean;
 }
 
 /**
@@ -69,6 +76,7 @@ export async function presenceInputs(
       religionChoice: null,
       exemptions: [],
       permissions: [],
+      suspended: false,
     });
   if (studentIds.length === 0) return result;
   const ids = [...studentIds];
@@ -141,6 +149,10 @@ export async function presenceInputs(
     result
       .get(o.studentId)
       ?.outOfClass.push({ fromSlot: o.fromSlot, toSlot: o.toSlot, kind: o.kind });
+  for (const id of await suspendedOn(tx, classGroupId, ids, date)) {
+    const acts = result.get(id);
+    if (acts) acts.suspended = true;
+  }
   // Participants of an approved field trip: out of class but present.
   for (const t of await tripHoursOfStudents(tx, ids, date))
     result
@@ -198,4 +210,41 @@ export async function isReligionHour(
     )
     .limit(1);
   return recorded.length > 0;
+}
+
+/**
+ * Of these students, those a disciplinary suspension keeps away from lessons on `date`: its
+ * days are lesson days of the class's calendar (calendar days when the year has none).
+ */
+export async function suspendedOn(
+  tx: TenantTransaction,
+  classGroupId: string,
+  studentIds: readonly string[],
+  date: string,
+): Promise<string[]> {
+  if (studentIds.length === 0) return [];
+  const measures = await tx
+    .select()
+    .from(disciplinaryMeasures)
+    .where(
+      and(
+        inArray(disciplinaryMeasures.studentId, [...studentIds]),
+        eq(disciplinaryMeasures.kind, 'suspension'),
+        lte(disciplinaryMeasures.startsOn, date),
+        isNull(disciplinaryMeasures.cancelledAt),
+      ),
+    );
+  if (measures.length === 0) return [];
+  const [classGroup] = await tx.select().from(classGroups).where(eq(classGroups.id, classGroupId));
+  const calendar = classGroup
+    ? await lessonCalendar(tx, classGroup.schoolYearId, classGroup)
+    : null;
+  return measures
+    .filter((m) => {
+      const days = calendar
+        ? lessonDays(calendar)
+        : Array.from({ length: 400 }, (_, i) => addDays(m.startsOn ?? date, i));
+      return suspensionDays(m, days).includes(date);
+    })
+    .map((m) => m.studentId);
 }

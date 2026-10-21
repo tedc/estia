@@ -1378,3 +1378,16 @@ senza `clockTime` (400 `clock_time_required`) o senza `authorisation` (400 `auth
 di prima (bastano i minuti), così un client che non conosce `strict` non si rompe (regola d'oro 5).
 La webapp lo manda sempre. Quando tutti i client noti lo mandano, si può decidere di renderlo
 predefinito con una nuova versione dell'API.
+
+## 2026-10-21 — Provvedimenti: notifica come «nota» e sospensione nell'appello
+
+Un provvedimento disciplinare mette in coda una notifica alla famiglia (e allo studente
+maggiorenne) con il tipo `note` già esistente: un tipo nuovo vorrebbe dire un valore nuovo
+dell'enum `notification_kind`, cioè una migrazione, e le preferenze delle famiglie sulle note
+valgono bene anche per i provvedimenti. La notifica porta solo l'atto, non il testo.
+Nei giorni di una sospensione (`kind: 'suspension'`, non quella «con obbligo di frequenza»)
+l'appello e la lista di evacuazione mostrano lo studente `suspended`: non è un'assenza registrata,
+quindi non chiede giustificazione. I giorni sono giorni di lezione della classe a partire da
+`startsOn` (`packages/domain/src/discipline.ts` › `suspensionDays`). Se i giorni di sospensione
+debbano contare nel limite di assenze per la validità dell'anno è **da verificare** con un esperto:
+oggi non contano.

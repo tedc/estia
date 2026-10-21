@@ -83,6 +83,7 @@ export const PRESENCE_LABELS: Record<string, string> = {
   exited: 'Uscito',
   out_of_class: 'Fuori classe',
   not_attending_religion: 'Non si avvale di religione',
+  suspended: 'Sospeso (provvedimento)',
 };
 
 export const CLASS_EVENT_LABELS: Record<string, string> = {

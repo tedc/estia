@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { checkAppeal, checkDisciplinaryMeasure, type MeasureDraft } from './discipline';
+import {
+  checkAppeal,
+  checkDisciplinaryMeasure,
+  type MeasureDraft,
+  suspensionDays,
+} from './discipline';
 
 const suspension: MeasureDraft = {
   body: 'class_council',
@@ -65,5 +70,28 @@ describe('checkAppeal', () => {
       reason: 'appeal_out_of_time',
     });
     expect(checkAppeal('2026-10-01', '2026-10-20', 30)).toEqual({ ok: true });
+  });
+});
+
+describe('suspensionDays', () => {
+  const lessonDays = ['2026-10-19', '2026-10-20', '2026-10-21', '2026-10-22', '2026-10-23'];
+
+  it('counts lesson days from the start, or takes the dates given', () => {
+    const base = { kind: 'suspension' as const, startsOn: '2026-10-20', endsOn: null, days: 2 };
+    expect(suspensionDays(base, lessonDays)).toEqual(['2026-10-20', '2026-10-21']);
+    expect(suspensionDays({ ...base, endsOn: '2026-10-23', days: 4 }, lessonDays)).toHaveLength(4);
+  });
+
+  it('keeps in class a suspension with attendance, and other measures', () => {
+    const withAttendance = {
+      kind: 'suspension_with_attendance' as const,
+      startsOn: '2026-10-20',
+      endsOn: null,
+      days: 2,
+    };
+    expect(suspensionDays(withAttendance, lessonDays)).toEqual([]);
+    expect(
+      suspensionDays({ kind: 'warning', startsOn: null, endsOn: null, days: null }, lessonDays),
+    ).toEqual([]);
   });
 });

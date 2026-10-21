@@ -77,3 +77,26 @@ export function checkAppeal(
     .slice(0, 10);
   return filedOn <= last ? { ok: true } : { ok: false, reason: 'appeal_out_of_time' };
 }
+
+/** A recorded measure, for the days it keeps the student away from lessons. */
+export interface MeasureSpan {
+  kind: DisciplinaryMeasureKind;
+  startsOn: string | null;
+  endsOn: string | null;
+  days: number | null;
+}
+
+/**
+ * The days a suspension keeps the student away from lessons: from `startsOn` to `endsOn` when
+ * set, otherwise `days` lesson days from `startsOn` (`lessonDays`: the class's lesson days in
+ * order). A suspension «con obbligo di frequenza» keeps the student in class: no days.
+ */
+export function suspensionDays(measure: MeasureSpan, lessonDays: readonly string[]): string[] {
+  if (measure.kind !== 'suspension' || !measure.startsOn) return [];
+  const from = measure.startsOn;
+  if (measure.endsOn) {
+    const to = measure.endsOn;
+    return lessonDays.filter((d) => d >= from && d <= to);
+  }
+  return lessonDays.filter((d) => d >= from).slice(0, measure.days ?? 0);
+}

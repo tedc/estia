@@ -34,6 +34,7 @@ import {
 } from '../common/access';
 import { SchoolActions } from '../common/actions';
 import { badRequest, forbidden, notFound, unprocessable } from '../common/api-errors';
+import { familyOf, notify } from '../common/notify';
 import { cancellationBy, cancellationOf } from '../register/cancellation';
 import type { SchoolContext } from '../school-context/school-context';
 
@@ -90,6 +91,13 @@ export class DisciplineService {
         await tx
           .insert(disciplinaryMeasureNotes)
           .values(noteIds.map((noteId) => ({ schoolId: ctx.schoolId, measureId: id, noteId })));
+      // The family is told (DPR 249/1998): the notification carries no text, only the act.
+      await notify(tx, ctx.userId, ctx.schoolId, {
+        kind: 'note',
+        targetId: id,
+        studentId: input.studentId,
+        userIds: await familyOf(tx, [input.studentId], input.decidedOn),
+      });
       return {
         result: { id },
         record: {

@@ -21,6 +21,15 @@ const exit = (slot: number | null, clock: number | null): DayEvent => ({
 });
 
 describe('presenceAt', () => {
+  it('shows a suspended student as suspended, not absent', () => {
+    expect(
+      presenceAt(
+        { events: [{ kind: 'absence', slot: null, clock: null }], outOfClass: [], suspended: true },
+        { slot: 1, clock: null },
+      ),
+    ).toEqual({ status: 'suspended' });
+  });
+
   it('is present with no acts', () => {
     expect(presenceAt(none, { slot: 1, clock: null })).toEqual({ status: 'present' });
   });
