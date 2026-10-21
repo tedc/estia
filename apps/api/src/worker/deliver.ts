@@ -2,12 +2,13 @@ import {
   type Database,
   guardianships,
   notificationOutbox,
+  schools as schools_,
   type TenantTransaction,
   withTenant,
 } from '@registro/db';
 import type { Id } from '@registro/domain';
-import { and, asc, eq, sql } from 'drizzle-orm';
-import { todayInItaly } from '../common/access';
+import { and, asc, eq, lte, sql } from 'drizzle-orm';
+import { clockInItaly, todayInItaly } from '../common/access';
 import { guardianMayAct } from '../common/guardians';
 
 /** A notification as a transport sends it: who, what kind, which act. Never the act's content. */
@@ -23,6 +24,13 @@ export interface OutgoingNotification {
 /** Where notifications go: email (NOT-2), push (NOT-3); a log in development. */
 export interface NotificationTransport {
   send(notification: OutgoingNotification): Promise<void>;
+  /** One message with the day's notifications of a person on a channel (NOT-4). */
+  sendDigest?(digest: {
+    schoolId: string;
+    userId: string;
+    channel: string;
+    items: OutgoingNotification[];
+  }): Promise<void>;
 }
 
 /** Attempts before a notification is `failed` for good. */
@@ -104,6 +112,81 @@ export async function deliverPending(
   return report;
 }
 
+/**
+ * Sends the daily digests that are due: for each school, the rows in digest mode of a day already
+ * past, or of today once the school's digest hour has come (`schools.digest_time`), in one message
+ * per person and channel. Recipients are checked again, as for immediate ones.
+ */
+export async function deliverDigests(
+  db: Database,
+  transport: NotificationTransport,
+  options: { now?: Date; onlySchools?: readonly string[] } = {},
+): Promise<{ digests: number; items: number; skipped: number }> {
+  const now = options.now ?? new Date();
+  const today = todayInItaly(now);
+  const clock = clockInItaly(now);
+  const report = { digests: 0, items: 0, skipped: 0 };
+  const schools = (
+    await db.execute<{ id: string }>(
+      sql`select registro_schools_with_digests(${today}::date) as id`,
+    )
+  ).rows
+    .map((r) => r.id)
+    .filter((id) => !options.onlySchools || options.onlySchools.includes(id));
+  for (const schoolId of schools)
+    await withTenant(db, schoolId as Id<'school'>, async (tx) => {
+      const [school] = await tx.select({ digestTime: schools_.digestTime }).from(schools_);
+      const due = (day: string) =>
+        day < today || (day === today && clock >= (school?.digestTime ?? '18:00'));
+      const rows = (
+        await tx
+          .select()
+          .from(notificationOutbox)
+          .where(
+            and(
+              eq(notificationOutbox.status, 'pending'),
+              eq(notificationOutbox.mode, 'digest'),
+              lte(notificationOutbox.digestOn, today),
+            ),
+          )
+          .orderBy(asc(notificationOutbox.createdAt))
+          .for('update', { skipLocked: true })
+      ).filter((r) => r.digestOn !== null && due(r.digestOn));
+      const groups = new Map<string, typeof rows>();
+      for (const row of rows) {
+        if (!(await stillRecipient(tx, row))) {
+          await mark(tx, row.id, { status: 'skipped', lastError: 'recipient_no_longer_allowed' });
+          report.skipped++;
+          continue;
+        }
+        const key = `${row.userId}|${row.channel}`;
+        groups.set(key, [...(groups.get(key) ?? []), row]);
+      }
+      for (const group of groups.values()) {
+        const [first] = group;
+        if (!first || !transport.sendDigest) continue;
+        await transport.sendDigest({
+          schoolId,
+          userId: first.userId,
+          channel: first.channel,
+          items: group.map((r) => ({
+            id: r.id,
+            schoolId: r.schoolId,
+            userId: r.userId,
+            kind: r.kind,
+            channel: r.channel,
+            targetId: r.targetId,
+          })),
+        });
+        for (const r of group)
+          await mark(tx, r.id, { status: 'sent', sentAt: now, attempts: r.attempts + 1 });
+        report.digests++;
+        report.items += group.length;
+      }
+    });
+  return report;
+}
+
 function mark(
   tx: TenantTransaction,
   id: string,
@@ -137,5 +220,9 @@ export class LogTransport implements NotificationTransport {
 
   async send(n: OutgoingNotification): Promise<void> {
     this.write(JSON.stringify({ msg: 'notification', id: n.id, kind: n.kind, channel: n.channel }));
+  }
+
+  async sendDigest(d: { channel: string; items: OutgoingNotification[] }): Promise<void> {
+    this.write(JSON.stringify({ msg: 'digest', channel: d.channel, items: d.items.length }));
   }
 }

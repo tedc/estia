@@ -3,7 +3,7 @@ import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { APP_URL, HAS_TEST_DATABASE, type Harness, startHarness } from '../../test/harness';
 import { addMember, created, type SchoolFixture, setUpSchool } from '../../test/school';
-import { deliverPending, type OutgoingNotification } from './deliver';
+import { deliverDigests, deliverPending, type OutgoingNotification } from './deliver';
 
 /** The worker delivers the outbox once per row, and never to who may no longer receive it. */
 describe.skipIf(!HAS_TEST_DATABASE)('notification worker', () => {
@@ -97,5 +97,38 @@ describe.skipIf(!HAS_TEST_DATABASE)('notification worker', () => {
     expect(rows.length).toBeGreaterThan(0);
     for (const row of rows)
       expect(row).toMatchObject({ status: 'failed', attempts: 5, lastError: 'TypeError' });
+  });
+
+  it("sends the day's digest in one message per person, once its hour has come", async () => {
+    const digestRows = async () =>
+      (
+        await h.owner.db
+          .select()
+          .from(notificationOutbox)
+          .where(eq(notificationOutbox.userId, s.parent.userId))
+      ).filter((r) => r.mode === 'digest' && r.status === 'pending');
+    const pending = await digestRows();
+    expect(pending.length).toBeGreaterThan(1);
+    const day = pending[0]?.digestOn as string;
+    const digests: { userId: string; items: OutgoingNotification[] }[] = [];
+    const transport = {
+      send: async () => {},
+      sendDigest: async (d: { userId: string; items: OutgoingNotification[] }) => {
+        digests.push(d);
+      },
+    };
+    const only = { onlySchools: [s.schoolId] };
+    // Midday of the digest day: before the school's hour (18:00), nothing goes out.
+    await deliverDigests(app.db, transport, { ...only, now: new Date(`${day}T10:00:00Z`) });
+    expect(digests).toEqual([]);
+    // The next day it is due: one message with all of them.
+    const next = new Date(Date.parse(`${day}T10:00:00Z`) + 86_400_000);
+    await deliverDigests(app.db, transport, { ...only, now: next });
+    const forParent = digests.filter((d) => d.userId === s.parent.userId);
+    expect(forParent).toHaveLength(1);
+    expect(forParent[0]?.items.length).toBe(pending.length);
+    expect(await digestRows()).toEqual([]);
+    // Excluded since: the father's digest is skipped, not sent.
+    expect(digests.some((d) => d.userId === father.userId)).toBe(false);
   });
 });

@@ -12,7 +12,9 @@ rompere i livelli. Si collega come `registro_app`; una funzione `SECURITY DEFINE
 lavora dentro `withTenant()`. Prende le righe con `FOR UPDATE SKIP LOCKED` (più copie non consegnano
 due volte), ricontrolla il destinatario (un tutore escluso dopo l'evento: `skipped`), riprova fino
 a 5 volte (`failed`), e nel log scrive solo la classe dell'errore. Trasporto: un log finché non ci
-sono email (NOT-2) e push (NOT-3). Chiude NOT-1.
+sono email (NOT-2) e push (NOT-3). Chiude NOT-1. Il riepilogo giornaliero (`deliverDigests`,
+migrazione 0112) parte all'ora della scuola (`schools.digest_time`), in un solo messaggio per persona
+e canale, con lo stesso ricontrollo dei destinatari. Chiude NOT-4.
 **Scartato.** Un'app separata in `apps/`: avrebbe dovuto copiare le regole dei tutori o farle scendere nel
 dominio insieme alle query.
 

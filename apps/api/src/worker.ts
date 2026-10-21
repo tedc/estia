@@ -1,6 +1,6 @@
 import { createDatabase } from '@registro/db';
 import { loadConfig } from './config';
-import { deliverPending, LogTransport } from './worker/deliver';
+import { deliverDigests, deliverPending, LogTransport } from './worker/deliver';
 
 /**
  * The notification worker: every few seconds it delivers what the outbox holds. Run beside the
@@ -18,6 +18,7 @@ async function main(): Promise<void> {
   });
   while (!stopping) {
     await deliverPending(db.db, transport);
+    await deliverDigests(db.db, transport);
     await new Promise((resolve) => setTimeout(resolve, every));
   }
   await db.close();
