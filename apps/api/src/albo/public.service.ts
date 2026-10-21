@@ -73,20 +73,24 @@ export class PublicPagesService {
       return rows.map(({ n, p }) => {
         const status = publicNoticeStatus({ ...n, cancelled: n.cancelledAt !== null }, today);
         const file = status === 'published' ? files.get(n.id)?.[0] : undefined;
+        // Past its period an act leaves the albo (Garante, linee guida 2014): the public archive
+        // keeps number, kind and dates, not the subject nor the reason of an annulment, which
+        // may name people. The office still reads them in `GET /albo/notices`.
+        const archived = n.publishedUntil < today;
         return {
           id: n.id,
           number: n.number,
           year: n.year,
           signature: publicNoticeSignature(n.number, n.year),
           kind: n.kind,
-          subject: n.subject,
+          subject: archived ? null : n.subject,
           status,
           publishedFrom: n.publishedFrom,
           publishedUntil: n.publishedUntil,
           protocolSignature: p ? protocolSignature(p.number, p.year) : null,
           document: file ?? null,
           cancelledAt: n.cancelledAt?.toISOString() ?? null,
-          cancellationReason: n.cancellationReason,
+          cancellationReason: archived ? null : n.cancellationReason,
         };
       });
     });

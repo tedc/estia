@@ -32,6 +32,7 @@ Breve: i dettagli stanno nei commit e nei documenti.
   chi si è ritirato o trasferito l'ultimo giorno; CSV esportati difesi anche da tab e a capo
   davanti a una formula, numeri negativi intatti.
 - Delibere: nessuna delibera in una riunione con il verbale già approvato (`minutes_approved`).
+- Privacy: l'archivio pubblico dell'albo non mostra più oggetto e motivo di annullamento.
 
 ## 2026-10-21: oltre il registro di classe (solo API)
 

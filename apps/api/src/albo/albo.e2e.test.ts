@@ -167,7 +167,13 @@ describe.skipIf(!HAS_TEST_DATABASE)('albo and transparency, end to end', () => {
 
     const archive = (await anonymous(`/public/schools/${code}/notices?view=archive`)).json();
     expect(archive.notices).toEqual([
-      expect.objectContaining({ id: ids.archived, status: 'archived', document: null }),
+      expect.objectContaining({
+        id: ids.archived,
+        status: 'archived',
+        document: null,
+        // Past its period, the subject (which may name people) leaves the public pages.
+        subject: null,
+      }),
     ]);
 
     const file = await anonymous(`/public/schools/${code}/files/${ids.decreeFile}`);

@@ -3,6 +3,18 @@
 Ogni voce: data, decisione, perché, alternative scartate. Le voci non si cancellano: una
 decisione superata si segna come tale e si rimanda a quella nuova.
 
+## 2026-10-21: l'archivio pubblico dell'albo senza oggetto
+
+**Decisione.** Nelle pagine pubbliche (`GET /public/schools/:code/notices?view=archive`) un atto il
+cui periodo è finito mostra numero, tipo, date e stato, ma non l'oggetto né il motivo
+dell'annullamento (`null`); il documento non era già scaricabile. Durante il periodo restano visibili.
+L'ufficio continua a leggere tutto da `GET /albo/notices`.
+**Perché.** Le linee guida del Garante del 2014 sulla pubblicazione online chiedono che i dati
+personali escano dall'albo alla fine del periodo; l'oggetto («Decreto di nomina di …», graduatorie)
+spesso li contiene, e prima restava pubblico per sempre.
+**Da verificare.** Se l'archivio storico pubblico debba esistere del tutto, o se una scuola possa
+scegliere di mostrare l'oggetto degli atti senza dati personali (parametro della scuola).
+
 ## 2026-10-21: niente partner di pagamento finto in produzione
 
 **Decisione.** `NODE_ENV=production` rifiuta `PAYMENTS_DRIVER=fake` all'avvio; senza un valore, in

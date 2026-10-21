@@ -155,7 +155,8 @@ export const PublicNoticeSchema = z.object({
   year: z.number(),
   signature: z.string(),
   kind: z.enum(PUBLIC_NOTICE_KINDS),
-  subject: z.string(),
+  /** Null in the archive: past its period an act leaves the albo with its personal data. */
+  subject: z.string().nullable(),
   status: z.enum(PUBLIC_NOTICE_STATUSES),
   publishedFrom: z.string(),
   publishedUntil: z.string(),
@@ -164,6 +165,7 @@ export const PublicNoticeSchema = z.object({
   /** Downloadable only while in publication. */
   document: PublicFileSchema.nullable(),
   cancelledAt: z.string().nullable(),
+  /** Null in the archive, like the subject. */
   cancellationReason: z.string().nullable(),
 });
 
