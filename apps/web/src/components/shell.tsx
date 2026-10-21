@@ -234,6 +234,7 @@ function navigation(session: Session, todo: number | null): NavGroup[] {
         { href: '/comunicazioni', label: 'Comunicazioni', prefix: true },
         { href: '/messaggi', label: 'Messaggi' },
         { href: '/colloqui', label: 'Colloqui' },
+        { href: '/uscite', label: 'Uscite e viaggi' },
         { href: '/orario', label: 'Orario' },
       ],
     });
@@ -278,6 +279,7 @@ function navigation(session: Session, todo: number | null): NavGroup[] {
         ...(can.teacher || !can.presidenza ? [] : [{ href: '/messaggi', label: 'Messaggi' }]),
         ...(can.teacher ? [] : [{ href: '/pfi', label: 'PFI e tutor' }]),
         ...(can.teacher ? [] : [{ href: '/documenti', label: 'Documenti dei docenti' }]),
+        ...(can.teacher ? [] : [{ href: '/uscite', label: 'Uscite e viaggi' }]),
       ],
     });
   }

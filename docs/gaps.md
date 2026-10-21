@@ -138,7 +138,6 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | [WEB-4](tasks/WEB-4.md) | Orario, calendario e parametri della scuola | facile | — |
 | [WEB-5](tasks/WEB-5.md) | Scrutini, esiti, carenze e recupero | facile | — |
 | [WEB-7](tasks/WEB-7.md) | Famiglie: tutela, deleghe, moduli, messaggi e notifiche | facile | — |
-| [WEB-8](tasks/WEB-8.md) | Uscite, viaggi e pagamenti | facile | — |
 | [WEB-10](tasks/WEB-10.md) | Segreteria: iscrizioni, passaggio d'anno, importazioni | facile | — |
 | [WEB-12](tasks/WEB-12.md) | Circolari, protocollo, albo e trasparenza | facile | — |
 | [WEB-13](tasks/WEB-13.md) | Statistiche, prenotazioni, libri di testo e competenze | facile | — |
@@ -160,7 +159,6 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | [WEBAPI-16](tasks/WEBAPI-16.md) | pagelle di uno studente per la famiglia | media | — |
 | [WEBAPI-17](tasks/WEBAPI-17.md) | moduli e consensi di uno studente per la segreteria | media | — |
 | [SCR-W18](tasks/SCR-W18.md) | Pagelle | facile | — (bloccata da WEBAPI-16) |
-| [SCR-W20](tasks/SCR-W20.md) | Autorizzazioni alle uscite dal telefono della famiglia | facile | — |
 
 ## P2
 
@@ -249,3 +247,5 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | WEB-11: documenti, organi collegiali, verbali e delibere | 2026-10-21 |
 | SCR-W17: messaggi tra famiglie e docenti con presa visione, segnalazione e orari | 2026-10-21 |
 | SCR-W19: famiglia, persone autorizzate e consensi delle uscite nella scheda della segreteria | 2026-10-21 |
+| SCR-W20: autorizzazioni e moduli dal telefono della famiglia | 2026-10-21 |
+| WEB-8: uscite e viaggi con proposta, approvazione, autorizzazioni, accompagnatori e avvisi di pagamento | 2026-10-21 |

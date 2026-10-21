@@ -416,6 +416,18 @@ export const OUTCOME_LABELS: Record<string, string> = {
   year_not_valid: 'Anno non valido per le assenze',
 };
 
+export const CONSENT_KIND_LABELS: Record<string, string> = {
+  authorisation: 'Autorizzazione',
+  photo_release: 'Liberatoria per foto e video',
+  participation: 'Adesione',
+  other: 'Modulo',
+};
+
+export const FIELD_TRIP_KIND_LABELS: Record<string, string> = {
+  outing: 'Uscita didattica',
+  study_trip: 'Viaggio d’istruzione',
+};
+
 export const STUDY_GROUP_LABELS: Record<string, string> = {
   religion: 'Religione cattolica',
   religion_alternative: 'Attività alternativa',

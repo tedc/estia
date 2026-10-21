@@ -1,6 +1,10 @@
 'use client';
 
-import { BookableMeetingSlotSchema, CommunicationSchema } from '@registro/contracts';
+import {
+  BookableMeetingSlotSchema,
+  CommunicationSchema,
+  MyConsentRequestSchema,
+} from '@registro/contracts';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useState } from 'react';
@@ -13,8 +17,11 @@ import { useLoad } from '@/components/use-load';
 import {
   ASSESSMENT_KIND_LABELS,
   addDays,
+  CONSENT_KIND_LABELS,
   capitalize,
   clockOf,
+  formatDate,
+  formatInstant,
   formatMinutes,
   GRADE_KIND_LABELS,
   longDate,
@@ -37,15 +44,16 @@ export default function FamilyTodayPage() {
   const [justifying, setJustifying] = useState<string | null>(null);
   const { data, error, reload } = useFamilyData(sid);
   const extra = useLoad(async () => {
-    const [communications, meetings] = await Promise.all([
+    const [communications, meetings, consents] = await Promise.all([
       call('/me/communications', { schema: z.array(CommunicationSchema) }),
       can.guardian && !isSelf
         ? call(`/students/${sid}/meeting-slots`, {
             schema: z.array(BookableMeetingSlotSchema),
           }).catch(() => [])
         : Promise.resolve([]),
+      call('/me/consent-requests', { schema: z.array(MyConsentRequestSchema) }).catch(() => []),
     ]);
-    return { communications, meetings };
+    return { communications, meetings, consents };
   }, [call, sid, can.guardian, isSelf]);
 
   if (error) return <ErrorNote error={error} retry={reload} />;
@@ -56,6 +64,11 @@ export default function FamilyTodayPage() {
   );
   const todayEvents = o.attendance.filter((a) => !a.cancellation && a.date === today);
   const unread = (extra.data?.communications ?? []).filter((c) => !c.readAt && !c.cancellation);
+  const consents = (extra.data?.consents ?? []).filter(
+    (r) => r.studentId === sid && !r.form.cancellation,
+  );
+  const toAnswer = consents.filter((r) => r.canAnswer && !r.answer);
+  const answered = consents.filter((r) => r.answer);
   const recent = o.grades
     .filter((g) => !g.cancellation && g.date >= addDays(today, -7))
     .sort((a, b) => b.date.localeCompare(a.date));
@@ -71,6 +84,20 @@ export default function FamilyTodayPage() {
     'Materia';
   const v = o.validity;
   const overall = o.averages.filter((a) => a.average !== null);
+
+  async function answer(requestId: string, value: 'accepted' | 'refused') {
+    if (
+      await toast.run(
+        () =>
+          call(`/consent-requests/${requestId}/answer`, {
+            method: 'POST',
+            body: { answer: value },
+          }),
+        value === 'accepted' ? 'Autorizzazione registrata' : 'Risposta registrata: non autorizzi',
+      )
+    )
+      void extra.reload();
+  }
 
   async function acknowledge(id: string) {
     if (
@@ -115,13 +142,43 @@ export default function FamilyTodayPage() {
         </div>
       </div>
 
-      {toJustify.length + unread.length > 0 ? (
+      {toJustify.length + unread.length + toAnswer.length > 0 ? (
         <section aria-labelledby="sign" style={{ marginTop: 20 }}>
           <h2 id="sign" className="label" style={{ fontWeight: 600, marginBottom: 8 }}>
-            {toJustify.length + unread.length === 1
+            {toJustify.length + unread.length + toAnswer.length === 1
               ? 'Una cosa da firmare'
-              : `${toJustify.length + unread.length} cose da firmare`}
+              : `${toJustify.length + unread.length + toAnswer.length} cose da firmare`}
           </h2>
+          {toAnswer.map((r) => (
+            <div key={r.requestId} className="card">
+              <div className="label" style={{ color: 'inherit' }}>
+                {CONSENT_KIND_LABELS[r.form.kind] ?? 'Modulo'}
+                {r.form.deadline ? `, scade il ${formatDate(r.form.deadline)}` : ''}
+              </div>
+              <strong>{r.form.title}</strong>
+              <p style={{ whiteSpace: 'pre-wrap', marginTop: 6 }}>{r.form.body}</p>
+              <fieldset className="actions" style={{ border: 0, padding: 0, margin: '10px 0 0' }}>
+                <legend className="sr-only">La tua risposta: {r.form.title}</legend>
+                <button
+                  type="button"
+                  className="btn line"
+                  onClick={() => void answer(r.requestId, 'refused')}
+                >
+                  Non autorizzo
+                </button>
+                <button
+                  type="button"
+                  className="btn accent"
+                  onClick={() => void answer(r.requestId, 'accepted')}
+                >
+                  Autorizzo
+                </button>
+              </fieldset>
+              <p className="label" style={{ marginTop: 6 }}>
+                Firmi con il tuo accesso SPID o CIE: non serve il modulo di carta.
+              </p>
+            </div>
+          ))}
           {toJustify.map((a) => (
             <div key={a.id} className="card alert">
               <strong>{describeEvent(a)}</strong>
@@ -188,6 +245,48 @@ export default function FamilyTodayPage() {
         </p>
       )}
 
+      {answered.length > 0 ? (
+        <section aria-labelledby="forms" style={{ marginTop: 20 }}>
+          <h2 id="forms" className="label" style={{ fontWeight: 600, marginBottom: 8 }}>
+            Moduli già firmati
+          </h2>
+          <ul className="plain todo-list">
+            {answered.map((r) => (
+              <li key={r.requestId} className="todo">
+                <span className={`tag ${r.answer === 'accepted' ? 'green' : 'red'}`}>
+                  {r.answer === 'accepted' ? 'Autorizzato' : 'Non autorizzato'}
+                </span>
+                <div className="what">
+                  {r.form.title}
+                  <small>{r.respondedAt ? `Il ${formatInstant(r.respondedAt)}` : ''}</small>
+                </div>
+                {r.responseId && r.canAnswer ? (
+                  <button
+                    type="button"
+                    className="btn small ghost"
+                    aria-label={`Revoca la risposta: ${r.form.title}`}
+                    onClick={async () => {
+                      if (
+                        await toast.run(
+                          () =>
+                            call(`/consent-responses/${r.responseId}/revoke`, {
+                              method: 'POST',
+                              body: { reason: 'Revocata dalla famiglia' },
+                            }),
+                          'Risposta revocata: puoi rispondere di nuovo',
+                        )
+                      )
+                        void extra.reload();
+                    }}
+                  >
+                    Revoca
+                  </button>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
       <div className="cols">
         <Block title="Le lezioni di oggi">
           {lessons.length === 0 ? (

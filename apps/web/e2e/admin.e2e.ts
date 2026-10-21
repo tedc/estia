@@ -438,3 +438,65 @@ test('messaggi: la famiglia scrive a un docente, il docente risponde', async ({
   await expect(page.getByText('Grazie, lo vedo.')).toBeVisible();
   await expect(page.getByText(/^Letto /)).toBeVisible();
 });
+
+test('uscita: il docente propone, il DS approva, la famiglia autorizza, la segreteria fa gli avvisi', async ({
+  page,
+  context,
+}) => {
+  const school = demo();
+  await signInWithPassword(page, school.teacherEmail);
+  await expect(page).toHaveURL(/\/oggi$/);
+  await page.goto('/uscite');
+  await expect(page.getByText('Nessuna uscita in programma.')).toBeVisible();
+  await page.getByRole('button', { name: 'Proponi un’uscita' }).click();
+  const propose = page.getByRole('dialog');
+  await propose.getByLabel('Titolo').fill('Visita al Museo Egizio');
+  await propose.getByLabel('Destinazione').fill('Torino');
+  await expectAccessible(page);
+  await propose.getByRole('button', { name: 'Proponi' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Uscita proposta' })).toBeVisible();
+  await page.getByRole('button', { name: 'Chiedi l’autorizzazione alle famiglie' }).click();
+  await page.getByRole('button', { name: 'Invia la richiesta' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Richiesta inviata' })).toBeVisible();
+  await page.getByRole('button', { name: 'Aggiungi un accompagnatore' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Aggiungi' }).click();
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Accompagnatore aggiunto' }),
+  ).toBeVisible();
+  await expectAccessible(page);
+  await signOut(page);
+
+  await signInWithSpid(context, school.guardianCookie);
+  await page.goto('/');
+  await expect(page).toHaveURL(/\/famiglia\/stu_/);
+  await expect(page.getByText('Visita al Museo Egizio').first()).toBeVisible();
+  await expectAccessible(page);
+  await page.getByRole('button', { name: 'Autorizzo', exact: true }).click();
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Autorizzazione registrata' }),
+  ).toBeVisible();
+  await expect(page.getByText('Autorizzato', { exact: true })).toBeVisible();
+  await page.context().clearCookies();
+
+  await signInWithPassword(page, school.principalEmail);
+  await page.waitForURL(/\/(oggi|segreteria)$/);
+  await page.goto('/uscite');
+  await page.getByRole('button', { name: 'Visita al Museo Egizio' }).click();
+  await page.getByRole('button', { name: 'Approva' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Uscita approvata' })).toBeVisible();
+  await signOut(page);
+
+  await signInWithPassword(page, school.secretaryEmail);
+  await expect(page).toHaveURL(/\/segreteria$/);
+  await page.goto('/segreteria/pagamenti');
+  await page.getByRole('button', { name: 'Nuovo avviso' }).click();
+  await page.getByRole('button', { name: 'Partecipanti di un’uscita' }).click();
+  await page.getByLabel(/^Causale/).fill('Quota uscita al Museo Egizio');
+  await page.getByLabel('Importo in euro').fill('18');
+  await page.getByLabel('Scadenza').fill(nextSchoolDay());
+  await page.getByRole('button', { name: 'Crea gli avvisi' }).click();
+  await expect(page.getByRole('status').filter({ hasText: /avvis[oi] creat/ })).toBeVisible();
+  await page.goto('/uscite');
+  await page.getByRole('button', { name: 'Visita al Museo Egizio' }).click();
+  await expect(page.getByText('Autorizzato', { exact: true })).toBeVisible();
+});
