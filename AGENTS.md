@@ -86,6 +86,9 @@ pnpm check                  # lint + typecheck + test + livelli + percorsi nei d
 pnpm build                  # se hai toccato apps/ o la configurazione di build
 ```
 
+Il commit stesso rilancia `pnpm check` (hook `.githooks/pre-commit`, attivato da `pnpm install`) e
+lo rifiuta se è rosso; i commit che toccano solo `docs/` e `memory/` non lo rilanciano.
+
 Poi, sempre:
 - una riga in `docs/devlog.md` (cosa è entrato, numeri, cosa resta aperto);
 - aggiorna `memory/current-task.md` (stato, prossima azione);
@@ -127,4 +130,6 @@ L'umano prosegue spesso con OpenCode e modelli gratuiti, con poco contesto. Quin
   `opencode.json` carica `memory/current-task.md`;
 - l'umano lavora «come un treno»: l'agente porta a termine tutti i passi da solo e si ferma solo
   per azioni sulla macchina o verso l'esterno (sudo, `/etc/hosts`, push, servizi esterni);
-  commit solo dopo `pnpm check` verde, mai concatenato con `;`.
+  commit solo dopo `pnpm check` verde, mai concatenato con `;`;
+- l'umano sceglie il modello con `oc` (`~/Sites/coder`, fuori da questo repository: profili dei
+  modelli gratuiti che si riparano da soli); il repository non ne dipende, basta OpenCode.
