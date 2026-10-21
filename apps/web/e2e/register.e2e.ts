@@ -35,4 +35,15 @@ test.describe('registro di classe', () => {
     await expect(row.getByText('Fuori classe: PCTO')).toHaveCount(0);
     await expectAccessible(page);
   });
+
+  test('il coordinatore accetta una giustificazione in deroga', async ({ page }) => {
+    await expect(page.getByRole('heading', { name: 'Da sistemare' })).toBeVisible();
+    await page.getByRole('checkbox', { name: /^Rientra nelle deroghe: Giulia Verdi/ }).check();
+    await expectAccessible(page);
+    await page.getByRole('button', { name: /^Accetta la giustificazione di Giulia Verdi/ }).click();
+    await expect(
+      page.getByRole('status').filter({ hasText: 'Giustificazione accettata in deroga' }),
+    ).toBeVisible();
+    await expect(page.getByRole('button', { name: /^Accetta la giustificazione/ })).toHaveCount(0);
+  });
 });

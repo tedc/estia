@@ -7,6 +7,7 @@ import {
   EnrollmentSchema,
   type Lesson,
   LessonSchema,
+  type PendingJustification,
   SlotTimeSchema,
   SubstitutionSchema,
   TeacherMeetingSlotSchema,
@@ -54,7 +55,9 @@ interface MyHour {
 /** The teacher's cockpit: the day as a timeline, what to fix, how the classes are doing. */
 export default function TodayPage() {
   const session = useSession();
-  const { call, me, myClasses, personName, subjectName, className } = session;
+  const { call, can, me, myClasses, personName, subjectName, className } = session;
+  // Only the coordinator or the presidenza recognise a derogation; the API checks it again.
+  const decidesDerogations = can.coordinator || can.presidenza;
   const toast = useToast();
   const today = todayIso();
   const [now, setNow] = useState(nowClock());
@@ -147,16 +150,20 @@ export default function TodayPage() {
   }, [data, me.user.id, today, className, subjectName]);
 
   const accept = useCallback(
-    async (ids: string[]) => {
+    async (ids: string[], countsAsDerogation = false) => {
       const ok = await toast.run(
         async () => {
           for (const id of ids)
             await call(`/justifications/${id}/accept`, {
               method: 'POST',
-              body: { countsAsDerogation: false },
+              body: { countsAsDerogation },
             });
         },
-        ids.length === 1 ? 'Giustificazione accettata' : `${ids.length} giustificazioni accettate`,
+        ids.length === 1
+          ? countsAsDerogation
+            ? 'Giustificazione accettata in deroga'
+            : 'Giustificazione accettata'
+          : `${ids.length} giustificazioni accettate`,
       );
       if (ok) void reload();
     },
@@ -389,7 +396,17 @@ export default function TodayPage() {
                 </Link>
               </li>
             ))}
-            {data.todo.pendingJustifications.length > 0 ? (
+            {decidesDerogations
+              ? data.todo.pendingJustifications.map((j) => (
+                  <DerogationItem
+                    key={`j-${j.justificationId}`}
+                    j={j}
+                    className={className(j.classGroupId)}
+                    onAccept={(derogation) => void accept([j.justificationId], derogation)}
+                  />
+                ))
+              : null}
+            {!decidesDerogations && data.todo.pendingJustifications.length > 0 ? (
               <li className="todo">
                 <span className="kind accent">
                   <Icon name="check" />
@@ -743,5 +760,52 @@ function UpcomingAssessments({
         ))}
       </ul>
     </div>
+  );
+}
+
+/**
+ * One justification for who may recognise a derogation (coordinator, presidenza): the absence
+ * then does not count towards the limit for the validity of the year.
+ */
+function DerogationItem({
+  j,
+  className,
+  onAccept,
+}: {
+  j: PendingJustification;
+  className: string;
+  onAccept: (derogation: boolean) => void;
+}) {
+  const [derogation, setDerogation] = useState(false);
+  const name = `${j.givenName} ${j.familyName}`;
+  return (
+    <li className="todo">
+      <span className="kind accent">
+        <Icon name="check" />
+      </span>
+      <div className="what">
+        Giustificazione di {name} <span className="label">{className}</span>
+        <small>
+          {ATTENDANCE_LABELS[j.eventKind]} del {formatDate(j.eventDate)}: «{j.reason}»
+        </small>
+      </div>
+      <label className="check" style={{ fontSize: 13 }}>
+        <input
+          type="checkbox"
+          checked={derogation}
+          onChange={(e) => setDerogation(e.target.checked)}
+          aria-label={`Rientra nelle deroghe: ${name}, ${formatDate(j.eventDate)}`}
+        />{' '}
+        Rientra nelle deroghe
+      </label>
+      <button
+        type="button"
+        className="btn small line"
+        aria-label={`Accetta la giustificazione di ${name} del ${formatDate(j.eventDate)}`}
+        onClick={() => onAccept(derogation)}
+      >
+        Accetta
+      </button>
+    </li>
   );
 }
