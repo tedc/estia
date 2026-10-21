@@ -125,6 +125,19 @@ export const ScrutinyBoardSchema = z.object({
 });
 
 /** The data of the report card (documento di valutazione), ready to print. */
+/** The report cards of a student: one per closed scrutinio, newest first. */
+export const StudentReportCardsSchema = z.array(
+  z.object({
+    scrutinyId: z.string(),
+    schoolYear: z.string(),
+    className: z.string(),
+    periodName: z.string(),
+    isFinal: z.boolean(),
+    closedAt: z.string(),
+  }),
+);
+export type StudentReportCards = z.infer<typeof StudentReportCardsSchema>;
+
 export const ReportCardSchema = z.object({
   school: z.object({ name: z.string(), ministryCode: z.string() }),
   schoolYear: z.string(),

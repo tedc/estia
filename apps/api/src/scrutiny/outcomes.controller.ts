@@ -21,6 +21,7 @@ import {
   SetCoordinatorSchema,
   type SetOutcome,
   SetOutcomeSchema,
+  StudentReportCardsSchema,
 } from '@registro/contracts';
 import { z } from 'zod';
 import { openApiSchema } from '../common/openapi-schema';
@@ -60,6 +61,16 @@ export class OutcomesController {
   @ApiOkResponse({ schema: openApiSchema(ScrutinyBoardSchema) })
   board(@CurrentSchool() ctx: SchoolContext, @Param('id', scrutinyId) id: string) {
     return this.outcomes.board(ctx, id);
+  }
+
+  /** A student's report cards (closed scrutinies), for the family and the student. */
+  @Get('students/:id/report-cards')
+  @ApiOkResponse({ schema: openApiSchema(StudentReportCardsSchema) })
+  reportCardsOf(
+    @CurrentSchool() ctx: SchoolContext,
+    @Param('id', new ZodValidationPipe(idOf('student'))) id: string,
+  ) {
+    return this.outcomes.reportCardsOf(ctx, id);
   }
 
   @Get('scrutinies/:id/report-cards/:studentId')

@@ -12,6 +12,7 @@ import type {
   ScrutinyDebt,
   SetCoordinator,
   SetOutcome,
+  StudentReportCards,
 } from '@registro/contracts';
 import {
   citizenshipEssays,
@@ -45,7 +46,7 @@ import {
   scrutinyAverage,
   scrutinyMinutesDraft,
 } from '@registro/domain';
-import { and, asc, desc, eq, inArray, isNull } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNotNull, isNull } from 'drizzle-orm';
 import {
   ADMIN_ROLES,
   isAdmin,
@@ -283,6 +284,34 @@ export class OutcomesService {
   }
 
   /** The data of the report card of a closed scrutinio, for the family, the student, the staff. */
+  /**
+   * The report cards of a student: the closed scrutinies they are in, newest first. For the
+   * family (not excluded), the student and the staff who may see the student; each one is read
+   * with `GET /scrutinies/:id/report-cards/:studentId`.
+   */
+  reportCardsOf(ctx: SchoolContext, studentId: string): Promise<StudentReportCards> {
+    return this.actions.read(ctx, async (tx) => {
+      await relationToStudent(tx, ctx, studentId, todayInItaly());
+      const rows = await tx
+        .select({ scrutiny: scrutinies, cls: classGroups, period: periods, year: schoolYears })
+        .from(scrutinyStudents)
+        .innerJoin(scrutinies, eq(scrutinies.id, scrutinyStudents.scrutinyId))
+        .innerJoin(classGroups, eq(classGroups.id, scrutinies.classGroupId))
+        .innerJoin(periods, eq(periods.id, scrutinies.periodId))
+        .innerJoin(schoolYears, eq(schoolYears.id, periods.schoolYearId))
+        .where(and(eq(scrutinyStudents.studentId, studentId), isNotNull(scrutinies.closedAt)))
+        .orderBy(desc(scrutinies.closedAt));
+      return rows.map((r) => ({
+        scrutinyId: r.scrutiny.id,
+        schoolYear: r.year.label,
+        className: className(r.cls),
+        periodName: r.period.name,
+        isFinal: r.scrutiny.isFinal,
+        closedAt: (r.scrutiny.closedAt as Date).toISOString(),
+      }));
+    });
+  }
+
   reportCard(ctx: SchoolContext, scrutinyId: string, studentId: string): Promise<ReportCard> {
     return this.actions.read(ctx, async (tx) => {
       const { scrutiny, cls, period, year } = await this.scrutinyOf(tx, scrutinyId);

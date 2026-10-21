@@ -150,6 +150,13 @@ describe.skipIf(!HAS_TEST_DATABASE)('final outcomes, end to end', () => {
       deferred: null,
     });
     expect(card.subjects.map((x: { grade: number }) => x.grade)).toEqual([4, 7]);
+    // The family finds it among the student's report cards; another teacher does not.
+    expect((await s.parent.client.get(`/students/${s.studentId}/report-cards`)).json()).toEqual([
+      expect.objectContaining({ scrutinyId: ids.scrutiny, className: '3ª B', isFinal: true }),
+    ]);
+    expect(error(await s.otherTeacher.client.get(`/students/${s.studentId}/report-cards`))).toEqual(
+      [403, 'not_your_student'],
+    );
     const debts = (await s.parent.client.get(`/students/${s.studentId}/debts`)).json();
     expect(debts).toHaveLength(1);
     ids.debt = debts[0].id;
