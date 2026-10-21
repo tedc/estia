@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, Query, UseGuards } from '@nestjs/common';
 import { ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import {
   type CancelRequest,
@@ -9,6 +9,7 @@ import {
   CreatePctoActivitySchema,
   idOf,
   MandatoryHoursSchema,
+  PctoOverviewSchema,
   StudentPctoSchema,
 } from '@registro/contracts';
 import { openApiSchema } from '../common/openapi-schema';
@@ -68,6 +69,17 @@ export class MandatoryHoursController {
     @Body(new ZodValidationPipe(CancelRequestSchema)) body: CancelRequest,
   ) {
     return this.hours.cancelExtracurricular(ctx, id, body);
+  }
+
+  /** PCTO hours of every class and student of a year (default: the current one). */
+  @Get('pcto-overview')
+  @ApiOkResponse({ schema: openApiSchema(PctoOverviewSchema) })
+  overview(
+    @CurrentSchool() ctx: SchoolContext,
+    @Query('schoolYearId', new ZodValidationPipe(idOf('schoolYear').optional()))
+    schoolYearId?: string,
+  ) {
+    return this.hours.overview(ctx, schoolYearId);
   }
 
   @Get('students/:id/pcto')

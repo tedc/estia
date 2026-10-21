@@ -5,17 +5,20 @@ import type {
   CreateExtracurricularActivity,
   CreatePctoActivity,
   MandatoryHours,
+  PctoOverview,
   StudentPcto,
 } from '@registro/contracts';
 import {
   classGroups,
   courses,
+  enrollments,
   extracurricularActivities,
   lessonSignatures,
   lessons,
   lessonTags,
   pctoActivities,
   schoolYears,
+  students,
   type TenantTransaction,
   users,
 } from '@registro/db';
@@ -268,6 +271,72 @@ export class MandatoryHoursService {
         })),
         totalMinutes: pctoTotalMinutes(rows.filter((r) => r.cancelledAt === null)),
         requiredMinutes: pctoRequiredMinutes(await pctoTrackOf(tx, studentId)),
+      };
+    });
+  }
+
+  /** Every class of the year with each student's standing PCTO hours: the PCTO referent's view. */
+  overview(ctx: SchoolContext, schoolYearId: string | undefined): Promise<PctoOverview> {
+    if (!hasCapability(ctx, 'pcto.overview'))
+      throw forbidden(
+        'pcto_referent_required',
+        'Le ore PCTO di tutte le classi le vede il referente.',
+      );
+    return this.actions.read(ctx, async (tx) => {
+      const today = todayInItaly();
+      const [year] = schoolYearId
+        ? await tx.select().from(schoolYears).where(eq(schoolYears.id, schoolYearId))
+        : await tx
+            .select()
+            .from(schoolYears)
+            .where(and(lte(schoolYears.startsOn, today), gte(schoolYears.endsOn, today)));
+      if (!year) throw notFound('school_year_not_found', 'Anno scolastico inesistente.');
+      const classes = await tx
+        .select()
+        .from(classGroups)
+        .where(eq(classGroups.schoolYearId, year.id))
+        .orderBy(asc(classGroups.level), asc(classGroups.section));
+      const ids = classes.map((c) => c.id);
+      const enrolled = ids.length
+        ? await tx
+            .select({
+              studentId: enrollments.studentId,
+              classGroupId: enrollments.classGroupId,
+              givenName: students.givenName,
+              familyName: students.familyName,
+            })
+            .from(enrollments)
+            .innerJoin(students, eq(students.id, enrollments.studentId))
+            .where(and(inArray(enrollments.classGroupId, ids), isNull(enrollments.endsOn)))
+            .orderBy(asc(students.familyName), asc(students.givenName))
+        : [];
+      const activities = enrolled.length
+        ? await tx
+            .select()
+            .from(pctoActivities)
+            .where(
+              and(
+                inArray(
+                  pctoActivities.studentId,
+                  enrolled.map((e) => e.studentId),
+                ),
+                isNull(pctoActivities.cancelledAt),
+              ),
+            )
+        : [];
+      return {
+        schoolYearId: year.id,
+        classes: classes.map((c) => ({
+          classGroupId: c.id,
+          className: `${c.level}ª ${c.section}`,
+          students: enrolled
+            .filter((e) => e.classGroupId === c.id)
+            .map((e) => ({
+              studentId: e.studentId,
+              studentName: `${e.familyName} ${e.givenName}`,
+              totalMinutes: pctoTotalMinutes(activities.filter((a) => a.studentId === e.studentId)),
+            })),
+        })),
       };
     });
   }

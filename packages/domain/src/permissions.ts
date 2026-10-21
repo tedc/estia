@@ -58,6 +58,8 @@ export const CAPABILITIES = [
    * of the students; never the DSGA, who runs the accounts. Teachers read them through their class.
    */
   'students.special',
+  /** PCTO hours of every class and student (aggregates only): the PCTO referent and the presidenza. */
+  'pcto.overview',
 ] as const;
 export type Capability = (typeof CAPABILITIES)[number];
 
@@ -105,6 +107,7 @@ const GRANTS: Record<Capability, readonly Role[]> = {
   'staff_requests.decide_ata': ['dsga'],
   'payments.manage': ['principal', 'dsga', 'secretary', 'admin_assistant_students'],
   'students.special': [...PRESIDENZA, 'secretary', 'admin_assistant_students'],
+  'pcto.overview': ['pcto_referent', ...PRESIDENZA],
 };
 
 /** The roles holding a capability. */

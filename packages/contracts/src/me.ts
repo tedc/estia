@@ -65,6 +65,7 @@ export const CAPABILITIES = [
   'staff_requests.decide_ata',
   'payments.manage',
   'students.special',
+  'pcto.overview',
 ] as const;
 
 /** What this session may do in the school, from its effective roles. */

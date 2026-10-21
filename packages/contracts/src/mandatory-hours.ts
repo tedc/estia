@@ -70,7 +70,22 @@ export const StudentPctoSchema = z.object({
   requiredMinutes: z.number().nullable().optional(),
 });
 
+/** PCTO hours of every student of every class of a year: for the PCTO referent. */
+export const PctoOverviewSchema = z.object({
+  schoolYearId: z.string(),
+  classes: z.array(
+    z.object({
+      classGroupId: z.string(),
+      className: z.string(),
+      students: z.array(
+        z.object({ studentId: z.string(), studentName: z.string(), totalMinutes: z.number() }),
+      ),
+    }),
+  ),
+});
+
 export type MandatoryHours = z.infer<typeof MandatoryHoursSchema>;
+export type PctoOverview = z.infer<typeof PctoOverviewSchema>;
 export type CreatePctoActivity = z.infer<typeof CreatePctoActivitySchema>;
 export type CreateExtracurricularActivity = z.infer<typeof CreateExtracurricularActivitySchema>;
 export type PctoActivity = z.infer<typeof PctoActivitySchema>;
