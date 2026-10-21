@@ -160,6 +160,27 @@ describe.skipIf(!HAS_TEST_DATABASE)('collegial bodies, end to end', () => {
         }),
       ),
     ).toEqual([422, 'rule_violated']);
+    // Held, with approved minutes, the meeting is not cancelled afterwards.
+    expect(
+      error(
+        await coordinator.client.post(`/body-meetings/${ids.meeting}/cancel`, { reason: 'errore' }),
+      ),
+    ).toEqual([422, 'minutes_approved']);
+    // In a cancelled meeting nothing is recorded.
+    const other = await created(
+      coordinator.client.post(`/bodies/${ids.council}/meetings`, {
+        scheduledAt: inDays(20),
+        place: 'Aula 12',
+        agenda: ['Andamento didattico'],
+      }),
+    );
+    await created(
+      coordinator.client.post(`/body-meetings/${other}/cancel`, { reason: 'rinviata' }),
+    );
+    expect(error(await coordinator.client.post(`/body-meetings/${other}/minutes`, {}))).toEqual([
+      422,
+      'meeting_cancelled',
+    ]);
   });
 
   it('lets a department be chaired by the teacher the administration names', async () => {

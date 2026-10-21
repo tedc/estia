@@ -78,6 +78,10 @@ describe.skipIf(!HAS_TEST_DATABASE)('staff absences and cover, end to end', () =
       403,
       'role_required',
     ]);
+    // An absence of the personnel is for the personnel, never for a parent.
+    expect(
+      error(await s.secretary.post('/staff-absences', { ...absence, userId: s.parent.userId })),
+    ).toEqual([404, 'member_not_found']);
     await created(s.secretary.post('/staff-absences', absence));
     const list = (await s.secretary.get(`/staff-absences?from=${DAY}&to=${DAY}`)).json();
     expect(list).toMatchObject([

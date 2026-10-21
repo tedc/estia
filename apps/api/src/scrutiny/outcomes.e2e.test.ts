@@ -180,8 +180,14 @@ describe.skipIf(!HAS_TEST_DATABASE)('final outcomes, end to end', () => {
         ...extra,
       });
     expect(error(await complete())).toEqual([400, 'recovery_missing']);
-    await created(recovery(coordinator.client));
+    ids.recovery = await created(recovery(coordinator.client));
     await created(complete());
+    // The admission rests on the recovery test: that test is not annulled under it.
+    expect(
+      error(
+        await s.secretary.post(`/recovery-results/${ids.recovery}/cancel`, { reason: 'errore' }),
+      ),
+    ).toEqual([422, 'outcome_completed']);
     // (7 + 6 recovered + behaviour 8) / 3 = 7: third year, 6 < M ≤ 7 → band 8–9, lower end.
     const card = (
       await s.parent.client.get(`/scrutinies/${ids.scrutiny}/report-cards/${s.studentId}`)

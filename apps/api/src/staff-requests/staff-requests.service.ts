@@ -33,7 +33,7 @@ import {
   staffRequestDecider,
   staffRequestSubject,
 } from '@registro/domain';
-import { and, desc, eq, inArray, isNull, type SQL } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNull, type SQL, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { hasCapability, todayInItaly } from '../common/access';
 import { SchoolActions } from '../common/actions';
@@ -96,6 +96,11 @@ export class StaffRequestsService {
         toSlot: input.toSlot ?? null,
         minutes: input.minutes ?? null,
       };
+      // One request of a person at a time: the limits (holidays, L. 104 days) are read and
+      // checked under the lock, so two submissions at once cannot both fit under them.
+      await tx.execute(
+        sql`select pg_advisory_xact_lock(hashtext(${`staff_requests:${ctx.userId}`}))`,
+      );
       const earlier = await tx
         .select({
           kind: staffRequests.kind,
@@ -408,6 +413,9 @@ async function insertAbsence(
  * with its own titolario must have the class.
  */
 async function requestClass(tx: TenantTransaction, ctx: SchoolContext): Promise<string> {
+  // The first requests of a school may arrive together: the titolario is read and completed one
+  // at a time, so the second one finds the class the first one created.
+  await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`titolario:${ctx.schoolId}`}))`);
   const active = await tx
     .select({ id: protocolClasses.id, code: protocolClasses.code })
     .from(protocolClasses)

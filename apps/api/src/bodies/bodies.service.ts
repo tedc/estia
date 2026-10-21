@@ -45,7 +45,7 @@ import {
   meetingMinutesDraft,
   newId,
 } from '@registro/domain';
-import { and, asc, desc, eq, gte, inArray, isNull, lte, or } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, lte, or } from 'drizzle-orm';
 import {
   ADMIN_ROLES,
   isAdmin,
@@ -454,6 +454,14 @@ export class BodiesService {
     return this.actions.write(ctx, async (tx) => {
       const { body } = await meetingOf(tx, id);
       await requireBodyRole(tx, ctx, body, 'convene');
+      // A meeting held, with approved minutes, is an act: it is not cancelled afterwards.
+      const [approved] = await tx
+        .select({ id: meetingMinutes.id })
+        .from(meetingMinutes)
+        .where(and(eq(meetingMinutes.meetingId, id), isNotNull(meetingMinutes.approvedAt)))
+        .limit(1);
+      if (approved)
+        throw unprocessable('minutes_approved', 'Il verbale della riunione è già approvato.');
       await tx
         .update(bodyMeetings)
         .set(cancellationBy(ctx, input.reason))
@@ -535,8 +543,9 @@ export class BodiesService {
     input: RecordAttendance,
   ): Promise<CreatedResponse> {
     return this.actions.write(ctx, async (tx) => {
-      const { body } = await meetingOf(tx, id);
+      const { body, meeting } = await meetingOf(tx, id);
       await requireBodyRole(tx, ctx, body, 'attendance');
+      refuseCancelled(meeting);
       const rows = await tx
         .select()
         .from(meetingAttendance)
@@ -574,6 +583,7 @@ export class BodiesService {
     return this.actions.write(ctx, async (tx) => {
       const { body, meeting } = await meetingOf(tx, id);
       await requireBodyRole(tx, ctx, body, 'minutes');
+      refuseCancelled(meeting);
       const versions = await tx
         .select()
         .from(meetingMinutes)
@@ -614,8 +624,9 @@ export class BodiesService {
 
   approveMinutes(ctx: SchoolContext, id: string, version: number): Promise<CreatedResponse> {
     return this.actions.write(ctx, async (tx) => {
-      const { body } = await meetingOf(tx, id);
+      const { body, meeting } = await meetingOf(tx, id);
       await requireBodyRole(tx, ctx, body, 'convene');
+      refuseCancelled(meeting);
       const versions = await tx
         .select()
         .from(meetingMinutes)
@@ -818,6 +829,12 @@ export async function requireBodyRole(
       'Lo fa chi presiede l’organo (o il segretario per il verbale).',
     );
 }
+/** Nothing is recorded in a cancelled meeting: attendance, minutes, approvals. */
+function refuseCancelled(meeting: { cancelledAt: Date | null }) {
+  if (meeting.cancelledAt)
+    throw unprocessable('meeting_cancelled', 'La riunione è stata annullata.');
+}
+
 /** For attachments of minutes: read like the meeting, write like the minutes. */
 export async function requireMeetingAccess(
   tx: TenantTransaction,

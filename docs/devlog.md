@@ -39,6 +39,10 @@ Breve: i dettagli stanno nei commit e nei documenti.
   (`CHECK … NOT VALID`, l'aggiornamento non fallisce sui dati vecchi), motivazione obbligatoria per
   il non ammesso, allegati congelati sugli atti approvati (trigger), un solo documento per atto
   dell'albo (indice unico). Il database di sviluppo va aggiornato con `pnpm db:migrate`.
+- Correttezza: assenze del personale e accompagnatori solo per personale in servizio; la prova di
+  recupero su cui poggia l'esito di settembre non si annulla prima dell'esito; domande del personale
+  in serie per persona (limiti) e titolario creato una volta; nessun atto in una riunione annullata,
+  nessun annullamento di una riunione con verbale approvato.
 
 ## 2026-10-21: oltre il registro di classe (solo API)
 

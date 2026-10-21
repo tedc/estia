@@ -31,6 +31,7 @@ import {
   isoWeekday,
   newId,
   rankCandidates,
+  rolesWith,
 } from '@registro/domain';
 import { and, asc, eq, gte, inArray, isNull, lte, or } from 'drizzle-orm';
 import { classDayStatus } from '../calendar/school-calendar';
@@ -40,6 +41,7 @@ import {
   STAFF_ADMIN_ROLES,
   teachesClass,
   teachingsOn,
+  todayInItaly,
 } from '../common/access';
 import { SchoolActions } from '../common/actions';
 import { badRequest, notFound } from '../common/api-errors';
@@ -429,13 +431,22 @@ export class CoverService {
     return result;
   }
 
+  /** A member of the personnel today: never a family, nor who has left the school. */
   private async requireMember(tx: TenantTransaction, userId: string) {
+    const today = todayInItaly();
     const rows = await tx
       .select({ id: memberships.id })
       .from(memberships)
-      .where(eq(memberships.userId, userId))
+      .where(
+        and(
+          eq(memberships.userId, userId),
+          inArray(memberships.role, [...rolesWith('staff.member')]),
+          or(isNull(memberships.endsOn), gte(memberships.endsOn, today)),
+        ),
+      )
       .limit(1);
-    if (rows.length === 0) throw notFound('member_not_found', 'Persona non della scuola.');
+    if (rows.length === 0)
+      throw notFound('member_not_found', 'Persona non del personale della scuola.');
   }
 
   private cancel(

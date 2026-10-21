@@ -407,8 +407,40 @@ export class OutcomesService {
     });
   }
 
-  cancelRecovery(ctx: SchoolContext, id: string, input: CancelRequest): Promise<CreatedResponse> {
+  /**
+   * A recovery result the September outcome rests on stays while that outcome stands: annul the
+   * outcome first, so an admission never rests on an annulled act.
+   */
+  async cancelRecovery(
+    ctx: SchoolContext,
+    id: string,
+    input: CancelRequest,
+  ): Promise<CreatedResponse> {
     requireAnyRole(ctx, ADMIN_ROLES);
+    const used = await this.actions.read(ctx, async (tx) => {
+      const [row] = await tx
+        .select({ debt: scrutinyDebts })
+        .from(recoveryResults)
+        .innerJoin(scrutinyDebts, eq(scrutinyDebts.id, recoveryResults.debtId))
+        .where(eq(recoveryResults.id, id));
+      if (!row) return false;
+      const [outcome] = await tx
+        .select({ id: deferredOutcomes.id })
+        .from(deferredOutcomes)
+        .where(
+          and(
+            eq(deferredOutcomes.scrutinyId, row.debt.scrutinyId),
+            eq(deferredOutcomes.studentId, row.debt.studentId),
+            isNull(deferredOutcomes.cancelledAt),
+          ),
+        );
+      return Boolean(outcome);
+    });
+    if (used)
+      throw unprocessable(
+        'outcome_completed',
+        'Su questa prova poggia l’esito di settembre: annulla prima l’esito.',
+      );
     return this.cancel(ctx, id, input, recoveryResults, 'recovery_result');
   }
 

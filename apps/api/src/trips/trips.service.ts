@@ -195,7 +195,8 @@ export class TripsService {
   ): Promise<CreatedResponse> {
     const id = newId('tripCompanion');
     return this.actions.write(ctx, async (tx) => {
-      await this.editable(tx, ctx, tripId);
+      const trip = await this.editable(tx, ctx, tripId);
+      // A teacher of the school on the days of the trip: not one who has left.
       const staff = await tx
         .select({ id: memberships.id })
         .from(memberships)
@@ -203,6 +204,7 @@ export class TripsService {
           and(
             eq(memberships.userId, input.teacherId),
             inArray(memberships.role, ['teacher', 'class_coordinator']),
+            or(isNull(memberships.endsOn), gte(memberships.endsOn, trip.endsOn)),
           ),
         )
         .limit(1);
