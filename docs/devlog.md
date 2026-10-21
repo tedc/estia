@@ -52,6 +52,8 @@ Breve: i dettagli stanno nei commit e nei documenti.
 - Pagamenti: se la scrittura degli avvisi fallisce, le posizioni già aperte si annullano presso il
   partner; l'aggiornamento registra l'annullamento fatto dal partner. PAG-2 sale a `difficile`.
 - Organi collegiali: componenti e candidati sono persone della scuola (`not_a_school_member`).
+- Revisione chiusa: riepilogo in `docs/security.md`; schede nuove SEC-1 (difficile, con il test
+  da sbloccare), TEST-1 (media), TRIP-3 (difficile); NOT-1 con il ricontrollo dei destinatari.
 
 ## 2026-10-21: oltre il registro di classe (solo API)
 
