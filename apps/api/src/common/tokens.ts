@@ -11,3 +11,5 @@ export const PAYMENT_GATEWAY = Symbol('PAYMENT_GATEWAY');
 export const LOGGER = Symbol('LOGGER');
 // The antivirus run on attachments before they are stored (src/storage/virus-scanner.ts).
 export const VIRUS_SCANNER = Symbol('VIRUS_SCANNER');
+// The school's PEC mailbox (src/protocol/pec-gateway.ts).
+export const PEC_GATEWAY = Symbol('PEC_GATEWAY');

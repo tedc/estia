@@ -69,6 +69,8 @@ const ConfigSchema = z
     VIRUS_SCANNER: z.enum(['none', 'test-signature', 'clamd']).default('test-signature'),
     CLAMD_HOST: z.string().optional(),
     CLAMD_PORT: z.coerce.number().int().positive().default(3310),
+    // The school's PEC mailbox for the protocol (src/protocol/pec-gateway.ts): only `fake` exists.
+    PEC_DRIVER: z.enum(['fake']).default('fake'),
   })
   .superRefine((env, ctx) => {
     if (env.STORAGE_DRIVER === 's3') {

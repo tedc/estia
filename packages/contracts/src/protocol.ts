@@ -157,3 +157,27 @@ export const ProtocolFileSchema = z.object({
 export type OpenProtocolFile = z.infer<typeof OpenProtocolFileSchema>;
 export type FileProtocolEntry = z.infer<typeof FileProtocolEntrySchema>;
 export type ProtocolFile = z.infer<typeof ProtocolFileSchema>;
+
+/** Protocol the PEC messages received, in this class of the titolario. */
+export const PecFetchSchema = z.object({ classId: idOf('protocolClass') });
+export const PecFetchedSchema = z.object({
+  registered: z.array(
+    z.object({ messageId: z.string(), signature: z.string(), documentSha256: z.string() }),
+  ),
+  alreadyRegistered: z.number(),
+});
+export const PecSendSchema = z.object({
+  to: z.string().trim().email(),
+  subject: z.string().trim().min(3).max(1000),
+  body: z.string().trim().min(1).max(100_000),
+  classId: idOf('protocolClass'),
+});
+export const PecSentSchema = z.object({
+  messageId: z.string(),
+  signature: z.string(),
+  documentSha256: z.string(),
+});
+export type PecFetch = z.infer<typeof PecFetchSchema>;
+export type PecFetched = z.infer<typeof PecFetchedSchema>;
+export type PecSend = z.infer<typeof PecSendSchema>;
+export type PecSent = z.infer<typeof PecSentSchema>;

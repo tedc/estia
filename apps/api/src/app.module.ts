@@ -27,6 +27,7 @@ import {
   DATABASE,
   LOGGER,
   PAYMENT_GATEWAY,
+  PEC_GATEWAY,
   STORAGE,
   VIRUS_SCANNER,
 } from './common/tokens';
@@ -71,6 +72,9 @@ import { ArrangementsService } from './presence/arrangements.service';
 import { PresenceController } from './presence/presence.controller';
 import { PresenceService } from './presence/presence.service';
 import { ProtocolFilesService } from './protocol/files.service';
+import { PecController } from './protocol/pec.controller';
+import { PecService } from './protocol/pec.service';
+import { createPecGateway } from './protocol/pec-gateway';
 import { ProtocolController } from './protocol/protocol.controller';
 import { ProtocolService } from './protocol/protocol.service';
 import { RegisterController } from './register/register.controller';
@@ -171,6 +175,7 @@ export class AppModule implements OnApplicationShutdown {
         PlanCycleController,
         DeliberationsController,
         ProtocolController,
+        PecController,
         AlboController,
         PublicPagesController,
         StaffRequestsController,
@@ -187,6 +192,8 @@ export class AppModule implements OnApplicationShutdown {
         { provide: APP_FILTER, useClass: ApiExceptionFilter },
         { provide: STORAGE, useValue: createStorage(config) },
         { provide: VIRUS_SCANNER, useValue: createVirusScanner(config) },
+        { provide: PEC_GATEWAY, useValue: createPecGateway(config) },
+        PecService,
         { provide: PAYMENT_GATEWAY, useValue: createPaymentGateway(config) },
         SchoolContextGuard,
         SchoolActions,
