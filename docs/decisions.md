@@ -3,6 +3,39 @@
 Ogni voce: data, decisione, perché, alternative scartate. Le voci non si cancellano: una
 decisione superata si segna come tale e si rimanda a quella nuova.
 
+## 2026-10-21: circolari numerate con firma del DS, presa visione con scadenza e adesioni
+
+**Decisione.** Le circolari allargano `communications` invece di una tabella nuova: colonne
+additive per lo stato (bozza → pubblicata), il numero e l'anno, chi firma e quando, la scadenza
+della presa visione, l'adesione richiesta e il plesso; una tabella `communication_adhesions` per le
+risposte (solo aggiunte, vale l'ultima; vincolo che la lega a `communication_recipients`, così
+risponde solo un destinatario). `consent_forms` resta per i moduli delle famiglie: un'adesione allo
+sciopero non è un consenso, ha risposte fisse per tipo e riguarda il personale. La segreteria, il
+DSGA e la presidenza (`circulars.draft`) preparano la bozza, il DS o chi agisce per lui
+(`circulars.sign`: DS, vicario, collaboratore) firma e pubblica: solo allora si assegna il numero
+e si risolvono i destinatari. Il numero è il successivo dell'anno, letto e scritto nella
+transazione di pubblicazione sotto un `pg_advisory_xact_lock` per anno scolastico, con indice
+unico `(school_id, school_year_id, number)` come rete: niente buchi (un rollback non consuma il
+numero) né doppioni (test con quattro firme simultanee). Una bozza non si modifica: si scarta con
+motivo e se ne scrive un'altra; un trigger rifiuta una seconda pubblicazione e i destinatari di una
+bozza. Le comunicazioni già esistenti restano valide senza numero; `POST /communications` resta per
+gli avvisi non numerati. Destinatari per plesso: docenti, famiglie e/o studenti delle classi del
+plesso nell'anno in corso. La firma è l'atto di pubblicazione del DS registrato con nome e ora
+(firma autografa sostituita a mezzo stampa, D.Lgs. 39/1993, art. 3); la firma digitale di un PDF
+allegato è fuori da questa voce.
+**Perché.** È ciò che fanno ClasseViva e la Segreteria Digitale (bacheca con numero, presa visione
+e adesione allo sciopero) senza duplicare destinatari, prese visione, allegati e notifiche, che le
+comunicazioni hanno già.
+**Da verificare.** L'obbligo e i tempi della comunicazione dello sciopero (L. 146/1990 e Accordo
+nazionale 2 dicembre 2020 sui servizi pubblici essenziali del comparto istruzione, art. 3:
+dichiarazione «entro il quarto giorno dall'invio», oggi `DEFAULT_STRIKE_DECLARATION_DAYS`, e
+comunicazione alle famiglie entro cinque giorni prima dello sciopero); il termine di 48 ore per
+l'assemblea sindacale (CCNL istruzione e ricerca); se il collaboratore del DS possa firmare per
+delega (D.Lgs. 165/2001, art. 25, c. 5); la conservazione delle circolari e delle prese visione
+(massimario di scarto delle istituzioni scolastiche, DPR 445/2000 e linee guida AgID sulla
+formazione e conservazione dei documenti informatici) e se la numerazione debba coincidere con il
+protocollo informatico.
+
 ## 2026-10-21: ruoli del personale e capacità
 
 **Decisione.** Nuovi ruoli in fondo a `ROLES` (e all'enum `role`): collaboratore del DS, DSGA,

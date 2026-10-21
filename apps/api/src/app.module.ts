@@ -15,6 +15,8 @@ import { ClassEventsService } from './class-events/class-events.service';
 import { SchoolActions } from './common/actions';
 import { ApiExceptionFilter } from './common/api-exception.filter';
 import { APP_CONFIG, AUTH, AUTH_DATABASE, DATABASE, STORAGE } from './common/tokens';
+import { CircularsController } from './communications/circulars.controller';
+import { CircularsService } from './communications/circulars.service';
 import { CommunicationsController } from './communications/communications.controller';
 import { CommunicationsService } from './communications/communications.service';
 import { CompetencesController } from './competences/competences.controller';
@@ -130,6 +132,7 @@ export class AppModule implements OnApplicationShutdown {
         ResourcesController,
         TextbooksController,
         CompetencesController,
+        CircularsController,
       ],
       providers: [
         { provide: APP_CONFIG, useValue: config },
@@ -175,6 +178,7 @@ export class AppModule implements OnApplicationShutdown {
         ResourcesService,
         TextbooksService,
         CompetencesService,
+        CircularsService,
       ],
       exports: [AUTH],
     };

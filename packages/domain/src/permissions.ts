@@ -20,6 +20,10 @@ export const CAPABILITIES = [
   'staff.member',
   /** Educazione civica hours of every class (L. 92/2019): its coordinating teacher. */
   'civics.overview',
+  /** Draft circulars (circolari) for the principal to sign: the office and the presidenza. */
+  'circulars.draft',
+  /** Sign and publish circulars, which numbers them: the principal and who acts for them. */
+  'circulars.sign',
 ] as const;
 export type Capability = (typeof CAPABILITIES)[number];
 
@@ -56,6 +60,8 @@ const GRANTS: Record<Capability, readonly Role[]> = {
     'pcto_referent',
   ],
   'civics.overview': ['civics_referent'],
+  'circulars.draft': [...REGISTER_ADMIN, 'admin_assistant_staff'],
+  'circulars.sign': PRESIDENZA,
 };
 
 /** The roles holding a capability. */

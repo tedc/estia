@@ -85,6 +85,7 @@ export const ID_PREFIXES = {
   textbookAdoption: 'tba',
   competenceModel: 'cpm',
   competenceCertificate: 'ccr',
+  communicationAdhesion: 'cad',
   authSession: 'ses',
   authAccount: 'acc',
   authVerification: 'vrf',

@@ -1,6 +1,5 @@
 import { Injectable } from '@nestjs/common';
 import type {
-  Audience,
   CancelRequest,
   Communication,
   CreatedResponse,
@@ -11,24 +10,36 @@ import type {
 } from '@registro/contracts';
 import {
   classEvents,
+  communicationAdhesions,
   communicationRecipients,
   communications,
-  enrollments,
-  memberships,
-  students,
   type TenantTransaction,
-  teachings,
   users,
 } from '@registro/db';
-import { mayPublish, newId, receiptSummary } from '@registro/domain';
-import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, lte, or } from 'drizzle-orm';
-import { hasAnyRole, isAdmin, STAFF_ROLES, teachesClass, todayInItaly } from '../common/access';
+import {
+  type AdhesionChoice,
+  adhesionChoices,
+  isPastDue,
+  latestAnswers,
+  mayPublish,
+  newId,
+  receiptSummary,
+} from '@registro/domain';
+import { and, asc, desc, eq, inArray, isNull } from 'drizzle-orm';
+import {
+  hasAnyRole,
+  hasCapability,
+  isAdmin,
+  STAFF_ROLES,
+  teachesClass,
+  todayInItaly,
+} from '../common/access';
 import { SchoolActions } from '../common/actions';
-import { badRequest, forbidden, notFound, unprocessable } from '../common/api-errors';
-import { communicationGuardians } from '../common/guardians';
+import { forbidden, notFound, unprocessable } from '../common/api-errors';
 import { notify } from '../common/notify';
 import { cancellationBy, cancellationOf } from '../register/cancellation';
 import type { SchoolContext } from '../school-context/school-context';
+import { resolveAudience } from './audience';
 
 const PUBLISH_REFUSALS = {
   admin_required: 'Le circolari a tutta la scuola le pubblica la presidenza o la segreteria.',
@@ -59,7 +70,7 @@ export class CommunicationsService {
       });
       if (!decision.ok) throw forbidden(decision.reason, PUBLISH_REFUSALS[decision.reason]);
 
-      const recipientIds = await this.resolve(tx, audience, today);
+      const recipientIds = await resolveAudience(tx, audience, today);
       if (recipientIds.length === 0)
         throw unprocessable('no_recipients', 'Nessuna persona corrisponde ai destinatari scelti.');
 
@@ -70,6 +81,7 @@ export class CommunicationsService {
         authorId: ctx.userId,
         scope,
         classGroupId: audience.scope === 'class' ? audience.classGroupId : null,
+        campusId: audience.scope === 'campus' ? audience.campusId : null,
         audience: selection,
         title: input.title,
         body: input.body,
@@ -109,14 +121,20 @@ export class CommunicationsService {
         .innerJoin(users, eq(users.id, communications.authorId))
         .where(eq(communicationRecipients.userId, ctx.userId))
         .orderBy(desc(communications.createdAt));
-      return rows.map((r) => toCommunication(r.c, r.author, r.readAt));
+      const choices = await myChoices(
+        tx,
+        ctx.userId,
+        rows.filter((r) => r.c.adhesionKind).map((r) => r.c.id),
+      );
+      return rows.map((r) => toCommunication(r.c, r.author, r.readAt, choices.get(r.c.id)));
     });
   }
 
   get(ctx: SchoolContext, id: string): Promise<Communication> {
     return this.actions.read(ctx, async (tx) => {
       const { row, author, receipt } = await this.visible(tx, ctx, id);
-      return toCommunication(row, author, receipt?.readAt ?? null);
+      const choices = row.adhesionKind ? await myChoices(tx, ctx.userId, [id]) : new Map();
+      return toCommunication(row, author, receipt?.readAt ?? null, choices.get(id));
     });
   }
 
@@ -146,8 +164,9 @@ export class CommunicationsService {
   receipts(ctx: SchoolContext, id: string): Promise<Receipts> {
     return this.actions.read(ctx, async (tx) => {
       const [row] = await tx.select().from(communications).where(eq(communications.id, id));
-      if (!row) throw notFound('communication_not_found', 'Comunicazione inesistente.');
-      if (!isAdmin(ctx) && row.authorId !== ctx.userId)
+      if (!row || row.status === 'draft')
+        throw notFound('communication_not_found', 'Comunicazione inesistente.');
+      if (!isAdmin(ctx) && row.authorId !== ctx.userId && !hasCapability(ctx, 'circulars.draft'))
         throw forbidden(
           'not_your_communication',
           'Le prese visione le vede chi ha scritto la comunicazione o la presidenza.',
@@ -179,6 +198,11 @@ export class CommunicationsService {
       return {
         ...receiptSummary(recipients),
         recipients: recipients.map((r) => ({ ...r, readAt: r.readAt?.toISOString() ?? null })),
+        ackDueOn: row.ackDueOn,
+        pastDue: isPastDue(row.ackDueOn, todayInItaly()) && recipients.some((r) => !r.readAt),
+        missing: recipients
+          .filter((r) => !r.readAt)
+          .map((r) => ({ userId: r.userId, displayName: r.displayName })),
         readInClass,
       };
     });
@@ -188,11 +212,17 @@ export class CommunicationsService {
     return this.actions.write(ctx, async (tx) => {
       const [row] = await tx.select().from(communications).where(eq(communications.id, id));
       if (!row) throw notFound('communication_not_found', 'Comunicazione inesistente.');
-      if (!isAdmin(ctx) && row.authorId !== ctx.userId)
+      // A draft is discarded by its author, the office or the principal who would sign it.
+      const mayDiscard =
+        row.status === 'draft' &&
+        (hasCapability(ctx, 'circulars.draft') || hasCapability(ctx, 'circulars.sign'));
+      if (!isAdmin(ctx) && row.authorId !== ctx.userId && !mayDiscard)
         throw forbidden(
           'not_your_communication',
           'Può ritirare la comunicazione solo chi l’ha scritta o la presidenza.',
         );
+      if (row.cancelledAt)
+        throw unprocessable('already_withdrawn', 'La comunicazione è già stata ritirata.');
       await tx
         .update(communications)
         .set(cancellationBy(ctx, input.reason))
@@ -205,75 +235,6 @@ export class CommunicationsService {
   }
 
   // ── Helpers ────────────────────────────────────────────────────────────────
-
-  /** The people an audience means today, without duplicates. */
-  private async resolve(tx: TenantTransaction, audience: Audience, today: string) {
-    const ids = new Set<string>();
-    const activeMember = and(
-      or(isNull(memberships.startsOn), lte(memberships.startsOn, today)),
-      or(isNull(memberships.endsOn), gte(memberships.endsOn, today)),
-    );
-    if (audience.scope === 'school') {
-      const rows = await tx
-        .select({ userId: memberships.userId, role: memberships.role })
-        .from(memberships)
-        .where(and(inArray(memberships.role, audience.roles), activeMember));
-      // A guardian receives as a guardian only through a guardianship that allows it.
-      const eligible = audience.roles.includes('guardian')
-        ? new Set(await communicationGuardians(tx, null, today))
-        : new Set<string>();
-      for (const r of rows) if (r.role !== 'guardian' || eligible.has(r.userId)) ids.add(r.userId);
-    } else if (audience.scope === 'people') {
-      const wanted = [...new Set(audience.userIds)];
-      const rows = await tx
-        .select({ userId: memberships.userId })
-        .from(memberships)
-        .where(and(inArray(memberships.userId, wanted), activeMember));
-      for (const r of rows) ids.add(r.userId);
-      if (ids.size !== wanted.length)
-        throw badRequest('unknown_recipient', 'Ogni destinatario deve far parte della scuola.');
-    } else {
-      const enrolled = and(
-        eq(enrollments.classGroupId, audience.classGroupId),
-        lte(enrollments.startsOn, today),
-        or(isNull(enrollments.endsOn), gte(enrollments.endsOn, today)),
-      );
-      if (audience.include.includes('teachers')) {
-        const rows = await tx
-          .select({ userId: teachings.teacherId })
-          .from(teachings)
-          .where(
-            and(
-              eq(teachings.classGroupId, audience.classGroupId),
-              or(isNull(teachings.startsOn), lte(teachings.startsOn, today)),
-              or(isNull(teachings.endsOn), gte(teachings.endsOn, today)),
-            ),
-          );
-        for (const r of rows) ids.add(r.userId);
-      }
-      if (audience.include.includes('guardians')) {
-        const rows = await tx
-          .select({ studentId: enrollments.studentId })
-          .from(enrollments)
-          .where(enrolled);
-        for (const userId of await communicationGuardians(
-          tx,
-          rows.map((r) => r.studentId),
-          today,
-        ))
-          ids.add(userId);
-      }
-      if (audience.include.includes('students')) {
-        const rows = await tx
-          .select({ userId: students.userId })
-          .from(students)
-          .innerJoin(enrollments, eq(enrollments.studentId, students.id))
-          .where(and(enrolled, isNotNull(students.userId)));
-        for (const r of rows) if (r.userId) ids.add(r.userId);
-      }
-    }
-    return [...ids];
-  }
 
   private async receiptOf(tx: TenantTransaction, ctx: SchoolContext, id: string) {
     const [receipt] = await tx
@@ -297,7 +258,9 @@ export class CommunicationsService {
       .innerJoin(users, eq(users.id, communications.authorId))
       .where(eq(communications.id, id));
     // Not a recipient, author or admin: the same 404 as a missing one, to reveal nothing.
-    if (!found) throw notFound('communication_not_found', 'Comunicazione inesistente.');
+    // A draft is not a communication yet: it is read through the drafts of the circulars.
+    if (!found || found.row.status === 'draft')
+      throw notFound('communication_not_found', 'Comunicazione inesistente.');
     const [receipt] = await tx
       .select()
       .from(communicationRecipients)
@@ -313,10 +276,40 @@ export class CommunicationsService {
   }
 }
 
-function toCommunication(
+/** My latest adhesion answer for each of these communications. */
+export async function myChoices(
+  tx: TenantTransaction,
+  userId: string,
+  communicationIds: string[],
+): Promise<Map<string, AdhesionChoice>> {
+  if (communicationIds.length === 0) return new Map();
+  const rows = await tx
+    .select({
+      communicationId: communicationAdhesions.communicationId,
+      userId: communicationAdhesions.userId,
+      choice: communicationAdhesions.choice,
+      answeredAt: communicationAdhesions.createdAt,
+    })
+    .from(communicationAdhesions)
+    .where(
+      and(
+        eq(communicationAdhesions.userId, userId),
+        inArray(communicationAdhesions.communicationId, communicationIds),
+      ),
+    );
+  const result = new Map<string, AdhesionChoice>();
+  for (const id of communicationIds) {
+    const latest = latestAnswers(rows.filter((r) => r.communicationId === id)).get(userId);
+    if (latest) result.set(id, latest.choice);
+  }
+  return result;
+}
+
+export function toCommunication(
   row: typeof communications.$inferSelect,
   authorName: string,
   readAt: Date | null,
+  myChoice: AdhesionChoice | undefined = undefined,
 ): Communication {
   return {
     id: row.id,
@@ -326,9 +319,22 @@ function toCommunication(
     authorName,
     scope: row.scope,
     classGroupId: row.classGroupId,
-    publishedAt: row.createdAt.toISOString(),
+    publishedAt: (row.publishedAt ?? row.createdAt).toISOString(),
     readAt: readAt?.toISOString() ?? null,
     consentFormId: row.consentFormId,
     cancellation: cancellationOf(row),
+    campusId: row.campusId,
+    number: row.number,
+    schoolYearId: row.schoolYearId,
+    publishedBy: row.publishedBy,
+    ackDueOn: row.ackDueOn,
+    adhesion: row.adhesionKind
+      ? {
+          kind: row.adhesionKind,
+          choices: [...adhesionChoices(row.adhesionKind)],
+          dueOn: row.adhesionDueOn,
+          myChoice: myChoice ?? null,
+        }
+      : null,
   };
 }

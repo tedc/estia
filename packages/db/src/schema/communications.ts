@@ -1,15 +1,36 @@
 import { sql } from 'drizzle-orm';
-import { check, index, jsonb, pgTable, primaryKey, text, timestamp } from 'drizzle-orm/pg-core';
+import {
+  check,
+  date,
+  foreignKey,
+  index,
+  integer,
+  jsonb,
+  pgTable,
+  primaryKey,
+  text,
+  timestamp,
+  uniqueIndex,
+} from 'drizzle-orm/pg-core';
 import { cancellationColumns, sameSchool, tenantColumns, tenantKey } from './columns';
 import { consentForms } from './consents';
-import { communicationScopeEnum } from './enums';
-import { classGroups } from './structure';
+import {
+  adhesionChoiceEnum,
+  adhesionKindEnum,
+  communicationScopeEnum,
+  communicationStatusEnum,
+} from './enums';
+import { campuses, classGroups, schoolYears } from './structure';
 import { users } from './users';
 
 /**
  * A communication or circular (comunicazione, circolare). Published once, never edited; it can
  * be withdrawn (cancelled) with a reason. `audience` keeps the selection as the author made it
  * (roles, or which people of the class); the resolved people are in `communication_recipients`.
+ *
+ * A numbered circular starts as a draft of the office (`status = 'draft'`, no recipients) and is
+ * signed and published once by the principal, who gets the next number of the school year. A
+ * draft's text is not edited either: it is discarded (cancelled) and drafted again.
  */
 export const communications = pgTable(
   'communications',
@@ -25,6 +46,20 @@ export const communications = pgTable(
     body: text('body').notNull(),
     // A form the recipients answer (accept or refuse), beyond acknowledging it.
     consentFormId: text('consent_form_id'),
+    campusId: text('campus_id'),
+    // Plain communications are published when written; circulars go through a draft.
+    status: communicationStatusEnum('status').notNull().default('published'),
+    // Circolare n. `number` of `school_year_id`: gapless, assigned when publishing.
+    schoolYearId: text('school_year_id'),
+    number: integer('number'),
+    publishedAt: timestamp('published_at', { withTimezone: true }),
+    // Who signed and published it (the principal, or who acts for them).
+    publishedBy: text('published_by').references(() => users.id),
+    // Presa visione due by this day (included).
+    ackDueOn: date('ack_due_on'),
+    // An adhesion asked of the recipients (a strike, a union assembly), answered by this day.
+    adhesionKind: adhesionKindEnum('adhesion_kind'),
+    adhesionDueOn: date('adhesion_due_on'),
     ...cancellationColumns(),
   },
   (t) => [
@@ -43,6 +78,30 @@ export const communications = pgTable(
       { schoolId: t.schoolId, column: t.classGroupId },
       classGroups,
     ),
+    // `scope::text`: the enum value is added in the same migration and cannot be used as such.
+    check(
+      'communications_campus_check',
+      sql`(${t.scope}::text = 'campus') = (${t.campusId} is not null)`,
+    ),
+    sameSchool('communications_campus_fk', { schoolId: t.schoolId, column: t.campusId }, campuses),
+    sameSchool(
+      'communications_school_year_fk',
+      { schoolId: t.schoolId, column: t.schoolYearId },
+      schoolYears,
+    ),
+    check(
+      'communications_number_check',
+      sql`${t.number} is null or (${t.number} > 0 and ${t.status} = 'published' and ${t.schoolYearId} is not null and ${t.publishedAt} is not null and ${t.publishedBy} is not null)`,
+    ),
+    check(
+      'communications_draft_check',
+      sql`${t.status} = 'published' or (${t.publishedAt} is null and ${t.publishedBy} is null)`,
+    ),
+    check(
+      'communications_adhesion_check',
+      sql`${t.adhesionDueOn} is null or ${t.adhesionKind} is not null`,
+    ),
+    uniqueIndex('communications_number_unique').on(t.schoolId, t.schoolYearId, t.number),
   ],
 );
 
@@ -65,5 +124,35 @@ export const communicationRecipients = pgTable(
       { schoolId: t.schoolId, column: t.communicationId },
       communications,
     ),
+  ],
+);
+
+/**
+ * An answer to the adhesion a circular asks for (for a strike: aderisco, non aderisco, non ho
+ * ancora deciso). Only a recipient answers; answers are added, never edited: the latest counts.
+ */
+export const communicationAdhesions = pgTable(
+  'communication_adhesions',
+  {
+    ...tenantColumns(),
+    communicationId: text('communication_id').notNull(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id),
+    choice: adhesionChoiceEnum('choice').notNull(),
+  },
+  (t) => [
+    tenantKey('communication_adhesions', t),
+    index('communication_adhesions_communication_idx').on(t.communicationId),
+    sameSchool(
+      'communication_adhesions_communication_fk',
+      { schoolId: t.schoolId, column: t.communicationId },
+      communications,
+    ),
+    foreignKey({
+      name: 'communication_adhesions_recipient_fk',
+      columns: [t.communicationId, t.userId],
+      foreignColumns: [communicationRecipients.communicationId, communicationRecipients.userId],
+    }),
   ],
 );

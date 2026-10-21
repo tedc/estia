@@ -505,6 +505,20 @@
       "when": 1792579011562,
       "tag": "0071_staff_roles",
       "breakpoints": true
+    },
+    {
+      "idx": 72,
+      "version": "7",
+      "when": 1792579500023,
+      "tag": "0072_circulars",
+      "breakpoints": true
+    },
+    {
+      "idx": 73,
+      "version": "7",
+      "when": 1792579513179,
+      "tag": "0073_circulars_rls",
+      "breakpoints": true
     }
   ]
 }

@@ -58,6 +58,11 @@ Breve: i dettagli stanno nei commit e nei documenti.
   ruolo nel dominio, da cui derivano gli insiemi di ruoli dell'API; `GET /me/permissions`;
   referente di Educazione civica sul monte ore di ogni classe. Restano le viste dei referenti
   PCTO e inclusione. Test: 592 → 607.
+- Circolari sulle comunicazioni: bozza della segreteria o del DSGA, firma e pubblicazione del DS
+  con numero progressivo per anno senza buchi (lock per anno + indice unico, provato con firme
+  simultanee), destinatari anche per plesso, presa visione con scadenza ed elenco dei mancanti,
+  sollecito, adesione (sciopero: aderisco / non aderisco / non ho ancora deciso) con riepilogo.
+  Restano la comunicazione dello sciopero alle famiglie e il personale ATA per plesso. Test: 607 → 626.
 
 ## 2026-10-20: registro di classe completo (solo API)
 

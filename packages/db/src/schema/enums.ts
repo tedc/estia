@@ -1,4 +1,6 @@
 import {
+  ADHESION_CHOICES,
+  ADHESION_KINDS,
   ADOPTION_KINDS,
   ADOPTION_STATUSES,
   ADULT_GUARDIAN_ACCESS,
@@ -12,6 +14,7 @@ import {
   CALENDAR_CLOSURE_KINDS,
   CLASS_EVENT_KINDS,
   COMMUNICATION_SCOPES,
+  COMMUNICATION_STATUSES,
   CONSENT_ANSWERS,
   CONSENT_FORM_KINDS,
   DEFERRED_OUTCOMES,
@@ -106,3 +109,6 @@ export const enrollmentEndReasonEnum = pgEnum('enrollment_end_reason', ENROLLMEN
 export const resourceKindEnum = pgEnum('resource_kind', RESOURCE_KINDS);
 export const adoptionKindEnum = pgEnum('adoption_kind', ADOPTION_KINDS);
 export const adoptionStatusEnum = pgEnum('adoption_status', ADOPTION_STATUSES);
+export const communicationStatusEnum = pgEnum('communication_status', COMMUNICATION_STATUSES);
+export const adhesionKindEnum = pgEnum('adhesion_kind', ADHESION_KINDS);
+export const adhesionChoiceEnum = pgEnum('adhesion_choice', ADHESION_CHOICES);

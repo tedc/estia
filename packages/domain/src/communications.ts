@@ -23,7 +23,7 @@ export type PublishDecision =
  */
 export function mayPublish(scope: CommunicationScope, publisher: Publisher): PublishDecision {
   if (publisher.isAdmin) return { ok: true };
-  if (scope === 'school') return { ok: false, reason: 'admin_required' };
+  if (scope === 'school' || scope === 'campus') return { ok: false, reason: 'admin_required' };
   if (scope === 'class') {
     return publisher.teachesClass ? { ok: true } : { ok: false, reason: 'class_teacher_required' };
   }

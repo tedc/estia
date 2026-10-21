@@ -1,10 +1,13 @@
 import { z } from 'zod';
-import { CancellationSchema, idOf } from './common';
+import { CancellationSchema, DateSchema, idOf } from './common';
 import { RoleSchema } from './me';
 
 // Kept in sync with packages/domain/src/vocabulary.ts (a test in apps/api checks it).
-export const COMMUNICATION_SCOPES = ['school', 'class', 'people'] as const;
+export const COMMUNICATION_SCOPES = ['school', 'class', 'people', 'campus'] as const;
 export const CLASS_AUDIENCES = ['teachers', 'guardians', 'students'] as const;
+export const COMMUNICATION_STATUSES = ['draft', 'published'] as const;
+export const ADHESION_KINDS = ['strike', 'union_assembly', 'other'] as const;
+export const ADHESION_CHOICES = ['join', 'not_join', 'undecided'] as const;
 
 /** Who receives it; resolved to people when publishing. */
 export const AudienceSchema = z.discriminatedUnion('scope', [
@@ -18,6 +21,12 @@ export const AudienceSchema = z.discriminatedUnion('scope', [
   }),
   /** Named members of the school. */
   z.object({ scope: z.literal('people'), userIds: z.array(idOf('user')).min(1).max(500) }),
+  /** A plesso: the teachers, guardians and/or students of its classes. */
+  z.object({
+    scope: z.literal('campus'),
+    campusId: idOf('campus'),
+    include: z.array(z.enum(CLASS_AUDIENCES)).min(1),
+  }),
 ]);
 
 export const PublishCommunicationSchema = z.object({
@@ -45,6 +54,24 @@ export const CommunicationSchema = z.object({
   /** A form to accept or refuse (`/consent-forms`), beyond the read receipt. */
   consentFormId: z.string().nullable(),
   cancellation: CancellationSchema,
+  /** The plesso, for `campus` scope. */
+  campusId: z.string().nullable(),
+  /** Circolare n. `number` of the school year; null for a plain communication. */
+  number: z.number().nullable(),
+  schoolYearId: z.string().nullable(),
+  /** Who signed and published the circular. */
+  publishedBy: z.string().nullable(),
+  /** Presa visione due by this day. */
+  ackDueOn: z.string().nullable(),
+  /** The adhesion asked for, with the allowed choices and my latest answer. */
+  adhesion: z
+    .object({
+      kind: z.enum(ADHESION_KINDS),
+      choices: z.array(z.enum(ADHESION_CHOICES)),
+      dueOn: z.string().nullable(),
+      myChoice: z.enum(ADHESION_CHOICES).nullable(),
+    })
+    .nullable(),
 });
 
 export const ReadReceiptSchema = z.object({ readAt: z.string() });
@@ -57,6 +84,11 @@ export const ReceiptsSchema = z.object({
   recipients: z.array(
     z.object({ userId: z.string(), displayName: z.string(), readAt: z.string().nullable() }),
   ),
+  /** Presa visione due by this day, and whether it has passed. */
+  ackDueOn: z.string().nullable(),
+  pastDue: z.boolean(),
+  /** Who has not acknowledged yet, by name. */
+  missing: z.array(z.object({ userId: z.string(), displayName: z.string() })),
   /** Where and when it was read aloud in class (class register annotations). */
   readInClass: z.array(
     z.object({
@@ -68,9 +100,87 @@ export const ReceiptsSchema = z.object({
   ),
 });
 
+// ── Circulars: drafted by the office, signed and published (and numbered) by the principal ──
+
+export const AdhesionRequestSchema = z.object({
+  kind: z.enum(ADHESION_KINDS),
+  /** Answers accepted until this day; a strike defaults to four days from publication. */
+  dueOn: DateSchema.optional(),
+});
+
+export const DraftCircularSchema = PublishCommunicationSchema.extend({
+  /** Presa visione due by this day (staff included). */
+  ackDueOn: DateSchema.optional(),
+  adhesion: AdhesionRequestSchema.optional(),
+});
+
+/** Signing and publishing; the principal may set or move the deadlines of the draft. */
+export const PublishCircularSchema = z.object({
+  ackDueOn: DateSchema.optional(),
+  adhesionDueOn: DateSchema.optional(),
+});
+
+export const PublishedCircularSchema = z.object({
+  id: z.string(),
+  number: z.number(),
+  schoolYearId: z.string(),
+  recipientCount: z.number(),
+});
+
+export const CircularDraftSchema = z.object({
+  id: z.string(),
+  title: z.string(),
+  body: z.string(),
+  authorId: z.string(),
+  authorName: z.string(),
+  audience: AudienceSchema,
+  ackDueOn: z.string().nullable(),
+  adhesion: z.object({ kind: z.enum(ADHESION_KINDS), dueOn: z.string().nullable() }).nullable(),
+  createdAt: z.string(),
+  cancellation: CancellationSchema,
+});
+
+export const AnswerAdhesionSchema = z.object({ choice: z.enum(ADHESION_CHOICES) });
+
+export const AdhesionReceiptSchema = z.object({
+  choice: z.enum(ADHESION_CHOICES),
+  answeredAt: z.string(),
+});
+
+export const AdhesionsSchema = z.object({
+  kind: z.enum(ADHESION_KINDS),
+  dueOn: z.string().nullable(),
+  closed: z.boolean(),
+  summary: z.object({
+    join: z.number(),
+    notJoin: z.number(),
+    undecided: z.number(),
+    noAnswer: z.number(),
+  }),
+  /** Each recipient's latest answer; no answer first, then by name. */
+  recipients: z.array(
+    z.object({
+      userId: z.string(),
+      displayName: z.string(),
+      choice: z.enum(ADHESION_CHOICES).nullable(),
+      answeredAt: z.string().nullable(),
+    }),
+  ),
+});
+
+export const RemindedSchema = z.object({ notified: z.number() });
+
 export type Audience = z.infer<typeof AudienceSchema>;
 export type PublishCommunication = z.infer<typeof PublishCommunicationSchema>;
 export type PublishedCommunication = z.infer<typeof PublishedCommunicationSchema>;
 export type Communication = z.infer<typeof CommunicationSchema>;
 export type ReadReceipt = z.infer<typeof ReadReceiptSchema>;
 export type Receipts = z.infer<typeof ReceiptsSchema>;
+export type DraftCircular = z.infer<typeof DraftCircularSchema>;
+export type PublishCircular = z.infer<typeof PublishCircularSchema>;
+export type PublishedCircular = z.infer<typeof PublishedCircularSchema>;
+export type CircularDraft = z.infer<typeof CircularDraftSchema>;
+export type AnswerAdhesion = z.infer<typeof AnswerAdhesionSchema>;
+export type AdhesionReceipt = z.infer<typeof AdhesionReceiptSchema>;
+export type Adhesions = z.infer<typeof AdhesionsSchema>;
+export type Reminded = z.infer<typeof RemindedSchema>;

@@ -63,12 +63,24 @@ export const ASSESSMENT_KINDS = ['written', 'oral', 'practical', 'graphic'] as c
 export type AssessmentKind = (typeof ASSESSMENT_KINDS)[number];
 
 /** Who a communication (comunicazione, circolare) is addressed to. */
-export const COMMUNICATION_SCOPES = ['school', 'class', 'people'] as const;
+export const COMMUNICATION_SCOPES = ['school', 'class', 'people', 'campus'] as const;
 export type CommunicationScope = (typeof COMMUNICATION_SCOPES)[number];
 
 /** Within a class: its teachers, the guardians of its students, its students. */
 export const CLASS_AUDIENCES = ['teachers', 'guardians', 'students'] as const;
 export type ClassAudience = (typeof CLASS_AUDIENCES)[number];
+
+/** A circular is drafted by the office, then signed and published by the principal. */
+export const COMMUNICATION_STATUSES = ['draft', 'published'] as const;
+export type CommunicationStatus = (typeof COMMUNICATION_STATUSES)[number];
+
+/** What a circular asks its recipients to declare, beyond reading it. */
+export const ADHESION_KINDS = ['strike', 'union_assembly', 'other'] as const;
+export type AdhesionKind = (typeof ADHESION_KINDS)[number];
+
+/** An answer to an adhesion request: undecided only where the rule allows it (strikes). */
+export const ADHESION_CHOICES = ['join', 'not_join', 'undecided'] as const;
+export type AdhesionChoice = (typeof ADHESION_CHOICES)[number];
 
 /** Restricted plans of a student: PEI (L. 104/1992, D.Lgs. 66/2017) and PDP (L. 170/2010). */
 export const STUDENT_PLAN_KINDS = ['pei', 'pdp'] as const;

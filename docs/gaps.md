@@ -42,6 +42,7 @@ chi la chiude la sposta in fondo con la data.
 | Sicurezza: lista di evacuazione per plesso o scuola, segnale delle note sanitarie nella lista, traccia delle letture rifiutate | `apps/api/src/safety` | |
 | Interfaccia per il registro di classe completo (ruoli delle firme, supplenze, compiti con consegna e le voci seguenti) | `apps/web` | |
 | Comunicazioni: paginazione di `GET /me/communications` | `apps/api/src/communications` | |
+| Circolari: comunicazione alle famiglie dei servizi garantiti in caso di sciopero (dalle adesioni); personale ATA assegnato a un plesso (oggi un plesso raggiunge solo docenti, famiglie e studenti delle sue classi); circolare di plesso letta in classe; firma digitale del PDF e collegamento al protocollo; interfaccia web | `apps/api/src/communications` | |
 | Colloqui: orari ricorrenti (ogni martedì 10-11 a blocchi), colloqui generali, collegamento online, promemoria | `apps/api/src/meetings` | |
 | Orario: orari delle ore per plesso (oggi uno per scuola), monte ore personalizzato per studente, importazione da software d'orario | `apps/api/src/timetable` | |
 | Scrutini: ricalcolo delle proposte dopo l'apertura, giudizi di religione e attività alternativa, pubblicazione del tabellone alle famiglie (solo ammesso/non ammesso), PDF della pagella, elaborato di cittadinanza per comportamento 6, modifica di soglia e `max_debt_subjects` dall'API | `apps/api/src/scrutiny` | |
@@ -94,3 +95,4 @@ chi la chiude la sposta in fondo con la data.
 | Libri di testo: adozioni e conferme con ISBN validato, decise dal collegio | 2026-10-21 |
 | Certificazione delle competenze di fine biennio con modello configurabile | 2026-10-21 |
 | Ruoli del personale (ATA, collaboratore del DS, referenti) con capacità per ruolo e `GET /me/permissions` | 2026-10-21 |
+| Circolari numerate per anno con bozza, firma del DS, presa visione con scadenza, adesione allo sciopero e destinatari per plesso | 2026-10-21 |

@@ -1,0 +1,372 @@
+import { Injectable } from '@nestjs/common';
+import {
+  type AdhesionReceipt,
+  type Adhesions,
+  type AnswerAdhesion,
+  type Audience,
+  AudienceSchema,
+  type CircularDraft,
+  type Communication,
+  type CreatedResponse,
+  type DraftCircular,
+  type PublishCircular,
+  type PublishedCircular,
+  type Reminded,
+} from '@registro/contracts';
+import {
+  communicationAdhesions,
+  communicationRecipients,
+  communications,
+  schoolYears,
+  type TenantTransaction,
+  users,
+} from '@registro/db';
+import {
+  adhesionDueOn,
+  adhesionSummary,
+  checkAdhesionAnswer,
+  checkDeadlines,
+  isPastDue,
+  latestAnswers,
+  newId,
+} from '@registro/domain';
+import { and, asc, eq, gte, isNotNull, isNull, lte, max, sql } from 'drizzle-orm';
+import { hasCapability, isAdmin, todayInItaly } from '../common/access';
+import { SchoolActions } from '../common/actions';
+import { badRequest, forbidden, notFound, unprocessable } from '../common/api-errors';
+import { notify } from '../common/notify';
+import { cancellationOf } from '../register/cancellation';
+import type { SchoolContext } from '../school-context/school-context';
+import { resolveAudience } from './audience';
+import { toCommunication } from './communications.service';
+
+const DEADLINE_REFUSAL = 'Una scadenza non può essere già passata.';
+const ANSWER_REFUSALS = {
+  no_adhesion_requested: 'Questa circolare non chiede un’adesione.',
+  choice_not_allowed: 'Questa risposta non è prevista per questa adesione.',
+  adhesion_closed: 'Il termine per rispondere è scaduto.',
+} as const;
+
+/**
+ * Circulars (circolari): the office drafts, the principal signs and publishes. Publishing gives
+ * the next number of the school year — gapless, because it is taken in the same transaction that
+ * publishes, under a lock per school year — and resolves the recipients. Recipients acknowledge
+ * by a date and, when asked, declare their adhesion (a strike: aderisco / non aderisco / non ho
+ * ancora deciso).
+ */
+@Injectable()
+export class CircularsService {
+  constructor(private readonly actions: SchoolActions) {}
+
+  draft(ctx: SchoolContext, input: DraftCircular): Promise<CreatedResponse> {
+    requireDrafter(ctx);
+    const id = newId('communication');
+    const today = todayInItaly();
+    return this.actions.write(ctx, async (tx) => {
+      const deadlines = checkDeadlines(
+        today,
+        input.ackDueOn ?? null,
+        input.adhesion?.dueOn ?? null,
+      );
+      if (!deadlines.ok) throw badRequest(deadlines.reason, DEADLINE_REFUSAL);
+      // Checked now so the office hears of an empty audience before the principal does.
+      if ((await resolveAudience(tx, input.audience, today)).length === 0)
+        throw unprocessable('no_recipients', 'Nessuna persona corrisponde ai destinatari scelti.');
+      const { scope, ...selection } = input.audience;
+      await tx.insert(communications).values({
+        id,
+        schoolId: ctx.schoolId,
+        authorId: ctx.userId,
+        status: 'draft',
+        scope,
+        classGroupId: input.audience.scope === 'class' ? input.audience.classGroupId : null,
+        campusId: input.audience.scope === 'campus' ? input.audience.campusId : null,
+        audience: selection,
+        title: input.title,
+        body: input.body,
+        ackDueOn: input.ackDueOn ?? null,
+        adhesionKind: input.adhesion?.kind ?? null,
+        adhesionDueOn: input.adhesion?.dueOn ?? null,
+      });
+      return {
+        result: { id },
+        record: {
+          action: 'circular.draft',
+          targetId: id,
+          details: { scope, adhesionKind: input.adhesion?.kind ?? null },
+        },
+      };
+    });
+  }
+
+  /** Drafts waiting for a signature, oldest first. */
+  drafts(ctx: SchoolContext): Promise<CircularDraft[]> {
+    requireCircularsStaff(ctx);
+    return this.actions.read(ctx, async (tx) => {
+      const rows = await tx
+        .select({ c: communications, author: users.displayName })
+        .from(communications)
+        .innerJoin(users, eq(users.id, communications.authorId))
+        .where(and(eq(communications.status, 'draft'), isNull(communications.cancelledAt)))
+        .orderBy(asc(communications.createdAt));
+      return rows.map(({ c, author }) => ({
+        id: c.id,
+        title: c.title,
+        body: c.body,
+        authorId: c.authorId,
+        authorName: author,
+        audience: audienceOf(c),
+        ackDueOn: c.ackDueOn,
+        adhesion: c.adhesionKind ? { kind: c.adhesionKind, dueOn: c.adhesionDueOn } : null,
+        createdAt: c.createdAt.toISOString(),
+        cancellation: cancellationOf(c),
+      }));
+    });
+  }
+
+  /** Signature and publication: the number, the recipients, the notifications. */
+  publish(ctx: SchoolContext, id: string, input: PublishCircular): Promise<PublishedCircular> {
+    if (!hasCapability(ctx, 'circulars.sign'))
+      throw forbidden('signer_required', 'Le circolari le firma e pubblica il dirigente.');
+    const today = todayInItaly();
+    return this.actions.write(ctx, async (tx) => {
+      const [year] = await tx
+        .select({ id: schoolYears.id })
+        .from(schoolYears)
+        .where(and(lte(schoolYears.startsOn, today), gte(schoolYears.endsOn, today)));
+      if (!year)
+        throw unprocessable('no_school_year', 'Nessun anno scolastico comprende la data di oggi.');
+      // One publication at a time per school year: the next number is read and taken under the
+      // lock, and committed with the publication, so numbers have no holes and no duplicates.
+      // Taken before reading the draft, so a second signature of the same draft sees it published.
+      await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`circulars:${year.id}`}))`);
+
+      const [row] = await tx.select().from(communications).where(eq(communications.id, id));
+      if (!row) throw notFound('communication_not_found', 'Comunicazione inesistente.');
+      if (row.status !== 'draft')
+        throw unprocessable('already_published', 'La circolare è già stata pubblicata.');
+      if (row.cancelledAt) throw unprocessable('draft_discarded', 'La bozza è stata scartata.');
+      if (input.adhesionDueOn && !row.adhesionKind)
+        throw badRequest('no_adhesion_requested', ANSWER_REFUSALS.no_adhesion_requested);
+
+      const ackDueOn = input.ackDueOn ?? row.ackDueOn;
+      const answersDueOn = row.adhesionKind
+        ? adhesionDueOn(row.adhesionKind, today, input.adhesionDueOn ?? row.adhesionDueOn)
+        : null;
+      const deadlines = checkDeadlines(today, ackDueOn, answersDueOn);
+      if (!deadlines.ok) throw badRequest(deadlines.reason, DEADLINE_REFUSAL);
+
+      const recipientIds = await resolveAudience(tx, audienceOf(row), today);
+      if (recipientIds.length === 0)
+        throw unprocessable('no_recipients', 'Nessuna persona corrisponde ai destinatari scelti.');
+
+      const [last] = await tx
+        .select({ number: max(communications.number) })
+        .from(communications)
+        .where(and(eq(communications.schoolYearId, year.id), isNotNull(communications.number)));
+      const number = (last?.number ?? 0) + 1;
+      await tx
+        .update(communications)
+        .set({
+          status: 'published',
+          schoolYearId: year.id,
+          number,
+          publishedAt: new Date(),
+          publishedBy: ctx.userId,
+          ackDueOn,
+          adhesionDueOn: answersDueOn,
+        })
+        .where(eq(communications.id, id));
+      await tx
+        .insert(communicationRecipients)
+        .values(
+          recipientIds.map((userId) => ({ schoolId: ctx.schoolId, communicationId: id, userId })),
+        );
+      await notify(tx, ctx.userId, ctx.schoolId, {
+        kind: 'communication',
+        targetId: id,
+        userIds: recipientIds,
+      });
+      return {
+        result: { id, number, schoolYearId: year.id, recipientCount: recipientIds.length },
+        record: {
+          action: 'circular.publish',
+          targetId: id,
+          details: { number, schoolYearId: year.id, recipientCount: recipientIds.length },
+        },
+      };
+    });
+  }
+
+  /** The register of the circulars of a school year, by number. */
+  list(ctx: SchoolContext, schoolYearId: string): Promise<Communication[]> {
+    requireCircularsStaff(ctx);
+    return this.actions.read(ctx, async (tx) => {
+      const rows = await tx
+        .select({ c: communications, author: users.displayName })
+        .from(communications)
+        .innerJoin(users, eq(users.id, communications.authorId))
+        .where(and(eq(communications.schoolYearId, schoolYearId), isNotNull(communications.number)))
+        .orderBy(asc(communications.number));
+      return rows.map(({ c, author }) => toCommunication(c, author, null));
+    });
+  }
+
+  /** A recipient declares their adhesion; a new answer replaces the previous one. */
+  answer(ctx: SchoolContext, id: string, input: AnswerAdhesion): Promise<AdhesionReceipt> {
+    return this.actions.write(ctx, async (tx) => {
+      const row = await this.addressedToMe(tx, ctx, id);
+      if (row.cancelledAt)
+        throw unprocessable('communication_withdrawn', 'La comunicazione è stata ritirata.');
+      const check = checkAdhesionAnswer(
+        { kind: row.adhesionKind, dueOn: row.adhesionDueOn },
+        input.choice,
+        todayInItaly(),
+      );
+      if (!check.ok) throw unprocessable(check.reason, ANSWER_REFUSALS[check.reason]);
+      const answeredAt = new Date();
+      await tx.insert(communicationAdhesions).values({
+        id: newId('communicationAdhesion'),
+        schoolId: ctx.schoolId,
+        communicationId: id,
+        userId: ctx.userId,
+        choice: input.choice,
+        createdAt: answeredAt,
+      });
+      return {
+        result: { choice: input.choice, answeredAt: answeredAt.toISOString() },
+        record: { action: 'communication.adhesion', targetId: id, details: input },
+      };
+    });
+  }
+
+  /** Who answered what, and who has not answered: for the author and the administration. */
+  adhesions(ctx: SchoolContext, id: string): Promise<Adhesions> {
+    return this.actions.read(ctx, async (tx) => {
+      const row = await this.managed(tx, ctx, id);
+      if (!row.adhesionKind)
+        throw unprocessable('no_adhesion_requested', ANSWER_REFUSALS.no_adhesion_requested);
+      const recipients = await tx
+        .select({ userId: communicationRecipients.userId, displayName: users.displayName })
+        .from(communicationRecipients)
+        .innerJoin(users, eq(users.id, communicationRecipients.userId))
+        .where(eq(communicationRecipients.communicationId, id));
+      const answers = await tx
+        .select({
+          userId: communicationAdhesions.userId,
+          choice: communicationAdhesions.choice,
+          answeredAt: communicationAdhesions.createdAt,
+        })
+        .from(communicationAdhesions)
+        .where(eq(communicationAdhesions.communicationId, id));
+      const latest = latestAnswers(answers);
+      const list = recipients.map((r) => {
+        const answer = latest.get(r.userId);
+        return {
+          ...r,
+          choice: answer?.choice ?? null,
+          answeredAt: answer?.answeredAt.toISOString() ?? null,
+        };
+      });
+      list.sort(
+        (a, b) =>
+          Number(a.choice !== null) - Number(b.choice !== null) ||
+          a.displayName.localeCompare(b.displayName, 'it'),
+      );
+      return {
+        kind: row.adhesionKind,
+        dueOn: row.adhesionDueOn,
+        closed: isPastDue(row.adhesionDueOn, todayInItaly()),
+        summary: adhesionSummary(
+          recipients.map((r) => r.userId),
+          answers,
+        ),
+        recipients: list,
+      };
+    });
+  }
+
+  /** A reminder (sollecito) to who has not acknowledged yet. */
+  remind(ctx: SchoolContext, id: string): Promise<Reminded> {
+    return this.actions.write(ctx, async (tx) => {
+      const row = await this.managed(tx, ctx, id);
+      if (row.cancelledAt)
+        throw unprocessable('communication_withdrawn', 'La comunicazione è stata ritirata.');
+      const unread = await tx
+        .select({ userId: communicationRecipients.userId })
+        .from(communicationRecipients)
+        .where(
+          and(
+            eq(communicationRecipients.communicationId, id),
+            isNull(communicationRecipients.readAt),
+          ),
+        );
+      const notified = await notify(tx, ctx.userId, ctx.schoolId, {
+        kind: 'communication',
+        targetId: id,
+        userIds: unread.map((r) => r.userId),
+      });
+      return {
+        result: { notified: unread.length },
+        record: {
+          action: 'communication.remind',
+          targetId: id,
+          details: { unread: unread.length, queued: notified },
+        },
+      };
+    });
+  }
+
+  // ── Helpers ────────────────────────────────────────────────────────────────
+
+  /** A published communication addressed to me; anything else is the same 404. */
+  private async addressedToMe(tx: TenantTransaction, ctx: SchoolContext, id: string) {
+    const [found] = await tx
+      .select({ row: communications })
+      .from(communications)
+      .innerJoin(
+        communicationRecipients,
+        and(
+          eq(communicationRecipients.communicationId, communications.id),
+          eq(communicationRecipients.userId, ctx.userId),
+        ),
+      )
+      .where(eq(communications.id, id));
+    if (!found) throw notFound('communication_not_found', 'Comunicazione inesistente.');
+    return found.row;
+  }
+
+  /** A published communication I wrote, or one the administration or the office follows. */
+  private async managed(tx: TenantTransaction, ctx: SchoolContext, id: string) {
+    const [row] = await tx.select().from(communications).where(eq(communications.id, id));
+    if (!row || row.status === 'draft')
+      throw notFound('communication_not_found', 'Comunicazione inesistente.');
+    if (!isAdmin(ctx) && row.authorId !== ctx.userId && !hasCapability(ctx, 'circulars.draft'))
+      throw forbidden(
+        'not_your_communication',
+        'La segue chi ha scritto la comunicazione o la presidenza.',
+      );
+    return row;
+  }
+}
+
+function requireDrafter(ctx: SchoolContext) {
+  if (!hasCapability(ctx, 'circulars.draft'))
+    throw forbidden(
+      'circular_drafter_required',
+      'Le circolari le prepara la segreteria o la presidenza.',
+    );
+}
+
+function requireCircularsStaff(ctx: SchoolContext) {
+  if (!hasCapability(ctx, 'circulars.draft') && !hasCapability(ctx, 'circulars.sign'))
+    throw forbidden(
+      'circular_drafter_required',
+      'Le circolari le prepara la segreteria o la presidenza.',
+    );
+}
+
+/** The audience as chosen, from the stored scope and selection. */
+function audienceOf(row: typeof communications.$inferSelect): Audience {
+  return AudienceSchema.parse({ ...(row.audience as object), scope: row.scope });
+}

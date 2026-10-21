@@ -147,6 +147,8 @@
 | `textbook_adoptions`   | `tba`    | libro di testo per una classe dell'anno d'uso (anno, livello, sezione, indirizzo) e una materia: nuova adozione o conferma, ISBN-13, prezzo, obbligatorio o consigliato; proposto dai docenti, deciso una volta dal collegio (con il riferimento della delibera); si ritira prima della decisione |
 | `competence_models`    | `cpm`    | modello della certificazione delle competenze come dato (assi, competenze, livelli, livello «non raggiunto», anni di corso): il default del dominio o quello della scuola; si ritira |
 | `competence_certificates` | `ccr` | certificato di uno studente per un anno: livello per asse e motivazioni, deciso dal consiglio, rilasciato una volta dal dirigente; uno valido per studente e anno; si annulla |
+| `communications`       | —        | in più le circolari: `status` (bozza → pubblicata, una volta), `number` e `school_year_id` (numero progressivo per anno, assegnato alla pubblicazione), `published_by` e `published_at` (firma del DS), `ack_due_on` (scadenza della presa visione), `adhesion_kind` e `adhesion_due_on` (adesione richiesta), `campus_id` (destinatari di un plesso) |
+| `communication_adhesions` | `cad` | risposta di un destinatario all'adesione (aderisco, non aderisco, non ho ancora deciso): solo aggiunte, vale l'ultima |
 
 ## Regole di dominio già implementate
 
@@ -187,6 +189,7 @@
 | Libri di testo: ISBN-10 e ISBN-13 con la cifra di controllo, conservati come ISBN-13; decisione una volta con riferimento; costo dei libri obbligatori rispetto a un tetto | `packages/domain/src/textbooks.ts` |
 | Certificazione delle competenze: modello di default (assi e livelli del DM 9/2010, da verificare), controllo di un modello della scuola, livello per ogni asse, motivazione per il livello base non raggiunto, anni di corso del modello | `packages/domain/src/competences.ts` |
 | Capacità per ruolo (minimo privilegio): amministrazione del registro, area del personale, presidenza, docenza, personale, vista di Educazione civica; ruoli ATA e referenti; `can()`, `rolesWith()`, `capabilitiesOf()` | `packages/domain/src/permissions.ts` |
+| Circolari: risposte ammesse per tipo di adesione, termine di 4 giorni per lo sciopero (parametro), scadenze non passate, riepilogo delle adesioni dall'ultima risposta di ciascuno | `packages/domain/src/circulars.ts` |
 | Ruolo della firma dalla cattedra (prima quella della materia), supplente libero e diverso dall'assente, consegna dei compiti non prima della lezione | `packages/domain/src/lessons.ts` |
 
 ## Scelte da raffinare con l'uso
