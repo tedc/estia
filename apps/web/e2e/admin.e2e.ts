@@ -98,3 +98,74 @@ test('protocollo: carica il titolario, registra, cerca e annulla un documento', 
   ).toBeVisible();
   await expectAccessible(page);
 });
+
+/** The codice meccanografico the seed gives the school (apps/api/src/scripts/seed-dev.ts). */
+const ministryCode = () => `DEV${demo().schoolId.slice(-7)}`;
+
+test('albo: la segreteria pubblica, il pubblico legge senza accesso, il DS annulla', async ({
+  page,
+}) => {
+  const school = demo();
+  await signInWithPassword(page, school.secretaryEmail);
+  await expect(page).toHaveURL(/\/segreteria$/);
+  await page.goto('/segreteria/albo');
+  await expectAccessible(page);
+  await page.getByRole('button', { name: 'Pubblica un atto' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Tipo di atto').selectOption('call');
+  await dialog.getByLabel('Oggetto').fill('Avviso per l’esperto del progetto teatro');
+  await dialog.getByLabel('Documento').setInputFiles({
+    name: 'avviso.pdf',
+    mimeType: 'application/pdf',
+    buffer: Buffer.from('%PDF-1.4\n% avviso di prova\n%%EOF\n'),
+  });
+  await expectAccessible(page);
+  await dialog.getByRole('button', { name: 'Pubblica' }).click();
+  await expect(
+    page.getByRole('status').filter({ hasText: /Atto n\. .* pubblicato/ }),
+  ).toBeVisible();
+  const row = page.getByRole('row', { name: /progetto teatro/ });
+  await expect(row.getByText('In pubblicazione')).toBeVisible();
+  await signOut(page);
+
+  await page.goto(`/scuole/${ministryCode()}/albo`);
+  await expect(page.getByRole('heading', { name: 'Albo online', level: 1 })).toBeVisible();
+  const publicRow = page.getByRole('row', { name: /progetto teatro/ });
+  await expect(publicRow.getByRole('link', { name: /^Scarica l’atto/ })).toBeVisible();
+  await expectAccessible(page);
+
+  await signInWithPassword(page, school.principalEmail);
+  await page.waitForURL(/\/(oggi|segreteria)$/);
+  await page.goto('/segreteria/albo');
+  await page
+    .getByRole('row', { name: /progetto teatro/ })
+    .getByRole('button', { name: /^Annulla la pubblicazione/ })
+    .click();
+  await page.getByLabel('Motivo').fill('Avviso pubblicato per errore');
+  await page.getByRole('button', { name: 'Annulla l’atto' }).click();
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Pubblicazione annullata' }),
+  ).toBeVisible();
+});
+
+test('trasparenza: il DS carica le sezioni e le aggiorna con la data', async ({ page }) => {
+  await signInWithPassword(page, demo().principalEmail);
+  await page.waitForURL(/\/(oggi|segreteria)$/);
+  await page.goto('/segreteria/trasparenza');
+  await page.getByRole('button', { name: 'Carica le sezioni di legge' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Sezioni caricate' })).toBeVisible();
+  await page.getByRole('button', { name: 'Aggiungi un contenuto' }).click();
+  await page.getByLabel('Titolo').fill('Piano triennale dell’offerta formativa');
+  await page.getByLabel('Testo (facoltativo)').fill('Il PTOF 2025-2028 approvato dal consiglio.');
+  await page.getByRole('button', { name: 'Pubblica' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Sezione aggiornata' })).toBeVisible();
+  await expect(page.getByText(/^Aggiornata il/).first()).toBeVisible();
+  await expectAccessible(page);
+
+  await signOut(page);
+  await page.goto(`/scuole/${ministryCode()}/trasparenza`);
+  await expect(
+    page.getByRole('heading', { name: 'Piano triennale dell’offerta formativa' }),
+  ).toBeVisible();
+  await expectAccessible(page);
+});

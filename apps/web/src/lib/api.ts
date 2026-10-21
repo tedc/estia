@@ -3,6 +3,11 @@ import type { ZodType } from 'zod';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
 
+/** The address of an API path, for a plain link (public files of the albo). */
+export function apiUrl(path: string): string {
+  return `${API_URL}${path}`;
+}
+
 /** An API error with its stable code and the Italian message to show. */
 export class ApiRequestError extends Error {
   constructor(

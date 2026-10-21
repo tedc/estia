@@ -313,6 +313,22 @@ export const PROTOCOL_DIRECTION_LABELS: Record<string, string> = {
   internal: 'Interno',
 };
 
+export const NOTICE_KIND_LABELS: Record<string, string> = {
+  decree: 'Decreto',
+  deliberation: 'Delibera',
+  call: 'Bando o avviso',
+  ranking: 'Graduatoria',
+  award: 'Aggiudicazione',
+  other: 'Altro atto',
+};
+
+export const NOTICE_STATUS_LABELS: Record<string, string> = {
+  scheduled: 'Programmato',
+  published: 'In pubblicazione',
+  archived: 'In archivio',
+  cancelled: 'Annullato',
+};
+
 export const STUDY_GROUP_LABELS: Record<string, string> = {
   religion: 'Religione cattolica',
   religion_alternative: 'Attività alternativa',
