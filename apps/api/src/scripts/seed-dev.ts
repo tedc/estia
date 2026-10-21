@@ -47,6 +47,13 @@ async function main(): Promise<void> {
       displayName: 'Segreteria',
       password: DEV_PASSWORD,
     });
+    // The API never names a principal (only provisioning does), so the seed creates one.
+    const principalEmail = `preside+${tag}@example.test`;
+    const principalId = await createPasswordUser(auth.db, {
+      email: principalEmail,
+      displayName: 'Dirigente Anna Bianchi',
+      password: DEV_PASSWORD,
+    });
 
     await withTenant(app.db, schoolId, async (tx) => {
       const yearId = newId('schoolYear');
@@ -55,6 +62,7 @@ async function main(): Promise<void> {
       await tx.insert(memberships).values([
         { id: newId('membership'), schoolId, userId: teacherId, role: 'teacher' },
         { id: newId('membership'), schoolId, userId: secretaryId, role: 'secretary' },
+        { id: newId('membership'), schoolId, userId: principalId, role: 'principal' },
       ]);
       await tx.insert(schoolYears).values({
         id: yearId,
@@ -103,6 +111,7 @@ async function main(): Promise<void> {
     console.log(`Scuola: ${schoolId}`);
     console.log(`Docente: ${teacherEmail} / ${DEV_PASSWORD}`);
     console.log(`Segreteria: ${secretaryEmail} / ${DEV_PASSWORD}`);
+    console.log(`Dirigente: ${principalEmail} / ${DEV_PASSWORD}`);
   } finally {
     await Promise.all([owner.close(), app.close(), auth.close()]);
   }

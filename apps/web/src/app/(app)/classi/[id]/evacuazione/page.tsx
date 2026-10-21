@@ -23,8 +23,8 @@ export default function EvacuationPage() {
       }),
     [call, classId, slot],
   );
-  if (error) return <ErrorNote error={error} retry={reload} />;
-  if (!data) return <Loading text="Preparo l’elenco…" />;
+  // The header and the hour picker stay visible on errors: out of lesson hours «now» has no list,
+  // and the teacher must still be able to pick an hour.
   return (
     <section aria-labelledby="evac" style={{ marginTop: 18 }}>
       <div className="head">
@@ -32,11 +32,13 @@ export default function EvacuationPage() {
           <h2 id="evac" className="title" style={{ color: 'var(--red)' }}>
             Elenco di evacuazione, {className(classId)}
           </h2>
-          <p className="subtitle">
-            {capitalize(longDate(data.date))}, {ordinal(data.slot)} ora
-            {data.time ? `, alle ${data.time}` : ''}. Devono essere al punto di raccolta:{' '}
-            <strong>{data.expected.length}</strong>.
-          </p>
+          {data ? (
+            <p className="subtitle">
+              {capitalize(longDate(data.date))}, {ordinal(data.slot)} ora
+              {data.time ? `, alle ${data.time}` : ''}. Devono essere al punto di raccolta:{' '}
+              <strong>{data.expected.length}</strong>.
+            </p>
+          ) : null}
         </div>
         <div className="actions no-print">
           <label className="label actions">
@@ -63,58 +65,67 @@ export default function EvacuationPage() {
           </button>
         </div>
       </div>
-      <div className="cols">
-        <div className="wide">
-          <table className="table" style={{ marginTop: 16, fontSize: 17 }}>
-            <caption className="sr-only">Studenti attesi al punto di raccolta</caption>
-            <thead>
-              <tr>
-                <th scope="col">N.</th>
-                <th scope="col">Studente</th>
-                <th scope="col" className="c">
-                  Presente al punto di raccolta
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {data.expected.map((p, i) => (
-                <tr key={p.studentId}>
-                  <td className="num">{i + 1}</td>
-                  <th scope="row">
-                    {p.familyName} {p.givenName}
+      {error ? (
+        <div style={{ marginTop: 16 }}>
+          <ErrorNote error={error} retry={reload} />
+          {!slot ? <p className="label">Scegli un’ora qui sopra per preparare l’elenco.</p> : null}
+        </div>
+      ) : !data ? (
+        <Loading text="Preparo l’elenco…" />
+      ) : (
+        <div className="cols">
+          <div className="wide">
+            <table className="table" style={{ marginTop: 16, fontSize: 17 }}>
+              <caption className="sr-only">Studenti attesi al punto di raccolta</caption>
+              <thead>
+                <tr>
+                  <th scope="col">N.</th>
+                  <th scope="col">Studente</th>
+                  <th scope="col" className="c">
+                    Presente al punto di raccolta
                   </th>
-                  <td className="c">
-                    <input
-                      type="checkbox"
-                      style={{ width: 22, height: 22 }}
-                      aria-label={`${p.familyName} ${p.givenName} presente`}
-                    />
-                  </td>
                 </tr>
+              </thead>
+              <tbody>
+                {data.expected.map((p, i) => (
+                  <tr key={p.studentId}>
+                    <td className="num">{i + 1}</td>
+                    <th scope="row">
+                      {p.familyName} {p.givenName}
+                    </th>
+                    <td className="c">
+                      <input
+                        type="checkbox"
+                        style={{ width: 22, height: 22 }}
+                        aria-label={`${p.familyName} ${p.givenName} presente`}
+                      />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div>
+            <h3 style={{ fontSize: 15.5, fontWeight: 600, marginTop: 16 }}>
+              Non in aula ({data.away.length})
+            </h3>
+            <ul className="plain stack tight" style={{ marginTop: 8 }}>
+              {data.away.map((p) => (
+                <li key={p.studentId}>
+                  {p.familyName} {p.givenName}{' '}
+                  <span className="label">— {PRESENCE_LABELS[p.status] ?? p.status}</span>
+                </li>
               ))}
-            </tbody>
-          </table>
+            </ul>
+            {data.away.length === 0 ? (
+              <p className="label">Tutti gli iscritti sono in aula.</p>
+            ) : null}
+            <p className="label" style={{ marginTop: 16 }}>
+              Firma del docente: ______________________
+            </p>
+          </div>
         </div>
-        <div>
-          <h3 style={{ fontSize: 15.5, fontWeight: 600, marginTop: 16 }}>
-            Non in aula ({data.away.length})
-          </h3>
-          <ul className="plain stack tight" style={{ marginTop: 8 }}>
-            {data.away.map((p) => (
-              <li key={p.studentId}>
-                {p.familyName} {p.givenName}{' '}
-                <span className="label">— {PRESENCE_LABELS[p.status] ?? p.status}</span>
-              </li>
-            ))}
-          </ul>
-          {data.away.length === 0 ? (
-            <p className="label">Tutti gli iscritti sono in aula.</p>
-          ) : null}
-          <p className="label" style={{ marginTop: 16 }}>
-            Firma del docente: ______________________
-          </p>
-        </div>
-      </div>
+      )}
     </section>
   );
 }

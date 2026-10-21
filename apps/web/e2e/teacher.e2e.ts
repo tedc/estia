@@ -70,6 +70,9 @@ test.describe('docente', () => {
     await expect(page).toHaveURL(/\/oggi$/);
     await page.goto(`/classi/${school.classId}/evacuazione`);
     await expect(page.getByRole('heading', { name: /Elenco di evacuazione/ })).toBeVisible();
+    // «Adesso» depends on the clock: pick the first hour so the test runs at any time of day.
+    await page.getByLabel('Ora').selectOption('1');
+    await expect(page.getByRole('table')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Stampa' })).toBeVisible();
     await expectAccessible(page);
   });

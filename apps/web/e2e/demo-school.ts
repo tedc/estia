@@ -193,7 +193,6 @@ export async function createDemoSchool(): Promise<DemoSchool> {
         ...(password ? { password: PASSWORD } : {}),
       })
     ).userId;
-  const principal = await member('preside', 'Dirigente Anna Bianchi', 'principal');
   const ferri = await member('ferri', 'Prof.ssa Laura Ferri', 'teacher');
   const galli = await member('galli', 'Prof. Paolo Galli', 'teacher');
   const guardianName = 'Maria Verdi';
@@ -422,7 +421,6 @@ export async function createDemoSchool(): Promise<DemoSchool> {
     reason: 'Visita medica',
   });
 
-  void principal;
   return {
     schoolId,
     password: PASSWORD,
