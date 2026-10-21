@@ -50,8 +50,30 @@ export class PaymentsService {
     @Inject(PAYMENT_GATEWAY) private readonly gateway: PaymentGateway,
   ) {}
 
-  create(ctx: SchoolContext, input: CreatePaymentNotices): Promise<CreatedPaymentNotices> {
+  /**
+   * The positions are opened at the partner while the notices are written; if the transaction
+   * fails after some were opened (a refused row, a lost connection), those positions are cancelled
+   * at the partner, so no family sees a debt (in the IO app too) the registro does not know.
+   */
+  async create(ctx: SchoolContext, input: CreatePaymentNotices): Promise<CreatedPaymentNotices> {
     requirePayments(ctx);
+    const opened: string[] = [];
+    try {
+      return await this.issue(ctx, input, opened);
+    } catch (error) {
+      for (const iuv of opened)
+        await this.gateway.cancel(ctx.schoolId, iuv).catch(() => {
+          // Left open at the partner: the periodic reconciliation (PAG-5) finds it orphaned.
+        });
+      throw error;
+    }
+  }
+
+  private issue(
+    ctx: SchoolContext,
+    input: CreatePaymentNotices,
+    opened: string[],
+  ): Promise<CreatedPaymentNotices> {
     return this.actions.write(ctx, async (tx) => {
       const today = todayInItaly();
       if (input.dueOn < today)
@@ -95,6 +117,7 @@ export class PaymentsService {
           amountCents: input.amountCents,
           dueOn: input.dueOn,
         });
+        opened.push(position.iuv);
         await tx.insert(paymentNotices).values({
           id,
           schoolId: ctx.schoolId,
@@ -222,6 +245,13 @@ export class PaymentsService {
       const state =
         row.paidAt || row.cancelledAt ? null : await this.gateway.state(ctx.schoolId, row.iuv);
       if (state) await this.recordPayment(tx, row, state);
+      // Cancelled at the partner but not here (the cancellation here failed after the partner's):
+      // the registro follows the partner, with a reason that says so.
+      if (state?.state === 'cancelled')
+        await tx
+          .update(paymentNotices)
+          .set(cancellationBy(ctx, 'Annullato presso il partner di pagamento'))
+          .where(eq(paymentNotices.id, row.id));
       return {
         result: await this.view(tx, id),
         record: {

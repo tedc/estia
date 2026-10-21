@@ -120,7 +120,7 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | [PLAN-5](tasks/PLAN-5.md) | Firma dello studente maggiorenne e dei componenti del GLO | media | — |
 | [PLAN-6](tasks/PLAN-6.md) | Promemoria delle scadenze dei piani | media | — |
 | [PAG-1](tasks/PAG-1.md) | Adesione a pagoPA | umano | — (serve l'umano) |
-| [PAG-2](tasks/PAG-2.md) | Driver vero di `PaymentGateway` | media | — |
+| [PAG-2](tasks/PAG-2.md) | Driver vero di `PaymentGateway` | difficile | — |
 | [PAG-3](tasks/PAG-3.md) | Avviso stampabile con QR code e ricevuta | media | — |
 | [PAG-4](tasks/PAG-4.md) | Esito del pagamento notificato dal partner | media | — |
 | [PAG-5](tasks/PAG-5.md) | Riconciliazione periodica e posizioni orfane | media | — |

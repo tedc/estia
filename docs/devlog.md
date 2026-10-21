@@ -49,6 +49,8 @@ Breve: i dettagli stanno nei commit e nei documenti.
   nuove versioni (`lockAct`): mai una versione approvata sotto una più recente.
 - Segreteria: l'importazione di docenti e tutori è davvero «tutto o niente»: prima le persone
   (`PeopleService.prepareMember`), poi ruoli e tutele in una sola transazione.
+- Pagamenti: se la scrittura degli avvisi fallisce, le posizioni già aperte si annullano presso il
+  partner; l'aggiornamento registra l'annullamento fatto dal partner. PAG-2 sale a `difficile`.
 
 ## 2026-10-21: oltre il registro di classe (solo API)
 
