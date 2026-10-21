@@ -20,6 +20,11 @@ describe('contracts repeat the domain vocabularies of the modules', () => {
     ],
     ['HEALTH_NOTE_KINDS', contracts.HEALTH_NOTE_KINDS, domain.HEALTH_NOTE_KINDS],
     ['PLAN_MEASURE_KINDS', contracts.PLAN_MEASURE_KINDS, domain.PLAN_MEASURE_KINDS],
+    [
+      'COMMON_PLAN_MEASURE_CODES',
+      contracts.COMMON_PLAN_MEASURE_CODES,
+      domain.COMMON_PLAN_MEASURE_CODES,
+    ],
     ['LESSON_TAGS', contracts.LESSON_TAGS, domain.LESSON_TAGS],
     ['CALENDAR_CLOSURE_KINDS', contracts.CALENDAR_CLOSURE_KINDS, domain.CALENDAR_CLOSURE_KINDS],
     ['FINAL_OUTCOMES', contracts.FINAL_OUTCOMES, domain.FINAL_OUTCOMES],

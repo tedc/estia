@@ -1,6 +1,7 @@
 import { Body, Controller, Get, Param, Post, Query, UseGuards } from '@nestjs/common';
 import { ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import {
+  CommonPlanMeasureSchema,
   type CreateStudentPlan,
   CreateStudentPlanSchema,
   idOf,
@@ -29,6 +30,13 @@ export class StudentPlansController {
   @ApiOkResponse({ schema: openApiSchema(PlanTemplatesSchema) })
   templates(@CurrentSchool() ctx: SchoolContext) {
     return this.plans.templates(ctx);
+  }
+
+  /** Measures often written in a PDP or PEI, with a stable code: proposed when writing. */
+  @Get('plan-measure-vocabulary')
+  @ApiOkResponse({ schema: openApiSchema(z.array(CommonPlanMeasureSchema)) })
+  vocabulary(@CurrentSchool() ctx: SchoolContext) {
+    return this.plans.commonMeasures(ctx);
   }
 
   /** Versions of a student's PEI and PDP (no content). Audited. */

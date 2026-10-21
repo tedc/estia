@@ -8,6 +8,31 @@ export const PLAN_SIGNATURE_KINDS = ['acknowledged', 'signed'] as const;
 export const PLAN_DEADLINE_STATUSES = ['done', 'done_late', 'pending', 'overdue'] as const;
 export const PLAN_MEASURE_KINDS = ['compensatory', 'dispensatory'] as const;
 
+/** Codes of the common measures proposed when writing (repeated from the domain, add-only). */
+export const COMMON_PLAN_MEASURE_CODES = [
+  'calculator',
+  'formula_tables',
+  'text_to_speech',
+  'word_processor',
+  'concept_maps',
+  'digital_dictionary',
+  'no_reading_aloud',
+  'no_dictation',
+  'extra_time',
+  'fewer_items',
+  'scheduled_orals',
+  'content_over_form',
+  'oral_foreign_language',
+] as const;
+
+export const CommonPlanMeasureSchema = z.object({
+  /** Stable code; clients tolerate codes they do not know. */
+  code: z.string(),
+  kind: z.enum(PLAN_MEASURE_KINDS),
+  text: z.string(),
+});
+export type CommonPlanMeasure = z.infer<typeof CommonPlanMeasureSchema>;
+
 /** A compensatory tool or dispensatory measure, for one subject or (null) for all. */
 export const PlanMeasureSchema = z.object({
   kind: z.enum(PLAN_MEASURE_KINDS),

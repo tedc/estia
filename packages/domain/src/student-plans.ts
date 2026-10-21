@@ -312,3 +312,59 @@ export function milestoneStatus(
   if (doneOn) return doneOn <= dueOn ? 'done' : 'done_late';
   return today > dueOn ? 'overdue' : 'pending';
 }
+
+/**
+ * Measures often written in a PDP or a PEI (L. 170/2010 and the Linee guida DSA of 2011), proposed
+ * when writing so that the same measure has the same words in every plan. The code is stable
+ * (public API): codes are added, never renamed. The school can always write its own text.
+ */
+export const COMMON_PLAN_MEASURES = [
+  { code: 'calculator', kind: 'compensatory', text: 'Uso della calcolatrice' },
+  {
+    code: 'formula_tables',
+    kind: 'compensatory',
+    text: 'Tabelle, formulari e mappe durante le verifiche',
+  },
+  { code: 'text_to_speech', kind: 'compensatory', text: 'Sintesi vocale e audiolibri' },
+  {
+    code: 'word_processor',
+    kind: 'compensatory',
+    text: 'Videoscrittura con correttore ortografico',
+  },
+  { code: 'concept_maps', kind: 'compensatory', text: 'Mappe concettuali e schemi' },
+  { code: 'digital_dictionary', kind: 'compensatory', text: 'Dizionario digitale' },
+  { code: 'no_reading_aloud', kind: 'dispensatory', text: 'Dispensa dalla lettura ad alta voce' },
+  {
+    code: 'no_dictation',
+    kind: 'dispensatory',
+    text: 'Dispensa dalla scrittura sotto dettatura e dal prendere appunti',
+  },
+  {
+    code: 'extra_time',
+    kind: 'dispensatory',
+    text: 'Tempi più lunghi per le verifiche scritte (fino al 30% in più)',
+  },
+  {
+    code: 'fewer_items',
+    kind: 'dispensatory',
+    text: 'Verifiche con meno esercizi, a parità di obiettivi',
+  },
+  {
+    code: 'scheduled_orals',
+    kind: 'dispensatory',
+    text: 'Interrogazioni programmate e compensazione orale delle prove scritte',
+  },
+  {
+    code: 'content_over_form',
+    kind: 'dispensatory',
+    text: 'Valutazione del contenuto più che della forma',
+  },
+  {
+    code: 'oral_foreign_language',
+    kind: 'dispensatory',
+    text: 'Nelle lingue straniere prove orali al posto di quelle scritte, quando possibile',
+  },
+] as const satisfies readonly { code: string; kind: PlanMeasureKind; text: string }[];
+
+export const COMMON_PLAN_MEASURE_CODES = COMMON_PLAN_MEASURES.map((m) => m.code);
+export type CommonPlanMeasureCode = (typeof COMMON_PLAN_MEASURES)[number]['code'];

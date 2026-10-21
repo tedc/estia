@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import type {
+  CommonPlanMeasure,
   CreatedResponse,
   CreateStudentPlan,
   PlanMeasures,
@@ -9,6 +10,7 @@ import type {
 } from '@registro/contracts';
 import { schoolYears, studentPlans, subjects, type TenantTransaction } from '@registro/db';
 import {
+  COMMON_PLAN_MEASURES,
   checkPlanMeasures,
   checkPlanSections,
   measuresInForce,
@@ -49,6 +51,12 @@ export class StudentPlansService {
       pdp: [...PLAN_SECTIONS.pdp],
       pfi: [...PLAN_SECTIONS.pfi],
     };
+  }
+
+  /** The common measures, for whoever writes a plan. */
+  commonMeasures(ctx: SchoolContext): CommonPlanMeasure[] {
+    requireAnyRole(ctx, STAFF_ROLES);
+    return COMMON_PLAN_MEASURES.map((m) => ({ ...m }));
   }
 
   list(ctx: SchoolContext, studentId: string): Promise<StudentPlanVersion[]> {
