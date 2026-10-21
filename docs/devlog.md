@@ -51,6 +51,7 @@ Breve: i dettagli stanno nei commit e nei documenti.
   (`PeopleService.prepareMember`), poi ruoli e tutele in una sola transazione.
 - Pagamenti: se la scrittura degli avvisi fallisce, le posizioni già aperte si annullano presso il
   partner; l'aggiornamento registra l'annullamento fatto dal partner. PAG-2 sale a `difficile`.
+- Organi collegiali: componenti e candidati sono persone della scuola (`not_a_school_member`).
 
 ## 2026-10-21: oltre il registro di classe (solo API)
 

@@ -228,4 +228,18 @@ describe.skipIf(!HAS_TEST_DATABASE)('collegial bodies, end to end', () => {
       'not_a_member',
     ]);
   });
+
+  it('names in a body only people of the school', async () => {
+    const other = await setUpSchool(h);
+    expect(
+      error(
+        await s.secretary.post(`/bodies/${ids.council}/members`, {
+          userId: other.parent.userId,
+          displayName: 'Genitore di un’altra scuola',
+          role: 'member',
+          startsOn: '2026-10-01',
+        }),
+      ),
+    ).toEqual([400, 'not_a_school_member']);
+  });
 });

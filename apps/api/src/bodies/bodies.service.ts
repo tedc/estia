@@ -324,6 +324,7 @@ export class BodiesService {
     const id = newId('bodyMember');
     return this.actions.write(ctx, async (tx) => {
       await this.body(tx, bodyId);
+      if (input.userId) await requireSchoolMember(tx, input.userId);
       await tx.insert(bodyMembers).values({
         id,
         schoolId: ctx.schoolId,
@@ -663,6 +664,7 @@ export class BodiesService {
           'class_council_class',
           'Le elezioni del consiglio di classe indicano la classe.',
         );
+      for (const c of input.candidates) if (c.userId) await requireSchoolMember(tx, c.userId);
       const ids = input.candidates.map(() => newId('electionCandidate'));
       const outcome = electionOutcome(
         input.candidates.map((c, i) => ({ id: ids[i] as string, votes: c.votes })),
@@ -833,6 +835,25 @@ export async function requireBodyRole(
       'Lo fa chi presiede l’organo (o il segretario per il verbale).',
     );
 }
+/**
+ * A person named in a body or among the candidates belongs to the school today: the users table
+ * is global, and a member of a body reads its minutes.
+ */
+async function requireSchoolMember(tx: TenantTransaction, userId: string) {
+  const today = todayInItaly();
+  const [row] = await tx
+    .select({ id: memberships.id })
+    .from(memberships)
+    .where(
+      and(
+        eq(memberships.userId, userId),
+        or(isNull(memberships.endsOn), gte(memberships.endsOn, today)),
+      ),
+    )
+    .limit(1);
+  if (!row) throw badRequest('not_a_school_member', 'La persona non fa parte della scuola.');
+}
+
 /** Nothing is recorded in a cancelled meeting: attendance, minutes, approvals. */
 function refuseCancelled(meeting: { cancelledAt: Date | null }) {
   if (meeting.cancelledAt)
