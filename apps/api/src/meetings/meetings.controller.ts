@@ -8,6 +8,8 @@ import {
   CancelRequestSchema,
   DateSchema,
   idOf,
+  type PublishMeetingDay,
+  PublishMeetingDaySchema,
   type PublishMeetingSlot,
   PublishMeetingSlotSchema,
   type PublishRecurringSlots,
@@ -40,6 +42,16 @@ export class MeetingsController {
     @Body(new ZodValidationPipe(PublishMeetingSlotSchema)) body: PublishMeetingSlot,
   ) {
     return this.meetings.publishSlot(ctx, body);
+  }
+
+  /** Colloqui generali: an afternoon of blocks for every teacher of the classes. */
+  @Post('meeting-days')
+  @ApiOkResponse({ schema: openApiSchema(RecurringSlotsResultSchema) })
+  publishMeetingDay(
+    @CurrentSchool() ctx: SchoolContext,
+    @Body(new ZodValidationPipe(PublishMeetingDaySchema)) body: PublishMeetingDay,
+  ) {
+    return this.meetings.publishMeetingDay(ctx, body);
   }
 
   /** A weekly reception hour in blocks until a date, skipping the days the school is closed. */

@@ -30,6 +30,20 @@ export const PublishRecurringSlotsSchema = z
     path: ['until'],
   });
 
+/** Colloqui generali: one afternoon, the same blocks for every teacher of the classes chosen. */
+export const PublishMeetingDaySchema = z
+  .object({
+    date: DateSchema,
+    from: ClockSchema,
+    to: ClockSchema,
+    blockMinutes: z.number().int().min(5).max(60),
+    /** Default: every class of the school year. */
+    classGroupIds: z.array(idOf('classGroup')).min(1).max(200).optional(),
+    capacity: z.number().int().min(1).max(50).default(1),
+    location: z.string().trim().max(200).default(''),
+  })
+  .refine((v) => v.from < v.to, { message: 'from must precede to', path: ['to'] });
+
 export const RecurringSlotsResultSchema = z.object({
   ids: z.array(z.string()),
   /** Days left out: the school is closed (calendar) or they are past. */
@@ -86,3 +100,4 @@ export type BookableMeetingSlot = z.infer<typeof BookableMeetingSlotSchema>;
 export type BookMeeting = z.infer<typeof BookMeetingSchema>;
 export type PublishRecurringSlots = z.infer<typeof PublishRecurringSlotsSchema>;
 export type RecurringSlotsResult = z.infer<typeof RecurringSlotsResultSchema>;
+export type PublishMeetingDay = z.infer<typeof PublishMeetingDaySchema>;

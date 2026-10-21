@@ -4,6 +4,7 @@ import type {
   BookMeeting,
   CancelRequest,
   CreatedResponse,
+  PublishMeetingDay,
   PublishMeetingSlot,
   PublishRecurringSlots,
   RecurringSlotsResult,
@@ -25,6 +26,7 @@ import {
   bookingDecision,
   dayStatus,
   italianInstant,
+  meetingBlocks,
   newId,
   overlaps,
   parseClock,
@@ -33,6 +35,7 @@ import {
 import { and, asc, eq, gt, gte, inArray, isNull, lte, or, sql } from 'drizzle-orm';
 import { lessonCalendar } from '../calendar/school-calendar';
 import {
+  ADMIN_ROLES,
   classOfStudent,
   hasAnyRole,
   isAdmin,
@@ -55,6 +58,7 @@ const BOOKING_REFUSALS: Record<BookingRefusal, string> = {
   already_booked: 'Hai già prenotato questo orario per questo studente.',
   slot_full: 'Orario al completo: scegline un altro.',
   booking_overlaps: 'Hai già un colloquio in quell’orario.',
+  teacher_already_booked: 'Hai già un colloquio con questo docente in quel giorno.',
 };
 
 /** The calendar day of an instant in the school's time zone, for date-range filters. */
@@ -184,6 +188,80 @@ export class MeetingsService {
           action: 'meeting_slot.publish_recurring',
           targetId: null,
           details: { ...input, created: ids.length },
+        },
+      };
+    });
+  }
+
+  /**
+   * Colloqui generali: one afternoon with every teacher of the classes chosen (all the classes
+   * of the year by default), the same blocks for each. Families then book one block per teacher.
+   * The presidenza or the office organise it; blocks a teacher already has are left out.
+   */
+  publishMeetingDay(ctx: SchoolContext, input: PublishMeetingDay): Promise<RecurringSlotsResult> {
+    requireAnyRole(ctx, ADMIN_ROLES);
+    if (input.date <= todayInItaly())
+      throw unprocessable('slot_in_past', 'Il pomeriggio dei colloqui deve essere nel futuro.');
+    return this.actions.write(ctx, async (tx) => {
+      const posts = await tx
+        .select({ teacherId: teachings.teacherId })
+        .from(teachings)
+        .innerJoin(schoolYears, eq(schoolYears.id, teachings.schoolYearId))
+        .where(
+          and(
+            lte(schoolYears.startsOn, input.date),
+            gte(schoolYears.endsOn, input.date),
+            or(isNull(teachings.startsOn), lte(teachings.startsOn, input.date)),
+            or(isNull(teachings.endsOn), gte(teachings.endsOn, input.date)),
+            input.classGroupIds ? inArray(teachings.classGroupId, input.classGroupIds) : undefined,
+          ),
+        );
+      const teacherIds = [...new Set(posts.map((p) => p.teacherId))];
+      const existing = teacherIds.length
+        ? await tx
+            .select({
+              teacherId: meetingSlots.teacherId,
+              startsAt: meetingSlots.startsAt,
+              durationMinutes: meetingSlots.durationMinutes,
+            })
+            .from(meetingSlots)
+            .where(
+              and(inArray(meetingSlots.teacherId, teacherIds), isNull(meetingSlots.cancelledAt)),
+            )
+        : [];
+      const starts = meetingBlocks(
+        parseClock(input.from) as number,
+        parseClock(input.to) as number,
+        input.blockMinutes,
+      );
+      const ids: string[] = [];
+      let overlapping = 0;
+      for (const teacherId of teacherIds)
+        for (const start of starts) {
+          const startsAt = new Date(italianInstant(input.date, start));
+          const block = { startsAt, durationMinutes: input.blockMinutes };
+          if (existing.some((e) => e.teacherId === teacherId && overlaps(e, block))) {
+            overlapping++;
+            continue;
+          }
+          const id = newId('meetingSlot');
+          await tx.insert(meetingSlots).values({
+            id,
+            schoolId: ctx.schoolId,
+            teacherId,
+            startsAt,
+            durationMinutes: input.blockMinutes,
+            capacity: input.capacity,
+            location: input.location,
+          });
+          ids.push(id);
+        }
+      return {
+        result: { ids, skippedDays: [], overlapping },
+        record: {
+          action: 'meeting_day.publish',
+          targetId: null,
+          details: { date: input.date, teachers: teacherIds.length, slots: ids.length },
         },
       };
     });

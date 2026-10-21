@@ -3,6 +3,7 @@ import {
   type BookingRequest,
   bookingDecision,
   italianInstant,
+  meetingBlocks,
   overlaps,
   recurringSlots,
 } from './meetings';
@@ -98,5 +99,30 @@ describe('recurringSlots', () => {
   it('gives Italian local times as instants, summer and winter', () => {
     expect(italianInstant('2026-10-20', 600)).toBe('2026-10-20T08:00:00.000Z');
     expect(italianInstant('2026-11-03', 600)).toBe('2026-11-03T09:00:00.000Z');
+  });
+});
+
+describe('general meetings', () => {
+  it('cuts the afternoon into blocks that end in time', () => {
+    expect(meetingBlocks(900, 960, 15)).toEqual([900, 915, 930, 945]);
+    expect(meetingBlocks(900, 950, 15)).toEqual([900, 915, 930]);
+  });
+
+  it('refuses a second booking with the same teacher that day', () => {
+    expect(
+      bookingDecision({
+        slot: {
+          startsAt: new Date('2030-01-01T15:00:00Z'),
+          durationMinutes: 10,
+          capacity: 1,
+          cancelled: false,
+        },
+        bookedCount: 0,
+        studentAlreadyBooked: false,
+        guardianBookings: [],
+        teacherBookedThatDay: true,
+        now: new Date('2029-12-01T00:00:00Z'),
+      }),
+    ).toEqual({ ok: false, reason: 'teacher_already_booked' });
   });
 });

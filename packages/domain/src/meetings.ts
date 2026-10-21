@@ -22,6 +22,8 @@ export interface BookingRequest {
   studentAlreadyBooked: boolean;
   /** The guardian's other standing bookings, to avoid being in two places at once. */
   guardianBookings: readonly TimeSlot[];
+  /** The student already has a booking with the same teacher that day (one per teacher). */
+  teacherBookedThatDay?: boolean;
   now: Date;
 }
 
@@ -30,7 +32,8 @@ export type BookingRefusal =
   | 'slot_in_past'
   | 'already_booked'
   | 'slot_full'
-  | 'booking_overlaps';
+  | 'booking_overlaps'
+  | 'teacher_already_booked';
 
 export type BookingDecision = { ok: true } | { ok: false; reason: BookingRefusal };
 
@@ -40,6 +43,7 @@ export function bookingDecision(request: BookingRequest): BookingDecision {
   if (slot.startsAt.getTime() <= request.now.getTime())
     return { ok: false, reason: 'slot_in_past' };
   if (request.studentAlreadyBooked) return { ok: false, reason: 'already_booked' };
+  if (request.teacherBookedThatDay) return { ok: false, reason: 'teacher_already_booked' };
   if (request.bookedCount >= slot.capacity) return { ok: false, reason: 'slot_full' };
   if (request.guardianBookings.some((other) => overlaps(other, slot)))
     return { ok: false, reason: 'booking_overlaps' };
@@ -105,4 +109,15 @@ function addDaysIso(date: string, days: number): string {
 function isoWeekdayOf(date: string): number {
   const day = new Date(`${date}T00:00:00Z`).getUTCDay();
   return day === 0 ? 7 : day;
+}
+
+/**
+ * A general meeting afternoon (colloqui generali): the same hours cut into blocks for every
+ * teacher, local clock minutes. Returns the start of each block.
+ */
+export function meetingBlocks(from: number, to: number, blockMinutes: number): number[] {
+  const starts: number[] = [];
+  if (blockMinutes <= 0) return starts;
+  for (let t = from; t + blockMinutes <= to; t += blockMinutes) starts.push(t);
+  return starts;
 }
