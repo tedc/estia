@@ -21,11 +21,13 @@ export const FAKE_SEGREGATION_CODE = '99';
 export class FakePaymentGateway implements PaymentGateway {
   readonly name = 'fake';
   private readonly positions = new Map<string, PositionState>();
+  private readonly references = new Map<string, string>();
 
   async open(position: DebtPosition): Promise<OpenedPosition> {
     const base = String(randomInt(0, 10 ** 13)).padStart(13, '0');
     const iuv = iuvWithCheckDigits(FAKE_SEGREGATION_CODE, base) as string;
     this.positions.set(this.key(position.schoolId, iuv), { state: 'open' });
+    this.references.set(this.key(position.schoolId, iuv), position.reference);
     return { iuv, noticeCode: noticeCodeOf(iuv) };
   }
 
@@ -37,6 +39,16 @@ export class FakePaymentGateway implements PaymentGateway {
 
   async state(schoolId: string, iuv: string): Promise<PositionState> {
     return this.positions.get(this.key(schoolId, iuv)) ?? { state: 'open' };
+  }
+
+  async openPositions(schoolId: string): Promise<{ iuv: string; reference: string }[]> {
+    const prefix = `${schoolId}/`;
+    return [...this.positions.entries()]
+      .filter(([key, state]) => key.startsWith(prefix) && state.state === 'open')
+      .map(([key]) => ({
+        iuv: key.slice(prefix.length),
+        reference: this.references.get(key) ?? '',
+      }));
   }
 
   /** What a payer's payment would do at the partner. A cancelled position is not paid. */

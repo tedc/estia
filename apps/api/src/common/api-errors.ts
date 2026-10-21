@@ -15,6 +15,8 @@ export const notFound = (code: string, message: string) =>
   new ApiError(HttpStatus.NOT_FOUND, code, message);
 export const unprocessable = (code: string, message: string) =>
   new ApiError(HttpStatus.UNPROCESSABLE_ENTITY, code, message);
+export const unauthorized = (code: string, message: string) =>
+  new ApiError(HttpStatus.UNAUTHORIZED, code, message);
 export const conflict = (code: string, message: string) =>
   new ApiError(HttpStatus.CONFLICT, code, message);
 

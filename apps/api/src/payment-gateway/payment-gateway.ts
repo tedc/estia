@@ -34,4 +34,6 @@ export interface PaymentGateway {
   /** Cancels an unpaid position; a paid one is refused by the partner. */
   cancel(schoolId: string, iuv: string): Promise<void>;
   state(schoolId: string, iuv: string): Promise<PositionState>;
+  /** The positions still open at the partner for a school, with the registro's reference. */
+  openPositions(schoolId: string): Promise<{ iuv: string; reference: string }[]>;
 }

@@ -77,3 +77,20 @@ export type CreatedPaymentNotices = z.infer<typeof CreatedPaymentNoticesSchema>;
 export type PaymentNotice = z.infer<typeof PaymentNoticeSchema>;
 export type ClassPayments = z.infer<typeof ClassPaymentsSchema>;
 export type SimulatePayment = z.infer<typeof SimulatePaymentSchema>;
+
+/** The payment partner reports a payment; `signature` in the `x-signature` header. */
+export const PaymentCallbackSchema = z.object({
+  schoolId: idOf('school'),
+  iuv: z.string().regex(/^[0-9A-Za-z]{1,35}$/),
+  paidAt: z.iso.datetime({ offset: true }),
+  paymentReference: z.string().trim().min(1).max(100),
+});
+export type PaymentCallbackBody = z.infer<typeof PaymentCallbackSchema>;
+
+/** What a reconciliation did: payments recorded, orphan positions cancelled at the partner. */
+export const ReconciliationSchema = z.object({
+  checked: z.number(),
+  paid: z.number(),
+  orphansCancelled: z.number(),
+});
+export type Reconciliation = z.infer<typeof ReconciliationSchema>;

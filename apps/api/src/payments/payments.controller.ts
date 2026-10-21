@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Headers, HttpCode, Param, Post, UseGuards } from '@nestjs/common';
 import { ApiCreatedResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import {
   type CancelRequest,
@@ -8,7 +8,10 @@ import {
   type CreatePaymentNotices,
   CreatePaymentNoticesSchema,
   idOf,
+  type PaymentCallbackBody,
+  PaymentCallbackSchema,
   PaymentNoticeSchema,
+  ReconciliationSchema,
   type SimulatePayment,
   SimulatePaymentSchema,
 } from '@registro/contracts';
@@ -71,6 +74,14 @@ export class PaymentsController {
     return this.payments.refresh(ctx, id);
   }
 
+  /** Reads every open notice at the partner and cancels there the positions nobody knows. */
+  @Post('payment-notices/reconcile')
+  @HttpCode(200)
+  @ApiOkResponse({ schema: openApiSchema(ReconciliationSchema) })
+  reconcile(@CurrentSchool() ctx: SchoolContext) {
+    return this.payments.reconcile(ctx);
+  }
+
   /** Development only: exists with `PAYMENTS_DRIVER=fake`, 404 otherwise. */
   @Post('payment-notices/:id/simulate-payment')
   @ApiCreatedResponse({ schema: openApiSchema(PaymentNoticeSchema) })
@@ -80,5 +91,24 @@ export class PaymentsController {
     @Body(new ZodValidationPipe(SimulatePaymentSchema)) body: SimulatePayment,
   ) {
     return this.payments.simulatePayment(ctx, id, body);
+  }
+}
+
+/**
+ * The payment partner's callback: no session and no school header, authenticated by the
+ * signature of the shared secret (`x-signature`, HMAC-SHA256 hex: docs/decisions.md).
+ */
+@ApiTags('payments')
+@Controller()
+export class PaymentCallbackController {
+  constructor(private readonly payments: PaymentsService) {}
+
+  @Post('payments/callback')
+  @HttpCode(200)
+  callback(
+    @Body(new ZodValidationPipe(PaymentCallbackSchema)) body: PaymentCallbackBody,
+    @Headers('x-signature') signature?: string,
+  ) {
+    return this.payments.callback(body, signature);
   }
 }

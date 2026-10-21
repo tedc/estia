@@ -4,8 +4,11 @@ import {
   checkNoticeCancellation,
   iuvWithCheckDigits,
   noticeCodeOf,
+  orphanPositions,
+  paymentCallbackSignature,
   paymentStatus,
   paymentSummary,
+  verifyPaymentCallback,
 } from './payments';
 
 describe('checkDebtor', () => {
@@ -62,5 +65,30 @@ describe('iuvWithCheckDigits', () => {
     expect(iuv).toHaveLength(17);
     expect(noticeCodeOf(iuv as string)).toMatch(/^399\d{15}$/);
     expect(iuvWithCheckDigits('9', '1')).toBeNull();
+  });
+});
+
+describe('payment callbacks and orphan positions', () => {
+  const callback = {
+    schoolId: 'sch_a',
+    iuv: '991234567890123',
+    paidAt: '2026-10-21T10:00:00.000Z',
+    paymentReference: 'RCP-1',
+  };
+
+  it('verifies the signature of the partner, and nothing else', () => {
+    const signature = paymentCallbackSignature('segreto-condiviso', callback);
+    expect(verifyPaymentCallback('segreto-condiviso', callback, signature)).toBe(true);
+    expect(verifyPaymentCallback('altro', callback, signature)).toBe(false);
+    expect(
+      verifyPaymentCallback('segreto-condiviso', { ...callback, iuv: '99000' }, signature),
+    ).toBe(false);
+    expect(verifyPaymentCallback('segreto-condiviso', callback, 'zz')).toBe(false);
+  });
+
+  it('finds the positions the registro does not know', () => {
+    expect(
+      orphanPositions([{ reference: 'pay_a' }, { reference: 'pay_b' }], new Set(['pay_a'])),
+    ).toEqual([{ reference: 'pay_b' }]);
   });
 });

@@ -5,7 +5,9 @@ import type {
   CreatedPaymentNotices,
   CreatedResponse,
   CreatePaymentNotices,
+  PaymentCallbackBody,
   PaymentNotice,
+  Reconciliation,
   SimulatePayment,
 } from '@registro/contracts';
 import {
@@ -20,17 +22,21 @@ import {
 import {
   checkDebtor,
   checkNoticeCancellation,
+  type Id,
   isAdult,
   newId,
+  orphanPositions,
   paymentStatus,
   paymentSummary,
+  verifyPaymentCallback,
 } from '@registro/domain';
 import { and, asc, desc, eq, gte, inArray, isNull, lte, or, type SQL } from 'drizzle-orm';
 import { classOfStudent, hasCapability, relationToStudent, todayInItaly } from '../common/access';
 import { SchoolActions } from '../common/actions';
-import { badRequest, forbidden, notFound, unprocessable } from '../common/api-errors';
+import { badRequest, forbidden, notFound, unauthorized, unprocessable } from '../common/api-errors';
 import { familyOf, notify } from '../common/notify';
-import { PAYMENT_GATEWAY } from '../common/tokens';
+import { APP_CONFIG, PAYMENT_GATEWAY } from '../common/tokens';
+import type { AppConfig } from '../config';
 import { FakePaymentGateway } from '../payment-gateway/fake';
 import type { PaymentGateway, PositionState } from '../payment-gateway/payment-gateway';
 import { cancellationBy, cancellationOf } from '../register/cancellation';
@@ -48,6 +54,7 @@ export class PaymentsService {
   constructor(
     private readonly actions: SchoolActions,
     @Inject(PAYMENT_GATEWAY) private readonly gateway: PaymentGateway,
+    @Inject(APP_CONFIG) private readonly config: AppConfig,
   ) {}
 
   /**
@@ -258,6 +265,77 @@ export class PaymentsService {
           action: 'payment_notice.refresh',
           targetId: id,
           details: { state: state?.state ?? null },
+        },
+      };
+    });
+  }
+
+  /**
+   * Reconciliation (to run periodically): every open notice is read at the partner and a payment
+   * it reports is recorded; positions open at the partner that the registro does not know (a
+   * transaction that failed after opening them) are cancelled there.
+   */
+  reconcile(ctx: SchoolContext): Promise<Reconciliation> {
+    requirePayments(ctx);
+    return this.actions.write(ctx, async (tx) => {
+      const all = await tx
+        .select()
+        .from(paymentNotices)
+        .where(eq(paymentNotices.gateway, this.gateway.name));
+      const open = all.filter((r) => !r.paidAt && !r.cancelledAt);
+      let paid = 0;
+      for (const row of open) {
+        const state = await this.gateway.state(ctx.schoolId, row.iuv);
+        if (state.state === 'paid') {
+          await this.recordPayment(tx, row, state);
+          paid++;
+        }
+      }
+      const orphans = orphanPositions(
+        await this.gateway.openPositions(ctx.schoolId),
+        new Set(all.map((r) => r.id)),
+      );
+      for (const o of orphans) await this.gateway.cancel(ctx.schoolId, o.iuv);
+      return {
+        result: { checked: open.length, paid, orphansCancelled: orphans.length },
+        record: {
+          action: 'payment_notice.reconcile',
+          targetId: null,
+          details: { checked: open.length, paid, orphansCancelled: orphans.length },
+        },
+      };
+    });
+  }
+
+  /**
+   * The partner reports a payment, signed with the shared secret: the notice is recorded paid.
+   * Without a valid signature nothing is read or written (401). Repeated callbacks are harmless.
+   */
+  callback(input: PaymentCallbackBody, signature: string | undefined): Promise<{ ok: true }> {
+    const secret = this.config.PAYMENTS_CALLBACK_SECRET;
+    if (!secret || !signature || !verifyPaymentCallback(secret, input, signature))
+      throw unauthorized('invalid_signature', 'Firma della notifica di pagamento non valida.');
+    // Validated as a school id by the contract; RLS keeps the work inside that school.
+    return this.actions.system(input.schoolId as Id<'school'>, async (tx) => {
+      const [row] = await tx
+        .select()
+        .from(paymentNotices)
+        .where(
+          and(eq(paymentNotices.gateway, this.gateway.name), eq(paymentNotices.iuv, input.iuv)),
+        );
+      if (!row) throw notFound('payment_notice_not_found', 'Avviso inesistente.');
+      if (!row.paidAt)
+        await this.recordPayment(tx, row, {
+          state: 'paid',
+          paidAt: new Date(input.paidAt),
+          paymentReference: input.paymentReference,
+        });
+      return {
+        result: { ok: true as const },
+        record: {
+          action: 'payment_notice.callback',
+          targetId: row.id,
+          details: { alreadyPaid: row.paidAt !== null, cancelled: row.cancelledAt !== null },
         },
       };
     });

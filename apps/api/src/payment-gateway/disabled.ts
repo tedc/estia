@@ -24,4 +24,8 @@ export class DisabledPaymentGateway implements PaymentGateway {
   async state(): Promise<never> {
     throw unavailable();
   }
+
+  async openPositions(): Promise<never> {
+    throw unavailable();
+  }
 }

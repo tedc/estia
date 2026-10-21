@@ -76,4 +76,27 @@ export class SchoolActions {
       throw error;
     }
   }
+
+  /**
+   * A write done by the system for a school, not by a person (a signed callback of the payment
+   * partner): audited with `actorKind: 'system'` and no actor.
+   */
+  system<T>(
+    schoolId: SchoolContext['schoolId'],
+    work: (tx: TenantTransaction) => Promise<{ result: T; record: ActionRecord }>,
+  ): Promise<T> {
+    return withTenant(this.db, schoolId, async (tx) => {
+      const { result, record } = await work(tx);
+      await tx.insert(auditLog).values({
+        id: newId('audit'),
+        schoolId,
+        actorId: null,
+        actorKind: 'system',
+        action: record.action,
+        targetId: record.targetId,
+        details: { ...record.details },
+      });
+      return result;
+    });
+  }
 }

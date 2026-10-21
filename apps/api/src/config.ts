@@ -71,6 +71,8 @@ const ConfigSchema = z
     CLAMD_PORT: z.coerce.number().int().positive().default(3310),
     // The school's PEC mailbox for the protocol (src/protocol/pec-gateway.ts): only `fake` exists.
     PEC_DRIVER: z.enum(['fake']).default('fake'),
+    // Shared with the payment partner to sign its callbacks (POST /payments/callback).
+    PAYMENTS_CALLBACK_SECRET: z.string().min(32).optional(),
   })
   .superRefine((env, ctx) => {
     if (env.STORAGE_DRIVER === 's3') {

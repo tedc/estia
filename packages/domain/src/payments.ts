@@ -1,3 +1,4 @@
+import { createHmac, timingSafeEqual } from 'node:crypto';
 /**
  * pagoPA payment notices (avvisi di pagamento): the debtor is the student, identified by their
  * codice fiscale; the status is computed from what the payment partner reported and the due date.
@@ -78,4 +79,48 @@ export function iuvWithCheckDigits(segregationCode: string, base: string): strin
 /** The 18-digit notice code (codice avviso) of an IUV with auxiliary digit 3. */
 export function noticeCodeOf(iuv: string): string {
   return `3${iuv}`;
+}
+
+/** What the payment partner reports when a notice is paid: signed with the shared secret. */
+export interface PaymentCallback {
+  schoolId: string;
+  iuv: string;
+  /** ISO 8601 instant of the payment. */
+  paidAt: string;
+  paymentReference: string;
+}
+
+/**
+ * The signature of a callback: HMAC-SHA256, hex, of the four fields joined by new lines, with
+ * the secret agreed with the partner. Fields rather than the raw body, so that the JSON's
+ * spacing and key order do not matter.
+ */
+export function paymentCallbackSignature(secret: string, callback: PaymentCallback): string {
+  return createHmac('sha256', secret)
+    .update(
+      [callback.schoolId, callback.iuv, callback.paidAt, callback.paymentReference].join('\n'),
+    )
+    .digest('hex');
+}
+
+/** Whether `signature` is the one of the callback, compared in constant time. */
+export function verifyPaymentCallback(
+  secret: string,
+  callback: PaymentCallback,
+  signature: string,
+): boolean {
+  const expected = Buffer.from(paymentCallbackSignature(secret, callback), 'hex');
+  const given = Buffer.from(signature, 'hex');
+  return given.length === expected.length && timingSafeEqual(given, expected);
+}
+
+/**
+ * Positions open at the partner that the registro does not know: opened by a request whose
+ * transaction then failed. They must be cancelled at the partner, or a family could pay them.
+ */
+export function orphanPositions<T extends { reference: string }>(
+  atPartner: readonly T[],
+  knownReferences: ReadonlySet<string>,
+): T[] {
+  return atPartner.filter((p) => !knownReferences.has(p.reference));
 }
