@@ -147,6 +147,18 @@ describe.skipIf(!HAS_TEST_DATABASE)('secretariat, end to end', () => {
       ),
     ).toEqual(['4ª B 2026/27', '5ª B 2027/28']);
     expect(giulia[0]).toMatchObject({ endsOn: '2027-08-31', endReason: 'year_end' });
+    // Once only, whatever the label: no second year with every student enrolled twice.
+    expect(
+      error(
+        await s.secretary.post(`/school-years/${s.yearId}/rollover`, {
+          ...request,
+          label: '2028/29',
+        }),
+      ),
+    ).toEqual([422, 'already_rolled_over']);
+    expect(
+      error(await s.teacher.client.post(`/school-years/${s.yearId}/rollover`, request)),
+    ).toEqual([403, 'role_required']);
   });
 
   it('imports students with a preview of the wrong rows, all or nothing', async () => {

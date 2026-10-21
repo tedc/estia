@@ -43,8 +43,9 @@ export function parseCsv(text: string): string[][] {
 export function toCsv(rows: readonly (readonly (string | number | null)[])[]): string {
   const cell = (v: string | number | null) => {
     const s = v === null ? '' : String(v);
-    // A leading = + - @ would be a formula in a spreadsheet (CSV injection): quote and prefix.
-    const safe = /^[=+\-@]/.test(s) ? `'${s}` : s;
+    // A leading = + - @ (or a tab or carriage return before one) would be a formula in a
+    // spreadsheet (CSV injection): quote and prefix. A number is a number, never a formula.
+    const safe = typeof v === 'string' && /^[=+\-@\t\r]/.test(s) ? `'${s}` : s;
     return /[";\n\r]/.test(safe) || safe !== s ? `"${safe.replace(/"/g, '""')}"` : safe;
   };
   return `﻿${rows.map((r) => r.map(cell).join(';')).join('\r\n')}\r\n`;

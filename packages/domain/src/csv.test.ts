@@ -21,6 +21,10 @@ describe('parseCsv', () => {
 });
 
 describe('toCsv', () => {
+  it('defuses formulas behind a tab or a carriage return, and leaves negative numbers alone', () => {
+    expect(toCsv([['\t=1+1', '\r@SUM(A1)', -3]])).toBe('﻿"\'\t=1+1";"\'\r@SUM(A1)";-3\r\n');
+  });
+
   it('quotes where needed and defuses formulas', () => {
     expect(
       toCsv([

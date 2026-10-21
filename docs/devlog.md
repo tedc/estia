@@ -28,6 +28,9 @@ Breve: i dettagli stanno nei commit e nei documenti.
 - Sicurezza: le adesioni a uno sciopero (nomi) le leggono solo presidenza, DSGA e ufficio del
   personale, con la lettura registrata; l'ufficio che prepara le circolari segue solo quelle numerate,
   non le comunicazioni di un docente alle famiglie.
+- Segreteria: il passaggio al nuovo anno si fa una volta sola (`already_rolled_over`) e non sposta
+  chi si è ritirato o trasferito l'ultimo giorno; CSV esportati difesi anche da tab e a capo
+  davanti a una formula, numeri negativi intatti.
 
 ## 2026-10-21: oltre il registro di classe (solo API)
 

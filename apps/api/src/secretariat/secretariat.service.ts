@@ -444,6 +444,19 @@ export class SecretariatService {
       );
     const classes = await tx.select().from(classGroups).where(eq(classGroups.schoolYearId, yearId));
     const classIds = classes.map((c) => c.id);
+    // Once: a year whose enrollments were closed for the passage has passed already, whatever the
+    // label of the year it went to.
+    const [passed] = classIds.length
+      ? await tx
+          .select({ id: enrollments.id })
+          .from(enrollments)
+          .where(
+            and(inArray(enrollments.classGroupId, classIds), eq(enrollments.endReason, 'year_end')),
+          )
+          .limit(1)
+      : [];
+    if (passed)
+      throw unprocessable('already_rolled_over', 'Il passaggio al nuovo anno è già stato fatto.');
     const open = classIds.length
       ? await tx
           .select()
@@ -451,7 +464,11 @@ export class SecretariatService {
           .where(
             and(
               inArray(enrollments.classGroupId, classIds),
-              or(isNull(enrollments.endsOn), gte(enrollments.endsOn, year.endsOn)),
+              // Still enrolled at the end of the year: not withdrawn or transferred on its last day.
+              or(
+                isNull(enrollments.endsOn),
+                and(gte(enrollments.endsOn, year.endsOn), isNull(enrollments.endReason)),
+              ),
             ),
           )
       : [];
