@@ -2,7 +2,7 @@
 
 > Stato vivo: si sovrascrive a fine sessione (`/handoff`). Solo lo stato attuale, la storia sta
 > in `docs/devlog.md`.
-> Aggiornato: 2026-10-21 (sera)
+> Aggiornato: 2026-10-21 (notte)
 
 ## Dove siamo
 
@@ -30,16 +30,21 @@ menu con una pagina «in preparazione»: le schermate vere sono compiti in `docs
 
 ## Prossima azione
 
-In corso (Claude, 21/10 sera): revisione di sicurezza chiusa (`docs/security.md`); schede
-`difficile` chiuse una per commit (elenco nel devlog del 21/10, voce «revisione di sicurezza»).
-Restano difficili: TRIP-3 (serve una decisione), REG-5, SCR-5, SEG-3, PERS-4, PERS-6, TXB-1, CON-1,
-NOT-2, WEBT-1, PAG-2 (serve il partner, PAG-1).
-Migrazioni fino a 0113: il database di sviluppo va aggiornato con `pnpm db:migrate`. Il worker
-delle notifiche si avvia con `pnpm --filter @registro/api worker` (dopo `build`).
-Criteri della scuola nel modulo `apps/api/src/school-settings/`.
-Per i modelli gratuiti: schede `facile` (WEB-*, SCR-W*, tra cui SCR-W21), poi TEST-1 (`media`).
-Da far verificare a un esperto le voci «Da verificare» di `docs/decisions.md` e i punti «Da
-decidere» di `docs/security.md`.
+Fatto (Claude, 21/10 sera): revisione di sicurezza (`docs/security.md`) e tutte le schede
+`difficile` chiuse una per commit (elenco nel devlog del 21/10), tranne **PAG-2** (serve il partner,
+PAG-1), che ha una specifica eseguibile in `apps/api/src/payment-gateway/gateway.test.ts`.
+TEST-1 chiusa (nessun bug). Quasi tutte le schede `media` hanno una **specifica eseguibile**: un
+file `apps/api/src/<modulo>/<id>.e2e.test.ts` con test saltati marcati `// TASK <ID>`: si toglie lo
+skip e lo si fa passare (cerca `TASK <ID>` nel codice).
+Migrazioni fino a 0121: il database di sviluppo va aggiornato con `pnpm db:migrate`. Il worker
+delle notifiche: `pnpm --filter @registro/api worker` (dopo `build`); email con
+`NOTIFY_TRANSPORT=email` e `SMTP_*` (`.env.example`).
+Per i modelli gratuiti: schede `facile` (WEB-*, SCR-W*, e ora CAL-2, REG-4, COM-1, MEE-1, SEG-1),
+poi le `media` con specifica (`/rivedi` prima del commit).
+Da far verificare a un esperto le voci «Da verificare» di `docs/decisions.md` (molte nuove del
+21/10) e i punti «Da decidere» di `docs/security.md`; da decidere con l'umano la quota di una
+classe in uscita (TRIP-3, oggi 100%) e il fornitore SMTP nell'UE (NOT-2).
+Il job CI `web-e2e` non è mai girato su GitHub: manca il repository remoto (INF-1).
 SPID dal vivo con iam-proxy-italia resta **in attesa dell'umano** (disco e `/etc/hosts`).
 
 ## In attesa dall'umano
