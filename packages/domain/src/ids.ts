@@ -47,6 +47,7 @@ export const ID_PREFIXES = {
   disciplinaryMeasure: 'dsc',
   pctoActivity: 'pct',
   healthNote: 'hln',
+  calendarClosure: 'cld',
   authSession: 'ses',
   authAccount: 'acc',
   authVerification: 'vrf',

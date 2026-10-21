@@ -90,6 +90,12 @@
 | `student_health_notes` | `hln`    | nota sanitaria per la sicurezza (farmaco salvavita, allergia grave, altro): la scrive l'amministrazione, la leggono solo amministrazione e docenti della classe, ogni lettura in `audit_log` senza il testo; si annulla |
 | `slot_times`           | `slt`    | orario delle ore della scuola (1ª ora 8:00–8:55…), con validità; si chiude, non si modifica. Con l'orario della classe dà i minuti persi da un ritardo o un'uscita |
 
+## Oltre il registro di classe (21/10/2026)
+
+| Tabella                | Prefisso | Cosa rappresenta                                                  |
+|------------------------|----------|-------------------------------------------------------------------|
+| `calendar_closures`    | `cld`    | giorni senza lezione inseriti dalla scuola (festa del patrono, vacanze del calendario regionale, chiusura deliberata, sospensione straordinaria) per tutta la scuola, un plesso o una classe; si annulla. Le festività nazionali si calcolano, non si salvano. In più: `school_years.lessons_start_on`/`lessons_end_on` (primo e ultimo giorno di lezione) e, in `schools`, `lesson_weekdays` e `annual_minutes_basis` |
+
 ## Regole di dominio già implementate
 
 | Regola                                                       | Dove                                  |
@@ -111,6 +117,7 @@
 | Ore obbligatorie trasversali: Educazione civica 33 h l'anno (L. 92/2019, art. 2, c. 3), orientamento 30 h (DM 328/2022), soglie per anno di corso come parametro; contributo per docente; totale PCTO | `packages/domain/src/mandatory-hours.ts` |
 | Lista di evacuazione: chi è atteso in aula in un momento (iscritti meno assenti, non ancora entrati, usciti, fuori classe, non in aula nell'ora di religione); ora di lezione in corso dall'orario delle ore, intervallo compreso | `packages/domain/src/presence.ts`, `packages/domain/src/clock.ts` |
 | Misure compensative e dispensative: elenco controllato, misure in vigore dall'ultima versione dell'ultimo anno di ciascun piano, filtro per materia | `packages/domain/src/student-plans.ts` |
+| Calendario: festività nazionali (Pasqua e Lunedì dell'Angelo calcolati, 4 ottobre dal 2026), giorno di lezione o motivo per cui non lo è, chiusure per scuola, plesso o classe, monte ore dai giorni di lezione | `packages/domain/src/calendar.ts` |
 | Ruolo della firma dalla cattedra (prima quella della materia), supplente libero e diverso dall'assente, consegna dei compiti non prima della lezione | `packages/domain/src/lessons.ts` |
 
 ## Scelte da raffinare con l'uso

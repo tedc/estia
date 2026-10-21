@@ -29,7 +29,7 @@ chi la chiude la sposta in fondo con la data.
 | Logging strutturato con id della richiesta, senza dati personali  | `apps/api`                   |     |
 | Dockerfile di produzione per api e web                            | `docker/`, `docs/deploy.md`  |     |
 | Icone PNG 192/512 per l'installazione PWA (oggi solo SVG)         | `apps/web/public`            |     |
-| Cruscotto (`GET /me/today`): soglia della sufficienza per scuola (oggi 6) e calendario delle chiusure (oggi conta anche i festivi) | `apps/api/src/today` | |
+| Cruscotto (`GET /me/today`): soglia della sufficienza per scuola (oggi 6) | `apps/api/src/today` | |
 | Interfaccia per il cruscotto del docente e per i moduli del 20/10 (verifiche, comunicazioni, colloqui, orario, scrutini, PEI/PDP) | `apps/web` | |
 | Verifiche: modifica dei limiti dall'API, scelta dei tipi che contano, verifiche per gruppo (lingue, articolazioni) | `apps/api/src/agenda` | |
 | Supplenze: ore da firmare in `GET /me/today`, supplente che svolge la propria materia, ore a disposizione nell'orario | `apps/api/src/substitutions` | |
@@ -42,7 +42,7 @@ chi la chiude la sposta in fondo con la data.
 | Interfaccia per il registro di classe completo (ruoli delle firme, supplenze, compiti con consegna e le voci seguenti) | `apps/web` | |
 | Comunicazioni: allegati (serve lo storage), notifiche email/push, paginazione di `GET /me/communications`, risposta o adesione (oltre la presa visione) | `apps/api/src/communications` | |
 | Colloqui: orari ricorrenti (ogni martedì 10-11 a blocchi), colloqui generali, collegamento online, promemoria | `apps/api/src/meetings` | |
-| Orario: orari delle ore per plesso (oggi uno per scuola), calendario delle chiusure, monte ore personalizzato per studente, importazione da software d'orario | `apps/api/src/timetable` | |
+| Orario: orari delle ore per plesso (oggi uno per scuola), monte ore personalizzato per studente, importazione da software d'orario | `apps/api/src/timetable` | |
 | Scrutini: ricalcolo delle proposte dopo l'apertura, giudizi di religione e attività alternativa, esito (ammesso, non ammesso, giudizio sospeso), verbale, tabellone e pagella, coordinatore per classe (oggi ruolo di scuola), modifica della soglia dall'API | `apps/api/src/scrutiny` | |
 | PEI e PDP: vocabolario delle misure comuni, versione «in vigore» solo dopo l'approvazione del GLO; traccia dei tentativi di accesso rifiutati, approvazione e firma del GLO, allegati, conservazione da concordare con il DPO | `apps/api/src/student-plans` | |
 
@@ -75,3 +75,4 @@ chi la chiude la sposta in fondo con la data.
 | Ore di Educazione civica e orientamento dalle lezioni; ore di PCTO per studente | 2026-10-20 |
 | Lista di evacuazione; note sanitarie ristrette con lettura registrata | 2026-10-20 |
 | Misure compensative e dispensative strutturate nel PEI/PDP, elenco per i docenti | 2026-10-20 |
+| Calendario scolastico: festività, chiusure per scuola/plesso/classe, monte ore e cruscotto che ne tengono conto | 2026-10-21 |

@@ -3,6 +3,28 @@
 Ogni voce: data, decisione, perché, alternative scartate. Le voci non si cancellano: una
 decisione superata si segna come tale e si rimanda a quella nuova.
 
+## 2026-10-21: calendario scolastico, monte ore dai giorni di lezione
+
+**Decisione.** Le festività nazionali le calcola il dominio (`packages/domain/src/calendar.ts`):
+date fisse della L. 260/1949 e successive, Pasqua e Lunedì dell'Angelo, 4 ottobre dal 2026. Tutto
+il resto lo inserisce la scuola come chiusura (`calendar_closures`): festa del patrono, vacanze
+del calendario regionale, chiusure deliberate, sospensioni straordinarie (elezioni, allerta
+meteo), per tutta la scuola, un plesso o una classe; si annulla, non si cancella. L'anno ha il
+primo e l'ultimo giorno di lezione (`lessons_start_on`, `lessons_end_on`), la scuola i giorni della
+settimana con lezione (default lunedì–sabato). Con `annual_minutes_basis = 'calendar'` (default) e
+le date di lezione impostate, il monte ore della classe è la somma, giorno di lezione per giorno,
+delle ore dell'orario valido quel giorno; senza date o con `teaching_weeks` resta ore settimanali
+× 33. `GET /me/today` (anche con `?date=`) non chiede firme nelle classi senza lezione quel
+giorno e dice perché (`classesWithoutLessons`). Le impostazioni le cambia la presidenza; date e
+chiusure l'amministrazione.
+**Perché.** Il cruscotto chiedeva di firmare a Natale; il monte ore deve poter tenere conto delle
+chiusure vere.
+**Da verificare.** Il monte ore per la validità dell'anno (DPR 122/2009, art. 14, c. 7; C.M.
+20/2011) è quello «annuale personalizzato»: se vada calcolato sui giorni effettivi di lezione o
+sull'orario ordinamentale (× 33) lo decide la scuola, qui è un parametro. Il ripristino del
+4 ottobre come festa nazionale (L. 151/2025) e la sua decorrenza dal 2026 (parametro
+`SAINT_FRANCIS_HOLIDAY_FROM`).
+
 ## 2026-10-20: misure compensative e dispensative come dato strutturato del PEI/PDP
 
 **Decisione.** Ogni versione di `student_plans` ha `measures`: un elenco (al massimo 60) di misure

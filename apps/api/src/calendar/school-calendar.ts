@@ -1,0 +1,83 @@
+import {
+  calendarClosures,
+  type classGroups,
+  schools,
+  schoolYears,
+  type TenantTransaction,
+} from '@registro/db';
+import {
+  type Closure,
+  closureApplies,
+  DEFAULT_LESSON_WEEKDAYS,
+  dayStatus,
+  type LessonCalendar,
+} from '@registro/domain';
+import { and, eq, isNull } from 'drizzle-orm';
+
+type ClassRow = Pick<typeof classGroups.$inferSelect, 'id' | 'schoolYearId' | 'campusId'>;
+
+/** The school's calendar settings (lesson weekdays, basis of the monte ore). */
+export async function calendarSettings(tx: TenantTransaction) {
+  const [school] = await tx
+    .select({
+      lessonWeekdays: schools.lessonWeekdays,
+      annualMinutesBasis: schools.annualMinutesBasis,
+    })
+    .from(schools);
+  return {
+    lessonWeekdays: school?.lessonWeekdays ?? [...DEFAULT_LESSON_WEEKDAYS],
+    annualMinutesBasis: school?.annualMinutesBasis ?? ('calendar' as const),
+  };
+}
+
+/** Closures of a school year still standing. */
+export async function closuresOfYear(tx: TenantTransaction, schoolYearId: string) {
+  return tx
+    .select()
+    .from(calendarClosures)
+    .where(
+      and(eq(calendarClosures.schoolYearId, schoolYearId), isNull(calendarClosures.cancelledAt)),
+    );
+}
+
+/**
+ * The lesson calendar of a year for the whole school (`classGroup` omitted: only closures of the
+ * whole school) or for one class (also those of its campus and its own).
+ */
+export async function lessonCalendar(
+  tx: TenantTransaction,
+  schoolYearId: string,
+  classGroup?: ClassRow,
+): Promise<LessonCalendar | null> {
+  const [year] = await tx.select().from(schoolYears).where(eq(schoolYears.id, schoolYearId));
+  if (!year) return null;
+  const settings = await calendarSettings(tx);
+  const closures: Closure[] = (await closuresOfYear(tx, schoolYearId))
+    .filter((c) =>
+      classGroup
+        ? closureApplies(c, { classGroupId: classGroup.id, campusId: classGroup.campusId })
+        : c.campusId === null && c.classGroupId === null,
+    )
+    .map((c) => ({
+      kind: c.kind,
+      startsOn: c.startsOn,
+      endsOn: c.endsOn,
+      campusId: c.campusId,
+      classGroupId: c.classGroupId,
+      description: c.description,
+    }));
+  return {
+    lessonsStartOn: year.lessonsStartOn,
+    lessonsEndOn: year.lessonsEndOn,
+    yearStartsOn: year.startsOn,
+    yearEndsOn: year.endsOn,
+    weekdays: settings.lessonWeekdays,
+    closures,
+  };
+}
+
+/** Whether a class has lessons on `date`, and if not why. */
+export async function classDayStatus(tx: TenantTransaction, classGroup: ClassRow, date: string) {
+  const calendar = await lessonCalendar(tx, classGroup.schoolYearId, classGroup);
+  return calendar ? dayStatus(calendar, date) : ({ lessonDay: true } as const);
+}

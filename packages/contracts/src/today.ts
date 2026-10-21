@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { NO_LESSON_REASONS } from './calendar';
 import { ATTENDANCE_KINDS } from './register';
 
 /**
@@ -51,6 +52,15 @@ export const TodayResponseSchema = z.object({
   unsignedHours: z.array(UnsignedHourSchema),
   pendingJustifications: z.array(PendingJustificationSchema),
   studentsAtRisk: z.array(StudentAtRiskSchema),
+  /** Classes of the teacher with no lessons that day (holiday, closure, suspension). */
+  classesWithoutLessons: z.array(
+    z.object({
+      classGroupId: z.string(),
+      className: z.string(),
+      reason: z.enum(NO_LESSON_REASONS),
+      name: z.string().nullable(),
+    }),
+  ),
 });
 
 export type UnsignedHour = z.infer<typeof UnsignedHourSchema>;

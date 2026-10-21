@@ -1,4 +1,5 @@
 export * from './agenda';
+export * from './calendar';
 export * from './class-events';
 export * from './common';
 export * from './communications';

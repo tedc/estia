@@ -2,7 +2,7 @@
 
 > Stato vivo: si sovrascrive a fine sessione (`/handoff`). Solo lo stato attuale, la storia sta
 > in `docs/devlog.md`.
-> Aggiornato: 2026-10-20
+> Aggiornato: 2026-10-21
 
 ## Dove siamo
 
@@ -14,7 +14,9 @@ registro di classe completo: firme con ruolo e supplenze, compiti con consegna, 
 con orario e autorizzazione, fuori classe, religione, esoneri e permessi, annotazioni di classe,
 provvedimenti disciplinari, ore di Educazione civica, orientamento e PCTO, lista di evacuazione,
 note sanitarie, misure compensative e dispensative.
-Tutto verde (`pnpm check`, 417 test).
+Dal 21/10 (solo API) un agente lavora su 17 moduli in ordine, un commit per voce (elenco in
+`docs/devlog.md`, voce del 21/10). Fatti: 1. calendario scolastico.
+Tutto verde (`pnpm check`, 436 test).
 
 ## Prossima azione
 

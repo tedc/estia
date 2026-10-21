@@ -4,6 +4,8 @@ import { createDatabase, type DatabaseHandle } from '@registro/db';
 import { AgendaController } from './agenda/agenda.controller';
 import { AgendaService } from './agenda/agenda.service';
 import { createAuth } from './auth/auth';
+import { CalendarController } from './calendar/calendar.controller';
+import { CalendarService } from './calendar/calendar.service';
 import { ClassEventsController } from './class-events/class-events.controller';
 import { ClassEventsService } from './class-events/class-events.service';
 import { SchoolActions } from './common/actions';
@@ -78,6 +80,7 @@ export class AppModule implements OnApplicationShutdown {
         DisciplineController,
         MandatoryHoursController,
         SafetyController,
+        CalendarController,
       ],
       providers: [
         { provide: APP_CONFIG, useValue: config },
@@ -105,6 +108,7 @@ export class AppModule implements OnApplicationShutdown {
         DisciplineService,
         MandatoryHoursService,
         SafetyService,
+        CalendarService,
       ],
       exports: [AUTH],
     };

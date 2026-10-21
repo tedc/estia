@@ -3,6 +3,12 @@
 Una voce per sessione, la più recente in alto: cosa è entrato, numeri, cosa resta aperto.
 Breve: i dettagli stanno nei commit e nei documenti.
 
+## 2026-10-21: oltre il registro di classe (solo API)
+
+- Calendario scolastico: festività nazionali calcolate, chiusure per scuola, plesso o classe,
+  date di lezione dell'anno, giorni della settimana; monte ore dai giorni di lezione; il
+  cruscotto non chiede firme nei giorni senza lezione. Test: 417 → 436.
+
 ## 2026-10-20: registro di classe completo (solo API)
 
 - Firme con ruolo (curricolare, ITP, sostegno, religione, supplente) e supplenze autorizzate da

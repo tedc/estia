@@ -26,11 +26,18 @@ export const schoolYears = pgTable(
     label: text('label').notNull(),
     startsOn: date('starts_on').notNull(),
     endsOn: date('ends_on').notNull(),
+    // First and last day of lessons (regional school calendar); null = not set yet.
+    lessonsStartOn: date('lessons_start_on'),
+    lessonsEndOn: date('lessons_end_on'),
   },
   (t) => [
     tenantKey('school_years', t),
     unique('school_years_label_unique').on(t.schoolId, t.label),
     check('school_years_dates_check', sql`${t.startsOn} < ${t.endsOn}`),
+    check(
+      'school_years_lessons_check',
+      sql`(${t.lessonsStartOn} is null and ${t.lessonsEndOn} is null) or (${t.lessonsStartOn} is not null and ${t.lessonsEndOn} is not null and ${t.lessonsStartOn} >= ${t.startsOn} and ${t.lessonsEndOn} <= ${t.endsOn} and ${t.lessonsStartOn} < ${t.lessonsEndOn})`,
+    ),
   ],
 );
 

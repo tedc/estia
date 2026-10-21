@@ -175,3 +175,23 @@ export type HealthNoteKind = (typeof HEALTH_NOTE_KINDS)[number];
  */
 export const PLAN_MEASURE_KINDS = ['compensatory', 'dispensatory'] as const;
 export type PlanMeasureKind = (typeof PLAN_MEASURE_KINDS)[number];
+
+/**
+ * Days without lessons entered by the school: a local holiday (the patron saint), the vacations
+ * of the regional calendar, a closure decided by the school council, an extraordinary suspension
+ * (elections, weather alert, an order of the mayor). National holidays are computed, not entered.
+ */
+export const CALENDAR_CLOSURE_KINDS = [
+  'local_holiday',
+  'vacation',
+  'school_closure',
+  'suspension',
+] as const;
+export type CalendarClosureKind = (typeof CALENDAR_CLOSURE_KINDS)[number];
+
+/**
+ * How the annual timetable (monte ore) is computed: weekly hours × teaching weeks (33, as in the
+ * ordinamenti), or the lesson days of the school calendar with the hours of the timetable.
+ */
+export const ANNUAL_MINUTES_BASES = ['teaching_weeks', 'calendar'] as const;
+export type AnnualMinutesBasis = (typeof ANNUAL_MINUTES_BASES)[number];

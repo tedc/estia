@@ -24,6 +24,7 @@ import {
   weightedAverage,
 } from '@registro/domain';
 import { and, asc, eq, gte, inArray, isNull, lte, or } from 'drizzle-orm';
+import { classDayStatus } from '../calendar/school-calendar';
 import { requireAnyRole, STAFF_ROLES, teachingsOn, todayInItaly } from '../common/access';
 import { SchoolActions } from '../common/actions';
 import type { SchoolContext } from '../school-context/school-context';
@@ -44,7 +45,13 @@ export class TodayService {
     return this.actions.read(ctx, async (tx) => {
       const posts = await teachingsOn(tx, ctx.userId, date);
       if (posts.length === 0)
-        return { date, unsignedHours: [], pendingJustifications: [], studentsAtRisk: [] };
+        return {
+          date,
+          unsignedHours: [],
+          pendingJustifications: [],
+          studentsAtRisk: [],
+          classesWithoutLessons: [],
+        };
       const classIds = [...new Set(posts.map((p) => p.classGroupId))];
       const subjectIds = [...new Set(posts.map((p) => p.subjectId))];
       const classRows = await tx
@@ -61,7 +68,24 @@ export class TodayService {
       };
       const subjectName = (id: string) => subjectRows.find((s) => s.id === id)?.name ?? id;
 
-      const expected = await this.expectedHours(tx, posts, date);
+      // Holidays, closures and suspensions of the school calendar: nothing to sign there.
+      const classesWithoutLessons: TodayResponse['classesWithoutLessons'] = [];
+      for (const row of classRows) {
+        const status = await classDayStatus(tx, row, date);
+        if (!status.lessonDay)
+          classesWithoutLessons.push({
+            classGroupId: row.id,
+            className: className(row.id),
+            reason: status.reason,
+            name: status.name,
+          });
+      }
+      const closed = new Set(classesWithoutLessons.map((c) => c.classGroupId));
+      const expected = await this.expectedHours(
+        tx,
+        posts.filter((p) => !closed.has(p.classGroupId)),
+        date,
+      );
       const signed = await tx
         .select({
           classGroupId: lessons.classGroupId,
@@ -89,6 +113,7 @@ export class TodayService {
         })),
         pendingJustifications: await this.pendingJustifications(tx, classIds),
         studentsAtRisk: await this.studentsAtRisk(tx, posts, classRows, date, subjectName),
+        classesWithoutLessons,
       };
     });
   }

@@ -41,7 +41,7 @@ export const ClassTimetableSchema = z.object({
   weeklyMinutes: z.number(),
   /** Weekly minutes × 33 teaching weeks; the class's typed number when there is no timetable. */
   annualMinutes: z.number().nullable(),
-  annualMinutesSource: z.enum(['timetable', 'class', 'none']),
+  annualMinutesSource: z.enum(['timetable', 'calendar', 'class', 'none']),
 });
 
 /** A slot of the bell schedule (orario delle ore), valid between two dates. */

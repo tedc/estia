@@ -1,7 +1,9 @@
 import {
+  ANNUAL_MINUTES_BASES,
   ASSESSMENT_KINDS,
   ATTENDANCE_AUTHORISATIONS,
   ATTENDANCE_KINDS,
+  CALENDAR_CLOSURE_KINDS,
   CLASS_EVENT_KINDS,
   COMMUNICATION_SCOPES,
   DISCIPLINARY_BODIES,
@@ -56,3 +58,5 @@ export const disciplinaryMeasureKindEnum = pgEnum(
 );
 export const lessonTagEnum = pgEnum('lesson_tag', LESSON_TAGS);
 export const healthNoteKindEnum = pgEnum('health_note_kind', HEALTH_NOTE_KINDS);
+export const calendarClosureKindEnum = pgEnum('calendar_closure_kind', CALENDAR_CLOSURE_KINDS);
+export const annualMinutesBasisEnum = pgEnum('annual_minutes_basis', ANNUAL_MINUTES_BASES);

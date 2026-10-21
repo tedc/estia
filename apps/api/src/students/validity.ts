@@ -9,8 +9,13 @@ import {
   type TenantTransaction,
   timetableEntries,
 } from '@registro/db';
-import { annualMinutesFromTimetable, attendanceValidity } from '@registro/domain';
+import {
+  annualMinutesFromCalendar,
+  annualMinutesFromTimetable,
+  attendanceValidity,
+} from '@registro/domain';
 import { and, eq, inArray, isNotNull, isNull } from 'drizzle-orm';
+import { calendarSettings, lessonCalendar } from '../calendar/school-calendar';
 import { todayInItaly } from '../common/access';
 
 /**
@@ -118,12 +123,15 @@ export async function yearValidity(
 
 export interface AnnualMinutes {
   minutes: number | null;
-  source: 'timetable' | 'class' | 'none';
+  source: 'timetable' | 'calendar' | 'class' | 'none';
 }
 
 /**
- * The annual timetable (monte ore) of a class: from its weekly timetable when it has one on the
- * reference date (today, kept inside the school year), otherwise the number typed for the class.
+ * The annual timetable (monte ore) of a class. With the school's basis `calendar` and the lesson
+ * dates of the year set: the timetable of every lesson day of the class calendar (holidays,
+ * closures of the school, of its campus and its own excluded). Otherwise weekly timetable valid
+ * on the reference date (today, kept inside the school year) × 33. Without a timetable, the number
+ * typed for the class.
  */
 export async function annualMinutesOf(
   tx: TenantTransaction,
@@ -139,6 +147,11 @@ export async function annualMinutesOf(
     .select()
     .from(timetableEntries)
     .where(eq(timetableEntries.classGroupId, classGroup.id));
+  if ((await calendarSettings(tx)).annualMinutesBasis === 'calendar') {
+    const calendar = await lessonCalendar(tx, classGroup.schoolYearId, classGroup);
+    const fromCalendar = calendar ? annualMinutesFromCalendar(entries, calendar) : null;
+    if (fromCalendar !== null) return { minutes: fromCalendar, source: 'calendar' };
+  }
   const fromTimetable = annualMinutesFromTimetable(entries, reference);
   if (fromTimetable !== null) return { minutes: fromTimetable, source: 'timetable' };
   if (classGroup.annualMinutes) return { minutes: classGroup.annualMinutes, source: 'class' };

@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import { check, numeric, pgTable, smallint, text, timestamp } from 'drizzle-orm/pg-core';
+import { annualMinutesBasisEnum } from './enums';
 
 /** The tenant. Every tenant-scoped table references it and is protected by RLS on `school_id`. */
 export const schools = pgTable(
@@ -23,12 +24,22 @@ export const schools = pgTable(
     gradeProposalThreshold: numeric('grade_proposal_threshold', { precision: 3, scale: 2 })
       .notNull()
       .default('0.5'),
+    // ISO weekdays with lessons (1 = Monday): Monday–Saturday unless the school has a short week.
+    lessonWeekdays: smallint('lesson_weekdays').array().notNull().default(sql`'{1,2,3,4,5,6}'`),
+    // Monte ore from weekly hours × 33 or from the lesson days of the calendar (when set).
+    annualMinutesBasis: annualMinutesBasisEnum('annual_minutes_basis')
+      .notNull()
+      .default('calendar'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
     check(
       'schools_grade_proposal_threshold_check',
       sql`${t.gradeProposalThreshold} > 0 and ${t.gradeProposalThreshold} <= 1`,
+    ),
+    check(
+      'schools_lesson_weekdays_check',
+      sql`cardinality(${t.lessonWeekdays}) > 0 and ${t.lessonWeekdays} <@ '{1,2,3,4,5,6,7}'::smallint[]`,
     ),
     check('schools_max_assessments_per_day_check', sql`${t.maxAssessmentsPerDay} > 0`),
     check(

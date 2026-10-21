@@ -1,9 +1,9 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { HAS_TEST_DATABASE, type Harness, startHarness } from '../../test/harness';
 import { created, error, type SchoolFixture, setUpSchool } from '../../test/school';
-import { todayInItaly } from '../common/access';
 
-const TODAY = todayInItaly();
+// A Wednesday of the school year: the cockpit takes the day, so the test never meets a Sunday.
+const TODAY = '2026-10-21';
 
 /** The teacher cockpit tells what to do: sign, accept, look after a student. */
 describe.skipIf(!HAS_TEST_DATABASE)('teacher cockpit, end to end', () => {
@@ -21,7 +21,7 @@ describe.skipIf(!HAS_TEST_DATABASE)('teacher cockpit, end to end', () => {
   });
 
   it('starts with the class to sign and nothing else', async () => {
-    const today = (await s.teacher.client.get('/me/today')).json();
+    const today = (await s.teacher.client.get(`/me/today?date=${TODAY}`)).json();
     expect(today).toEqual({
       date: TODAY,
       unsignedHours: [
@@ -36,6 +36,7 @@ describe.skipIf(!HAS_TEST_DATABASE)('teacher cockpit, end to end', () => {
       ],
       pendingJustifications: [],
       studentsAtRisk: [],
+      classesWithoutLessons: [],
     });
   });
 
@@ -49,7 +50,9 @@ describe.skipIf(!HAS_TEST_DATABASE)('teacher cockpit, end to end', () => {
         topic: 'Il Romanico',
       }),
     );
-    expect((await s.teacher.client.get('/me/today')).json().unsignedHours).toEqual([]);
+    expect((await s.teacher.client.get(`/me/today?date=${TODAY}`)).json().unsignedHours).toEqual(
+      [],
+    );
   });
 
   it('lists a justification to accept until it is accepted', async () => {
@@ -63,7 +66,8 @@ describe.skipIf(!HAS_TEST_DATABASE)('teacher cockpit, end to end', () => {
     const justification = await created(
       s.parent.client.post('/justifications', { attendanceEventId: absence, reason: 'febbre' }),
     );
-    const pending = (await s.teacher.client.get('/me/today')).json().pendingJustifications;
+    const pending = (await s.teacher.client.get(`/me/today?date=${TODAY}`)).json()
+      .pendingJustifications;
     expect(pending).toMatchObject([
       {
         justificationId: justification,
@@ -74,7 +78,9 @@ describe.skipIf(!HAS_TEST_DATABASE)('teacher cockpit, end to end', () => {
       },
     ]);
     await created(s.teacher.client.post(`/justifications/${justification}/accept`, {}));
-    expect((await s.teacher.client.get('/me/today')).json().pendingJustifications).toEqual([]);
+    expect(
+      (await s.teacher.client.get(`/me/today?date=${TODAY}`)).json().pendingJustifications,
+    ).toEqual([]);
   });
 
   it('flags a student at risk for attendance and for an insufficient average', async () => {
@@ -96,7 +102,7 @@ describe.skipIf(!HAS_TEST_DATABASE)('teacher cockpit, end to end', () => {
         written: '4½',
       }),
     );
-    expect((await s.teacher.client.get('/me/today')).json().studentsAtRisk).toEqual([
+    expect((await s.teacher.client.get(`/me/today?date=${TODAY}`)).json().studentsAtRisk).toEqual([
       {
         studentId: s.studentId,
         givenName: 'Giulia',
@@ -116,15 +122,44 @@ describe.skipIf(!HAS_TEST_DATABASE)('teacher cockpit, end to end', () => {
   });
 
   it('shows a teacher without classes an empty day', async () => {
-    expect((await s.otherTeacher.client.get('/me/today')).json()).toEqual({
+    expect((await s.otherTeacher.client.get(`/me/today?date=${TODAY}`)).json()).toEqual({
       date: TODAY,
       unsignedHours: [],
       pendingJustifications: [],
       studentsAtRisk: [],
+      classesWithoutLessons: [],
+    });
+  });
+
+  it('has nothing to sign on a holiday or a closure of the class', async () => {
+    const holiday = (await s.teacher.client.get('/me/today?date=2026-11-02')).json();
+    expect(holiday.unsignedHours).toHaveLength(1);
+    expect((await s.teacher.client.get('/me/today?date=2026-11-01')).json()).toMatchObject({
+      unsignedHours: [],
+      classesWithoutLessons: [
+        { classGroupId: s.classId, reason: 'national_holiday', name: 'Ognissanti' },
+      ],
+    });
+    await created(
+      s.secretary.post('/calendar-closures', {
+        schoolYearId: s.yearId,
+        kind: 'suspension',
+        startsOn: '2026-11-02',
+        endsOn: '2026-11-02',
+        classGroupId: s.classId,
+        description: 'Aula inagibile',
+      }),
+    );
+    expect((await s.teacher.client.get('/me/today?date=2026-11-02')).json()).toMatchObject({
+      unsignedHours: [],
+      classesWithoutLessons: [{ reason: 'suspension', name: 'Aula inagibile' }],
     });
   });
 
   it('is for staff only', async () => {
-    expect(error(await s.parent.client.get('/me/today'))).toEqual([403, 'role_required']);
+    expect(error(await s.parent.client.get(`/me/today?date=${TODAY}`))).toEqual([
+      403,
+      'role_required',
+    ]);
   });
 });
