@@ -145,11 +145,32 @@ export interface DeferredDecisionInput {
   recoveryGrades: readonly (number | null)[];
   outcome: DeferredOutcome;
   motivation: string | null;
+  /**
+   * Suspended for behaviour 6 (L. 150/2024): the grade of the elaborato di cittadinanza attiva,
+   * `null` = not yet evaluated. Omitted when not required.
+   */
+  essayGrade?: number | null;
 }
 
 export type DeferredCheck =
   | { ok: true }
-  | { ok: false; reason: 'recovery_missing' | 'motivation_required' | 'insufficient_grades' };
+  | {
+      ok: false;
+      reason:
+        | 'recovery_missing'
+        | 'essay_missing'
+        | 'essay_insufficient'
+        | 'motivation_required'
+        | 'insufficient_grades';
+    };
+
+/** Whether the September outcome needs the elaborato di cittadinanza: behaviour 6, suspended. */
+export function needsCitizenshipEssay(
+  behaviourGrade: number | null,
+  rules: OutcomeRules = DEFAULT_OUTCOME_RULES,
+): boolean {
+  return behaviourGrade === rules.suspendedBehaviourGrade;
+}
 
 /**
  * Completing the scrutinio after the recovery tests: every debt has its result; admission
@@ -161,10 +182,13 @@ export function checkDeferredOutcome(
 ): DeferredCheck {
   if (input.recoveryGrades.some((g) => g === null))
     return { ok: false, reason: 'recovery_missing' };
+  if (input.essayGrade === null) return { ok: false, reason: 'essay_missing' };
   if (input.outcome === 'not_admitted')
     return input.motivation?.trim() ? { ok: true } : { ok: false, reason: 'motivation_required' };
   if (input.recoveryGrades.some((g) => (g as number) < passMark))
     return { ok: false, reason: 'insufficient_grades' };
+  if (input.essayGrade !== undefined && (input.essayGrade as number) < passMark)
+    return { ok: false, reason: 'essay_insufficient' };
   return { ok: true };
 }
 

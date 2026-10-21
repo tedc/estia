@@ -5,6 +5,7 @@ import type {
   CreatedResponse,
   CreateMinutes,
   MinutesVersion,
+  RecordCitizenshipEssay,
   RecordRecoveryResult,
   ReportCard,
   ScrutinyBoard,
@@ -13,6 +14,7 @@ import type {
   SetOutcome,
 } from '@registro/contracts';
 import {
+  citizenshipEssays,
   classGroups,
   deferredOutcomes,
   memberships,
@@ -35,6 +37,7 @@ import {
   checkOutcome,
   creditFor,
   DEFAULT_OUTCOME_RULES,
+  needsCitizenshipEssay,
   newId,
   type OutcomeInput,
   type OutcomeRules,
@@ -72,6 +75,9 @@ const REFUSALS = {
   insufficient_grades: 'Con voti insufficienti lo studente non è ammesso così.',
   behaviour_insufficient: 'Il voto di comportamento non consente questo esito (L. 150/2024).',
   recovery_missing: 'Manca l’esito della prova di recupero di una carenza.',
+  essay_missing: 'Con 6 in comportamento manca la valutazione dell’elaborato di cittadinanza.',
+  essay_insufficient:
+    'L’elaborato di cittadinanza non è sufficiente: lo studente non è ammesso così.',
 } as const;
 
 const className = (row: { level: number; section: string }) => `${row.level}ª ${row.section}`;
@@ -445,6 +451,92 @@ export class OutcomesService {
     return this.cancel(ctx, id, input, recoveryResults, 'recovery_result');
   }
 
+  /**
+   * The elaborato di cittadinanza of a student suspended with 6 in behaviour, evaluated by the
+   * council: recorded by its chair once the scrutinio is closed.
+   */
+  recordEssay(
+    ctx: SchoolContext,
+    scrutinyId: string,
+    input: RecordCitizenshipEssay,
+  ): Promise<CreatedResponse> {
+    const id = newId('citizenshipEssay');
+    return this.actions.write(ctx, async (tx) => {
+      const { scrutiny, period } = await this.scrutinyOf(tx, scrutinyId);
+      await requireCouncilChair(tx, ctx, scrutiny.classGroupId);
+      const [person] = await tx
+        .select()
+        .from(scrutinyStudents)
+        .where(
+          and(
+            eq(scrutinyStudents.scrutinyId, scrutinyId),
+            eq(scrutinyStudents.studentId, input.studentId),
+          ),
+        );
+      if (
+        !scrutiny.closedAt ||
+        person?.outcome !== 'suspended_judgement' ||
+        !needsCitizenshipEssay(person.behaviourGrade)
+      )
+        throw unprocessable(
+          'essay_not_required',
+          'L’elaborato riguarda uno studente sospeso con 6 in comportamento, a scrutinio chiuso.',
+        );
+      if (input.heldOn < period.endsOn)
+        throw badRequest('essay_before_scrutiny', 'L’elaborato segue lo scrutinio.');
+      // A second evaluation is refused by the unique index (409 already_exists).
+      await tx.insert(citizenshipEssays).values({
+        id,
+        schoolId: ctx.schoolId,
+        scrutinyId,
+        studentId: input.studentId,
+        topic: input.topic,
+        heldOn: input.heldOn,
+        grade: input.grade,
+        note: input.note ?? null,
+        recordedBy: ctx.userId,
+      });
+      return {
+        result: { id },
+        record: {
+          action: 'citizenship_essay.create',
+          targetId: id,
+          details: { scrutinyId, studentId: input.studentId, grade: input.grade },
+        },
+      };
+    });
+  }
+
+  /** Like a recovery result: it stays while the September outcome resting on it stands. */
+  async cancelEssay(
+    ctx: SchoolContext,
+    id: string,
+    input: CancelRequest,
+  ): Promise<CreatedResponse> {
+    requireAnyRole(ctx, ADMIN_ROLES);
+    const used = await this.actions.read(ctx, async (tx) => {
+      const [row] = await tx.select().from(citizenshipEssays).where(eq(citizenshipEssays.id, id));
+      if (!row) return false;
+      const [outcome] = await tx
+        .select({ id: deferredOutcomes.id })
+        .from(deferredOutcomes)
+        .where(
+          and(
+            eq(deferredOutcomes.scrutinyId, row.scrutinyId),
+            eq(deferredOutcomes.studentId, row.studentId),
+            isNull(deferredOutcomes.cancelledAt),
+          ),
+        );
+      return Boolean(outcome);
+    });
+    if (used)
+      throw unprocessable(
+        'outcome_completed',
+        'Su questo elaborato poggia l’esito di settembre: annulla prima l’esito.',
+      );
+    return this.cancel(ctx, id, input, citizenshipEssays, 'citizenship_essay');
+  }
+
   cancelDeferred(ctx: SchoolContext, id: string, input: CancelRequest): Promise<CreatedResponse> {
     requireAnyRole(ctx, ADMIN_ROLES);
     return this.cancel(ctx, id, input, deferredOutcomes, 'deferred_outcome');
@@ -482,6 +574,9 @@ export class OutcomesService {
         recoveryGrades: debts.map((d) => d.recovery?.grade ?? null),
         outcome: input.outcome,
         motivation: input.motivation ?? null,
+        ...(needsCitizenshipEssay(person.behaviourGrade)
+          ? { essayGrade: (await this.essayOf(tx, scrutinyId, input.studentId))?.grade ?? null }
+          : {}),
       });
       if (!check.ok) throw badRequest(check.reason, REFUSALS[check.reason]);
       let finalAverage: number | null = null;
@@ -667,8 +762,8 @@ export class OutcomesService {
     ctx: SchoolContext,
     id: string,
     input: CancelRequest,
-    table: typeof recoveryResults | typeof deferredOutcomes,
-    name: 'recovery_result' | 'deferred_outcome',
+    table: typeof recoveryResults | typeof deferredOutcomes | typeof citizenshipEssays,
+    name: 'recovery_result' | 'deferred_outcome' | 'citizenship_essay',
   ): Promise<CreatedResponse> {
     return this.actions.write(ctx, async (tx) => {
       const [row] = await tx.select({ id: table.id }).from(table).where(eq(table.id, id));
@@ -676,6 +771,20 @@ export class OutcomesService {
       await tx.update(table).set(cancellationBy(ctx, input.reason)).where(eq(table.id, id));
       return { result: { id }, record: { action: `${name}.cancel`, targetId: id, details: input } };
     });
+  }
+
+  private async essayOf(tx: TenantTransaction, scrutinyId: string, studentId: string) {
+    const [row] = await tx
+      .select()
+      .from(citizenshipEssays)
+      .where(
+        and(
+          eq(citizenshipEssays.scrutinyId, scrutinyId),
+          eq(citizenshipEssays.studentId, studentId),
+          isNull(citizenshipEssays.cancelledAt),
+        ),
+      );
+    return row;
   }
 
   private async debtsWithRecovery(

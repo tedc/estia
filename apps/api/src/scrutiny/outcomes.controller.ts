@@ -5,10 +5,13 @@ import {
   CancelRequestSchema,
   type CompleteOutcome,
   CompleteOutcomeSchema,
+  CreatedResponseSchema,
   type CreateMinutes,
   CreateMinutesSchema,
   idOf,
   MinutesVersionSchema,
+  type RecordCitizenshipEssay,
+  RecordCitizenshipEssaySchema,
   type RecordRecoveryResult,
   RecordRecoveryResultSchema,
   ReportCardSchema,
@@ -67,6 +70,26 @@ export class OutcomesController {
     @Param('studentId', new ZodValidationPipe(idOf('student'))) studentId: string,
   ) {
     return this.outcomes.reportCard(ctx, id, studentId);
+  }
+
+  /** The elaborato di cittadinanza of a student suspended with 6 in behaviour (L. 150/2024). */
+  @Post('scrutinies/:id/citizenship-essays')
+  @ApiOkResponse({ schema: openApiSchema(CreatedResponseSchema) })
+  recordEssay(
+    @CurrentSchool() ctx: SchoolContext,
+    @Param('id', scrutinyId) id: string,
+    @Body(new ZodValidationPipe(RecordCitizenshipEssaySchema)) body: RecordCitizenshipEssay,
+  ) {
+    return this.outcomes.recordEssay(ctx, id, body);
+  }
+
+  @Post('citizenship-essays/:id/cancel')
+  cancelEssay(
+    @CurrentSchool() ctx: SchoolContext,
+    @Param('id', new ZodValidationPipe(idOf('citizenshipEssay'))) id: string,
+    @Body(new ZodValidationPipe(CancelRequestSchema)) body: CancelRequest,
+  ) {
+    return this.outcomes.cancelEssay(ctx, id, body);
   }
 
   /** September: completing the scrutinio of a suspended student after the recovery tests. */

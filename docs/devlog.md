@@ -100,6 +100,7 @@ Breve: i dettagli stanno nei commit e nei documenti.
 - PERS-4: limiti di ferie e permessi per persona (anzianità, part-time, ore settimanali) dal contratto registrato dalla segreteria, saldo residuo e domanda oltre il saldo rifiutata; migrazioni 0114/0115.
 - TXB-1: tetti di spesa dei libri per anno di corso con quota di sforamento, avviso per classe e per anno (proposte comprese); migrazione 0116.
 - SEG-3: ritiro entro il 15 marzo fuori dallo scrutinio finale, ritiro tardivo nello scrutinio con l'anno non valido; con l'anno non valido non servono voti, niente media né credito.
+- SCR-5: elaborato di cittadinanza per chi è sospeso con 6 in comportamento, valutato dal coordinatore a scrutinio chiuso; l'esito di settembre lo aspetta e lo vuole sufficiente; migrazioni 0117/0118.
 - Revisione chiusa: riepilogo in `docs/security.md`; schede nuove SEC-1 (difficile, con il test
   da sbloccare), TEST-1 (media), TRIP-3 (difficile); NOT-1 con il ricontrollo dei destinatari.
 

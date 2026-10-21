@@ -192,6 +192,47 @@ export const recoveryResults = pgTable(
 );
 
 /**
+ * The elaborato critico di cittadinanza attiva of a student suspended with 6 in behaviour
+ * (L. 150/2024): its topic and the council's evaluation, recorded after the scrutinio closed.
+ * The September outcome needs it. An act: cancelled, never edited.
+ */
+export const citizenshipEssays = pgTable(
+  'citizenship_essays',
+  {
+    ...tenantColumns(),
+    scrutinyId: text('scrutiny_id').notNull(),
+    studentId: text('student_id').notNull(),
+    topic: text('topic').notNull(),
+    heldOn: date('held_on').notNull(),
+    grade: smallint('grade').notNull(),
+    note: text('note'),
+    recordedBy: text('recorded_by')
+      .notNull()
+      .references(() => users.id),
+    ...cancellationColumns(),
+  },
+  (t) => [
+    tenantKey('citizenship_essays', t),
+    uniqueIndex('citizenship_essays_unique')
+      .on(t.scrutinyId, t.studentId)
+      .where(sql`${t.cancelledAt} is null`),
+    check('citizenship_essays_grade_check', sql`${t.grade} between 1 and 10`),
+    check('citizenship_essays_topic_check', sql`btrim(${t.topic}) <> ''`),
+    check('citizenship_essays_note_check', sql`${t.note} is null or btrim(${t.note}) <> ''`),
+    sameSchool(
+      'citizenship_essays_scrutiny_fk',
+      { schoolId: t.schoolId, column: t.scrutinyId },
+      scrutinies,
+    ),
+    sameSchool(
+      'citizenship_essays_student_fk',
+      { schoolId: t.schoolId, column: t.studentId },
+      students,
+    ),
+  ],
+);
+
+/**
  * The completion of the final scrutinio for a suspended student, after the recovery tests:
  * admitted or not, with the final average and (years III–IV) the credit. An act.
  */

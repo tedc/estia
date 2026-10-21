@@ -182,6 +182,18 @@ export const RecordRecoveryResultSchema = z.object({
   note: z.string().trim().max(2000).optional(),
 });
 
+/**
+ * The elaborato critico di cittadinanza attiva of a student suspended with 6 in behaviour
+ * (L. 150/2024): its topic and the council's evaluation, after the scrutinio.
+ */
+export const RecordCitizenshipEssaySchema = z.object({
+  studentId: idOf('student'),
+  topic: z.string().trim().min(3).max(1000),
+  heldOn: DateSchema,
+  grade: z.number().int().min(1).max(10),
+  note: z.string().trim().min(1).max(2000).optional(),
+});
+
 export const CompleteOutcomeSchema = z.object({
   studentId: idOf('student'),
   outcome: z.enum(DEFERRED_OUTCOMES),
@@ -199,6 +211,7 @@ export type ReportCard = z.infer<typeof ReportCardSchema>;
 export type CreateMinutes = z.infer<typeof CreateMinutesSchema>;
 export type MinutesVersion = z.infer<typeof MinutesVersionSchema>;
 export type RecordRecoveryResult = z.infer<typeof RecordRecoveryResultSchema>;
+export type RecordCitizenshipEssay = z.infer<typeof RecordCitizenshipEssaySchema>;
 export type CompleteOutcome = z.infer<typeof CompleteOutcomeSchema>;
 export type OpenScrutiny = z.infer<typeof OpenScrutinySchema>;
 export type SetScrutinyGrade = z.infer<typeof SetScrutinyGradeSchema>;

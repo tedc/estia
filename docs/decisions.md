@@ -3,6 +3,19 @@
 Ogni voce: data, decisione, perché, alternative scartate. Le voci non si cancellano: una
 decisione superata si segna come tale e si rimanda a quella nuova.
 
+## 2026-10-21: elaborato di cittadinanza con 6 in comportamento
+
+**Decisione.** Uno studente sospeso con 6 in comportamento ha l'esito di settembre solo dopo la
+valutazione dell'elaborato critico di cittadinanza attiva (`citizenship_essays`, 0117/0118):
+la registra il coordinatore del consiglio a scrutinio chiuso (`POST
+/scrutinies/:id/citizenship-essays`, argomento, data, voto); l'ammissione vuole l'elaborato
+sufficiente (`essay_missing`, `essay_insufficient` in `checkDeferredOutcome`), la non ammissione
+resta motivata. Una valutazione su cui poggia l'esito non si annulla prima dell'esito. Il voto di
+comportamento resta 6. Chiude SCR-5.
+**Da verificare.** L. 150/2024 e DPR 122/2009 come modificato (art. 4): chi assegna l'elaborato e
+quando, se la sufficienza dell'elaborato cambia il voto di comportamento, e il caso dell'ultimo anno
+(elaborato all'esame di Stato), qui non gestito.
+
 ## 2026-10-21: ritiro dalla frequenza entro il 15 marzo
 
 **Decisione.** Chi si ritira (fine dell'iscrizione con motivo `withdrawn`) entro il 15 marzo non è

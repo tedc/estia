@@ -51,6 +51,7 @@ export const ID_PREFIXES = {
   calendarExtraDay: 'cxd',
   scrutinyDebt: 'dbt',
   recoveryResult: 'rcv',
+  citizenshipEssay: 'ces',
   deferredOutcome: 'dfo',
   scrutinyMinutes: 'vrb',
   supportCourse: 'spc',

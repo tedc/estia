@@ -60,7 +60,6 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | [SCR-2](tasks/SCR-2.md) | Giudizi di religione e dell'attività alternativa | media | — |
 | [SCR-3](tasks/SCR-3.md) | Tabellone pubblicato alle famiglie | media | — |
 | [SCR-4](tasks/SCR-4.md) | PDF della pagella | media | — |
-| [SCR-5](tasks/SCR-5.md) | Elaborato di cittadinanza per comportamento 6 | difficile | — |
 | [REC-1](tasks/REC-1.md) | Prenotazione degli sportelli dagli studenti | media | — |
 | [REC-2](tasks/REC-2.md) | Comunicazione formale di non avvalimento dei corsi di recupero | media | — |
 | [FAM-1](tasks/FAM-1.md) | Consenso dello studente maggiorenne per area | media | — |
@@ -247,3 +246,4 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | contratto per persona (`staff_contracts`, 0114/0115), limiti personali e saldo (`GET /staff-requests/balance`) (PERS-4) | 2026-10-21 |
 | tetti per anno di corso (`/school/textbook-caps-settings`, 0116), avviso nell'elenco della classe e in `GET /textbook-adoptions/costs` (TXB-1) | 2026-10-21 |
 | ritiro entro il 15 marzo fuori dallo scrutinio; dopo, nello scrutinio con l'anno non valido (`withdrawalEffect`) (SEG-3) | 2026-10-21 |
+| elaborato di cittadinanza (`citizenship_essays`, 0117/0118) richiesto e sufficiente per l'esito di settembre con comportamento 6 (SCR-5) | 2026-10-21 |

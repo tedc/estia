@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   checkDeferredOutcome,
   checkOutcome,
+  needsCitizenshipEssay,
   type OutcomeInput,
   proposeOutcome,
   scrutinyMinutesDraft,
@@ -132,5 +133,30 @@ describe('scrutinyMinutesDraft', () => {
     });
     expect(text).toContain('- Rossi Anna: ammesso/a');
     expect(text).toContain('- Bianchi Luca: giudizio sospeso (carenze: Matematica)');
+  });
+});
+
+describe('the elaborato di cittadinanza (behaviour 6)', () => {
+  it('is needed with 6 in behaviour, and admission waits for it and wants it sufficient', () => {
+    expect(needsCitizenshipEssay(6)).toBe(true);
+    expect(needsCitizenshipEssay(7)).toBe(false);
+    const base = { recoveryGrades: [], outcome: 'admitted' as const, motivation: null };
+    expect(checkDeferredOutcome({ ...base, essayGrade: null })).toEqual({
+      ok: false,
+      reason: 'essay_missing',
+    });
+    expect(checkDeferredOutcome({ ...base, essayGrade: 5 })).toEqual({
+      ok: false,
+      reason: 'essay_insufficient',
+    });
+    expect(checkDeferredOutcome({ ...base, essayGrade: 7 })).toEqual({ ok: true });
+    expect(
+      checkDeferredOutcome({
+        ...base,
+        outcome: 'not_admitted',
+        motivation: 'Elaborato non svolto',
+        essayGrade: 4,
+      }),
+    ).toEqual({ ok: true });
   });
 });
