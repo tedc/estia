@@ -124,3 +124,23 @@ export function orphanPositions<T extends { reference: string }>(
 ): T[] {
   return atPartner.filter((p) => !knownReferences.has(p.reference));
 }
+
+/** The causale of one instalment: «Viaggio a Vienna – acconto», within the 140 characters. */
+export function instalmentDescription(description: string, label: string): string {
+  const suffix = ` – ${label}`;
+  return `${description.slice(0, PAYMENT_DESCRIPTION_MAX - suffix.length)}${suffix}`;
+}
+
+/**
+ * Where a student stands with the notices of one purpose (the instalments of a trip): all paid,
+ * some paid, none paid yet, or nothing to pay (all cancelled).
+ */
+export function studentPaymentState(
+  notices: readonly { status: PaymentStatus }[],
+): 'paid' | 'partial' | 'to_pay' | 'none' {
+  const live = notices.filter((n) => n.status !== 'cancelled');
+  if (live.length === 0) return 'none';
+  const paid = live.filter((n) => n.status === 'paid').length;
+  if (paid === live.length) return 'paid';
+  return paid > 0 ? 'partial' : 'to_pay';
+}

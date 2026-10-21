@@ -4,11 +4,13 @@ import type {
   ClassPayments,
   CreatedPaymentNotices,
   CreatedResponse,
+  CreateInstalments,
   CreatePaymentNotices,
   PaymentCallbackBody,
   PaymentNotice,
   Reconciliation,
   SimulatePayment,
+  TripPayments,
 } from '@registro/contracts';
 import {
   classGroups,
@@ -23,11 +25,13 @@ import {
   checkDebtor,
   checkNoticeCancellation,
   type Id,
+  instalmentDescription,
   isAdult,
   newId,
   orphanPositions,
   paymentStatus,
   paymentSummary,
+  studentPaymentState,
   verifyPaymentCallback,
 } from '@registro/domain';
 import { and, asc, desc, eq, gte, inArray, isNull, lte, or, type SQL } from 'drizzle-orm';
@@ -57,16 +61,50 @@ export class PaymentsService {
     @Inject(APP_CONFIG) private readonly config: AppConfig,
   ) {}
 
+  create(ctx: SchoolContext, input: CreatePaymentNotices): Promise<CreatedPaymentNotices> {
+    requirePayments(ctx);
+    return this.compensated(ctx, (opened) =>
+      this.actions.write(ctx, async (tx) => {
+        const ids = await this.issue(tx, ctx, input, opened);
+        const recipients = input.recipients;
+        return {
+          result: { ids },
+          record: {
+            action: 'payment_notice.create',
+            targetId:
+              recipients.kind === 'student'
+                ? recipients.studentId
+                : recipients.kind === 'class'
+                  ? recipients.classGroupId
+                  : (input.fieldTripId ?? null),
+            // Amounts and purpose only: no codice fiscale, no names in the audit trail.
+            details: {
+              recipients: recipients.kind,
+              count: ids.length,
+              purpose: input.purpose,
+              amountCents: input.amountCents,
+              dueOn: input.dueOn,
+              fieldTripId: input.fieldTripId ?? null,
+              gateway: this.gateway.name,
+            },
+          },
+        };
+      }),
+    );
+  }
+
   /**
    * The positions are opened at the partner while the notices are written; if the transaction
    * fails after some were opened (a refused row, a lost connection), those positions are cancelled
    * at the partner, so no family sees a debt (in the IO app too) the registro does not know.
    */
-  async create(ctx: SchoolContext, input: CreatePaymentNotices): Promise<CreatedPaymentNotices> {
-    requirePayments(ctx);
+  private async compensated<T>(
+    ctx: SchoolContext,
+    run: (opened: string[]) => Promise<T>,
+  ): Promise<T> {
     const opened: string[] = [];
     try {
-      return await this.issue(ctx, input, opened);
+      return await run(opened);
     } catch (error) {
       for (const iuv of opened)
         await this.gateway.cancel(ctx.schoolId, iuv).catch(() => {
@@ -76,100 +114,144 @@ export class PaymentsService {
     }
   }
 
-  private issue(
+  /** Opens a position per debtor and records the notices, inside the caller's transaction. */
+  private async issue(
+    tx: TenantTransaction,
     ctx: SchoolContext,
     input: CreatePaymentNotices,
     opened: string[],
-  ): Promise<CreatedPaymentNotices> {
-    return this.actions.write(ctx, async (tx) => {
-      const today = todayInItaly();
-      if (input.dueOn < today)
-        throw unprocessable('due_date_past', 'La scadenza dell’avviso è già passata.');
-      if (input.fieldTripId) {
-        const [trip] = await tx
-          .select()
-          .from(fieldTrips)
-          .where(eq(fieldTrips.id, input.fieldTripId));
-        if (!trip) throw notFound('field_trip_not_found', 'Uscita inesistente.');
-        if (trip.cancelledAt) throw unprocessable('trip_cancelled', 'L’uscita è annullata.');
-      }
-      const debtors = await this.debtors(tx, input, today);
-      if (debtors.length === 0)
-        throw unprocessable('no_debtors', 'Nessuno studente a cui intestare l’avviso.');
-      // pagoPA identifies the debtor by codice fiscale: every student needs one, or none is issued.
-      for (const reason of ['debtor_tax_code_missing', 'debtor_tax_code_invalid'] as const) {
-        const wrong = debtors.filter((d) => {
-          const check = checkDebtor(d.taxCode);
-          return !check.ok && check.reason === reason;
-        });
-        if (wrong.length > 0)
-          throw unprocessable(
-            reason,
-            `${reason === 'debtor_tax_code_missing' ? 'Manca' : 'Non è valido'} il codice fiscale di: ${wrong
-              .map((d) => `${d.givenName} ${d.familyName}`)
-              .join(', ')}. Serve a pagoPA per intestare l’avviso.`,
-          );
-      }
-      const ids: string[] = [];
-      for (const debtor of debtors) {
-        const id = newId('paymentNotice');
-        const position = await this.gateway.open({
-          reference: id,
-          schoolId: ctx.schoolId,
-          debtor: {
-            taxCode: (checkDebtor(debtor.taxCode) as { taxCode: string }).taxCode,
-            fullName: `${debtor.givenName} ${debtor.familyName}`,
-          },
-          description: input.description,
-          amountCents: input.amountCents,
-          dueOn: input.dueOn,
-        });
-        opened.push(position.iuv);
-        await tx.insert(paymentNotices).values({
-          id,
-          schoolId: ctx.schoolId,
-          studentId: debtor.id,
-          classGroupId: debtor.classGroupId,
-          fieldTripId: input.fieldTripId ?? null,
-          purpose: input.purpose,
-          description: input.description,
-          amountCents: input.amountCents,
-          dueOn: input.dueOn,
-          gateway: this.gateway.name,
-          iuv: position.iuv,
-          noticeCode: position.noticeCode,
-          createdBy: ctx.userId,
-        });
-        await notify(tx, ctx.userId, ctx.schoolId, {
-          kind: 'payment',
-          targetId: id,
-          studentId: debtor.id,
-          userIds: await familyOf(tx, [debtor.id], today),
-        });
-        ids.push(id);
-      }
-      const recipients = input.recipients;
-      return {
-        result: { ids },
-        record: {
-          action: 'payment_notice.create',
-          targetId:
-            recipients.kind === 'student'
-              ? recipients.studentId
-              : recipients.kind === 'class'
-                ? recipients.classGroupId
-                : (input.fieldTripId ?? null),
-          // Amounts and purpose only: no codice fiscale, no names in the audit trail.
-          details: {
-            recipients: recipients.kind,
-            count: ids.length,
-            purpose: input.purpose,
-            amountCents: input.amountCents,
-            dueOn: input.dueOn,
-            fieldTripId: input.fieldTripId ?? null,
-            gateway: this.gateway.name,
-          },
+  ): Promise<string[]> {
+    const today = todayInItaly();
+    if (input.dueOn < today)
+      throw unprocessable('due_date_past', 'La scadenza dell’avviso è già passata.');
+    if (input.fieldTripId) {
+      const [trip] = await tx.select().from(fieldTrips).where(eq(fieldTrips.id, input.fieldTripId));
+      if (!trip) throw notFound('field_trip_not_found', 'Uscita inesistente.');
+      if (trip.cancelledAt) throw unprocessable('trip_cancelled', 'L’uscita è annullata.');
+    }
+    const debtors = await this.debtors(tx, input, today);
+    if (debtors.length === 0)
+      throw unprocessable('no_debtors', 'Nessuno studente a cui intestare l’avviso.');
+    // pagoPA identifies the debtor by codice fiscale: every student needs one, or none is issued.
+    for (const reason of ['debtor_tax_code_missing', 'debtor_tax_code_invalid'] as const) {
+      const wrong = debtors.filter((d) => {
+        const check = checkDebtor(d.taxCode);
+        return !check.ok && check.reason === reason;
+      });
+      if (wrong.length > 0)
+        throw unprocessable(
+          reason,
+          `${reason === 'debtor_tax_code_missing' ? 'Manca' : 'Non è valido'} il codice fiscale di: ${wrong
+            .map((d) => `${d.givenName} ${d.familyName}`)
+            .join(', ')}. Serve a pagoPA per intestare l’avviso.`,
+        );
+    }
+    const ids: string[] = [];
+    for (const debtor of debtors) {
+      const id = newId('paymentNotice');
+      const position = await this.gateway.open({
+        reference: id,
+        schoolId: ctx.schoolId,
+        debtor: {
+          taxCode: (checkDebtor(debtor.taxCode) as { taxCode: string }).taxCode,
+          fullName: `${debtor.givenName} ${debtor.familyName}`,
         },
+        description: input.description,
+        amountCents: input.amountCents,
+        dueOn: input.dueOn,
+      });
+      opened.push(position.iuv);
+      await tx.insert(paymentNotices).values({
+        id,
+        schoolId: ctx.schoolId,
+        studentId: debtor.id,
+        classGroupId: debtor.classGroupId,
+        fieldTripId: input.fieldTripId ?? null,
+        purpose: input.purpose,
+        description: input.description,
+        amountCents: input.amountCents,
+        dueOn: input.dueOn,
+        gateway: this.gateway.name,
+        iuv: position.iuv,
+        noticeCode: position.noticeCode,
+        createdBy: ctx.userId,
+      });
+      await notify(tx, ctx.userId, ctx.schoolId, {
+        kind: 'payment',
+        targetId: id,
+        studentId: debtor.id,
+        userIds: await familyOf(tx, [debtor.id], today),
+      });
+      ids.push(id);
+    }
+    return ids;
+  }
+
+  /**
+   * A payment in instalments (acconto e saldo): one notice per instalment and student, in one act;
+   * the causale says which instalment it is.
+   */
+  createInstalments(ctx: SchoolContext, input: CreateInstalments): Promise<CreatedPaymentNotices> {
+    requirePayments(ctx);
+    return this.compensated(ctx, (opened) =>
+      this.actions.write(ctx, async (tx) => {
+        const ids: string[] = [];
+        for (const instalment of input.instalments)
+          ids.push(
+            ...(await this.issue(
+              tx,
+              ctx,
+              {
+                recipients: input.recipients,
+                purpose: input.purpose,
+                fieldTripId: input.fieldTripId,
+                description: instalmentDescription(input.description, instalment.label),
+                amountCents: instalment.amountCents,
+                dueOn: instalment.dueOn,
+              },
+              opened,
+            )),
+          );
+        return {
+          result: { ids },
+          record: {
+            action: 'payment_notice.create_instalments',
+            targetId: input.fieldTripId ?? null,
+            details: {
+              recipients: input.recipients.kind,
+              count: ids.length,
+              instalments: input.instalments.length,
+              purpose: input.purpose,
+            },
+          },
+        };
+      }),
+    );
+  }
+
+  /** How the payments of a field trip stand, student by student and overall. */
+  forTrip(ctx: SchoolContext, tripId: string): Promise<TripPayments> {
+    requirePayments(ctx);
+    return this.actions.read(ctx, async (tx) => {
+      const [trip] = await tx.select().from(fieldTrips).where(eq(fieldTrips.id, tripId));
+      if (!trip) throw notFound('field_trip_not_found', 'Uscita inesistente.');
+      const notices = await this.notices(
+        tx,
+        eq(paymentNotices.fieldTripId, tripId),
+        todayInItaly(),
+      );
+      const byStudent = new Map<string, PaymentNotice[]>();
+      for (const n of notices)
+        byStudent.set(n.studentId, [...(byStudent.get(n.studentId) ?? []), n]);
+      return {
+        fieldTripId: tripId,
+        students: [...byStudent.entries()].map(([studentId, own]) => ({
+          studentId,
+          studentName: own[0]?.studentName ?? '',
+          state: studentPaymentState(own),
+          notices: [...own].sort((a, b) => a.dueOn.localeCompare(b.dueOn)),
+        })),
+        summary: paymentSummary(notices),
       };
     });
   }

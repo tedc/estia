@@ -2,12 +2,14 @@ import { describe, expect, it } from 'vitest';
 import {
   checkDebtor,
   checkNoticeCancellation,
+  instalmentDescription,
   iuvWithCheckDigits,
   noticeCodeOf,
   orphanPositions,
   paymentCallbackSignature,
   paymentStatus,
   paymentSummary,
+  studentPaymentState,
   verifyPaymentCallback,
 } from './payments';
 
@@ -90,5 +92,19 @@ describe('payment callbacks and orphan positions', () => {
     expect(
       orphanPositions([{ reference: 'pay_a' }, { reference: 'pay_b' }], new Set(['pay_a'])),
     ).toEqual([{ reference: 'pay_b' }]);
+  });
+});
+
+describe('instalments', () => {
+  it('names the instalment in the causale, within 140 characters', () => {
+    expect(instalmentDescription('Viaggio a Vienna', 'acconto')).toBe('Viaggio a Vienna – acconto');
+    expect(instalmentDescription('x'.repeat(140), 'saldo')).toHaveLength(140);
+  });
+
+  it('tells a student paid, partly paid or to pay', () => {
+    expect(studentPaymentState([{ status: 'paid' }, { status: 'to_pay' }])).toBe('partial');
+    expect(studentPaymentState([{ status: 'paid' }, { status: 'cancelled' }])).toBe('paid');
+    expect(studentPaymentState([{ status: 'expired' }])).toBe('to_pay');
+    expect(studentPaymentState([{ status: 'cancelled' }])).toBe('none');
   });
 });

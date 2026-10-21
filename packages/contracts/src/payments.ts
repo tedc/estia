@@ -25,6 +25,25 @@ export const CreatePaymentNoticesSchema = z.object({
   fieldTripId: idOf('fieldTrip').optional(),
 });
 
+/** Acconto e saldo (or more instalments): one notice per instalment and student. */
+export const CreateInstalmentsSchema = z.object({
+  recipients: PaymentRecipientsSchema,
+  purpose: z.enum(PAYMENT_PURPOSES),
+  description: z.string().trim().min(3).max(120),
+  fieldTripId: idOf('fieldTrip').optional(),
+  instalments: z
+    .array(
+      z.object({
+        label: z.string().trim().min(2).max(20),
+        amountCents: z.number().int().min(1).max(1_000_000),
+        dueOn: DateSchema,
+      }),
+    )
+    .min(2)
+    .max(6),
+});
+export type CreateInstalments = z.infer<typeof CreateInstalmentsSchema>;
+
 export const CreatedPaymentNoticesSchema = z.object({ ids: z.array(z.string()) });
 
 export const PaymentNoticeSchema = z.object({
@@ -65,6 +84,22 @@ export const ClassPaymentsSchema = z.object({
   notices: z.array(PaymentNoticeSchema),
   summary: PaymentSummarySchema,
 });
+
+/** The payments of a field trip, student by student. */
+export const TripPaymentsSchema = z.object({
+  fieldTripId: z.string(),
+  students: z.array(
+    z.object({
+      studentId: z.string(),
+      studentName: z.string(),
+      /** Clients tolerate states they do not know yet. */
+      state: z.enum(['paid', 'partial', 'to_pay', 'none']),
+      notices: z.array(PaymentNoticeSchema),
+    }),
+  ),
+  summary: PaymentSummarySchema,
+});
+export type TripPayments = z.infer<typeof TripPaymentsSchema>;
 
 /** Development only (fake driver): the payment as the partner would report it. */
 export const SimulatePaymentSchema = z.object({

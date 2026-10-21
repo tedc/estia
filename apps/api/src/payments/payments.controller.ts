@@ -5,6 +5,8 @@ import {
   CancelRequestSchema,
   ClassPaymentsSchema,
   CreatedPaymentNoticesSchema,
+  type CreateInstalments,
+  CreateInstalmentsSchema,
   type CreatePaymentNotices,
   CreatePaymentNoticesSchema,
   idOf,
@@ -14,6 +16,7 @@ import {
   ReconciliationSchema,
   type SimulatePayment,
   SimulatePaymentSchema,
+  TripPaymentsSchema,
 } from '@registro/contracts';
 import { z } from 'zod';
 import { openApiSchema } from '../common/openapi-schema';
@@ -72,6 +75,26 @@ export class PaymentsController {
   @ApiCreatedResponse({ schema: openApiSchema(PaymentNoticeSchema) })
   refresh(@CurrentSchool() ctx: SchoolContext, @Param('id', noticeId) id: string) {
     return this.payments.refresh(ctx, id);
+  }
+
+  /** Acconto e saldo: one notice per instalment and student, in one act. */
+  @Post('payment-notices/instalments')
+  @ApiCreatedResponse({ schema: openApiSchema(CreatedPaymentNoticesSchema) })
+  createInstalments(
+    @CurrentSchool() ctx: SchoolContext,
+    @Body(new ZodValidationPipe(CreateInstalmentsSchema)) body: CreateInstalments,
+  ) {
+    return this.payments.createInstalments(ctx, body);
+  }
+
+  /** How the payments of a field trip stand, student by student. */
+  @Get('field-trips/:id/payments')
+  @ApiOkResponse({ schema: openApiSchema(TripPaymentsSchema) })
+  forTrip(
+    @CurrentSchool() ctx: SchoolContext,
+    @Param('id', new ZodValidationPipe(idOf('fieldTrip'))) id: string,
+  ) {
+    return this.payments.forTrip(ctx, id);
   }
 
   /** Reads every open notice at the partner and cancels there the positions nobody knows. */
