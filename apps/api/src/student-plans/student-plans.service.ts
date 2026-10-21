@@ -26,6 +26,7 @@ import {
   requireAnyRole,
   STAFF_ROLES,
   type StudentRelation,
+  specialRelation,
   todayInItaly,
 } from '../common/access';
 import { SchoolActions } from '../common/actions';
@@ -176,7 +177,7 @@ export class StudentPlansService {
    */
   measures(ctx: SchoolContext, studentId: string, subjectId?: string): Promise<PlanMeasures> {
     return this.actions.write(ctx, async (tx) => {
-      const relation = await relationToStudent(tx, ctx, studentId, todayInItaly());
+      const relation = await specialRelation(tx, ctx, studentId, todayInItaly());
       if (relation !== 'admin' && relation !== 'teacher')
         throw forbidden('plan_access_denied', 'Le misure le vedono i docenti della classe.');
       const rows = await tx
@@ -226,7 +227,7 @@ export class StudentPlansService {
     ctx: SchoolContext,
     studentId: string,
   ): Promise<StudentRelation> {
-    return relationToStudent(tx, ctx, studentId, todayInItaly());
+    return specialRelation(tx, ctx, studentId, todayInItaly());
   }
 }
 

@@ -60,8 +60,8 @@ chi pubblica; le migrazioni 0038–0085 sono solo aggiunte.
 | bassa   | Componenti, candidati, assenze del personale per persone non della scuola     | controllo della appartenenza                                     |
 | bassa   | Domande del personale in contemporanea: limiti superati, titolario doppio     | lock per persona e per titolario                                 |
 
-**Restano aperti** (schede): dati particolari letti da tutta l'amministrazione del registro
-(`docs/tasks/SEC-1.md`), test di permesso negato mancanti (`docs/tasks/TEST-1.md`), uscita di una
+**Chiuso dopo la revisione**: i dati particolari ora richiedono la capacità `students.special`
+(SEC-1, `docs/decisions.md`). **Restano aperti** (schede): test di permesso negato mancanti (`docs/tasks/TEST-1.md`), uscita di una
 parte della classe (`docs/tasks/TRIP-3.md`), ricontrollo dei destinatari nel worker delle notifiche
 (`docs/tasks/NOT-1.md`), driver vero dei pagamenti (`docs/tasks/PAG-2.md`).
 

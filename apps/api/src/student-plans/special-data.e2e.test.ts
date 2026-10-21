@@ -10,9 +10,9 @@ import {
 } from '../../test/school';
 
 /**
- * Special-category data (GDPR art. 9): plans, health notes. Today every role that runs the
- * register (`register.admin`, which since 21/10 includes the DSGA and the students office) reads
- * and writes them. The specification of SEC-1: a dedicated capability decides.
+ * Special-category data (GDPR art. 9): plans, health notes. Every role that runs the register
+ * (`register.admin`, which since 21/10 includes the DSGA and the students office) read
+ * and wrote them; since SEC-1 the capability `students.special` decides.
  */
 describe.skipIf(!HAS_TEST_DATABASE)('special-category data, end to end', () => {
   let h: Harness;
@@ -51,8 +51,7 @@ describe.skipIf(!HAS_TEST_DATABASE)('special-category data, end to end', () => {
     expect((await s.teacher.client.get(`/student-plans/${planId}`)).statusCode).toBe(200);
   });
 
-  // TASK SEC-1: togli lo skip e fallo passare.
-  it.skip('keeps plans and health notes from the DSGA, who runs the accounts', async () => {
+  it('keeps plans and health notes from the DSGA, who runs the accounts', async () => {
     expect(error(await dsga.client.get(`/student-plans/${planId}`))[0]).toBe(403);
     expect(error(await dsga.client.get(`/students/${s.studentId}/plans`))[0]).toBe(403);
     expect(error(await dsga.client.get(`/students/${s.studentId}/health-notes`))[0]).toBe(403);

@@ -37,6 +37,7 @@ le capacità della sessione nella scuola dell'header `X-School-Id`, calcolate da
 | `teaching`        | cattedre e registro delle proprie classi                                  |
 | `staff.member`    | membro del personale: può entrare anche con la password della scuola      |
 | `civics.overview` | monte ore di Educazione civica di tutte le classi (solo i totali)         |
+| `students.special` | dati particolari (PEI, PDP, PFI e GLO, salute, provvedimenti, religione, esoneri): presidenza, segreteria, ufficio alunni; mai il DSGA |
 
 | Ruolo                                  | Valore                     | Capacità                                                         |
 |----------------------------------------|----------------------------|------------------------------------------------------------------|

@@ -324,6 +324,45 @@ export async function relationToStudent(
   throw forbidden('not_your_student', 'Non puoi vedere questo studente.');
 }
 
+const specialDenied = () =>
+  forbidden(
+    'special_data_denied',
+    'Questi dati li vedono la presidenza, la segreteria didattica e i docenti della classe.',
+  );
+
+/**
+ * How the person relates to a student for special-category data (plans, health, discipline,
+ * religion): like `relationToStudent`, but running the register is not enough to be `admin`
+ * here, it takes `students.special`. Without it, an administrator who teaches the class reads as
+ * its teacher, anyone else gets a 403.
+ */
+export async function specialRelation(
+  tx: TenantTransaction,
+  context: SchoolContext,
+  studentId: string,
+  today: string,
+): Promise<StudentRelation> {
+  const relation = await relationToStudent(tx, context, studentId, today);
+  if (relation !== 'admin' || hasCapability(context, 'students.special')) return relation;
+  if (hasAnyRole(context, ['teacher', 'class_coordinator'])) {
+    const classGroupId = await classOfStudent(tx, studentId, today);
+    if (classGroupId && (await teachesClass(tx, context.userId, classGroupId, today)))
+      return 'teacher';
+  }
+  throw specialDenied();
+}
+
+/**
+ * Who keeps special-category data for the school (records them, annuls them). Without any
+ * administrative role the refusal stays `role_required`, as before `students.special` existed.
+ */
+export function requireSpecialData(context: SchoolContext): void {
+  if (hasCapability(context, 'students.special')) return;
+  if (!isAdmin(context))
+    throw forbidden('role_required', 'Il tuo ruolo non permette questa operazione.');
+  throw specialDenied();
+}
+
 /** Today in the school's time zone (Italy): school dates are calendar dates, not instants. */
 export function todayInItaly(now: Date = new Date()): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome' }).format(now);

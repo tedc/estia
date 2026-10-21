@@ -17,10 +17,13 @@ import { and, asc, eq, inArray } from 'drizzle-orm';
 import {
   ADMIN_ROLES,
   classOfStudent,
+  hasCapability,
   isAdmin,
   isClassCoordinator,
   relationToStudent,
   requireAnyRole,
+  requireSpecialData,
+  specialRelation,
   todayInItaly,
 } from '../common/access';
 import { SchoolActions } from '../common/actions';
@@ -93,7 +96,7 @@ export class DisciplineService {
   }
 
   cancel(ctx: SchoolContext, id: string, input: CancelRequest): Promise<CreatedResponse> {
-    requireAnyRole(ctx, ADMIN_ROLES);
+    requireSpecialData(ctx);
     return this.actions.write(ctx, async (tx) => {
       const [row] = await tx
         .select({ id: disciplinaryMeasures.id })
@@ -113,7 +116,7 @@ export class DisciplineService {
 
   forStudent(ctx: SchoolContext, studentId: string): Promise<DisciplinaryMeasure[]> {
     return this.actions.read(ctx, async (tx) => {
-      await relationToStudent(tx, ctx, studentId, todayInItaly());
+      await specialRelation(tx, ctx, studentId, todayInItaly());
       const rows = await tx
         .select()
         .from(disciplinaryMeasures)
@@ -154,7 +157,7 @@ export class DisciplineService {
     classGroupId: string,
     date: string,
   ) {
-    if (isAdmin(ctx)) return;
+    if (hasCapability(ctx, 'students.special')) return;
     if (await isClassCoordinator(tx, ctx, classGroupId, date)) return;
     throw forbidden(
       'recorder_required',

@@ -34,7 +34,6 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | ID | Scheda | Livello | Chi |
 |----|--------|---------|-----|
 | [AUTH-1](tasks/AUTH-1.md) | Prova completa SPID/CIE con iam-proxy-italia | umano | — (serve l'umano: 5-7 GB di disco e una riga in `/etc/hosts` con `sudo`) |
-| [SEC-1](tasks/SEC-1.md) | Dati particolari solo con una capacità dedicata | difficile | — |
 | [TEST-1](tasks/TEST-1.md) | Test di permesso negato che mancano (moduli del 21/10) | media | — |
 | [TRIP-3](tasks/TRIP-3.md) | Uscita di una parte della classe e accompagnatori assenti | difficile | — |
 | [AUTH-2](tasks/AUTH-2.md) | SPID/CIE collegato al profilo per codice fiscale | difficile | — |
@@ -244,3 +243,4 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | Medie per periodo e statistiche di classe (`GET /classes/:id/averages`) (WEBAPI-7) | 2026-10-21 |
 | Media della classe e materie sotto la soglia calcolate dall'API (WEBAPI-10) | 2026-10-21 |
 | Cruscotto della segreteria (`GET /office/today`): ore non firmate di ieri, giustificazioni in ritardo, genitori mai entrati, classi senza coordinatore (WEBAPI-6) | 2026-10-21 |
+| Dati particolari solo con la capacità `students.special` (mai il DSGA) (SEC-1) | 2026-10-21 |

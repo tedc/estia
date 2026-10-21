@@ -23,10 +23,10 @@ import { requireMeetingAccess } from '../bodies/bodies.service';
 import {
   hasCapability,
   isAdmin,
-  relationToStudent,
   requireClassReadAccess,
   requireClassTeacherAccess,
   requireCouncilChair,
+  specialRelation,
   todayInItaly,
 } from '../common/access';
 import { forbidden, notFound, unprocessable } from '../common/api-errors';
@@ -114,7 +114,7 @@ export async function requireOwnerAccess(
     case 'student_plan': {
       const [row] = await tx.select().from(studentPlans).where(eq(studentPlans.id, ownerId));
       if (!row) throw missing();
-      const access = planAccess(await relationToStudent(tx, ctx, row.studentId, today), row.kind);
+      const access = planAccess(await specialRelation(tx, ctx, row.studentId, today), row.kind);
       if (access === 'write' || (access === 'read' && mode === 'read')) return;
       throw denied();
     }

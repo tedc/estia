@@ -45,7 +45,9 @@ import {
   relationToStudent,
   requireAnyRole,
   requireCouncilChair,
+  requireSpecialData,
   STAFF_ROLES,
+  specialRelation,
   todayInItaly,
 } from '../common/access';
 import { SchoolActions } from '../common/actions';
@@ -130,7 +132,7 @@ export class PlanCycleService {
 
   /** A mistaken approval is annulled with a reason (the administration); never deleted. */
   cancelApproval(ctx: SchoolContext, id: string, input: CancelRequest): Promise<CreatedResponse> {
-    requireAnyRole(ctx, ADMIN_ROLES);
+    requireSpecialData(ctx);
     return this.actions.write(ctx, async (tx) => {
       const [row] = await tx
         .select()
@@ -276,7 +278,7 @@ export class PlanCycleService {
   /** The tutors of a student, annulled ones included: whoever may see the student. */
   tutors(ctx: SchoolContext, studentId: string): Promise<PfiTutor[]> {
     return this.actions.read(ctx, async (tx) => {
-      await relationToStudent(tx, ctx, studentId, todayInItaly());
+      await specialRelation(tx, ctx, studentId, todayInItaly());
       const teacher = alias(users, 'teacher');
       const rows = await tx
         .select({ t: pfiTutors, teacherName: teacher.displayName })
@@ -484,7 +486,7 @@ export class PlanCycleService {
           ),
         );
       if (glo) return requireBodyRole(tx, ctx, glo, 'convene');
-      return requireAnyRole(ctx, ADMIN_ROLES);
+      return requireSpecialData(ctx);
     }
     if (!enrollment)
       throw unprocessable('not_enrolled', 'Lo studente non ha una classe nell’anno.');

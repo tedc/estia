@@ -52,6 +52,12 @@ export const CAPABILITIES = [
    * the school's accounts, the office and the principal.
    */
   'payments.manage',
+  /**
+   * Read and keep the special-category data of students (GDPR art. 9): PEI, PDP, PFI and GLO,
+   * health notes, disciplinary measures, religion and exemptions. The presidenza and the office
+   * of the students; never the DSGA, who runs the accounts. Teachers read them through their class.
+   */
+  'students.special',
 ] as const;
 export type Capability = (typeof CAPABILITIES)[number];
 
@@ -98,6 +104,7 @@ const GRANTS: Record<Capability, readonly Role[]> = {
   'staff_requests.decide_teachers': ['principal'],
   'staff_requests.decide_ata': ['dsga'],
   'payments.manage': ['principal', 'dsga', 'secretary', 'admin_assistant_students'],
+  'students.special': [...PRESIDENZA, 'secretary', 'admin_assistant_students'],
 };
 
 /** The roles holding a capability. */

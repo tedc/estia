@@ -3,6 +3,20 @@
 Ogni voce: data, decisione, perché, alternative scartate. Le voci non si cancellano: una
 decisione superata si segna come tale e si rimanda a quella nuova.
 
+## 2026-10-21: i dati particolari con una capacità propria
+
+**Decisione.** Piani (PEI, PDP, PFI) e riunioni del GLO, note sanitarie, provvedimenti, scelta
+sulla religione ed esoneri si leggono e si registrano con la capacità `students.special`
+(dirigente, vicepreside, collaboratori del DS, segreteria, ufficio alunni), non più con la sola
+gestione del registro (`register.admin`). Il DSGA, che ha `register.admin` per i pagamenti e la
+contabilità, non li vede. I docenti continuano a leggerli dalla loro classe (`specialRelation`,
+`requireSpecialData` in `apps/api/src/common/access.ts`). Codici: `special_data_denied` per chi
+amministra il registro senza la capacità; `role_required` resta per tutti gli altri. Chiude SEC-1.
+**Perché.** La revisione del 21/10: allargando `register.admin` al DSGA e all'ufficio alunni, i dati
+dell'art. 9 GDPR erano arrivati a chi non ne aveva bisogno.
+**Da verificare.** Se l'ufficio alunni, che tiene il fascicolo dello studente, debba leggere anche i
+piani e le note sanitarie, o solo sapere che esistono.
+
 ## 2026-10-21: la soglia della sufficienza delle medie è della scuola
 
 **Decisione.** `schools.pass_mark` (6 di default, tra 1 e 10, migrazione 0087): la media sotto la

@@ -48,6 +48,7 @@ import {
 import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, lte, or } from 'drizzle-orm';
 import {
   ADMIN_ROLES,
+  hasCapability,
   isAdmin,
   isClassCoordinator,
   requireAnyRole,
@@ -301,7 +302,7 @@ export class BodiesService {
     });
   }
 
-  /** A GLO tells that a student has a PEI: only the administration sees it in the list. */
+  /** A GLO tells that a student has a PEI: only who keeps special-category data sees it listed. */
   list(ctx: SchoolContext, schoolYearId?: string): Promise<Body[]> {
     requireAnyRole(ctx, STAFF_ROLES);
     return this.actions.read(ctx, async (tx) => {
@@ -311,7 +312,7 @@ export class BodiesService {
         .where(
           and(
             schoolYearId ? eq(collegialBodies.schoolYearId, schoolYearId) : undefined,
-            isAdmin(ctx) ? undefined : isNull(collegialBodies.studentId),
+            hasCapability(ctx, 'students.special') ? undefined : isNull(collegialBodies.studentId),
           ),
         )
         .orderBy(asc(collegialBodies.kind), asc(collegialBodies.name));
@@ -886,10 +887,12 @@ async function mayReadMeeting(
   ctx: SchoolContext,
   detail: BodyMeeting,
 ): Promise<boolean> {
-  if (isAdmin(ctx)) return true;
-  if (!detail.attendance.some((a) => a.userId === ctx.userId)) return false;
   const { body } = await meetingOf(tx, detail.id);
-  if (body.kind !== 'glo' || !body.studentId) return true;
+  const glo = body.kind === 'glo' && body.studentId !== null;
+  // A GLO is about a student's disability: the administration reads it with `students.special`.
+  if (glo ? hasCapability(ctx, 'students.special') : isAdmin(ctx)) return true;
+  if (!detail.attendance.some((a) => a.userId === ctx.userId)) return false;
+  if (!glo || !body.studentId) return true;
   const [guardian] = await tx
     .select({ id: guardianships.id })
     .from(guardianships)

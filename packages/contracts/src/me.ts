@@ -64,6 +64,7 @@ export const CAPABILITIES = [
   'staff_requests.decide_teachers',
   'staff_requests.decide_ata',
   'payments.manage',
+  'students.special',
 ] as const;
 
 /** What this session may do in the school, from its effective roles. */

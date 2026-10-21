@@ -14,6 +14,8 @@ import {
   relationToStudent,
   requireAnyRole,
   requireClassRegisterAccess,
+  requireSpecialData,
+  specialRelation,
   todayInItaly,
 } from '../common/access';
 import { SchoolActions } from '../common/actions';
@@ -92,7 +94,7 @@ export class SafetyService {
     studentId: string,
     input: CreateHealthNote,
   ): Promise<CreatedResponse> {
-    requireAnyRole(ctx, ADMIN_ROLES);
+    requireSpecialData(ctx);
     const id = newId('healthNote');
     return this.actions.write(ctx, async (tx) => {
       await tx.insert(studentHealthNotes).values({
@@ -112,7 +114,7 @@ export class SafetyService {
   }
 
   cancelHealthNote(ctx: SchoolContext, id: string, input: CancelRequest): Promise<CreatedResponse> {
-    requireAnyRole(ctx, ADMIN_ROLES);
+    requireSpecialData(ctx);
     return this.actions.write(ctx, async (tx) => {
       const [row] = await tx
         .select({ id: studentHealthNotes.id })
@@ -160,7 +162,7 @@ export class SafetyService {
 
   /** The administration and the student's class teachers; not families, not other teachers. */
   private async requireHealthAccess(tx: TenantTransaction, ctx: SchoolContext, studentId: string) {
-    const relation = await relationToStudent(tx, ctx, studentId, todayInItaly());
+    const relation = await specialRelation(tx, ctx, studentId, todayInItaly());
     if (relation !== 'admin' && relation !== 'teacher')
       throw forbidden(
         'health_access_denied',

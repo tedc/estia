@@ -21,10 +21,15 @@ import { checkWeekdays, formatClock, newId, parseClock } from '@registro/domain'
 import { and, asc, eq } from 'drizzle-orm';
 import {
   ADMIN_ROLES,
+  hasAnyRole,
+  hasCapability,
+  isAdmin,
   PRESIDENZA_ROLES,
   relationToStudent,
   requireAnyRole,
   requireClassRegisterAccess,
+  requireSpecialData,
+  specialRelation,
   todayInItaly,
 } from '../common/access';
 import { SchoolActions } from '../common/actions';
@@ -47,7 +52,7 @@ export class ArrangementsService {
 
   /** One standing choice per student and year (a second one is refused: cancel it first). */
   createReligionChoice(ctx: SchoolContext, input: CreateReligionChoice): Promise<CreatedResponse> {
-    requireAnyRole(ctx, ADMIN_ROLES);
+    requireSpecialData(ctx);
     const id = newId('religionChoice');
     return this.actions.write(ctx, async (tx) => {
       await tx.insert(religionChoices).values({
@@ -71,7 +76,7 @@ export class ArrangementsService {
   }
 
   cancelReligionChoice(ctx: SchoolContext, id: string, input: CancelRequest) {
-    requireAnyRole(ctx, ADMIN_ROLES);
+    requireSpecialData(ctx);
     return this.cancel(ctx, religionChoices, id, input, 'religion_choice');
   }
 
@@ -81,7 +86,18 @@ export class ArrangementsService {
     classGroupId: string,
   ): Promise<ReligionChoiceResponse[]> {
     return this.actions.read(ctx, async (tx) => {
-      await requireClassRegisterAccess(tx, ctx, classGroupId, todayInItaly());
+      // The class staff, or who keeps special-category data: running the register is not enough.
+      if (!hasCapability(ctx, 'students.special')) {
+        // Without it, an administrator reads as what else they are: a teacher of the class or
+        // nobody; everyone else goes through the class register (teachers, substitutes).
+        if (isAdmin(ctx) && !hasAnyRole(ctx, ['teacher', 'class_coordinator']))
+          requireSpecialData(ctx);
+        const asStaff = {
+          ...ctx,
+          effectiveRoles: ctx.effectiveRoles.filter((r) => !ADMIN_ROLES.includes(r)),
+        };
+        await requireClassRegisterAccess(tx, asStaff, classGroupId, todayInItaly());
+      }
       const rows = await tx
         .select({ choice: religionChoices })
         .from(religionChoices)
@@ -114,7 +130,7 @@ export class ArrangementsService {
   // ── Exemptions ─────────────────────────────────────────────────────────────
 
   createExemption(ctx: SchoolContext, input: CreateExemption): Promise<CreatedResponse> {
-    requireAnyRole(ctx, ADMIN_ROLES);
+    requireSpecialData(ctx);
     const id = newId('exemption');
     return this.actions.write(ctx, async (tx) => {
       await tx.insert(exemptions).values({
@@ -139,13 +155,13 @@ export class ArrangementsService {
   }
 
   cancelExemption(ctx: SchoolContext, id: string, input: CancelRequest) {
-    requireAnyRole(ctx, ADMIN_ROLES);
+    requireSpecialData(ctx);
     return this.cancel(ctx, exemptions, id, input, 'exemption');
   }
 
   studentExemptions(ctx: SchoolContext, studentId: string): Promise<Exemption[]> {
     return this.actions.read(ctx, async (tx) => {
-      await relationToStudent(tx, ctx, studentId, todayInItaly());
+      await specialRelation(tx, ctx, studentId, todayInItaly());
       const rows = await tx
         .select()
         .from(exemptions)
