@@ -36,7 +36,6 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | [AUTH-1](tasks/AUTH-1.md) | Prova completa SPID/CIE con iam-proxy-italia | umano | — (serve l'umano: 5-7 GB di disco e una riga in `/etc/hosts` con `sudo`) |
 | [TEST-1](tasks/TEST-1.md) | Test di permesso negato che mancano (moduli del 21/10) | media | — |
 | [TRIP-3](tasks/TRIP-3.md) | Uscita di una parte della classe e accompagnatori assenti | difficile | — |
-| [AUTH-2](tasks/AUTH-2.md) | SPID/CIE collegato al profilo per codice fiscale | difficile | — |
 | [AUTH-3](tasks/AUTH-3.md) | Pulsanti SPID e CIE con la grafica ufficiale | facile | — |
 | [AUTH-4](tasks/AUTH-4.md) | Adesione SPID e federazione CIE | umano | — (serve l'umano) |
 | [AUTH-6](tasks/AUTH-6.md) | Passaggio di consegne tra dirigenti | difficile | — |
@@ -244,3 +243,4 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | Limiti del CCNL come parametri della scuola (`/school/staff-leave-settings`) (PERS-3) | 2026-10-21 |
 | Registrazioni di protocollo riservate (DS, DSGA, chi registra e chi è indicato), domande del personale riservate (PROT-6) | 2026-10-21 |
 | Codice fiscale dello studente aggiunto o corretto (`POST /students/:id/tax-code`), valore vecchio e motivo in `audit_log` (SEG-4) | 2026-10-21 |
+| SPID/CIE collegato alla persona per codice fiscale, nessun accesso a identità sconosciute (`matchIdentity`) (AUTH-2) | 2026-10-21 |

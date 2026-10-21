@@ -6,11 +6,12 @@ import {
   normalizeTaxCode,
   type SignInMethod,
 } from '@registro/domain';
-import { betterAuth } from 'better-auth';
+import { APIError, betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { genericOAuth } from 'better-auth/plugins/generic-oauth';
 import type { JsonLogger } from '../common/logger';
 import type { AppConfig } from '../config';
+import { matchIdentity } from './identity';
 
 export const AUTH_BASE_PATH = '/api/auth';
 const MIN_PASSWORD_LENGTH = 12;
@@ -87,7 +88,7 @@ export function createAuth(config: AppConfig, authDb: Database, logger?: JsonLog
         },
       },
     },
-    plugins: oidcProviders(config),
+    plugins: oidcProviders(config, authDb),
   });
 }
 
@@ -101,7 +102,7 @@ function signInMethodOf(
   throw new Error(`Cannot tell the sign-in method of ${context?.path ?? 'an internal call'}`);
 }
 
-function oidcProviders(config: AppConfig) {
+function oidcProviders(config: AppConfig, authDb: Database) {
   const providers = [];
   for (const id of ['spid', 'cie'] as const) {
     const prefix = id.toUpperCase() as 'SPID' | 'CIE';
@@ -116,11 +117,22 @@ function oidcProviders(config: AppConfig) {
       clientSecret,
       scopes: ['openid', 'profile', 'email'],
       pkce: true,
-      mapProfileToUser: (profile: Record<string, unknown>) => ({
-        displayName: [profile.given_name, profile.family_name].filter(Boolean).join(' '),
-        emailVerified: true,
-        taxCode: taxCodeFromClaims(profile),
-      }),
+      // Only people the schools registered sign in: never a new user from an identity.
+      disableSignUp: true,
+      // The identity is matched by codice fiscale first (src/auth/identity.ts); the email it
+      // returns is the registered person's, so Better Auth links the account to them.
+      mapProfileToUser: async (profile: Record<string, unknown>) => {
+        const taxCode = taxCodeFromClaims(profile);
+        const claimed = typeof profile.email === 'string' ? profile.email : null;
+        const match = await matchIdentity(authDb, { taxCode, email: claimed });
+        if (!match.ok) throw new APIError('UNAUTHORIZED', { message: match.reason });
+        return {
+          email: match.email,
+          displayName: [profile.given_name, profile.family_name].filter(Boolean).join(' '),
+          emailVerified: true,
+          taxCode,
+        };
+      },
     });
   }
   return providers.length > 0 ? [genericOAuth({ config: providers })] : [];

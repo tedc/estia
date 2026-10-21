@@ -114,6 +114,11 @@ l'adesione formale.
 - **Codice fiscale**: SPID lo manda come `TINIT-RSSMRA85T10A562S`, CIE senza prefisso;
   `normalizeTaxCode()` (`packages/domain/src/tax-code.ts`) li riporta alla stessa forma e lo
   salva in `users.tax_code`.
+- **Chi entra**: un'identità SPID o CIE trova la persona registrata dalla scuola per codice
+  fiscale, e solo se nessuno ha quel codice per email (`matchIdentity`,
+  `apps/api/src/auth/identity.ts`). Nessun utente nasce da un'identità (`disableSignUp`); un
+  codice fiscale che contraddice quello della persona con la stessa email è rifiutato
+  (`tax_code_mismatch`). Da provare dal vivo con AUTH-1.
 - **Adesione**: SPID tramite AgID (la scuola come PA, o tramite un soggetto aggregatore); CIE
   tramite la federazione del Ministero dell'Interno. Va fatta prima della scuola pilota.
 

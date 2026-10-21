@@ -75,6 +75,7 @@ Breve: i dettagli stanno nei commit e nei documenti.
 - DEL-3 e PERS-3: regolamento degli organi (`/school/deliberation-settings`) e limiti del CCNL (`/school/staff-leave-settings`) dall'API, migrazione 0092; delibere e sportello del personale li usano.
 - PROT-6: registrazioni riservate (0093): numero per tutti, contenuto e documento solo per DS, DSGA, chi registra e chi è indicato; le domande del personale sono riservate di default.
 - SEG-4: `POST /students/:id/tax-code` (segreteria) aggiunge o corregge il codice fiscale con motivo; il valore vecchio resta in `audit_log`; poi pagoPA intesta l'avviso.
+- AUTH-2: un'identità SPID/CIE trova la persona per codice fiscale (poi per email), non crea utenti, rifiuta un codice fiscale che contraddice l'email; da provare dal vivo con AUTH-1.
 - Revisione chiusa: riepilogo in `docs/security.md`; schede nuove SEC-1 (difficile, con il test
   da sbloccare), TEST-1 (media), TRIP-3 (difficile); NOT-1 con il ricontrollo dei destinatari.
 
