@@ -120,6 +120,14 @@ dipende dalle precedenti. I test usano il database di **sviluppo** `registro` (m
 produzione; i test dell'API restano su `registro_test`). Ogni pagina principale passa i controlli
 WCAG 2.1 AA di axe (`expectAccessible` in `apps/web/e2e/fixtures.ts`); un progetto `phone` prova le
 schermate a 390 px. La prima volta: `pnpm --filter @registro/web exec playwright install chromium`.
+Con un'altra coppia di porte: `E2E_API_PORT=3201 E2E_WEB_PORT=3200 pnpm --filter @registro/web e2e`
+(con API e web già avviati su quelle porte, `reuseExistingServer`).
+
+Nella CI (`.github/workflows/ci.yml`, job `e2e`) girano su un Postgres pulito: `cp .env.example .env`,
+migrazioni, build dell'API, Chromium, `pnpm --filter @registro/web e2e`; le tracce dei test falliti
+restano come artefatto. I flussi sono per area: `teacher`, `register`, `family`, `office` (segreteria),
+`admin` (circolari, protocollo, albo, sportello, pagamenti, organi, PFI, documenti, messaggi, uscite,
+calendario, recupero, statistiche), `a11y`, `phone`.
 
 I test unitari della webapp (`pnpm --filter @registro/web test`) non toccano né l'API né il
 database.

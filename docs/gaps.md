@@ -131,7 +131,6 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | [API-2](tasks/API-2.md) | Logging strutturato con id della richiesta | media | — |
 | [OPS-1](tasks/OPS-1.md) | Dockerfile di produzione per api e web | media | — |
 | [PWA-1](tasks/PWA-1.md) | Icone PNG 192/512 per l'installazione | facile | — |
-| [WEBT-1](tasks/WEBT-1.md) | Test end-to-end della webapp in CI | difficile | — |
 | [WEBAPI-1](tasks/WEBAPI-1.md) | comunicazioni inviate da me | media | — |
 | [WEBAPI-2](tasks/WEBAPI-2.md) | tutori di uno studente | media | — |
 | [WEBAPI-3](tasks/WEBAPI-3.md) | collegare uno studente al suo account | media | — |
@@ -250,3 +249,4 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | WEB-7: famiglie con deleghe, moduli, messaggi e notifiche; tutore escluso dalla segreteria | 2026-10-21 |
 | WEB-10: segreteria con importazioni CSV e anteprima, esportazione, cambio di classe, passaggio d’anno con anteprima | 2026-10-21 |
 | WEB-13: statistiche, prenotazioni, libri di testo e certificazione delle competenze | 2026-10-21 |
+| WEBT-1: test end-to-end della webapp nella CI (job `e2e`) | 2026-10-21 |
