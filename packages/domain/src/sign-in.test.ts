@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_SIGN_IN_POLICY, effectiveRoles, isSignInMethod } from './sign-in';
+import {
+  DEFAULT_SIGN_IN_POLICY,
+  effectiveRoles,
+  isSignInMethod,
+  schoolSignInPolicy,
+} from './sign-in';
 
 describe('effectiveRoles', () => {
   it('lets staff act with a password', () => {
@@ -38,5 +43,15 @@ describe('isSignInMethod', () => {
     [undefined, false],
   ])('%j → %s', (value, expected) => {
     expect(isSignInMethod(value)).toBe(expected);
+  });
+});
+
+describe('schoolSignInPolicy', () => {
+  it('takes the password away from the roles the school chose, and nothing else', () => {
+    const policy = schoolSignInPolicy(['teacher']);
+    expect(policy.teacher).toEqual(['spid', 'cie']);
+    expect(policy.secretary).toEqual(['password', 'spid', 'cie']);
+    expect(effectiveRoles(['teacher', 'secretary'], 'password', policy)).toEqual(['secretary']);
+    expect(schoolSignInPolicy(['guardian']).guardian).toEqual(['spid', 'cie']);
   });
 });

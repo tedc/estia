@@ -7,8 +7,8 @@ import {
   Inject,
   Injectable,
 } from '@nestjs/common';
-import { type Database, memberships, withTenant } from '@registro/db';
-import { effectiveRoles, isId, type Role } from '@registro/domain';
+import { type Database, memberships, schools, withTenant } from '@registro/db';
+import { effectiveRoles, isId, type Role, schoolSignInPolicy } from '@registro/domain';
 import { and, eq, gte, isNull, lte, or, sql } from 'drizzle-orm';
 import type { FastifyRequest } from 'fastify';
 import type { Auth } from '../auth/auth';
@@ -43,8 +43,12 @@ export class SchoolContextGuard implements CanActivate {
       });
     }
 
-    const roles = await this.rolesIn(schoolId, session.userId);
-    const allowed = effectiveRoles(roles, session.signInMethod);
+    const { roles, passwordDisabledRoles } = await this.rolesIn(schoolId, session.userId);
+    const allowed = effectiveRoles(
+      roles,
+      session.signInMethod,
+      schoolSignInPolicy(passwordDisabledRoles),
+    );
     if (allowed.length === 0) {
       throw new ForbiddenException({
         error: {
@@ -70,9 +74,9 @@ export class SchoolContextGuard implements CanActivate {
   private async rolesIn(
     schoolId: SchoolContext['schoolId'],
     userId: SchoolContext['userId'],
-  ): Promise<Role[]> {
-    const rows = await withTenant(this.db, schoolId, (tx) =>
-      tx
+  ): Promise<{ roles: Role[]; passwordDisabledRoles: Role[] }> {
+    return withTenant(this.db, schoolId, async (tx) => {
+      const rows = await tx
         .select({ role: memberships.role })
         .from(memberships)
         .where(
@@ -81,9 +85,13 @@ export class SchoolContextGuard implements CanActivate {
             or(isNull(memberships.startsOn), lte(memberships.startsOn, sql`current_date`)),
             or(isNull(memberships.endsOn), gte(memberships.endsOn, sql`current_date`)),
           ),
-        ),
-    );
-    return rows.map((r) => r.role);
+        );
+      // The school's own sign-in rule: roles for which it turned the password off.
+      const [school] = rows.length
+        ? await tx.select({ disabled: schools.passwordDisabledRoles }).from(schools)
+        : [];
+      return { roles: rows.map((r) => r.role), passwordDisabledRoles: school?.disabled ?? [] };
+    });
   }
 }
 

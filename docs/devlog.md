@@ -69,6 +69,7 @@ Breve: i dettagli stanno nei commit e nei documenti.
 - REG-16: un tentativo rifiutato di leggere note sanitarie o piani lascia una riga `…_refused` in `audit_log`, scritta in una transazione propria (`SchoolActions.recordingRefusal`).
 - REG-15: la lista di evacuazione segna `hasHealthNote` per chi ha una nota sanitaria in vigore; il contenuto resta a `GET /students/:id/health-notes`.
 - AUTH-5: il token di sessione esce dai corpi JSON di `/api/auth/*`; resta nel cookie `HttpOnly` (anche per i client non browser, `docs/auth.md`).
+- CAL-7: la presidenza toglie la password a dei ruoli del personale (`schools.password_disabled_roles`, 0089); il contesto di scuola applica la regola; la presidenza non si chiude fuori.
 - Revisione chiusa: riepilogo in `docs/security.md`; schede nuove SEC-1 (difficile, con il test
   da sbloccare), TEST-1 (media), TRIP-3 (difficile); NOT-1 con il ricontrollo dei destinatari.
 

@@ -88,6 +88,11 @@ l'area didattica non gestisce le assenze del personale.
   (`apps/api/src/school-context/school-context.guard.ts`) legge i ruoli sotto RLS e risponde
   `401 not_signed_in`, `400 school_required`, `403 not_a_member` o
   `403 sign_in_method_not_allowed`.
+- **Regola della scuola**: la presidenza può togliere la password della scuola a dei ruoli del
+  personale (`POST /school/sign-in-settings`, colonna `schools.password_disabled_roles`): per loro
+  solo SPID o CIE. Una scuola toglie metodi, non ne aggiunge (le famiglie non hanno mai una
+  password), e non può chiudere fuori la sessione con cui la presidenza sta operando
+  (`422 locks_yourself_out`). `GET /me` mostra ancora i ruoli secondo le regole di default.
 - **La sessione sta solo nel cookie** (`better-auth.session_token`, `HttpOnly`): l'API toglie il
   token dai corpi JSON di `/api/auth/*` (`token`, `session.token`; `withoutSessionToken` in
   `apps/api/src/auth/routes.ts`). Un client che non è un browser (script, app) legge il cookie

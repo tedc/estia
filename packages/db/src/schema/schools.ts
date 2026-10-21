@@ -1,6 +1,6 @@
 import { sql } from 'drizzle-orm';
 import { boolean, check, numeric, pgTable, smallint, text, timestamp } from 'drizzle-orm/pg-core';
-import { adultGuardianAccessEnum, annualMinutesBasisEnum } from './enums';
+import { adultGuardianAccessEnum, annualMinutesBasisEnum, roleEnum } from './enums';
 
 /** The tenant. Every tenant-scoped table references it and is protected by RLS on `school_id`. */
 export const schools = pgTable(
@@ -30,6 +30,9 @@ export const schools = pgTable(
     annualMinutesBasis: annualMinutesBasisEnum('annual_minutes_basis')
       .notNull()
       .default('calendar'),
+    // Roles that may not sign in with the school's password here (SPID or CIE only): the school
+    // only takes methods away from the defaults of the domain, never adds one (CAD, art. 64).
+    passwordDisabledRoles: roleEnum('password_disabled_roles').array().notNull().default(sql`'{}'`),
     // The average below which a subject is flagged during the year (cockpit, family, class
     // figures): the school's criterion, 6 by default. The scrutinio keeps the legal 6.
     passMark: numeric('pass_mark', { precision: 4, scale: 2 }).notNull().default('6'),

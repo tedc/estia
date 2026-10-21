@@ -624,6 +624,13 @@
       "when": 1792593315202,
       "tag": "0088_first_access",
       "breakpoints": true
+    },
+    {
+      "idx": 89,
+      "version": "7",
+      "when": 1792595105688,
+      "tag": "0089_password_disabled_roles",
+      "breakpoints": true
     }
   ]
 }

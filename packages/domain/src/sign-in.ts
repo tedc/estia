@@ -35,6 +35,17 @@ export const DEFAULT_SIGN_IN_POLICY: SignInPolicy = {
 };
 
 /**
+ * The policy of one school: the defaults without the password for the roles it chose (SPID or
+ * CIE only for them). A school takes methods away, never adds one; every role keeps SPID and CIE.
+ */
+export function schoolSignInPolicy(passwordDisabledFor: readonly Role[]): SignInPolicy {
+  const policy = { ...DEFAULT_SIGN_IN_POLICY };
+  for (const role of passwordDisabledFor)
+    policy[role] = DEFAULT_SIGN_IN_POLICY[role].filter((method) => method !== 'password');
+  return policy;
+}
+
+/**
  * The roles a person may act in, given how they signed in. A teacher who is also a parent and
  * signed in with a password acts as a teacher only.
  */

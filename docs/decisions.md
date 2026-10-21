@@ -3,6 +3,16 @@
 Ogni voce: data, decisione, perché, alternative scartate. Le voci non si cancellano: una
 decisione superata si segna come tale e si rimanda a quella nuova.
 
+## 2026-10-21: la scuola toglie la password a dei ruoli del personale
+
+**Decisione.** `schools.password_disabled_roles` (migrazione 0089) e `GET`/`POST
+/school/sign-in-settings` (presidenza): per quei ruoli si entra solo con SPID o CIE
+(`schoolSignInPolicy` in `packages/domain/src/sign-in.ts`, letta da `SchoolContextGuard`). Una scuola
+toglie metodi e non ne aggiunge; la presidenza non può togliere la password con cui ha aperto la
+sessione corrente. Chiude CAL-7.
+**Perché.** Il CAD spinge verso SPID e CIE anche per il personale; alcune scuole vogliono eliminare
+le password locali per i docenti, altre non possono ancora.
+
 ## 2026-10-21: il token di sessione solo nel cookie
 
 **Decisione.** Le risposte di `/api/auth/*` non contengono più il token di sessione (`token`,

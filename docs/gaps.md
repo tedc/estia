@@ -46,7 +46,6 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | [CAL-4](tasks/CAL-4.md) | Soglie di rischio delle statistiche per scuola | difficile | — |
 | [CAL-5](tasks/CAL-5.md) | Giorni di preavviso e studenti per accompagnatore dall'API | media | — |
 | [CAL-6](tasks/CAL-6.md) | Scala dei voti dall'API | media | — |
-| [CAL-7](tasks/CAL-7.md) | Metodi di accesso della scuola dall'API | difficile | — |
 | [REG-1](tasks/REG-1.md) | Ora effettiva e autorizzazione obbligatorie per ritardi e uscite | media | — |
 | [REG-2](tasks/REG-2.md) | Uscita anticipata collegata alla delega usata | difficile | — |
 | [REG-3](tasks/REG-3.md) | Correzione tracciata degli argomenti di lezione | media | — |
@@ -244,3 +243,4 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | Letture rifiutate di note sanitarie e piani registrate in `audit_log` (`SchoolActions.recordingRefusal`) (REG-16) | 2026-10-21 |
 | Segnale «c'è una nota sanitaria» nella lista di evacuazione, senza il contenuto (REG-15) | 2026-10-21 |
 | Token di sessione solo nel cookie `HttpOnly`, mai nei corpi di `/api/auth/*` (AUTH-5) | 2026-10-21 |
+| Metodi di accesso della scuola dall'API: password tolta a dei ruoli del personale (`POST /school/sign-in-settings`) (CAL-7) | 2026-10-21 |
