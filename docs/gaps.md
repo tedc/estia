@@ -142,7 +142,6 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | [WEB-11](tasks/WEB-11.md) | Documenti, allegati, organi collegiali e delibere | facile | — |
 | [WEB-12](tasks/WEB-12.md) | Circolari, protocollo, albo e trasparenza | facile | — |
 | [WEB-13](tasks/WEB-13.md) | Statistiche, prenotazioni, libri di testo e competenze | facile | — |
-| [WEBAPI-6](tasks/WEBAPI-6.md) | cruscotto della segreteria | media | — |
 | [SCR-W1](tasks/SCR-W1.md) | Gruppi di classe (religione, lingue, articolazioni) in segreteria | facile | — |
 | [SCR-W2](tasks/SCR-W2.md) | Ritiro o trasferimento in uscita nella scheda della segreteria | facile | — |
 | [SCR-W3](tasks/SCR-W3.md) | Annullare un'attività di PCTO, un provvedimento, una nota sanitaria | facile | — |
@@ -244,3 +243,4 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | Soglia della sufficienza delle medie per scuola (`pass_mark`, `POST /school/grade-settings`) nel cruscotto (CAL-8) | 2026-10-21 |
 | Medie per periodo e statistiche di classe (`GET /classes/:id/averages`) (WEBAPI-7) | 2026-10-21 |
 | Media della classe e materie sotto la soglia calcolate dall'API (WEBAPI-10) | 2026-10-21 |
+| Cruscotto della segreteria (`GET /office/today`): ore non firmate di ieri, giustificazioni in ritardo, genitori mai entrati, classi senza coordinatore (WEBAPI-6) | 2026-10-21 |

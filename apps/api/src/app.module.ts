@@ -58,6 +58,8 @@ import { MessagesController } from './messages/messages.controller';
 import { MessagesService } from './messages/messages.service';
 import { NotificationsController } from './notifications/notifications.controller';
 import { NotificationsService } from './notifications/notifications.service';
+import { OfficeController } from './office/office.controller';
+import { OfficeService } from './office/office.service';
 import { createPaymentGateway } from './payment-gateway/gateway';
 import { PaymentsController } from './payments/payments.controller';
 import { PaymentsService } from './payments/payments.service';
@@ -171,6 +173,7 @@ export class AppModule implements OnApplicationShutdown {
         StaffRequestsController,
         PaymentsController,
         SchoolSettingsController,
+        OfficeController,
       ],
       providers: [
         { provide: APP_CONFIG, useValue: config },
@@ -228,6 +231,7 @@ export class AppModule implements OnApplicationShutdown {
         StaffRequestsService,
         PaymentsService,
         SchoolSettingsService,
+        OfficeService,
       ],
       exports: [AUTH],
     };

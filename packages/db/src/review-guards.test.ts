@@ -1,5 +1,5 @@
 import { newId } from '@registro/domain';
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   connectTestDatabases,
@@ -9,7 +9,7 @@ import {
   seedSchool,
   type TestDatabases,
 } from '../test/database';
-import { attachments, schoolDocuments, teachings } from './schema';
+import { attachments, memberships, schoolDocuments, teachings, users } from './schema';
 import { withTenant } from './tenant';
 
 /** Guards of the security review of 21/10 (0086): what the API checks, the database holds. */
@@ -85,5 +85,37 @@ describe.skipIf(!HAS_TEST_DATABASE)('review guards', () => {
           .where(eq(attachments.id, draftFile.id)),
       ),
     ).toMatch(/act is approved/);
+  });
+
+  it('names only the guardians of the current school without a first access (0088)', async () => {
+    const b = await seedSchool(dbs.owner, 'Istituto B');
+    const guardian = (school: string) => {
+      const id = newId('user');
+      return { id, email: `${id}@example.test`, displayName: 'Genitore', school };
+    };
+    const ofA = guardian(a.school.id);
+    const ofB = guardian(b.school.id);
+    for (const g of [ofA, ofB]) {
+      await dbs.owner
+        .insert(users)
+        .values({ id: g.id, email: g.email, displayName: g.displayName });
+      await dbs.owner
+        .insert(memberships)
+        .values({ id: newId('membership'), schoolId: g.school, userId: g.id, role: 'guardian' });
+    }
+    const ids = await withTenant(dbs.app.db, a.school.id, async (tx) =>
+      (
+        await tx.execute<{ id: string }>(
+          sql`select registro_guardians_without_first_access() as id`,
+        )
+      ).rows.map((r) => r.id),
+    );
+    expect(ids).toContain(ofA.id);
+    expect(ids).not.toContain(ofB.id);
+    // Outside a school, nobody.
+    const none = await dbs.app.db.execute<{ id: string }>(
+      sql`select registro_guardians_without_first_access() as id`,
+    );
+    expect(none.rows).toEqual([]);
   });
 });

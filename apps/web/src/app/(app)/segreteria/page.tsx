@@ -3,6 +3,7 @@
 import {
   ClassTimetableSchema,
   EnrollmentSchema,
+  OfficeTodaySchema,
   PeriodSchema,
   SchoolYearSchema,
   SlotTimeSchema,
@@ -25,15 +26,17 @@ interface Todo {
 }
 
 /**
- * The office's day: what is missing for the register to work, class by class. Built only from
- * the lists the API already gives; the office dashboard endpoint is a gap (docs/gaps.md).
+ * The office's day: what is missing for the register to work, class by class, and what the API
+ * gathers school-wide (`GET /office/today`): unsigned hours of yesterday, late justifications,
+ * parents who never signed in, classes without a coordinator.
  */
 export default function OfficeTodayPage() {
   const { call, directory, school } = useSession();
   const today = todayIso();
   const { data, error, reload } = useLoad(async () => {
     const classes = directory?.classes ?? [];
-    const [years, students, slotTimes, perClass] = await Promise.all([
+    const [office, years, students, slotTimes, perClass] = await Promise.all([
+      call(`/office/today?date=${today}`, { schema: OfficeTodaySchema }),
       call('/school-years', { schema: z.array(SchoolYearSchema) }),
       call('/students', { schema: z.array(StudentSchema) }),
       call(`/slot-times?on=${today}`, { schema: z.array(SlotTimeSchema) }),
@@ -53,7 +56,7 @@ export default function OfficeTodayPage() {
     const periods = year
       ? await call(`/school-years/${year.id}/periods`, { schema: z.array(PeriodSchema) })
       : [];
-    return { years, year, students, slotTimes, perClass, periods };
+    return { office, years, year, students, slotTimes, perClass, periods };
   }, [call, directory, today]);
 
   if (error) return <ErrorNote error={error} retry={reload} />;
@@ -65,7 +68,7 @@ export default function OfficeTodayPage() {
   const withPost = new Set(directory.teachings.map((t) => t.teacherId));
   const idleTeachers = teachers.filter((t) => !withPost.has(t.userId));
   const guardians = directory.members.filter((m) => m.role === 'guardian');
-  const noCoordinator = !directory.members.some((m) => m.role === 'class_coordinator');
+  const office = data.office;
 
   const todos: Todo[] = [];
   if (!data.year)
@@ -148,12 +151,45 @@ export default function OfficeTodayPage() {
       action: 'Assegna',
       tone: 'accent',
     });
-  if (noCoordinator)
+  for (const c of office.unsignedYesterday.classes)
+    todos.push({
+      key: `u-${c.classGroupId}`,
+      text: `${c.className}: ${c.expected - c.signed} ore non firmate ieri`,
+      detail: `${c.signed} firmate su ${c.expected} in orario.`,
+      href: `/classi/${c.classGroupId}`,
+      action: 'Apri il registro',
+      tone: 'amber',
+    });
+  if (office.lateJustifications.length > 0)
+    todos.push({
+      key: 'lj',
+      text: `${office.lateJustifications.length} assenze da giustificare da più di 5 giorni`,
+      detail: office.lateJustifications
+        .slice(0, 4)
+        .map((j) => `${j.familyName} ${j.givenName} (${j.days} giorni)`)
+        .join(', '),
+      href: '/segreteria/studenti',
+      action: 'Vedi gli studenti',
+      tone: 'amber',
+    });
+  if (office.guardiansWithoutFirstAccess.length > 0)
+    todos.push({
+      key: 'fa',
+      text: `${office.guardiansWithoutFirstAccess.length} genitori non sono mai entrati`,
+      detail: office.guardiansWithoutFirstAccess
+        .slice(0, 4)
+        .map((g) => g.displayName)
+        .join(', '),
+      href: '/segreteria/persone',
+      action: 'Vedi le persone',
+      tone: 'accent',
+    });
+  if (office.classesWithoutCoordinator.length > 0)
     todos.push({
       key: 'co',
-      text: 'Nessun coordinatore di classe',
-      detail: 'Il coordinatore apre gli scrutini e registra i provvedimenti.',
-      href: '/segreteria/persone',
+      text: `${office.classesWithoutCoordinator.length} classi senza coordinatore`,
+      detail: office.classesWithoutCoordinator.map((c) => c.className).join(', '),
+      href: '/segreteria/classi',
       action: 'Nomina',
       tone: 'accent',
     });
