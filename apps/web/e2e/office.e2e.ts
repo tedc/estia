@@ -42,4 +42,17 @@ test.describe('segreteria', () => {
     await expect(page.getByRole('button', { name: 'Trasferimento o ritiro' })).toHaveCount(0);
     await expectAccessible(page);
   });
+
+  test('annulla una nota sanitaria con il motivo', async ({ page }) => {
+    await page.goto('/segreteria/studenti');
+    await page.getByRole('link', { name: 'Verdi Giulia' }).click();
+    await page.getByRole('link', { name: 'Registro dello studente' }).click();
+    await page.getByRole('button', { name: 'Mostra le note sanitarie' }).click();
+    await page.getByRole('button', { name: /^Annulla la nota sanitaria/ }).click();
+    await page.getByLabel('Motivo').fill('Registrata sullo studente sbagliato');
+    await expectAccessible(page);
+    await page.getByRole('button', { name: 'Annulla l’atto' }).click();
+    await expect(page.getByText('Annullata: Registrata sullo studente sbagliato')).toBeVisible();
+    await expectAccessible(page);
+  });
 });
