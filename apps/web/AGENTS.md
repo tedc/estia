@@ -1,14 +1,88 @@
 # apps/web (L2)
 
-Next.js 16 (App Router), PWA. **Leggi la documentazione inclusa in
-`node_modules/next/dist/docs/` prima di usare un'API di Next**: questa versione è più recente di
-quanto molti modelli conoscano.
+Next.js 16 (App Router), PWA. Tutte le pagine sono componenti client che chiamano l'API dal
+browser con il cookie di sessione. Leggi questo file, poi solo i file della schermata che tocchi.
 
-- Legge e scrive **solo tramite l'API** e valida le risposte con gli schemi di
-  `@registro/contracts`. Mai import da `db` o `domain` (`pnpm layers` lo blocca).
-- Colori solo dalle variabili in `src/app/globals.css` (`docs/ui-design.md`).
-- Accessibilità WCAG 2.1 AA: `docs/compliance/agid-accessibilita.md`.
-- Testi dell'interfaccia in italiano.
+## Regole
+
+- **Solo API**: si legge e si scrive con `call()` validando con gli schemi di
+  `@registro/contracts`. Mai import da `db` o `domain` (`pnpm layers` lo blocca). Niente regole
+  nella web (medie, limiti, permessi): se un dato manca, è una voce in `docs/gaps.md`.
+- I ruoli decidono solo cosa **mostrare** (`can` in `src/lib/roles.ts`); l'API decide cosa si
+  può fare e risponde con un messaggio in italiano, che `toast.run` mostra così com'è.
+- Gli atti non si cancellano: si annullano con un motivo (`CancelDialog`).
+- WCAG 2.1 AA: tabelle con `<th scope>`, etichette su ogni campo, gruppi di pulsanti in
+  `<fieldset>` con `<legend>`, focus visibile, niente informazione solo nel colore.
+- Testi in italiano semplice; ogni stato vuoto o errore dice cosa fare.
+- Titoli di pagina sobri (`.title`, 26 px serif): prima la densità d'informazione.
+- Prima di usare un'API di Next leggi `node_modules/next/dist/docs/`. Evita `useSearchParams`
+  (vuole un `Suspense`): leggi `window.location.search` in un effetto.
+
+## Struttura
+
+| Percorso                                  | Che cosa                                                  |
+|-------------------------------------------|-----------------------------------------------------------|
+| `src/app/(app)/layout.tsx`                | sessione, barra laterale per ruolo, palette ⌘K            |
+| `src/app/(app)/oggi`                      | cruscotto del docente                                     |
+| `src/app/(app)/classi/[id]/*`             | registro di classe, una cartella per scheda               |
+| `src/app/(app)/studenti/[id]`             | scheda dello studente (personale); `piano` = PEI e PDP    |
+| `src/app/(app)/comunicazioni`             | elenco, `[id]` con presa visione, `nuova`                 |
+| `src/app/(app)/agenda` (e `colloqui`, …)  | viste del docente su tutte le sue classi                  |
+| `src/app/(app)/segreteria/*`              | area della segreteria                                     |
+| `src/app/(app)/famiglia/[sid]/*`          | area di genitori e studenti, prima il telefono            |
+| `src/app/accedi`                          | accesso; `sviluppo` = SPID simulato, solo in `next dev`   |
+| `e2e/`                                    | Playwright, scuola di prova (`demo-school.ts`)            |
+
+## Come si chiama l'API
+
+```tsx
+const { call, can, me, directory, subjectName, personName, className } = useSession();
+const toast = useToast();
+const { data, error, reload } = useLoad(
+  () => call(`/classes/${id}/agenda`, { schema: AgendaSchema }),
+  [call, id],
+);
+const ok = await toast.run(() => call('/assessments', { method: 'POST', body }), 'Fatto');
+if (ok) void reload();
+```
+
+`directory` (solo personale) ha classi, materie, persone e cattedre della scuola, caricate una
+volta; dopo una modifica di questi elenchi chiama `reload()` della sessione.
+
+## Componenti da riusare
+
+| File                              | Componenti                                                           |
+|-----------------------------------|----------------------------------------------------------------------|
+| `src/components/ui.tsx`           | `PageHead`, `Block`, `Empty`, `ErrorNote`, `Dialog`, `GradeChip`, …  |
+| `src/components/register/*`       | ore del giorno, appello, annotazioni, `NoteDialog`, `CancelDialog`   |
+| `src/components/agenda-week.tsx`  | settimana con verifiche e compiti                                    |
+| `src/components/timetable-grid.tsx` | orario settimanale come tabella                                  |
+| `src/components/student-grades.tsx` | voti per materia con media e andamento                           |
+| `src/components/plan-view.tsx`    | PEI e PDP con versioni e misure                                      |
+| `src/components/family.tsx`       | dati della famiglia, `JustifyForm`                                   |
+| `src/components/palette.tsx`      | `useCommands(comandi, parser)`: comandi della pagina in ⌘K           |
+| `src/components/coming-soon.tsx`  | pagina in attesa della sua API                                       |
+| `src/lib/format.ts`               | date e numeri all'italiana, etichette dei valori enumerati           |
+
+## Stile
+
+Solo le variabili e le classi di `src/app/globals.css` (`docs/ui-design.md`): `.btn` (`accent`,
+`line`, `ghost`, `small`, `danger`), `.tag` (`red`, `amber`, `green`, `accent`, `ink`), `.table`,
+`.cell` (voto scritto nella cella), `.todo-list`/`.todo`, `.callout`, `.card`, `.cols`/`.wide`,
+`.form`/`.form-row`/`.field`, `.label`, `.num`. Rosso = insufficiente o assente, ambra = ritardo o
+da fare, verde = presente o firmato, blu = azione. Tema scuro automatico.
+
+## Ricetta: aggiungere una schermata
+
+1. Trova l'endpoint in `apps/api/src/<area>/*.controller.ts` e lo schema in `packages/contracts`.
+2. Copia la schermata più simile (tabella che si scrive: `classi/[id]/voti`; elenco con azione:
+   `colloqui`; telefono: `famiglia/[sid]/agenda`) in `src/app/(app)/<percorso>/page.tsx`.
+3. Carica con `useLoad`, scrivi con `toast.run`, annulla con `CancelDialog`; stati vuoti con
+   `Empty` che dice cosa fare.
+4. Aggiungi la voce in `navigation()` di `src/components/shell.tsx` per i ruoli giusti.
+5. Se è un flusso importante, un test in `e2e/` con `expectAccessible(page)`.
+6. `pnpm lint && pnpm --filter @registro/web typecheck && pnpm --filter @registro/web test &&
+   pnpm layers`, poi prova la pagina (`docs/development.md` › Webapp con dati di prova).
 
 <!-- BEGIN:nextjs-agent-rules -->
 

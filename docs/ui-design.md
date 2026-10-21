@@ -31,17 +31,27 @@ I colori sono variabili CSS in `apps/web/src/app/globals.css`, ridefinite per il
 Il colore porta sempre un'informazione (rosso = insufficiente o assente), mai sola decorazione.
 Nei componenti si usano solo le variabili, mai colori scritti a mano.
 
-| Token           | Uso                                  |
-|-----------------|--------------------------------------|
-| `--bg`, `--sidebar`, `--hover` | superfici                      |
-| `--line`, `--line-strong` | righe delle tabelle                  |
-| `--text`, `--muted`, `--faint` | testo                          |
-| `--accent`      | azioni                               |
-| `--red`         | assenza, voto insufficiente, nota disciplinare |
-| `--amber`       | ritardo, da giustificare             |
-| `--green`       | presente, firmata                    |
+| Token                                   | Uso                                                |
+|-----------------------------------------|----------------------------------------------------|
+| `--bg`, `--surface`, `--hover`          | superfici: pagina, barra laterale e card, hover    |
+| `--line`, `--line-strong`               | righe delle tabelle e dei blocchi                  |
+| `--text`, `--muted`, `--faint`          | testo (tutti almeno 4,5:1 sul fondo)               |
+| `--ink`, `--on-ink`                     | grafite #1B1F27: pulsanti, ore firmate, scheda attiva |
+| `--accent`, `--accent-soft`             | blu #3446D9: azioni, «adesso»                      |
+| `--red`, `--red-soft`                   | assenza, voto insufficiente, nota disciplinare, linea «adesso» |
+| `--amber`, `--amber-soft`               | ritardo, da firmare, da giustificare               |
+| `--green`, `--green-soft`               | presente, firmata, letta                           |
 
-## Da decidere
+## Componenti
 
-Libreria di componenti e sistema di design: quando si costruisce la prima schermata vera
-(fase 1). Requisito: accessibile di serie (focus, tastiera, ARIA).
+Nessuna libreria esterna: pochi componenti nostri in `apps/web/src/components/ui.tsx`
+(intestazione di pagina, blocchi, dialoghi con il focus intrappolato, stati vuoti) e le classi di
+`globals.css`. Le tabelle sono tabelle vere, i gruppi di pulsanti sono `fieldset` con `legend`.
+La palette dei comandi (⌘K) è in `apps/web/src/components/palette.tsx`. Elenco completo e ricetta
+per una schermata nuova: `apps/web/AGENTS.md`.
+
+## Riferimento visivo
+
+Il mockup approvato (cockpit con la linea del tempo e la linea «adesso», registro di classe) ha
+dato token e forme. Titoli di pagina sobri (26 px, IBM Plex Serif): la densità d'informazione
+viene prima. Rifiutati il 20/10: stile «quaderno», Bootstrap Italia, un primo Notion debole.

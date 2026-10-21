@@ -2,7 +2,7 @@
 
 > Stato vivo: si sovrascrive a fine sessione (`/handoff`). Solo lo stato attuale, la storia sta
 > in `docs/devlog.md`.
-> Aggiornato: 2026-10-20
+> Aggiornato: 2026-10-21
 
 ## Dove siamo
 
@@ -15,6 +15,10 @@ con orario e autorizzazione, fuori classe, religione, esoneri e permessi, annota
 provvedimenti disciplinari, ore di Educazione civica, orientamento e PCTO, lista di evacuazione,
 note sanitarie, misure compensative e dispensative.
 Tutto verde (`pnpm check`, 417 test).
+Dal 21/10 la **webapp copre tutto ciò che l'API offre**, con un'area per ruolo (docente,
+segreteria, famiglia, studente), palette ⌘K e 9 test end-to-end Playwright con axe
+(`apps/web/AGENTS.md`, `docs/development.md` › Test end-to-end della webapp). I moduli che il
+backend sta scrivendo hanno già rotta e voce di menu con una pagina «in preparazione».
 
 ## Prossima azione
 
@@ -22,8 +26,9 @@ SPID dal vivo con iam-proxy-italia (`docs/auth.md` › Provare SPID in locale): 
 dell'umano** per spazio disco (5-7 GB, 12 GB liberi) e riga in `/etc/hosts` con `sudo`.
 Da verificare con un esperto le voci giuridiche segnate in `docs/decisions.md` (IRC, Statuto
 degli studenti dopo la L. 150/2024, orientamento per anno di corso, monte PCTO).
-Nel frattempo: interfaccia web dei moduli del 20/10 (la webapp è in riprogettazione da un altro
-agente), interfaccia per la segreteria, test end-to-end della webapp in CI.
+Nel frattempo: le schermate in `docs/gaps.md` › «Schermate da fare (webapp)» (compiti piccoli,
+comando `/nuova-schermata`), le API che la webapp aspetta (voci «API per la webapp» in P1), i test
+end-to-end della webapp nella CI.
 
 ## In attesa dall'umano
 
