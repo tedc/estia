@@ -5,6 +5,7 @@ import {
   isTransparencySlug,
   parentTransparencySlug,
   publicationPeriod,
+  publicationReport,
   publicNoticeSignature,
   publicNoticeStatus,
   transparencyExpiresOn,
@@ -64,5 +65,36 @@ describe('transparency contents expire after five years', () => {
     expect(transparencyExpiresOn('2020-03-15')).toBe('2026-01-01');
     expect(transparencyIsPublic('2020-03-15', '2025-12-31')).toBe(true);
     expect(transparencyIsPublic('2020-03-15', '2026-01-01')).toBe(false);
+  });
+});
+
+describe('publicationReport', () => {
+  const notice = {
+    signature: '12/2026',
+    subject: 'Delibera n. 3 del consiglio di istituto',
+    publishedFrom: '2026-10-01',
+    publishedUntil: '2026-10-15',
+    cancelled: false,
+    documentSha256: 'cd'.repeat(32),
+  };
+
+  it('attests the whole period with the hash, once it has ended', () => {
+    const report = publicationReport(notice, 'Liceo di prova', '2026-10-16');
+    expect(report).toMatchObject({ ok: true, days: 15 });
+    expect(report.ok && report.statement).toMatch(
+      /dal 01\/10\/2026 al 15\/10\/2026, per 15 giorni/,
+    );
+    expect(report.ok && report.statement).toContain('cd'.repeat(32));
+  });
+
+  it('is refused during the publication and for an annulled act', () => {
+    expect(publicationReport(notice, 'Liceo', '2026-10-15')).toEqual({
+      ok: false,
+      reason: 'publication_not_ended',
+    });
+    expect(publicationReport({ ...notice, cancelled: true }, 'Liceo', '2026-11-01')).toEqual({
+      ok: false,
+      reason: 'notice_cancelled',
+    });
   });
 });

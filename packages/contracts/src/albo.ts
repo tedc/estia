@@ -51,6 +51,20 @@ export const PublishedNoticeSchema = z.object({
   publishedUntil: z.string(),
 });
 
+/** The referto di avvenuta pubblicazione of an act whose period has ended. */
+export const PublicationReportSchema = z.object({
+  noticeId: z.string(),
+  signature: z.string(),
+  subject: z.string(),
+  publishedFrom: z.string(),
+  publishedUntil: z.string(),
+  days: z.number(),
+  documentSha256: z.string().nullable(),
+  statement: z.string(),
+  issuedOn: z.string(),
+});
+export type PublicationReport = z.infer<typeof PublicationReportSchema>;
+
 /** An act of the albo as the office sees it. */
 export const NoticeSchema = PublishedNoticeSchema.extend({
   kind: z.enum(PUBLIC_NOTICE_KINDS),

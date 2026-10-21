@@ -11,6 +11,7 @@ import {
   type NoticeListQuery,
   NoticeListQuerySchema,
   NoticeSchema,
+  PublicationReportSchema,
   PublishedNoticeSchema,
   type PublishNotice,
   PublishNoticeSchema,
@@ -74,6 +75,13 @@ export class AlboController {
   @ApiOkResponse({ schema: openApiSchema(NoticeSchema) })
   notice(@CurrentSchool() ctx: SchoolContext, @Param('id', noticeId) id: string) {
     return this.albo.notice(ctx, id);
+  }
+
+  /** The referto di avvenuta pubblicazione, once the period has ended. */
+  @Get('albo/notices/:id/report')
+  @ApiOkResponse({ schema: openApiSchema(PublicationReportSchema) })
+  report(@CurrentSchool() ctx: SchoolContext, @Param('id', noticeId) id: string) {
+    return this.albo.report(ctx, id);
   }
 
   /** Annulled with a reason; the act stays on the albo, marked as annulled. */

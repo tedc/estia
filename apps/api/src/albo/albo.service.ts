@@ -5,6 +5,7 @@ import type {
   CreatedResponse,
   Notice,
   NoticeListQuery,
+  PublicationReport,
   PublishedNotice,
   PublishNotice,
 } from '@registro/contracts';
@@ -15,6 +16,7 @@ import {
   deliberations,
   protocolEntries,
   publicNotices,
+  schools,
   type TenantTransaction,
   users,
 } from '@registro/db';
@@ -24,6 +26,7 @@ import {
   newId,
   protocolYearOf,
   publicationPeriod,
+  publicationReport,
   publicNoticeSignature,
   publicNoticeStatus,
 } from '@registro/domain';
@@ -236,6 +239,47 @@ export class AlboService {
       const [found] = await noticesWhere(tx, eq(publicNotices.id, id));
       if (!found) throw notFound('notice_not_found', 'Atto dell’albo inesistente.');
       return found;
+    });
+  }
+
+  /** The referto: the act stayed on the albo for its whole period (only after it ended). */
+  report(ctx: SchoolContext, id: string): Promise<PublicationReport> {
+    requireReader(ctx);
+    return this.actions.read(ctx, async (tx) => {
+      const [found] = await noticesWhere(tx, eq(publicNotices.id, id));
+      if (!found) throw notFound('notice_not_found', 'Atto dell’albo inesistente.');
+      const [school] = await tx.select({ name: schools.name }).from(schools);
+      const today = todayInItaly();
+      const result = publicationReport(
+        {
+          signature: found.signature,
+          subject: found.subject,
+          publishedFrom: found.publishedFrom,
+          publishedUntil: found.publishedUntil,
+          cancelled: found.status === 'cancelled',
+          documentSha256: found.documentSha256,
+        },
+        school?.name ?? '',
+        today,
+      );
+      if (!result.ok)
+        throw unprocessable(
+          result.reason,
+          result.reason === 'notice_cancelled'
+            ? 'La pubblicazione è stata annullata: non c’è un referto.'
+            : 'Il referto si rilascia alla fine del periodo di pubblicazione.',
+        );
+      return {
+        noticeId: found.id,
+        signature: found.signature,
+        subject: found.subject,
+        publishedFrom: found.publishedFrom,
+        publishedUntil: found.publishedUntil,
+        days: result.days,
+        documentSha256: found.documentSha256,
+        statement: result.statement,
+        issuedOn: today,
+      };
     });
   }
 

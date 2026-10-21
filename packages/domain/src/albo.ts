@@ -125,3 +125,45 @@ export const DEFAULT_TRANSPARENCY_SECTIONS: readonly TransparencySection[] = [
   { slug: 'altri-contenuti/prevenzione-corruzione', title: 'Prevenzione della corruzione' },
   { slug: 'altri-contenuti/accesso-civico', title: 'Accesso civico' },
 ];
+
+export type PublicationReportResult =
+  | { ok: true; days: number; statement: string }
+  | { ok: false; reason: 'publication_not_ended' | 'notice_cancelled' };
+
+const italianDate = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}`;
+
+/**
+ * The referto di avvenuta pubblicazione: the statement that an act stayed on the albo online for
+ * its whole period, with dates and the hash of the document. Only once the period has ended and
+ * for an act not annulled.
+ */
+export function publicationReport(
+  notice: {
+    signature: string;
+    subject: string;
+    publishedFrom: string;
+    publishedUntil: string;
+    cancelled: boolean;
+    documentSha256: string | null;
+  },
+  schoolName: string,
+  today: string,
+): PublicationReportResult {
+  if (notice.cancelled) return { ok: false, reason: 'notice_cancelled' };
+  if (today <= notice.publishedUntil) return { ok: false, reason: 'publication_not_ended' };
+  const days =
+    Math.round(
+      (Date.parse(notice.publishedUntil) - Date.parse(notice.publishedFrom)) / 86_400_000,
+    ) + 1;
+  const hash = notice.documentSha256
+    ? ` Impronta SHA-256 del documento pubblicato: ${notice.documentSha256}.`
+    : '';
+  return {
+    ok: true,
+    days,
+    statement:
+      `Si attesta che l’atto n. ${notice.signature} «${notice.subject}» è stato pubblicato ` +
+      `all’albo online di ${schoolName} dal ${italianDate(notice.publishedFrom)} al ` +
+      `${italianDate(notice.publishedUntil)}, per ${days} giorni consecutivi.${hash}`,
+  };
+}
