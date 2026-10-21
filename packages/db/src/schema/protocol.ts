@@ -1,0 +1,119 @@
+import { sql } from 'drizzle-orm';
+import {
+  check,
+  date,
+  index,
+  integer,
+  pgTable,
+  smallint,
+  text,
+  timestamp,
+  uniqueIndex,
+} from 'drizzle-orm/pg-core';
+import { attachments } from './attachments';
+import { cancellationColumns, sameSchool, tenantColumns, tenantKey } from './columns';
+import { communications } from './communications';
+import { protocolDirectionEnum } from './enums';
+import { users } from './users';
+
+/**
+ * The titolario (piano di classificazione) of the school: hierarchical codes («I», «I.3») with
+ * their titles. A class is never edited nor deleted: retired by cancellation, it stays for the
+ * entries that cite it.
+ */
+export const protocolClasses = pgTable(
+  'protocol_classes',
+  {
+    ...tenantColumns(),
+    code: text('code').notNull(),
+    title: text('title').notNull(),
+    parentId: text('parent_id'),
+    createdBy: text('created_by')
+      .notNull()
+      .references(() => users.id),
+    ...cancellationColumns(),
+  },
+  (t) => [
+    tenantKey('protocol_classes', t),
+    uniqueIndex('protocol_classes_code_unique')
+      .on(t.schoolId, t.code)
+      .where(sql`${t.cancelledAt} is null`),
+    check('protocol_classes_code_check', sql`${t.code} ~ '^[IVXLC]+(\\.[1-9][0-9]{0,2}){0,3}$'`),
+    check('protocol_classes_title_check', sql`btrim(${t.title}) <> ''`),
+    check('protocol_classes_parent_check', sql`(${t.parentId} is null) = (${t.code} !~ '\\.')`),
+    sameSchool('protocol_classes_parent_fk', { schoolId: t.schoolId, column: t.parentId }, t),
+  ],
+);
+
+/**
+ * An entry of the protocol register (DPR 445/2000, art. 53): number of the calendar year, gapless
+ * and unique per school, date and time, correspondent, subject, classification, fingerprint of
+ * the document. Never changed: annulled once with reason, author and authorisation, keeping the
+ * number.
+ */
+export const protocolEntries = pgTable(
+  'protocol_entries',
+  {
+    ...tenantColumns(),
+    year: smallint('year').notNull(),
+    number: integer('number').notNull(),
+    registeredAt: timestamp('registered_at', { withTimezone: true }).notNull(),
+    registeredBy: text('registered_by')
+      .notNull()
+      .references(() => users.id),
+    direction: protocolDirectionEnum('direction').notNull(),
+    correspondent: text('correspondent').notNull(),
+    subject: text('subject').notNull(),
+    classId: text('class_id').notNull(),
+    senderReference: text('sender_reference'),
+    senderDate: date('sender_date'),
+    documentSha256: text('document_sha256'),
+    documentAttachmentId: text('document_attachment_id'),
+    circularId: text('circular_id'),
+    ...cancellationColumns(),
+    cancellationAuthorization: text('cancellation_authorization'),
+  },
+  (t) => [
+    tenantKey('protocol_entries', t),
+    uniqueIndex('protocol_entries_number_unique').on(t.schoolId, t.year, t.number),
+    index('protocol_entries_registered_at_idx').on(t.registeredAt),
+    check('protocol_entries_number_check', sql`${t.number} > 0`),
+    check(
+      'protocol_entries_year_check',
+      sql`${t.year} = extract(year from ${t.registeredAt} at time zone 'Europe/Rome')`,
+    ),
+    check('protocol_entries_correspondent_check', sql`btrim(${t.correspondent}) <> ''`),
+    check('protocol_entries_subject_check', sql`btrim(${t.subject}) <> ''`),
+    check(
+      'protocol_entries_sender_check',
+      sql`${t.direction} = 'incoming' or (${t.senderReference} is null and ${t.senderDate} is null)`,
+    ),
+    check(
+      'protocol_entries_sha256_check',
+      sql`${t.documentSha256} is null or ${t.documentSha256} ~ '^[0-9a-f]{64}$'`,
+    ),
+    check(
+      'protocol_entries_attachment_check',
+      sql`${t.documentAttachmentId} is null or ${t.documentSha256} is not null`,
+    ),
+    check(
+      'protocol_entries_authorization_check',
+      sql`(${t.cancelledAt} is null and ${t.cancellationAuthorization} is null) or (${t.cancelledAt} is not null and ${t.cancellationAuthorization} is not null and btrim(${t.cancellationAuthorization}) <> '')`,
+    ),
+    sameSchool(
+      'protocol_entries_class_fk',
+      { schoolId: t.schoolId, column: t.classId },
+      protocolClasses,
+    ),
+    sameSchool(
+      'protocol_entries_attachment_fk',
+      { schoolId: t.schoolId, column: t.documentAttachmentId },
+      attachments,
+    ),
+    sameSchool(
+      'protocol_entries_circular_fk',
+      { schoolId: t.schoolId, column: t.circularId },
+      communications,
+    ),
+  ],
+);

@@ -158,6 +158,8 @@
 | `schools`              | —        | in più `pei_initial_due_on`, `pei_interim_due_on`, `pei_final_due_on`, `pdp_initial_due_on`, `pfi_initial_due_on`, `pfi_final_due_on` (MM-DD; vuoto = default del dominio) |
 | `deliberations`        | `dlb`    | delibera di un organo collegiale su un punto dell'ordine del giorno di una riunione: titolo, testo, componenti in carica e presenti (numero legale), votazione palese (favorevoli, contrari, astenuti, voto del presidente), esito approvata/respinta; numero progressivo per organo (quindi per anno) senza buchi; si annulla con motivo e tiene il numero, mai modificata |
 | `deliberation_links`   | `dll`    | atto autorizzato da una delibera (tipo e id): giustificazione o permesso permanente in deroga alla validità dell'anno, adozione di un libro di testo, limiti delle verifiche della scuola; scritto con l'atto, mai modificato |
+| `protocol_classes`     | `tit`    | voce del titolario (piano di classificazione) della scuola: codice gerarchico («I», «I.3», fino a tre livelli) con la voce superiore, titolo; un solo codice attivo per scuola; non si modifica, si ritira con motivo e resta per le registrazioni che la citano |
+| `protocol_entries`     | `prt`    | registrazione di protocollo in entrata, in uscita o interna: numero progressivo per anno solare e per scuola senza buchi (lock + indice unico + trigger che vuole il successivo), data e ora, mittente o destinatario, oggetto, classificazione, protocollo e data del mittente (solo in entrata), impronta SHA-256 del documento (dichiarata o presa da un allegato), circolare collegata; mai modificata, si annulla una volta con motivo e riferimento dell'autorizzazione e tiene il numero |
 
 ## Regole di dominio già implementate
 
@@ -201,6 +203,7 @@
 | Circolari: risposte ammesse per tipo di adesione, termine di 4 giorni per lo sciopero (parametro), scadenze non passate, riepilogo delle adesioni dall'ultima risposta di ciascuno | `packages/domain/src/circulars.ts` |
 | Piani: sezioni del PFI, organo che approva per tipo, versione in vigore dall'ultima approvata, scadenze di legge (default e parametri della scuola), scadenze dovute per studente e loro stato | `packages/domain/src/student-plans.ts` |
 | Numero legale (metà più uno dei componenti in carica, o tutti, per tipo di organo) ed esito della votazione palese (maggioranza dei voti validamente espressi, parità con prevalenza del voto del presidente), riferimento «Delibera n. X del gg/mm/aaaa» e riga del verbale | `packages/domain/src/deliberations.ts` |
+| Protocollo: codici del titolario gerarchici e voce superiore, titolario predefinito per le istituzioni scolastiche (da verificare), anno solare della numerazione, numero a sette cifre «0000012/2026», registro giornaliero in CSV con le voci annullate | `packages/domain/src/protocol.ts` |
 | Ruolo della firma dalla cattedra (prima quella della materia), supplente libero e diverso dall'assente, consegna dei compiti non prima della lezione | `packages/domain/src/lessons.ts` |
 
 ## Scelte da raffinare con l'uso

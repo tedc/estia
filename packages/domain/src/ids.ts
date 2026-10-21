@@ -91,6 +91,8 @@ export const ID_PREFIXES = {
   planSignature: 'psg',
   deliberation: 'dlb',
   deliberationLink: 'dll',
+  protocolEntry: 'prt',
+  protocolClass: 'tit',
   authSession: 'ses',
   authAccount: 'acc',
   authVerification: 'vrf',

@@ -3,6 +3,44 @@
 Ogni voce: data, decisione, perché, alternative scartate. Le voci non si cancellano: una
 decisione superata si segna come tale e si rimanda a quella nuova.
 
+## 2026-10-21: protocollo informatico con titolario e registro giornaliero
+
+**Decisione.** Il registro di protocollo (`protocol_entries`) ha un numero progressivo per scuola e
+per anno solare (Europe/Rome), preso con `registerProtocolEntry(tx, ctx, …)`
+(`apps/api/src/protocol/register.ts`) sotto `pg_advisory_xact_lock` per scuola e anno, come
+circolari e delibere; l'ora si legge dopo il lock, così i numeri seguono l'ora di registrazione. La
+base dati lo garantisce di nuovo: indice unico (scuola, anno, numero), un trigger che accetta solo il
+successivo del massimo e un `CHECK` sull'anno dell'ora di registrazione. La funzione non controlla
+chi registra: l'endpoint vuole la capacità `protocol.register` (segreteria, DSGA, assistenti
+amministrativi, presidenza); le domande del personale (voce 24) la chiameranno nella loro
+transazione. Una registrazione non si modifica: `registro_app` può aggiornare solo i campi
+dell'annullamento, che vuole motivo e riferimento dell'autorizzazione (`cancellation_authorization`)
+e la capacità `protocol.cancel` (dirigente e DSGA); il numero annullato resta occupato e il registro
+giornaliero lo riporta. L'impronta SHA-256 del documento si fissa alla registrazione: presa da un
+allegato già nel registro (che chi registra può leggere) o dichiarata; un file allegato alla
+registrazione (tipo di proprietario `protocol_entry`) deve avere quell'impronta e non si ritira
+(controllo nell'API e trigger su `attachments`). Il titolario è un dato della scuola
+(`protocol_classes`, codici come «I.3» con la voce superiore), con un predefinito nel dominio
+(`DEFAULT_TITOLARIO`) che il responsabile carica con `POST /protocol/classes/defaults`; le voci si
+ritirano, non si modificano. Il registro giornaliero (`GET /protocol/daily-register?date=`) esce in
+JSON o in CSV (`toCsv`), con l'impronta SHA-256 del CSV nel JSON e nell'intestazione
+`x-register-sha256`; la lettura finisce in `audit_log`. Una registrazione può citare una
+circolare pubblicata.
+
+**Perché.** La Segreteria Digitale di Spaggiari protocolla in entrata e in uscita con titolario,
+impronta del documento e registro giornaliero: è il minimo perché il protocollo valga come atto. Un
+numero preso nella stessa transazione dell'atto (circolare, domanda) non lascia buchi se l'atto
+fallisce.
+
+**Da verificare.** DPR 445/2000, art. 53 (elementi obbligatori, impronta, non modificabilità), art. 54
+(annullamento autorizzato dal responsabile, con gli estremi dell'autorizzazione), art. 57 (numero
+progressivo di almeno sette cifre, rinnovato ogni anno solare) e art. 61 (responsabile del servizio:
+qui dirigente e DSGA); DPCM 3 dicembre 2013 (regole tecniche del protocollo), art. 7 c. 5 (registro
+giornaliero inviato in conservazione entro la giornata lavorativa successiva) e quanto ne hanno
+sostituito le Linee guida AgID sul documento informatico (2021); il titolario predefinito è
+ispirato al piano di classificazione per le istituzioni scolastiche e va confrontato con quello
+adottato dalla scuola.
+
 ## 2026-10-21: delibere numerate degli organi collegiali e atti che autorizzano
 
 **Decisione.** Una delibera (`deliberations`) è di un organo, su un punto dell'ordine del giorno di

@@ -6,6 +6,7 @@ import {
   homeworkAssignments,
   lessons,
   meetingMinutes,
+  protocolEntries,
   schoolDocuments,
   scrutinies,
   scrutinyMinutes,
@@ -16,6 +17,7 @@ import { type AttachmentOwnerKind, planAccess } from '@registro/domain';
 import { and, eq } from 'drizzle-orm';
 import { requireMeetingAccess } from '../bodies/bodies.service';
 import {
+  hasCapability,
   isAdmin,
   relationToStudent,
   requireClassReadAccess,
@@ -23,7 +25,7 @@ import {
   requireCouncilChair,
   todayInItaly,
 } from '../common/access';
-import { forbidden, notFound } from '../common/api-errors';
+import { forbidden, notFound, unprocessable } from '../common/api-errors';
 import { guardedStudents } from '../common/guardians';
 import { requireDocumentAccess } from '../documents/documents.service';
 
@@ -37,7 +39,8 @@ const denied = () =>
 
 /**
  * The permission on a file is the permission on the act it is attached to: this decides, for
- * each kind of act, who may read (download) and who may write (attach, withdraw).
+ * each kind of act, who may read (download) and who may write (attach, withdraw). An upload passes its fingerprint,
+ * for the acts that accept only a given file.
  */
 export async function requireOwnerAccess(
   tx: TenantTransaction,
@@ -45,6 +48,7 @@ export async function requireOwnerAccess(
   kind: AttachmentOwnerKind,
   ownerId: string,
   mode: OwnerAccess,
+  upload?: { sha256: string },
 ): Promise<void> {
   const today = todayInItaly();
   switch (kind) {
@@ -123,6 +127,35 @@ export async function requireOwnerAccess(
       if (!row) throw missing();
       if (mode === 'write') return requireCouncilChair(tx, ctx, row.classGroupId);
       return requireClassRegisterAccess(tx, ctx, row.classGroupId, today);
+    }
+    case 'protocol_entry': {
+      const [row] = await tx
+        .select({
+          cancelledAt: protocolEntries.cancelledAt,
+          documentSha256: protocolEntries.documentSha256,
+        })
+        .from(protocolEntries)
+        .where(eq(protocolEntries.id, ownerId));
+      if (!row) throw missing();
+      const reader =
+        hasCapability(ctx, 'protocol.register') || hasCapability(ctx, 'protocol.cancel');
+      if (!reader) throw denied();
+      if (mode === 'read') return;
+      if (!hasCapability(ctx, 'protocol.register')) throw denied();
+      // The file of an entry is its registered document: attached once it matches, never withdrawn.
+      if (!upload)
+        throw unprocessable(
+          'registered_document_kept',
+          'Il documento registrato a protocollo non si ritira.',
+        );
+      if (row.cancelledAt)
+        throw unprocessable('protocol_entry_cancelled', 'La registrazione è stata annullata.');
+      if (row.documentSha256 !== upload.sha256)
+        throw unprocessable(
+          'not_the_registered_document',
+          'Il file non ha l’impronta registrata a protocollo.',
+        );
+      return;
     }
   }
 }

@@ -20,6 +20,7 @@ export * from './messages';
 export * from './notifications';
 export * from './people';
 export * from './presence';
+export * from './protocol';
 export * from './register';
 export * from './resources';
 export * from './safety';

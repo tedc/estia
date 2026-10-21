@@ -332,6 +332,7 @@ export const ATTACHMENT_OWNER_KINDS = [
   'scrutiny_minutes',
   'school_document',
   'meeting_minutes',
+  'protocol_entry',
 ] as const;
 export type AttachmentOwnerKind = (typeof ATTACHMENT_OWNER_KINDS)[number];
 
@@ -448,3 +449,10 @@ export type DeliberationLinkKind = (typeof DELIBERATION_LINK_KINDS)[number];
 /** How the chair voted: it breaks a tie when the rule says so. */
 export const VOTE_CHOICES = ['for', 'against', 'abstain'] as const;
 export type VoteChoice = (typeof VOTE_CHOICES)[number];
+
+/**
+ * The direction of a protocol entry (registro di protocollo, DPR 445/2000, art. 53): a document
+ * received, one sent, or one exchanged between the school's own offices.
+ */
+export const PROTOCOL_DIRECTIONS = ['incoming', 'outgoing', 'internal'] as const;
+export type ProtocolDirection = (typeof PROTOCOL_DIRECTIONS)[number];

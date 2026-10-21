@@ -50,6 +50,8 @@ import { ArrangementsController } from './presence/arrangements.controller';
 import { ArrangementsService } from './presence/arrangements.service';
 import { PresenceController } from './presence/presence.controller';
 import { PresenceService } from './presence/presence.service';
+import { ProtocolController } from './protocol/protocol.controller';
+import { ProtocolService } from './protocol/protocol.service';
 import { RegisterController } from './register/register.controller';
 import { RegisterService } from './register/register.service';
 import { ResourcesController } from './resources/resources.controller';
@@ -139,6 +141,7 @@ export class AppModule implements OnApplicationShutdown {
         CircularsController,
         PlanCycleController,
         DeliberationsController,
+        ProtocolController,
       ],
       providers: [
         { provide: APP_CONFIG, useValue: config },
@@ -187,6 +190,7 @@ export class AppModule implements OnApplicationShutdown {
         CircularsService,
         PlanCycleService,
         DeliberationsService,
+        ProtocolService,
       ],
       exports: [AUTH],
     };

@@ -26,6 +26,13 @@ export const CAPABILITIES = [
   'circulars.sign',
   /** The deadlines of PEI, PDP and PFI (existence and state, never content). */
   'plans.deadlines',
+  /** Register documents in the protocol (in, out, internal) and read it: the office, the presidenza. */
+  'protocol.register',
+  /**
+   * Annul a protocol entry and keep the titolario: who is responsible for the protocol service
+   * (DPR 445/2000, art. 54 and 61), the principal and the DSGA.
+   */
+  'protocol.cancel',
 ] as const;
 export type Capability = (typeof CAPABILITIES)[number];
 
@@ -65,6 +72,8 @@ const GRANTS: Record<Capability, readonly Role[]> = {
   'circulars.draft': [...REGISTER_ADMIN, 'admin_assistant_staff'],
   'circulars.sign': PRESIDENZA,
   'plans.deadlines': [...PRESIDENZA, 'inclusion_referent'],
+  'protocol.register': [...REGISTER_ADMIN, 'admin_assistant_staff'],
+  'protocol.cancel': ['principal', 'dsga'],
 };
 
 /** The roles holding a capability. */

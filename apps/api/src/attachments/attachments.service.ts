@@ -51,16 +51,16 @@ export class AttachmentsService {
       maxBytes: this.config.ATTACHMENT_MAX_BYTES,
     });
     if (!check.ok) throw badRequest(check.reason, REFUSALS[check.reason]);
+    const sha256 = createHash('sha256').update(body).digest('hex');
     // Permission before writing any byte.
     await this.actions.read(ctx, (tx) =>
-      requireOwnerAccess(tx, ctx, query.ownerKind, query.ownerId, 'write'),
+      requireOwnerAccess(tx, ctx, query.ownerKind, query.ownerId, 'write', { sha256 }),
     );
     const id = newId('attachment');
     const storageKey = `${ctx.schoolId}/${id}`;
-    const sha256 = createHash('sha256').update(body).digest('hex');
     await this.storage.put(storageKey, body, check.contentType);
     return this.actions.write(ctx, async (tx) => {
-      await requireOwnerAccess(tx, ctx, query.ownerKind, query.ownerId, 'write');
+      await requireOwnerAccess(tx, ctx, query.ownerKind, query.ownerId, 'write', { sha256 });
       const [row] = await tx
         .insert(attachments)
         .values({

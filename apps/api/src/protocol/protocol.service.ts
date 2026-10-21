@@ -1,0 +1,296 @@
+import { createHash } from 'node:crypto';
+import { Injectable } from '@nestjs/common';
+import type {
+  AddTitolarioClass,
+  CancelProtocolEntry,
+  CancelRequest,
+  CreatedResponse,
+  DailyRegister,
+  LoadedTitolario,
+  ProtocolEntry,
+  ProtocolListQuery,
+  RegisteredProtocolEntry,
+  RegisterProtocolEntry,
+  TitolarioClass,
+} from '@registro/contracts';
+import { protocolClasses, protocolEntries, type TenantTransaction, users } from '@registro/db';
+import {
+  DEFAULT_TITOLARIO,
+  dailyRegisterCsv,
+  newId,
+  parentTitolarioCode,
+  protocolSignature,
+} from '@registro/domain';
+import { and, asc, eq, isNull, type SQL, sql } from 'drizzle-orm';
+import { hasCapability } from '../common/access';
+import { SchoolActions } from '../common/actions';
+import { forbidden, notFound, unprocessable } from '../common/api-errors';
+import { cancellationBy, cancellationOf } from '../register/cancellation';
+import type { SchoolContext } from '../school-context/school-context';
+import { registerProtocolEntry } from './register';
+
+/**
+ * The protocol register (protocollo informatico) and the titolario that classifies it. The office
+ * registers documents in, out and internal; who answers for the protocol service (the principal,
+ * the DSGA) keeps the titolario and annuls entries, citing the authorisation.
+ */
+@Injectable()
+export class ProtocolService {
+  constructor(private readonly actions: SchoolActions) {}
+
+  // ── Titolario ──────────────────────────────────────────────────────────────
+
+  classes(ctx: SchoolContext): Promise<TitolarioClass[]> {
+    requireReader(ctx);
+    return this.actions.read(ctx, async (tx) => {
+      const rows = await tx.select().from(protocolClasses).orderBy(asc(protocolClasses.createdAt));
+      return rows.map((r) => ({
+        id: r.id,
+        code: r.code,
+        title: r.title,
+        parentId: r.parentId,
+        cancellation: cancellationOf(r),
+      }));
+    });
+  }
+
+  addClass(ctx: SchoolContext, input: AddTitolarioClass): Promise<CreatedResponse> {
+    requireResponsible(ctx);
+    const id = newId('protocolClass');
+    return this.actions.write(ctx, async (tx) => {
+      const active = await activeClasses(tx);
+      if (active.has(input.code))
+        throw unprocessable(
+          'class_code_taken',
+          'Il titolario ha già una classe con questo codice.',
+        );
+      const parent = parentTitolarioCode(input.code);
+      const parentId = parent ? active.get(parent) : null;
+      if (parentId === undefined)
+        throw unprocessable('parent_class_missing', `Manca la voce ${parent} del titolario.`);
+      await tx.insert(protocolClasses).values({
+        id,
+        schoolId: ctx.schoolId,
+        code: input.code,
+        title: input.title,
+        parentId,
+        createdBy: ctx.userId,
+      });
+      return {
+        result: { id },
+        record: { action: 'protocol.class_add', targetId: id, details: input },
+      };
+    });
+  }
+
+  /** The default titolario: adds the classes whose code the school does not have yet. */
+  loadDefaults(ctx: SchoolContext): Promise<LoadedTitolario> {
+    requireResponsible(ctx);
+    return this.actions.write(ctx, async (tx) => {
+      const active = await activeClasses(tx);
+      let added = 0;
+      // Parents come before their classes in the list, so each parent is known when needed.
+      for (const c of DEFAULT_TITOLARIO) {
+        if (active.has(c.code)) continue;
+        const parent = parentTitolarioCode(c.code);
+        const parentId = parent ? active.get(parent) : null;
+        if (parentId === undefined) continue;
+        const id = newId('protocolClass');
+        await tx.insert(protocolClasses).values({
+          id,
+          schoolId: ctx.schoolId,
+          code: c.code,
+          title: c.title,
+          parentId,
+          createdBy: ctx.userId,
+        });
+        active.set(c.code, id);
+        added += 1;
+      }
+      return {
+        result: { added },
+        record: { action: 'protocol.titolario_load', targetId: ctx.schoolId, details: { added } },
+      };
+    });
+  }
+
+  /** A class no longer used for new entries; the entries that cite it keep it. */
+  retireClass(ctx: SchoolContext, id: string, input: CancelRequest): Promise<CreatedResponse> {
+    requireResponsible(ctx);
+    return this.actions.write(ctx, async (tx) => {
+      const [row] = await tx.select().from(protocolClasses).where(eq(protocolClasses.id, id));
+      if (!row) throw notFound('protocol_class_not_found', 'Classe del titolario inesistente.');
+      if (row.cancelledAt) throw unprocessable('already_retired', 'La classe è già ritirata.');
+      await tx
+        .update(protocolClasses)
+        .set(cancellationBy(ctx, input.reason))
+        .where(eq(protocolClasses.id, id));
+      return {
+        result: { id },
+        record: { action: 'protocol.class_retire', targetId: id, details: input },
+      };
+    });
+  }
+
+  // ── Register ───────────────────────────────────────────────────────────────
+
+  register(ctx: SchoolContext, input: RegisterProtocolEntry): Promise<RegisteredProtocolEntry> {
+    if (!hasCapability(ctx, 'protocol.register'))
+      throw forbidden('protocol_register_required', 'Protocolla la segreteria o la presidenza.');
+    return this.actions.write(ctx, async (tx) => {
+      const entry = await registerProtocolEntry(tx, ctx, input);
+      return {
+        result: entry,
+        record: {
+          action: 'protocol.register',
+          targetId: entry.id,
+          details: {
+            number: entry.number,
+            year: entry.year,
+            direction: input.direction,
+            documentSha256: entry.documentSha256,
+          },
+        },
+      };
+    });
+  }
+
+  list(ctx: SchoolContext, query: ProtocolListQuery): Promise<ProtocolEntry[]> {
+    requireReader(ctx);
+    return this.actions.read(ctx, (tx) =>
+      entriesWhere(
+        tx,
+        and(
+          eq(protocolEntries.year, query.year),
+          query.direction ? eq(protocolEntries.direction, query.direction) : undefined,
+        ),
+      ),
+    );
+  }
+
+  entry(ctx: SchoolContext, id: string): Promise<ProtocolEntry> {
+    requireReader(ctx);
+    return this.actions.read(ctx, async (tx) => {
+      const [found] = await entriesWhere(tx, eq(protocolEntries.id, id));
+      if (!found) throw notFound('protocol_entry_not_found', 'Registrazione inesistente.');
+      return found;
+    });
+  }
+
+  /** The annulment (DPR 445/2000, art. 54): reason and authorisation; the number stays taken. */
+  cancel(ctx: SchoolContext, id: string, input: CancelProtocolEntry): Promise<CreatedResponse> {
+    requireResponsible(ctx);
+    return this.actions.write(ctx, async (tx) => {
+      const [row] = await tx.select().from(protocolEntries).where(eq(protocolEntries.id, id));
+      if (!row) throw notFound('protocol_entry_not_found', 'Registrazione inesistente.');
+      if (row.cancelledAt)
+        throw unprocessable('already_cancelled', 'La registrazione è già stata annullata.');
+      await tx
+        .update(protocolEntries)
+        .set({
+          ...cancellationBy(ctx, input.reason),
+          cancellationAuthorization: input.authorization,
+        })
+        .where(eq(protocolEntries.id, id));
+      return {
+        result: { id },
+        record: {
+          action: 'protocol.cancel',
+          targetId: id,
+          details: { number: row.number, year: row.year, ...input },
+        },
+      };
+    });
+  }
+
+  /**
+   * The daily register (DPCM 3 dicembre 2013, art. 7): the entries registered on a day, annulled
+   * ones included, as CSV; its SHA-256 lets anyone check the exported file. Reading it is audited.
+   */
+  dailyRegister(ctx: SchoolContext, date: string): Promise<DailyRegister & { csv: string }> {
+    requireReader(ctx);
+    return this.actions.write(ctx, async (tx) => {
+      const entries = await entriesWhere(
+        tx,
+        sql`(${protocolEntries.registeredAt} at time zone 'Europe/Rome')::date = ${date}::date`,
+      );
+      const csv = dailyRegisterCsv(
+        entries.map((e) => ({
+          ...e,
+          registeredAt: new Date(e.registeredAt),
+          cancelledAt: e.cancellation ? new Date(e.cancellation.cancelledAt) : null,
+          cancellationReason: e.cancellation?.reason ?? null,
+        })),
+      );
+      const sha256 = createHash('sha256').update(csv, 'utf8').digest('hex');
+      return {
+        result: { date, entries, sha256, csv },
+        record: {
+          action: 'protocol.daily_register',
+          targetId: ctx.schoolId,
+          details: { date, count: entries.length, sha256 },
+        },
+      };
+    });
+  }
+}
+
+async function entriesWhere(tx: TenantTransaction, where: SQL | undefined) {
+  const rows = await tx
+    .select({ e: protocolEntries, c: protocolClasses, by: users.displayName })
+    .from(protocolEntries)
+    .innerJoin(protocolClasses, eq(protocolClasses.id, protocolEntries.classId))
+    .innerJoin(users, eq(users.id, protocolEntries.registeredBy))
+    .where(where)
+    .orderBy(asc(protocolEntries.year), asc(protocolEntries.number));
+  return rows.map(
+    ({ e, c, by }): ProtocolEntry => ({
+      id: e.id,
+      number: e.number,
+      year: e.year,
+      signature: protocolSignature(e.number, e.year),
+      registeredAt: e.registeredAt.toISOString(),
+      documentSha256: e.documentSha256,
+      direction: e.direction,
+      correspondent: e.correspondent,
+      subject: e.subject,
+      classId: e.classId,
+      classificationCode: c.code,
+      classificationTitle: c.title,
+      senderReference: e.senderReference,
+      senderDate: e.senderDate,
+      documentAttachmentId: e.documentAttachmentId,
+      circularId: e.circularId,
+      registeredBy: e.registeredBy,
+      registeredByName: by,
+      cancellation: cancellationOf(e),
+      cancellationAuthorization: e.cancellationAuthorization,
+    }),
+  );
+}
+
+/** The active classes of the titolario, by code. */
+async function activeClasses(tx: TenantTransaction): Promise<Map<string, string>> {
+  const rows = await tx
+    .select({ id: protocolClasses.id, code: protocolClasses.code })
+    .from(protocolClasses)
+    .where(isNull(protocolClasses.cancelledAt));
+  return new Map(rows.map((r) => [r.code, r.id]));
+}
+
+function requireReader(ctx: SchoolContext) {
+  if (!hasCapability(ctx, 'protocol.register') && !hasCapability(ctx, 'protocol.cancel'))
+    throw forbidden(
+      'protocol_access_required',
+      'Il protocollo lo vedono la segreteria e la presidenza.',
+    );
+}
+
+/** Who answers for the protocol service: the principal and the DSGA. */
+function requireResponsible(ctx: SchoolContext) {
+  if (!hasCapability(ctx, 'protocol.cancel'))
+    throw forbidden(
+      'protocol_cancel_required',
+      'Annulla e tiene il titolario il responsabile del protocollo: il dirigente o il DSGA.',
+    );
+}

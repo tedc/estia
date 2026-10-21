@@ -78,6 +78,7 @@ Breve: i dettagli stanno nei commit e nei documenti.
   dalla presidenza (`POST /school/assessment-limits`); verbale bozza con le delibere. Restano la
   votazione segreta, le presenze per punto, le regole come colonne della scuola e la pubblicazione
   all'albo. Test: 649 → 664.
+- Protocollo informatico: registro in entrata, in uscita e interno con numero per anno solare e per scuola senza buchi anche in concorrenza (lock + indice unico + trigger), data e ora, mittente o destinatario, oggetto, classificazione sul titolario della scuola (predefinito nel dominio, da verificare), impronta SHA-256 dichiarata o presa da un allegato, allegato `protocol_entry` solo con l'impronta registrata, annullamento con motivo e autorizzazione (capacità `protocol.cancel`) che tiene il numero, registro giornaliero in JSON e CSV con la sua impronta, collegamento alle circolari; `registerProtocolEntry` riusabile per le domande del personale. Restano conservazione, segnatura, PEC, fascicoli e interfaccia. Test: 664 → 680.
 
 ## 2026-10-20: registro di classe completo (solo API)
 

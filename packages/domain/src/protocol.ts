@@ -1,0 +1,185 @@
+import { toCsv } from './csv';
+import type { ProtocolDirection } from './vocabulary';
+
+/**
+ * The protocol register (registro di protocollo informatico, DPR 445/2000, artt. 53-57): each
+ * document received or sent gets the next number of the calendar year, gapless, with date and
+ * time, correspondent, subject, classification by the titolario and the SHA-256 fingerprint of
+ * the document. Nothing changes after registration; an entry is only annulled, keeping its number.
+ */
+
+/** A class of the titolario (piano di classificazione): a hierarchical code and its title. */
+export interface TitolarioClass {
+  code: string;
+  title: string;
+}
+
+/**
+ * A default titolario, after the classification plan for the istituzioni scolastiche (titles in
+ * roman numerals, classes numbered within them). To be checked against the plan the school has
+ * adopted: the school loads it and adds, or retires, its own classes.
+ */
+export const DEFAULT_TITOLARIO: readonly TitolarioClass[] = [
+  { code: 'I', title: 'Amministrazione' },
+  { code: 'I.1', title: 'Normativa e disposizioni attuative' },
+  { code: 'I.2', title: 'Organigramma e funzionigramma' },
+  { code: 'I.3', title: 'Audit, statistica e sicurezza di dati e informazioni' },
+  { code: 'I.4', title: 'Archivio, accesso, privacy, trasparenza e relazioni con il pubblico' },
+  { code: 'I.5', title: 'Registri e repertori di carattere generale' },
+  { code: 'I.6', title: 'Progetti e iniziative istituzionali' },
+  { code: 'II', title: 'Organi e organismi' },
+  { code: 'II.1', title: 'Consiglio di istituto' },
+  { code: 'II.2', title: 'Consiglio di classe' },
+  { code: 'II.3', title: 'Collegio dei docenti' },
+  { code: 'II.4', title: 'Giunta esecutiva' },
+  { code: 'II.5', title: 'Dirigente scolastico' },
+  { code: 'II.6', title: 'Direttore dei servizi generali e amministrativi' },
+  { code: 'II.7', title: 'Comitato di valutazione dei docenti' },
+  { code: 'II.8', title: 'Comitati dei genitori e degli studenti, rapporti scuola-famiglia' },
+  { code: 'II.9', title: 'Reti scolastiche' },
+  { code: 'II.10', title: 'Rapporti sindacali, contrattazione e RSU' },
+  { code: 'II.11', title: 'Commissioni e gruppi di lavoro' },
+  { code: 'III', title: 'Attività giuridico-legale' },
+  { code: 'III.1', title: 'Contenzioso' },
+  { code: 'III.2', title: 'Violazioni amministrative e reati' },
+  { code: 'III.3', title: 'Responsabilità civile, penale e amministrativa' },
+  { code: 'III.4', title: 'Pareri e consulenze' },
+  { code: 'IV', title: 'Didattica' },
+  { code: 'IV.1', title: 'Piano triennale dell’offerta formativa' },
+  { code: 'IV.2', title: 'Attività extracurricolari' },
+  { code: 'IV.3', title: 'Registro di classe, dei docenti e dei profili' },
+  { code: 'IV.4', title: 'Libri di testo' },
+  { code: 'IV.5', title: 'Progetti e materiali didattici' },
+  { code: 'IV.6', title: 'Viaggi di istruzione, scambi, stage e tirocini' },
+  { code: 'IV.7', title: 'Biblioteca, emeroteca, videoteca e sussidi' },
+  { code: 'IV.8', title: 'Salute e prevenzione' },
+  { code: 'IV.9', title: 'Attività sportive' },
+  { code: 'IV.10', title: 'Elaborati e prospetti degli scrutini' },
+  { code: 'IV.11', title: 'Esami di Stato e di idoneità' },
+  { code: 'V', title: 'Studenti e diplomati' },
+  { code: 'V.1', title: 'Orientamento' },
+  { code: 'V.2', title: 'Ammissioni e iscrizioni' },
+  { code: 'V.3', title: 'Anagrafe degli studenti e formazione delle classi' },
+  { code: 'V.4', title: 'Cursus studiorum' },
+  { code: 'V.5', title: 'Procedimenti disciplinari' },
+  { code: 'V.6', title: 'Diritto allo studio e servizi agli alunni' },
+  { code: 'V.7', title: 'Tutela della salute e farmaci' },
+  { code: 'V.8', title: 'Esoneri' },
+  { code: 'V.9', title: 'Attività parascolastiche' },
+  { code: 'V.10', title: 'Disabilità, disturbi specifici e bisogni educativi speciali' },
+  { code: 'VI', title: 'Finanza e patrimonio' },
+  { code: 'VI.1', title: 'Entrate e finanziamenti' },
+  { code: 'VI.2', title: 'Uscite e piano dei pagamenti' },
+  { code: 'VI.3', title: 'Bilancio, tesoreria, cassa e verifiche contabili' },
+  { code: 'VI.4', title: 'Imposte, tasse, contributi previdenziali e assistenziali' },
+  { code: 'VI.5', title: 'Assicurazioni' },
+  { code: 'VI.6', title: 'Utilizzo di beni di terzi, comodato' },
+  { code: 'VI.7', title: 'Inventario e rendiconto patrimoniale' },
+  { code: 'VI.8', title: 'Infrastrutture e logistica' },
+  { code: 'VI.9', title: 'Sicurezza e documento di valutazione dei rischi' },
+  { code: 'VI.10', title: 'Beni mobili e servizi' },
+  { code: 'VI.11', title: 'Sistemi informatici, telematici e fonia' },
+  { code: 'VII', title: 'Personale' },
+  { code: 'VII.1', title: 'Organici, graduatorie e reclutamento' },
+  { code: 'VII.2', title: 'Carriera' },
+  { code: 'VII.3', title: 'Trattamento giuridico ed economico' },
+  { code: 'VII.4', title: 'Assenze' },
+  { code: 'VII.5', title: 'Formazione, aggiornamento e sviluppo professionale' },
+  { code: 'VII.6', title: 'Incarichi, valutazione e disciplina' },
+  { code: 'VII.7', title: 'Sorveglianza sanitaria' },
+  { code: 'VII.8', title: 'Collaboratori esterni' },
+  { code: 'VIII', title: 'Oggetti diversi' },
+];
+
+const CODE = /^[IVXLC]+(\.[1-9]\d{0,2}){0,3}$/;
+
+/** A titolario code: a title in roman numerals, then up to three numbered levels («I.3.2»). */
+export function isTitolarioCode(code: string): boolean {
+  return CODE.test(code);
+}
+
+/** The code one level up («I.3» → «I»), or `null` for a title. */
+export function parentTitolarioCode(code: string): string | null {
+  const at = code.lastIndexOf('.');
+  return at < 0 ? null : code.slice(0, at);
+}
+
+/** The numbering is renewed every calendar year (DPR 445/2000, art. 57): the year of a date. */
+export function protocolYearOf(date: string): number {
+  return Number(date.slice(0, 4));
+}
+
+/** The number as written on the document: at least seven digits and the year («0000012/2026»). */
+export function protocolSignature(number: number, year: number): string {
+  return `${String(number).padStart(7, '0')}/${year}`;
+}
+
+const DIRECTION_LABELS: Record<ProtocolDirection, string> = {
+  incoming: 'Entrata',
+  outgoing: 'Uscita',
+  internal: 'Interno',
+};
+
+export interface DailyRegisterEntry {
+  number: number;
+  year: number;
+  registeredAt: Date;
+  direction: ProtocolDirection;
+  correspondent: string;
+  subject: string;
+  classificationCode: string;
+  senderReference: string | null;
+  senderDate: string | null;
+  documentSha256: string | null;
+  cancelledAt: Date | null;
+  cancellationReason: string | null;
+  cancellationAuthorization: string | null;
+}
+
+const TIMESTAMP = new Intl.DateTimeFormat('it-IT', {
+  timeZone: 'Europe/Rome',
+  day: '2-digit',
+  month: '2-digit',
+  year: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+  second: '2-digit',
+});
+
+/**
+ * The daily register (registro giornaliero di protocollo) as CSV: every entry of the day by
+ * number, annulled ones included and marked, so that the numbers run without holes.
+ */
+export function dailyRegisterCsv(entries: readonly DailyRegisterEntry[]): string {
+  const header = [
+    'Numero',
+    'Data e ora',
+    'Verso',
+    'Mittente o destinatario',
+    'Oggetto',
+    'Classificazione',
+    'Protocollo del mittente',
+    'Data del mittente',
+    'Impronta SHA-256',
+    'Annullato il',
+    'Motivo dell’annullamento',
+    'Autorizzazione',
+  ];
+  const rows = [...entries]
+    .sort((a, b) => a.number - b.number)
+    .map((e) => [
+      protocolSignature(e.number, e.year),
+      TIMESTAMP.format(e.registeredAt),
+      DIRECTION_LABELS[e.direction],
+      e.correspondent,
+      e.subject,
+      e.classificationCode,
+      e.senderReference,
+      e.senderDate,
+      e.documentSha256,
+      e.cancelledAt ? TIMESTAMP.format(e.cancelledAt) : null,
+      e.cancellationReason,
+      e.cancellationAuthorization,
+    ]);
+  return toCsv([header, ...rows]);
+}

@@ -43,6 +43,7 @@ chi la chiude la sposta in fondo con la data.
 | Interfaccia per il registro di classe completo (ruoli delle firme, supplenze, compiti con consegna e le voci seguenti) | `apps/web` | |
 | Comunicazioni: paginazione di `GET /me/communications` | `apps/api/src/communications` | |
 | Circolari: comunicazione alle famiglie dei servizi garantiti in caso di sciopero (dalle adesioni); personale ATA assegnato a un plesso (oggi un plesso raggiunge solo docenti, famiglie e studenti delle sue classi); circolare di plesso letta in classe; firma digitale del PDF e collegamento al protocollo; interfaccia web | `apps/api/src/communications` | |
+| Protocollo: invio del registro giornaliero al sistema di conservazione entro la giornata lavorativa successiva; segnatura (codice IPA e AOO della scuola, metadati delle Linee guida AgID); PEC in entrata e in uscita; fascicoli; registro di emergenza; registrazioni riservate (oggi tutta la segreteria legge ogni voce); interfaccia web | `apps/api/src/protocol` | |
 | Colloqui: orari ricorrenti (ogni martedì 10-11 a blocchi), colloqui generali, collegamento online, promemoria | `apps/api/src/meetings` | |
 | Orario: orari delle ore per plesso (oggi uno per scuola), monte ore personalizzato per studente, importazione da software d'orario | `apps/api/src/timetable` | |
 | Scrutini: ricalcolo delle proposte dopo l'apertura, giudizi di religione e attività alternativa, pubblicazione del tabellone alle famiglie (solo ammesso/non ammesso), PDF della pagella, elaborato di cittadinanza per comportamento 6, modifica di soglia e `max_debt_subjects` dall'API | `apps/api/src/scrutiny` | |
@@ -99,3 +100,4 @@ chi la chiude la sposta in fondo con la data.
 | Circolari numerate per anno con bozza, firma del DS, presa visione con scadenza, adesione allo sciopero e destinatari per plesso | 2026-10-21 |
 | PFI con tutor, GLO con verbale, approvazione e firma della famiglia di PEI/PDP/PFI, versione in vigore approvata, scadenze di legge parametriche con elenco per presidenza e referente inclusione | 2026-10-21 |
 | Collegio dei docenti e consiglio d'istituto: delibere numerate con numero legale e votazione palese, collegate agli atti che autorizzano | 2026-10-21 |
+| Protocollo informatico con titolario, impronta del documento, annullamento autorizzato e registro giornaliero | 2026-10-21 |

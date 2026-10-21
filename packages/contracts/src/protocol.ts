@@ -1,0 +1,121 @@
+import { z } from 'zod';
+import { CancellationSchema, CancelRequestSchema, DateSchema, idOf } from './common';
+
+// Kept in sync with packages/domain/src/vocabulary.ts (a test in apps/api checks it).
+export const PROTOCOL_DIRECTIONS = ['incoming', 'outgoing', 'internal'] as const;
+
+const Sha256 = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .regex(/^[0-9a-f]{64}$/, 'expected a SHA-256 in hex');
+
+/** A class of the titolario: a code like «I.3» (its parent «I» must exist) and a title. */
+export const AddTitolarioClassSchema = z.object({
+  code: z
+    .string()
+    .trim()
+    .regex(/^[IVXLC]+(\.[1-9]\d{0,2}){0,3}$/, 'expected a code like I.3'),
+  title: z.string().trim().min(2).max(300),
+});
+
+export const TitolarioClassSchema = z.object({
+  id: z.string(),
+  code: z.string(),
+  title: z.string(),
+  parentId: z.string().nullable(),
+  /** Retired classes are kept for the entries that cite them; new entries cannot use them. */
+  cancellation: CancellationSchema,
+});
+
+export const LoadedTitolarioSchema = z.object({ added: z.number() });
+
+/**
+ * A document registered in the protocol. The fingerprint is the SHA-256 of the document: taken
+ * from an attachment already in the register, or declared (the file attached to the entry
+ * afterwards must have that fingerprint). Nothing of it changes after registration.
+ */
+export const RegisterProtocolEntrySchema = z
+  .object({
+    direction: z.enum(PROTOCOL_DIRECTIONS),
+    /** The sender (incoming) or the recipient (outgoing, internal). */
+    correspondent: z.string().trim().min(2).max(500),
+    subject: z.string().trim().min(3).max(1000),
+    classId: idOf('protocolClass'),
+    /** Number and date of the sender's own protocol, for a document received. */
+    senderReference: z.string().trim().min(1).max(100).optional(),
+    senderDate: DateSchema.optional(),
+    documentAttachmentId: idOf('attachment').optional(),
+    documentSha256: Sha256.optional(),
+    /** The circular sent with this entry (a published, numbered one). */
+    circularId: idOf('communication').optional(),
+  })
+  .refine((v) => !(v.documentAttachmentId && v.documentSha256), {
+    message: 'documentAttachmentId or documentSha256, not both',
+    path: ['documentSha256'],
+  })
+  .refine((v) => v.direction === 'incoming' || (v.senderReference === undefined && !v.senderDate), {
+    message: 'the sender protocol is of an incoming document',
+    path: ['senderReference'],
+  });
+
+export const RegisteredProtocolEntrySchema = z.object({
+  id: z.string(),
+  number: z.number(),
+  year: z.number(),
+  /** The number as written on the document, «0000012/2026». */
+  signature: z.string(),
+  registeredAt: z.string(),
+  documentSha256: z.string().nullable(),
+});
+
+export const ProtocolEntrySchema = RegisteredProtocolEntrySchema.extend({
+  direction: z.enum(PROTOCOL_DIRECTIONS),
+  correspondent: z.string(),
+  subject: z.string(),
+  classId: z.string(),
+  classificationCode: z.string(),
+  classificationTitle: z.string(),
+  senderReference: z.string().nullable(),
+  senderDate: z.string().nullable(),
+  documentAttachmentId: z.string().nullable(),
+  circularId: z.string().nullable(),
+  registeredBy: z.string(),
+  registeredByName: z.string(),
+  cancellation: CancellationSchema,
+  /** The authorisation of the annulment (DPR 445/2000, art. 54), with the cancellation. */
+  cancellationAuthorization: z.string().nullable(),
+});
+
+/** An annulment: the reason and the reference of the authorisation. */
+export const CancelProtocolEntrySchema = CancelRequestSchema.extend({
+  authorization: z.string().trim().min(3).max(300),
+});
+
+export const ProtocolListQuerySchema = z.object({
+  year: z.coerce.number().int().min(2000).max(2999),
+  direction: z.enum(PROTOCOL_DIRECTIONS).optional(),
+});
+
+export const DailyRegisterQuerySchema = z.object({
+  date: DateSchema,
+  format: z.enum(['json', 'csv']).default('json'),
+});
+
+/** The entries of a day; `sha256` is the fingerprint of the CSV of the same register. */
+export const DailyRegisterSchema = z.object({
+  date: z.string(),
+  entries: z.array(ProtocolEntrySchema),
+  sha256: z.string(),
+});
+
+export type AddTitolarioClass = z.infer<typeof AddTitolarioClassSchema>;
+export type TitolarioClass = z.infer<typeof TitolarioClassSchema>;
+export type LoadedTitolario = z.infer<typeof LoadedTitolarioSchema>;
+export type RegisterProtocolEntry = z.infer<typeof RegisterProtocolEntrySchema>;
+export type RegisteredProtocolEntry = z.infer<typeof RegisteredProtocolEntrySchema>;
+export type ProtocolEntry = z.infer<typeof ProtocolEntrySchema>;
+export type CancelProtocolEntry = z.infer<typeof CancelProtocolEntrySchema>;
+export type ProtocolListQuery = z.infer<typeof ProtocolListQuerySchema>;
+export type DailyRegisterQuery = z.infer<typeof DailyRegisterQuerySchema>;
+export type DailyRegister = z.infer<typeof DailyRegisterSchema>;

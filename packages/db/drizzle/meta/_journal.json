@@ -547,6 +547,20 @@
       "when": 1792581129001,
       "tag": "0077_deliberations_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 78,
+      "version": "7",
+      "when": 1792581960341,
+      "tag": "0078_protocol",
+      "breakpoints": true
+    },
+    {
+      "idx": 79,
+      "version": "7",
+      "when": 1792581967680,
+      "tag": "0079_protocol_rls",
+      "breakpoints": true
     }
   ]
 }
