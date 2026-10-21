@@ -177,4 +177,77 @@ describe.skipIf(!HAS_TEST_DATABASE)('attendance with clock times, end to end', (
       ),
     ).toEqual([400, 'authorisation_not_allowed']);
   });
+
+  it('derives the minutes of a plesso from its own bell times', async () => {
+    const campusId = await created(s.secretary.post('/campuses', { name: 'Plesso di via Dante' }));
+    const cls = await created(
+      s.secretary.post('/classes', { schoolYearId: s.yearId, level: 4, section: 'D', campusId }),
+    );
+    const post = await created(
+      s.secretary.post('/teachings', {
+        schoolYearId: s.yearId,
+        teacherId: s.otherTeacher.userId,
+        classGroupId: cls,
+        subjectId: s.subjectId,
+      }),
+    );
+    for (const slot of [1, 2])
+      await created(
+        s.secretary.post('/timetable-entries', {
+          teachingId: post,
+          weekday: isoWeekday(DAY),
+          slot,
+          durationMinutes: 55,
+          validFrom: '2026-09-14',
+        }),
+      );
+    // The plesso starts half an hour later: 08:30–09:25, 09:25–10:20; the third hour stays the school's.
+    for (const [slot, startsAt, endsAt] of [
+      [1, '08:30', '09:25'],
+      [2, '09:25', '10:20'],
+    ] as const)
+      await created(
+        s.secretary.post('/slot-times', {
+          slot,
+          startsAt,
+          endsAt,
+          validFrom: '2026-09-14',
+          campusId,
+        }),
+      );
+    const bells = (await s.parent.client.get(`/slot-times?on=${DAY}&campusId=${campusId}`)).json();
+    expect(bells.map((b: { slot: number; startsAt: string }) => [b.slot, b.startsAt])).toEqual([
+      [1, '08:30'],
+      [2, '09:25'],
+      [3, '10:00'],
+    ]);
+    const student = await created(
+      s.secretary.post('/students', {
+        givenName: 'Pia',
+        familyName: 'Galli',
+        birthDate: '2010-01-10',
+      }),
+    );
+    await created(
+      s.secretary.post('/enrollments', {
+        studentId: student,
+        classGroupId: cls,
+        startsOn: '2026-09-15',
+      }),
+    );
+    const id = await created(
+      s.otherTeacher.client.post('/attendance-events', {
+        studentId: student,
+        date: DAY,
+        kind: 'late_entry',
+        clockTime: '09:00',
+        authorisation: { kind: 'teacher' },
+      }),
+    );
+    const day = (
+      await s.otherTeacher.client.get(`/classes/${cls}/attendance?from=${DAY}&to=${DAY}`)
+    ).json();
+    // At 09:00 the plesso is half an hour into its first hour (the school would say 60, slot 2).
+    expect(day.find((e: { id: string }) => e.id === id)).toMatchObject({ minutes: 30, slot: 1 });
+  });
 });

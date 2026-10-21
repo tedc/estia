@@ -67,8 +67,9 @@ export class TimetableController {
   slotTimes(
     @CurrentSchool() ctx: SchoolContext,
     @Query('on', new ZodValidationPipe(DateSchema.optional())) on?: string,
+    @Query('campusId', new ZodValidationPipe(idOf('campus').optional())) campusId?: string,
   ) {
-    return this.timetable.slotTimesOn(ctx, on ?? todayInItaly());
+    return this.timetable.slotTimesOn(ctx, on ?? todayInItaly(), campusId);
   }
 
   /** The teacher's own week across their classes, valid on `on` (default today). */

@@ -1,0 +1,2 @@
+ALTER TABLE "slot_times" ADD COLUMN "campus_id" text;--> statement-breakpoint
+ALTER TABLE "slot_times" ADD CONSTRAINT "slot_times_campus_fk" FOREIGN KEY ("school_id","campus_id") REFERENCES "public"."campuses"("school_id","id") ON DELETE no action ON UPDATE no action;

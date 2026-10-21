@@ -136,7 +136,8 @@ export class TimetableService {
     return this.actions.write(ctx, async (tx) => {
       const range = { validFrom: input.validFrom, validTo: input.validTo ?? null };
       const same = await tx.select().from(slotTimes).where(eq(slotTimes.slot, input.slot));
-      if (same.some((r) => rangesOverlap(r, range)))
+      const campusId = input.campusId ?? null;
+      if (same.some((r) => r.campusId === campusId && rangesOverlap(r, range)))
         throw unprocessable('slot_time_exists', 'Quell’ora ha già un orario in quelle date.');
       await tx.insert(slotTimes).values({
         id,
@@ -144,6 +145,7 @@ export class TimetableService {
         slot: input.slot,
         startsAt: input.startsAt,
         endsAt: input.endsAt,
+        campusId,
         ...range,
       });
       return {
@@ -169,11 +171,21 @@ export class TimetableService {
   }
 
   /** The bell schedule valid on `on`: every member of the school may read it. */
-  slotTimesOn(ctx: SchoolContext, on: string): Promise<SlotTime[]> {
+  slotTimesOn(ctx: SchoolContext, on: string, campusId?: string): Promise<SlotTime[]> {
     return this.actions.read(ctx, async (tx) => {
-      const rows = await tx.select().from(slotTimes).orderBy(asc(slotTimes.slot));
+      const rows = (await tx.select().from(slotTimes).orderBy(asc(slotTimes.slot))).filter((r) =>
+        isValidOn(r, on),
+      );
+      // A plesso's own times replace the school's, slot by slot.
+      const own = new Set(
+        rows.filter((r) => campusId && r.campusId === campusId).map((r) => r.slot),
+      );
       return rows
-        .filter((r) => isValidOn(r, on))
+        .filter((r) =>
+          campusId
+            ? r.campusId === campusId || (r.campusId === null && !own.has(r.slot))
+            : r.campusId === null,
+        )
         .map((r) => ({
           id: r.id,
           slot: r.slot,
@@ -181,6 +193,7 @@ export class TimetableService {
           endsAt: formatClock(parseClock(r.endsAt) as number),
           validFrom: r.validFrom,
           validTo: r.validTo,
+          campusId: r.campusId,
         }));
     });
   }

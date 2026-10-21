@@ -23,7 +23,7 @@ import { badRequest, forbidden, notFound, unprocessable } from '../common/api-er
 import { enrolledOn, isReligionHour, presenceInputs } from '../presence/day-presence';
 import { cancellationBy, cancellationOf } from '../register/cancellation';
 import type { SchoolContext } from '../school-context/school-context';
-import { bellTimesOn } from '../timetable/day-hours';
+import { bellTimesOn, campusOfClass } from '../timetable/day-hours';
 
 /**
  * Safety: the evacuation list of a room at a moment, and the health notes the class teachers must
@@ -49,7 +49,7 @@ export class SafetyService {
       const clock = time === null ? null : (parseClock(time) as number);
       let hour = slot;
       if (hour === null) {
-        const bells = await bellTimesOn(tx, date);
+        const bells = await bellTimesOn(tx, date, await campusOfClass(tx, classGroupId));
         if (clock === null || bells.length === 0)
           throw badRequest(
             'slot_required',

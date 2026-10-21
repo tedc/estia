@@ -750,6 +750,13 @@
       "when": 1792598919158,
       "tag": "0106_membership_campus",
       "breakpoints": true
+    },
+    {
+      "idx": 107,
+      "version": "7",
+      "when": 1792599192149,
+      "tag": "0107_campus_slot_times",
+      "breakpoints": true
     }
   ]
 }

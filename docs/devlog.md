@@ -89,6 +89,7 @@ Breve: i dettagli stanno nei commit e nei documenti.
 - TRIP-2: ore degli accompagnatori fuori orario (0104, 0105), registrate dal docente o dalla presidenza nei giorni dell'uscita approvata, riepilogo per uscita.
 - COM-3: il personale si assegna a un plesso (0106, `POST /memberships/:id/campus`); una circolare di plesso con `staff` raggiunge il suo personale e non quello di un altro.
 - COM-4: una comunicazione di plesso si legge in classe solo nelle classi di quel plesso (`readableInClass` con il plesso della classe).
+- TT-1: un plesso ha le sue campanelle (0107), ora per ora; ritardi, uscite e lista di evacuazione di una sua classe le usano.
 - Revisione chiusa: riepilogo in `docs/security.md`; schede nuove SEC-1 (difficile, con il test
   da sbloccare), TEST-1 (media), TRIP-3 (difficile); NOT-1 con il ricontrollo dei destinatari.
 

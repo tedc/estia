@@ -55,7 +55,6 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | [MEE-1](tasks/MEE-1.md) | Orari dei colloqui ricorrenti | media | — |
 | [MEE-2](tasks/MEE-2.md) | Colloqui generali | media | — |
 | [MEE-3](tasks/MEE-3.md) | Colloqui online e promemoria | media | — |
-| [TT-1](tasks/TT-1.md) | Orari delle ore per plesso | difficile | — |
 | [TT-2](tasks/TT-2.md) | Monte ore personalizzato per studente | media | — |
 | [TT-3](tasks/TT-3.md) | Importazione dell'orario da un software d'orario | media | — |
 | [SCR-1](tasks/SCR-1.md) | Ricalcolo delle proposte dopo l'apertura | media | — |
@@ -246,3 +245,4 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | Ore svolte dagli accompagnatori fuori orario, per docente e uscita (`trip_companion_hours`) (TRIP-2) | 2026-10-21 |
 | Personale assegnato a un plesso (`memberships.campus_id`) e raggiunto dalle circolari del plesso (`include: ['staff']`) (COM-3) | 2026-10-21 |
 | Circolare di plesso letta in classe solo nelle classi di quel plesso (COM-4) | 2026-10-21 |
+| Orari delle ore per plesso (`slot_times.campus_id`), usati per i minuti di ritardi e uscite e per la lista di evacuazione (TT-1) | 2026-10-21 |

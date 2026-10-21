@@ -1,7 +1,7 @@
 import { sql } from 'drizzle-orm';
 import { check, date, foreignKey, index, pgTable, smallint, text, time } from 'drizzle-orm/pg-core';
 import { sameSchool, tenantColumns, tenantKey } from './columns';
-import { classGroups, teachings } from './structure';
+import { campuses, classGroups, teachings } from './structure';
 
 /**
  * One hour of the weekly timetable (orario): a teaching post in a weekday and slot, between two
@@ -60,9 +60,12 @@ export const slotTimes = pgTable(
     endsAt: time('ends_at').notNull(),
     validFrom: date('valid_from').notNull(),
     validTo: date('valid_to'),
+    // A plesso with its own bell times; null = the whole school (the default of every plesso).
+    campusId: text('campus_id'),
   },
   (t) => [
     tenantKey('slot_times', t),
+    sameSchool('slot_times_campus_fk', { schoolId: t.schoolId, column: t.campusId }, campuses),
     check('slot_times_slot_check', sql`${t.slot} between 1 and 12`),
     check('slot_times_order_check', sql`${t.endsAt} > ${t.startsAt}`),
     check('slot_times_dates_check', sql`${t.validTo} is null or ${t.validTo} >= ${t.validFrom}`),

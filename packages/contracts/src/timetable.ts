@@ -60,6 +60,8 @@ export const CreateSlotTimeSchema = z
     endsAt: ClockSchema,
     validFrom: DateSchema,
     validTo: DateSchema.optional(),
+    /** A plesso with its own bell times; omitted = the whole school. */
+    campusId: idOf('campus').optional(),
   })
   .refine((v) => v.startsAt < v.endsAt, {
     message: 'startsAt must precede endsAt',
@@ -77,6 +79,7 @@ export const SlotTimeSchema = z.object({
   endsAt: z.string(),
   validFrom: z.string(),
   validTo: z.string().nullable(),
+  campusId: z.string().nullable().optional(),
 });
 
 export type CreateSlotTime = z.infer<typeof CreateSlotTimeSchema>;
