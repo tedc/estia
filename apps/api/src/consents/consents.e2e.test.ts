@@ -1,0 +1,152 @@
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { HAS_TEST_DATABASE, type Harness, startHarness } from '../../test/harness';
+import {
+  addMember,
+  type Client,
+  created,
+  error,
+  type SchoolFixture,
+  setUpSchool,
+} from '../../test/school';
+
+/** A form addressed to a class, answered by the family, counted by class, revocable. */
+describe.skipIf(!HAS_TEST_DATABASE)('forms and consents, end to end', () => {
+  let h: Harness;
+  let s: SchoolFixture;
+  let otherParent: { userId: string; client: Client };
+  const ids: Record<string, string> = {};
+  const form = (extra: Record<string, unknown> = {}) => ({
+    kind: 'photo_release',
+    title: 'Liberatoria per le foto di classe',
+    body: 'Autorizzo la scuola a pubblicare foto di gruppo sul sito.',
+    deadline: '2099-12-31',
+    audience: { classGroupIds: [s.classId] },
+    ...extra,
+  });
+
+  beforeAll(async () => {
+    h = await startHarness();
+    s = await setUpSchool(h);
+    ids.other = await created(
+      s.secretary.post('/students', {
+        givenName: 'Luca',
+        familyName: 'Bruni',
+        birthDate: '2010-06-01',
+      }),
+    );
+    await created(
+      s.secretary.post('/enrollments', {
+        studentId: ids.other,
+        classGroupId: s.classId,
+        startsOn: '2026-09-15',
+      }),
+    );
+    otherParent = await addMember(s, 'guardian', 'Papà Bruni');
+    await created(
+      s.secretary.post('/guardianships', {
+        studentId: ids.other,
+        userId: otherParent.userId,
+        relationship: 'father',
+      }),
+    );
+  });
+
+  afterAll(async () => {
+    await h?.close();
+  });
+
+  it('is published to a class by its teachers, with a communication to answer', async () => {
+    expect(error(await s.otherTeacher.client.post('/consent-forms', form()))).toEqual([
+      403,
+      'not_your_class',
+    ]);
+    const published = (await s.teacher.client.post('/consent-forms', form())).json();
+    expect(published).toMatchObject({ requestCount: 2 });
+    ids.form = published.id;
+    const [notice] = (await s.parent.client.get('/me/communications')).json();
+    expect(notice).toMatchObject({
+      title: 'Liberatoria per le foto di classe',
+      consentFormId: ids.form,
+    });
+  });
+
+  it('is answered once by a guardian, then revoked and answered again', async () => {
+    const [request] = (await s.parent.client.get('/me/consent-requests')).json();
+    expect(request).toMatchObject({ studentId: s.studentId, answer: null, canAnswer: true });
+    ids.request = request.requestId;
+    expect(
+      error(
+        await otherParent.client.post(`/consent-requests/${ids.request}/answer`, {
+          answer: 'accepted',
+        }),
+      ),
+    ).toEqual([404, 'consent_request_not_found']);
+    ids.response = await created(
+      s.parent.client.post(`/consent-requests/${ids.request}/answer`, { answer: 'accepted' }),
+    );
+    expect(
+      error(
+        await s.parent.client.post(`/consent-requests/${ids.request}/answer`, {
+          answer: 'refused',
+        }),
+      ),
+    ).toEqual([422, 'already_answered']);
+    await created(
+      s.parent.client.post(`/consent-responses/${ids.response}/revoke`, {
+        reason: 'ci ho ripensato',
+      }),
+    );
+    await created(
+      s.parent.client.post(`/consent-requests/${ids.request}/answer`, { answer: 'refused' }),
+    );
+  });
+
+  it('shows the status by class to the teachers, not to the families', async () => {
+    const status = (await s.teacher.client.get(`/consent-forms/${ids.form}/status`)).json();
+    expect(status.byClass).toEqual([
+      { classGroupId: s.classId, className: '4ª B', total: 2, accepted: 0, refused: 1, pending: 1 },
+    ]);
+    expect(
+      status.students.map((x: { familyName: string; answer: string | null }) => [
+        x.familyName,
+        x.answer,
+      ]),
+    ).toEqual([
+      ['Bruni', null],
+      ['Verdi', 'refused'],
+    ]);
+    expect(error(await s.parent.client.get(`/consent-forms/${ids.form}/status`))).toEqual([
+      403,
+      'not_your_form',
+    ]);
+  });
+
+  it('takes a new version, withdrawing the old one', async () => {
+    const next = (
+      await s.teacher.client.post(
+        '/consent-forms',
+        form({
+          previousFormId: ids.form,
+          body: 'Testo aggiornato: solo foto senza volti riconoscibili.',
+        }),
+      )
+    ).json();
+    const status = (await s.secretary.get(`/consent-forms/${next.id}/status`)).json();
+    expect(status.form).toMatchObject({ version: 2, previousFormId: ids.form });
+    const old = (await s.secretary.get(`/consent-forms/${ids.form}/status`)).json();
+    expect(old.form.cancellation).toMatchObject({ reason: 'Sostituito dalla versione 2' });
+    expect(
+      error(
+        await otherParent.client.post(
+          `/consent-requests/${(await otherRequest(ids.form as string)) as string}/answer`,
+          { answer: 'accepted' },
+        ),
+      ),
+    ).toEqual([422, 'form_withdrawn']);
+  });
+
+  async function otherRequest(formId: string) {
+    const mine = (await otherParent.client.get('/me/consent-requests')).json();
+    return mine.find((r: { form: { id: string } }) => r.form.id === formId)?.requestId;
+  }
+});

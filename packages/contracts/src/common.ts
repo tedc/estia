@@ -49,6 +49,9 @@ export const ID_PREFIX = {
   supportEnrollment: 'spe',
   supportSession: 'sps',
   pickupDelegation: 'dlg',
+  consentForm: 'cnf',
+  consentRequest: 'cnr',
+  consentResponse: 'cns',
 } as const;
 
 /** A public id of one entity, e.g. `idOf('student')` accepts `stu_…` only. */

@@ -7,6 +7,8 @@ import {
   CALENDAR_CLOSURE_KINDS,
   CLASS_EVENT_KINDS,
   COMMUNICATION_SCOPES,
+  CONSENT_ANSWERS,
+  CONSENT_FORM_KINDS,
   DEFERRED_OUTCOMES,
   DISCIPLINARY_BODIES,
   DISCIPLINARY_MEASURE_KINDS,
@@ -70,3 +72,5 @@ export const deferredOutcomeEnum = pgEnum('deferred_outcome', DEFERRED_OUTCOMES)
 export const supportCourseKindEnum = pgEnum('support_course_kind', SUPPORT_COURSE_KINDS);
 export const supportOutcomeEnum = pgEnum('support_outcome', SUPPORT_OUTCOMES);
 export const adultGuardianAccessEnum = pgEnum('adult_guardian_access', ADULT_GUARDIAN_ACCESS);
+export const consentFormKindEnum = pgEnum('consent_form_kind', CONSENT_FORM_KINDS);
+export const consentAnswerEnum = pgEnum('consent_answer', CONSENT_ANSWERS);

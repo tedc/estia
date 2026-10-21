@@ -3,6 +3,22 @@
 Ogni voce: data, decisione, perché, alternative scartate. Le voci non si cancellano: una
 decisione superata si segna come tale e si rimanda a quella nuova.
 
+## 2026-10-21: moduli e consensi con risposta, versione e stato per classe
+
+**Decisione.** Un modulo (`consent_forms`) è un testo in una versione, mai modificato: una
+correzione è una nuova versione che ritira la precedente, e le risposte valgono per la versione a
+cui sono state date. Alla pubblicazione i destinatari diventano richieste per studente
+(`consent_requests`, con la classe di quel giorno); risponde un genitore o tutore non escluso per
+il minorenne, lo studente stesso se maggiorenne. Una risposta valida per richiesta; la revoca del
+consenso (GDPR, art. 7, c. 3) è un annullamento, poi si può rispondere di nuovo entro la scadenza.
+Con `notify` il modulo crea anche una comunicazione a chi deve rispondere, con `consent_form_id`:
+la comunicazione ha la presa visione, il modulo la risposta. Pubblicano l'amministrazione e i
+docenti delle classi; lo stato per classe lo vedono loro e l'autore. Il modulo lo usano anche le
+uscite didattiche (`publishConsentForm`).
+**Perché.** Un'autorizzazione è un atto con un autore e una data, non una spunta di lettura.
+**Da verificare.** Se per alcuni moduli serva il consenso di entrambi i genitori (c.c., art. 316 e
+337-ter: decisioni di maggiore interesse); qui basta un genitore.
+
 ## 2026-10-21: tutori esclusi dal giudice, studenti maggiorenni, deleghe al ritiro
 
 **Decisione.** Un tutore può essere escluso (`guardianships.access_denied`, con il motivo, solo

@@ -1,0 +1,468 @@
+import { Injectable } from '@nestjs/common';
+import type {
+  AnswerConsent,
+  CancelRequest,
+  ConsentForm,
+  ConsentStatus,
+  CreateConsentForm,
+  CreatedResponse,
+  MyConsentRequest,
+  PublishedConsentForm,
+} from '@registro/contracts';
+import {
+  classGroups,
+  communicationRecipients,
+  communications,
+  consentForms,
+  consentRequests,
+  consentResponses,
+  enrollments,
+  guardianships,
+  students,
+  type TenantTransaction,
+} from '@registro/db';
+import {
+  type ConsentFormKind,
+  checkConsentAnswer,
+  consentRespondent,
+  isAdult,
+  newId,
+  tallyConsents,
+} from '@registro/domain';
+import { and, asc, desc, eq, gte, inArray, isNull, lte, or } from 'drizzle-orm';
+import { classOfStudent, hasAnyRole, isAdmin, teachesClass, todayInItaly } from '../common/access';
+import { SchoolActions } from '../common/actions';
+import { badRequest, forbidden, notFound, unprocessable } from '../common/api-errors';
+import { guardedStudents } from '../common/guardians';
+import { cancellationBy, cancellationOf } from '../register/cancellation';
+import type { SchoolContext } from '../school-context/school-context';
+
+const REFUSALS = {
+  form_withdrawn: 'Il modulo è stato ritirato.',
+  deadline_passed: 'La scadenza è passata.',
+  already_answered: 'C’è già una risposta: per cambiarla si revoca prima quella data.',
+  not_a_respondent:
+    'Risponde un genitore o tutore; per uno studente maggiorenne risponde lo studente.',
+} as const;
+
+export interface FormDraft {
+  kind: ConsentFormKind;
+  title: string;
+  body: string;
+  deadline: string | null;
+  studentIds: readonly string[];
+  previousFormId?: string | null;
+  notify: boolean;
+}
+
+/**
+ * Publishes a form inside the caller's transaction: one request per student (with their class
+ * today) and, when asked, a communication to who has to answer. Used by other modules too (field
+ * trips ask their authorisations through it).
+ */
+export async function publishConsentForm(
+  tx: TenantTransaction,
+  ctx: SchoolContext,
+  draft: FormDraft,
+): Promise<PublishedConsentForm> {
+  const id = newId('consentForm');
+  const today = todayInItaly();
+  const studentIds = [...new Set(draft.studentIds)];
+  if (studentIds.length === 0)
+    throw unprocessable('no_students', 'Nessuno studente a cui chiedere il modulo.');
+  let version = 1;
+  if (draft.previousFormId) {
+    const [previous] = await tx
+      .select()
+      .from(consentForms)
+      .where(eq(consentForms.id, draft.previousFormId));
+    if (!previous) throw notFound('consent_form_not_found', 'Modulo precedente inesistente.');
+    version = previous.version + 1;
+    if (!previous.cancelledAt)
+      await tx
+        .update(consentForms)
+        .set(cancellationBy(ctx, `Sostituito dalla versione ${version}`))
+        .where(eq(consentForms.id, previous.id));
+  }
+  await tx.insert(consentForms).values({
+    id,
+    schoolId: ctx.schoolId,
+    kind: draft.kind,
+    title: draft.title,
+    body: draft.body,
+    version,
+    previousFormId: draft.previousFormId ?? null,
+    deadline: draft.deadline,
+    createdBy: ctx.userId,
+  });
+  const classes = new Map<string, string | null>();
+  for (const studentId of studentIds)
+    classes.set(studentId, await classOfStudent(tx, studentId, today));
+  await tx.insert(consentRequests).values(
+    studentIds.map((studentId) => ({
+      id: newId('consentRequest'),
+      schoolId: ctx.schoolId,
+      formId: id,
+      studentId,
+      classGroupId: classes.get(studentId) ?? null,
+    })),
+  );
+  let communicationId: string | null = null;
+  if (draft.notify) {
+    const recipients = await respondentsOf(tx, studentIds, today);
+    if (recipients.length > 0) {
+      communicationId = newId('communication');
+      await tx.insert(communications).values({
+        id: communicationId,
+        schoolId: ctx.schoolId,
+        authorId: ctx.userId,
+        scope: 'people',
+        audience: { userIds: recipients, consentFormId: id },
+        title: draft.title,
+        body: draft.body,
+        consentFormId: id,
+      });
+      await tx.insert(communicationRecipients).values(
+        recipients.map((userId) => ({
+          schoolId: ctx.schoolId,
+          communicationId: communicationId as string,
+          userId,
+        })),
+      );
+    }
+  }
+  return { id, requestCount: studentIds.length, communicationId };
+}
+
+/** Who has to answer for these students: guardians of the minors, the students of age. */
+async function respondentsOf(tx: TenantTransaction, studentIds: string[], on: string) {
+  const rows = await tx
+    .select({ id: students.id, userId: students.userId, birthDate: students.birthDate })
+    .from(students)
+    .where(inArray(students.id, studentIds));
+  const users = new Set<string>();
+  const minors = rows.filter((r) => !isAdult(r.birthDate, on)).map((r) => r.id);
+  for (const r of rows) if (isAdult(r.birthDate, on) && r.userId) users.add(r.userId);
+  if (minors.length) {
+    const links = await tx
+      .select({ userId: guardianships.userId, studentId: guardianships.studentId })
+      .from(guardianships)
+      .where(and(inArray(guardianships.studentId, minors), eq(guardianships.accessDenied, false)));
+    for (const l of links) users.add(l.userId);
+  }
+  return [...users];
+}
+
+/**
+ * Forms and consents: published by the administration or by the teachers of the classes
+ * concerned; answered by a guardian of a minor or by the student of age; the status by class.
+ */
+@Injectable()
+export class ConsentsService {
+  constructor(private readonly actions: SchoolActions) {}
+
+  publish(ctx: SchoolContext, input: CreateConsentForm): Promise<PublishedConsentForm> {
+    return this.actions.write(ctx, async (tx) => {
+      const today = todayInItaly();
+      const studentIds = new Set(input.audience.studentIds);
+      for (const classGroupId of input.audience.classGroupIds) {
+        await this.requirePublisher(tx, ctx, classGroupId, today);
+        const rows = await tx
+          .select({ studentId: enrollments.studentId })
+          .from(enrollments)
+          .where(
+            and(
+              eq(enrollments.classGroupId, classGroupId),
+              lte(enrollments.startsOn, today),
+              or(isNull(enrollments.endsOn), gte(enrollments.endsOn, today)),
+            ),
+          );
+        for (const r of rows) studentIds.add(r.studentId);
+      }
+      for (const studentId of input.audience.studentIds) {
+        const classGroupId = await classOfStudent(tx, studentId, today);
+        if (!classGroupId && !isAdmin(ctx))
+          throw badRequest('student_not_enrolled', 'Uno studente non è iscritto a una classe.');
+        if (classGroupId) await this.requirePublisher(tx, ctx, classGroupId, today);
+      }
+      const published = await publishConsentForm(tx, ctx, {
+        kind: input.kind,
+        title: input.title,
+        body: input.body,
+        deadline: input.deadline ?? null,
+        studentIds: [...studentIds],
+        previousFormId: input.previousFormId ?? null,
+        notify: input.notify,
+      });
+      return {
+        result: published,
+        record: {
+          action: 'consent_form.publish',
+          targetId: published.id,
+          details: { kind: input.kind, requestCount: published.requestCount },
+        },
+      };
+    });
+  }
+
+  withdraw(ctx: SchoolContext, id: string, input: CancelRequest): Promise<CreatedResponse> {
+    return this.actions.write(ctx, async (tx) => {
+      const form = await this.form(tx, id);
+      if (!isAdmin(ctx) && form.createdBy !== ctx.userId)
+        throw forbidden('not_your_form', 'Ritira il modulo chi l’ha pubblicato o la segreteria.');
+      await tx
+        .update(consentForms)
+        .set(cancellationBy(ctx, input.reason))
+        .where(eq(consentForms.id, id));
+      return {
+        result: { id },
+        record: { action: 'consent_form.withdraw', targetId: id, details: input },
+      };
+    });
+  }
+
+  status(ctx: SchoolContext, id: string): Promise<ConsentStatus> {
+    return this.actions.read(ctx, async (tx) => {
+      const form = await this.form(tx, id);
+      const rows = await tx
+        .select({ request: consentRequests, student: students, response: consentResponses })
+        .from(consentRequests)
+        .innerJoin(students, eq(students.id, consentRequests.studentId))
+        .leftJoin(
+          consentResponses,
+          and(
+            eq(consentResponses.requestId, consentRequests.id),
+            isNull(consentResponses.cancelledAt),
+          ),
+        )
+        .where(eq(consentRequests.formId, id))
+        .orderBy(asc(students.familyName), asc(students.givenName));
+      const classIds = [
+        ...new Set(rows.map((r) => r.request.classGroupId).filter((c) => c !== null)),
+      ];
+      if (!isAdmin(ctx) && form.createdBy !== ctx.userId) {
+        let teaches = false;
+        for (const classGroupId of classIds)
+          if (await teachesClass(tx, ctx.userId, classGroupId as string, todayInItaly()))
+            teaches = true;
+        if (!teaches || !hasAnyRole(ctx, ['teacher', 'class_coordinator']))
+          throw forbidden(
+            'not_your_form',
+            'Lo stato lo vedono la segreteria e i docenti delle classi.',
+          );
+      }
+      const classRows = classIds.length
+        ? await tx
+            .select()
+            .from(classGroups)
+            .where(inArray(classGroups.id, classIds as string[]))
+        : [];
+      const tally = tallyConsents(
+        rows.map((r) => ({
+          group: r.request.classGroupId ?? '',
+          answer: r.response?.answer ?? null,
+        })),
+      );
+      return {
+        form: formOf(form),
+        byClass: [...tally.entries()].map(([group, t]) => {
+          const cls = classRows.find((c) => c.id === group);
+          return {
+            classGroupId: group || null,
+            className: cls ? `${cls.level}ª ${cls.section}` : null,
+            ...t,
+          };
+        }),
+        students: rows.map((r) => ({
+          requestId: r.request.id,
+          studentId: r.student.id,
+          givenName: r.student.givenName,
+          familyName: r.student.familyName,
+          classGroupId: r.request.classGroupId,
+          answer: r.response?.answer ?? null,
+          respondentRole: (r.response?.respondentRole as 'guardian' | 'self' | undefined) ?? null,
+          respondedAt: r.response?.createdAt.toISOString() ?? null,
+        })),
+      };
+    });
+  }
+
+  /** The forms I have to answer: for my children (minors) and for myself (of age). */
+  mine(ctx: SchoolContext): Promise<MyConsentRequest[]> {
+    return this.actions.read(ctx, async (tx) => {
+      const today = todayInItaly();
+      const studentIds = await this.answerableStudents(tx, ctx, today);
+      if (studentIds.size === 0) return [];
+      const rows = await tx
+        .select({
+          request: consentRequests,
+          form: consentForms,
+          student: students,
+          response: consentResponses,
+        })
+        .from(consentRequests)
+        .innerJoin(consentForms, eq(consentForms.id, consentRequests.formId))
+        .innerJoin(students, eq(students.id, consentRequests.studentId))
+        .leftJoin(
+          consentResponses,
+          and(
+            eq(consentResponses.requestId, consentRequests.id),
+            isNull(consentResponses.cancelledAt),
+          ),
+        )
+        .where(inArray(consentRequests.studentId, [...studentIds]))
+        .orderBy(desc(consentForms.createdAt));
+      return rows.map((r) => ({
+        requestId: r.request.id,
+        form: formOf(r.form),
+        studentId: r.student.id,
+        studentName: `${r.student.givenName} ${r.student.familyName}`,
+        answer: r.response?.answer ?? null,
+        responseId: r.response?.id ?? null,
+        respondedAt: r.response?.createdAt.toISOString() ?? null,
+        canAnswer: checkConsentAnswer({
+          on: today,
+          deadline: r.form.deadline,
+          formWithdrawn: r.form.cancelledAt !== null,
+          alreadyAnswered: r.response !== null,
+          respondent: 'guardian',
+        }).ok,
+      }));
+    });
+  }
+
+  answer(ctx: SchoolContext, requestId: string, input: AnswerConsent): Promise<CreatedResponse> {
+    const id = newId('consentResponse');
+    return this.actions.write(ctx, async (tx) => {
+      const today = todayInItaly();
+      const [row] = await tx
+        .select({ request: consentRequests, form: consentForms })
+        .from(consentRequests)
+        .innerJoin(consentForms, eq(consentForms.id, consentRequests.formId))
+        .where(eq(consentRequests.id, requestId));
+      if (!row) throw notFound('consent_request_not_found', 'Richiesta inesistente.');
+      const respondent = await this.respondent(tx, ctx, row.request.studentId, today);
+      if (respondent === null)
+        throw notFound('consent_request_not_found', 'Richiesta inesistente.');
+      const standing = await tx
+        .select({ id: consentResponses.id })
+        .from(consentResponses)
+        .where(
+          and(eq(consentResponses.requestId, requestId), isNull(consentResponses.cancelledAt)),
+        );
+      const check = checkConsentAnswer({
+        on: today,
+        deadline: row.form.deadline,
+        formWithdrawn: row.form.cancelledAt !== null,
+        alreadyAnswered: standing.length > 0,
+        respondent,
+      });
+      if (!check.ok) throw unprocessable(check.reason, REFUSALS[check.reason]);
+      await tx.insert(consentResponses).values({
+        id,
+        schoolId: ctx.schoolId,
+        requestId,
+        answer: input.answer,
+        respondedBy: ctx.userId,
+        respondentRole: respondent,
+      });
+      return {
+        result: { id },
+        record: {
+          action: 'consent.answer',
+          targetId: id,
+          details: { requestId, formId: row.form.id, answer: input.answer, respondent },
+        },
+      };
+    });
+  }
+
+  /** Withdrawing a consent (or a refusal): any respondent for the student, before the deadline. */
+  revoke(ctx: SchoolContext, responseId: string, input: CancelRequest): Promise<CreatedResponse> {
+    return this.actions.write(ctx, async (tx) => {
+      const [row] = await tx
+        .select({ response: consentResponses, request: consentRequests })
+        .from(consentResponses)
+        .innerJoin(consentRequests, eq(consentRequests.id, consentResponses.requestId))
+        .where(eq(consentResponses.id, responseId));
+      if (!row) throw notFound('consent_response_not_found', 'Risposta inesistente.');
+      if ((await this.respondent(tx, ctx, row.request.studentId, todayInItaly())) === null)
+        throw notFound('consent_response_not_found', 'Risposta inesistente.');
+      await tx
+        .update(consentResponses)
+        .set(cancellationBy(ctx, input.reason))
+        .where(eq(consentResponses.id, responseId));
+      return {
+        result: { id: responseId },
+        record: { action: 'consent.revoke', targetId: responseId, details: input },
+      };
+    });
+  }
+
+  private async respondent(
+    tx: TenantTransaction,
+    ctx: SchoolContext,
+    studentId: string,
+    on: string,
+  ) {
+    const [student] = await tx.select().from(students).where(eq(students.id, studentId));
+    if (!student) return null;
+    return consentRespondent({
+      studentIsAdult: isAdult(student.birthDate, on),
+      isSelf: hasAnyRole(ctx, ['student']) && student.userId === ctx.userId,
+      isEligibleGuardian:
+        hasAnyRole(ctx, ['guardian']) &&
+        (await guardedStudents(tx, ctx.userId, [studentId], 'record', on)).has(studentId),
+    });
+  }
+
+  private async answerableStudents(tx: TenantTransaction, ctx: SchoolContext, on: string) {
+    const ids = new Set<string>();
+    if (hasAnyRole(ctx, ['guardian']))
+      for (const id of await guardedStudents(tx, ctx.userId, null, 'record', on)) {
+        const [s] = await tx.select().from(students).where(eq(students.id, id));
+        if (s && !isAdult(s.birthDate, on)) ids.add(id);
+      }
+    if (hasAnyRole(ctx, ['student'])) {
+      const own = await tx.select().from(students).where(eq(students.userId, ctx.userId));
+      for (const s of own) if (isAdult(s.birthDate, on)) ids.add(s.id);
+    }
+    return ids;
+  }
+
+  private async requirePublisher(
+    tx: TenantTransaction,
+    ctx: SchoolContext,
+    classGroupId: string,
+    on: string,
+  ) {
+    if (isAdmin(ctx)) return;
+    if (
+      hasAnyRole(ctx, ['teacher', 'class_coordinator']) &&
+      (await teachesClass(tx, ctx.userId, classGroupId, on))
+    )
+      return;
+    throw forbidden('not_your_class', 'Un modulo per una classe lo pubblicano i suoi docenti.');
+  }
+
+  private async form(tx: TenantTransaction, id: string) {
+    const [form] = await tx.select().from(consentForms).where(eq(consentForms.id, id));
+    if (!form) throw notFound('consent_form_not_found', 'Modulo inesistente.');
+    return form;
+  }
+}
+
+function formOf(row: typeof consentForms.$inferSelect): ConsentForm {
+  return {
+    id: row.id,
+    kind: row.kind,
+    title: row.title,
+    body: row.body,
+    version: row.version,
+    previousFormId: row.previousFormId,
+    deadline: row.deadline,
+    createdBy: row.createdBy,
+    createdAt: row.createdAt.toISOString(),
+    cancellation: cancellationOf(row),
+  };
+}

@@ -322,6 +322,7 @@ function toCommunication(
     classGroupId: row.classGroupId,
     publishedAt: row.createdAt.toISOString(),
     readAt: readAt?.toISOString() ?? null,
+    consentFormId: row.consentFormId,
     cancellation: cancellationOf(row),
   };
 }

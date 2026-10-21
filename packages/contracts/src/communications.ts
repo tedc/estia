@@ -42,6 +42,8 @@ export const CommunicationSchema = z.object({
   publishedAt: z.string(),
   /** When I acknowledged it; null if not yet, or if I am not a recipient. */
   readAt: z.string().nullable(),
+  /** A form to accept or refuse (`/consent-forms`), beyond the read receipt. */
+  consentFormId: z.string().nullable(),
   cancellation: CancellationSchema,
 });
 

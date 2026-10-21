@@ -17,6 +17,8 @@ Breve: i dettagli stanno nei commit e nei documenti.
 - Famiglie e tutela: tutore escluso dal giudice (non vede e non compare), maggiore età calcolata
   dal dominio con giustificazione autonoma e visibilità dei genitori decisa dalla scuola, deleghe al
   ritiro. Test: 464 → 476.
+- Moduli e consensi: testo versionato con scadenza, richieste per studente, risposta del genitore o
+  dello studente maggiorenne, revoca, stato per classe; collegati alle comunicazioni. Test: 476 → 486.
 
 ## 2026-10-20: registro di classe completo (solo API)
 

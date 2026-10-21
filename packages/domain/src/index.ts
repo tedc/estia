@@ -4,6 +4,7 @@ export * from './calendar';
 export * from './class-events';
 export * from './clock';
 export * from './communications';
+export * from './consents';
 export * from './discipline';
 export * from './grades';
 export * from './guardianship';

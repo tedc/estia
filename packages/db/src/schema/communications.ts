@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm';
 import { check, index, jsonb, pgTable, primaryKey, text, timestamp } from 'drizzle-orm/pg-core';
 import { cancellationColumns, sameSchool, tenantColumns, tenantKey } from './columns';
+import { consentForms } from './consents';
 import { communicationScopeEnum } from './enums';
 import { classGroups } from './structure';
 import { users } from './users';
@@ -22,10 +23,17 @@ export const communications = pgTable(
     audience: jsonb('audience').notNull().default({}),
     title: text('title').notNull(),
     body: text('body').notNull(),
+    // A form the recipients answer (accept or refuse), beyond acknowledging it.
+    consentFormId: text('consent_form_id'),
     ...cancellationColumns(),
   },
   (t) => [
     tenantKey('communications', t),
+    sameSchool(
+      'communications_consent_form_fk',
+      { schoolId: t.schoolId, column: t.consentFormId },
+      consentForms,
+    ),
     check(
       'communications_class_check',
       sql`(${t.scope} = 'class' and ${t.classGroupId} is not null) or (${t.scope} <> 'class' and ${t.classGroupId} is null)`,

@@ -231,3 +231,18 @@ export type SupportOutcome = (typeof SUPPORT_OUTCOMES)[number];
  */
 export const ADULT_GUARDIAN_ACCESS = ['full', 'communications_only', 'none'] as const;
 export type AdultGuardianAccess = (typeof ADULT_GUARDIAN_ACCESS)[number];
+
+/**
+ * Forms a family (or a student of age) accepts or refuses: an authorisation (a trip, an
+ * activity), a release for photos and videos, joining an initiative (adesione), something else.
+ */
+export const CONSENT_FORM_KINDS = [
+  'authorisation',
+  'photo_release',
+  'participation',
+  'other',
+] as const;
+export type ConsentFormKind = (typeof CONSENT_FORM_KINDS)[number];
+
+export const CONSENT_ANSWERS = ['accepted', 'refused'] as const;
+export type ConsentAnswer = (typeof CONSENT_ANSWERS)[number];

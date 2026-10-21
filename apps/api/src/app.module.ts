@@ -14,6 +14,8 @@ import { APP_CONFIG, AUTH, AUTH_DATABASE, DATABASE } from './common/tokens';
 import { CommunicationsController } from './communications/communications.controller';
 import { CommunicationsService } from './communications/communications.service';
 import type { AppConfig } from './config';
+import { ConsentsController } from './consents/consents.controller';
+import { ConsentsService } from './consents/consents.service';
 import { DisciplineController } from './discipline/discipline.controller';
 import { DisciplineService } from './discipline/discipline.service';
 import { FamiliesController } from './families/families.controller';
@@ -90,6 +92,7 @@ export class AppModule implements OnApplicationShutdown {
         OutcomesController,
         SupportController,
         FamiliesController,
+        ConsentsController,
       ],
       providers: [
         { provide: APP_CONFIG, useValue: config },
@@ -121,6 +124,7 @@ export class AppModule implements OnApplicationShutdown {
         OutcomesService,
         SupportService,
         FamiliesService,
+        ConsentsService,
       ],
       exports: [AUTH],
     };

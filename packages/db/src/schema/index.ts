@@ -4,6 +4,7 @@ export * from './auth';
 export * from './calendar';
 export * from './class-events';
 export * from './communications';
+export * from './consents';
 export * from './discipline';
 export * from './enums';
 export * from './health';
