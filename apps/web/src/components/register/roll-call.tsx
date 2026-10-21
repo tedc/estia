@@ -101,6 +101,7 @@ export function RollCall({
             clockTime: String(form.get('clock')),
             authorisation:
               by === 'teacher' ? { kind: 'teacher' } : { kind: 'admin', by: by.slice(6) },
+            strict: true,
           },
         ],
       ],

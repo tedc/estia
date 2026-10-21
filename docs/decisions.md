@@ -1369,3 +1369,12 @@ classe nel calendario) `POST /lessons`, `POST /attendance-events` e `POST /out-o
 lezioni o non di lezione della settimana non si rifiutano qui: un sabato di recupero o una lezione
 prima dell'inizio si gestiscono con il calendario (CAL-1), non con un rifiuto che bloccherebbe il
 registro di una scuola configurata a metà.
+
+## 2026-10-21 — Ora e autorizzazione di ritardi e uscite: obbligatorie su richiesta del client
+
+`POST /attendance-events` accetta `strict: true`: con questo campo un ritardo o un'uscita anticipata
+senza `clockTime` (400 `clock_time_required`) o senza `authorisation` (400 `authorisation_required`)
+è rifiutato, salvo un permesso permanente che li dà già. Senza il campo il comportamento resta quello
+di prima (bastano i minuti), così un client che non conosce `strict` non si rompe (regola d'oro 5).
+La webapp lo manda sempre. Quando tutti i client noti lo mandano, si può decidere di renderlo
+predefinito con una nuova versione dell'API.

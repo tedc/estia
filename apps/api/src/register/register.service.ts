@@ -465,6 +465,15 @@ export class RegisterService {
           'authorisation_not_allowed',
           'L’autorizzazione vale per ritardi e uscite anticipate.',
         );
+      if (input.strict && timed && !permission) {
+        if (input.clockTime === undefined)
+          throw badRequest('clock_time_required', 'Indica l’ora dell’entrata o dell’uscita.');
+        if (input.authorisation === undefined)
+          throw badRequest(
+            'authorisation_required',
+            'Indica chi ha autorizzato l’entrata o l’uscita: il docente, la presidenza o un genitore.',
+          );
+      }
 
       let minutes = input.minutes;
       let slot = input.slot;

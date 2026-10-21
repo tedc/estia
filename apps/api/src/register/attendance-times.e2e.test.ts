@@ -250,4 +250,43 @@ describe.skipIf(!HAS_TEST_DATABASE)('attendance with clock times, end to end', (
     // At 09:00 the plesso is half an hour into its first hour (the school would say 60, slot 2).
     expect(day.find((e: { id: string }) => e.id === id)).toMatchObject({ minutes: 30, slot: 1 });
   });
+
+  it('refuses, when the client asks, a late entry or exit without clock time or authorisation', async () => {
+    const TUESDAY = '2026-10-20';
+    expect(
+      error(
+        await s.teacher.client.post(
+          '/attendance-events',
+          event('late_entry', { date: TUESDAY, minutes: 20, strict: true }),
+        ),
+      ),
+    ).toEqual([400, 'clock_time_required']);
+    expect(
+      error(
+        await s.teacher.client.post(
+          '/attendance-events',
+          event('early_exit', { date: TUESDAY, clockTime: '11:00', minutes: 60, strict: true }),
+        ),
+      ),
+    ).toEqual([400, 'authorisation_required']);
+    // Clients that do not ask keep working as before.
+    await created(
+      s.teacher.client.post(
+        '/attendance-events',
+        event('late_entry', { date: TUESDAY, minutes: 20 }),
+      ),
+    );
+    await created(
+      s.teacher.client.post(
+        '/attendance-events',
+        event('early_exit', {
+          date: TUESDAY,
+          clockTime: '11:00',
+          minutes: 60,
+          authorisation: { kind: 'teacher' },
+          strict: true,
+        }),
+      ),
+    );
+  });
 });

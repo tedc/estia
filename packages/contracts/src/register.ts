@@ -149,6 +149,12 @@ export const CreateAttendanceEventSchema = z.object({
    * (valid that day, of that student). The document number is never repeated in the event.
    */
   pickupDelegationId: idOf('pickupDelegation').optional(),
+  /**
+   * The client asks the API to refuse a late entry or an early exit without `clockTime` or
+   * without `authorisation` (unless under a standing permission). Clients that leave it out keep
+   * the old behaviour (docs/decisions.md, 2026-10-21).
+   */
+  strict: z.boolean().optional(),
 });
 export const AttendanceEventSchema = z.object({
   id: z.string(),

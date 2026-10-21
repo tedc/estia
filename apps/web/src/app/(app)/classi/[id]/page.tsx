@@ -124,6 +124,7 @@ export default function ClassDayPage() {
                   kind,
                   clockTime: a.clock ?? nowClock(),
                   authorisation: { kind: 'teacher' },
+                  strict: true,
                 },
               });
             } else {
