@@ -2,7 +2,9 @@ import { Injectable } from '@nestjs/common';
 import type {
   CancelRequest,
   Communication,
+  CommunicationPage,
   CreatedResponse,
+  PageQuery,
   PublishCommunication,
   PublishedCommunication,
   ReadReceipt,
@@ -25,7 +27,7 @@ import {
   newId,
   receiptSummary,
 } from '@registro/domain';
-import { and, asc, desc, eq, inArray, isNull } from 'drizzle-orm';
+import { and, asc, count, desc, eq, inArray, isNull, lt, ne, or, sql } from 'drizzle-orm';
 import {
   hasAnyRole,
   hasCapability,
@@ -35,7 +37,7 @@ import {
   todayInItaly,
 } from '../common/access';
 import { SchoolActions } from '../common/actions';
-import { forbidden, notFound, unprocessable } from '../common/api-errors';
+import { badRequest, forbidden, notFound, unprocessable } from '../common/api-errors';
 import { notify } from '../common/notify';
 import { cancellationBy, cancellationOf } from '../register/cancellation';
 import type { SchoolContext } from '../school-context/school-context';
@@ -127,6 +129,55 @@ export class CommunicationsService {
         rows.filter((r) => r.c.adhesionKind).map((r) => r.c.id),
       );
       return rows.map((r) => toCommunication(r.c, r.author, r.readAt, choices.get(r.c.id)));
+    });
+  }
+
+  /**
+   * My communications a page at a time, newest first. The cursor is the position of the last
+   * one returned (time and id), so a communication published meanwhile shifts nothing.
+   */
+  minePage(ctx: SchoolContext, query: PageQuery): Promise<CommunicationPage> {
+    const after = query.cursor ? decodeCursor(query.cursor) : null;
+    // Postgres keeps microseconds, the cursor milliseconds: compare at the cursor's precision.
+    const at = sql<Date>`date_trunc('milliseconds', ${communications.createdAt})`;
+    return this.actions.read(ctx, async (tx) => {
+      const rows = await tx
+        .select({
+          c: communications,
+          author: users.displayName,
+          readAt: communicationRecipients.readAt,
+        })
+        .from(communicationRecipients)
+        .innerJoin(communications, eq(communications.id, communicationRecipients.communicationId))
+        .innerJoin(users, eq(users.id, communications.authorId))
+        .where(
+          and(
+            eq(communicationRecipients.userId, ctx.userId),
+            after
+              ? or(
+                  sql`${at} < ${after.at.toISOString()}::timestamptz`,
+                  and(
+                    sql`${at} = ${after.at.toISOString()}::timestamptz`,
+                    lt(communications.id, after.id),
+                  ),
+                )
+              : undefined,
+          ),
+        )
+        .orderBy(desc(at), desc(communications.id))
+        .limit(query.limit + 1);
+      const page = rows.slice(0, query.limit);
+      const choices = await myChoices(
+        tx,
+        ctx.userId,
+        page.filter((r) => r.c.adhesionKind).map((r) => r.c.id),
+      );
+      const last = page.at(-1);
+      return {
+        items: page.map((r) => toCommunication(r.c, r.author, r.readAt, choices.get(r.c.id))),
+        nextCursor:
+          rows.length > query.limit && last ? encodeCursor(last.c.createdAt, last.c.id) : null,
+      };
     });
   }
 
@@ -289,6 +340,18 @@ export class CommunicationsService {
       throw notFound('communication_not_found', 'Comunicazione inesistente.');
     return { ...found, receipt };
   }
+}
+
+function encodeCursor(at: Date, id: string): string {
+  return Buffer.from(`${at.toISOString()}|${id}`).toString('base64url');
+}
+
+function decodeCursor(cursor: string): { at: Date; id: string } {
+  const [iso, id] = Buffer.from(cursor, 'base64url').toString().split('|');
+  const at = new Date(iso ?? '');
+  if (!id || Number.isNaN(at.getTime()))
+    throw badRequest('invalid_cursor', 'Cursore non valido: riparti dalla prima pagina.');
+  return { at, id };
 }
 
 /** My latest adhesion answer for each of these communications. */

@@ -1,10 +1,13 @@
-import { Body, Controller, Get, Param, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, Query, UseGuards } from '@nestjs/common';
 import { ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import {
   type CancelRequest,
   CancelRequestSchema,
+  CommunicationPageSchema,
   CommunicationSchema,
   idOf,
+  type PageQuery,
+  PageQuerySchema,
   type PublishCommunication,
   PublishCommunicationSchema,
   PublishedCommunicationSchema,
@@ -39,6 +42,16 @@ export class CommunicationsController {
   @ApiOkResponse({ schema: openApiSchema(z.array(CommunicationSchema)) })
   mine(@CurrentSchool() ctx: SchoolContext) {
     return this.communicationsService.mine(ctx);
+  }
+
+  /** The same as `GET /me/communications`, a page at a time (`?limit=&cursor=`). */
+  @Get('me/communications/page')
+  @ApiOkResponse({ schema: openApiSchema(CommunicationPageSchema) })
+  minePage(
+    @CurrentSchool() ctx: SchoolContext,
+    @Query(new ZodValidationPipe(PageQuerySchema)) query: PageQuery,
+  ) {
+    return this.communicationsService.minePage(ctx, query);
   }
 
   /** The communications I published, also those I do not receive myself. */

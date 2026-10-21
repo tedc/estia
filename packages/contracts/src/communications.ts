@@ -78,6 +78,16 @@ export const CommunicationSchema = z.object({
 
 export const ReadReceiptSchema = z.object({ readAt: z.string() });
 
+/** A page of my communications, newest first; pass `nextCursor` back as `cursor`. */
+export const CommunicationPageSchema = z.object({
+  items: z.array(CommunicationSchema),
+  nextCursor: z.string().nullable(),
+});
+export const PageQuerySchema = z.object({
+  limit: z.coerce.number().int().min(1).max(100).default(20),
+  cursor: z.string().max(200).optional(),
+});
+
 export const ReceiptsSchema = z.object({
   total: z.number(),
   read: z.number(),
@@ -178,6 +188,8 @@ export type Audience = z.infer<typeof AudienceSchema>;
 export type PublishCommunication = z.infer<typeof PublishCommunicationSchema>;
 export type PublishedCommunication = z.infer<typeof PublishedCommunicationSchema>;
 export type Communication = z.infer<typeof CommunicationSchema>;
+export type CommunicationPage = z.infer<typeof CommunicationPageSchema>;
+export type PageQuery = z.infer<typeof PageQuerySchema>;
 export type ReadReceipt = z.infer<typeof ReadReceiptSchema>;
 export type Receipts = z.infer<typeof ReceiptsSchema>;
 export type DraftCircular = z.infer<typeof DraftCircularSchema>;
