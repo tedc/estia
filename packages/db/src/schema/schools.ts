@@ -33,6 +33,17 @@ export const schools = pgTable(
     // Roles that may not sign in with the school's password here (SPID or CIE only): the school
     // only takes methods away from the defaults of the domain, never adds one (CAD, art. 64).
     passwordDisabledRoles: roleEnum('password_disabled_roles').array().notNull().default(sql`'{}'`),
+    // Dropout risk signals of the statistics (packages/domain/src/statistics.ts): share of the
+    // monte ore missed, fall of the average, disciplinary notes, insufficient subjects.
+    riskAbsenceShare: numeric('risk_absence_share', { precision: 3, scale: 2 })
+      .notNull()
+      .default('0.15'),
+    riskGradeDrop: numeric('risk_grade_drop', { precision: 3, scale: 1 }).notNull().default('1'),
+    riskDisciplinaryNotes: smallint('risk_disciplinary_notes').notNull().default(3),
+    riskInsufficientSubjects: smallint('risk_insufficient_subjects').notNull().default(3),
+    // Hours a year of Educazione civica (L. 92/2019: 33) and orientation (DM 328/2022: 30).
+    civicEducationMinutes: smallint('civic_education_minutes').notNull().default(1980),
+    orientationMinutes: smallint('orientation_minutes').notNull().default(1800),
     // The average below which a subject is flagged during the year (cockpit, family, class
     // figures): the school's criterion, 6 by default. The scrutinio keeps the legal 6.
     passMark: numeric('pass_mark', { precision: 4, scale: 2 }).notNull().default('6'),
@@ -94,6 +105,14 @@ export const schools = pgTable(
     ),
     check('schools_max_debt_subjects_check', sql`${t.maxDebtSubjects} >= 0`),
     check('schools_pass_mark_check', sql`${t.passMark} between 1 and 10`),
+    check(
+      'schools_risk_check',
+      sql`${t.riskAbsenceShare} > 0 and ${t.riskAbsenceShare} <= 1 and ${t.riskGradeDrop} > 0 and ${t.riskDisciplinaryNotes} > 0 and ${t.riskInsufficientSubjects} > 0`,
+    ),
+    check(
+      'schools_hours_check',
+      sql`${t.civicEducationMinutes} >= 0 and ${t.orientationMinutes} >= 0`,
+    ),
     check('schools_max_assessments_per_day_check', sql`${t.maxAssessmentsPerDay} > 0`),
     check(
       'schools_max_assessments_per_week_check',

@@ -1,0 +1,122 @@
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { HAS_TEST_DATABASE, type Harness, startHarness } from '../../test/harness';
+import {
+  addMember,
+  type Client,
+  created,
+  error,
+  type SchoolFixture,
+  setUpSchool,
+} from '../../test/school';
+
+const inDays = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString();
+
+/** The school's criteria: read by the staff, changed by the presidenza, used by the register. */
+describe.skipIf(!HAS_TEST_DATABASE)('school criteria, end to end', () => {
+  let h: Harness;
+  let s: SchoolFixture;
+  let principal: { userId: string; client: Client };
+
+  beforeAll(async () => {
+    h = await startHarness();
+    s = await setUpSchool(h);
+    principal = await addMember(s, 'principal', 'Dirigente');
+  });
+
+  afterAll(async () => {
+    await h?.close();
+  });
+
+  const groups = [
+    [
+      'scrutiny-settings',
+      { gradeProposalThreshold: 0.5, maxDebtSubjects: 3 },
+      { gradeProposalThreshold: 0.8, maxDebtSubjects: 2 },
+    ],
+    [
+      'organisation-settings',
+      { convocationNoticeDays: 5, studentsPerCompanion: 15 },
+      { convocationNoticeDays: 1, studentsPerCompanion: 10 },
+    ],
+    [
+      'risk-settings',
+      { absenceShare: 0.15, gradeDrop: 1, disciplinaryNotes: 3, insufficientSubjects: 3 },
+      { absenceShare: 0.05, gradeDrop: 0.5, disciplinaryNotes: 1, insufficientSubjects: 1 },
+    ],
+    [
+      'hours-settings',
+      { civicEducationHours: 33, orientationHours: 30 },
+      { civicEducationHours: 40, orientationHours: 20 },
+    ],
+  ] as const;
+
+  it('reads the defaults of the law and the usual practice', async () => {
+    for (const [path, defaults] of groups)
+      expect((await s.teacher.client.get(`/school/${path}`)).json(), path).toEqual(defaults);
+  });
+
+  it('is changed by the presidenza only', async () => {
+    for (const [path, , changed] of groups) {
+      expect(error(await s.teacher.client.post(`/school/${path}`, changed)), path).toEqual([
+        403,
+        'role_required',
+      ]);
+      expect(error(await s.secretary.post(`/school/${path}`, changed)), path).toEqual([
+        403,
+        'role_required',
+      ]);
+      await created(principal.client.post(`/school/${path}`, changed));
+      expect((await s.teacher.client.get(`/school/${path}`)).json(), path).toEqual(changed);
+    }
+    expect(error(await s.parent.client.get('/school/risk-settings'))).toEqual([
+      403,
+      'role_required',
+    ]);
+  });
+
+  it('applies the new notice for convening a body', async () => {
+    const board = await created(
+      s.secretary.post('/bodies', {
+        schoolYearId: s.yearId,
+        kind: 'teachers_board',
+        name: 'Collegio dei docenti',
+      }),
+    );
+    // One day of notice is enough now (it was five).
+    await created(
+      s.secretary.post(`/bodies/${board}/meetings`, {
+        scheduledAt: inDays(2),
+        place: 'Aula magna',
+        agenda: ['Varie'],
+        notify: false,
+      }),
+    );
+  });
+
+  it('applies the new yearly hours to the class', async () => {
+    const report = (await s.teacher.client.get(`/classes/${s.classId}/mandatory-hours`)).json();
+    const [civic, orientation] = report.requirements;
+    expect(civic).toMatchObject({ tag: 'civic_education', requiredMinutes: 40 * 60 });
+    expect(orientation).toMatchObject({ tag: 'orientation', requiredMinutes: 20 * 60 });
+  });
+
+  it('applies the new risk thresholds to the statistics', async () => {
+    // One insufficient subject is a signal now (it took three).
+    await created(
+      s.teacher.client.post('/grades', {
+        studentId: s.studentId,
+        subjectId: s.subjectId,
+        date: '2026-10-19',
+        kind: 'oral',
+        written: '4',
+      }),
+    );
+    const risk = (await s.teacher.client.get(`/classes/${s.classId}/statistics/risk`)).json();
+    expect(risk.students).toEqual([
+      expect.objectContaining({
+        studentId: s.studentId,
+        signals: expect.arrayContaining(['insufficient_subjects']),
+      }),
+    ]);
+  });
+});

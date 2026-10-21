@@ -42,6 +42,7 @@ import {
 import { SchoolActions } from '../common/actions';
 import { badRequest, notFound } from '../common/api-errors';
 import type { SchoolContext } from '../school-context/school-context';
+import { riskThresholdsOf } from '../school-settings/criteria';
 import { gradeSettingsOf } from '../school-settings/school-settings.service';
 import { annualMinutesOf, yearValidity } from '../students/validity';
 
@@ -304,6 +305,9 @@ export class StatisticsService {
           gte(notes.date, year?.startsOn ?? today),
         ),
       );
+    // The school's criteria (`/school/risk-settings`, `/school/grade-settings`).
+    const thresholds = await riskThresholdsOf(tx);
+    const { passMark } = await gradeSettingsOf(tx);
     const result: ClassRisk['students'] = [];
     for (const s of enrolled) {
       const own = gradeRows.filter((g) => g.studentId === s.id);
@@ -314,15 +318,18 @@ export class StatisticsService {
             .filter((g) => g.subjectId === subjectId)
             .map((g) => ({ value: Number(g.value), weight: Number(g.weight) })),
         );
-        return avg !== null && avg < 6;
+        return avg !== null && avg < passMark;
       }).length;
       const counted = validity.get(s.id)?.countedAbsentMinutes ?? 0;
-      const risk = dropoutRisk({
-        absenceShare: annual ? counted / annual : null,
-        trend: gradeTrend(own.map((g) => ({ date: g.date, value: Number(g.value) }))),
-        disciplinaryNotes: noteRows.filter((n) => n.studentId === s.id).length,
-        insufficientSubjects: insufficient,
-      });
+      const risk = dropoutRisk(
+        {
+          absenceShare: annual ? counted / annual : null,
+          trend: gradeTrend(own.map((g) => ({ date: g.date, value: Number(g.value) }))),
+          disciplinaryNotes: noteRows.filter((n) => n.studentId === s.id).length,
+          insufficientSubjects: insufficient,
+        },
+        thresholds,
+      );
       if (risk.level !== 'none')
         result.push({
           studentId: s.id,

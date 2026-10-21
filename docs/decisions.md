@@ -3,6 +3,20 @@
 Ogni voce: data, decisione, perché, alternative scartate. Le voci non si cancellano: una
 decisione superata si segna come tale e si rimanda a quella nuova.
 
+## 2026-10-21: i criteri della scuola dall'API
+
+**Decisione.** La presidenza legge e cambia dall'API i criteri che prima stavano solo nel database
+(modulo `apps/api/src/school-settings/`, gruppi in `criteria.ts`, migrazione 0090): scrutinio
+(`/school/scrutiny-settings`: arrotondamento delle proposte, carenze massime per il giudizio
+sospeso), regolamento (`/school/organisation-settings`: preavviso delle convocazioni, studenti per
+accompagnatore), segnali di rischio (`/school/risk-settings`), ore annue di Educazione civica e
+orientamento (`/school/hours-settings`). Il personale li legge, ogni modifica va in `audit_log`.
+Chiude CAL-3, CAL-4, CAL-5, REG-11.
+**Perché.** Sono delibere del collegio o del consiglio d'istituto, diverse da scuola a scuola; prima
+si cambiavano solo a mano nel database.
+**Da verificare.** I default: 33 ore di Educazione civica (L. 92/2019), 30 di orientamento
+(DM 328/2022), 15 studenti per accompagnatore (C.M. 291/1992).
+
 ## 2026-10-21: la scuola toglie la password a dei ruoli del personale
 
 **Decisione.** `schools.password_disabled_roles` (migrazione 0089) e `GET`/`POST

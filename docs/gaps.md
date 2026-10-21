@@ -42,9 +42,6 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | [AUTH-6](tasks/AUTH-6.md) | Passaggio di consegne tra dirigenti | difficile | — |
 | [CAL-1](tasks/CAL-1.md) | Giorni di lezione aggiuntivi | difficile | — |
 | [CAL-2](tasks/CAL-2.md) | Lezioni e assenze rifiutate nei giorni di chiusura | media | — |
-| [CAL-3](tasks/CAL-3.md) | Soglia delle proposte e `max_debt_subjects` dall'API | media | — |
-| [CAL-4](tasks/CAL-4.md) | Soglie di rischio delle statistiche per scuola | difficile | — |
-| [CAL-5](tasks/CAL-5.md) | Giorni di preavviso e studenti per accompagnatore dall'API | media | — |
 | [CAL-6](tasks/CAL-6.md) | Scala dei voti dall'API | media | — |
 | [REG-1](tasks/REG-1.md) | Ora effettiva e autorizzazione obbligatorie per ritardi e uscite | media | — |
 | [REG-2](tasks/REG-2.md) | Uscita anticipata collegata alla delega usata | difficile | — |
@@ -56,7 +53,6 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | [REG-8](tasks/REG-8.md) | Provvedimenti: Statuto vigente dopo la L. 150/2024 | difficile | — |
 | [REG-9](tasks/REG-9.md) | Provvedimenti: organo di garanzia e ricorso | difficile | — |
 | [REG-10](tasks/REG-10.md) | Provvedimenti: comunicazione alla famiglia ed effetto sulla frequenza | media | — |
-| [REG-11](tasks/REG-11.md) | Ore obbligatorie: soglie per scuola dall'API | difficile | — |
 | [REG-12](tasks/REG-12.md) | Orientamento extracurricolare nelle classi I e II | difficile | — |
 | [REG-13](tasks/REG-13.md) | Monte minimo PCTO per tipo di istituto | difficile | — |
 | [REG-14](tasks/REG-14.md) | Lista di evacuazione per plesso o per scuola | media | — |
@@ -244,3 +240,7 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | Segnale «c'è una nota sanitaria» nella lista di evacuazione, senza il contenuto (REG-15) | 2026-10-21 |
 | Token di sessione solo nel cookie `HttpOnly`, mai nei corpi di `/api/auth/*` (AUTH-5) | 2026-10-21 |
 | Metodi di accesso della scuola dall'API: password tolta a dei ruoli del personale (`POST /school/sign-in-settings`) (CAL-7) | 2026-10-21 |
+| Arrotondamento delle proposte e carenze massime dall'API (`/school/scrutiny-settings`) (CAL-3) | 2026-10-21 |
+| Soglie di rischio delle statistiche per scuola (`/school/risk-settings`) (CAL-4) | 2026-10-21 |
+| Preavviso delle convocazioni e studenti per accompagnatore dall'API (`/school/organisation-settings`) (CAL-5) | 2026-10-21 |
+| Ore annue di Educazione civica e orientamento per scuola (`/school/hours-settings`) (REG-11) | 2026-10-21 |

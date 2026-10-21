@@ -1,5 +1,3 @@
-import { schools } from '@registro/db';
-import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { HAS_TEST_DATABASE, type Harness, startHarness } from '../../test/harness';
 import {
@@ -101,11 +99,14 @@ describe.skipIf(!HAS_TEST_DATABASE)('scrutini, end to end', () => {
   });
 
   it("rounds with the school's rule", async () => {
-    // From 0.8 up: 7.5 stays 7, 5.75 stays 5.
-    await h.owner.db
-      .update(schools)
-      .set({ gradeProposalThreshold: '0.8' })
-      .where(eq(schools.id, s.schoolId));
+    // From 0.8 up: 7.5 stays 7, 5.75 stays 5. The presidenza sets it after the collegio.
+    const principal = await addMember(s, 'principal', 'Dirigente');
+    await created(
+      principal.client.post('/school/scrutiny-settings', {
+        gradeProposalThreshold: 0.8,
+        maxDebtSubjects: 3,
+      }),
+    );
     ids.final = await created(
       coordinator.client.post('/scrutinies', { periodId: ids.second, classGroupId: s.classId }),
     );

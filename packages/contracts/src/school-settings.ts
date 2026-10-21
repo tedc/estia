@@ -20,3 +20,40 @@ export const SignInSettingsSchema = z.object({
   passwordDisabledFor: z.array(RoleSchema).max(30),
 });
 export type SignInSettings = z.infer<typeof SignInSettingsSchema>;
+
+/** Scrutinio criteria of the collegio docenti (CAL-3). */
+export const ScrutinySettingsSchema = z.object({
+  /** Decimals from which a proposal rounds the average up: 0.5 is the usual rounding. */
+  gradeProposalThreshold: z.number().min(0).max(1).multipleOf(0.05),
+  /** Most insufficient subjects for a suspended judgement instead of a non-admission. */
+  maxDebtSubjects: z.number().int().min(0).max(14),
+});
+
+/** Rules of the school's regulations on bodies and trips (CAL-5). */
+export const OrganisationSettingsSchema = z.object({
+  /** Days of notice for convening a collegial body. */
+  convocationNoticeDays: z.number().int().min(0).max(60),
+  /** Students per accompanying teacher on a trip. */
+  studentsPerCompanion: z.number().int().min(1).max(50),
+});
+
+/** Thresholds of the dropout-risk signals of the statistics (CAL-4). */
+export const RiskSettingsSchema = z.object({
+  /** Share of the monte ore missed (0.15 = 15%). */
+  absenceShare: z.number().gt(0).max(1).multipleOf(0.01),
+  /** Fall of the average between the first and the last grades. */
+  gradeDrop: z.number().gt(0).max(9).multipleOf(0.1),
+  disciplinaryNotes: z.number().int().min(1).max(50),
+  insufficientSubjects: z.number().int().min(1).max(14),
+});
+
+/** Hours a year of Educazione civica and orientation each class must reach (REG-11). */
+export const HoursSettingsSchema = z.object({
+  civicEducationHours: z.number().int().min(0).max(200),
+  orientationHours: z.number().int().min(0).max(200),
+});
+
+export type ScrutinySettings = z.infer<typeof ScrutinySettingsSchema>;
+export type OrganisationSettings = z.infer<typeof OrganisationSettingsSchema>;
+export type RiskSettings = z.infer<typeof RiskSettingsSchema>;
+export type HoursSettings = z.infer<typeof HoursSettingsSchema>;

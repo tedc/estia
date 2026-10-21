@@ -7,11 +7,42 @@ import { PRESIDENZA_ROLES, requireAnyRole, STAFF_ROLES } from '../common/access'
 import { SchoolActions } from '../common/actions';
 import { unprocessable } from '../common/api-errors';
 import type { SchoolContext } from '../school-context/school-context';
+import { type CriteriaGroup, schoolOf } from './criteria';
 
 /** The school's own criteria, read by the staff and changed by the presidenza, every change audited. */
 @Injectable()
 export class SchoolSettingsService {
   constructor(private readonly actions: SchoolActions) {}
+
+  /** A group of criteria (`criteria.ts`), as the staff reads it. */
+  criteria<T>(ctx: SchoolContext, group: CriteriaGroup<T>): Promise<T> {
+    requireAnyRole(ctx, STAFF_ROLES);
+    return this.actions.read(ctx, async (tx) => {
+      const school = await schoolOf(tx);
+      if (!school) throw new Error('school row not visible in its own context');
+      return group.read(school);
+    });
+  }
+
+  /** Changed by the presidenza after the decision of the collegio, audited with the new values. */
+  updateCriteria<T>(
+    ctx: SchoolContext,
+    group: CriteriaGroup<T>,
+    input: T,
+  ): Promise<CreatedResponse> {
+    requireAnyRole(ctx, PRESIDENZA_ROLES);
+    return this.actions.write(ctx, async (tx) => {
+      await tx.update(schools).set(group.write(input)).where(eq(schools.id, ctx.schoolId));
+      return {
+        result: { id: ctx.schoolId },
+        record: {
+          action: group.action,
+          targetId: ctx.schoolId,
+          details: input as Record<string, unknown>,
+        },
+      };
+    });
+  }
 
   grades(ctx: SchoolContext): Promise<GradeSettings> {
     requireAnyRole(ctx, STAFF_ROLES);

@@ -35,6 +35,7 @@ import { SchoolActions } from '../common/actions';
 import { badRequest, forbidden, notFound } from '../common/api-errors';
 import { cancellationBy, cancellationOf } from '../register/cancellation';
 import type { SchoolContext } from '../school-context/school-context';
+import { hoursRequirementsOf } from '../school-settings/criteria';
 
 /**
  * Hours the law asks for across subjects (Educazione civica, orientation), counted from tagged
@@ -95,6 +96,8 @@ export class MandatoryHoursService {
           signers: signatures.filter((s) => s.lessonId === id).map((s) => s.teacherId),
         })),
         row.classGroup.level,
+        // The school's yearly hours (`/school/hours-settings`), the law's by default.
+        await hoursRequirementsOf(tx),
       );
       return {
         classGroupId,

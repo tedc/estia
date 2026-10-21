@@ -3,6 +3,14 @@ import { ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import {
   type GradeSettings,
   GradeSettingsSchema,
+  type HoursSettings,
+  HoursSettingsSchema,
+  type OrganisationSettings,
+  OrganisationSettingsSchema,
+  type RiskSettings,
+  RiskSettingsSchema,
+  type ScrutinySettings,
+  ScrutinySettingsSchema,
   type SignInSettings,
   SignInSettingsSchema,
 } from '@registro/contracts';
@@ -10,6 +18,7 @@ import { openApiSchema } from '../common/openapi-schema';
 import { ZodValidationPipe } from '../common/zod-validation.pipe';
 import type { SchoolContext } from '../school-context/school-context';
 import { CurrentSchool, SchoolContextGuard } from '../school-context/school-context.guard';
+import { HOURS, ORGANISATION, RISK, SCRUTINY } from './criteria';
 import { SchoolSettingsService } from './school-settings.service';
 
 @ApiTags('school-settings')
@@ -47,5 +56,65 @@ export class SchoolSettingsController {
     @Body(new ZodValidationPipe(SignInSettingsSchema)) body: SignInSettings,
   ) {
     return this.settings.updateSignIn(ctx, body);
+  }
+
+  /** Scrutinio: rounding of the proposals, most debts for a suspended judgement. */
+  @Get('scrutiny-settings')
+  @ApiOkResponse({ schema: openApiSchema(ScrutinySettingsSchema) })
+  scrutiny(@CurrentSchool() ctx: SchoolContext) {
+    return this.settings.criteria(ctx, SCRUTINY);
+  }
+
+  @Post('scrutiny-settings')
+  updateScrutiny(
+    @CurrentSchool() ctx: SchoolContext,
+    @Body(new ZodValidationPipe(ScrutinySettingsSchema)) body: ScrutinySettings,
+  ) {
+    return this.settings.updateCriteria(ctx, SCRUTINY, body);
+  }
+
+  /** Regulations: notice for convening bodies, students per accompanying teacher. */
+  @Get('organisation-settings')
+  @ApiOkResponse({ schema: openApiSchema(OrganisationSettingsSchema) })
+  organisation(@CurrentSchool() ctx: SchoolContext) {
+    return this.settings.criteria(ctx, ORGANISATION);
+  }
+
+  @Post('organisation-settings')
+  updateOrganisation(
+    @CurrentSchool() ctx: SchoolContext,
+    @Body(new ZodValidationPipe(OrganisationSettingsSchema)) body: OrganisationSettings,
+  ) {
+    return this.settings.updateCriteria(ctx, ORGANISATION, body);
+  }
+
+  /** Thresholds of the dropout-risk signals. */
+  @Get('risk-settings')
+  @ApiOkResponse({ schema: openApiSchema(RiskSettingsSchema) })
+  risk(@CurrentSchool() ctx: SchoolContext) {
+    return this.settings.criteria(ctx, RISK);
+  }
+
+  @Post('risk-settings')
+  updateRisk(
+    @CurrentSchool() ctx: SchoolContext,
+    @Body(new ZodValidationPipe(RiskSettingsSchema)) body: RiskSettings,
+  ) {
+    return this.settings.updateCriteria(ctx, RISK, body);
+  }
+
+  /** Yearly hours of Educazione civica and orientation per class. */
+  @Get('hours-settings')
+  @ApiOkResponse({ schema: openApiSchema(HoursSettingsSchema) })
+  hours(@CurrentSchool() ctx: SchoolContext) {
+    return this.settings.criteria(ctx, HOURS);
+  }
+
+  @Post('hours-settings')
+  updateHours(
+    @CurrentSchool() ctx: SchoolContext,
+    @Body(new ZodValidationPipe(HoursSettingsSchema)) body: HoursSettings,
+  ) {
+    return this.settings.updateCriteria(ctx, HOURS, body);
   }
 }
