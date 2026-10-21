@@ -5,13 +5,15 @@ livelli e checklist finale.
 
 ## Flusso
 
-1. Scegli una voce da `docs/gaps.md` e scrivici accanto il tuo nome.
+1. Scegli una scheda da `docs/gaps.md` e scrivi il tuo nome e la data nella riga «Chi».
 2. Ramo dal `main`: `feat/<cosa>`, `fix/<cosa>`.
 3. Commit piccoli e convenzionali (`feat(api): add grades endpoint`).
 4. `pnpm check` verde, poi pull request con: cosa cambia, perché, come l'hai provato.
 5. Aggiorna `docs/devlog.md`, e `docs/decisions.md` se hai preso una decisione.
 
 ## Ricette
+
+Le stesse ricette, passo per passo, come comandi per OpenCode e Claude Code in `.opencode/commands/`: `/prendi-compito` (una scheda di `docs/gaps.md`), `/modulo-api` (un modulo API completo), `/nuova-tabella`, `/check`, `/handoff`.
 
 ### Aggiungere una regola di dominio
 
