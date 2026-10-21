@@ -84,5 +84,15 @@ export const StaffLeaveSettingsSchema = z.object({
   noticeDays: z.number().int().min(0).max(60),
 });
 
+/**
+ * Spending caps of the required books by year of course (DM 43/2012 and following), in cents,
+ * `null` for none; and how far above it the teachers' board may go with a motivated deliberation.
+ */
+export const TextbookCapsSettingsSchema = z.object({
+  capsCents: z.array(z.number().int().min(1).max(200_000).nullable()).length(5),
+  tolerancePercent: z.number().int().min(0).max(100),
+});
+
+export type TextbookCapsSettings = z.infer<typeof TextbookCapsSettingsSchema>;
 export type DeliberationSettings = z.infer<typeof DeliberationSettingsSchema>;
 export type StaffLeaveSettings = z.infer<typeof StaffLeaveSettingsSchema>;

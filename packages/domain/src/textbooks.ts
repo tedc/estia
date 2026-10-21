@@ -34,11 +34,31 @@ export function checkAdoptionDecision(input: {
   return { ok: true };
 }
 
-/** The cost of the required books of a class, in cents, against a cap (`null` = no cap set). */
+/**
+ * The cost of the required books of a class, in cents, against a cap (`null` = no cap set):
+ * `overCap` above the cap, `overTolerance` above the cap plus the share the teachers' board may
+ * exceed it by with a motivated deliberation (DM 781/2013: 10%). Books without a price are not
+ * counted and are reported (`unpriced`), as the total may be short.
+ */
 export function booksCost(
   books: readonly { priceCents: number | null; required: boolean }[],
   capCents: number | null,
-): { totalCents: number; overCap: boolean } {
-  const totalCents = books.filter((b) => b.required).reduce((s, b) => s + (b.priceCents ?? 0), 0);
-  return { totalCents, overCap: capCents !== null && totalCents > capCents };
+  tolerancePercent = 0,
+): { totalCents: number; overCap: boolean; overTolerance: boolean; unpriced: number } {
+  const required = books.filter((b) => b.required);
+  const totalCents = required.reduce((s, b) => s + (b.priceCents ?? 0), 0);
+  const overCap = capCents !== null && totalCents > capCents;
+  const limit = capCents === null ? null : Math.floor((capCents * (100 + tolerancePercent)) / 100);
+  return {
+    totalCents,
+    overCap,
+    overTolerance: limit !== null && totalCents > limit,
+    unpriced: required.filter((b) => b.priceCents === null).length,
+  };
+}
+
+/** The cap of a year of course from the school's caps (`0` or missing = no cap). */
+export function capOfLevel(capsCents: readonly number[], level: number): number | null {
+  const cap = capsCents[level - 1];
+  return cap ? cap : null;
 }

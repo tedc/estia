@@ -1,5 +1,14 @@
 import { sql } from 'drizzle-orm';
-import { boolean, check, numeric, pgTable, smallint, text, timestamp } from 'drizzle-orm/pg-core';
+import {
+  boolean,
+  check,
+  integer,
+  numeric,
+  pgTable,
+  smallint,
+  text,
+  timestamp,
+} from 'drizzle-orm/pg-core';
 import { adultGuardianAccessEnum, annualMinutesBasisEnum, bodyKindEnum, roleEnum } from './enums';
 
 /** The tenant. Every tenant-scoped table references it and is protected by RLS on `school_id`. */
@@ -57,6 +66,14 @@ export const schools = pgTable(
       .notNull()
       .default(1080),
     staffNoticeDays: smallint('staff_notice_days').notNull().default(0),
+    // Spending caps of the required books, by year of course (1–5), in cents: 0 = no cap
+    // (DM 43/2012 and following; the school copies the figures of its kind of school).
+    textbookCapsCents: integer('textbook_caps_cents')
+      .array()
+      .notNull()
+      .default(sql`'{0,0,0,0,0}'::integer[]`),
+    // How far above the cap a list may go with a motivated deliberation (10% by default).
+    textbookCapTolerancePercent: smallint('textbook_cap_tolerance_percent').notNull().default(10),
     // The average below which a subject is flagged during the year (cockpit, family, class
     // figures): the school's criterion, 6 by default. The scrutinio keeps the legal 6.
     passMark: numeric('pass_mark', { precision: 4, scale: 2 }).notNull().default('6'),
@@ -117,6 +134,10 @@ export const schools = pgTable(
       )}`,
     ),
     check('schools_max_debt_subjects_check', sql`${t.maxDebtSubjects} >= 0`),
+    check(
+      'schools_textbook_caps_check',
+      sql`cardinality(${t.textbookCapsCents}) = 5 and 0 <= all(${t.textbookCapsCents}) and ${t.textbookCapTolerancePercent} between 0 and 100`,
+    ),
     check('schools_pass_mark_check', sql`${t.passMark} between 1 and 10`),
     check(
       'schools_risk_check',

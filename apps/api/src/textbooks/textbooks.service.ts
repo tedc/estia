@@ -6,6 +6,7 @@ import type {
   CreatedResponse,
   DecideAdoption,
   ProposeAdoption,
+  TextbookCosts,
 } from '@registro/contracts';
 import {
   classGroups,
@@ -14,7 +15,13 @@ import {
   teachings,
   textbookAdoptions,
 } from '@registro/db';
-import { booksCost, checkAdoptionDecision, newId, normalizeIsbn } from '@registro/domain';
+import {
+  booksCost,
+  capOfLevel,
+  checkAdoptionDecision,
+  newId,
+  normalizeIsbn,
+} from '@registro/domain';
 import { and, asc, eq, gte, isNull, lte, or } from 'drizzle-orm';
 import {
   isAdmin,
@@ -29,6 +36,7 @@ import { badRequest, forbidden, notFound, unprocessable } from '../common/api-er
 import { linkDeliberation, requireAuthorisingDeliberation } from '../deliberations/authorising';
 import { cancellationBy, cancellationOf } from '../register/cancellation';
 import type { SchoolContext } from '../school-context/school-context';
+import { textbookCapsOf } from '../school-settings/criteria';
 
 /**
  * Textbook adoptions: proposed by the teachers of the subject, decided by the teachers' board
@@ -155,7 +163,63 @@ export class TextbooksService {
           ),
         )
       ).filter((b) => b.courseId === null || b.courseId === cls.courseId);
-      return { classGroupId, books, totalCents: booksCost(books, null).totalCents };
+      const caps = await textbookCapsOf(tx);
+      const capCents = capOfLevel(
+        caps.capsCents.map((c) => c ?? 0),
+        cls.level,
+      );
+      const cost = booksCost(books, capCents, caps.tolerancePercent);
+      return {
+        classGroupId,
+        books,
+        totalCents: cost.totalCents,
+        capCents,
+        overCap: cost.overCap,
+        overTolerance: cost.overTolerance,
+        unpricedBooks: cost.unpriced,
+      };
+    });
+  }
+
+  /**
+   * What the books of each class of a year cost, proposals and approved ones, against the cap of
+   * its year of course: the warning the teachers' board needs before deciding (TXB-1).
+   */
+  costs(ctx: SchoolContext, schoolYearId: string): Promise<TextbookCosts> {
+    requireAnyRole(ctx, STAFF_ROLES);
+    return this.actions.read(ctx, async (tx) => {
+      const caps = await textbookCapsOf(tx);
+      const classes = await tx
+        .select()
+        .from(classGroups)
+        .where(eq(classGroups.schoolYearId, schoolYearId))
+        .orderBy(asc(classGroups.level), asc(classGroups.section));
+      const adoptions = (
+        await this.rows(tx, eq(textbookAdoptions.schoolYearId, schoolYearId))
+      ).filter((a) => a.status !== 'rejected' && !a.cancellation);
+      return classes.map((cls) => {
+        const books = adoptions.filter(
+          (b) =>
+            b.level === cls.level &&
+            b.section === cls.section &&
+            (b.courseId === null || b.courseId === cls.courseId),
+        );
+        const capCents = capOfLevel(
+          caps.capsCents.map((c) => c ?? 0),
+          cls.level,
+        );
+        const cost = booksCost(books, capCents, caps.tolerancePercent);
+        return {
+          classGroupId: cls.id,
+          level: cls.level,
+          section: cls.section,
+          totalCents: cost.totalCents,
+          capCents,
+          overCap: cost.overCap,
+          overTolerance: cost.overTolerance,
+          unpricedBooks: cost.unpriced,
+        };
+      });
     });
   }
 

@@ -140,7 +140,6 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | [STO-1](tasks/STO-1.md) | Fornitore S3 in UE per gli allegati | umano | — (serve l'umano: la scelta del fornitore in UE) |
 | [STO-2](tasks/STO-2.md) | Antivirus sugli allegati | media | — |
 | [RES-1](tasks/RES-1.md) | Prenotazioni ricorrenti, approvazione e orario | media | — |
-| [TXB-1](tasks/TXB-1.md) | Tetti di spesa dei libri per scuola | difficile | — |
 | [CON-1](tasks/CON-1.md) | Moduli che richiedono entrambi i genitori | difficile | — |
 | [STAT-1](tasks/STAT-1.md) | Valutazione d'impatto del rischio di dispersione | media | — |
 | [MOB-1](tasks/MOB-1.md) | App Capacitor iOS/Android | media | — |
@@ -247,3 +246,4 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | Invito con link monouso a scadenza per i docenti importati senza password (SEG-2) | 2026-10-21 |
 | Minuti dei permessi brevi da recuperare entro due mesi, scaduti dopo (`owed` nella banca delle ore) (PERS-6) | 2026-10-21 |
 | contratto per persona (`staff_contracts`, 0114/0115), limiti personali e saldo (`GET /staff-requests/balance`) (PERS-4) | 2026-10-21 |
+| tetti per anno di corso (`/school/textbook-caps-settings`, 0116), avviso nell'elenco della classe e in `GET /textbook-adoptions/costs` (TXB-1) | 2026-10-21 |

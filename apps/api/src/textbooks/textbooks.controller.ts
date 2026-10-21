@@ -10,6 +10,7 @@ import {
   idOf,
   type ProposeAdoption,
   ProposeAdoptionSchema,
+  TextbookCostsSchema,
 } from '@registro/contracts';
 import { z } from 'zod';
 import { openApiSchema } from '../common/openapi-schema';
@@ -41,6 +42,16 @@ export class TextbooksController {
     @Query('schoolYearId', new ZodValidationPipe(idOf('schoolYear'))) schoolYearId: string,
   ) {
     return this.textbooks.list(ctx, schoolYearId);
+  }
+
+  /** The cost of the books of each class of a year against the caps, proposals included. */
+  @Get('textbook-adoptions/costs')
+  @ApiOkResponse({ schema: openApiSchema(TextbookCostsSchema) })
+  costs(
+    @CurrentSchool() ctx: SchoolContext,
+    @Query('schoolYearId', new ZodValidationPipe(idOf('schoolYear'))) schoolYearId: string,
+  ) {
+    return this.textbooks.costs(ctx, schoolYearId);
   }
 
   /** The decision of the teachers' board, recorded by the presidenza. */

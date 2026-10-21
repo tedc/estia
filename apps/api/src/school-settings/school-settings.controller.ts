@@ -19,6 +19,8 @@ import {
   SignInSettingsSchema,
   type StaffLeaveSettings,
   StaffLeaveSettingsSchema,
+  type TextbookCapsSettings,
+  TextbookCapsSettingsSchema,
 } from '@registro/contracts';
 import { openApiSchema } from '../common/openapi-schema';
 import { ZodValidationPipe } from '../common/zod-validation.pipe';
@@ -32,6 +34,7 @@ import {
   RISK,
   SCRUTINY,
   STAFF_LEAVE,
+  TEXTBOOK_CAPS,
 } from './criteria';
 import { SchoolSettingsService } from './school-settings.service';
 
@@ -175,5 +178,20 @@ export class SchoolSettingsController {
     @Body(new ZodValidationPipe(StaffLeaveSettingsSchema)) body: StaffLeaveSettings,
   ) {
     return this.settings.updateCriteria(ctx, STAFF_LEAVE, body);
+  }
+
+  /** Spending caps of the required books by year of course (DM 43/2012 and following). */
+  @Get('textbook-caps-settings')
+  @ApiOkResponse({ schema: openApiSchema(TextbookCapsSettingsSchema) })
+  textbookCaps(@CurrentSchool() ctx: SchoolContext) {
+    return this.settings.criteria(ctx, TEXTBOOK_CAPS);
+  }
+
+  @Post('textbook-caps-settings')
+  updateTextbookCaps(
+    @CurrentSchool() ctx: SchoolContext,
+    @Body(new ZodValidationPipe(TextbookCapsSettingsSchema)) body: TextbookCapsSettings,
+  ) {
+    return this.settings.updateCriteria(ctx, TEXTBOOK_CAPS, body);
   }
 }

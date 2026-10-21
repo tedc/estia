@@ -85,4 +85,45 @@ describe.skipIf(!HAS_TEST_DATABASE)('textbook adoptions, end to end', () => {
     const all = (await s.teacher.client.get(`/textbook-adoptions?schoolYearId=${s.yearId}`)).json();
     expect(all.map((b: { status: string }) => b.status).sort()).toEqual(['approved', 'proposed']);
   });
+
+  it('warns when the books of a class go over the cap of its year of course (TXB-1)', async () => {
+    const caps = { capsCents: [null, null, null, 3000, null], tolerancePercent: 10 };
+    expect(error(await s.teacher.client.post('/school/textbook-caps-settings', caps))).toEqual([
+      403,
+      'role_required',
+    ]);
+    await created(principal.client.post('/school/textbook-caps-settings', caps));
+    expect((await s.teacher.client.get('/school/textbook-caps-settings')).json()).toEqual(caps);
+    // Over the cap, within the 10% the board may motivate.
+    const list = (await s.parent.client.get(`/classes/${s.classId}/textbooks`)).json();
+    expect(list).toMatchObject({
+      totalCents: 3250,
+      capCents: 3000,
+      overCap: true,
+      overTolerance: false,
+    });
+    // A new required proposal: before the board decides, the year goes over the tolerance too.
+    await created(
+      s.teacher.client.post(
+        '/textbook-adoptions',
+        book({ isbn: '978-0-13-110362-7', title: 'Quaderno', priceCents: 900 }),
+      ),
+    );
+    expect(
+      error(await s.parent.client.get(`/textbook-adoptions/costs?schoolYearId=${s.yearId}`)),
+    ).toEqual([403, 'role_required']);
+    const costs = (
+      await s.teacher.client.get(`/textbook-adoptions/costs?schoolYearId=${s.yearId}`)
+    ).json();
+    expect(costs.find((c: { classGroupId: string }) => c.classGroupId === s.classId)).toEqual({
+      classGroupId: s.classId,
+      level: 4,
+      section: 'B',
+      totalCents: 4150,
+      capCents: 3000,
+      overCap: true,
+      overTolerance: true,
+      unpricedBooks: 0,
+    });
+  });
 });

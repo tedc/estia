@@ -3,6 +3,18 @@
 Ogni voce: data, decisione, perché, alternative scartate. Le voci non si cancellano: una
 decisione superata si segna come tale e si rimanda a quella nuova.
 
+## 2026-10-21: tetti di spesa dei libri di testo, per anno di corso
+
+**Decisione.** La presidenza imposta i tetti di spesa dei libri obbligatori per anno di corso (1–5)
+e la quota di sforamento ammessa con delibera motivata (`POST /school/textbook-caps-settings`,
+colonne `schools.textbook_caps_cents` e `textbook_cap_tolerance_percent`, 10% di default). L'elenco
+della classe e `GET /textbook-adoptions/costs` (proposte comprese, per il collegio prima della
+delibera) segnalano `overCap` e `overTolerance`; i libri senza prezzo sono contati a parte. È un
+avviso, non un blocco: decide il collegio. Chiude TXB-1.
+**Da verificare.** DM 43/2012 (tetti per tipo di scuola e anno), DM 781/2013 (sforamento entro il
+10% con delibera motivata, riduzioni per i testi solo confermati o in versione digitale): i valori
+li copia la scuola; un tetto diverso per indirizzo nello stesso anno non è gestito.
+
 ## 2026-10-21: limiti di ferie e permessi per persona, dal contratto
 
 **Decisione.** La segreteria registra il contratto di una persona per quanto conta per le assenze

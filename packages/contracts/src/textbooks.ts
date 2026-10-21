@@ -66,7 +66,30 @@ export const ClassBookListSchema = z.object({
   books: z.array(AdoptionSchema),
   /** The required books, in cents. */
   totalCents: z.number(),
+  /** The cap of the class's year of course, if the school set one. */
+  capCents: z.number().nullable().optional(),
+  /** Above the cap: the teachers' board must motivate it. */
+  overCap: z.boolean().optional(),
+  /** Above the cap and the share it may be exceeded by: the list must change. */
+  overTolerance: z.boolean().optional(),
+  /** Required books without a price: the total may be short. */
+  unpricedBooks: z.number().optional(),
 });
+
+/** What the books of each class of a year cost, proposals included, against the caps. */
+export const TextbookCostsSchema = z.array(
+  z.object({
+    classGroupId: z.string(),
+    level: z.number(),
+    section: z.string(),
+    totalCents: z.number(),
+    capCents: z.number().nullable(),
+    overCap: z.boolean(),
+    overTolerance: z.boolean(),
+    unpricedBooks: z.number(),
+  }),
+);
+export type TextbookCosts = z.infer<typeof TextbookCostsSchema>;
 
 export type ProposeAdoption = z.infer<typeof ProposeAdoptionSchema>;
 export type DecideAdoption = z.infer<typeof DecideAdoptionSchema>;

@@ -6,6 +6,7 @@ import type {
   RiskSettings,
   ScrutinySettings,
   StaffLeaveSettings,
+  TextbookCapsSettings,
 } from '@registro/contracts';
 import { schools, type TenantTransaction } from '@registro/db';
 import {
@@ -124,6 +125,26 @@ export const STAFF_LEAVE: CriteriaGroup<StaffLeaveSettings> = {
     staffNoticeDays: i.noticeDays,
   }),
 };
+
+export const TEXTBOOK_CAPS: CriteriaGroup<TextbookCapsSettings> = {
+  action: 'school.textbook_caps_settings',
+  read: (s) => ({
+    capsCents: s.textbookCapsCents.map((c) => (c > 0 ? c : null)),
+    tolerancePercent: s.textbookCapTolerancePercent,
+  }),
+  write: (i) => ({
+    textbookCapsCents: i.capsCents.map((c) => c ?? 0),
+    textbookCapTolerancePercent: i.tolerancePercent,
+  }),
+};
+
+/** The spending caps of the books in the school of the transaction. */
+export async function textbookCapsOf(tx: TenantTransaction): Promise<TextbookCapsSettings> {
+  const school = await schoolOf(tx);
+  return school
+    ? TEXTBOOK_CAPS.read(school)
+    : { capsCents: [null, null, null, null, null], tolerancePercent: 10 };
+}
 
 /** The quorum and tie rules of a kind of body in the school of the transaction. */
 export async function deliberationRulesOf(
