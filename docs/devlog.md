@@ -213,3 +213,4 @@ Breve: i dettagli stanno nei commit e nei documenti.
 - 2026-10-21 — feat(web): SCR-W3 «Annulla» con motivo su attività di PCTO (chi l’ha registrata o la segreteria), provvedimenti e note sanitarie in `/studenti/[id]`; e2e in `office.e2e.ts`.
 - 2026-10-21 — feat(web): SCR-W4 «Annulla» con motivo sui compiti assegnati (riga dell’ora) e sul fuori classe (appello); e2e in `apps/web/e2e/register.e2e.ts`.
 - 2026-10-21 — feat(web): SCR-W5 in `/oggi` il coordinatore e la presidenza accettano ogni giustificazione con «Rientra nelle deroghe» (`countsAsDerogation`); e2e in `register.e2e.ts`.
+- 2026-10-21 — feat(web): SCR-W6 campo «Alle» nella lista di evacuazione (`?date=…&time=HH:MM`), accanto alla scelta dell’ora; e2e in `register.e2e.ts`.

@@ -36,6 +36,14 @@ test.describe('registro di classe', () => {
     await expectAccessible(page);
   });
 
+  test('prepara la lista di evacuazione a un orario esatto', async ({ page }) => {
+    await page.goto(`/classi/${demo().classId}/evacuazione`);
+    await page.getByLabel('Alle').fill('10:25');
+    await expect(page.getByText(/3ª ora, alle 10:25/)).toBeVisible();
+    await expect(page.getByRole('table')).toBeVisible();
+    await expectAccessible(page);
+  });
+
   test('il coordinatore accetta una giustificazione in deroga', async ({ page }) => {
     await expect(page.getByRole('heading', { name: 'Da sistemare' })).toBeVisible();
     await page.getByRole('checkbox', { name: /^Rientra nelle deroghe: Giulia Verdi/ }).check();
