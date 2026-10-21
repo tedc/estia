@@ -45,3 +45,64 @@ export function bookingDecision(request: BookingRequest): BookingDecision {
     return { ok: false, reason: 'booking_overlaps' };
   return { ok: true };
 }
+
+/** A weekly reception hour: «ogni martedì 10-11 a blocchi di 10 minuti», from a day until another. */
+export interface RecurringSlots {
+  /** ISO weekday, 1 = Monday. */
+  weekday: number;
+  /** Minutes after midnight. */
+  from: number;
+  to: number;
+  blockMinutes: number;
+  startsOn: string;
+  until: string;
+}
+
+/**
+ * The slots of a weekly reception hour: every `weekday` between the dates on which `isOpen`
+ * says the school is open, cut into blocks that end by `to`. Dates and clock minutes, local time.
+ */
+export function recurringSlots(
+  rule: RecurringSlots,
+  isOpen: (date: string) => boolean,
+): { date: string; start: number }[] {
+  const result: { date: string; start: number }[] = [];
+  if (rule.blockMinutes <= 0 || rule.from >= rule.to) return result;
+  for (let d = rule.startsOn; d <= rule.until; d = addDaysIso(d, 1)) {
+    if (isoWeekdayOf(d) !== rule.weekday || !isOpen(d)) continue;
+    for (let t = rule.from; t + rule.blockMinutes <= rule.to; t += rule.blockMinutes)
+      result.push({ date: d, start: t });
+  }
+  return result;
+}
+
+/** The instant of a local date and clock time in Italy (CET/CEST), as ISO 8601 UTC. */
+export function italianInstant(date: string, minutes: number): string {
+  const hh = String(Math.floor(minutes / 60)).padStart(2, '0');
+  const mm = String(minutes % 60).padStart(2, '0');
+  const asUtc = Date.parse(`${date}T${hh}:${mm}:00Z`);
+  const format = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Europe/Rome',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  });
+  let guess = asUtc;
+  for (let i = 0; i < 2; i++) {
+    const local = format.format(new Date(guess)).replace(', ', 'T');
+    guess += asUtc - Date.parse(`${local}:00Z`);
+  }
+  return new Date(guess).toISOString();
+}
+
+function addDaysIso(date: string, days: number): string {
+  return new Date(Date.parse(date) + days * 86_400_000).toISOString().slice(0, 10);
+}
+
+function isoWeekdayOf(date: string): number {
+  const day = new Date(`${date}T00:00:00Z`).getUTCDay();
+  return day === 0 ? 7 : day;
+}

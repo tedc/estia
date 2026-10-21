@@ -5,20 +5,33 @@ import type {
   CancelRequest,
   CreatedResponse,
   PublishMeetingSlot,
+  PublishRecurringSlots,
+  RecurringSlotsResult,
   TeacherMeetingSlot,
 } from '@registro/contracts';
 import {
   guardianships,
   meetingBookings,
   meetingSlots,
+  schoolYears,
   students,
   subjects,
   type TenantTransaction,
   teachings,
   users,
 } from '@registro/db';
-import { type BookingRefusal, bookingDecision, newId, overlaps } from '@registro/domain';
+import {
+  type BookingRefusal,
+  bookingDecision,
+  dayStatus,
+  italianInstant,
+  newId,
+  overlaps,
+  parseClock,
+  recurringSlots,
+} from '@registro/domain';
 import { and, asc, eq, gt, gte, inArray, isNull, lte, or, sql } from 'drizzle-orm';
+import { lessonCalendar } from '../calendar/school-calendar';
 import {
   classOfStudent,
   hasAnyRole,
@@ -93,6 +106,84 @@ export class MeetingsService {
           action: 'meeting_slot.publish',
           targetId: id,
           details: { startsAt: input.startsAt },
+        },
+      };
+    });
+  }
+
+  /**
+   * A weekly reception hour cut into blocks until a date. Days the school is closed (calendar
+   * of the school year: holidays and closures of the whole school) and past days are skipped,
+   * blocks that overlap a slot already published are left out; all the rest in one act.
+   */
+  publishRecurring(
+    ctx: SchoolContext,
+    input: PublishRecurringSlots,
+  ): Promise<RecurringSlotsResult> {
+    requireAnyRole(ctx, TEACHER_ROLES);
+    if ((Date.parse(input.until) - Date.parse(input.startsOn)) / 86_400_000 > 200)
+      throw unprocessable('range_too_long', 'Al massimo 200 giorni alla volta.');
+    const today = todayInItaly();
+    return this.actions.write(ctx, async (tx) => {
+      const years = await tx
+        .select()
+        .from(schoolYears)
+        .where(
+          and(lte(schoolYears.startsOn, input.until), gte(schoolYears.endsOn, input.startsOn)),
+        );
+      const calendars = await Promise.all(
+        years.map(async (y) => ({ year: y, calendar: await lessonCalendar(tx, y.id) })),
+      );
+      const skippedDays: string[] = [];
+      const isOpen = (date: string) => {
+        const c = calendars.find((x) => x.year.startsOn <= date && date <= x.year.endsOn);
+        const open = date > today && !!c?.calendar && dayStatus(c.calendar, date).lessonDay;
+        if (!open) skippedDays.push(date);
+        return open;
+      };
+      const blocks = recurringSlots(
+        {
+          weekday: input.weekday,
+          from: parseClock(input.from) as number,
+          to: parseClock(input.to) as number,
+          blockMinutes: input.blockMinutes,
+          startsOn: input.startsOn,
+          until: input.until,
+        },
+        isOpen,
+      );
+      const existing = await tx
+        .select({ startsAt: meetingSlots.startsAt, durationMinutes: meetingSlots.durationMinutes })
+        .from(meetingSlots)
+        .where(and(eq(meetingSlots.teacherId, ctx.userId), isNull(meetingSlots.cancelledAt)));
+      const ids: string[] = [];
+      let overlapping = 0;
+      for (const b of blocks) {
+        const startsAt = new Date(italianInstant(b.date, b.start));
+        if (
+          existing.some((slot) => overlaps(slot, { startsAt, durationMinutes: input.blockMinutes }))
+        ) {
+          overlapping++;
+          continue;
+        }
+        const id = newId('meetingSlot');
+        await tx.insert(meetingSlots).values({
+          id,
+          schoolId: ctx.schoolId,
+          teacherId: ctx.userId,
+          startsAt,
+          durationMinutes: input.blockMinutes,
+          capacity: input.capacity,
+          location: input.location,
+        });
+        ids.push(id);
+      }
+      return {
+        result: { ids, skippedDays: [...new Set(skippedDays)], overlapping },
+        record: {
+          action: 'meeting_slot.publish_recurring',
+          targetId: null,
+          details: { ...input, created: ids.length },
         },
       };
     });

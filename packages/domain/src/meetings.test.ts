@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { type BookingRequest, bookingDecision, overlaps } from './meetings';
+import {
+  type BookingRequest,
+  bookingDecision,
+  italianInstant,
+  overlaps,
+  recurringSlots,
+} from './meetings';
 
 const at = (time: string) => new Date(`2026-11-05T${time}:00+01:00`);
 const NOW = new Date('2026-11-01T09:00:00+01:00');
@@ -67,5 +73,30 @@ describe('bookingDecision', () => {
         request({ guardianBookings: [{ startsAt: at('09:50'), durationMinutes: 10 }] }),
       ),
     ).toEqual({ ok: true });
+  });
+});
+
+describe('recurringSlots', () => {
+  it('cuts every Tuesday 10-11 into 10-minute blocks, skipping closed days', () => {
+    const slots = recurringSlots(
+      {
+        weekday: 2,
+        from: 600,
+        to: 660,
+        blockMinutes: 10,
+        startsOn: '2026-10-19',
+        until: '2026-11-04',
+      },
+      (d) => d !== '2026-10-27',
+    );
+    expect([...new Set(slots.map((s) => s.date))]).toEqual(['2026-10-20', '2026-11-03']);
+    expect(slots.filter((s) => s.date === '2026-10-20').map((s) => s.start)).toEqual([
+      600, 610, 620, 630, 640, 650,
+    ]);
+  });
+
+  it('gives Italian local times as instants, summer and winter', () => {
+    expect(italianInstant('2026-10-20', 600)).toBe('2026-10-20T08:00:00.000Z');
+    expect(italianInstant('2026-11-03', 600)).toBe('2026-11-03T09:00:00.000Z');
   });
 });

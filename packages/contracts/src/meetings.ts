@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { CancellationSchema, idOf } from './common';
+import { CancellationSchema, ClockSchema, DateSchema, idOf } from './common';
 
 /** An instant with its offset, e.g. `2026-11-05T16:00:00+01:00`. */
 export const InstantSchema = z.iso.datetime({ offset: true });
@@ -9,6 +9,33 @@ export const PublishMeetingSlotSchema = z.object({
   durationMinutes: z.number().int().min(5).max(240),
   capacity: z.number().int().min(1).max(50).default(1),
   location: z.string().trim().max(200).default(''),
+});
+
+/** «Ogni martedì 10-11 a blocchi di 10 minuti» until a date: the slots are made for each week. */
+export const PublishRecurringSlotsSchema = z
+  .object({
+    /** ISO weekday, 1 = Monday. */
+    weekday: z.number().int().min(1).max(7),
+    from: ClockSchema,
+    to: ClockSchema,
+    blockMinutes: z.number().int().min(5).max(240),
+    startsOn: DateSchema,
+    until: DateSchema,
+    capacity: z.number().int().min(1).max(50).default(1),
+    location: z.string().trim().max(200).default(''),
+  })
+  .refine((v) => v.from < v.to, { message: 'from must precede to', path: ['to'] })
+  .refine((v) => v.startsOn <= v.until, {
+    message: 'startsOn must not follow until',
+    path: ['until'],
+  });
+
+export const RecurringSlotsResultSchema = z.object({
+  ids: z.array(z.string()),
+  /** Days left out: the school is closed (calendar) or they are past. */
+  skippedDays: z.array(z.string()),
+  /** Blocks left out because they overlap a slot already published. */
+  overlapping: z.number(),
 });
 
 export const MeetingBookingSchema = z.object({
@@ -57,3 +84,5 @@ export type MeetingBooking = z.infer<typeof MeetingBookingSchema>;
 export type TeacherMeetingSlot = z.infer<typeof TeacherMeetingSlotSchema>;
 export type BookableMeetingSlot = z.infer<typeof BookableMeetingSlotSchema>;
 export type BookMeeting = z.infer<typeof BookMeetingSchema>;
+export type PublishRecurringSlots = z.infer<typeof PublishRecurringSlotsSchema>;
+export type RecurringSlotsResult = z.infer<typeof RecurringSlotsResultSchema>;

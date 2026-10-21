@@ -10,6 +10,9 @@ import {
   idOf,
   type PublishMeetingSlot,
   PublishMeetingSlotSchema,
+  type PublishRecurringSlots,
+  PublishRecurringSlotsSchema,
+  RecurringSlotsResultSchema,
   TeacherMeetingSlotSchema,
 } from '@registro/contracts';
 import { z } from 'zod';
@@ -37,6 +40,16 @@ export class MeetingsController {
     @Body(new ZodValidationPipe(PublishMeetingSlotSchema)) body: PublishMeetingSlot,
   ) {
     return this.meetings.publishSlot(ctx, body);
+  }
+
+  /** A weekly reception hour in blocks until a date, skipping the days the school is closed. */
+  @Post('meeting-slots/recurring')
+  @ApiOkResponse({ schema: openApiSchema(RecurringSlotsResultSchema) })
+  publishRecurring(
+    @CurrentSchool() ctx: SchoolContext,
+    @Body(new ZodValidationPipe(PublishRecurringSlotsSchema)) body: PublishRecurringSlots,
+  ) {
+    return this.meetings.publishRecurring(ctx, body);
   }
 
   /** The signed-in teacher's slots with their bookings; by default the next 30 days. */
