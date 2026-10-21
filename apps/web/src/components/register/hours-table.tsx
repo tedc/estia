@@ -36,9 +36,28 @@ export function HoursTable({
   onSelect: (slot: number) => void;
   onChanged: () => void;
 }) {
-  const { me, directory, personName, subjectName, call } = useSession();
+  const { me, can, directory, personName, subjectName, call } = useSession();
   const toast = useToast();
-  const [cancelling, setCancelling] = useState<Lesson | null>(null);
+  const [cancelling, setCancelling] = useState<{
+    title: string;
+    hint: string;
+    path: string;
+    done: string;
+  } | null>(null);
+  const cancelLesson = (lesson: Lesson) =>
+    setCancelling({
+      title: `Annulla la ${ordinal(lesson.slot)} ora del ${formatDate(lesson.date)}`,
+      hint: 'La lezione resta nel registro come annullata, con il motivo, l’autore e la data.',
+      path: `/lessons/${lesson.id}/cancel`,
+      done: 'Lezione annullata',
+    });
+  const cancelAssignment = (a: Lesson['assignments'][number]) =>
+    setCancelling({
+      title: `Annulla il compito per ${shortDate(a.dueOn)}`,
+      hint: 'Il compito sparisce dall’agenda di studenti e famiglie e resta nel registro come annullato.',
+      path: `/homework-assignments/${a.id}/cancel`,
+      done: 'Compito annullato',
+    });
   const wd = weekdayOf(date);
   const myPosts = (directory?.teachings ?? []).filter(
     (t) => t.classGroupId === classId && t.teacherId === me.user.id,
@@ -254,7 +273,17 @@ export function HoursTable({
                           <div key={a.id}>
                             {a.text}
                             <br />
-                            <span className="tag">Per {shortDate(a.dueOn)}</span>
+                            <span className="tag">Per {shortDate(a.dueOn)}</span>{' '}
+                            {signedByMe || can.office ? (
+                              <button
+                                type="button"
+                                className="btn small ghost"
+                                aria-label={`Annulla il compito per ${shortDate(a.dueOn)}`}
+                                onClick={() => cancelAssignment(a)}
+                              >
+                                Annulla
+                              </button>
+                            ) : null}
                           </div>
                         ))
                     ) : (
@@ -302,7 +331,8 @@ export function HoursTable({
                         <button
                           type="button"
                           className="btn small ghost"
-                          onClick={() => setCancelling(lesson)}
+                          aria-label={`Annulla la ${ordinal(lesson.slot)} ora`}
+                          onClick={() => cancelLesson(lesson)}
                         >
                           Annulla
                         </button>
@@ -325,13 +355,13 @@ export function HoursTable({
       </table>
       {cancelling ? (
         <CancelDialog
-          title={`Annulla la ${ordinal(cancelling.slot)} ora del ${formatDate(cancelling.date)}`}
-          hint="La lezione resta nel registro come annullata, con il motivo, l’autore e la data."
+          title={cancelling.title}
+          hint={cancelling.hint}
           onClose={() => setCancelling(null)}
           onConfirm={async (reason) => {
             const ok = await toast.run(
-              () => call(`/lessons/${cancelling.id}/cancel`, { method: 'POST', body: { reason } }),
-              'Lezione annullata',
+              () => call(cancelling.path, { method: 'POST', body: { reason } }),
+              cancelling.done,
             );
             if (ok) {
               setCancelling(null);

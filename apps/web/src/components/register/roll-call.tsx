@@ -20,6 +20,7 @@ import {
   weekdayOf,
 } from '@/lib/format';
 import type { DayData } from './day-data';
+import { CancelDialog } from './hours-table';
 
 const CORRECTION = { reason: 'Corretto durante l’appello' };
 const HEAT = 30;
@@ -45,11 +46,12 @@ export function RollCall({
   gradeSubjectId: string | null;
   onChanged: () => void;
 }) {
-  const { call, directory, personName, subjectName, me } = useSession();
+  const { call, can, directory, personName, subjectName, me } = useSession();
   const toast = useToast();
   const [editing, setEditing] = useState<Editing>(null);
   const [gradeKind, setGradeKind] = useState<'oral' | 'written' | 'practical' | 'graphic'>('oral');
   const [outOfClass, setOutOfClass] = useState<RollCallEntry | null>(null);
+  const [cancelOut, setCancelOut] = useState<string | null>(null);
   const presidenza = (directory?.members ?? []).filter((m) =>
     ['principal', 'vice_principal'].includes(m.role),
   );
@@ -287,8 +289,29 @@ export function RollCall({
                         </button>
                       </form>
                     ) : entry.status === 'out_of_class' ? (
-                      <span className="tag accent">
-                        Fuori classe: {OUT_OF_CLASS_LABELS[entry.activity ?? 'other']}
+                      <span className="actions">
+                        <span className="tag accent">
+                          Fuori classe: {OUT_OF_CLASS_LABELS[entry.activity ?? 'other']}
+                        </span>
+                        {(() => {
+                          const record = data.outOfClass.find(
+                            (o) =>
+                              o.studentId === entry.studentId &&
+                              !o.cancellation &&
+                              o.fromSlot <= slot &&
+                              slot <= o.toSlot,
+                          );
+                          return record && (can.office || record.recordedBy === me.user.id) ? (
+                            <button
+                              type="button"
+                              className="btn small ghost"
+                              aria-label={`Annulla il fuori classe di ${name}`}
+                              onClick={() => setCancelOut(record.id)}
+                            >
+                              Annulla
+                            </button>
+                          ) : null;
+                        })()}
                       </span>
                     ) : (
                       <fieldset
@@ -417,6 +440,22 @@ export function RollCall({
         <p className="empty">
           Nessuno studente iscritto in questa data. La segreteria iscrive gli studenti.
         </p>
+      ) : null}
+      {cancelOut ? (
+        <CancelDialog
+          title="Annulla il fuori classe"
+          hint="Lo studente torna in aula per quelle ore; l’annotazione resta come annullata."
+          onClose={() => setCancelOut(null)}
+          onConfirm={async (reason) => {
+            if (
+              await run(
+                [[`/out-of-class/${cancelOut}/cancel`, { reason }]],
+                'Fuori classe annullato',
+              )
+            )
+              setCancelOut(null);
+          }}
+        />
       ) : null}
       {outOfClass ? (
         <OutOfClassDialog

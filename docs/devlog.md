@@ -211,3 +211,4 @@ Breve: i dettagli stanno nei commit e nei documenti.
 - 2026-10-21 — feat(web): SCR-W1 gruppi di classe in `/segreteria/gruppi` (creazione e aggiunta di studenti per classe), e2e in `apps/web/e2e/office.e2e.ts`. Aperta WEBAPI-11 (componenti di un gruppo).
 - 2026-10-21 — feat(web): SCR-W2 «Trasferimento o ritiro» e «Percorso a scuola» in `/segreteria/studenti/[id]`; il cambio di classe usa `POST /enrollments/:id/class-change`; e2e in `office.e2e.ts`.
 - 2026-10-21 — feat(web): SCR-W3 «Annulla» con motivo su attività di PCTO (chi l’ha registrata o la segreteria), provvedimenti e note sanitarie in `/studenti/[id]`; e2e in `office.e2e.ts`.
+- 2026-10-21 — feat(web): SCR-W4 «Annulla» con motivo sui compiti assegnati (riga dell’ora) e sul fuori classe (appello); e2e in `apps/web/e2e/register.e2e.ts`.

@@ -156,7 +156,6 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | [WEBAPI-9](tasks/WEBAPI-9.md) | maggiore età in `GET /me/students`, per mostrare allo studente se può giustifica | media | — |
 | [WEBAPI-10](tasks/WEBAPI-10.md) | media della classe e materie sotto il 6 calcolate dall'API | media | — |
 | [WEBAPI-11](tasks/WEBAPI-11.md) | componenti di un gruppo di classe | media | — |
-| [SCR-W4](tasks/SCR-W4.md) | Annullare un compito assegnato e un fuori classe | facile | — |
 | [SCR-W5](tasks/SCR-W5.md) | Accettare una giustificazione in deroga (coordinatore) | facile | — |
 | [SCR-W6](tasks/SCR-W6.md) | Lista di evacuazione a un'ora esatta | facile | — |
 | [SCR-W7](tasks/SCR-W7.md) | Lezioni di un gruppo (religione, lingue) nel registro | facile | — |
@@ -243,3 +242,4 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | SCR-W1: gruppi di classe in segreteria (`/segreteria/gruppi`) | 2026-10-21 |
 | SCR-W2: trasferimento o ritiro e percorso a scuola nella scheda della segreteria | 2026-10-21 |
 | SCR-W3: annullare PCTO, provvedimenti e note sanitarie dalla scheda dello studente | 2026-10-21 |
+| SCR-W4: annullare un compito assegnato e un fuori classe dal registro di classe | 2026-10-21 |
