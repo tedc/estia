@@ -6,16 +6,21 @@ import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { AppModule } from './app.module';
 import type { Auth } from './auth/auth';
 import { registerAuthRoutes } from './auth/routes';
-import { AUTH } from './common/tokens';
+import { JsonLogger, type LogSink } from './common/logger';
+import { AUTH, LOGGER } from './common/tokens';
 import { type AppConfig, loadConfig } from './config';
 
-export async function createApp(config: AppConfig): Promise<NestFastifyApplication> {
+export async function createApp(
+  config: AppConfig,
+  options: { logSink?: LogSink } = {},
+): Promise<NestFastifyApplication> {
+  const logger = new JsonLogger(config.LOG_LEVEL, options.logSink);
   const app = await NestFactory.create<NestFastifyApplication>(
-    AppModule.forRoot(config),
+    AppModule.forRoot(config, logger),
     // Every request gets a fresh random id, never one sent by the client: it ties an error body
     // to its log line without letting a caller forge or reuse ids.
     new FastifyAdapter({ genReqId: () => randomUUID(), requestIdHeader: false }),
-    { logger: ['error', 'warn'] },
+    { logger },
   );
   app.enableShutdownHooks();
   app
@@ -23,6 +28,16 @@ export async function createApp(config: AppConfig): Promise<NestFastifyApplicati
     .getInstance()
     .addHook('onRequest', async (request, reply) => {
       reply.header('x-request-id', request.id);
+    })
+    // One line per request: the route pattern, never the URL with its ids and query.
+    .addHook('onResponse', async (request, reply) => {
+      logger.write('info', 'request', {
+        requestId: request.id,
+        method: request.method,
+        route: request.routeOptions.url ?? 'unmatched',
+        status: reply.statusCode,
+        ms: Math.round(reply.elapsedTime),
+      });
     });
   // Attachments arrive as raw bytes: the type is read from the content, the size is capped here.
   app

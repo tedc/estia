@@ -9,6 +9,7 @@ import {
 import { betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { genericOAuth } from 'better-auth/plugins/generic-oauth';
+import type { JsonLogger } from '../common/logger';
 import type { AppConfig } from '../config';
 
 export const AUTH_BASE_PATH = '/api/auth';
@@ -35,8 +36,13 @@ export type Auth = ReturnType<typeof createAuth>;
  * Better Auth on the `registro_auth` connection: sign-in happens before a school is known, so it
  * never touches school data. Self sign-up is off: people are added by their school.
  */
-export function createAuth(config: AppConfig, authDb: Database) {
+export function createAuth(config: AppConfig, authDb: Database, logger?: JsonLogger) {
   return betterAuth({
+    // The library's messages only, never its arguments (queries, users, tokens).
+    logger: {
+      log: (level, message) =>
+        logger?.write(level === 'debug' ? 'debug' : level, message, { context: 'auth' }),
+    },
     baseURL: config.PUBLIC_API_URL,
     basePath: AUTH_BASE_PATH,
     secret: config.AUTH_SECRET,

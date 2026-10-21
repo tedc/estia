@@ -3,6 +3,20 @@
 Ogni voce: data, decisione, perché, alternative scartate. Le voci non si cancellano: una
 decisione superata si segna come tale e si rimanda a quella nuova.
 
+## 2026-10-21: log in JSON, per modello di rotta, senza dati personali
+
+**Decisione.** L'API scrive una riga JSON per evento su standard output (`JsonLogger`,
+`apps/api/src/common/logger.ts`, livello `LOG_LEVEL`): una riga per richiesta con `requestId`,
+metodo, **modello della rotta** (`/students/:id/grades`, mai l'URL con id e query), stato e
+millisecondi; un errore inatteso con classe, codice e righe dello stack, **senza il messaggio**, che
+può citare i dati che hanno violato una regola. Better Auth passa dallo stesso logger, solo con il
+messaggio. Chiude API-2.
+**Perché.** I log escono dal perimetro del database (piattaforma, conservazione): non devono
+contenere dati personali (`docs/rules/privacy-ai.md`). Il modello di rotta basta per capire cosa è
+successo; l'id della richiesta lega il log alla risposta che ha visto la persona.
+**Scartato.** pino di Fastify con i serializzatori: scrive l'URL completo, e va filtrato campo per
+campo.
+
 ## 2026-10-21: l'archivio pubblico dell'albo senza oggetto
 
 **Decisione.** Nelle pagine pubbliche (`GET /public/schools/:code/notices?view=archive`) un atto il

@@ -3,6 +3,7 @@ import { ApiErrorSchema } from '@registro/contracts';
 import { describe, expect, it } from 'vitest';
 import { forbidden } from './api-errors';
 import { ApiExceptionFilter } from './api-exception.filter';
+import { JsonLogger } from './logger';
 
 /** The filter alone: what reaches the client for errors no route test can provoke. */
 function respond(exception: unknown) {
@@ -20,11 +21,10 @@ function respond(exception: unknown) {
   const host = {
     switchToHttp: () => ({ getResponse: () => reply, getRequest: () => ({ id: 'req-test' }) }),
   } as unknown as ArgumentsHost;
-  const filter = new ApiExceptionFilter();
-  // Unexpected errors are logged; keep the test output quiet.
-  (filter as unknown as { logger: { error: () => void } }).logger = { error: () => {} };
+  const lines: string[] = [];
+  const filter = new ApiExceptionFilter(new JsonLogger('debug', (line) => lines.push(line)));
   filter.catch(exception, host);
-  return sent;
+  return { ...sent, log: lines.join('\n') };
 }
 
 describe('ApiExceptionFilter', () => {
@@ -34,6 +34,13 @@ describe('ApiExceptionFilter', () => {
     expect(ApiErrorSchema.parse(sent.body)).toEqual({
       error: { code: 'internal_error', message: 'Errore interno.', requestId: 'req-test' },
     });
+    // Logged with its request id and class, never with its message.
+    expect(JSON.parse(sent.log)).toMatchObject({
+      level: 'error',
+      requestId: 'req-test',
+      error: 'Error',
+    });
+    expect(sent.log).not.toContain('mario.rossi');
   });
 
   it('keeps the stable code of an API error and adds the request id', () => {

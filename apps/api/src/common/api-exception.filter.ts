@@ -4,9 +4,12 @@ import {
   type ExceptionFilter,
   HttpException,
   HttpStatus,
-  Logger,
+  Inject,
+  Optional,
 } from '@nestjs/common';
 import type { FastifyReply, FastifyRequest } from 'fastify';
+import { errorFields, JsonLogger } from './logger';
+import { LOGGER } from './tokens';
 
 interface ErrorBody {
   error: { code: string; message: string; requestId?: string };
@@ -44,7 +47,7 @@ const DATABASE_ERRORS: Record<string, { status: HttpStatus; code: string; messag
  */
 @Catch()
 export class ApiExceptionFilter implements ExceptionFilter {
-  private readonly logger = new Logger('api');
+  constructor(@Optional() @Inject(LOGGER) private readonly logger: JsonLogger = new JsonLogger()) {}
 
   catch(exception: unknown, host: ArgumentsHost): void {
     const reply = host.switchToHttp().getResponse<FastifyReply>();
@@ -69,10 +72,8 @@ export class ApiExceptionFilter implements ExceptionFilter {
         return { status: known.status, body: { error: { code: known.code, message, requestId } } };
       }
     }
-    this.logger.error(
-      `request ${requestId} failed`,
-      exception instanceof Error ? exception.stack : String(exception),
-    );
+    // The class, code and frames of the error: its message can quote the data that broke it.
+    this.logger.write('error', 'request failed', { requestId, ...errorFields(exception) });
     return {
       status: HttpStatus.INTERNAL_SERVER_ERROR,
       body: { error: { code: 'internal_error', message: 'Errore interno.', requestId } },

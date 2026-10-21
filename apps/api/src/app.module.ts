@@ -19,11 +19,13 @@ import { ClassEventsController } from './class-events/class-events.controller';
 import { ClassEventsService } from './class-events/class-events.service';
 import { SchoolActions } from './common/actions';
 import { ApiExceptionFilter } from './common/api-exception.filter';
+import { JsonLogger } from './common/logger';
 import {
   APP_CONFIG,
   AUTH,
   AUTH_DATABASE,
   DATABASE,
+  LOGGER,
   PAYMENT_GATEWAY,
   STORAGE,
 } from './common/tokens';
@@ -111,7 +113,10 @@ export class AppModule implements OnApplicationShutdown {
   private static handles: DatabaseHandle[] = [];
 
   /** Two connections on purpose: school data under RLS, and sign-in (docs/architecture.md). */
-  static forRoot(config: AppConfig): DynamicModule {
+  static forRoot(
+    config: AppConfig,
+    logger: JsonLogger = new JsonLogger(config.LOG_LEVEL),
+  ): DynamicModule {
     const app = createDatabase(config.DATABASE_URL);
     const authDb = createDatabase(config.AUTH_DATABASE_URL);
     AppModule.handles = [app, authDb];
@@ -168,7 +173,8 @@ export class AppModule implements OnApplicationShutdown {
         { provide: APP_CONFIG, useValue: config },
         { provide: DATABASE, useValue: app.db },
         { provide: AUTH_DATABASE, useValue: authDb.db },
-        { provide: AUTH, useValue: createAuth(config, authDb.db) },
+        { provide: LOGGER, useValue: logger },
+        { provide: AUTH, useValue: createAuth(config, authDb.db, logger) },
         { provide: APP_FILTER, useClass: ApiExceptionFilter },
         { provide: STORAGE, useValue: createStorage(config) },
         { provide: PAYMENT_GATEWAY, useValue: createPaymentGateway(config) },

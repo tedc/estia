@@ -23,7 +23,9 @@ export interface Harness {
   close: () => Promise<void>;
 }
 
-export async function startHarness(): Promise<Harness> {
+export async function startHarness(
+  options: { logLevel?: string; logSink?: (line: string) => void } = {},
+): Promise<Harness> {
   const owner = createDatabase(OWNER_URL as string);
   const auth = createDatabase(AUTH_URL as string);
   const app = await createApp(
@@ -34,7 +36,10 @@ export async function startHarness(): Promise<Harness> {
       WEB_ORIGIN,
       STORAGE_LOCAL_DIR: await mkdtemp(join(tmpdir(), 'registro-attachments-')),
       ATTACHMENT_MAX_BYTES: String(64 * 1024),
+      // Quiet tests: request lines only where a test asks for them.
+      LOG_LEVEL: options.logLevel ?? 'warn',
     }),
+    { logSink: options.logSink },
   );
   await app.init();
   await app.getHttpAdapter().getInstance().ready();

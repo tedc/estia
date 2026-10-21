@@ -129,7 +129,6 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | [PAG-5](tasks/PAG-5.md) | Riconciliazione periodica e posizioni orfane | media | — |
 | [PAG-6](tasks/PAG-6.md) | Rimborso di un avviso pagato | media | — |
 | [PAG-7](tasks/PAG-7.md) | Rate (acconto e saldo) e stato per uscita | media | — |
-| [API-2](tasks/API-2.md) | Logging strutturato con id della richiesta | media | — |
 | [OPS-1](tasks/OPS-1.md) | Dockerfile di produzione per api e web | media | — |
 | [PWA-1](tasks/PWA-1.md) | Icone PNG 192/512 per l'installazione | facile | — |
 | [WEBT-1](tasks/WEBT-1.md) | Test end-to-end della webapp in CI | difficile | — |
@@ -245,3 +244,4 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | Test end-to-end della webapp con Playwright e axe (manca solo la CI) | 2026-10-21 |
 | Formato degli errori uniforme con `requestId` UUID e `x-request-id`, codici stabili per gli errori HTTP (API-1) | 2026-10-21 |
 | Un ufficio assegna solo i ruoli di cui ha i poteri, nessuno a sé stesso (RUO-3, revisione di sicurezza) | 2026-10-21 |
+| Log in JSON con `requestId` e modello di rotta, senza dati personali (API-2) | 2026-10-21 |

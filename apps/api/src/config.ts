@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { LOG_LEVELS } from './common/logger';
 
 const optionalUrl = z.string().url().optional();
 
@@ -36,6 +37,8 @@ const ConfigSchema = z
       .positive()
       .max(50 * 1024 * 1024)
       .default(10 * 1024 * 1024),
+    // JSON lines on standard output, never personal data (src/common/logger.ts).
+    LOG_LEVEL: z.enum(LOG_LEVELS).default('info'),
     // `production` turns off what exists only for development (the fake payment partner).
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
     // pagoPA notices go through a payment partner (src/payment-gateway/): only `fake` exists, and
