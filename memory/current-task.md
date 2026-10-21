@@ -2,7 +2,7 @@
 
 > Stato vivo: si sovrascrive a fine sessione (`/handoff`). Solo lo stato attuale, la storia sta
 > in `docs/devlog.md`.
-> Aggiornato: 2026-10-21
+> Aggiornato: 2026-10-21 (sera)
 
 ## Dove siamo
 
@@ -30,13 +30,13 @@ menu con una pagina «in preparazione»: le schermate vere sono compiti in `docs
 
 ## Prossima azione
 
-Scegli una scheda di `docs/gaps.md` (comando `prendi-compito`; un modulo nuovo con `modulo-api`,
-in `.opencode/commands/`). Priorità consigliate: le schede WEB (interfaccia dei moduli del 20 e
-21/10), il worker delle notifiche, il driver vero di pagoPA e dello storage S3.
-Da far verificare a un esperto tutte le voci «Da verificare» di `docs/decisions.md` (molte del 21/10:
-monte ore sul calendario, comportamento e sospensione del giudizio, maggiorenni, accompagnatori,
-diritto alla disconnessione, modello delle competenze, numero legale, protocollo, albo, CCNL per
-ferie e permessi, pagoPA).
+In corso (Claude, 21/10): revisione di sicurezza dei moduli del 21/10 **chiusa** (riepilogo in
+`docs/security.md`, migrazione 0086: il database di sviluppo va aggiornato con `pnpm db:migrate`);
+ora le schede `difficile` dell'indice, una per commit.
+Per i modelli gratuiti: schede `facile` (WEB-*, SCR-W*), poi TEST-1 (`media`, solo test). La
+scheda SEC-1 ha già il test da sbloccare (`it.skip` con `// TASK SEC-1`).
+Da far verificare a un esperto tutte le voci «Da verificare» di `docs/decisions.md` e i punti «Da
+decidere» di `docs/security.md`.
 SPID dal vivo con iam-proxy-italia resta **in attesa dell'umano** (disco e `/etc/hosts`).
 
 ## In attesa dall'umano
