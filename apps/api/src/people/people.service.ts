@@ -74,6 +74,25 @@ export class PeopleService {
     );
   }
 
+  /** The personnel only (teachers, ATA, presidenza, referents): no families, no students. */
+  listStaff(ctx: SchoolContext): Promise<Member[]> {
+    requireAnyRole(ctx, [...new Set([...STAFF_ROLES, ...rolesWith('staff.admin')])]);
+    return this.actions.read(ctx, (tx) =>
+      tx
+        .select({
+          membershipId: memberships.id,
+          userId: users.id,
+          displayName: users.displayName,
+          email: users.email,
+          role: memberships.role,
+        })
+        .from(memberships)
+        .innerJoin(users, eq(users.id, memberships.userId))
+        .where(inArray(memberships.role, [...PASSWORD_ROLES]))
+        .orderBy(asc(users.displayName)),
+    );
+  }
+
   /**
    * Adds a person with a role. The person may already exist (a parent with children in two
    * schools): they are found by email on the auth connection, which sees accounts but no school

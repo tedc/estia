@@ -40,6 +40,12 @@ export class PeopleController {
     return this.people.listMembers(ctx);
   }
 
+  /** The personnel only: teachers, ATA, presidenza and referents, without families and students. */
+  @Get('staff-members')
+  listStaff(@CurrentSchool() ctx: SchoolContext) {
+    return this.people.listStaff(ctx);
+  }
+
   @Post('members')
   addMember(
     @CurrentSchool() ctx: SchoolContext,

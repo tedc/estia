@@ -114,4 +114,24 @@ describe.skipIf(!HAS_TEST_DATABASE)('granting roles, end to end', () => {
         .map((m: { displayName: string }) => m.displayName),
     ).toContain('Nuova Dirigente');
   });
+
+  it('lets the register administration grant the other staff roles, not a teacher', async () => {
+    const created = await s.secretary.post('/members', member('technical_assistant'));
+    expect(created.statusCode).toBe(201);
+    expect(error(await s.teacher.client.post('/members', member('school_assistant')))).toEqual([
+      403,
+      'role_required',
+    ]);
+  });
+
+  it('lists the personnel without families and students', async () => {
+    const student = await addMember(s, 'student', 'Studente di prova');
+    const staff = (await s.secretary.get('/staff-members')).json();
+    const roles = new Set(staff.map((m: { role: string }) => m.role));
+    expect(roles.has('teacher')).toBe(true);
+    expect(roles.has('technical_assistant')).toBe(true);
+    expect(roles.has('guardian')).toBe(false);
+    expect(staff.some((m: { userId: string }) => m.userId === student.userId)).toBe(false);
+    expect(error(await s.parent.client.get('/staff-members'))).toEqual([403, 'role_required']);
+  });
 });

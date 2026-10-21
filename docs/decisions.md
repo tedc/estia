@@ -1399,3 +1399,13 @@ per il numero di partecipanti autorizzati, uno in più per ogni partecipante aut
 PEI nell'anno dell'uscita (422 `extra_companion_required`, `packages/domain/src/trips.ts`). La
 risposta dice solo che manca un accompagnatore, mai chi ha il PEI. Il numero (uno per studente) è
 **da verificare** con un esperto (C.M. 291/1992 e regolamento d'istituto: a volte uno ogni due).
+
+## 2026-10-21 — Chi assegna i ruoli del personale non di dirigenza
+
+I ruoli del personale che non sono di dirigenza (docente, coordinatore, assistenti amministrativi e
+tecnici, collaboratori scolastici, animatore digitale, referenti) li assegna chi gestisce il
+registro (capacità `register.admin`: presidenza, segreteria, DSGA, ufficio alunni) con
+`POST /members`; dirigenza e DSGA solo il dirigente (`mayGrantRole`). Un docente riceve 403
+`role_required`. Resta così finché la scuola non chiede un ufficio del personale separato: allora
+si sposterà sulla capacità `staff.admin`. Test in `apps/api/src/people/grant-roles.e2e.test.ts`.
+L'elenco del solo personale è `GET /staff-members` (senza famiglie e studenti).
