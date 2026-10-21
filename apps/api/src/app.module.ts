@@ -28,6 +28,7 @@ import {
   LOGGER,
   PAYMENT_GATEWAY,
   STORAGE,
+  VIRUS_SCANNER,
 } from './common/tokens';
 import { CircularsController } from './communications/circulars.controller';
 import { CircularsService } from './communications/circulars.service';
@@ -92,6 +93,7 @@ import { StaffRequestsService } from './staff-requests/staff-requests.service';
 import { StatisticsController } from './statistics/statistics.controller';
 import { StatisticsService } from './statistics/statistics.service';
 import { createStorage } from './storage/storage';
+import { createVirusScanner } from './storage/virus-scanner';
 import { StructureController } from './structure/structure.controller';
 import { StructureService } from './structure/structure.service';
 import { PlanCycleController } from './student-plans/plan-cycle.controller';
@@ -184,6 +186,7 @@ export class AppModule implements OnApplicationShutdown {
         { provide: AUTH, useValue: createAuth(config, authDb.db, logger) },
         { provide: APP_FILTER, useClass: ApiExceptionFilter },
         { provide: STORAGE, useValue: createStorage(config) },
+        { provide: VIRUS_SCANNER, useValue: createVirusScanner(config) },
         { provide: PAYMENT_GATEWAY, useValue: createPaymentGateway(config) },
         SchoolContextGuard,
         SchoolActions,

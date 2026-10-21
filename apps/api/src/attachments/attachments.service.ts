@@ -11,12 +11,13 @@ import { attachments } from '@registro/db';
 import { checkUpload, newId } from '@registro/domain';
 import { and, asc, eq } from 'drizzle-orm';
 import { SchoolActions } from '../common/actions';
-import { badRequest, notFound } from '../common/api-errors';
-import { APP_CONFIG, STORAGE } from '../common/tokens';
+import { badRequest, notFound, unprocessable } from '../common/api-errors';
+import { APP_CONFIG, STORAGE, VIRUS_SCANNER } from '../common/tokens';
 import type { AppConfig } from '../config';
 import { cancellationBy, cancellationOf } from '../register/cancellation';
 import type { SchoolContext } from '../school-context/school-context';
 import type { FileStorage } from '../storage/storage';
+import type { VirusScanner } from '../storage/virus-scanner';
 import { requireOwnerAccess } from './owner-access';
 
 const REFUSALS = {
@@ -36,6 +37,7 @@ export class AttachmentsService {
     private readonly actions: SchoolActions,
     @Inject(STORAGE) private readonly storage: FileStorage,
     @Inject(APP_CONFIG) private readonly config: AppConfig,
+    @Inject(VIRUS_SCANNER) private readonly scanner: VirusScanner | null,
   ) {}
 
   async upload(
@@ -56,6 +58,17 @@ export class AttachmentsService {
     await this.actions.read(ctx, (tx) =>
       requireOwnerAccess(tx, ctx, query.ownerKind, query.ownerId, 'write', { sha256 }),
     );
+    // Scanned before any byte is stored; a scanner that fails refuses the file (never «clean»).
+    if (this.scanner) {
+      const scan = await this.scanner.scan(body).catch(() => null);
+      if (!scan)
+        throw unprocessable(
+          'virus_scan_failed',
+          'Non è stato possibile controllare il file: riprova.',
+        );
+      if (!scan.clean)
+        throw unprocessable('file_infected', 'Il file contiene un virus e non è stato caricato.');
+    }
     const id = newId('attachment');
     const storageKey = `${ctx.schoolId}/${id}`;
     await this.storage.put(storageKey, body, check.contentType);

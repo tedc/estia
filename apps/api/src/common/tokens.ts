@@ -9,3 +9,5 @@ export const STORAGE = Symbol('STORAGE');
 export const PAYMENT_GATEWAY = Symbol('PAYMENT_GATEWAY');
 /** The JSON logger (`src/common/logger.ts`). */
 export const LOGGER = Symbol('LOGGER');
+// The antivirus run on attachments before they are stored (src/storage/virus-scanner.ts).
+export const VIRUS_SCANNER = Symbol('VIRUS_SCANNER');

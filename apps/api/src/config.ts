@@ -64,6 +64,11 @@ const ConfigSchema = z
     SMTP_USER: z.string().min(1).optional(),
     SMTP_PASSWORD: z.string().min(1).optional(),
     SMTP_FROM: z.string().min(3).optional(),
+    // Antivirus on attachments: ClamAV (clamd) in production, the EICAR-only scanner in
+    // development and tests, or none.
+    VIRUS_SCANNER: z.enum(['none', 'test-signature', 'clamd']).default('test-signature'),
+    CLAMD_HOST: z.string().optional(),
+    CLAMD_PORT: z.coerce.number().int().positive().default(3310),
   })
   .superRefine((env, ctx) => {
     if (env.STORAGE_DRIVER === 's3') {
@@ -78,6 +83,12 @@ const ConfigSchema = z
         if (env[key] === undefined)
           ctx.addIssue({ code: 'custom', path: [key], message: 'required with STORAGE_DRIVER=s3' });
     }
+    if (env.VIRUS_SCANNER === 'clamd' && env.CLAMD_HOST === undefined)
+      ctx.addIssue({
+        code: 'custom',
+        path: ['CLAMD_HOST'],
+        message: 'required with VIRUS_SCANNER=clamd',
+      });
     if (env.PAYMENTS_DRIVER !== undefined && !['none', 'fake'].includes(env.PAYMENTS_DRIVER))
       ctx.addIssue({
         code: 'custom',
