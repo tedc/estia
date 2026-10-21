@@ -1,16 +1,24 @@
 import { Injectable } from '@nestjs/common';
-import type { AttendanceValidityResponse, StudentOverview } from '@registro/contracts';
+import type {
+  AttendanceValidityResponse,
+  StudentLesson,
+  StudentOverview,
+} from '@registro/contracts';
 import {
   attendanceEvents,
+  enrollments,
   grades,
+  homeworkAssignments,
   justifications,
+  lessons,
   noteStudents,
   notes,
   students,
+  studyGroupMembers,
   subjects,
 } from '@registro/db';
 import { weightedAverage } from '@registro/domain';
-import { and, asc, eq, inArray, isNull } from 'drizzle-orm';
+import { and, asc, eq, gte, inArray, isNull, lte, or } from 'drizzle-orm';
 import { classOfStudent, relationToStudent, todayInItaly } from '../common/access';
 import { SchoolActions } from '../common/actions';
 import { notFound } from '../common/api-errors';
@@ -131,6 +139,98 @@ export class StudentOverviewService {
         validity: (await yearValidity(tx, classGroupId, [studentId])).get(studentId) ?? UNKNOWN,
         notes: studentNotes,
       };
+    });
+  }
+
+  /**
+   * What was done in the classes of a student between two dates: the lessons of the class and of
+   * the student's own groups (a group they are not in, such as religion, stays out), with topic and
+   * homework, never cancelled ones. For the student, their families and their teachers.
+   */
+  lessons(
+    ctx: SchoolContext,
+    studentId: string,
+    from: string,
+    to: string,
+  ): Promise<StudentLesson[]> {
+    return this.actions.read(ctx, async (tx) => {
+      await relationToStudent(tx, ctx, studentId, todayInItaly());
+      const spans = await tx
+        .select({ e: enrollments })
+        .from(enrollments)
+        .where(
+          and(
+            eq(enrollments.studentId, studentId),
+            lte(enrollments.startsOn, to),
+            or(isNull(enrollments.endsOn), gte(enrollments.endsOn, from)),
+          ),
+        );
+      if (spans.length === 0) return [];
+      const groups = new Set(
+        (
+          await tx
+            .select({ studyGroupId: studyGroupMembers.studyGroupId })
+            .from(studyGroupMembers)
+            .where(
+              inArray(
+                studyGroupMembers.enrollmentId,
+                spans.map((s) => s.e.id),
+              ),
+            )
+        ).map((g) => g.studyGroupId),
+      );
+      const rows = await tx
+        .select({ lesson: lessons, subjectName: subjects.name })
+        .from(lessons)
+        .innerJoin(subjects, eq(subjects.id, lessons.subjectId))
+        .where(
+          and(
+            inArray(
+              lessons.classGroupId,
+              spans.map((s) => s.e.classGroupId),
+            ),
+            gte(lessons.date, from),
+            lte(lessons.date, to),
+            isNull(lessons.cancelledAt),
+          ),
+        )
+        .orderBy(asc(lessons.date), asc(lessons.slot));
+      // A lesson counts for the student only while enrolled in that class, and in their groups.
+      const mine = rows.filter(({ lesson }) => {
+        const span = spans.find(
+          (s) =>
+            s.e.classGroupId === lesson.classGroupId &&
+            s.e.startsOn <= lesson.date &&
+            (s.e.endsOn === null || s.e.endsOn >= lesson.date),
+        );
+        return span && (lesson.studyGroupId === null || groups.has(lesson.studyGroupId));
+      });
+      const assignments = mine.length
+        ? await tx
+            .select()
+            .from(homeworkAssignments)
+            .where(
+              and(
+                inArray(
+                  homeworkAssignments.lessonId,
+                  mine.map((m) => m.lesson.id),
+                ),
+                isNull(homeworkAssignments.cancelledAt),
+              ),
+            )
+            .orderBy(asc(homeworkAssignments.dueOn))
+        : [];
+      return mine.map(({ lesson, subjectName }) => ({
+        id: lesson.id,
+        date: lesson.date,
+        slot: lesson.slot,
+        subjectId: lesson.subjectId,
+        subjectName,
+        topic: lesson.topic,
+        assignments: assignments
+          .filter((a) => a.lessonId === lesson.id)
+          .map((a) => ({ dueOn: a.dueOn, text: a.text })),
+      }));
     });
   }
 }

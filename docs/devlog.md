@@ -59,6 +59,7 @@ Breve: i dettagli stanno nei commit e nei documenti.
 - WEBAPI-1: `GET /me/communications/sent` e la vista «Inviate» delle comunicazioni per il personale.
 - WEBAPI-2: la scheda della segreteria mostra genitori e tutori (`GET /students/:id/guardians` esisteva già), con gli esclusi e la maggiore età.
 - WEBAPI-3: `POST /students/:id/account` (solo la segreteria, una volta, mai l'account di un genitore) e il modulo nella scheda della segreteria.
+- WEBAPI-4: `GET /students/:id/lessons` (classe e gruppi dello studente, niente firme, al massimo due mesi), argomento accanto alle lezioni di oggi della famiglia.
 - Revisione chiusa: riepilogo in `docs/security.md`; schede nuove SEC-1 (difficile, con il test
   da sbloccare), TEST-1 (media), TRIP-3 (difficile); NOT-1 con il ricontrollo dei destinatari.
 

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { DateSchema } from './common';
 import { AttendanceEventSchema, GradeSchema, NoteSchema } from './register';
 
 export const SubjectAverageSchema = z.object({
@@ -28,3 +29,22 @@ export const StudentOverviewSchema = z.object({
 
 export type StudentOverview = z.infer<typeof StudentOverviewSchema>;
 export type AttendanceValidityResponse = z.infer<typeof AttendanceValiditySchema>;
+
+/** What was done in class, as a family or the student sees it: topic and homework, no signatures. */
+export const StudentLessonSchema = z.object({
+  id: z.string(),
+  date: z.string(),
+  slot: z.number(),
+  subjectId: z.string(),
+  subjectName: z.string(),
+  topic: z.string(),
+  assignments: z.array(z.object({ dueOn: z.string(), text: z.string() })),
+});
+export const StudentLessonsQuerySchema = z
+  .object({ from: DateSchema, to: DateSchema })
+  .refine((q) => q.from <= q.to, { message: 'from must not follow to' })
+  .refine((q) => Date.parse(q.to) - Date.parse(q.from) <= 62 * 86_400_000, {
+    message: 'at most two months at a time',
+  });
+export type StudentLesson = z.infer<typeof StudentLessonSchema>;
+export type StudentLessonsQuery = z.infer<typeof StudentLessonsQuerySchema>;

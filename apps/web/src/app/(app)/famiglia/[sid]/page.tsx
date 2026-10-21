@@ -1,6 +1,10 @@
 'use client';
 
-import { BookableMeetingSlotSchema, CommunicationSchema } from '@registro/contracts';
+import {
+  BookableMeetingSlotSchema,
+  CommunicationSchema,
+  StudentLessonSchema,
+} from '@registro/contracts';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useState } from 'react';
@@ -37,16 +41,20 @@ export default function FamilyTodayPage() {
   const [justifying, setJustifying] = useState<string | null>(null);
   const { data, error, reload } = useFamilyData(sid);
   const extra = useLoad(async () => {
-    const [communications, meetings] = await Promise.all([
+    const [communications, meetings, done] = await Promise.all([
       call('/me/communications', { schema: z.array(CommunicationSchema) }),
       can.guardian && !isSelf
         ? call(`/students/${sid}/meeting-slots`, {
             schema: z.array(BookableMeetingSlotSchema),
           }).catch(() => [])
         : Promise.resolve([]),
+      // What was done in class today, topic by topic.
+      call(`/students/${sid}/lessons?from=${today}&to=${today}`, {
+        schema: z.array(StudentLessonSchema),
+      }).catch(() => []),
     ]);
-    return { communications, meetings };
-  }, [call, sid, can.guardian, isSelf]);
+    return { communications, meetings, done };
+  }, [call, sid, can.guardian, isSelf, today]);
 
   if (error) return <ErrorNote error={error} retry={reload} />;
   if (!data || !me) return <Loading />;
@@ -201,7 +209,15 @@ export default function FamilyTodayPage() {
                   </span>
                   <div className="what">
                     {e.subjectName}
-                    <small>{e.teacherName}</small>
+                    <small>
+                      {e.teacherName}
+                      {(() => {
+                        const done = extra.data?.done.find(
+                          (l) => l.slot === e.slot && l.subjectId === e.subjectId,
+                        );
+                        return done?.topic ? ` · ${done.topic}` : '';
+                      })()}
+                    </small>
                   </div>
                   {tests.some((t) => t.date === today && t.subjectId === e.subjectId) ? (
                     <span className="tag ink">Verifica</span>
