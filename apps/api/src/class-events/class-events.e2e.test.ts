@@ -125,4 +125,37 @@ describe.skipIf(!HAS_TEST_DATABASE)('class register annotations, end to end', ()
       ),
     ).toEqual([422, 'rule_violated']);
   });
+
+  it('reads a campus communication in the classes of that plesso only', async () => {
+    const campusId = await created(s.secretary.post('/campuses', { name: 'Plesso di via Verdi' }));
+    const campusClass = await created(
+      s.secretary.post('/classes', { schoolYearId: s.yearId, level: 2, section: 'V', campusId }),
+    );
+    await created(
+      s.secretary.post('/teachings', {
+        schoolYearId: s.yearId,
+        teacherId: s.teacher.userId,
+        classGroupId: campusClass,
+        subjectId: s.subjectId,
+      }),
+    );
+    const notice = (
+      await s.secretary.post('/communications', {
+        title: 'Lavori nel cortile del plesso',
+        body: 'Testo.',
+        audience: { scope: 'campus', campusId, include: ['teachers'] },
+      })
+    ).json().id;
+    const read = (classGroupId: string, slot: number) =>
+      s.teacher.client.post('/class-events', {
+        classGroupId,
+        date: DAY,
+        kind: 'communication_read',
+        communicationId: notice,
+        fromSlot: slot,
+        toSlot: slot,
+      });
+    await created(read(campusClass, 2));
+    expect(error(await read(s.classId, 3))).toEqual([400, 'communication_not_for_class']);
+  });
 });

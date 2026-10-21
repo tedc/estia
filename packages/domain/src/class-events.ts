@@ -46,10 +46,20 @@ export function checkClassEvent(draft: ClassEventDraft): ClassEventCheck {
  * school. One addressed to named people is not for reading aloud in class.
  */
 export function readableInClass(
-  communication: { scope: CommunicationScope; classGroupId: string | null; withdrawn: boolean },
+  communication: {
+    scope: CommunicationScope;
+    classGroupId: string | null;
+    withdrawn: boolean;
+    /** The plesso of a campus communication. */
+    campusId?: string | null;
+  },
   classGroupId: string,
+  /** The plesso of the class: a campus communication is read in the classes of that plesso. */
+  classCampusId: string | null = null,
 ): boolean {
   if (communication.withdrawn) return false;
   if (communication.scope === 'school') return true;
+  if (communication.scope === 'campus')
+    return communication.campusId != null && communication.campusId === classCampusId;
   return communication.scope === 'class' && communication.classGroupId === classGroupId;
 }

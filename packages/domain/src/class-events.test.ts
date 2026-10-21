@@ -60,3 +60,17 @@ describe('readableInClass', () => {
     expect(readableInClass({ ...ofClass, withdrawn: true }, 'cls_a')).toBe(false);
   });
 });
+
+describe('a campus communication read in class', () => {
+  it('is read in the classes of its plesso only', () => {
+    const notice = {
+      scope: 'campus' as const,
+      classGroupId: null,
+      withdrawn: false,
+      campusId: 'cmp_a',
+    };
+    expect(readableInClass(notice, 'cls_1', 'cmp_a')).toBe(true);
+    expect(readableInClass(notice, 'cls_2', 'cmp_b')).toBe(false);
+    expect(readableInClass(notice, 'cls_3', null)).toBe(false);
+  });
+});

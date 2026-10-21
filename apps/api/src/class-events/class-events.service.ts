@@ -5,7 +5,7 @@ import type {
   CreateClassEvent,
   CreatedResponse,
 } from '@registro/contracts';
-import { classEvents, communications } from '@registro/db';
+import { classEvents, classGroups, communications } from '@registro/db';
 import { checkClassEvent, newId, readableInClass } from '@registro/domain';
 import { and, asc, eq, gte, lte } from 'drizzle-orm';
 import { isAdmin, requireClassReadAccess, requireClassRegisterAccess } from '../common/access';
@@ -44,19 +44,25 @@ export class ClassEventsService {
           .from(communications)
           .where(eq(communications.id, input.communicationId));
         if (!communication) throw notFound('communication_not_found', 'Comunicazione inesistente.');
+        const [cls] = await tx
+          .select({ campusId: classGroups.campusId })
+          .from(classGroups)
+          .where(eq(classGroups.id, input.classGroupId));
         if (
           !readableInClass(
             {
               scope: communication.scope,
               classGroupId: communication.classGroupId,
               withdrawn: communication.cancelledAt !== null,
+              campusId: communication.campusId,
             },
             input.classGroupId,
+            cls?.campusId ?? null,
           )
         )
           throw badRequest(
             'communication_not_for_class',
-            'Si legge in classe una comunicazione alla classe o a tutta la scuola, non ritirata.',
+            'Si legge in classe una comunicazione alla classe, al suo plesso o a tutta la scuola, non ritirata.',
           );
       }
       await tx.insert(classEvents).values({

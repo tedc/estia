@@ -51,7 +51,6 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | [REG-14](tasks/REG-14.md) | Lista di evacuazione per plesso o per scuola | media | — |
 | [COM-1](tasks/COM-1.md) | Paginazione di `GET /me/communications` | media | — |
 | [COM-2](tasks/COM-2.md) | Sciopero: servizi garantiti comunicati alle famiglie | media | — |
-| [COM-4](tasks/COM-4.md) | Circolare di plesso letta in classe | difficile | — |
 | [COM-5](tasks/COM-5.md) | Circolare: firma digitale del PDF e protocollo | difficile | — |
 | [MEE-1](tasks/MEE-1.md) | Orari dei colloqui ricorrenti | media | — |
 | [MEE-2](tasks/MEE-2.md) | Colloqui generali | media | — |
@@ -246,3 +245,4 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | Ricorso all'organo di garanzia con decisione registrata una volta (`disciplinary_appeals`) (REG-9) | 2026-10-21 |
 | Ore svolte dagli accompagnatori fuori orario, per docente e uscita (`trip_companion_hours`) (TRIP-2) | 2026-10-21 |
 | Personale assegnato a un plesso (`memberships.campus_id`) e raggiunto dalle circolari del plesso (`include: ['staff']`) (COM-3) | 2026-10-21 |
+| Circolare di plesso letta in classe solo nelle classi di quel plesso (COM-4) | 2026-10-21 |
