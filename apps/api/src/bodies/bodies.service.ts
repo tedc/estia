@@ -56,6 +56,7 @@ import {
 } from '../common/access';
 import { SchoolActions } from '../common/actions';
 import { badRequest, forbidden, notFound, unprocessable } from '../common/api-errors';
+import { guardianMayAct } from '../common/guardians';
 import { notify } from '../common/notify';
 import { cancellationBy, cancellationOf } from '../register/cancellation';
 import type { SchoolContext } from '../school-context/school-context';
@@ -157,13 +158,15 @@ export async function membersOf(
             ),
           )
       : [];
-    const guardians = await tx
+    // The guardians who may act on the student's record: never one a court excluded, nor the
+    // parents of a student of age when the school says so.
+    const guardians = [];
+    for (const g of await tx
       .select({ id: users.id, displayName: users.displayName })
       .from(guardianships)
       .innerJoin(users, eq(users.id, guardianships.userId))
-      .where(
-        and(eq(guardianships.studentId, body.studentId), eq(guardianships.accessDenied, false)),
-      );
+      .where(eq(guardianships.studentId, body.studentId)))
+      if (await guardianMayAct(tx, g.id, body.studentId, 'record', date)) guardians.push(g);
     for (const t of teachers)
       if (!has(t.id))
         result.push({
@@ -472,8 +475,7 @@ export class BodiesService {
       const result: BodyMeeting[] = [];
       for (const row of rows) {
         const detail = await meetingDetail(tx, row.id);
-        if (isAdmin(ctx) || detail.attendance.some((a) => a.userId === ctx.userId))
-          result.push(detail);
+        if (await mayReadMeeting(tx, ctx, detail)) result.push(detail);
       }
       return result;
     });
@@ -487,7 +489,7 @@ export class BodiesService {
       'body.glo_meeting_read',
       async (tx) => {
         const detail = await meetingDetail(tx, id);
-        if (!isAdmin(ctx) && !detail.attendance.some((a) => a.userId === ctx.userId))
+        if (!(await mayReadMeeting(tx, ctx, detail)))
           throw notFound('body_meeting_not_found', 'Riunione inesistente.');
         return detail;
       },
@@ -716,6 +718,8 @@ export class BodiesService {
     schoolYearId: string,
     classGroupId?: string,
   ): Promise<Representative[]> {
+    // Names, votes and links to the students of the elected: for the staff, not for every family.
+    requireAnyRole(ctx, STAFF_ROLES);
     return this.actions.read(ctx, (tx) => representativesOf(tx, schoolYearId, classGroupId));
   }
 
@@ -826,8 +830,30 @@ export async function requireMeetingAccess(
     return requireBodyRole(tx, ctx, body, 'minutes');
   }
   const detail = await meetingDetail(tx, meetingId);
-  if (!isAdmin(ctx) && !detail.attendance.some((a) => a.userId === ctx.userId))
+  if (!(await mayReadMeeting(tx, ctx, detail)))
     throw forbidden('attachment_access_denied', 'Non puoi vedere questo verbale.');
+}
+
+/**
+ * Who reads a meeting: the administration and who was convened. For a GLO, a guardian convened
+ * reads it only while they may act on the student's record: an exclusion by a court, or the
+ * student coming of age when the school says so, closes the minutes to them too.
+ */
+async function mayReadMeeting(
+  tx: TenantTransaction,
+  ctx: SchoolContext,
+  detail: BodyMeeting,
+): Promise<boolean> {
+  if (isAdmin(ctx)) return true;
+  if (!detail.attendance.some((a) => a.userId === ctx.userId)) return false;
+  const { body } = await meetingOf(tx, detail.id);
+  if (body.kind !== 'glo' || !body.studentId) return true;
+  const [guardian] = await tx
+    .select({ id: guardianships.id })
+    .from(guardianships)
+    .where(and(eq(guardianships.studentId, body.studentId), eq(guardianships.userId, ctx.userId)));
+  if (!guardian) return true;
+  return guardianMayAct(tx, ctx.userId, body.studentId, 'record', todayInItaly());
 }
 function bodyOf(row: BodyRow): Body {
   return {

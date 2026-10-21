@@ -19,6 +19,9 @@ Breve: i dettagli stanno nei commit e nei documenti.
   lo stato di un modulo mostra al docente solo le sue classi.
 - Sicurezza: le deleghe al ritiro date da un tutore escluso dal giudice cadono con l'esclusione;
   dai 18 anni dello studente nessuna delega vale più.
+- Sicurezza: il GLO si chiude al tutore escluso dopo la convocazione (riunioni, verbali, allegati,
+  delibere) e segue la regola della scuola per i maggiorenni; il registro degli eletti è per il
+  personale.
 
 ## 2026-10-21: oltre il registro di classe (solo API)
 

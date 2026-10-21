@@ -111,6 +111,38 @@ describe.skipIf(!HAS_TEST_DATABASE)('plan cycle, end to end', () => {
     expect(reads.map((r) => r.targetId)).toContain(ids.gloMeeting);
   });
 
+  it('closes the GLO to a guardian the court excludes after the convocation', async () => {
+    const father = await addMember(s, 'guardian', 'Papà Verdi');
+    const guardianship = await created(
+      s.secretary.post('/guardianships', {
+        studentId: s.studentId,
+        userId: father.userId,
+        relationship: 'father',
+      }),
+    );
+    const meeting = await created(
+      s.secretary.post(`/bodies/${ids.glo}/meetings`, {
+        scheduledAt: inDays(12),
+        place: 'Aula 3',
+        agenda: ['Verifica intermedia del PEI'],
+        notify: false,
+      }),
+    );
+    expect((await father.client.get(`/body-meetings/${meeting}`)).statusCode).toBe(200);
+    await created(
+      s.secretary.post(`/guardianships/${guardianship}/deny-access`, {
+        reason: 'Provvedimento del tribunale',
+      }),
+    );
+    expect(error(await father.client.get(`/body-meetings/${meeting}`))).toEqual([
+      404,
+      'body_meeting_not_found',
+    ]);
+    expect((await father.client.get(`/bodies/${ids.glo}/meetings`)).json()).toEqual([]);
+    const members = (await s.secretary.get(`/bodies/${ids.glo}/members`)).json();
+    expect(members.map((m: { userId: string }) => m.userId)).not.toContain(father.userId);
+  });
+
   it('approves a PEI through the GLO, once, and puts the approved version in force', async () => {
     ids.v1 = await created(s.teacher.client.post(`/students/${s.studentId}/plans`, pei('v1')));
     expect(

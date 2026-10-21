@@ -77,6 +77,11 @@ describe.skipIf(!HAS_TEST_DATABASE)('collegial bodies, end to end', () => {
       'Mamma Verdi',
       'Paolo Bruni',
     ]);
+    // Votes and links to the students of the elected are for the staff, not for every family.
+    expect(error(await s.parent.client.get(`/representatives?schoolYearId=${s.yearId}`))).toEqual([
+      403,
+      'role_required',
+    ]);
     const members = (await s.teacher.client.get(`/bodies/${ids.council}/members`)).json();
     expect(
       members
