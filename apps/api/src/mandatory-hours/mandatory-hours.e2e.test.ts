@@ -115,4 +115,39 @@ describe.skipIf(!HAS_TEST_DATABASE)('mandatory hours and PCTO, end to end', () =
       150,
     );
   });
+
+  it('tells the PCTO minimum of the student from the kind of course', async () => {
+    const course = await created(
+      s.secretary.post('/courses', { name: 'Tecnico informatico', pctoTrack: 'tecnico' }),
+    );
+    const cls = await created(
+      s.secretary.post('/classes', {
+        schoolYearId: s.yearId,
+        level: 3,
+        section: 'T',
+        courseId: course,
+      }),
+    );
+    const student = await created(
+      s.secretary.post('/students', {
+        givenName: 'Marta',
+        familyName: 'Neri',
+        birthDate: '2009-04-04',
+      }),
+    );
+    await created(
+      s.secretary.post('/enrollments', {
+        studentId: student,
+        classGroupId: cls,
+        startsOn: '2026-09-15',
+      }),
+    );
+    expect((await s.secretary.get(`/students/${student}/pcto`)).json().requiredMinutes).toBe(
+      150 * 60,
+    );
+    // Without a course, nobody knows: null, not a guess.
+    expect(
+      (await s.secretary.get(`/students/${s.studentId}/pcto`)).json().requiredMinutes,
+    ).toBeNull();
+  });
 });

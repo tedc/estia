@@ -89,3 +89,26 @@ export function hoursToMinutes(hours: number): number | null {
 export function pctoTotalMinutes(activities: readonly { minutes: number }[]): number {
   return activities.reduce((sum, a) => sum + a.minutes, 0);
 }
+
+/** The kinds of upper-secondary school, for the PCTO minimum (L. 145/2018, art. 1, c. 784). */
+export const PCTO_TRACKS = ['liceo', 'tecnico', 'professionale'] as const;
+export type PctoTrack = (typeof PCTO_TRACKS)[number];
+
+/**
+ * Minimum PCTO hours over the last three years: 90 in licei, 150 in istituti tecnici, 210 in
+ * istituti professionali (L. 145/2018, art. 1, c. 784; «Da verificare» in docs/decisions.md). A
+ * parameter: a school passes its own figures.
+ */
+export const DEFAULT_PCTO_MINIMUM_HOURS: Readonly<Record<PctoTrack, number>> = {
+  liceo: 90,
+  tecnico: 150,
+  professionale: 210,
+};
+
+/** The PCTO minutes a student of a track must reach; `null` when the track is not known. */
+export function pctoRequiredMinutes(
+  track: PctoTrack | null,
+  minimumHours: Readonly<Record<PctoTrack, number>> = DEFAULT_PCTO_MINIMUM_HOURS,
+): number | null {
+  return track === null ? null : minimumHours[track] * 60;
+}

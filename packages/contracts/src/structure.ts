@@ -54,15 +54,19 @@ export const CreateNamedSchema = z.object({
   name: z.string().trim().min(1).max(200),
   ministryCode: z.string().trim().min(1).max(20).optional(),
 });
+export const PCTO_TRACKS = ['liceo', 'tecnico', 'professionale'] as const;
 export const CreateCourseSchema = CreateNamedSchema.extend({
   /** A vocational course (istituto professionale): its students have a PFI. */
   vocational: z.boolean().default(false),
+  /** Liceo, tecnico or professionale: sets the PCTO minimum of its students. */
+  pctoTrack: z.enum(PCTO_TRACKS).optional(),
 });
 export const CourseSchema = z.object({
   id: z.string(),
   name: z.string(),
   ministryCode: z.string().nullable(),
   vocational: z.boolean(),
+  pctoTrack: z.enum(PCTO_TRACKS).nullable().optional(),
 });
 export const CreateCampusSchema = CreateNamedSchema.extend({
   address: z.string().trim().max(300).optional(),

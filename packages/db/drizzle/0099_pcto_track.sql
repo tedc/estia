@@ -1,0 +1,2 @@
+ALTER TABLE "courses" ADD COLUMN "pcto_track" text;--> statement-breakpoint
+ALTER TABLE "courses" ADD CONSTRAINT "courses_pcto_track_check" CHECK ("courses"."pcto_track" is null or "courses"."pcto_track" in ('liceo', 'tecnico', 'professionale'));

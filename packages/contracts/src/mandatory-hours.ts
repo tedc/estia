@@ -56,6 +56,8 @@ export const StudentPctoSchema = z.object({
   studentId: z.string(),
   activities: z.array(PctoActivitySchema),
   totalMinutes: z.number(),
+  /** The minimum of the student's course over the last three years; null if not known. */
+  requiredMinutes: z.number().nullable().optional(),
 });
 
 export type MandatoryHours = z.infer<typeof MandatoryHoursSchema>;

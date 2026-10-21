@@ -8,11 +8,13 @@ import type {
 } from '@registro/contracts';
 import {
   classGroups,
+  courses,
   lessonSignatures,
   lessons,
   lessonTags,
   pctoActivities,
   schoolYears,
+  type TenantTransaction,
   users,
 } from '@registro/db';
 import {
@@ -20,6 +22,8 @@ import {
   type LessonTag,
   mandatoryHoursProgress,
   newId,
+  type PctoTrack,
+  pctoRequiredMinutes,
   pctoTotalMinutes,
 } from '@registro/domain';
 import { and, asc, eq, gte, inArray, isNull, lte } from 'drizzle-orm';
@@ -188,7 +192,21 @@ export class MandatoryHoursService {
           cancellation: cancellationOf(r),
         })),
         totalMinutes: pctoTotalMinutes(rows.filter((r) => r.cancelledAt === null)),
+        requiredMinutes: pctoRequiredMinutes(await pctoTrackOf(tx, studentId)),
       };
     });
   }
+}
+
+/** The PCTO track of the course of the student's class today (a vocational one if not set). */
+async function pctoTrackOf(tx: TenantTransaction, studentId: string): Promise<PctoTrack | null> {
+  const classGroupId = await classOfStudent(tx, studentId, todayInItaly());
+  if (!classGroupId) return null;
+  const [row] = await tx
+    .select({ track: courses.pctoTrack, vocational: courses.vocational })
+    .from(classGroups)
+    .innerJoin(courses, eq(courses.id, classGroups.courseId))
+    .where(eq(classGroups.id, classGroupId));
+  if (!row) return null;
+  return (row.track as PctoTrack | null) ?? (row.vocational ? 'professionale' : null);
 }

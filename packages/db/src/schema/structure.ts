@@ -83,8 +83,17 @@ export const courses = pgTable(
     ministryCode: text('ministry_code'),
     // A vocational course (istituto professionale, D.Lgs. 61/2017): its students have a PFI.
     vocational: boolean('vocational').notNull().default(false),
+    // Liceo, istituto tecnico or professionale: it sets the PCTO minimum (L. 145/2018).
+    pctoTrack: text('pcto_track'),
   },
-  (t) => [tenantKey('courses', t), unique('courses_name_unique').on(t.schoolId, t.name)],
+  (t) => [
+    tenantKey('courses', t),
+    unique('courses_name_unique').on(t.schoolId, t.name),
+    check(
+      'courses_pcto_track_check',
+      sql`${t.pctoTrack} is null or ${t.pctoTrack} in ('liceo', 'tecnico', 'professionale')`,
+    ),
+  ],
 );
 
 /** A class in a given year: grade level (1–5) + section, e.g. "4 B". */

@@ -3,6 +3,18 @@
 Ogni voce: data, decisione, perché, alternative scartate. Le voci non si cancellano: una
 decisione superata si segna come tale e si rimanda a quella nuova.
 
+## 2026-10-21: monte minimo PCTO per tipo di istituto
+
+**Decisione.** Ogni indirizzo (`courses.pcto_track`, migrazione 0099) è liceo, tecnico o
+professionale; il monte minimo PCTO dello studente segue l'indirizzo della sua classe
+(`pctoRequiredMinutes`, `DEFAULT_PCTO_MINIMUM_HOURS` in `packages/domain/src/mandatory-hours.ts`) e
+torna in `GET /students/:id/pcto` (`requiredMinutes`, `null` se l'indirizzo non è indicato; un
+indirizzo professionale senza tipo vale «professionale»). Chiude REG-13.
+**Fonte.** L. 145/2018, art. 1, c. 784: almeno 90 ore nei licei, 150 negli istituti tecnici, 210
+nei professionali, nel secondo biennio e nell'ultimo anno.
+**Da verificare.** Che i valori siano ancora quelli in vigore e se la scuola possa fissarne di più
+alti (oggi il parametro esiste nel dominio, non ancora per scuola).
+
 ## 2026-10-21: passaggio di consegne tra dirigenti dall'API
 
 **Decisione.** `POST /school/principal-handover` (solo il dirigente in carica): nomina il nuovo

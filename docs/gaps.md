@@ -50,7 +50,6 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | [REG-9](tasks/REG-9.md) | Provvedimenti: organo di garanzia e ricorso | difficile | — |
 | [REG-10](tasks/REG-10.md) | Provvedimenti: comunicazione alla famiglia ed effetto sulla frequenza | media | — |
 | [REG-12](tasks/REG-12.md) | Orientamento extracurricolare nelle classi I e II | difficile | — |
-| [REG-13](tasks/REG-13.md) | Monte minimo PCTO per tipo di istituto | difficile | — |
 | [REG-14](tasks/REG-14.md) | Lista di evacuazione per plesso o per scuola | media | — |
 | [COM-1](tasks/COM-1.md) | Paginazione di `GET /me/communications` | media | — |
 | [COM-2](tasks/COM-2.md) | Sciopero: servizi garantiti comunicati alle famiglie | media | — |
@@ -245,3 +244,4 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | Delibera approvata all'albo in un passo, una volta (`POST /albo/deliberations/:id`) (DEL-4) | 2026-10-21 |
 | Chi deve un PEI o un PDP prima di averne una versione (`student_plan_needs`, `POST /students/:id/plan-needs`) (PLAN-3) | 2026-10-21 |
 | Giorni di lezione aggiuntivi (`calendar_extra_days`, `POST /calendar-extra-days`) nel calendario, nel monte ore e nel cruscotto (CAL-1) | 2026-10-21 |
+| Monte minimo PCTO per tipo di istituto (`courses.pcto_track`, `requiredMinutes`) (REG-13) | 2026-10-21 |

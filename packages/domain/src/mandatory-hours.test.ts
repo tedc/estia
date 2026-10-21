@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   hoursToMinutes,
   mandatoryHoursProgress,
+  pctoRequiredMinutes,
   pctoTotalMinutes,
   type TaggedLesson,
 } from './mandatory-hours';
@@ -67,5 +68,17 @@ describe('PCTO hours', () => {
 
   it('sums the activities', () => {
     expect(pctoTotalMinutes([{ minutes: 240 }, { minutes: 150 }])).toBe(390);
+  });
+});
+
+describe('pctoRequiredMinutes', () => {
+  it('follows the kind of school, and is unknown without one', () => {
+    expect(pctoRequiredMinutes('liceo')).toBe(90 * 60);
+    expect(pctoRequiredMinutes('tecnico')).toBe(150 * 60);
+    expect(pctoRequiredMinutes('professionale')).toBe(210 * 60);
+    expect(pctoRequiredMinutes(null)).toBeNull();
+    expect(pctoRequiredMinutes('liceo', { liceo: 100, tecnico: 150, professionale: 210 })).toBe(
+      6000,
+    );
   });
 });
