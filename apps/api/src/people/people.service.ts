@@ -19,7 +19,7 @@ import {
   students,
   users,
 } from '@registro/db';
-import { type Id, newId, normalizeTaxCode } from '@registro/domain';
+import { checkEnrollmentEnd, type Id, newId, normalizeTaxCode } from '@registro/domain';
 import { hashPassword } from 'better-auth/crypto';
 import { and, asc, eq, gte, isNull, lte, or } from 'drizzle-orm';
 import { ADMIN_ROLES, requireAnyRole, STAFF_ROLES, todayInItaly } from '../common/access';
@@ -195,12 +195,30 @@ export class PeopleService {
         .from(enrollments)
         .where(eq(enrollments.id, enrollmentId));
       if (!enrollment) throw notFound('enrollment_not_found', 'Iscrizione inesistente.');
-      if (enrollment.endsOn) throw badRequest('enrollment_ended', 'L’iscrizione è già chiusa.');
-      if (input.endsOn < enrollment.startsOn)
-        throw badRequest('end_before_start', 'La fine precede l’inizio.');
+      const check = checkEnrollmentEnd({
+        startsOn: enrollment.startsOn,
+        endsOn: enrollment.endsOn,
+        newEnd: input.endsOn,
+        reason: input.reason,
+        destination: input.destination ?? null,
+      });
+      if (!check.ok)
+        throw badRequest(
+          check.reason === 'already_ended' ? 'enrollment_ended' : check.reason,
+          {
+            already_ended: 'L’iscrizione è già chiusa.',
+            end_before_start: 'La fine precede l’inizio.',
+            destination_required: 'Per un trasferimento indica la scuola di destinazione.',
+          }[check.reason],
+        );
       await tx
         .update(enrollments)
-        .set({ endsOn: input.endsOn })
+        .set({
+          endsOn: input.endsOn,
+          endReason: input.reason,
+          destination: input.destination ?? null,
+          endNote: input.note ?? null,
+        })
         .where(eq(enrollments.id, enrollmentId));
       return {
         result: { id: enrollmentId },

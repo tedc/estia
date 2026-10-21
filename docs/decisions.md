@@ -3,6 +3,26 @@
 Ogni voce: data, decisione, perché, alternative scartate. Le voci non si cancellano: una
 decisione superata si segna come tale e si rimanda a quella nuova.
 
+## 2026-10-21: segreteria: storico delle iscrizioni, passaggio d'anno, importazioni CSV
+
+**Decisione.** Le iscrizioni non si cancellano: finiscono con data e motivo (trasferimento con la
+scuola di destinazione, ritiro, cambio di classe, fine anno), e un cambio di classe a metà anno
+apre una nuova iscrizione dal giorno indicato. Tutto ciò che conta studenti (appello, validità,
+scrutini, statistiche) usa già le date delle iscrizioni, quindi rispetta lo storico. Il passaggio
+al nuovo anno ha un'anteprima (`POST school-years/:id/rollover/preview`) e una conferma che crea
+anno, classi e iscrizioni in una transazione: dagli esiti dello scrutinio finale (o di settembre)
+gli ammessi vanno alla classe successiva della stessa sezione, i non ammessi e chi non ha la
+validità ripetono, le quinte escono; con studenti senza esito la conferma è rifiutata. Le
+cattedre e l'orario non si copiano. Importazioni CSV di studenti (anche con la classe), tutori e
+docenti con anteprima riga per riga e applicazione tutto o niente; le righe già presenti (codice
+fiscale, email, tutela) si saltano. Esportazione CSV degli studenti per anno, registrata in
+`audit_log`.
+**Perché.** La segreteria di una scuola nuova parte da un file; a settembre il passaggio d'anno a
+mano è la settimana peggiore dell'anno.
+**Da verificare.** Il ritiro entro il 15 marzo e i suoi effetti sulla validità (C.M. 20/2011): qui
+il ritiro è solo una data e un motivo. Gli studenti con giudizio sospeso senza esito di settembre
+bloccano il passaggio: la scuola può volerli spostare dopo.
+
 ## 2026-10-21: organi collegiali, convocazioni, presenze, verbali e rappresentanti eletti
 
 **Decisione.** Un solo modello per consigli di classe, collegio dei docenti, dipartimenti,

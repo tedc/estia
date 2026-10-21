@@ -47,7 +47,16 @@ export const CreateEnrollmentSchema = z.object({
   classGroupId: idOf('classGroup'),
   startsOn: DateSchema,
 });
-export const EndEnrollmentSchema = z.object({ endsOn: DateSchema });
+export const EndEnrollmentSchema = z.object({
+  endsOn: DateSchema,
+  /** Why (packages/contracts/src/secretariat.ts); `other` for clients of before 21/10/2026. */
+  reason: z
+    .enum(['transferred', 'withdrawn', 'class_change', 'year_end', 'other'])
+    .default('other'),
+  /** The school the student goes to, for a transfer. */
+  destination: z.string().trim().min(2).max(300).optional(),
+  note: z.string().trim().max(1000).optional(),
+});
 export const EnrollmentSchema = z.object({
   id: z.string(),
   studentId: z.string(),

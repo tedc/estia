@@ -40,6 +40,9 @@ Breve: i dettagli stanno nei commit e nei documenti.
 - Organi collegiali: consigli di classe (componenti di diritto e rappresentanti eletti), collegio,
   dipartimenti, consiglio d'istituto; convocazioni con preavviso e ordine del giorno, presenze,
   verbale in versioni approvato; registro degli eletti dai risultati. Test: 543 → 555.
+- Segreteria: fine delle iscrizioni con motivo, cambio di classe con storico, passaggio al nuovo
+  anno dagli esiti con anteprima, importazioni CSV di studenti, tutori e docenti con le righe errate,
+  esportazione CSV. Test: 555 → 568.
 
 ## 2026-10-20: registro di classe completo (solo API)
 

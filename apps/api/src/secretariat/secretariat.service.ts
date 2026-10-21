@@ -1,0 +1,565 @@
+import { Injectable } from '@nestjs/common';
+import type {
+  ChangeClass,
+  CreatedResponse,
+  EnrollmentHistory,
+  ImportPreview,
+  ImportRequest,
+  ImportResult,
+  RolloverPlanResponse,
+  RolloverRequest,
+  RolloverResult,
+} from '@registro/contracts';
+import {
+  classGroups,
+  deferredOutcomes,
+  enrollments,
+  guardianships,
+  memberships,
+  schoolYears,
+  scrutinies,
+  scrutinyStudents,
+  students,
+  type TenantTransaction,
+  users,
+} from '@registro/db';
+import {
+  addDays,
+  checkEnrollmentEnd,
+  csvRecords,
+  type ImportKind,
+  missingColumns,
+  newId,
+  type RolloverStudent,
+  readGuardianRow,
+  readStudentRow,
+  readTeacherRow,
+  rolloverPlan,
+  toCsv,
+} from '@registro/domain';
+import { and, asc, eq, gte, inArray, isNotNull, isNull, or } from 'drizzle-orm';
+import { ADMIN_ROLES, relationToStudent, requireAnyRole, todayInItaly } from '../common/access';
+import { SchoolActions } from '../common/actions';
+import { badRequest, notFound, unprocessable } from '../common/api-errors';
+import { PeopleService } from '../people/people.service';
+import type { SchoolContext } from '../school-context/school-context';
+
+const className = (c: { level: number; section: string }) => `${c.level}ª ${c.section}`;
+
+/**
+ * The secretariat: enrollments that end with a reason and a class change that keeps the history,
+ * the passage to the next school year from the outcomes, CSV imports with a preview, exports.
+ */
+@Injectable()
+export class SecretariatService {
+  constructor(
+    private readonly actions: SchoolActions,
+    private readonly people: PeopleService,
+  ) {}
+
+  /** A class change in the same year: the old enrollment ends the day before, a new one starts. */
+  changeClass(ctx: SchoolContext, id: string, input: ChangeClass): Promise<CreatedResponse> {
+    requireAnyRole(ctx, ADMIN_ROLES);
+    const next = newId('enrollment');
+    return this.actions.write(ctx, async (tx) => {
+      const [row] = await tx
+        .select({ e: enrollments, cls: classGroups })
+        .from(enrollments)
+        .innerJoin(classGroups, eq(classGroups.id, enrollments.classGroupId))
+        .where(eq(enrollments.id, id));
+      if (!row) throw notFound('enrollment_not_found', 'Iscrizione inesistente.');
+      const [target] = await tx
+        .select()
+        .from(classGroups)
+        .where(eq(classGroups.id, input.classGroupId));
+      if (!target || target.schoolYearId !== row.cls.schoolYearId || target.id === row.cls.id)
+        throw badRequest(
+          'class_not_in_year',
+          'La nuova classe è un’altra classe dello stesso anno.',
+        );
+      const end = addDays(input.from, -1);
+      const check = checkEnrollmentEnd({
+        startsOn: row.e.startsOn,
+        endsOn: row.e.endsOn,
+        newEnd: end,
+        reason: 'class_change',
+        destination: null,
+      });
+      if (!check.ok) throw badRequest(check.reason, 'L’iscrizione non può finire in quella data.');
+      await tx
+        .update(enrollments)
+        .set({ endsOn: end, endReason: 'class_change', destination: className(target) })
+        .where(eq(enrollments.id, id));
+      await tx.insert(enrollments).values({
+        id: next,
+        schoolId: ctx.schoolId,
+        studentId: row.e.studentId,
+        classGroupId: target.id,
+        startsOn: input.from,
+      });
+      return {
+        result: { id: next },
+        record: {
+          action: 'enrollment.class_change',
+          targetId: next,
+          details: { from: row.cls.id, to: target.id, on: input.from },
+        },
+      };
+    });
+  }
+
+  history(ctx: SchoolContext, studentId: string): Promise<EnrollmentHistory> {
+    return this.actions.read(ctx, async (tx) => {
+      await relationToStudent(tx, ctx, studentId, todayInItaly());
+      const rows = await tx
+        .select({ e: enrollments, cls: classGroups, year: schoolYears })
+        .from(enrollments)
+        .innerJoin(classGroups, eq(classGroups.id, enrollments.classGroupId))
+        .innerJoin(schoolYears, eq(schoolYears.id, classGroups.schoolYearId))
+        .where(eq(enrollments.studentId, studentId))
+        .orderBy(asc(enrollments.startsOn));
+      return rows.map(({ e, cls, year }) => ({
+        id: e.id,
+        classGroupId: cls.id,
+        className: className(cls),
+        schoolYearLabel: year.label,
+        startsOn: e.startsOn,
+        endsOn: e.endsOn,
+        endReason: e.endReason,
+        destination: e.destination,
+      }));
+    });
+  }
+
+  rolloverPreview(
+    ctx: SchoolContext,
+    yearId: string,
+    input: RolloverRequest,
+  ): Promise<RolloverPlanResponse> {
+    requireAnyRole(ctx, ADMIN_ROLES);
+    return this.actions.read(ctx, async (tx) => (await this.plan(tx, yearId, input)).response);
+  }
+
+  /** The passage to the next year, refused while some student has no outcome. */
+  rollover(ctx: SchoolContext, yearId: string, input: RolloverRequest): Promise<RolloverResult> {
+    requireAnyRole(ctx, ADMIN_ROLES);
+    return this.actions.write(ctx, async (tx) => {
+      const { response, plan, year, open } = await this.plan(tx, yearId, input);
+      if (response.pending.length > 0)
+        throw unprocessable('pending_outcomes', 'Alcuni studenti non hanno ancora l’esito finale.');
+      const nextYearId = newId('schoolYear');
+      await tx.insert(schoolYears).values({
+        id: nextYearId,
+        schoolId: ctx.schoolId,
+        label: input.label,
+        startsOn: input.startsOn,
+        endsOn: input.endsOn,
+      });
+      const created = new Map<string, string>();
+      for (const c of plan.classes) {
+        const id = newId('classGroup');
+        created.set(`${c.level}|${c.section}`, id);
+        await tx.insert(classGroups).values({
+          id,
+          schoolId: ctx.schoolId,
+          schoolYearId: nextYearId,
+          level: c.level,
+          section: c.section,
+          courseId: c.courseId,
+          campusId: c.campusId,
+        });
+      }
+      const leaving = new Set([...plan.moves.map((m) => m.studentId), ...plan.graduating]);
+      for (const e of open.filter((o) => leaving.has(o.studentId)))
+        await tx
+          .update(enrollments)
+          .set({ endsOn: year.endsOn, endReason: 'year_end' })
+          .where(eq(enrollments.id, e.id));
+      if (plan.moves.length)
+        await tx.insert(enrollments).values(
+          plan.moves.map((m) => ({
+            id: newId('enrollment'),
+            schoolId: ctx.schoolId,
+            studentId: m.studentId,
+            classGroupId: created.get(`${m.level}|${m.section}`) as string,
+            startsOn: input.startsOn,
+          })),
+        );
+      return {
+        result: {
+          schoolYearId: nextYearId,
+          classes: plan.classes.length,
+          enrollments: plan.moves.length,
+        },
+        record: {
+          action: 'school_year.rollover',
+          targetId: nextYearId,
+          details: {
+            from: yearId,
+            classes: plan.classes.length,
+            moves: plan.moves.length,
+            graduating: plan.graduating.length,
+          },
+        },
+      };
+    });
+  }
+
+  preview(ctx: SchoolContext, input: ImportRequest): Promise<ImportPreview> {
+    requireAnyRole(ctx, ADMIN_ROLES);
+    return this.actions.read(ctx, (tx) => this.check(tx, input));
+  }
+
+  /** All or nothing: with a single wrong row nothing is imported, and the preview says why. */
+  async import(ctx: SchoolContext, input: ImportRequest): Promise<ImportResult> {
+    requireAnyRole(ctx, ADMIN_ROLES);
+    const preview = await this.actions.read(ctx, (tx) => this.check(tx, input));
+    if (preview.missingColumns.length || preview.errors.length)
+      throw unprocessable('import_has_errors', 'Ci sono righe con errori: correggile e riprova.');
+    const { records } = csvRecords(input.csv);
+    if (input.kind === 'students') return this.importStudents(ctx, input, records);
+    let created = 0;
+    let skipped = 0;
+    for (const r of records) {
+      if (input.kind === 'teachers') {
+        const row = readTeacherRow(r);
+        if (!row.ok) continue;
+        if (await this.hasRole(ctx, row.value.email, 'teacher')) {
+          skipped++;
+          continue;
+        }
+        await this.people.addMember(ctx, { ...row.value, role: 'teacher' });
+        created++;
+      } else {
+        const row = readGuardianRow(r);
+        if (!row.ok) continue;
+        const userId = (await this.hasRole(ctx, row.value.email, 'guardian'))
+          ? await this.userIdOf(ctx, row.value.email)
+          : (
+              await this.people.addMember(ctx, {
+                email: row.value.email,
+                displayName: row.value.displayName,
+                role: 'guardian',
+              })
+            ).userId;
+        const linked = await this.actions.write(ctx, async (tx) => {
+          const [student] = await tx
+            .select()
+            .from(students)
+            .where(eq(students.taxCode, row.value.studentTaxCode));
+          const existing = await tx
+            .select({ id: guardianships.id })
+            .from(guardianships)
+            .where(
+              and(
+                eq(guardianships.studentId, (student as { id: string }).id),
+                eq(guardianships.userId, userId),
+              ),
+            );
+          if (existing.length)
+            return { result: false, record: { action: 'import.guardian_skip', targetId: null } };
+          const id = newId('guardianship');
+          await tx.insert(guardianships).values({
+            id,
+            schoolId: ctx.schoolId,
+            studentId: (student as { id: string }).id,
+            userId,
+            relationship: row.value.relationship,
+          });
+          return {
+            result: true,
+            record: { action: 'guardianship.create', targetId: id, details: { imported: true } },
+          };
+        });
+        if (linked) created++;
+        else skipped++;
+      }
+    }
+    return { kind: input.kind, created, skipped };
+  }
+
+  /** The students of a year with their class, as CSV for a spreadsheet. */
+  exportStudents(ctx: SchoolContext, schoolYearId: string): Promise<string> {
+    requireAnyRole(ctx, ADMIN_ROLES);
+    return this.actions.write(ctx, async (tx) => {
+      const rows = await tx
+        .select({ s: students, cls: classGroups, e: enrollments })
+        .from(enrollments)
+        .innerJoin(students, eq(students.id, enrollments.studentId))
+        .innerJoin(classGroups, eq(classGroups.id, enrollments.classGroupId))
+        .where(eq(classGroups.schoolYearId, schoolYearId))
+        .orderBy(
+          asc(classGroups.level),
+          asc(classGroups.section),
+          asc(students.familyName),
+          asc(students.givenName),
+        );
+      const csv = toCsv([
+        ['classe', 'cognome', 'nome', 'data_nascita', 'codice_fiscale', 'dal', 'al', 'motivo_fine'],
+        ...rows.map(({ s, cls, e }) => [
+          `${cls.level}${cls.section}`,
+          s.familyName,
+          s.givenName,
+          s.birthDate,
+          s.taxCode,
+          e.startsOn,
+          e.endsOn,
+          e.endReason,
+        ]),
+      ]);
+      return {
+        result: csv,
+        record: {
+          action: 'export.students',
+          targetId: schoolYearId,
+          details: { rows: rows.length },
+        },
+      };
+    });
+  }
+
+  private async importStudents(
+    ctx: SchoolContext,
+    input: ImportRequest,
+    records: Record<string, string>[],
+  ) {
+    return this.actions.write(ctx, async (tx) => {
+      const classes = input.schoolYearId
+        ? await tx
+            .select()
+            .from(classGroups)
+            .where(eq(classGroups.schoolYearId, input.schoolYearId))
+        : [];
+      const [year] = input.schoolYearId
+        ? await tx.select().from(schoolYears).where(eq(schoolYears.id, input.schoolYearId))
+        : [];
+      let created = 0;
+      let skipped = 0;
+      for (const r of records) {
+        const row = readStudentRow(r);
+        if (!row.ok) continue;
+        if (row.value.taxCode) {
+          const [existing] = await tx
+            .select()
+            .from(students)
+            .where(eq(students.taxCode, row.value.taxCode));
+          if (existing) {
+            skipped++;
+            continue;
+          }
+        }
+        const id = newId('student');
+        await tx.insert(students).values({
+          id,
+          schoolId: ctx.schoolId,
+          givenName: row.value.givenName,
+          familyName: row.value.familyName,
+          birthDate: row.value.birthDate,
+          taxCode: row.value.taxCode,
+        });
+        const target = row.value.class;
+        const cls = target
+          ? classes.find((c) => c.level === target.level && c.section === target.section)
+          : undefined;
+        if (cls)
+          await tx.insert(enrollments).values({
+            id: newId('enrollment'),
+            schoolId: ctx.schoolId,
+            studentId: id,
+            classGroupId: cls.id,
+            startsOn: input.enrolledFrom ?? year?.startsOn ?? todayInItaly(),
+          });
+        created++;
+      }
+      return {
+        result: { kind: 'students' as const, created, skipped },
+        record: { action: 'import.students', targetId: null, details: { created, skipped } },
+      };
+    });
+  }
+
+  private async check(tx: TenantTransaction, input: ImportRequest): Promise<ImportPreview> {
+    const { header, records } = csvRecords(input.csv);
+    const missing = missingColumns(input.kind as ImportKind, header);
+    const errors: ImportPreview['errors'] = [];
+    const classes = input.schoolYearId
+      ? await tx.select().from(classGroups).where(eq(classGroups.schoolYearId, input.schoolYearId))
+      : [];
+    const seen = new Set<string>();
+    for (const [i, r] of records.entries()) {
+      const line = i + 2;
+      const messages: string[] = [];
+      if (input.kind === 'students') {
+        const row = readStudentRow(r);
+        if (!row.ok) messages.push(...row.errors);
+        else {
+          const target = row.value.class;
+          if (
+            target &&
+            !classes.some((c) => c.level === target.level && c.section === target.section)
+          )
+            messages.push(
+              input.schoolYearId
+                ? 'classe inesistente in quell’anno'
+                : 'indica l’anno scolastico per la classe',
+            );
+          if (row.value.taxCode && seen.has(row.value.taxCode))
+            messages.push('codice fiscale ripetuto nel file');
+          if (row.value.taxCode) seen.add(row.value.taxCode);
+        }
+      } else if (input.kind === 'guardians') {
+        const row = readGuardianRow(r);
+        if (!row.ok) messages.push(...row.errors);
+        else {
+          const [student] = await tx
+            .select({ id: students.id })
+            .from(students)
+            .where(eq(students.taxCode, row.value.studentTaxCode));
+          if (!student) messages.push('nessuno studente con quel codice fiscale');
+        }
+      } else {
+        const row = readTeacherRow(r);
+        if (!row.ok) messages.push(...row.errors);
+        else if (seen.has(row.value.email)) messages.push('email ripetuta nel file');
+        else seen.add(row.value.email);
+      }
+      if (messages.length) errors.push({ line, messages });
+    }
+    return {
+      kind: input.kind,
+      missingColumns: missing,
+      rows: records.length,
+      valid: records.length - errors.length,
+      errors,
+    };
+  }
+
+  private async plan(tx: TenantTransaction, yearId: string, input: RolloverRequest) {
+    const [year] = await tx.select().from(schoolYears).where(eq(schoolYears.id, yearId));
+    if (!year) throw notFound('school_year_not_found', 'Anno scolastico inesistente.');
+    if (input.startsOn <= year.endsOn)
+      throw badRequest(
+        'next_year_overlaps',
+        'Il nuovo anno inizia dopo la fine di quello attuale.',
+      );
+    const classes = await tx.select().from(classGroups).where(eq(classGroups.schoolYearId, yearId));
+    const classIds = classes.map((c) => c.id);
+    const open = classIds.length
+      ? await tx
+          .select()
+          .from(enrollments)
+          .where(
+            and(
+              inArray(enrollments.classGroupId, classIds),
+              or(isNull(enrollments.endsOn), gte(enrollments.endsOn, year.endsOn)),
+            ),
+          )
+      : [];
+    const finals = classIds.length
+      ? await tx
+          .select({ scrutiny: scrutinies, s: scrutinyStudents })
+          .from(scrutinies)
+          .innerJoin(scrutinyStudents, eq(scrutinyStudents.scrutinyId, scrutinies.id))
+          .where(
+            and(
+              inArray(scrutinies.classGroupId, classIds),
+              eq(scrutinies.isFinal, true),
+              isNotNull(scrutinies.closedAt),
+            ),
+          )
+      : [];
+    const deferred = finals.length
+      ? await tx
+          .select()
+          .from(deferredOutcomes)
+          .where(
+            and(
+              inArray(deferredOutcomes.scrutinyId, [...new Set(finals.map((f) => f.scrutiny.id))]),
+              isNull(deferredOutcomes.cancelledAt),
+            ),
+          )
+      : [];
+    const outcomeOf = (studentId: string, classGroupId: string): RolloverStudent['outcome'] => {
+      const final = finals.find(
+        (f) => f.s.studentId === studentId && f.scrutiny.classGroupId === classGroupId,
+      );
+      if (!final) return null;
+      if (final.s.outcome === 'suspended_judgement') {
+        const d = deferred.find(
+          (x) => x.studentId === studentId && x.scrutinyId === final.scrutiny.id,
+        );
+        return d
+          ? d.outcome === 'admitted'
+            ? 'admitted_in_september'
+            : 'not_admitted_in_september'
+          : 'suspended_judgement';
+      }
+      return final.s.outcome;
+    };
+    const plan = rolloverPlan(
+      classes,
+      open.map((e) => ({
+        studentId: e.studentId,
+        classGroupId: e.classGroupId,
+        outcome: outcomeOf(e.studentId, e.classGroupId),
+      })),
+    );
+    const people = open.length
+      ? await tx
+          .select()
+          .from(students)
+          .where(
+            inArray(
+              students.id,
+              open.map((e) => e.studentId),
+            ),
+          )
+      : [];
+    const name = (id: string) => {
+      const s = people.find((p) => p.id === id);
+      return s ? `${s.familyName} ${s.givenName}` : id;
+    };
+    const from = (studentId: string) => {
+      const e = open.find((o) => o.studentId === studentId);
+      const c = classes.find((x) => x.id === e?.classGroupId);
+      return c ? className(c) : '';
+    };
+    const response: RolloverPlanResponse = {
+      label: input.label,
+      classes: plan.classes.map((c) => ({ level: c.level, section: c.section })),
+      moves: plan.moves.map((m) => ({
+        studentId: m.studentId,
+        studentName: name(m.studentId),
+        fromClass: from(m.studentId),
+        toClass: className(m),
+        repeats: m.repeats,
+      })),
+      graduating: plan.graduating.map((id) => ({ studentId: id, studentName: name(id) })),
+      pending: plan.pending.map((id) => ({
+        studentId: id,
+        studentName: name(id),
+        fromClass: from(id),
+      })),
+    };
+    return { response, plan, year, open };
+  }
+
+  private async hasRole(ctx: SchoolContext, email: string, role: 'teacher' | 'guardian') {
+    return this.actions.read(ctx, async (tx) => {
+      const rows = await tx
+        .select({ id: memberships.id })
+        .from(memberships)
+        .innerJoin(users, eq(users.id, memberships.userId))
+        .where(and(eq(users.email, email), eq(memberships.role, role)))
+        .limit(1);
+      return rows.length > 0;
+    });
+  }
+
+  private async userIdOf(ctx: SchoolContext, email: string): Promise<string> {
+    return this.actions.read(ctx, async (tx) => {
+      const [row] = await tx.select({ id: users.id }).from(users).where(eq(users.email, email));
+      return (row as { id: string }).id;
+    });
+  }
+}

@@ -449,6 +449,13 @@
       "when": 1792577414582,
       "tag": "0063_convocation_notice",
       "breakpoints": true
+    },
+    {
+      "idx": 64,
+      "version": "7",
+      "when": 1792577739502,
+      "tag": "0064_enrollment_end",
+      "breakpoints": true
     }
   ]
 }

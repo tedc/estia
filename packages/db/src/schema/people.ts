@@ -10,7 +10,7 @@ import {
   unique,
 } from 'drizzle-orm/pg-core';
 import { cancellationColumns, sameSchool, tenantColumns, tenantKey } from './columns';
-import { guardianRelationshipEnum, roleEnum } from './enums';
+import { enrollmentEndReasonEnum, guardianRelationshipEnum, roleEnum } from './enums';
 import { classGroups, studyGroups } from './structure';
 import { users } from './users';
 
@@ -57,9 +57,14 @@ export const enrollments = pgTable(
     classGroupId: text('class_group_id').notNull(),
     startsOn: date('starts_on').notNull(),
     endsOn: date('ends_on'),
+    // Why it ended (transfer, withdrawal, class change, end of the year) and where to.
+    endReason: enrollmentEndReasonEnum('end_reason'),
+    endNote: text('end_note'),
+    destination: text('destination'),
   },
   (t) => [
     tenantKey('enrollments', t),
+    check('enrollments_end_check', sql`${t.endsOn} is null or ${t.endsOn} >= ${t.startsOn}`),
     index('enrollments_class_idx').on(t.classGroupId),
     sameSchool('enrollments_student_fk', { schoolId: t.schoolId, column: t.studentId }, students),
     sameSchool(

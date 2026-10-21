@@ -357,3 +357,20 @@ export type BodyMemberRole = (typeof BODY_MEMBER_ROLES)[number];
 /** Who elects and is elected: parents, students, teachers, administrative and auxiliary staff. */
 export const ELECTORAL_CATEGORIES = ['parent', 'student', 'teacher', 'staff'] as const;
 export type ElectoralCategory = (typeof ELECTORAL_CATEGORIES)[number];
+
+/**
+ * Why an enrollment in a class ended: transferred to another school, withdrawn (ritiro), moved
+ * to another class of the school, end of the school year, other.
+ */
+export const ENROLLMENT_END_REASONS = [
+  'transferred',
+  'withdrawn',
+  'class_change',
+  'year_end',
+  'other',
+] as const;
+export type EnrollmentEndReason = (typeof ENROLLMENT_END_REASONS)[number];
+
+/** What a CSV import brings in. */
+export const IMPORT_KINDS = ['students', 'guardians', 'teachers'] as const;
+export type ImportKind = (typeof IMPORT_KINDS)[number];

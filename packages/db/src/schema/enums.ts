@@ -18,6 +18,7 @@ import {
   DOCUMENT_KINDS,
   DOCUMENT_STATUSES,
   ELECTORAL_CATEGORIES,
+  ENROLLMENT_END_REASONS,
   EXEMPTION_KINDS,
   FIELD_TRIP_KINDS,
   FINAL_OUTCOMES,
@@ -98,3 +99,4 @@ export const documentStatusEnum = pgEnum('document_status', DOCUMENT_STATUSES);
 export const bodyKindEnum = pgEnum('body_kind', BODY_KINDS);
 export const bodyMemberRoleEnum = pgEnum('body_member_role', BODY_MEMBER_ROLES);
 export const electoralCategoryEnum = pgEnum('electoral_category', ELECTORAL_CATEGORIES);
+export const enrollmentEndReasonEnum = pgEnum('enrollment_end_reason', ENROLLMENT_END_REASONS);
