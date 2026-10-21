@@ -66,7 +66,7 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | [PAG-3](tasks/PAG-3.md) | Avviso stampabile con QR code e ricevuta | difficile | — |
 | [PAG-6](tasks/PAG-6.md) | Rimborso di un avviso pagato | difficile | — |
 | [OPS-1](tasks/OPS-1.md) | Dockerfile di produzione per api e web | media | — |
-| [PWA-1](tasks/PWA-1.md) | Icone PNG 192/512 per l'installazione | facile | — |
+| [PWA-2](tasks/PWA-2.md) | Icona maskable con il margine di sicurezza | facile | — |
 | [WEBAPI-11](tasks/WEBAPI-11.md) | componenti di un gruppo di classe | media | — |
 | [WEBAPI-12](tasks/WEBAPI-12.md) | codice meccanografico della scuola per i collegamenti pubblici | media | — |
 | [WEBAPI-13](tasks/WEBAPI-13.md) | verbale delle sedute diviso per punto all'ordine del giorno | media | — |
@@ -94,6 +94,7 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 
 | Voce                                                                                                                                                                                              | Data       |
 |---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|------------|
+| PWA-1: Icone PNG 192/512 per l'installazione                                                                                                                                                      | 2026-10-21 |
 | Monorepo, livelli, RLS, audit, health, PWA                                                                                                                                                        | 2026-10-17 |
 | Modello dati completo del registro core con RLS, atti immutabili, validità dell'anno                                                                                                              | 2026-10-19 |
 | Accesso con password, struttura SPID/CIE, metodi per ruolo, contesto scuola per richiesta                                                                                                         | 2026-10-19 |

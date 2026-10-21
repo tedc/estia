@@ -3,6 +3,7 @@
 Una voce per sessione, la più recente in alto: cosa è entrato, numeri, cosa resta aperto.
 Breve: i dettagli stanno nei commit e nei documenti.
 
+
 ## 2026-10-21: revisione di sicurezza dei moduli del 21/10 e schede difficili
 
 - API-1: errori del livello HTTP (corpo non JSON, troppo grande, tipo ignoto, rotta inesistente)
@@ -356,3 +357,4 @@ Breve: i dettagli stanno nei commit e nei documenti.
 - 2026-10-21 — ci: WEBT-1 job `e2e` in `.github/workflows/ci.yml` (Postgres pulito, `.env` da `.env.example`, migrazioni, build dell’API, Chromium, Playwright, tracce come artefatto); la prima esecuzione attende il repository remoto (INF-1). Nota in `docs/known-issues.md`: gli e2e assumono un giorno feriale.
 - 2026-10-21 — test(web): la prova della palette aspetta che il cruscotto sia caricato prima di ⌘K (falliva a volte dopo altri test, ora la sessione legge anche `GET /me/permissions`). E2e: 35 test in 7 file, verdi sulle porte 3200/3201.
 - 2026-10-21 — merge: integrati in `main` i tre agenti del 21/10 (sicurezza e schede difficili; webapp SCR-W*, WEB-*, WEBT-1; API medie). Dal ramo delle API medie entrano solo le schede che `main` non aveva già: CAL-2, REG-1, REG-4, REG-7, REG-10, REG-14, COM-1, COM-2, MEE-1 (MEE-2 a metà), TT-3, REC-1, TRIP-1, SEG-1, RUO-1, RUO-2, PERS-7, PLAN-1, PROT-2, PROT-3, ALBO-3, ALBO-5, STO-2, PAG-4, PAG-5, PAG-7, SCR-4, WEBAPI-16. Le WEBAPI-1–10, API-1/2, ALBO-1/2 e RUO-3 erano state fatte due volte: resta la versione di `main`. Tolte le specifiche saltate delle schede chiuse; 23 schede passano a `difficile` perché vogliono una migrazione (motivo nella scheda). Aperte: PROT-7, PROT-8, SCR-W18 (sbloccata), WEBAPI-11–15, 17, 18.
+- 2026-10-21 — feat(web): PWA-1 icone PNG 192/512 (`any` e `maskable`) nel manifest, generate da `icon.svg`; fatta da OpenCode con Nemotron come prova d'accettazione dei modelli gratuiti (commit fatto con `pnpm check` rosso per il bug di `storage/`, poi corretto). Le icone maskable non hanno il margine di sicurezza: PWA-2.
