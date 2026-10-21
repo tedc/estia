@@ -236,3 +236,4 @@ Breve: i dettagli stanno nei commit e nei documenti.
 - 2026-10-21 — docs: WEB-2 chiusa: registro di classe con firma per ruolo, supplenze, compiti con consegna, ritardi e uscite con l’ora, fuori classe e annotazioni; con SCR-W4 e SCR-W7 si annullano compiti e fuori classe e si firma per gruppo (`teacher.e2e.ts`, `register.e2e.ts`).
 - 2026-10-21 — docs: WEB-3 chiusa: agenda con `POST /assessments/check`, comunicazioni con presa visione e colloqui prenotati dalla famiglia c’erano già (`family.e2e.ts`).
 - 2026-10-21 — docs: WEB-12 chiusa con SCR-W8, SCR-W9, SCR-W10 e SCR-W11.
+- 2026-10-21 — feat(web): WEB-4 `/segreteria/calendario` (date delle lezioni, giorni della settimana, base del monte ore, festività, chiusure per scuola, plesso o classe con annullamento) e `/segreteria/parametri` (limiti delle verifiche con la delibera del collegio, maggiorenni, scadenze di PEI/PDP/PFI); aperta WEBAPI-18 per leggere i parametri. E2e in `admin.e2e.ts`.

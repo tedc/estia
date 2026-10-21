@@ -500,3 +500,23 @@ test('uscita: il docente propone, il DS approva, la famiglia autorizza, la segre
   await page.getByRole('button', { name: 'Visita al Museo Egizio' }).click();
   await expect(page.getByText('Autorizzato', { exact: true })).toBeVisible();
 });
+
+test('calendario e parametri: la presidenza aggiunge una chiusura e vede i parametri', async ({
+  page,
+}) => {
+  await signInWithPassword(page, demo().principalEmail);
+  await page.waitForURL(/\/(oggi|segreteria)$/);
+  await page.goto('/segreteria/calendario');
+  await expect(page.getByRole('heading', { name: 'Festività nazionali' })).toBeVisible();
+  await expectAccessible(page);
+  await page.getByRole('combobox', { name: /^Tipo/ }).selectOption('vacation');
+  await page.getByLabel('Descrizione').fill('Vacanze di Pasqua');
+  await page.getByLabel('Dal', { exact: true }).fill('2027-03-25');
+  await page.getByLabel('Al (vuoto = un giorno)').fill('2027-03-30');
+  await page.getByRole('button', { name: 'Aggiungi la chiusura' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Chiusura aggiunta' })).toBeVisible();
+  await expect(page.getByRole('row', { name: /Vacanze di Pasqua/ })).toBeVisible();
+  await page.goto('/segreteria/parametri');
+  await expect(page.getByRole('heading', { name: 'Scadenze di PEI, PDP e PFI' })).toBeVisible();
+  await expectAccessible(page);
+});

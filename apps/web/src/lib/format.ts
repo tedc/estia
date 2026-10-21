@@ -428,6 +428,13 @@ export const FIELD_TRIP_KIND_LABELS: Record<string, string> = {
   study_trip: 'Viaggio d’istruzione',
 };
 
+export const CLOSURE_KIND_LABELS: Record<string, string> = {
+  local_holiday: 'Festa del patrono',
+  vacation: 'Vacanza',
+  school_closure: 'Chiusura della scuola',
+  suspension: 'Sospensione delle lezioni',
+};
+
 export const STUDY_GROUP_LABELS: Record<string, string> = {
   religion: 'Religione cattolica',
   religion_alternative: 'Attività alternativa',

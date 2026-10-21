@@ -272,6 +272,10 @@ function navigation(session: Session, todo: number | null): NavGroup[] {
         { href: '/segreteria/gruppi', label: 'Gruppi di classe' },
         { href: '/segreteria/orario', label: 'Orario e campanelle' },
         { href: '/segreteria/anno', label: 'Anno e periodi' },
+        { href: '/segreteria/calendario', label: 'Calendario' },
+        ...(can.presidenza
+          ? [{ href: '/segreteria/parametri', label: 'Parametri della scuola' }]
+          : []),
         ...(can.presidenza ? [{ href: '/segreteria/supplenze', label: 'Supplenze' }] : []),
         ...(can.teacher ? [] : [{ href: '/comunicazioni', label: 'Comunicazioni', prefix: true }]),
         ...(can.teacher ? [] : [{ href: '/scrutini', label: 'Scrutini' }]),

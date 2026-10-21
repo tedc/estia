@@ -132,7 +132,6 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | [OPS-1](tasks/OPS-1.md) | Dockerfile di produzione per api e web | media | — |
 | [PWA-1](tasks/PWA-1.md) | Icone PNG 192/512 per l'installazione | facile | — |
 | [WEBT-1](tasks/WEBT-1.md) | Test end-to-end della webapp in CI | difficile | — |
-| [WEB-4](tasks/WEB-4.md) | Orario, calendario e parametri della scuola | facile | — |
 | [WEB-5](tasks/WEB-5.md) | Scrutini, esiti, carenze e recupero | facile | — |
 | [WEB-7](tasks/WEB-7.md) | Famiglie: tutela, deleghe, moduli, messaggi e notifiche | facile | — |
 | [WEB-10](tasks/WEB-10.md) | Segreteria: iscrizioni, passaggio d'anno, importazioni | facile | — |
@@ -154,6 +153,7 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | [WEBAPI-15](tasks/WEBAPI-15.md) | indirizzo e plesso di una classe già creata | media | — |
 | [WEBAPI-16](tasks/WEBAPI-16.md) | pagelle di uno studente per la famiglia | media | — |
 | [WEBAPI-17](tasks/WEBAPI-17.md) | moduli e consensi di uno studente per la segreteria | media | — |
+| [WEBAPI-18](tasks/WEBAPI-18.md) | parametri della scuola in lettura | media | — |
 | [SCR-W18](tasks/SCR-W18.md) | Pagelle | facile | — (bloccata da WEBAPI-16) |
 
 ## P2
@@ -249,3 +249,4 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | WEB-2: registro di classe completo | 2026-10-21 |
 | WEB-3: agenda e verifiche con il limite, comunicazioni con presa visione, colloqui | 2026-10-21 |
 | WEB-12: circolari, protocollo, albo e trasparenza con le pagine pubbliche | 2026-10-21 |
+| WEB-4: orario, calendario scolastico e parametri della scuola | 2026-10-21 |
