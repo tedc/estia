@@ -73,5 +73,6 @@ export function homeOf(can: Abilities): string {
   if (can.teacher) return '/oggi';
   if (can.office) return '/segreteria';
   if (can.family) return '/famiglia';
+  if (can.member) return '/personale';
   return '/';
 }

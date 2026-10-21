@@ -6,6 +6,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
 import { api } from '@/lib/api';
 import { ROLE_LABELS } from '@/lib/format';
+import type { Capability } from '@/lib/roles';
 import { clearSchoolId } from '@/lib/school';
 import { type Command, useCommands, useOpenPalette } from './palette';
 import type { Session } from './session';
@@ -274,15 +275,40 @@ function navigation(session: Session, todo: number | null): NavGroup[] {
         ...(can.teacher ? [] : [{ href: '/scrutini', label: 'Scrutini' }]),
       ],
     });
+  }
+  // Administration follows the capabilities: the DSGA or an assistant sees only their part.
+  const any = (...c: Capability[]) => c.some((x) => can.has(x));
+  const admin: NavItem[] = [
+    ...(any('circulars.draft', 'circulars.sign')
+      ? [{ href: '/segreteria/circolari', label: 'Circolari' }]
+      : []),
+    ...(any('protocol.register', 'protocol.cancel')
+      ? [{ href: '/segreteria/protocollo', label: 'Protocollo' }]
+      : []),
+    ...(any('albo.publish', 'albo.cancel')
+      ? [
+          { href: '/segreteria/albo', label: 'Albo online' },
+          { href: '/segreteria/trasparenza', label: 'Amministrazione trasparente' },
+        ]
+      : []),
+    ...(any('payments.manage')
+      ? [{ href: '/segreteria/pagamenti', label: 'Pagamenti', count: 'presto' }]
+      : []),
+  ];
+  if (admin.length > 0) groups.push({ title: 'Amministrazione', items: admin });
+  if (can.member) {
+    const decides =
+      can.has('staff_requests.decide_teachers') || can.has('staff_requests.decide_ata');
     groups.push({
-      title: 'Amministrazione',
+      title: 'Personale',
       items: [
-        { href: '/segreteria/circolari', label: 'Circolari' },
-        { href: '/segreteria/protocollo', label: 'Protocollo' },
-        { href: '/segreteria/albo', label: 'Albo online' },
-        { href: '/segreteria/trasparenza', label: 'Amministrazione trasparente' },
-        { href: '/segreteria/personale', label: 'Ferie e permessi', count: 'presto' },
-        { href: '/segreteria/pagamenti', label: 'Pagamenti', count: 'presto' },
+        ...(can.teacher || can.office
+          ? []
+          : [{ href: '/comunicazioni', label: 'Comunicazioni', prefix: true }]),
+        { href: '/personale', label: 'Sportello del personale' },
+        ...(decides
+          ? [{ href: '/segreteria/personale', label: 'Ferie e permessi da decidere' }]
+          : []),
       ],
     });
   }

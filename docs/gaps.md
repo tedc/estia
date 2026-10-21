@@ -140,7 +140,6 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | [WEB-6](tasks/WEB-6.md) | PEI, PDP, PFI e GLO | facile | — |
 | [WEB-7](tasks/WEB-7.md) | Famiglie: tutela, deleghe, moduli, messaggi e notifiche | facile | — |
 | [WEB-8](tasks/WEB-8.md) | Uscite, viaggi e pagamenti | facile | — |
-| [WEB-9](tasks/WEB-9.md) | Personale: assenze, ore scoperte, sportello e ruoli | facile | — |
 | [WEB-10](tasks/WEB-10.md) | Segreteria: iscrizioni, passaggio d'anno, importazioni | facile | — |
 | [WEB-11](tasks/WEB-11.md) | Documenti, allegati, organi collegiali e delibere | facile | — |
 | [WEB-12](tasks/WEB-12.md) | Circolari, protocollo, albo e trasparenza | facile | — |
@@ -157,7 +156,6 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | [WEBAPI-10](tasks/WEBAPI-10.md) | media della classe e materie sotto il 6 calcolate dall'API | media | — |
 | [WEBAPI-11](tasks/WEBAPI-11.md) | componenti di un gruppo di classe | media | — |
 | [WEBAPI-12](tasks/WEBAPI-12.md) | codice meccanografico della scuola per i collegamenti pubblici | media | — |
-| [SCR-W12](tasks/SCR-W12.md) | Sportello del personale (ferie e permessi, ore scoperte) | facile | — |
 | [SCR-W13](tasks/SCR-W13.md) | Pagamenti pagoPA | facile | — |
 | [SCR-W14](tasks/SCR-W14.md) | Organi collegiali: convocazione, presenze, verbale durante la seduta, delibere | facile | — |
 | [SCR-W15](tasks/SCR-W15.md) | PFI dei tutorati | facile | — |
@@ -244,3 +242,5 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | SCR-W9: protocollo con registrazione, impronta, ricerca, annullamento, titolario e registro giornaliero | 2026-10-21 |
 | SCR-W10: albo online con pubblicazione, archivio, annullamento e pagina pubblica | 2026-10-21 |
 | SCR-W11: Amministrazione trasparente con sezioni, contenuti sostituibili e data di aggiornamento | 2026-10-21 |
+| SCR-W12: sportello del personale (domande, decisione, ore scoperte in supplenze) | 2026-10-21 |
+| WEB-9: personale con ore scoperte, sportello e menu dalle capacità dei ruoli nuovi | 2026-10-21 |

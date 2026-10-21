@@ -329,6 +329,25 @@ export const NOTICE_STATUS_LABELS: Record<string, string> = {
   cancelled: 'Annullato',
 };
 
+export const STAFF_REQUEST_KIND_LABELS: Record<string, string> = {
+  holiday: 'Ferie',
+  paid_permit: 'Permesso retribuito',
+  personal_permit: 'Permesso per motivi personali o familiari',
+  short_permit: 'Permesso breve (da recuperare)',
+  law_104_permit: 'Permesso L. 104/1992',
+  union_permit: 'Permesso sindacale',
+  leave: 'Congedo',
+  illness: 'Malattia',
+  strike: 'Sciopero',
+};
+
+export const STAFF_REQUEST_STATUS_LABELS: Record<string, string> = {
+  pending: 'In attesa',
+  approved: 'Accolta',
+  rejected: 'Respinta',
+  recorded: 'Registrata',
+};
+
 export const STUDY_GROUP_LABELS: Record<string, string> = {
   religion: 'Religione cattolica',
   religion_alternative: 'Attività alternativa',

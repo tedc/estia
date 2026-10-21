@@ -169,3 +169,47 @@ test('trasparenza: il DS carica le sezioni e le aggiorna con la data', async ({ 
   ).toBeVisible();
   await expectAccessible(page);
 });
+
+/** The next Monday-to-Friday after today, in Italy. */
+function nextSchoolDay(): string {
+  const d = new Date(
+    `${new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome' }).format(new Date())}T12:00:00Z`,
+  );
+  do d.setUTCDate(d.getUTCDate() + 1);
+  while (d.getUTCDay() === 0 || d.getUTCDay() === 6);
+  return d.toISOString().slice(0, 10);
+}
+
+test('sportello: il docente chiede le ferie, il DS le accoglie e copre le ore', async ({
+  page,
+}) => {
+  const school = demo();
+  const day = nextSchoolDay();
+  await signInWithPassword(page, school.teacherEmail);
+  await expect(page).toHaveURL(/\/oggi$/);
+  await page.goto('/personale');
+  await expect(page.getByText('Nessuna domanda.')).toBeVisible();
+  await page.getByLabel('Che cosa chiedi').selectOption('holiday');
+  await page.getByLabel('Dal', { exact: true }).fill(day);
+  await expectAccessible(page);
+  await page.getByRole('button', { name: 'Invia la domanda' }).click();
+  await expect(page.getByRole('status').filter({ hasText: /protocollo \d+\/\d{4}/ })).toBeVisible();
+  await expect(page.getByRole('row', { name: /Ferie/ }).getByText('In attesa')).toBeVisible();
+  await signOut(page);
+
+  await signInWithPassword(page, school.principalEmail);
+  await page.waitForURL(/\/(oggi|segreteria)$/);
+  await page.goto('/segreteria/personale');
+  await expectAccessible(page);
+  await page.getByRole('button', { name: /^Accogli la domanda di/ }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Domanda accolta' })).toBeVisible();
+  await page.getByRole('link', { name: 'Vedi le ore scoperte' }).click();
+  await expect(page.getByRole('heading', { name: 'Ore scoperte' })).toBeVisible();
+  const first = page.getByRole('button', { name: 'Copri' }).first();
+  await expect(first).toBeVisible();
+  await expectAccessible(page);
+  const before = await page.getByRole('button', { name: 'Copri' }).count();
+  await first.click();
+  await expect(page.getByRole('status').filter({ hasText: 'Ora coperta' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Copri' })).toHaveCount(before - 1);
+});
