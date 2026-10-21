@@ -247,7 +247,13 @@ function navigation(session: Session, todo: number | null): NavGroup[] {
           prefix: true,
         })),
       });
-    groups.push({ title: 'Fine periodo', items: [{ href: '/scrutini', label: 'Scrutini' }] });
+    groups.push({
+      title: 'Fine periodo',
+      items: [
+        { href: '/scrutini', label: 'Scrutini' },
+        { href: '/recupero', label: 'Recupero e sportelli' },
+      ],
+    });
     groups.push({
       title: 'Lavoro del docente',
       items: [
@@ -279,6 +285,7 @@ function navigation(session: Session, todo: number | null): NavGroup[] {
         ...(can.presidenza ? [{ href: '/segreteria/supplenze', label: 'Supplenze' }] : []),
         ...(can.teacher ? [] : [{ href: '/comunicazioni', label: 'Comunicazioni', prefix: true }]),
         ...(can.teacher ? [] : [{ href: '/scrutini', label: 'Scrutini' }]),
+        ...(can.teacher ? [] : [{ href: '/recupero', label: 'Recupero e sportelli' }]),
         ...(can.teacher ? [] : [{ href: '/organi', label: 'Organi collegiali', prefix: true }]),
         ...(can.teacher || !can.presidenza ? [] : [{ href: '/messaggi', label: 'Messaggi' }]),
         ...(can.teacher ? [] : [{ href: '/pfi', label: 'PFI e tutor' }]),
@@ -341,6 +348,7 @@ function navigation(session: Session, todo: number | null): NavGroup[] {
             : []),
           ...(s.relation === 'guardian' ? [{ href: `${base}/pagamenti`, label: 'Pagamenti' }] : []),
           { href: `${base}/pagelle`, label: 'Pagelle', count: 'presto' },
+          { href: `${base}/corsi`, label: 'Corsi e sportelli' },
           ...(s.relation === 'guardian' ? [{ href: `${base}/messaggi`, label: 'Messaggi' }] : []),
         ],
       });

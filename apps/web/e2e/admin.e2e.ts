@@ -520,3 +520,60 @@ test('calendario e parametri: la presidenza aggiunge una chiusura e vede i param
   await expect(page.getByRole('heading', { name: 'Scadenze di PEI, PDP e PFI' })).toBeVisible();
   await expectAccessible(page);
 });
+
+test('recupero: la segreteria crea uno sportello, il docente registra un incontro, la famiglia lo vede', async ({
+  page,
+  context,
+}) => {
+  const school = demo();
+  await signInWithPassword(page, school.secretaryEmail);
+  await expect(page).toHaveURL(/\/segreteria$/);
+  await page.goto('/recupero');
+  await expect(page.getByText('Nessun corso.')).toBeVisible();
+  await page.getByRole('button', { name: 'Nuovo corso' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('combobox', { name: /^Tipo/ }).selectOption('help_desk');
+  const maths = await dialog
+    .locator('select[name=subjectId] option', { hasText: 'Matematica' })
+    .getAttribute('value');
+  await dialog.getByRole('combobox', { name: /^Materia/ }).selectOption(maths ?? '');
+  await dialog.getByLabel('Titolo').fill('Sportello di Matematica');
+  const galli = await dialog
+    .locator('select[name=teacherId] option', { hasText: 'Galli' })
+    .first()
+    .getAttribute('value');
+  await dialog.getByRole('combobox', { name: /^Docente/ }).selectOption(galli ?? '');
+  await dialog.getByLabel('Al', { exact: true }).fill('2027-05-31');
+  await expectAccessible(page);
+  await dialog.getByRole('button', { name: 'Crea il corso' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Corso creato' })).toBeVisible();
+  await page.getByRole('button', { name: 'Iscrivi', exact: true }).click();
+  const enroll = page.getByRole('dialog');
+  const giulia = await enroll
+    .locator('select[name=studentId] option', { hasText: 'Verdi Giulia' })
+    .getAttribute('value');
+  await enroll.getByRole('combobox', { name: /^Studente/ }).selectOption(giulia ?? '');
+  await enroll.getByRole('button', { name: 'Iscrivi' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Studente iscritto' })).toBeVisible();
+  await signOut(page);
+
+  await signInWithPassword(page, school.teacherEmail.replace('docente+', 'galli+'));
+  await expect(page).toHaveURL(/\/oggi$/);
+  await page.goto('/recupero');
+  await page.getByRole('button', { name: 'Sportello di Matematica' }).click();
+  await page.getByRole('button', { name: 'Registra un incontro' }).click();
+  await page.getByLabel('Argomento').fill('Equazioni di secondo grado');
+  await page.getByRole('dialog').getByRole('button', { name: 'Registra' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Incontro registrato' })).toBeVisible();
+  await expect(page.getByRole('row', { name: /Verdi Giulia/ }).getByText('1/1')).toBeVisible();
+  await expectAccessible(page);
+  await signOut(page);
+
+  await signInWithSpid(context, school.guardianCookie);
+  await page.goto('/');
+  await expect(page).toHaveURL(/\/famiglia\/stu_/);
+  await page.getByRole('link', { name: 'Corsi e sportelli' }).first().click();
+  await expect(page.getByText('Sportello di Matematica')).toBeVisible();
+  await expect(page.getByText(/Presente a 1 incontri su 1/)).toBeVisible();
+  await expectAccessible(page);
+});

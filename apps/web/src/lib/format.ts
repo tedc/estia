@@ -435,6 +435,18 @@ export const CLOSURE_KIND_LABELS: Record<string, string> = {
   suspension: 'Sospensione delle lezioni',
 };
 
+export const SUPPORT_KIND_LABELS: Record<string, string> = {
+  recovery_course: 'Corso di recupero',
+  help_desk: 'Sportello',
+  enrichment: 'Potenziamento',
+};
+
+export const SUPPORT_OUTCOME_LABELS: Record<string, string> = {
+  recovered: 'Recuperato',
+  partially_recovered: 'Recuperato in parte',
+  not_recovered: 'Non recuperato',
+};
+
 export const STUDY_GROUP_LABELS: Record<string, string> = {
   religion: 'Religione cattolica',
   religion_alternative: 'Attività alternativa',

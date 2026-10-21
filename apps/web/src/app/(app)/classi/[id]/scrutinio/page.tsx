@@ -11,6 +11,7 @@ import { useParams } from 'next/navigation';
 import { type KeyboardEvent, useState } from 'react';
 import { z } from 'zod';
 import { ReportCardDialog } from '@/components/report-card';
+import { ScrutinyMinutes, ScrutinyOutcomes } from '@/components/scrutiny-outcomes';
 import { useSession } from '@/components/session';
 import { useToast } from '@/components/toast';
 import { Block, Dialog, Empty, ErrorNote, Loading, Scroll, Stat } from '@/components/ui';
@@ -95,13 +96,20 @@ export default function ScrutinyPage() {
               : 'Lo apre il coordinatore di classe o la presidenza.'}
         </Empty>
       ) : (
-        <Board
-          board={data.board}
-          title={periodName(data.board.periodId)}
-          onChanged={() => void reload()}
-          onClose={() => setClosing(true)}
-          canClose={can.office || can.coordinator}
-        />
+        <>
+          <Board
+            board={data.board}
+            title={periodName(data.board.periodId)}
+            onChanged={() => void reload()}
+            onClose={() => setClosing(true)}
+            canClose={can.office || can.coordinator}
+          />
+          <ScrutinyOutcomes
+            key={`${data.board.id}-${data.board.closedAt ?? ''}`}
+            scrutinyId={data.board.id}
+          />
+          <ScrutinyMinutes scrutinyId={data.board.id} />
+        </>
       )}
       {closing && data.board ? (
         <CloseDialog
