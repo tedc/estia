@@ -28,6 +28,15 @@ studente), palette ⌘K, 11 test end-to-end Playwright con axe (`apps/web/AGENTS
 menu con una pagina «in preparazione»: le schermate vere sono compiti in `docs/gaps.md` ›
 «Schermate da fare (webapp)» (comando `/nuova-schermata`), con le API che la webapp aspetta (WEBAPI).
 
+Dal 21/10 (sera, branch `worktree-agent-a69dc49cd90fef1c5`): chiuse le schede `media` del backend
+senza migrazioni — tutte le WEBAPI-1…10 e WEBAPI-16, CAL-2, REG-1/4/7/10/14, COM-1/2, MEE-1, TT-3,
+REC-1, TRIP-1, SEG-1, RUO-1/2/3, PERS-7, PLAN-1, PROT-2/3, ALBO-1/2/3/5, API-1/2, STO-2,
+PAG-4/5/7, SCR-4. Quelle che chiedono una migrazione sono passate a `difficile` con il motivo nella
+scheda (CAL-3/5/6, REG-3/6, MEE-2/3, TT-2, SCR-1/2/3, FAM-1, REC-2, PERS-1/2/5, PLAN-4/5/6,
+DEL-1/2, PROT-1/5, PAG-3/6, RES-1); PAG-2 aspetta il partner (`umano`). Nuove schede: PROT-7
+(`difficile`), PROT-8 (`umano`). Restano `media` solo schede non di backend (OPS-1, STAT-1, MOB-1,
+CLI-1, PUB-1, TS-1).
+
 ## Prossima azione
 
 Fatto (Claude, 21/10 sera): revisione di sicurezza (`docs/security.md`) e tutte le schede
