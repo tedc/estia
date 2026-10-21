@@ -70,6 +70,8 @@ import { SubstitutionsController } from './substitutions/substitutions.controlle
 import { SubstitutionsService } from './substitutions/substitutions.service';
 import { SupportController } from './support/support.controller';
 import { SupportService } from './support/support.service';
+import { TextbooksController } from './textbooks/textbooks.controller';
+import { TextbooksService } from './textbooks/textbooks.service';
 import { TimetableController } from './timetable/timetable.controller';
 import { TimetableService } from './timetable/timetable.service';
 import { TodayController } from './today/today.controller';
@@ -124,6 +126,7 @@ export class AppModule implements OnApplicationShutdown {
         SecretariatController,
         StatisticsController,
         ResourcesController,
+        TextbooksController,
       ],
       providers: [
         { provide: APP_CONFIG, useValue: config },
@@ -167,6 +170,7 @@ export class AppModule implements OnApplicationShutdown {
         SecretariatService,
         StatisticsService,
         ResourcesService,
+        TextbooksService,
       ],
       exports: [AUTH],
     };

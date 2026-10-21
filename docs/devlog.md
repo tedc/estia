@@ -48,6 +48,8 @@ Breve: i dettagli stanno nei commit e nei documenti.
   firmate per docente; solo atti del registro. Test: 568 → 574.
 - Prenotazione di aule e risorse con le sovrapposizioni rifiutate dal database (exclusion
   constraint), anche tra richieste contemporanee. Test: 574 → 580.
+- Libri di testo: adozioni e conferme per classe e materia, ISBN controllato dal dominio,
+  decisione del collegio registrata una volta, elenco per le famiglie con il costo. Test: 580 → 587.
 
 ## 2026-10-20: registro di classe completo (solo API)
 

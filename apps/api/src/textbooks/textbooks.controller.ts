@@ -1,0 +1,73 @@
+import { Body, Controller, Get, Param, Post, Query, UseGuards } from '@nestjs/common';
+import { ApiOkResponse, ApiTags } from '@nestjs/swagger';
+import {
+  AdoptionSchema,
+  type CancelRequest,
+  CancelRequestSchema,
+  ClassBookListSchema,
+  type DecideAdoption,
+  DecideAdoptionSchema,
+  idOf,
+  type ProposeAdoption,
+  ProposeAdoptionSchema,
+} from '@registro/contracts';
+import { z } from 'zod';
+import { openApiSchema } from '../common/openapi-schema';
+import { ZodValidationPipe } from '../common/zod-validation.pipe';
+import type { SchoolContext } from '../school-context/school-context';
+import { CurrentSchool, SchoolContextGuard } from '../school-context/school-context.guard';
+import { TextbooksService } from './textbooks.service';
+
+const adoptionId = new ZodValidationPipe(idOf('textbookAdoption'));
+
+@ApiTags('textbooks')
+@Controller()
+@UseGuards(SchoolContextGuard)
+export class TextbooksController {
+  constructor(private readonly textbooks: TextbooksService) {}
+
+  @Post('textbook-adoptions')
+  propose(
+    @CurrentSchool() ctx: SchoolContext,
+    @Body(new ZodValidationPipe(ProposeAdoptionSchema)) body: ProposeAdoption,
+  ) {
+    return this.textbooks.propose(ctx, body);
+  }
+
+  @Get('textbook-adoptions')
+  @ApiOkResponse({ schema: openApiSchema(z.array(AdoptionSchema)) })
+  list(
+    @CurrentSchool() ctx: SchoolContext,
+    @Query('schoolYearId', new ZodValidationPipe(idOf('schoolYear'))) schoolYearId: string,
+  ) {
+    return this.textbooks.list(ctx, schoolYearId);
+  }
+
+  /** The decision of the teachers' board, recorded by the presidenza. */
+  @Post('textbook-adoptions/:id/decide')
+  decide(
+    @CurrentSchool() ctx: SchoolContext,
+    @Param('id', adoptionId) id: string,
+    @Body(new ZodValidationPipe(DecideAdoptionSchema)) body: DecideAdoption,
+  ) {
+    return this.textbooks.decide(ctx, id, body);
+  }
+
+  @Post('textbook-adoptions/:id/withdraw')
+  withdraw(
+    @CurrentSchool() ctx: SchoolContext,
+    @Param('id', adoptionId) id: string,
+    @Body(new ZodValidationPipe(CancelRequestSchema)) body: CancelRequest,
+  ) {
+    return this.textbooks.withdraw(ctx, id, body);
+  }
+
+  @Get('classes/:id/textbooks')
+  @ApiOkResponse({ schema: openApiSchema(ClassBookListSchema) })
+  forClass(
+    @CurrentSchool() ctx: SchoolContext,
+    @Param('id', new ZodValidationPipe(idOf('classGroup'))) id: string,
+  ) {
+    return this.textbooks.forClass(ctx, id);
+  }
+}

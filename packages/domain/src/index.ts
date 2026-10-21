@@ -29,6 +29,7 @@ export * from './statistics';
 export * from './student-plans';
 export * from './support';
 export * from './tax-code';
+export * from './textbooks';
 export * from './timetable';
 export * from './today';
 export * from './trips';

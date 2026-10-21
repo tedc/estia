@@ -1,4 +1,6 @@
 import {
+  ADOPTION_KINDS,
+  ADOPTION_STATUSES,
   ADULT_GUARDIAN_ACCESS,
   ANNUAL_MINUTES_BASES,
   ASSESSMENT_KINDS,
@@ -102,3 +104,5 @@ export const bodyMemberRoleEnum = pgEnum('body_member_role', BODY_MEMBER_ROLES);
 export const electoralCategoryEnum = pgEnum('electoral_category', ELECTORAL_CATEGORIES);
 export const enrollmentEndReasonEnum = pgEnum('enrollment_end_reason', ENROLLMENT_END_REASONS);
 export const resourceKindEnum = pgEnum('resource_kind', RESOURCE_KINDS);
+export const adoptionKindEnum = pgEnum('adoption_kind', ADOPTION_KINDS);
+export const adoptionStatusEnum = pgEnum('adoption_status', ADOPTION_STATUSES);

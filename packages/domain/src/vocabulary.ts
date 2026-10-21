@@ -378,3 +378,11 @@ export type ImportKind = (typeof IMPORT_KINDS)[number];
 /** What can be booked: a room, a laboratory, the gym, a device (or a set of them), other. */
 export const RESOURCE_KINDS = ['room', 'lab', 'gym', 'device', 'other'] as const;
 export type ResourceKind = (typeof RESOURCE_KINDS)[number];
+
+/** A textbook for next year: a new adoption, or the confirmation of one already in use. */
+export const ADOPTION_KINDS = ['new_adoption', 'confirmation'] as const;
+export type AdoptionKind = (typeof ADOPTION_KINDS)[number];
+
+/** Proposed by the teachers, approved or rejected by the teachers' board (collegio). */
+export const ADOPTION_STATUSES = ['proposed', 'approved', 'rejected'] as const;
+export type AdoptionStatus = (typeof ADOPTION_STATUSES)[number];

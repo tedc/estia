@@ -25,6 +25,7 @@ export * from './staff';
 export * from './structure';
 export * from './student-plans';
 export * from './support';
+export * from './textbooks';
 export * from './timetable';
 export * from './trips';
 export * from './users';

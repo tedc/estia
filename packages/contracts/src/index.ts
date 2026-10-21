@@ -29,6 +29,7 @@ export * from './structure';
 export * from './student-overview';
 export * from './student-plans';
 export * from './support';
+export * from './textbooks';
 export * from './timetable';
 export * from './today';
 export * from './trips';

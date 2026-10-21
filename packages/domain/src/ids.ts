@@ -82,6 +82,7 @@ export const ID_PREFIXES = {
   electionCandidate: 'ecd',
   resource: 'res',
   resourceBooking: 'rbk',
+  textbookAdoption: 'tba',
   authSession: 'ses',
   authAccount: 'acc',
   authVerification: 'vrf',

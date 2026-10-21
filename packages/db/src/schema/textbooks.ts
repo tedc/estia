@@ -1,0 +1,80 @@
+import { sql } from 'drizzle-orm';
+import {
+  boolean,
+  check,
+  date,
+  index,
+  integer,
+  pgTable,
+  smallint,
+  text,
+  timestamp,
+  uniqueIndex,
+} from 'drizzle-orm/pg-core';
+import { cancellationColumns, sameSchool, tenantColumns, tenantKey } from './columns';
+import { adoptionKindEnum, adoptionStatusEnum } from './enums';
+import { courses, schoolYears, subjects } from './structure';
+import { users } from './users';
+
+/**
+ * A textbook for a class (year of use, level, section, course) and a subject: a new adoption or
+ * a confirmation, proposed by the teachers and decided once by the teachers' board. Withdrawn
+ * by cancellation before the decision.
+ */
+export const textbookAdoptions = pgTable(
+  'textbook_adoptions',
+  {
+    ...tenantColumns(),
+    // The school year the book is used in.
+    schoolYearId: text('school_year_id').notNull(),
+    level: smallint('level').notNull(),
+    section: text('section').notNull(),
+    courseId: text('course_id'),
+    subjectId: text('subject_id').notNull(),
+    kind: adoptionKindEnum('kind').notNull(),
+    isbn: text('isbn').notNull(),
+    title: text('title').notNull(),
+    authors: text('authors').notNull(),
+    publisher: text('publisher').notNull(),
+    priceCents: integer('price_cents'),
+    required: boolean('required').notNull().default(true),
+    proposedBy: text('proposed_by')
+      .notNull()
+      .references(() => users.id),
+    status: adoptionStatusEnum('status').notNull().default('proposed'),
+    decidedOn: date('decided_on'),
+    decisionReference: text('decision_reference'),
+    decidedBy: text('decided_by').references(() => users.id),
+    decidedAt: timestamp('decided_at', { withTimezone: true }),
+    ...cancellationColumns(),
+  },
+  (t) => [
+    tenantKey('textbook_adoptions', t),
+    index('textbook_adoptions_year_idx').on(t.schoolYearId, t.level, t.section),
+    uniqueIndex('textbook_adoptions_unique')
+      .on(t.schoolYearId, t.level, t.section, t.subjectId, t.isbn)
+      .where(sql`${t.cancelledAt} is null and ${t.status} <> 'rejected'`),
+    check('textbook_adoptions_level_check', sql`${t.level} between 1 and 5`),
+    check('textbook_adoptions_isbn_check', sql`${t.isbn} ~ '^97[89][0-9]{10}$'`),
+    check('textbook_adoptions_price_check', sql`${t.priceCents} is null or ${t.priceCents} >= 0`),
+    check(
+      'textbook_adoptions_decision_check',
+      sql`(${t.status} = 'proposed' and ${t.decidedOn} is null) or (${t.status} <> 'proposed' and ${t.decidedOn} is not null and ${t.decisionReference} is not null and ${t.decidedBy} is not null)`,
+    ),
+    sameSchool(
+      'textbook_adoptions_school_year_fk',
+      { schoolId: t.schoolId, column: t.schoolYearId },
+      schoolYears,
+    ),
+    sameSchool(
+      'textbook_adoptions_course_fk',
+      { schoolId: t.schoolId, column: t.courseId },
+      courses,
+    ),
+    sameSchool(
+      'textbook_adoptions_subject_fk',
+      { schoolId: t.schoolId, column: t.subjectId },
+      subjects,
+    ),
+  ],
+);

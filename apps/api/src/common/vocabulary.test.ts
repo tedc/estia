@@ -44,6 +44,8 @@ describe('contracts repeat the domain vocabularies of the modules', () => {
     ['ENROLLMENT_END_REASONS', contracts.ENROLLMENT_END_REASONS, domain.ENROLLMENT_END_REASONS],
     ['IMPORT_KINDS', contracts.IMPORT_KINDS, domain.IMPORT_KINDS],
     ['RESOURCE_KINDS', contracts.RESOURCE_KINDS, domain.RESOURCE_KINDS],
+    ['ADOPTION_KINDS', contracts.ADOPTION_KINDS, domain.ADOPTION_KINDS],
+    ['ADOPTION_STATUSES', contracts.ADOPTION_STATUSES, domain.ADOPTION_STATUSES],
     ['ANNUAL_MINUTES_BASES', contracts.ANNUAL_MINUTES_BASES, domain.ANNUAL_MINUTES_BASES],
     ['RELIGION_CHOICES', contracts.RELIGION_CHOICES, domain.RELIGION_CHOICES],
     ['EXEMPTION_KINDS', contracts.EXEMPTION_KINDS, domain.EXEMPTION_KINDS],

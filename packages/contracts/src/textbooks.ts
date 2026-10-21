@@ -1,0 +1,63 @@
+import { z } from 'zod';
+import { CancellationSchema, DateSchema, idOf } from './common';
+
+// Kept in sync with packages/domain/src/vocabulary.ts (a test in apps/api checks it).
+export const ADOPTION_KINDS = ['new_adoption', 'confirmation'] as const;
+export const ADOPTION_STATUSES = ['proposed', 'approved', 'rejected'] as const;
+
+export const ProposeAdoptionSchema = z.object({
+  /** The school year the book is used in. */
+  schoolYearId: idOf('schoolYear'),
+  level: z.number().int().min(1).max(5),
+  section: z.string().trim().min(1).max(10),
+  courseId: idOf('course').optional(),
+  subjectId: idOf('subject'),
+  kind: z.enum(ADOPTION_KINDS),
+  /** ISBN-10 or ISBN-13, with or without hyphens: checked, kept as ISBN-13. */
+  isbn: z.string().trim().min(10).max(17),
+  title: z.string().trim().min(2).max(300),
+  authors: z.string().trim().min(2).max(300),
+  publisher: z.string().trim().min(2).max(200),
+  priceCents: z.number().int().min(0).max(100_000).optional(),
+  required: z.boolean().default(true),
+});
+
+export const DecideAdoptionSchema = z.object({
+  status: z.enum(['approved', 'rejected']),
+  decidedOn: DateSchema,
+  /** The decision of the teachers' board, e.g. «Delibera n. 12 del 15/05/2027». */
+  reference: z.string().trim().min(3).max(300),
+});
+
+export const AdoptionSchema = z.object({
+  id: z.string(),
+  schoolYearId: z.string(),
+  level: z.number(),
+  section: z.string(),
+  courseId: z.string().nullable(),
+  subjectId: z.string(),
+  subjectName: z.string(),
+  kind: z.enum(ADOPTION_KINDS),
+  isbn: z.string(),
+  title: z.string(),
+  authors: z.string(),
+  publisher: z.string(),
+  priceCents: z.number().nullable(),
+  required: z.boolean(),
+  status: z.enum(ADOPTION_STATUSES),
+  decidedOn: z.string().nullable(),
+  decisionReference: z.string().nullable(),
+  cancellation: CancellationSchema,
+});
+
+export const ClassBookListSchema = z.object({
+  classGroupId: z.string(),
+  books: z.array(AdoptionSchema),
+  /** The required books, in cents. */
+  totalCents: z.number(),
+});
+
+export type ProposeAdoption = z.infer<typeof ProposeAdoptionSchema>;
+export type DecideAdoption = z.infer<typeof DecideAdoptionSchema>;
+export type Adoption = z.infer<typeof AdoptionSchema>;
+export type ClassBookList = z.infer<typeof ClassBookListSchema>;

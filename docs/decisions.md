@@ -3,6 +3,21 @@
 Ogni voce: data, decisione, perché, alternative scartate. Le voci non si cancellano: una
 decisione superata si segna come tale e si rimanda a quella nuova.
 
+## 2026-10-21: adozioni dei libri di testo proposte dai docenti, decise dal collegio
+
+**Decisione.** `textbook_adoptions` per l'anno d'uso, il livello e la sezione (le classi
+dell'anno dopo spesso non esistono ancora quando si adotta), con l'indirizzo se serve. L'ISBN si
+controlla con la cifra di controllo e si salva come ISBN-13. Propone un docente che insegna la
+materia (o la segreteria); la presidenza registra la decisione del collegio (approvata o respinta)
+con la data e il riferimento della delibera, una volta (trigger). L'elenco approvato di una classe
+lo vedono anche famiglie e studenti, con il costo dei libri obbligatori.
+**Perché.** Le adozioni passano dal collegio ogni maggio e l'elenco va pubblicato: tenerle in un
+foglio di calcolo obbliga a ricopiarle.
+**Da verificare.** I tetti di spesa per anno di corso (DM 43/2012 e note annuali) e il limite al
+cambio dei testi: oggi c'è solo la funzione `booksCost` con un tetto passato come parametro, non un
+tetto per scuola; il riferimento della delibera diventerà un collegamento alla delibera numerata
+con la voce sul collegio.
+
 ## 2026-10-21: prenotazione di aule e risorse con sovrapposizioni rifiutate dal database
 
 **Decisione.** Le risorse (`resources`) le crea l'amministrazione, le prenota il personale
