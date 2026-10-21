@@ -3,6 +3,17 @@
 Ogni voce: data, decisione, perché, alternative scartate. Le voci non si cancellano: una
 decisione superata si segna come tale e si rimanda a quella nuova.
 
+## 2026-10-21: ricorso all'organo di garanzia
+
+**Decisione.** `disciplinary_appeals` (migrazioni 0102, 0103): il ricorso lo presenta un tutore che
+può agire sul fascicolo o lo studente maggiorenne, entro 15 giorni dalla decisione
+(`checkAppeal`, `DEFAULT_APPEAL_DAYS`); uno solo in piedi per provvedimento; la decisione la
+registra la presidenza una volta sola (trigger), e un ricorso accolto annulla il provvedimento con
+il motivo. I motivi del ricorso non vanno in `audit_log`. Chiude REG-9.
+**Da verificare.** Il termine decorre dalla comunicazione alla famiglia (DPR 249/1998, art. 5),
+non dalla decisione: oggi si conta dalla decisione, la lettura più prudente; e la composizione
+dell'organo di garanzia (chi registra la decisione) secondo il regolamento della scuola.
+
 ## 2026-10-21: monte minimo PCTO per tipo di istituto
 
 **Decisione.** Ogni indirizzo (`courses.pcto_track`, migrazione 0099) è liceo, tecnico o

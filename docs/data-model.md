@@ -84,6 +84,7 @@
 | `standing_permissions` | `prm`    | permesso permanente della presidenza: uscita anticipata o ingresso posticipato a un'ora fissa in certi giorni, con date; precompila l'appello, gli eventi coperti non si giustificano e, se indicato, rientrano nelle deroghe |
 | `class_events`         | `cev`    | annotazione del registro di classe per un giorno o alcune ore: assemblea di classe, sciopero, uscita didattica, prova di evacuazione, comunicazione letta in classe (collegata, così la lettura risulta), altro; si annulla |
 | `disciplinary_measures` | `dsc`   | provvedimento disciplinare su uno studente: organo (consiglio di classe o d'istituto), tipo (ammonizione, sospensione, sospensione con obbligo di frequenza, attività a favore della comunità, altro), date, giorni; visibile solo a presidenza, docenti della classe, genitori e studente; si annulla |
+| `disciplinary_appeals` | `dap`    | ricorso all'organo di garanzia contro un provvedimento: chi lo presenta, quando, motivi; decisione (accolto, respinto) una volta sola, l'accolto annulla il provvedimento (dal 21/10, REG-9) |
 | `disciplinary_measure_notes` | — | note disciplinari a cui il provvedimento fa seguito                |
 | `lesson_tags`          | —        | la lezione conta per Educazione civica e/o orientamento; scritta con la lezione, mai modificata |
 | `pcto_activities`      | `pct`    | ore di PCTO di uno studente: attività, date, tutor, ore (in minuti); si annulla |

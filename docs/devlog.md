@@ -85,6 +85,7 @@ Breve: i dettagli stanno nei commit e nei documenti.
 - REG-13: tipo di istituto dell'indirizzo (0099) e monte minimo PCTO dello studente (90, 150, 210 ore, L. 145/2018, «Da verificare»).
 - REG-12: attività della classe fuori orario (0100, 0101), contate nel monte di orientamento delle classi I e II e non dove valgono le sole ore curricolari.
 - PLAN-2: gli allegati di un PEI seguono l'accesso del PEI (famiglia sì, estranei, altri docenti e DSGA no); i tempi di conservazione vanno decisi con il DPO (PLAN-7, umano).
+- REG-9: ricorso all'organo di garanzia (0102, 0103) dalla famiglia o dallo studente maggiorenne entro 15 giorni, decisione una volta sola, l'accolto annulla il provvedimento.
 - Revisione chiusa: riepilogo in `docs/security.md`; schede nuove SEC-1 (difficile, con il test
   da sbloccare), TEST-1 (media), TRIP-3 (difficile); NOT-1 con il ricontrollo dei destinatari.
 

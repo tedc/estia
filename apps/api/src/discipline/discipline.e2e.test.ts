@@ -1,6 +1,8 @@
+import { addDays } from '@registro/domain';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { HAS_TEST_DATABASE, type Harness, startHarness } from '../../test/harness';
 import { addMember, created, error, type SchoolFixture, setUpSchool } from '../../test/school';
+import { todayInItaly } from '../common/access';
 
 const DAY = '2026-10-21';
 
@@ -127,5 +129,57 @@ describe.skipIf(!HAS_TEST_DATABASE)('disciplinary measures, end to end', () => {
       await s.parent.client.get(`/students/${s.studentId}/disciplinary-measures`)
     ).json();
     expect(after[0].cancellation).toMatchObject({ reason: 'ricorso accolto' });
+  });
+
+  it('takes an appeal of the family to the organo di garanzia, decided once', async () => {
+    const today = todayInItaly();
+    const warning = (decidedOn: string) =>
+      measure({
+        kind: 'warning',
+        decidedOn,
+        startsOn: undefined,
+        endsOn: undefined,
+        days: undefined,
+      });
+    const recent = await created(coordinator.client.post('/disciplinary-measures', warning(today)));
+    const old = await created(
+      coordinator.client.post('/disciplinary-measures', warning(addDays(today, -20))),
+    );
+    const grounds = { grounds: 'Il fatto non è avvenuto come descritto nel verbale.' };
+    expect(
+      error(await s.teacher.client.post(`/disciplinary-measures/${recent}/appeals`, grounds)),
+    ).toEqual([403, 'appeal_not_allowed']);
+    expect(
+      error(await s.parent.client.post(`/disciplinary-measures/${old}/appeals`, grounds)),
+    ).toEqual([422, 'appeal_out_of_time']);
+    const appeal = await created(
+      s.parent.client.post(`/disciplinary-measures/${recent}/appeals`, grounds),
+    );
+    expect(
+      error(await s.parent.client.post(`/disciplinary-measures/${recent}/appeals`, grounds)),
+    ).toEqual([409, 'already_exists']);
+    const decision = { outcome: 'accepted', decidedOn: today, reason: 'Testimonianze concordi.' };
+    expect(
+      error(await coordinator.client.post(`/disciplinary-appeals/${appeal}/decision`, decision)),
+    ).toEqual([403, 'role_required']);
+    const principal = await addMember(s, 'principal', 'Dirigente');
+    await created(principal.client.post(`/disciplinary-appeals/${appeal}/decision`, decision));
+    expect(
+      error(
+        await principal.client.post(`/disciplinary-appeals/${appeal}/decision`, {
+          ...decision,
+          outcome: 'rejected',
+        }),
+      ),
+    ).toEqual([422, 'appeal_decided']);
+    // Accepted: the measure is annulled with the reason.
+    const measures = (
+      await s.parent.client.get(`/students/${s.studentId}/disciplinary-measures`)
+    ).json();
+    expect(measures.find((m: { id: string }) => m.id === recent).cancellation.reason).toMatch(
+      /^Ricorso accolto/,
+    );
+    const appeals = (await s.parent.client.get(`/disciplinary-measures/${recent}/appeals`)).json();
+    expect(appeals).toMatchObject([{ id: appeal, outcome: 'accepted' }]);
   });
 });

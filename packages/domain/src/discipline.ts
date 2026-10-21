@@ -56,3 +56,24 @@ export function checkDisciplinaryMeasure(
     return { ok: false, reason: 'body_not_competent' };
   return { ok: true };
 }
+
+/**
+ * Days within which a family (or the student of age) may appeal a measure to the organo di
+ * garanzia, from the day it was decided (DPR 249/1998, art. 5, c. 1: 15 days from the
+ * communication; «Da verificare»: from the decision is the conservative reading). A parameter.
+ */
+export const DEFAULT_APPEAL_DAYS = 15;
+
+export type AppealCheck = { ok: true } | { ok: false; reason: 'appeal_out_of_time' };
+
+/** Whether an appeal filed on `filedOn` is in time for a measure decided on `decidedOn`. */
+export function checkAppeal(
+  decidedOn: string,
+  filedOn: string,
+  days: number = DEFAULT_APPEAL_DAYS,
+): AppealCheck {
+  const last = new Date(Date.parse(`${decidedOn}T00:00:00Z`) + days * 86_400_000)
+    .toISOString()
+    .slice(0, 10);
+  return filedOn <= last ? { ok: true } : { ok: false, reason: 'appeal_out_of_time' };
+}

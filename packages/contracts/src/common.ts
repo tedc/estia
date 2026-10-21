@@ -93,6 +93,7 @@ export const ID_PREFIX = {
   staffRequest: 'srq',
   paymentNotice: 'pay',
   planNeed: 'pnd',
+  disciplinaryAppeal: 'dap',
   extracurricularActivity: 'xca',
 } as const;
 

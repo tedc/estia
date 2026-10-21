@@ -47,7 +47,6 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | [REG-6](tasks/REG-6.md) | Verifiche: tipi che contano e verifiche per gruppo | media | — |
 | [REG-7](tasks/REG-7.md) | Supplente che svolge la propria materia | media | — |
 | [REG-8](tasks/REG-8.md) | Provvedimenti: Statuto vigente dopo la L. 150/2024 | umano | — (serve un esperto: il testo vigente dello Statuto) |
-| [REG-9](tasks/REG-9.md) | Provvedimenti: organo di garanzia e ricorso | difficile | — |
 | [REG-10](tasks/REG-10.md) | Provvedimenti: comunicazione alla famiglia ed effetto sulla frequenza | media | — |
 | [REG-14](tasks/REG-14.md) | Lista di evacuazione per plesso o per scuola | media | — |
 | [COM-1](tasks/COM-1.md) | Paginazione di `GET /me/communications` | media | — |
@@ -246,3 +245,4 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | Monte minimo PCTO per tipo di istituto (`courses.pcto_track`, `requiredMinutes`) (REG-13) | 2026-10-21 |
 | Orientamento extracurricolare nelle classi I e II (`extracurricular_activities`), contato nel monte della classe (REG-12) | 2026-10-21 |
 | Allegati dei piani con l'accesso ristretto del piano (test); la conservazione passa a PLAN-7 (umano) (PLAN-2) | 2026-10-21 |
+| Ricorso all'organo di garanzia con decisione registrata una volta (`disciplinary_appeals`) (REG-9) | 2026-10-21 |

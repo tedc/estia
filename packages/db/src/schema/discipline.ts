@@ -71,3 +71,40 @@ export const disciplinaryMeasureNotes = pgTable(
     ),
   ],
 );
+
+/**
+ * An appeal against a disciplinary measure to the organo di garanzia (DPR 249/1998, art. 5):
+ * filed by a guardian or by the student of age, decided once. An accepted appeal annuls the
+ * measure. Restricted like the measure.
+ */
+export const disciplinaryAppeals = pgTable(
+  'disciplinary_appeals',
+  {
+    ...tenantColumns(),
+    measureId: text('measure_id').notNull(),
+    filedOn: date('filed_on').notNull(),
+    filedBy: text('filed_by')
+      .notNull()
+      .references(() => users.id),
+    grounds: text('grounds').notNull(),
+    outcome: text('outcome'),
+    decidedOn: date('decided_on'),
+    decidedBy: text('decided_by').references(() => users.id),
+    decisionReason: text('decision_reason'),
+    ...cancellationColumns(),
+  },
+  (t) => [
+    tenantKey('disciplinary_appeals', t),
+    index('disciplinary_appeals_measure_idx').on(t.measureId),
+    check('disciplinary_appeals_grounds_check', sql`btrim(${t.grounds}) <> ''`),
+    check(
+      'disciplinary_appeals_decision_check',
+      sql`(${t.outcome} is null and ${t.decidedOn} is null and ${t.decidedBy} is null and ${t.decisionReason} is null) or (${t.outcome} in ('accepted', 'rejected') and ${t.decidedOn} is not null and ${t.decidedBy} is not null and ${t.decisionReason} is not null and btrim(${t.decisionReason}) <> '')`,
+    ),
+    sameSchool(
+      'disciplinary_appeals_measure_fk',
+      { schoolId: t.schoolId, column: t.measureId },
+      disciplinaryMeasures,
+    ),
+  ],
+);

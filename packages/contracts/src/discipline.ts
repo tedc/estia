@@ -42,3 +42,28 @@ export const DisciplinaryMeasureSchema = z.object({
 
 export type CreateDisciplinaryMeasure = z.infer<typeof CreateDisciplinaryMeasureSchema>;
 export type DisciplinaryMeasure = z.infer<typeof DisciplinaryMeasureSchema>;
+
+/** An appeal to the organo di garanzia, filed by a guardian or by the student of age. */
+export const FileAppealSchema = z.object({
+  grounds: z.string().trim().min(10).max(4000),
+});
+/** The decision of the organo di garanzia, once. */
+export const DecideAppealSchema = z.object({
+  outcome: z.enum(['accepted', 'rejected']),
+  decidedOn: DateSchema,
+  reason: z.string().trim().min(3).max(2000),
+});
+export const AppealSchema = z.object({
+  id: z.string(),
+  measureId: z.string(),
+  filedOn: z.string(),
+  filedBy: z.string(),
+  grounds: z.string(),
+  outcome: z.enum(['accepted', 'rejected']).nullable(),
+  decidedOn: z.string().nullable(),
+  decisionReason: z.string().nullable(),
+  cancellation: CancellationSchema,
+});
+export type FileAppeal = z.infer<typeof FileAppealSchema>;
+export type DecideAppeal = z.infer<typeof DecideAppealSchema>;
+export type Appeal = z.infer<typeof AppealSchema>;

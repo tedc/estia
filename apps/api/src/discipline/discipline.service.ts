@@ -1,25 +1,31 @@
 import { Injectable } from '@nestjs/common';
 import type {
+  Appeal,
   CancelRequest,
   CreateDisciplinaryMeasure,
   CreatedResponse,
+  DecideAppeal,
   DisciplinaryMeasure,
+  FileAppeal,
 } from '@registro/contracts';
 import {
+  disciplinaryAppeals,
   disciplinaryMeasureNotes,
   disciplinaryMeasures,
   noteStudents,
   notes,
+  students,
   type TenantTransaction,
 } from '@registro/db';
-import { checkDisciplinaryMeasure, newId } from '@registro/domain';
-import { and, asc, eq, inArray } from 'drizzle-orm';
+import { checkAppeal, checkDisciplinaryMeasure, isAdult, newId } from '@registro/domain';
+import { and, asc, eq, inArray, isNull } from 'drizzle-orm';
 import {
   ADMIN_ROLES,
   classOfStudent,
   hasCapability,
   isAdmin,
   isClassCoordinator,
+  PRESIDENZA_ROLES,
   relationToStudent,
   requireAnyRole,
   requireSpecialData,
@@ -27,7 +33,7 @@ import {
   todayInItaly,
 } from '../common/access';
 import { SchoolActions } from '../common/actions';
-import { badRequest, forbidden, notFound } from '../common/api-errors';
+import { badRequest, forbidden, notFound, unprocessable } from '../common/api-errors';
 import { cancellationBy, cancellationOf } from '../register/cancellation';
 import type { SchoolContext } from '../school-context/school-context';
 
@@ -194,5 +200,131 @@ export class DisciplineService {
         'note_not_linkable',
         'Si collegano note disciplinari della classe, sullo studente o su tutta la classe.',
       );
+  }
+
+  /**
+   * An appeal to the organo di garanzia: a guardian who may act on the student's record, or the
+   * student of age, within the days of the rule (DEFAULT_APPEAL_DAYS). One standing appeal per
+   * measure; the grounds stay out of the audit log.
+   */
+  fileAppeal(ctx: SchoolContext, measureId: string, input: FileAppeal): Promise<CreatedResponse> {
+    const id = newId('disciplinaryAppeal');
+    return this.actions.write(ctx, async (tx) => {
+      const measure = await this.measure(tx, measureId);
+      const today = todayInItaly();
+      const relation = await relationToStudent(tx, ctx, measure.studentId, today);
+      const [student] = await tx
+        .select({ birthDate: students.birthDate })
+        .from(students)
+        .where(eq(students.id, measure.studentId));
+      const mayFile =
+        relation === 'guardian' ||
+        (relation === 'self' && !!student && isAdult(student.birthDate, today));
+      if (!mayFile)
+        throw forbidden(
+          'appeal_not_allowed',
+          'Il ricorso lo presenta la famiglia o lo studente maggiorenne.',
+        );
+      if (measure.cancelledAt)
+        throw unprocessable('measure_cancelled', 'Il provvedimento è stato annullato.');
+      const check = checkAppeal(measure.decidedOn, today);
+      if (!check.ok) throw unprocessable(check.reason, 'Il termine per il ricorso è scaduto.');
+      await tx.insert(disciplinaryAppeals).values({
+        id,
+        schoolId: ctx.schoolId,
+        measureId,
+        filedOn: today,
+        filedBy: ctx.userId,
+        grounds: input.grounds,
+      });
+      return {
+        result: { id },
+        record: { action: 'disciplinary_appeal.file', targetId: id, details: { measureId } },
+      };
+    });
+  }
+
+  /**
+   * The decision of the organo di garanzia (chaired by the principal), once: an accepted appeal
+   * annuls the measure with the reason, a rejected one leaves it standing.
+   */
+  decideAppeal(ctx: SchoolContext, id: string, input: DecideAppeal): Promise<CreatedResponse> {
+    requireAnyRole(ctx, PRESIDENZA_ROLES);
+    return this.actions.write(ctx, async (tx) => {
+      const [appeal] = await tx
+        .select()
+        .from(disciplinaryAppeals)
+        .where(eq(disciplinaryAppeals.id, id));
+      if (!appeal) throw notFound('appeal_not_found', 'Ricorso inesistente.');
+      if (appeal.cancelledAt)
+        throw unprocessable('appeal_withdrawn', 'Il ricorso è stato ritirato.');
+      if (appeal.outcome) throw unprocessable('appeal_decided', 'Il ricorso è già stato deciso.');
+      if (input.decidedOn < appeal.filedOn || input.decidedOn > todayInItaly())
+        throw badRequest('decision_date', 'La decisione segue il ricorso e non è nel futuro.');
+      await tx
+        .update(disciplinaryAppeals)
+        .set({
+          outcome: input.outcome,
+          decidedOn: input.decidedOn,
+          decidedBy: ctx.userId,
+          decisionReason: input.reason,
+        })
+        .where(eq(disciplinaryAppeals.id, id));
+      if (input.outcome === 'accepted')
+        await tx
+          .update(disciplinaryMeasures)
+          .set(cancellationBy(ctx, `Ricorso accolto dall'organo di garanzia: ${input.reason}`))
+          .where(
+            and(
+              eq(disciplinaryMeasures.id, appeal.measureId),
+              isNull(disciplinaryMeasures.cancelledAt),
+            ),
+          );
+      return {
+        result: { id },
+        record: {
+          action: 'disciplinary_appeal.decide',
+          targetId: id,
+          details: {
+            measureId: appeal.measureId,
+            outcome: input.outcome,
+            decidedOn: input.decidedOn,
+          },
+        },
+      };
+    });
+  }
+
+  /** The appeals of a measure: who may see the measure. */
+  appeals(ctx: SchoolContext, measureId: string): Promise<Appeal[]> {
+    return this.actions.read(ctx, async (tx) => {
+      const measure = await this.measure(tx, measureId);
+      await specialRelation(tx, ctx, measure.studentId, todayInItaly());
+      const rows = await tx
+        .select()
+        .from(disciplinaryAppeals)
+        .where(eq(disciplinaryAppeals.measureId, measureId))
+        .orderBy(asc(disciplinaryAppeals.filedOn));
+      return rows.map((r) => ({
+        id: r.id,
+        measureId: r.measureId,
+        filedOn: r.filedOn,
+        filedBy: r.filedBy,
+        grounds: r.grounds,
+        outcome: r.outcome as Appeal['outcome'],
+        decidedOn: r.decidedOn,
+        decisionReason: r.decisionReason,
+        cancellation: cancellationOf(r),
+      }));
+    });
+  }
+
+  private async measure(tx: TenantTransaction, id: string) {
+    const [row] = await tx
+      .select()
+      .from(disciplinaryMeasures)
+      .where(eq(disciplinaryMeasures.id, id));
+    if (!row) throw notFound('disciplinary_measure_not_found', 'Provvedimento inesistente.');
+    return row;
   }
 }

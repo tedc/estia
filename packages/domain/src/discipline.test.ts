@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkDisciplinaryMeasure, type MeasureDraft } from './discipline';
+import { checkAppeal, checkDisciplinaryMeasure, type MeasureDraft } from './discipline';
 
 const suspension: MeasureDraft = {
   body: 'class_council',
@@ -54,5 +54,16 @@ describe('checkDisciplinaryMeasure', () => {
     expect(checkDisciplinaryMeasure({ ...long, body: 'school_council' })).toEqual({ ok: true });
     expect(checkDisciplinaryMeasure({ ...long, days: 15 })).toEqual({ ok: true });
     expect(checkDisciplinaryMeasure({ ...long, days: 11 }, 10).ok).toBe(false);
+  });
+});
+
+describe('checkAppeal', () => {
+  it('accepts an appeal within 15 days of the decision, not after', () => {
+    expect(checkAppeal('2026-10-01', '2026-10-16')).toEqual({ ok: true });
+    expect(checkAppeal('2026-10-01', '2026-10-17')).toEqual({
+      ok: false,
+      reason: 'appeal_out_of_time',
+    });
+    expect(checkAppeal('2026-10-01', '2026-10-20', 30)).toEqual({ ok: true });
   });
 });

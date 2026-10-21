@@ -100,6 +100,7 @@ export const ID_PREFIXES = {
   staffRequest: 'srq',
   paymentNotice: 'pay',
   planNeed: 'pnd',
+  disciplinaryAppeal: 'dap',
   extracurricularActivity: 'xca',
   authSession: 'ses',
   authAccount: 'acc',
