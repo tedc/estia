@@ -40,7 +40,7 @@ import {
   todayInItaly,
 } from '../common/access';
 import { SchoolActions } from '../common/actions';
-import { badRequest, forbidden, notFound, unprocessable } from '../common/api-errors';
+import { badRequest, conflict, forbidden, notFound, unprocessable } from '../common/api-errors';
 import { cancellationBy, cancellationOf } from '../register/cancellation';
 import type { SchoolContext } from '../school-context/school-context';
 
@@ -250,7 +250,21 @@ export class SupportService {
         .where(eq(supportCourses.id, courseId))
         .for('update');
       if (!course) throw notFound('support_course_not_found', 'Corso inesistente.');
-      requireCourseStaff(ctx, course);
+      // A help desk (sportello) is booked by the student, or a guardian, up to its capacity.
+      const selfService = !isCourseStaff(ctx, course);
+      if (selfService) {
+        if (course.kind !== 'help_desk' || input.debtId)
+          throw forbidden(
+            'not_your_course',
+            'Il corso lo gestiscono il suo docente e la segreteria.',
+          );
+        const relation = await relationToStudent(tx, ctx, input.studentId, todayInItaly());
+        if (relation !== 'self' && relation !== 'guardian')
+          throw forbidden(
+            'not_your_student',
+            'Puoi prenotare lo sportello solo per te o per tuo figlio.',
+          );
+      }
       const current = await tx
         .select({ studentId: supportEnrollments.studentId })
         .from(supportEnrollments)
@@ -273,7 +287,11 @@ export class SupportService {
         alreadyEnrolled: current.some((c) => c.studentId === input.studentId),
         debt: debt ? { subjectId: debt.subjectId } : null,
       });
-      if (!check.ok) throw unprocessable(check.reason, REFUSALS[check.reason]);
+      if (!check.ok) {
+        if (selfService && check.reason === 'course_full')
+          throw conflict('course_full', 'Lo sportello è al completo: scegline un altro.');
+        throw unprocessable(check.reason, REFUSALS[check.reason]);
+      }
       await tx.insert(supportEnrollments).values({
         id,
         schoolId: ctx.schoolId,
@@ -497,8 +515,12 @@ export class SupportService {
 }
 
 /** The administration and the course teacher. */
+function isCourseStaff(ctx: SchoolContext, course: Course): boolean {
+  return isAdmin(ctx) || course.teacherId === ctx.userId;
+}
+
 function requireCourseStaff(ctx: SchoolContext, course: Course) {
-  if (isAdmin(ctx) || course.teacherId === ctx.userId) return;
+  if (isCourseStaff(ctx, course)) return;
   throw forbidden('not_your_course', 'Il corso lo gestiscono il suo docente e la segreteria.');
 }
 
