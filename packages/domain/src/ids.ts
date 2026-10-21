@@ -96,6 +96,7 @@ export const ID_PREFIXES = {
   publicNotice: 'alb',
   transparencySection: 'ats',
   transparencyItem: 'atc',
+  staffRequest: 'srq',
   authSession: 'ses',
   authAccount: 'acc',
   authVerification: 'vrf',

@@ -1,0 +1,160 @@
+import { describe, expect, it } from 'vitest';
+import {
+  absenceKindOf,
+  checkStaffRequest,
+  DEFAULT_STAFF_LEAVE_RULES,
+  needsApproval,
+  type StaffRequestDraft,
+  schoolYearBounds,
+  staffDecisionSubject,
+  staffRequestDecider,
+  staffRequestSubject,
+  workingDaysIn,
+} from './staff-requests';
+
+const draft = (extra: Partial<StaffRequestDraft> = {}): StaffRequestDraft => ({
+  kind: 'holiday',
+  startsOn: '2026-11-05',
+  endsOn: '2026-11-06',
+  fromSlot: null,
+  toSlot: null,
+  minutes: null,
+  ...extra,
+});
+const TODAY = '2026-10-21';
+
+describe('staffRequestDecider', () => {
+  it('sends teachers and the DSGA to the principal, the ATA personnel to the DSGA', () => {
+    expect(staffRequestDecider(['teacher'])).toBe('principal');
+    expect(staffRequestDecider(['vice_principal', 'teacher'])).toBe('principal');
+    expect(staffRequestDecider(['school_assistant'])).toBe('dsga');
+    expect(staffRequestDecider(['admin_assistant_staff', 'guardian'])).toBe('dsga');
+    expect(staffRequestDecider(['dsga'])).toBe('principal');
+    expect(staffRequestDecider(['principal'])).toBeNull();
+  });
+});
+
+describe('needsApproval and absenceKindOf', () => {
+  it('records illness and strikes at once, maps each request to an absence kind', () => {
+    expect(needsApproval('illness')).toBe(false);
+    expect(needsApproval('strike')).toBe(false);
+    expect(needsApproval('holiday')).toBe(true);
+    expect(absenceKindOf('holiday')).toBe('leave');
+    expect(absenceKindOf('short_permit')).toBe('short_permit');
+    expect(absenceKindOf('union_permit')).toBe('union');
+    expect(absenceKindOf('law_104_permit')).toBe('other');
+    expect(absenceKindOf('illness')).toBe('illness');
+  });
+});
+
+describe('checkStaffRequest', () => {
+  it('checks dates, hours, minutes and notice', () => {
+    expect(checkStaffRequest(draft(), [], TODAY)).toEqual({ ok: true });
+    expect(checkStaffRequest(draft({ endsOn: '2026-11-01' }), [], TODAY)).toMatchObject({
+      reason: 'dates_out_of_order',
+    });
+    expect(checkStaffRequest(draft({ fromSlot: 2, toSlot: 3 }), [], TODAY)).toMatchObject({
+      reason: 'slots_invalid',
+    });
+    const short = draft({ kind: 'short_permit', endsOn: '2026-11-05', fromSlot: 2, toSlot: 3 });
+    expect(checkStaffRequest({ ...short, fromSlot: null, toSlot: null }, [], TODAY)).toMatchObject({
+      reason: 'slots_required',
+    });
+    expect(checkStaffRequest(short, [], TODAY)).toMatchObject({ reason: 'minutes_required' });
+    expect(checkStaffRequest(draft({ minutes: 60 }), [], TODAY)).toMatchObject({
+      reason: 'minutes_not_allowed',
+    });
+    expect(checkStaffRequest({ ...short, minutes: 150 }, [], TODAY)).toMatchObject({
+      reason: 'short_permit_too_long',
+    });
+    expect(checkStaffRequest(draft({ startsOn: '2026-10-20' }), [], TODAY)).toMatchObject({
+      reason: 'notice_too_short',
+    });
+    expect(
+      checkStaffRequest(draft(), [], TODAY, { ...DEFAULT_STAFF_LEAVE_RULES, noticeDays: 30 }),
+    ).toMatchObject({ reason: 'notice_too_short' });
+    // An illness notice may concern today or the days before.
+    expect(
+      checkStaffRequest(draft({ kind: 'illness', startsOn: '2026-10-19' }), [], TODAY),
+    ).toEqual({ ok: true });
+  });
+
+  it('counts the standing requests of the school year and of the month', () => {
+    const holidays = [
+      { kind: 'holiday' as const, startsOn: '2026-12-01', endsOn: '2027-01-05', minutes: null },
+    ];
+    expect(workingDaysIn('2026-12-01', '2027-01-05', '2026-09-01', '2027-08-31')).toBe(31);
+    expect(checkStaffRequest(draft(), holidays, TODAY)).toMatchObject({
+      reason: 'holiday_days_exceeded',
+    });
+    expect(checkStaffRequest(draft({ endsOn: '2026-11-05' }), holidays, TODAY)).toEqual({
+      ok: true,
+    });
+    const personal = [
+      {
+        kind: 'personal_permit' as const,
+        startsOn: '2026-10-26',
+        endsOn: '2026-10-27',
+        minutes: null,
+      },
+    ];
+    expect(checkStaffRequest(draft({ kind: 'personal_permit' }), personal, TODAY)).toMatchObject({
+      reason: 'personal_days_exceeded',
+    });
+    const law104 = [
+      {
+        kind: 'law_104_permit' as const,
+        startsOn: '2026-11-02',
+        endsOn: '2026-11-03',
+        minutes: null,
+      },
+    ];
+    expect(checkStaffRequest(draft({ kind: 'law_104_permit' }), law104, TODAY)).toMatchObject({
+      reason: 'law_104_days_exceeded',
+    });
+    expect(
+      checkStaffRequest(
+        draft({ kind: 'law_104_permit', startsOn: '2026-11-30', endsOn: '2026-12-01' }),
+        law104,
+        TODAY,
+      ),
+    ).toEqual({ ok: true });
+    const shorts = [
+      {
+        kind: 'short_permit' as const,
+        startsOn: '2026-10-22',
+        endsOn: '2026-10-22',
+        minutes: 1000,
+      },
+    ];
+    expect(
+      checkStaffRequest(
+        draft({ kind: 'short_permit', endsOn: '2026-11-05', fromSlot: 1, toSlot: 2, minutes: 100 }),
+        shorts,
+        TODAY,
+      ),
+    ).toMatchObject({ reason: 'short_permit_minutes_exceeded' });
+  });
+
+  it('knows the school year of a date', () => {
+    expect(schoolYearBounds('2027-03-01')).toEqual({ from: '2026-09-01', to: '2027-08-31' });
+    expect(schoolYearBounds('2026-09-01')).toEqual({ from: '2026-09-01', to: '2027-08-31' });
+  });
+});
+
+describe('protocol subjects', () => {
+  it('keeps health and strikes out of the subject', () => {
+    expect(staffRequestSubject('holiday', '2026-11-05', '2026-11-06')).toBe(
+      'Richiesta di ferie dal 05/11/2026 al 06/11/2026',
+    );
+    expect(staffRequestSubject('illness', '2026-11-05', '2026-11-05')).toBe(
+      'Comunicazione di assenza del 05/11/2026',
+    );
+    expect(staffRequestSubject('law_104_permit', '2026-11-05', '2026-11-05')).toBe(
+      'Richiesta di permesso del 05/11/2026',
+    );
+    expect(staffDecisionSubject(false, '0000012/2026')).toBe(
+      'Rigetto della domanda prot. n. 0000012/2026',
+    );
+  });
+});

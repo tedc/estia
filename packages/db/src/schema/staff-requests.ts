@@ -1,0 +1,127 @@
+import { sql } from 'drizzle-orm';
+import { check, date, index, pgTable, smallint, text, timestamp } from 'drizzle-orm/pg-core';
+import { cancellationColumns, sameSchool, tenantColumns, tenantKey } from './columns';
+import { communications } from './communications';
+import { roleEnum, staffRequestKindEnum, staffRequestStatusEnum } from './enums';
+import { protocolEntries } from './protocol';
+import { hourBankEntries, staffAbsences } from './staff';
+import { users } from './users';
+
+/**
+ * A request of the personnel desk (sportello): ferie, a permit, a leave, an illness notice (with
+ * the number of the telematic certificate at most, never the diagnosis), a strike. Registered in
+ * the incoming protocol when submitted; decided once by the principal or the DSGA, which turns it
+ * into a staff absence (and minutes owed, for a short permit); an illness notice or a strike is
+ * recorded at once. Withdrawn by its applicant, by cancellation, while pending. The kind is
+ * restricted to the applicant and the administration.
+ */
+export const staffRequests = pgTable(
+  'staff_requests',
+  {
+    ...tenantColumns(),
+    applicantId: text('applicant_id')
+      .notNull()
+      .references(() => users.id),
+    kind: staffRequestKindEnum('kind').notNull(),
+    startsOn: date('starts_on').notNull(),
+    endsOn: date('ends_on').notNull(),
+    fromSlot: smallint('from_slot'),
+    toSlot: smallint('to_slot'),
+    // A short permit: the minutes owed, to be recovered.
+    minutes: smallint('minutes'),
+    reason: text('reason'),
+    // An illness: the number of the telematic certificate (INPS), if already known.
+    certificateProtocol: text('certificate_protocol'),
+    // A strike: the circular that asked for the adhesion.
+    communicationId: text('communication_id'),
+    // Fixed at submission: the principal for teachers (and the DSGA), the DSGA for the ATA.
+    deciderRole: roleEnum('decider_role').notNull(),
+    status: staffRequestStatusEnum('status').notNull().default('pending'),
+    protocolEntryId: text('protocol_entry_id').notNull(),
+    decidedBy: text('decided_by').references(() => users.id),
+    decidedAt: timestamp('decided_at', { withTimezone: true }),
+    decisionReason: text('decision_reason'),
+    decisionProtocolEntryId: text('decision_protocol_entry_id'),
+    staffAbsenceId: text('staff_absence_id'),
+    hourBankEntryId: text('hour_bank_entry_id'),
+    ...cancellationColumns(),
+  },
+  (t) => [
+    tenantKey('staff_requests', t),
+    index('staff_requests_applicant_idx').on(t.applicantId),
+    index('staff_requests_pending_idx').on(t.deciderRole).where(sql`${t.status} = 'pending'`),
+    check('staff_requests_dates_check', sql`${t.endsOn} >= ${t.startsOn}`),
+    check(
+      'staff_requests_slots_check',
+      sql`(${t.fromSlot} is null and ${t.toSlot} is null) or (${t.fromSlot} is not null and ${t.toSlot} is not null and ${t.fromSlot} between 1 and 12 and ${t.fromSlot} <= ${t.toSlot} and ${t.startsOn} = ${t.endsOn})`,
+    ),
+    check(
+      'staff_requests_minutes_check',
+      sql`(${t.kind} = 'short_permit' and ${t.minutes} is not null and ${t.minutes} > 0 and ${t.fromSlot} is not null) or (${t.kind} <> 'short_permit' and ${t.minutes} is null)`,
+    ),
+    // No reason (and so no health detail) for an illness or a permit of L. 104/1992.
+    check(
+      'staff_requests_reason_check',
+      sql`${t.reason} is null or (${t.kind} not in ('illness', 'law_104_permit') and btrim(${t.reason}) <> '')`,
+    ),
+    check(
+      'staff_requests_certificate_check',
+      sql`${t.certificateProtocol} is null or (${t.kind} = 'illness' and ${t.certificateProtocol} ~ '^[0-9A-Za-z-]{4,40}$')`,
+    ),
+    check(
+      'staff_requests_communication_check',
+      sql`${t.communicationId} is null or ${t.kind} = 'strike'`,
+    ),
+    check('staff_requests_decider_check', sql`${t.deciderRole} in ('principal', 'dsga')`),
+    check(
+      'staff_requests_status_check',
+      sql`(${t.kind} in ('illness', 'strike')) = (${t.status} = 'recorded')`,
+    ),
+    check(
+      'staff_requests_decision_check',
+      sql`(${t.status} in ('pending', 'recorded') and ${t.decidedBy} is null and ${t.decidedAt} is null and ${t.decisionReason} is null and ${t.decisionProtocolEntryId} is null)
+        or (${t.status} in ('approved', 'rejected') and ${t.decidedBy} is not null and ${t.decidedAt} is not null and ${t.decisionProtocolEntryId} is not null)`,
+    ),
+    check(
+      'staff_requests_rejection_check',
+      sql`${t.status} <> 'rejected' or (${t.decisionReason} is not null and btrim(${t.decisionReason}) <> '')`,
+    ),
+    check(
+      'staff_requests_absence_check',
+      sql`(${t.status} in ('approved', 'recorded')) = (${t.staffAbsenceId} is not null)`,
+    ),
+    check(
+      'staff_requests_hour_bank_check',
+      sql`(${t.status} = 'approved' and ${t.kind} = 'short_permit') = (${t.hourBankEntryId} is not null)`,
+    ),
+    check(
+      'staff_requests_withdrawal_check',
+      sql`${t.cancelledAt} is null or ${t.status} = 'pending'`,
+    ),
+    sameSchool(
+      'staff_requests_communication_fk',
+      { schoolId: t.schoolId, column: t.communicationId },
+      communications,
+    ),
+    sameSchool(
+      'staff_requests_protocol_fk',
+      { schoolId: t.schoolId, column: t.protocolEntryId },
+      protocolEntries,
+    ),
+    sameSchool(
+      'staff_requests_decision_protocol_fk',
+      { schoolId: t.schoolId, column: t.decisionProtocolEntryId },
+      protocolEntries,
+    ),
+    sameSchool(
+      'staff_requests_absence_fk',
+      { schoolId: t.schoolId, column: t.staffAbsenceId },
+      staffAbsences,
+    ),
+    sameSchool(
+      'staff_requests_hour_bank_fk',
+      { schoolId: t.schoolId, column: t.hourBankEntryId },
+      hourBankEntries,
+    ),
+  ],
+);

@@ -70,6 +70,8 @@ import { ScrutinyController } from './scrutiny/scrutiny.controller';
 import { ScrutinyService } from './scrutiny/scrutiny.service';
 import { SecretariatController } from './secretariat/secretariat.controller';
 import { SecretariatService } from './secretariat/secretariat.service';
+import { StaffRequestsController } from './staff-requests/staff-requests.controller';
+import { StaffRequestsService } from './staff-requests/staff-requests.service';
 import { StatisticsController } from './statistics/statistics.controller';
 import { StatisticsService } from './statistics/statistics.service';
 import { createStorage } from './storage/storage';
@@ -149,6 +151,7 @@ export class AppModule implements OnApplicationShutdown {
         ProtocolController,
         AlboController,
         PublicPagesController,
+        StaffRequestsController,
       ],
       providers: [
         { provide: APP_CONFIG, useValue: config },
@@ -201,6 +204,7 @@ export class AppModule implements OnApplicationShutdown {
         AlboService,
         TransparencyService,
         PublicPagesService,
+        StaffRequestsService,
       ],
       exports: [AUTH],
     };

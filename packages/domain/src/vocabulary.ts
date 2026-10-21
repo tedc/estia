@@ -481,3 +481,29 @@ export type PublicNoticeKind = (typeof PUBLIC_NOTICE_KINDS)[number];
  */
 export const PUBLIC_NOTICE_STATUSES = ['scheduled', 'published', 'archived', 'cancelled'] as const;
 export type PublicNoticeStatus = (typeof PUBLIC_NOTICE_STATUSES)[number];
+
+/**
+ * What a member of staff asks for or communicates at the personnel desk (sportello): ferie, a
+ * paid permit (exams, bereavement, marriage…), a permit for personal or family reasons, a short
+ * permit to be recovered, a permit of L. 104/1992, a union permit, a leave (congedo), an illness
+ * notice, the participation in a strike. Restricted to the applicant and the administration.
+ */
+export const STAFF_REQUEST_KINDS = [
+  'holiday',
+  'paid_permit',
+  'personal_permit',
+  'short_permit',
+  'law_104_permit',
+  'union_permit',
+  'leave',
+  'illness',
+  'strike',
+] as const;
+export type StaffRequestKind = (typeof STAFF_REQUEST_KINDS)[number];
+
+/**
+ * Where a request stands: waiting for the decision, approved or rejected (once), or recorded at
+ * once when nobody approves it (an illness notice, a strike). A withdrawn one is cancelled.
+ */
+export const STAFF_REQUEST_STATUSES = ['pending', 'approved', 'rejected', 'recorded'] as const;
+export type StaffRequestStatus = (typeof STAFF_REQUEST_STATUSES)[number];

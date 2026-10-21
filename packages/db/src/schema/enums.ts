@@ -49,6 +49,8 @@ import {
   ROLES,
   SIGNATURE_ROLES,
   STAFF_ABSENCE_KINDS,
+  STAFF_REQUEST_KINDS,
+  STAFF_REQUEST_STATUSES,
   STANDING_PERMISSION_KINDS,
   STUDENT_PLAN_KINDS,
   STUDY_GROUP_KINDS,
@@ -126,3 +128,5 @@ export const deliberationLinkKindEnum = pgEnum('deliberation_link_kind', DELIBER
 export const voteChoiceEnum = pgEnum('vote_choice', VOTE_CHOICES);
 export const protocolDirectionEnum = pgEnum('protocol_direction', PROTOCOL_DIRECTIONS);
 export const publicNoticeKindEnum = pgEnum('public_notice_kind', PUBLIC_NOTICE_KINDS);
+export const staffRequestKindEnum = pgEnum('staff_request_kind', STAFF_REQUEST_KINDS);
+export const staffRequestStatusEnum = pgEnum('staff_request_status', STAFF_REQUEST_STATUSES);

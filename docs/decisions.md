@@ -3,6 +3,54 @@
 Ogni voce: data, decisione, perché, alternative scartate. Le voci non si cancellano: una
 decisione superata si segna come tale e si rimanda a quella nuova.
 
+## 2026-10-21: sportello del personale con protocollo automatico e assenze generate dall'approvazione
+
+**Decisione.** Le domande del personale stanno in `staff_requests` (ferie, permessi retribuiti,
+per motivi personali o familiari, brevi, L. 104/1992, sindacali, congedi, malattia, sciopero).
+Alla presentazione la domanda si registra nel protocollo in entrata con `registerProtocolEntry`
+nella stessa transazione, classificata «VII.4 Assenze» del titolario predefinito; se la scuola
+non ha ancora un titolario, il caso d'uso crea solo «VII Personale» e «VII.4 Assenze» dal
+predefinito (il protocollo vuole sempre una classe); se la scuola ha un suo titolario senza
+VII.4, la domanda si rifiuta (`protocol_class_missing`) invece di aggiungere classi a un piano
+altrui. Anche la decisione si protocolla, in uscita, con la stessa classe. L'oggetto è neutro
+(«Richiesta di permesso», «Comunicazione di assenza» per malattia e sciopero): il protocollo è
+letto da tutta la segreteria. Chi decide si fissa alla presentazione dai ruoli del richiedente:
+il dirigente (capacità `staff_requests.decide_teachers`) per i docenti e per il DSGA, il DSGA
+(`staff_requests.decide_ata`) per il personale ATA; il dirigente non decide quelle ATA e
+nessuno decide la propria; le assenze del dirigente non passano dallo sportello. La decisione è
+una sola (trigger), il rigetto vuole il motivo, il richiedente ritira solo prima della decisione.
+L'approvazione crea nella stessa transazione l'assenza del personale (`staff_absences`, tipo
+dalla domanda: ferie, permessi e congedi `leave`, permesso breve `short_permit`, sindacale
+`union`, L. 104 `other`), così le ore scoperte compaiono nel cruscotto delle supplenze; un
+permesso breve vuole le ore del giorno e i minuti, e crea anche i minuti dovuti (`owed`) nella
+banca delle ore. L'avviso di malattia e l'adesione a uno sciopero non si approvano: si
+comunicano, e creano subito l'assenza (stato `recorded`); se errati, l'amministrazione annulla
+l'assenza con il motivo. La malattia porta al più il numero di protocollo del certificato
+telematico, mai un motivo o una diagnosi (anche per la L. 104 non si scrive il motivo). Il tipo
+della domanda e i dettagli restano al richiedente e a chi decide: in `audit_log` vanno solo
+date, stato e numero di protocollo. L'adesione allo sciopero si collega alla circolare della
+voce 19 (`communicationId`, una circolare pubblicata che chiede l'adesione a uno sciopero e che
+il richiedente ha ricevuto) senza scrivere in `communication_adhesions`: la risposta alla
+circolare è la dichiarazione preventiva e volontaria, la domanda è l'assenza effettiva del
+giorno; sono due fatti diversi e restano separati. I limiti sono parametri del dominio
+(`DEFAULT_STAFF_LEAVE_RULES`).
+
+**Perché.** La Segreteria Digitale di Spaggiari raccoglie le istanze del personale con
+protocollazione automatica e iter di approvazione; collegarle alle assenze del personale evita
+di trascrivere le ferie approvate per organizzare le supplenze.
+
+**Da verificare.** CCNL scuola 2006-09 artt. 13 (ferie: 32 giorni, 30 nei primi tre anni, più
+4 di festività soppresse; per i docenti nei periodi di lezione fino a 6 giorni subordinati alla
+sostituzione senza oneri), 15 (permessi retribuiti: 3 giorni per motivi personali o familiari,
+8 per esami, 3 per lutto, 15 per matrimonio) e 16 (permessi brevi: fino a metà dell'orario
+giornaliero e comunque due ore, nel limite dell'orario settimanale per anno, recupero entro i
+due mesi successivi), come confermati dal CCNL 2019-21; L. 104/1992, art. 33, c. 3 (tre giorni
+al mese, frazionabili a ore); conteggio delle ferie in giorni lavorativi su sei giorni; il
+preavviso (oggi 0 giorni) e chi concede le ferie del personale ATA (il dirigente sentito il
+DSGA, secondo il CCNL e il piano delle attività: qui decide il DSGA); la comunicazione
+dell'assenza per malattia entro l'inizio dell'orario del giorno (art. 17, c. 10) e il
+certificato telematico (art. 55-septies del D.Lgs. 165/2001).
+
 ## 2026-10-21: albo online e Amministrazione trasparente con pagine pubbliche senza accesso
 
 **Decisione.** Un atto dell'albo (`public_notices`) prende il numero progressivo dell'anno solare

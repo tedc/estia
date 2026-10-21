@@ -43,6 +43,10 @@ export const CAPABILITIES = [
    * responsible for publication, the principal and the DSGA.
    */
   'albo.cancel',
+  /** Decide the requests of the teachers at the personnel desk (ferie, permits): the principal. */
+  'staff_requests.decide_teachers',
+  /** Decide the requests of the ATA personnel at the personnel desk: the DSGA. */
+  'staff_requests.decide_ata',
 ] as const;
 export type Capability = (typeof CAPABILITIES)[number];
 
@@ -86,6 +90,8 @@ const GRANTS: Record<Capability, readonly Role[]> = {
   'protocol.cancel': ['principal', 'dsga'],
   'albo.publish': [...REGISTER_ADMIN, 'admin_assistant_staff'],
   'albo.cancel': ['principal', 'dsga'],
+  'staff_requests.decide_teachers': ['principal'],
+  'staff_requests.decide_ata': ['dsga'],
 };
 
 /** The roles holding a capability. */

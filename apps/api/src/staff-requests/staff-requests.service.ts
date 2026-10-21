@@ -1,0 +1,439 @@
+import { Injectable } from '@nestjs/common';
+import type {
+  CancelRequest,
+  CreatedResponse,
+  DecideStaffRequest,
+  StaffRequest,
+  StaffRequestDecision,
+  SubmitStaffRequest,
+  SubmittedStaffRequest,
+} from '@registro/contracts';
+import {
+  communicationRecipients,
+  communications,
+  hourBankEntries,
+  protocolClasses,
+  protocolEntries,
+  staffAbsences,
+  staffRequests,
+  type TenantTransaction,
+  users,
+} from '@registro/db';
+import {
+  absenceKindOf,
+  checkStaffRequest,
+  DEFAULT_STAFF_LEAVE_RULES,
+  DEFAULT_TITOLARIO,
+  needsApproval,
+  newId,
+  parentTitolarioCode,
+  STAFF_REQUEST_CLASS_CODE,
+  type StaffRequestRefusal,
+  staffDecisionSubject,
+  staffRequestDecider,
+  staffRequestSubject,
+} from '@registro/domain';
+import { and, desc, eq, inArray, isNull, type SQL } from 'drizzle-orm';
+import { alias } from 'drizzle-orm/pg-core';
+import { hasCapability, todayInItaly } from '../common/access';
+import { SchoolActions } from '../common/actions';
+import { badRequest, forbidden, notFound, unprocessable } from '../common/api-errors';
+import { registerProtocolEntry } from '../protocol/register';
+import { cancellationBy, cancellationOf } from '../register/cancellation';
+import type { SchoolContext } from '../school-context/school-context';
+
+const REFUSALS: Record<StaffRequestRefusal, string> = {
+  dates_out_of_order: 'La fine non può precedere l’inizio.',
+  slots_invalid: 'Le ore si indicano solo per un giorno, dalla prima all’ultima.',
+  slots_required: 'Un permesso breve indica le ore del giorno.',
+  minutes_required: 'Un permesso breve indica i minuti da recuperare.',
+  minutes_not_allowed: 'I minuti si indicano solo per un permesso breve.',
+  notice_too_short: 'La domanda non rispetta il preavviso.',
+  short_permit_too_long: 'Il permesso breve supera la durata massima.',
+  holiday_days_exceeded: 'I giorni di ferie dell’anno scolastico sono esauriti.',
+  personal_days_exceeded: 'I giorni di permesso per motivi personali sono esauriti.',
+  law_104_days_exceeded: 'I giorni di permesso della L. 104/1992 del mese sono esauriti.',
+  short_permit_minutes_exceeded: 'Le ore di permesso breve dell’anno scolastico sono esaurite.',
+};
+const SHAPE_REFUSALS: readonly StaffRequestRefusal[] = [
+  'dates_out_of_order',
+  'slots_invalid',
+  'slots_required',
+  'minutes_required',
+  'minutes_not_allowed',
+];
+
+type Row = typeof staffRequests.$inferSelect;
+
+/**
+ * The personnel desk (sportello): a member of staff submits a request, registered at once in the
+ * incoming protocol; the principal (teachers, DSGA) or the DSGA (ATA personnel) decides it once,
+ * with an outgoing protocol entry, and the approval becomes the staff absence of the cover
+ * dashboard (and minutes owed in the hour bank, for a short permit). An illness notice or a
+ * strike needs no approval: the absence is recorded with the submission. The kind and every
+ * detail stay out of the audit log, which only keeps dates, status and protocol number.
+ */
+@Injectable()
+export class StaffRequestsService {
+  constructor(private readonly actions: SchoolActions) {}
+
+  submit(ctx: SchoolContext, input: SubmitStaffRequest): Promise<SubmittedStaffRequest> {
+    if (!hasCapability(ctx, 'staff.member'))
+      throw forbidden('role_required', 'Il tuo ruolo non permette questa operazione.');
+    const deciderRole = staffRequestDecider(ctx.roles);
+    if (!deciderRole)
+      throw unprocessable(
+        'principal_request',
+        'Le assenze del dirigente scolastico non si decidono nella scuola.',
+      );
+    const id = newId('staffRequest');
+    return this.actions.write(ctx, async (tx) => {
+      const draft = {
+        kind: input.kind,
+        startsOn: input.startsOn,
+        endsOn: input.endsOn,
+        fromSlot: input.fromSlot ?? null,
+        toSlot: input.toSlot ?? null,
+        minutes: input.minutes ?? null,
+      };
+      const earlier = await tx
+        .select({
+          kind: staffRequests.kind,
+          startsOn: staffRequests.startsOn,
+          endsOn: staffRequests.endsOn,
+          minutes: staffRequests.minutes,
+        })
+        .from(staffRequests)
+        .where(
+          and(
+            eq(staffRequests.applicantId, ctx.userId),
+            eq(staffRequests.kind, input.kind),
+            inArray(staffRequests.status, ['pending', 'approved']),
+            isNull(staffRequests.cancelledAt),
+          ),
+        );
+      const check = checkStaffRequest(draft, earlier, todayInItaly(), DEFAULT_STAFF_LEAVE_RULES);
+      if (!check.ok)
+        throw (SHAPE_REFUSALS.includes(check.reason) ? badRequest : unprocessable)(
+          check.reason,
+          REFUSALS[check.reason],
+        );
+      if (input.communicationId) await this.requireStrikeCircular(tx, ctx, input.communicationId);
+
+      const classId = await requestClass(tx, ctx);
+      const name = await displayName(tx, ctx.userId);
+      const protocol = await registerProtocolEntry(tx, ctx, {
+        direction: 'incoming',
+        correspondent: name,
+        subject: staffRequestSubject(input.kind, input.startsOn, input.endsOn),
+        classId,
+      });
+      const recorded = !needsApproval(input.kind);
+      const staffAbsenceId = recorded
+        ? await insertAbsence(tx, ctx, { ...draft, applicantId: ctx.userId })
+        : null;
+      await tx.insert(staffRequests).values({
+        id,
+        schoolId: ctx.schoolId,
+        applicantId: ctx.userId,
+        ...draft,
+        reason: input.reason ?? null,
+        certificateProtocol: input.certificateProtocol ?? null,
+        communicationId: input.communicationId ?? null,
+        deciderRole,
+        status: recorded ? 'recorded' : 'pending',
+        protocolEntryId: protocol.id,
+        staffAbsenceId,
+      });
+      // The kind can reveal health or a strike: it stays out of the audit log.
+      return {
+        result: {
+          id,
+          status: recorded ? 'recorded' : 'pending',
+          protocolSignature: protocol.signature,
+          staffAbsenceId,
+        },
+        record: {
+          action: 'staff_request.submit',
+          targetId: id,
+          details: {
+            startsOn: input.startsOn,
+            endsOn: input.endsOn,
+            protocol: protocol.signature,
+          },
+        },
+      };
+    });
+  }
+
+  decide(ctx: SchoolContext, id: string, input: DecideStaffRequest): Promise<StaffRequestDecision> {
+    return this.actions.write(ctx, async (tx) => {
+      const row = await this.request(tx, id);
+      if (!mayDecide(ctx, row.deciderRole))
+        throw forbidden(
+          'not_your_decision',
+          row.deciderRole === 'dsga'
+            ? 'Le domande del personale ATA le decide il DSGA.'
+            : 'Le domande dei docenti e del DSGA le decide il dirigente scolastico.',
+        );
+      if (row.applicantId === ctx.userId)
+        throw forbidden('own_request', 'Non si decide una propria domanda.');
+      if (row.cancelledAt) throw unprocessable('request_withdrawn', 'La domanda è stata ritirata.');
+      if (row.status !== 'pending')
+        throw unprocessable('already_decided', 'La domanda è già stata decisa.');
+
+      const approved = input.status === 'approved';
+      const [incoming] = await tx
+        .select({
+          number: protocolEntries.number,
+          year: protocolEntries.year,
+          classId: protocolEntries.classId,
+        })
+        .from(protocolEntries)
+        .where(eq(protocolEntries.id, row.protocolEntryId));
+      if (!incoming) throw notFound('protocol_entry_not_found', 'Registrazione inesistente.');
+      const protocol = await registerProtocolEntry(tx, ctx, {
+        direction: 'outgoing',
+        correspondent: await displayName(tx, row.applicantId),
+        subject: staffDecisionSubject(
+          approved,
+          `${String(incoming.number).padStart(7, '0')}/${incoming.year}`,
+        ),
+        classId: incoming.classId,
+      });
+      const staffAbsenceId = approved ? await insertAbsence(tx, ctx, row) : null;
+      let hourBankEntryId: string | null = null;
+      if (approved && row.kind === 'short_permit' && row.minutes !== null) {
+        hourBankEntryId = newId('hourBankEntry');
+        await tx.insert(hourBankEntries).values({
+          id: hourBankEntryId,
+          schoolId: ctx.schoolId,
+          teacherId: row.applicantId,
+          date: row.startsOn,
+          kind: 'owed',
+          minutes: row.minutes,
+          note: 'Permesso breve',
+          recordedBy: ctx.userId,
+        });
+      }
+      await tx
+        .update(staffRequests)
+        .set({
+          status: input.status,
+          decidedBy: ctx.userId,
+          decidedAt: new Date(),
+          decisionReason: input.reason ?? null,
+          decisionProtocolEntryId: protocol.id,
+          staffAbsenceId,
+          hourBankEntryId,
+        })
+        .where(eq(staffRequests.id, id));
+      return {
+        result: {
+          id,
+          status: input.status,
+          protocolSignature: protocol.signature,
+          staffAbsenceId,
+          hourBankEntryId,
+        },
+        record: {
+          action: 'staff_request.decide',
+          targetId: id,
+          details: { status: input.status, protocol: protocol.signature },
+        },
+      };
+    });
+  }
+
+  /** The applicant withdraws a request still waiting for the decision. */
+  withdraw(ctx: SchoolContext, id: string, input: CancelRequest): Promise<CreatedResponse> {
+    return this.actions.write(ctx, async (tx) => {
+      const row = await this.request(tx, id);
+      if (row.applicantId !== ctx.userId)
+        throw forbidden('not_your_request', 'Ritira la domanda chi l’ha presentata.');
+      if (row.cancelledAt) throw unprocessable('request_withdrawn', 'La domanda è già ritirata.');
+      if (row.status !== 'pending')
+        throw unprocessable('already_decided', 'La domanda è già stata decisa.');
+      await tx
+        .update(staffRequests)
+        .set(cancellationBy(ctx, input.reason))
+        .where(eq(staffRequests.id, id));
+      return {
+        result: { id },
+        record: { action: 'staff_request.withdraw', targetId: id, details: {} },
+      };
+    });
+  }
+
+  /** The applicant's own requests, newest first. */
+  mine(ctx: SchoolContext): Promise<StaffRequest[]> {
+    return this.actions.read(ctx, (tx) => this.rows(tx, eq(staffRequests.applicantId, ctx.userId)));
+  }
+
+  /** The pending requests this person decides: the principal's or the DSGA's. */
+  toDecide(ctx: SchoolContext): Promise<StaffRequest[]> {
+    const roles: ('principal' | 'dsga')[] = [];
+    if (hasCapability(ctx, 'staff_requests.decide_teachers')) roles.push('principal');
+    if (hasCapability(ctx, 'staff_requests.decide_ata')) roles.push('dsga');
+    if (roles.length === 0)
+      throw forbidden('role_required', 'Il tuo ruolo non permette questa operazione.');
+    return this.actions.read(ctx, (tx) =>
+      this.rows(
+        tx,
+        and(
+          inArray(staffRequests.deciderRole, roles),
+          eq(staffRequests.status, 'pending'),
+          isNull(staffRequests.cancelledAt),
+        ),
+      ),
+    );
+  }
+
+  private async request(tx: TenantTransaction, id: string): Promise<Row> {
+    const [row] = await tx.select().from(staffRequests).where(eq(staffRequests.id, id));
+    if (!row) throw notFound('staff_request_not_found', 'Domanda inesistente.');
+    return row;
+  }
+
+  /** A strike is linked to a published circular asking for the adhesion, sent to the applicant. */
+  private async requireStrikeCircular(
+    tx: TenantTransaction,
+    ctx: SchoolContext,
+    communicationId: string,
+  ) {
+    const [row] = await tx
+      .select({ kind: communications.adhesionKind, status: communications.status })
+      .from(communications)
+      .innerJoin(
+        communicationRecipients,
+        and(
+          eq(communicationRecipients.communicationId, communications.id),
+          eq(communicationRecipients.userId, ctx.userId),
+        ),
+      )
+      .where(and(eq(communications.id, communicationId), isNull(communications.cancelledAt)));
+    if (row?.kind !== 'strike' || row.status !== 'published')
+      throw unprocessable(
+        'not_a_strike_circular',
+        'La circolare non chiede l’adesione a uno sciopero o non ti è stata inviata.',
+      );
+  }
+
+  private async rows(tx: TenantTransaction, where: SQL | undefined): Promise<StaffRequest[]> {
+    const incoming = alias(protocolEntries, 'incoming');
+    const outgoing = alias(protocolEntries, 'outgoing');
+    const rows = await tx
+      .select({
+        r: staffRequests,
+        applicantName: users.displayName,
+        inNumber: incoming.number,
+        inYear: incoming.year,
+        outNumber: outgoing.number,
+        outYear: outgoing.year,
+      })
+      .from(staffRequests)
+      .innerJoin(users, eq(users.id, staffRequests.applicantId))
+      .innerJoin(incoming, eq(incoming.id, staffRequests.protocolEntryId))
+      .leftJoin(outgoing, eq(outgoing.id, staffRequests.decisionProtocolEntryId))
+      .where(where)
+      .orderBy(desc(staffRequests.createdAt));
+    const signature = (n: number, y: number) => `${String(n).padStart(7, '0')}/${y}`;
+    return rows.map(({ r, applicantName, inNumber, inYear, outNumber, outYear }) => ({
+      id: r.id,
+      applicantId: r.applicantId,
+      applicantName,
+      kind: r.kind,
+      startsOn: r.startsOn,
+      endsOn: r.endsOn,
+      fromSlot: r.fromSlot,
+      toSlot: r.toSlot,
+      minutes: r.minutes,
+      reason: r.reason,
+      certificateProtocol: r.certificateProtocol,
+      communicationId: r.communicationId,
+      deciderRole: r.deciderRole === 'dsga' ? 'dsga' : 'principal',
+      status: r.status,
+      protocolSignature: signature(inNumber, inYear),
+      submittedAt: r.createdAt.toISOString(),
+      decidedAt: r.decidedAt?.toISOString() ?? null,
+      decisionReason: r.decisionReason,
+      decisionProtocolSignature:
+        outNumber !== null && outYear !== null ? signature(outNumber, outYear) : null,
+      staffAbsenceId: r.staffAbsenceId,
+      hourBankEntryId: r.hourBankEntryId,
+      cancellation: cancellationOf(r),
+    }));
+  }
+}
+
+function mayDecide(ctx: SchoolContext, deciderRole: string): boolean {
+  return hasCapability(
+    ctx,
+    deciderRole === 'dsga' ? 'staff_requests.decide_ata' : 'staff_requests.decide_teachers',
+  );
+}
+
+async function displayName(tx: TenantTransaction, userId: string): Promise<string> {
+  const [user] = await tx
+    .select({ displayName: users.displayName })
+    .from(users)
+    .where(eq(users.id, userId));
+  return user?.displayName ?? userId;
+}
+
+/** The staff absence of the cover dashboard; the kind stays restricted to the administration. */
+async function insertAbsence(
+  tx: TenantTransaction,
+  ctx: SchoolContext,
+  request: Pick<Row, 'applicantId' | 'kind' | 'startsOn' | 'endsOn' | 'fromSlot' | 'toSlot'>,
+): Promise<string> {
+  const id = newId('staffAbsence');
+  await tx.insert(staffAbsences).values({
+    id,
+    schoolId: ctx.schoolId,
+    userId: request.applicantId,
+    kind: absenceKindOf(request.kind),
+    startsOn: request.startsOn,
+    endsOn: request.endsOn,
+    fromSlot: request.fromSlot,
+    toSlot: request.toSlot,
+    recordedBy: ctx.userId,
+  });
+  return id;
+}
+
+/**
+ * The titolario class of the requests, «VII.4 Assenze». A school without a titolario gets that
+ * class (and its title) from the default one, so a request is never left unregistered; a school
+ * with its own titolario must have the class.
+ */
+async function requestClass(tx: TenantTransaction, ctx: SchoolContext): Promise<string> {
+  const active = await tx
+    .select({ id: protocolClasses.id, code: protocolClasses.code })
+    .from(protocolClasses)
+    .where(isNull(protocolClasses.cancelledAt));
+  const found = active.find((c) => c.code === STAFF_REQUEST_CLASS_CODE);
+  if (found) return found.id;
+  if (active.length > 0)
+    throw unprocessable(
+      'protocol_class_missing',
+      `Il titolario della scuola non ha la classe ${STAFF_REQUEST_CLASS_CODE} (Assenze del personale).`,
+    );
+  let parentId: string | null = null;
+  for (const code of [parentTitolarioCode(STAFF_REQUEST_CLASS_CODE), STAFF_REQUEST_CLASS_CODE]) {
+    const klass = DEFAULT_TITOLARIO.find((c) => c.code === code);
+    if (!klass) continue;
+    const id = newId('protocolClass');
+    await tx.insert(protocolClasses).values({
+      id,
+      schoolId: ctx.schoolId,
+      code: klass.code,
+      title: klass.title,
+      parentId,
+      createdBy: ctx.userId,
+    });
+    parentId = id;
+  }
+  if (!parentId) throw unprocessable('protocol_class_missing', 'Titolario predefinito incompleto.');
+  return parentId;
+}

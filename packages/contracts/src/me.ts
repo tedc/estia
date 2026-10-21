@@ -61,6 +61,8 @@ export const CAPABILITIES = [
   'protocol.cancel',
   'albo.publish',
   'albo.cancel',
+  'staff_requests.decide_teachers',
+  'staff_requests.decide_ata',
 ] as const;
 
 /** What this session may do in the school, from its effective roles. */

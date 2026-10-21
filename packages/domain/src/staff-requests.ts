@@ -1,0 +1,231 @@
+import { addDays } from './calendar';
+import type { Role, StaffAbsenceKind, StaffRequestKind } from './vocabulary';
+
+/**
+ * The personnel desk (sportello del personale): a member of staff asks for ferie, permits and
+ * leaves, notifies an illness or the participation in a strike. A request is decided once by the
+ * principal (teachers) or the DSGA (ATA personnel); an illness notice and a strike are recorded
+ * at once. The approval becomes a staff absence, so the hours left uncovered reach the cover
+ * dashboard; a short permit also becomes minutes owed in the hour bank.
+ */
+
+/**
+ * Limits of the CCNL scuola (2006-09 artt. 13, 15, 16, kept by the CCNL 2019-21; L. 104/1992,
+ * art. 33): passed as parameters because they depend on the contract, the seniority and the
+ * weekly hours of the person. To be checked.
+ */
+export interface StaffLeaveRules {
+  /** Days of ferie in a school year (32, or 30 in the first three years of service). */
+  holidayDaysPerYear: number;
+  /** Days of permit for personal or family reasons in a school year (3). */
+  personalDaysPerYear: number;
+  /** Days of permit of L. 104/1992 in a calendar month (3). */
+  law104DaysPerMonth: number;
+  /** Minutes of one short permit (up to half the day's hours, at most two hours). */
+  shortPermitMaxMinutes: number;
+  /** Minutes of short permits in a school year (the weekly hours: 18 for a teacher). */
+  shortPermitMinutesPerYear: number;
+  /** Days of notice for ferie and short permits: they start at least this many days after today. */
+  noticeDays: number;
+}
+
+export const DEFAULT_STAFF_LEAVE_RULES: StaffLeaveRules = {
+  holidayDaysPerYear: 32,
+  personalDaysPerYear: 3,
+  law104DaysPerMonth: 3,
+  shortPermitMaxMinutes: 120,
+  shortPermitMinutesPerYear: 18 * 60,
+  noticeDays: 0,
+};
+
+/** The ATA personnel (administrative, technical, auxiliary), whose requests the DSGA decides. */
+export const ATA_ROLES: readonly Role[] = [
+  'secretary',
+  'admin_assistant_students',
+  'admin_assistant_staff',
+  'technical_assistant',
+  'school_assistant',
+];
+
+/**
+ * Who decides the requests of a person with these roles: the DSGA for the ATA personnel, the
+ * principal for the teachers and for the DSGA. `null` for the principal, whose absences are not
+ * decided inside the school.
+ */
+export function staffRequestDecider(roles: readonly Role[]): 'principal' | 'dsga' | null {
+  if (roles.includes('principal')) return null;
+  if (roles.includes('dsga')) return 'principal';
+  const ata = roles.some((r) => ATA_ROLES.includes(r));
+  const teaches = roles.some((r) => !ATA_ROLES.includes(r) && r !== 'guardian' && r !== 'student');
+  return ata && !teaches ? 'dsga' : 'principal';
+}
+
+/** An illness notice and a strike are communicated, not asked for: nobody approves them. */
+export function needsApproval(kind: StaffRequestKind): boolean {
+  return kind !== 'illness' && kind !== 'strike';
+}
+
+/** The staff absence an approved (or recorded) request becomes. */
+export function absenceKindOf(kind: StaffRequestKind): StaffAbsenceKind {
+  switch (kind) {
+    case 'illness':
+      return 'illness';
+    case 'strike':
+      return 'strike';
+    case 'short_permit':
+      return 'short_permit';
+    case 'union_permit':
+      return 'union';
+    case 'law_104_permit':
+      return 'other';
+    default:
+      return 'leave';
+  }
+}
+
+export interface StaffRequestDraft {
+  kind: StaffRequestKind;
+  startsOn: string;
+  endsOn: string;
+  fromSlot: number | null;
+  toSlot: number | null;
+  minutes: number | null;
+}
+
+/** A standing (pending or approved) request of the same person, for the limits. */
+export interface EarlierRequest {
+  kind: StaffRequestKind;
+  startsOn: string;
+  endsOn: string;
+  minutes: number | null;
+}
+
+export type StaffRequestRefusal =
+  | 'dates_out_of_order'
+  | 'slots_invalid'
+  | 'slots_required'
+  | 'minutes_required'
+  | 'minutes_not_allowed'
+  | 'notice_too_short'
+  | 'short_permit_too_long'
+  | 'holiday_days_exceeded'
+  | 'personal_days_exceeded'
+  | 'law_104_days_exceeded'
+  | 'short_permit_minutes_exceeded';
+
+export type StaffRequestCheck = { ok: true } | { ok: false; reason: StaffRequestRefusal };
+
+/** The school year (1 September – 31 August) a date falls in. */
+export function schoolYearBounds(date: string): { from: string; to: string } {
+  const year = Number(date.slice(0, 4));
+  const start = date.slice(5) >= '09-01' ? year : year - 1;
+  return { from: `${start}-09-01`, to: `${start + 1}-08-31` };
+}
+
+/** Working days (Monday to Saturday) of `startsOn`–`endsOn` within `from`–`to`. */
+export function workingDaysIn(startsOn: string, endsOn: string, from: string, to: string): number {
+  let count = 0;
+  const first = startsOn > from ? startsOn : from;
+  const last = endsOn < to ? endsOn : to;
+  for (let day = first; day <= last; day = addDays(day, 1))
+    if (new Date(`${day}T00:00:00Z`).getUTCDay() !== 0) count += 1;
+  return count;
+}
+
+function monthBounds(date: string): { from: string; to: string } {
+  const from = `${date.slice(0, 7)}-01`;
+  const next = addDays(from, 32);
+  return { from, to: addDays(`${next.slice(0, 7)}-01`, -1) };
+}
+
+/**
+ * Checks a request against its own shape and the limits of the rules, counting the standing
+ * requests of the same person. Illness and strikes are not limited here.
+ */
+export function checkStaffRequest(
+  draft: StaffRequestDraft,
+  earlier: readonly EarlierRequest[],
+  today: string,
+  rules: StaffLeaveRules = DEFAULT_STAFF_LEAVE_RULES,
+): StaffRequestCheck {
+  const refuse = (reason: StaffRequestRefusal): StaffRequestCheck => ({ ok: false, reason });
+  if (draft.endsOn < draft.startsOn) return refuse('dates_out_of_order');
+  const slots = draft.fromSlot !== null || draft.toSlot !== null;
+  if (
+    slots &&
+    (draft.fromSlot === null ||
+      draft.toSlot === null ||
+      draft.fromSlot > draft.toSlot ||
+      draft.startsOn !== draft.endsOn)
+  )
+    return refuse('slots_invalid');
+  const short = draft.kind === 'short_permit';
+  if (short && !slots) return refuse('slots_required');
+  if (short && (draft.minutes === null || draft.minutes <= 0)) return refuse('minutes_required');
+  if (!short && draft.minutes !== null) return refuse('minutes_not_allowed');
+  if ((draft.kind === 'holiday' || short) && draft.startsOn < addDays(today, rules.noticeDays))
+    return refuse('notice_too_short');
+
+  const sameKind = earlier.filter((e) => e.kind === draft.kind);
+  const year = schoolYearBounds(draft.startsOn);
+  const daysInYear = (e: EarlierRequest | StaffRequestDraft) =>
+    workingDaysIn(e.startsOn, e.endsOn, year.from, year.to);
+  const usedDays = sameKind.reduce((sum, e) => sum + daysInYear(e), 0);
+  if (draft.kind === 'holiday' && usedDays + daysInYear(draft) > rules.holidayDaysPerYear)
+    return refuse('holiday_days_exceeded');
+  if (draft.kind === 'personal_permit' && usedDays + daysInYear(draft) > rules.personalDaysPerYear)
+    return refuse('personal_days_exceeded');
+  if (short && draft.minutes !== null) {
+    if (draft.minutes > rules.shortPermitMaxMinutes) return refuse('short_permit_too_long');
+    const used = sameKind
+      .filter((e) => e.startsOn >= year.from && e.startsOn <= year.to)
+      .reduce((sum, e) => sum + (e.minutes ?? 0), 0);
+    if (used + draft.minutes > rules.shortPermitMinutesPerYear)
+      return refuse('short_permit_minutes_exceeded');
+  }
+  if (draft.kind === 'law_104_permit') {
+    for (let month = monthBounds(draft.startsOn); month.from <= draft.endsOn; ) {
+      const inMonth = (e: EarlierRequest | StaffRequestDraft) =>
+        workingDaysIn(e.startsOn, e.endsOn, month.from, month.to);
+      const used = sameKind.reduce((sum, e) => sum + inMonth(e), 0);
+      if (used + inMonth(draft) > rules.law104DaysPerMonth) return refuse('law_104_days_exceeded');
+      month = monthBounds(addDays(month.to, 1));
+    }
+  }
+  return { ok: true };
+}
+
+const SUBJECTS: Record<StaffRequestKind, string> = {
+  holiday: 'Richiesta di ferie',
+  paid_permit: 'Richiesta di permesso',
+  personal_permit: 'Richiesta di permesso',
+  short_permit: 'Richiesta di permesso',
+  law_104_permit: 'Richiesta di permesso',
+  union_permit: 'Richiesta di permesso',
+  leave: 'Richiesta di congedo',
+  // The protocol is read by the whole office: an illness or a strike stay a neutral «assenza».
+  illness: 'Comunicazione di assenza',
+  strike: 'Comunicazione di assenza',
+};
+
+const italian = (date: string) => `${date.slice(8, 10)}/${date.slice(5, 7)}/${date.slice(0, 4)}`;
+
+/**
+ * The subject of the protocol entry of a request, without health or union details: «Richiesta
+ * di ferie dal 05/11/2026 al 06/11/2026».
+ */
+export function staffRequestSubject(kind: StaffRequestKind, startsOn: string, endsOn: string) {
+  const days =
+    startsOn === endsOn
+      ? `del ${italian(startsOn)}`
+      : `dal ${italian(startsOn)} al ${italian(endsOn)}`;
+  return `${SUBJECTS[kind]} ${days}`;
+}
+
+/** The subject of the outgoing entry of the decision. */
+export function staffDecisionSubject(approved: boolean, requestSignature: string): string {
+  return `${approved ? 'Accoglimento' : 'Rigetto'} della domanda prot. n. ${requestSignature}`;
+}
+
+/** The titolario class the requests are filed in: «VII.4 Assenze» of the default titolario. */
+export const STAFF_REQUEST_CLASS_CODE = 'VII.4';
