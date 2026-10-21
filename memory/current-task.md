@@ -22,6 +22,12 @@ libri di testo, competenze, ruoli del personale, circolari numerate, PFI e ciclo
 protocollo, albo e trasparenza, sportello del personale, pagoPA (driver finto).
 Tutto verde (`pnpm check`, 737 test; `pnpm build` verde). Migrazioni fino a 0085.
 
+Dal 21/10 anche la **webapp** (unita in `main`): un'area per ruolo (docente, segreteria, famiglia,
+studente), palette ⌘K, 11 test end-to-end Playwright con axe (`apps/web/AGENTS.md`,
+`docs/development.md` › Test end-to-end della webapp). I moduli del 21/10 hanno rotta e voce di
+menu con una pagina «in preparazione»: le schermate vere sono compiti in `docs/gaps.md` ›
+«Schermate da fare (webapp)» (comando `/nuova-schermata`), con le API che la webapp aspetta (WEBAPI).
+
 ## Prossima azione
 
 Scegli una scheda di `docs/gaps.md` (comando `prendi-compito`; un modulo nuovo con `modulo-api`,

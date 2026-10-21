@@ -1,0 +1,415 @@
+'use client';
+
+import {
+  PeriodSchema,
+  type Scrutiny,
+  ScrutinySchema,
+  ScrutinySummarySchema,
+} from '@registro/contracts';
+import Link from 'next/link';
+import { useParams } from 'next/navigation';
+import { type KeyboardEvent, useState } from 'react';
+import { z } from 'zod';
+import { useSession } from '@/components/session';
+import { useToast } from '@/components/toast';
+import { Block, Dialog, Empty, ErrorNote, Loading, Scroll, Stat } from '@/components/ui';
+import { useLoad } from '@/components/use-load';
+import { formatAverage, formatInstant } from '@/lib/format';
+
+/**
+ * The scrutiny board: averages computed by the API when it opened, proposals written in the
+ * cell, behaviour, final average and credit; the coordinator or the presidenza closes it.
+ */
+export default function ScrutinyPage() {
+  const { id: classId } = useParams<{ id: string }>();
+  const { call, can, directory } = useSession();
+  const toast = useToast();
+  const [chosen, setChosen] = useState<string | null>(null);
+  const [closing, setClosing] = useState(false);
+  const schoolYearId = directory?.classes.find((c) => c.id === classId)?.schoolYearId ?? '';
+
+  const { data, error, reload } = useLoad(async () => {
+    const [list, periods] = await Promise.all([
+      call(`/classes/${classId}/scrutinies`, { schema: z.array(ScrutinySummarySchema) }),
+      schoolYearId
+        ? call(`/school-years/${schoolYearId}/periods`, { schema: z.array(PeriodSchema) })
+        : Promise.resolve([]),
+    ]);
+    const current = chosen ?? list[list.length - 1]?.id ?? null;
+    const board = current ? await call(`/scrutinies/${current}`, { schema: ScrutinySchema }) : null;
+    return { list, periods, board };
+  }, [call, classId, chosen, schoolYearId]);
+
+  async function open(periodId: string) {
+    const ok = await toast.run(
+      () => call('/scrutinies', { method: 'POST', body: { periodId, classGroupId: classId } }),
+      'Scrutinio aperto: le medie sono calcolate da adesso',
+    );
+    if (ok) void reload();
+  }
+
+  if (error) return <ErrorNote error={error} retry={reload} />;
+  if (!data) return <Loading />;
+  const periodName = (id: string) => data.periods.find((p) => p.id === id)?.name ?? 'Periodo';
+  const openable = data.periods.filter((p) => !data.list.some((s) => s.periodId === p.id));
+
+  return (
+    <>
+      <div className="actions" style={{ marginTop: 18, justifyContent: 'space-between' }}>
+        <div className="actions">
+          {data.list.map((s) => (
+            <button
+              key={s.id}
+              type="button"
+              className={`btn small ${s.id === data.board?.id ? '' : 'line'}`}
+              onClick={() => setChosen(s.id)}
+            >
+              {periodName(s.periodId)}
+              {s.isFinal ? ', finale' : ''}
+              {s.closedAt ? ' (chiuso)' : ''}
+            </button>
+          ))}
+        </div>
+        {(can.office || can.coordinator) && openable.length > 0 ? (
+          <div className="actions">
+            {openable.map((p) => (
+              <button
+                key={p.id}
+                type="button"
+                className="btn small line"
+                onClick={() => void open(p.id)}
+              >
+                Apri lo scrutinio del {p.name.toLowerCase()}
+              </button>
+            ))}
+          </div>
+        ) : null}
+      </div>
+      {!data.board ? (
+        <Empty title="Nessuno scrutinio aperto per questa classe.">
+          {data.periods.length === 0
+            ? 'Prima la segreteria inserisce i periodi dell’anno (trimestre, pentamestre).'
+            : can.office || can.coordinator
+              ? 'Aprilo con il pulsante qui sopra: le medie si calcolano al momento dell’apertura.'
+              : 'Lo apre il coordinatore di classe o la presidenza.'}
+        </Empty>
+      ) : (
+        <Board
+          board={data.board}
+          title={periodName(data.board.periodId)}
+          onChanged={() => void reload()}
+          onClose={() => setClosing(true)}
+          canClose={can.office || can.coordinator}
+        />
+      )}
+      {closing && data.board ? (
+        <CloseDialog
+          board={data.board}
+          onClose={() => setClosing(false)}
+          onDone={() => {
+            setClosing(false);
+            void reload();
+          }}
+        />
+      ) : null}
+    </>
+  );
+}
+
+function Board({
+  board,
+  title,
+  onChanged,
+  onClose,
+  canClose,
+}: {
+  board: Scrutiny;
+  title: string;
+  onChanged: () => void;
+  onClose: () => void;
+  canClose: boolean;
+}) {
+  const { call, personName } = useSession();
+  const toast = useToast();
+  const closed = Boolean(board.closedAt);
+  const total = board.students.length * board.subjects.length;
+  const proposed = board.students.reduce(
+    (n, s) => n + s.grades.filter((g) => g.proposedGrade !== null).length,
+    0,
+  );
+
+  async function save(path: string, body: unknown, input: HTMLInputElement) {
+    const ok = await toast.run(() => call(path, { method: 'POST', body }), 'Proposta salvata');
+    if (ok) onChanged();
+    else input.select();
+  }
+  function onKey(e: KeyboardEvent<HTMLInputElement>, commit: () => void) {
+    const cell = e.currentTarget;
+    const move = (dr: number, dc: number) =>
+      document
+        .querySelector<HTMLInputElement>(
+          `input[data-sr="${Number(cell.dataset.sr) + dr}"][data-sc="${Number(cell.dataset.sc) + dc}"]`,
+        )
+        ?.focus();
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      commit();
+      move(1, 0);
+    } else if (e.key === 'ArrowDown') move(1, 0);
+    else if (e.key === 'ArrowUp') move(-1, 0);
+    else if (e.key === 'ArrowRight') move(0, 1);
+    else if (e.key === 'ArrowLeft') move(0, -1);
+  }
+
+  return (
+    <Block
+      title={`Tabellone, ${title.toLowerCase()}${board.isFinal ? ' (finale)' : ''}`}
+      hint={
+        closed
+          ? `Chiuso il ${formatInstant(board.closedAt ?? '')} da ${personName(board.closedBy ?? '')}`
+          : 'Proposte modificabili fino alla chiusura'
+      }
+      action={
+        <div className="actions">
+          <div className="stats">
+            <Stat label="Proposte" value={proposed} of={total} />
+          </div>
+          {!closed && canClose ? (
+            <button type="button" className="btn small accent" onClick={onClose}>
+              Chiudi lo scrutinio
+            </button>
+          ) : null}
+          <button type="button" className="btn small line no-print" onClick={() => window.print()}>
+            Stampa
+          </button>
+        </div>
+      }
+    >
+      <Scroll>
+        <table className="table dense">
+          <caption className="sr-only">
+            Tabellone dello scrutinio: media e proposta per materia
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col" className="sticky-col">
+                Studente
+              </th>
+              {board.subjects.map((s) => (
+                <th
+                  key={s.id}
+                  scope="col"
+                  className="c"
+                  style={{ whiteSpace: 'normal', minWidth: 74 }}
+                >
+                  {s.name}
+                </th>
+              ))}
+              <th scope="col" className="c">
+                Comport.
+              </th>
+              <th scope="col" className="r">
+                Media
+              </th>
+              {board.isFinal ? (
+                <th scope="col" className="r">
+                  Credito
+                </th>
+              ) : null}
+            </tr>
+          </thead>
+          <tbody>
+            {board.students.map((st, r) => (
+              <tr key={st.studentId}>
+                <th scope="row" className="sticky-col" style={{ whiteSpace: 'nowrap' }}>
+                  <Link href={`/studenti/${st.studentId}`} style={{ color: 'inherit' }}>
+                    {st.familyName} {st.givenName}
+                  </Link>
+                </th>
+                {board.subjects.map((sub, c) => {
+                  const g = st.grades.find((x) => x.subjectId === sub.id);
+                  return (
+                    <td key={sub.id} className="c">
+                      <div className="label num" title="Media del periodo">
+                        {formatAverage(g?.average)}
+                      </div>
+                      {closed ? (
+                        <strong
+                          className={
+                            g?.proposedGrade !== null && (g?.proposedGrade ?? 10) < 6
+                              ? 'red-text'
+                              : undefined
+                          }
+                        >
+                          {g?.proposedGrade ?? '–'}
+                        </strong>
+                      ) : (
+                        <input
+                          className="cell"
+                          style={{
+                            width: 46,
+                            color:
+                              g?.proposedGrade !== null && (g?.proposedGrade ?? 10) < 6
+                                ? 'var(--red)'
+                                : undefined,
+                          }}
+                          inputMode="numeric"
+                          defaultValue={g?.proposedGrade ?? ''}
+                          key={`${g?.proposedGrade}`}
+                          data-sr={r}
+                          data-sc={c}
+                          aria-label={`Proposta di ${sub.name} per ${st.familyName} ${st.givenName}, media ${formatAverage(g?.average)}`}
+                          onKeyDown={(e) =>
+                            onKey(e, () => {
+                              const v = Number(e.currentTarget.value);
+                              if (v >= 1 && v <= 10 && v !== g?.proposedGrade)
+                                void save(
+                                  `/scrutinies/${board.id}/grades`,
+                                  { studentId: st.studentId, subjectId: sub.id, grade: v },
+                                  e.currentTarget,
+                                );
+                            })
+                          }
+                          onBlur={(e) => {
+                            const v = Number(e.currentTarget.value);
+                            if (
+                              e.currentTarget.value &&
+                              v >= 1 &&
+                              v <= 10 &&
+                              v !== g?.proposedGrade
+                            )
+                              void save(
+                                `/scrutinies/${board.id}/grades`,
+                                { studentId: st.studentId, subjectId: sub.id, grade: v },
+                                e.currentTarget,
+                              );
+                          }}
+                        />
+                      )}
+                    </td>
+                  );
+                })}
+                <td className="c">
+                  {closed ? (
+                    <strong>{st.behaviourGrade ?? '–'}</strong>
+                  ) : (
+                    <input
+                      className="cell"
+                      style={{ width: 46 }}
+                      inputMode="numeric"
+                      defaultValue={st.behaviourGrade ?? ''}
+                      key={`b${st.behaviourGrade}`}
+                      data-sr={r}
+                      data-sc={board.subjects.length}
+                      aria-label={`Comportamento di ${st.familyName} ${st.givenName}`}
+                      onKeyDown={(e) =>
+                        onKey(e, () => {
+                          const v = Number(e.currentTarget.value);
+                          if (v >= 1 && v <= 10 && v !== st.behaviourGrade)
+                            void save(
+                              `/scrutinies/${board.id}/behaviour`,
+                              { studentId: st.studentId, grade: v },
+                              e.currentTarget,
+                            );
+                        })
+                      }
+                      onBlur={(e) => {
+                        const v = Number(e.currentTarget.value);
+                        if (e.currentTarget.value && v >= 1 && v <= 10 && v !== st.behaviourGrade)
+                          void save(
+                            `/scrutinies/${board.id}/behaviour`,
+                            { studentId: st.studentId, grade: v },
+                            e.currentTarget,
+                          );
+                      }}
+                    />
+                  )}
+                </td>
+                <td className="r">
+                  <strong
+                    className={
+                      st.finalAverage !== null && st.finalAverage < 6 ? 'red-text' : undefined
+                    }
+                  >
+                    {formatAverage(st.finalAverage)}
+                  </strong>
+                </td>
+                {board.isFinal ? <td className="r num">{st.credit ?? '–'}</td> : null}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </Scroll>
+      <p className="label" style={{ marginTop: 10 }}>
+        Sopra ogni proposta c’è la media del periodo calcolata dal registro. Scrivi la proposta e
+        premi Invio; le frecce spostano tra le celle. Media finale e credito li calcola il registro.
+      </p>
+    </Block>
+  );
+}
+
+function CloseDialog({
+  board,
+  onClose,
+  onDone,
+}: {
+  board: Scrutiny;
+  onClose: () => void;
+  onDone: () => void;
+}) {
+  const { call } = useSession();
+  const toast = useToast();
+  const [upper, setUpper] = useState<string[]>([]);
+  return (
+    <Dialog title="Chiudi lo scrutinio" onClose={onClose} wide>
+      <p>Dopo la chiusura le proposte diventano voti e non si modificano più.</p>
+      {board.isFinal ? (
+        <fieldset style={{ border: 0, padding: 0, margin: '14px 0' }}>
+          <legend className="label">
+            Studenti a cui il consiglio dà il punteggio più alto della fascia di credito
+          </legend>
+          <div className="tags" style={{ marginTop: 8 }}>
+            {board.students.map((s) => (
+              <label key={s.studentId} className="check" style={{ width: 'calc(50% - 4px)' }}>
+                <input
+                  type="checkbox"
+                  checked={upper.includes(s.studentId)}
+                  onChange={(e) =>
+                    setUpper((u) =>
+                      e.target.checked ? [...u, s.studentId] : u.filter((x) => x !== s.studentId),
+                    )
+                  }
+                />
+                {s.familyName} {s.givenName}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      ) : null}
+      <div className="actions" style={{ marginTop: 14 }}>
+        <button
+          type="button"
+          className="btn accent"
+          onClick={async () => {
+            if (
+              await toast.run(
+                () =>
+                  call(`/scrutinies/${board.id}/close`, {
+                    method: 'POST',
+                    body: { upperBandStudentIds: upper },
+                  }),
+                'Scrutinio chiuso',
+              )
+            )
+              onDone();
+          }}
+        >
+          Chiudi lo scrutinio
+        </button>
+        <button type="button" className="btn ghost" onClick={onClose}>
+          Non ancora
+        </button>
+      </div>
+    </Dialog>
+  );
+}

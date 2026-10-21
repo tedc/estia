@@ -994,10 +994,12 @@ le risposte con `@registro/contracts` (regole in `apps/web/AGENTS.md`, colori e 
 `docs/ui-design.md`). Il menu viene da `GET /me/permissions`. Una scheda per gruppo di moduli:
 se è grande, prima spezzala qui in una scheda per pagina.
 
+> **Dal 21/10 la webapp esiste** (`apps/web/AGENTS.md`): cruscotto, registro di classe, voti, agenda, comunicazioni, colloqui, orario, scrutini, PEI/PDP, segreteria di base, famiglie e studenti. Le schede WEB qui sotto valgono per le parti ancora mancanti: prima di cominciarne una, guarda cosa c'è già. I compiti più piccoli sono in «Schermate da fare (webapp)».
+
 ### WEB-1 — Cruscotto del docente
 
-- File: `apps/web/src/app/page.tsx`, `apps/web/src/components/app-shell.tsx`
-- Esempio: `apps/web/src/app/scuola/page.tsx`
+- File: `apps/web/src/app/page.tsx`, `apps/web/src/components/shell.tsx`
+- Esempio: `apps/web/src/app/(app)/segreteria`
 - Controllo: `pnpm --filter @registro/web typecheck`, `pnpm --filter @registro/web build`, poi `pnpm check`
 - Fatto quando: il docente vede ore da firmare, giustificazioni e studenti a rischio da
   `GET /me/today`, provato in un browser senza errori in console e solo con la tastiera
@@ -1005,8 +1007,8 @@ se è grande, prima spezzala qui in una scheda per pagina.
 
 ### WEB-2 — Registro di classe completo
 
-- File: la pagina della classe in `apps/web/src/app/classi`
-- Esempio: la pagina della classe esistente in `apps/web/src/app/classi`
+- File: la pagina della classe in `apps/web/src/app/(app)/classi`
+- Esempio: la pagina della classe esistente in `apps/web/src/app/(app)/classi`
 - Controllo: `pnpm --filter @registro/web typecheck`, `pnpm --filter @registro/web build`, poi `pnpm check`
 - Fatto quando: dalla pagina della classe si firma con il ruolo, si vede la supplenza, si danno
   compiti con consegna, ritardi e uscite con l'ora, fuori classe, annotazioni; provato in un browser
@@ -1015,7 +1017,7 @@ se è grande, prima spezzala qui in una scheda per pagina.
 ### WEB-3 — Agenda, verifiche, comunicazioni e colloqui
 
 - File: pagine nuove in `apps/web/src/app`
-- Esempio: `apps/web/src/app/scuola/page.tsx`
+- Esempio: `apps/web/src/app/(app)/segreteria`
 - Controllo: `pnpm --filter @registro/web typecheck`, `pnpm --filter @registro/web build`, poi `pnpm check`
 - Fatto quando: un docente fissa una verifica con il controllo del limite, una famiglia prende
   visione di una comunicazione e prenota un colloquio; provato in un browser
@@ -1024,7 +1026,7 @@ se è grande, prima spezzala qui in una scheda per pagina.
 ### WEB-4 — Orario, calendario e parametri della scuola
 
 - File: pagine nuove in `apps/web/src/app`
-- Esempio: `apps/web/src/app/scuola/page.tsx`
+- Esempio: `apps/web/src/app/(app)/segreteria`
 - Controllo: `pnpm --filter @registro/web typecheck`, `pnpm --filter @registro/web build`, poi `pnpm check`
 - Fatto quando: la presidenza vede e cambia orario, date di lezione, chiusure e parametri della
   scuola; provato in un browser
@@ -1033,7 +1035,7 @@ se è grande, prima spezzala qui in una scheda per pagina.
 ### WEB-5 — Scrutini, esiti, carenze e recupero
 
 - File: pagine nuove in `apps/web/src/app`
-- Esempio: la pagina della classe esistente in `apps/web/src/app/classi`
+- Esempio: la pagina della classe esistente in `apps/web/src/app/(app)/classi`
 - Controllo: `pnpm --filter @registro/web typecheck`, `pnpm --filter @registro/web build`, poi `pnpm check`
 - Fatto quando: il consiglio fa uno scrutinio dall'apertura alla chiusura con esiti e carenze, il
   docente tiene il registro di un corso di recupero, la famiglia vede pagella e corsi; provato in un
@@ -1043,7 +1045,7 @@ se è grande, prima spezzala qui in una scheda per pagina.
 ### WEB-6 — PEI, PDP, PFI e GLO
 
 - File: pagine nuove in `apps/web/src/app`
-- Esempio: la scheda studente in `apps/web/src/app/studenti`
+- Esempio: la scheda studente in `apps/web/src/app/(app)/studenti`
 - Controllo: `pnpm --filter @registro/web typecheck`, `pnpm --filter @registro/web build`, poi `pnpm check`
 - Fatto quando: il referente inclusione scrive una versione, il GLO la approva, la famiglia la firma,
   i docenti vedono le misure; provato in un browser
@@ -1052,7 +1054,7 @@ se è grande, prima spezzala qui in una scheda per pagina.
 ### WEB-7 — Famiglie: tutela, deleghe, moduli, messaggi e notifiche
 
 - File: pagine nuove in `apps/web/src/app`
-- Esempio: la scheda studente in `apps/web/src/app/studenti`
+- Esempio: la scheda studente in `apps/web/src/app/(app)/studenti`
 - Controllo: `pnpm --filter @registro/web typecheck`, `pnpm --filter @registro/web build`, poi `pnpm check`
 - Fatto quando: un genitore dà una delega, risponde a un modulo, scrive a un docente e sceglie le
   notifiche; la segreteria esclude un tutore; provato in un browser
@@ -1061,7 +1063,7 @@ se è grande, prima spezzala qui in una scheda per pagina.
 ### WEB-8 — Uscite, viaggi e pagamenti
 
 - File: pagine nuove in `apps/web/src/app`
-- Esempio: `apps/web/src/app/scuola/page.tsx`
+- Esempio: `apps/web/src/app/(app)/segreteria`
 - Controllo: `pnpm --filter @registro/web typecheck`, `pnpm --filter @registro/web build`, poi `pnpm check`
 - Fatto quando: un docente propone un'uscita, la presidenza la approva, la segreteria crea gli avvisi
   per i partecipanti e la famiglia vede il proprio avviso; provato in un browser
@@ -1069,8 +1071,8 @@ se è grande, prima spezzala qui in una scheda per pagina.
 
 ### WEB-9 — Personale: assenze, ore scoperte, sportello e ruoli
 
-- File: pagine nuove in `apps/web/src/app`, `apps/web/src/components/app-shell.tsx`
-- Esempio: `apps/web/src/app/scuola/page.tsx`
+- File: pagine nuove in `apps/web/src/app`, `apps/web/src/components/shell.tsx`
+- Esempio: `apps/web/src/app/(app)/segreteria`
 - Controllo: `pnpm --filter @registro/web typecheck`, `pnpm --filter @registro/web build`, poi `pnpm check`
 - Fatto quando: la vicepresidenza copre un'ora scoperta, un docente chiede un permesso e il DS lo
   decide, i ruoli nuovi hanno etichette e menu dalle capacità; provato in un browser
@@ -1079,7 +1081,7 @@ se è grande, prima spezzala qui in una scheda per pagina.
 ### WEB-10 — Segreteria: iscrizioni, passaggio d'anno, importazioni
 
 - File: pagine nuove in `apps/web/src/app`
-- Esempio: `apps/web/src/app/scuola/page.tsx`
+- Esempio: `apps/web/src/app/(app)/segreteria`
 - Controllo: `pnpm --filter @registro/web typecheck`, `pnpm --filter @registro/web build`, poi `pnpm check`
 - Fatto quando: la segreteria crea la struttura, importa un CSV con anteprima, cambia classe a uno
   studente e fa il passaggio d'anno con anteprima; provato in un browser
@@ -1088,7 +1090,7 @@ se è grande, prima spezzala qui in una scheda per pagina.
 ### WEB-11 — Documenti, allegati, organi collegiali e delibere
 
 - File: pagine nuove in `apps/web/src/app`
-- Esempio: `apps/web/src/app/scuola/page.tsx`
+- Esempio: `apps/web/src/app/(app)/segreteria`
 - Controllo: `pnpm --filter @registro/web typecheck`, `pnpm --filter @registro/web build`, poi `pnpm check`
 - Fatto quando: un docente consegna il programma svolto, la presidenza convoca un consiglio, si
   registrano presenze, verbale e una delibera; provato in un browser
@@ -1097,7 +1099,7 @@ se è grande, prima spezzala qui in una scheda per pagina.
 ### WEB-12 — Circolari, protocollo, albo e trasparenza
 
 - File: pagine nuove in `apps/web/src/app`
-- Esempio: `apps/web/src/app/scuola/page.tsx`
+- Esempio: `apps/web/src/app/(app)/segreteria`
 - Controllo: `pnpm --filter @registro/web typecheck`, `pnpm --filter @registro/web build`, poi `pnpm check`
 - Fatto quando: la segreteria scrive una circolare e il DS la firma, si protocolla un documento, si
   pubblica un atto all'albo e la pagina pubblica si legge senza accesso; provato in un browser
@@ -1106,11 +1108,66 @@ se è grande, prima spezzala qui in una scheda per pagina.
 ### WEB-13 — Statistiche, prenotazioni, libri di testo e competenze
 
 - File: pagine nuove in `apps/web/src/app`
-- Esempio: `apps/web/src/app/scuola/page.tsx`
+- Esempio: `apps/web/src/app/(app)/segreteria`
 - Controllo: `pnpm --filter @registro/web typecheck`, `pnpm --filter @registro/web build`, poi `pnpm check`
 - Fatto quando: la presidenza vede le statistiche di una classe, un docente prenota un'aula, propone
   un libro e compila la certificazione delle competenze; provato in un browser
 - Chi: —
+### WEBAPI — API che la webapp aspetta
+
+Trovate costruendo la webapp il 21/10. Ognuna è un endpoint piccolo: esempio da copiare il modulo indicato, controllo `pnpm check`, fatto quando la webapp usa l'endpoint al posto del ripiego.
+
+| Voce | Dove | Chi |
+|------|------|-----|
+| API per la webapp: comunicazioni inviate da me (`GET /me/communications/sent`): oggi l'autore ritrova solo quelle in cui è anche destinatario | `apps/api/src/communications` | |
+| API per la webapp: tutori di uno studente (`GET /students/:id/guardianships`), per la scheda della segreteria | `apps/api/src/people` | |
+| API per la webapp: collegare uno studente al suo account (`POST /students/:id/account`); oggi lo fa solo lo script di prova | `apps/api/src/people` | |
+| API per la webapp: argomenti delle lezioni per famiglie e studenti («fatto in classe oggi»); `GET /classes/:id/lessons` risponde 403 | `apps/api/src/register` | |
+| API per la webapp: nome della classe in `GET /me/students` o nella scheda (le famiglie non leggono `/classes`) | `apps/api/src/me` | |
+| API per la webapp: cruscotto della segreteria (ore non firmate di ieri per classe, giustificazioni oltre N giorni, famiglie senza primo accesso, coordinatore per classe) | `apps/api/src/today` | |
+| API per la webapp: medie per periodo e statistiche di classe (oggi la web mostra le medie dell'anno di `/overview`) | `apps/api/src/students` | |
+| API per la webapp: orario e agenda del docente su tutte le classi (`GET /me/timetable`, `GET /me/agenda`); oggi la web fa una chiamata per classe | `apps/api/src` | |
+| API per la webapp: maggiore età in `GET /me/students`, per mostrare allo studente se può giustificarsi | `apps/api/src/me` | |
+| API per la webapp: media della classe e materie sotto il 6 calcolate dall'API (oggi le calcola la web, contro la regola 3) | `apps/api/src/students` | |
+
+## Schermate da fare (webapp)
+
+Compiti piccoli e autosufficienti per chi lavora con poco contesto: leggi solo `apps/web/AGENTS.md`
+e usa il comando `/nuova-schermata` (`.opencode/commands/nuova-schermata.md`). Per ognuno:
+endpoint, schermata da copiare, controllo, quando è finito. Il controllo è sempre
+`pnpm lint && pnpm --filter @registro/web typecheck && pnpm --filter @registro/web test && pnpm layers`;
+«finito» vuol dire anche: voce nella barra laterale per i ruoli giusti, stato vuoto che dice cosa
+fare, nessun errore di axe, riga in `docs/devlog.md`.
+
+**Con l'API che c'è già**
+
+| Schermata | Endpoint | Esempio da copiare | Finito quando | Chi |
+|-----------|----------|--------------------|---------------|-----|
+| Gruppi di classe (religione, lingue, articolazioni) in segreteria | `GET/POST /study-groups`, `POST /study-groups/:id/members` | `/segreteria/classi` | si crea un gruppo e ci si aggiungono iscritti di una classe | |
+| Ritiro o trasferimento in uscita nella scheda della segreteria | `POST /enrollments/:id/end` | `/segreteria/studenti/[id]` (Cambia classe) | lo studente sparisce dalla classe dal giorno dopo e lo storico resta | |
+| Annullare un'attività di PCTO, un provvedimento, una nota sanitaria | `POST /pcto-activities/:id/cancel`, `/disciplinary-measures/:id/cancel`, `/health-notes/:id/cancel` | `studenti/[id]` (Esoneri, «Annulla») | ogni voce ha «Annulla» con motivo per chi può | |
+| Annullare un compito assegnato e un fuori classe | `POST /homework-assignments/:id/cancel`, `POST /out-of-class/:id/cancel` | `apps/web/src/components/register/hours-table.tsx` | dalla riga dell'ora e dall'appello | |
+| Accettare una giustificazione in deroga (coordinatore) | `POST /justifications/:id/accept` con `countsAsDerogation` | `/oggi` (Da sistemare) | casella «Rientra nelle deroghe» accanto ad «Accetta» | |
+| Lista di evacuazione a un'ora esatta | `GET /classes/:id/evacuation-list?time=HH:MM` | `/classi/[id]/evacuazione` | campo ora accanto alla scelta dell'ora | |
+| Lezioni di un gruppo (religione, lingue) nel registro | `POST /lessons` con `studyGroupId` | `apps/web/src/components/register/hours-table.tsx` | il docente di un gruppo firma solo per il gruppo | |
+
+**Con l'API scritta il 21/10 (rotte e voci di menu ci sono già, con `ComingSoon`: sostituiscilo con la schermata vera)**
+
+| Schermata | Rotta pronta | Mockup | Esempio da copiare | Finito quando | Chi |
+|-----------|--------------|--------|--------------------|---------------|-----|
+| Circolari: bozza, firma del DS, numero, protocollo, pubblicazione, presa visione e chi manca | `/segreteria/circolari` | `Circolare.dc.html` | `/comunicazioni/nuova` e `/comunicazioni/[id]` | una circolare va da bozza a pubblicata con l'iter visibile | |
+| Protocollo | `/segreteria/protocollo` | — | `/segreteria/studenti` | si registra e si cerca un documento | |
+| Albo online | `/segreteria/albo` | — | `/segreteria/anno` | si pubblica e si ritira un atto con le date | |
+| Amministrazione trasparente | `/segreteria/trasparenza` | — | `/segreteria/classi` | le sezioni si aggiornano e mostrano la data | |
+| Sportello del personale (ferie e permessi, ore scoperte) | `/segreteria/personale` | — | `/segreteria/supplenze` | una richiesta si approva e l'ora scoperta va in supplenze | |
+| Pagamenti pagoPA | `/segreteria/pagamenti` | — | `/segreteria/studenti` | un avviso per classe con lo stato dei pagamenti | |
+| Organi collegiali: convocazione, presenze, verbale durante la seduta, delibere | `/organi` | `Seduta.dc.html` | `/classi/[id]/scrutinio` | si apre una seduta, si scrive il verbale per punto e si registra una delibera | |
+| PFI dei tutorati | `/pfi` | `PFI.dc.html` | `apps/web/src/components/plan-view.tsx` | bilancio, obiettivi per asse e revisioni in versioni | |
+| Documenti del docente (piano di lavoro, programma svolto, relazione, documento del 15 maggio) | `/documenti` | — | `apps/web/src/components/plan-view.tsx` | il programma svolto parte dagli argomenti firmati | |
+| Messaggi tra famiglie e docenti | `/famiglia/[sid]/messaggi` | `Genitore.dc.html` | `/comunicazioni/[id]` | una famiglia scrive a un docente negli orari ammessi | |
+| Pagelle | `/famiglia/[sid]/pagelle` | — | `apps/web/src/components/student-grades.tsx` | la pagella del periodo chiuso si legge e si scarica | |
+| Tutori senza accesso, deleghe al ritiro, consensi e uscite nella scheda della segreteria | `/segreteria/studenti/[id]` | `SegreteriaStudente.dc.html` | stessa pagina | le sezioni «Famiglia e persone autorizzate» e «Moduli e consensi» del mockup | |
+| Autorizzazioni alle uscite dal telefono della famiglia | `/famiglia/[sid]` | `FamigliaGiustifica.dc.html` | `apps/web/src/components/family.tsx` (`JustifyForm`) | «Autorizzo / Non autorizzo» con scadenza | |
 
 ## P2
 
@@ -1277,3 +1334,5 @@ se è grande, prima spezzala qui in una scheda per pagina.
 | Pagamenti pagoPA: avvisi per studente, classe o partecipanti di un'uscita, interfaccia verso il partner con driver finto, pagamento simulato, annullamento e stato per classe                     | 2026-10-21 |
 | Verifiche: limiti della scuola cambiati dall'API dalla presidenza, con la delibera (`POST /school/assessment-limits`)                                                                             | 2026-10-21 |
 | Ruoli di dirigenza e DSGA assegnati solo dal dirigente                                                                                                                                            | 2026-10-21 |
+| Interfaccia web completa: cruscotto, registro di classe, voti, agenda, comunicazioni, colloqui, orario, scrutini, PEI/PDP, segreteria, famiglie e studenti, ⌘K, evacuazione | 2026-10-21 |
+| Test end-to-end della webapp con Playwright e axe (manca solo la CI) | 2026-10-21 |

@@ -67,6 +67,8 @@ il pacchetto `pnpm exec vitest run src/grades.test.ts`.
 | `STORAGE_LOCAL_DIR`           | api          | cartella degli allegati con `local` (default «storage») |
 | `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | api | tutte obbligatorie con `s3` |
 | `ATTACHMENT_MAX_BYTES`        | api          | dimensione massima di un allegato (10 MiB, max 50) |
+| `NEXT_PUBLIC_API_URL`         | web          | API letta dal browser, default `localhost:3001`    |
+| `E2E_API_PORT`, `E2E_WEB_PORT`| test e2e     | default 3101 e 3100                                |
 
 `.env` sta nella radice ed è ignorato da git. I test di `packages/db` lo leggono da soli
 (`packages/db/vitest.config.mts`); turbo lascia passare solo le variabili dichiarate in
@@ -81,6 +83,46 @@ il pacchetto `pnpm exec vitest run src/grades.test.ts`.
   decorator che servono alla dependency injection di Nest.
 
 Regole complete: `docs/rules/testing.md`.
+
+## Webapp con dati di prova
+
+`seed:dev` crea una scuola minima. Per provare tutte le schermate serve una scuola piena:
+
+```sh
+pnpm --filter @registro/db db:migrate            # il database di sviluppo deve essere aggiornato
+pnpm --filter @registro/api build
+PORT=3101 PUBLIC_API_URL=http://localhost:3101 WEB_ORIGIN=http://localhost:3100 \
+  node --env-file=.env apps/api/dist/main.js     # API su :3101
+NEXT_PUBLIC_API_URL=http://localhost:3101 \
+  pnpm --filter @registro/web exec next dev --port 3100   # web su :3100
+pnpm --filter @registro/web demo:school          # una scuola nuova, solo dati inventati
+```
+
+`demo:school` (`apps/web/e2e/demo-school.ts`) passa dall'API come qualsiasi client: periodi,
+materie, docenti, preside, genitore, studenti, cattedre, campanelle, orario, una supplenza di
+oggi, voti, assenze, una giustificazione, verifiche, comunicazioni e colloqui. Stampa le email
+(password `password-di-sviluppo`) e due collegamenti per entrare **come genitore e come studente
+con SPID simulato** (`/accedi/sviluppo#…`, attivo solo con `next dev`): in locale non c'è un
+provider di identità, quindi lo script scrive la sessione come fanno i test dell'API. Rifiuta
+database e API non locali. Le porte 3100/3101 evitano di scontrarsi con un `pnpm dev` sulle
+3000/3001.
+
+## Test end-to-end della webapp
+
+```sh
+pnpm --filter @registro/api build                # l'API compilata serve ai test
+pnpm --filter @registro/web e2e                  # Playwright, Chromium
+```
+
+`apps/web/playwright.config.ts` avvia API (:3101) e web (:3100) se non sono già accesi, poi
+`apps/web/e2e/global-setup.ts` crea una scuola nuova con `demo:school`: ogni esecuzione parte pulita e non
+dipende dalle precedenti. I test usano il database di **sviluppo** `registro` (mai quello di
+produzione; i test dell'API restano su `registro_test`). Ogni pagina principale passa i controlli
+WCAG 2.1 AA di axe (`expectAccessible` in `apps/web/e2e/fixtures.ts`); un progetto `phone` prova le
+schermate a 390 px. La prima volta: `pnpm --filter @registro/web exec playwright install chromium`.
+
+I test unitari della webapp (`pnpm --filter @registro/web test`) non toccano né l'API né il
+database.
 
 ## Migrazioni
 

@@ -13,3 +13,8 @@ next-env.d.ts
 .playwright-mcp/
 .claude/worktrees/
 storage/
+
+# Web end-to-end
+apps/web/e2e/.demo-school.json
+apps/web/test-results/
+apps/web/playwright-report/

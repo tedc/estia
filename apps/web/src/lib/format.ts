@@ -1,3 +1,5 @@
+// Labels and Italian formatting. Only presentation: rules and numbers come from the API.
+
 export const ROLE_LABELS: Record<string, string> = {
   principal: 'Dirigente',
   vice_principal: 'Vicepreside',
@@ -10,7 +12,7 @@ export const ROLE_LABELS: Record<string, string> = {
 
 export const ATTENDANCE_LABELS: Record<string, string> = {
   absence: 'Assenza',
-  late_entry: 'Ritardo',
+  late_entry: 'Entrata posticipata',
   early_exit: 'Uscita anticipata',
   hourly_absence: 'Assenza oraria',
 };
@@ -22,17 +24,255 @@ export const GRADE_KIND_LABELS: Record<string, string> = {
   graphic: 'Grafico',
 };
 
-export function formatDate(isoDate: string): string {
-  const [y, m, d] = isoDate.split('-');
-  return `${d}/${m}/${y}`;
-}
+export const ASSESSMENT_KIND_LABELS: Record<string, string> = {
+  written: 'Verifica scritta',
+  oral: 'Interrogazione',
+  practical: 'Prova pratica',
+  graphic: 'Prova grafica',
+};
+
+export const SIGNATURE_ROLE_LABELS: Record<string, string> = {
+  curricular: 'titolare',
+  lab_codocent: 'compresenza (ITP)',
+  support: 'sostegno',
+  religion: 'religione',
+  substitute: 'in supplenza',
+};
+
+export const OUT_OF_CLASS_LABELS: Record<string, string> = {
+  pcto: 'PCTO',
+  orientation: 'Orientamento',
+  help_desk: 'Sportello',
+  competition: 'Gara o concorso',
+  assembly: 'Assemblea',
+  other: 'Altra attività',
+};
+
+export const RELIGION_LABELS: Record<string, string> = {
+  catholic_religion: 'Religione cattolica',
+  alternative_activity: 'Attività alternativa',
+  assisted_study: 'Studio assistito',
+  unassisted_study: 'Studio individuale',
+  leave_school: 'Uscita dalla scuola',
+};
+
+export const EXEMPTION_LABELS: Record<string, string> = {
+  physical_education_practice: 'Esonero dalla pratica di scienze motorie',
+  other: 'Esonero',
+};
+
+export const PERMISSION_LABELS: Record<string, string> = {
+  early_exit: 'Uscita anticipata',
+  late_entry: 'Entrata posticipata',
+};
+
+export const PRESENCE_LABELS: Record<string, string> = {
+  present: 'In aula',
+  absent: 'Assente',
+  not_yet_entered: 'Non ancora entrato',
+  exited: 'Uscito',
+  out_of_class: 'Fuori classe',
+  not_attending_religion: 'Non si avvale di religione',
+};
+
+export const CLASS_EVENT_LABELS: Record<string, string> = {
+  class_assembly: 'Assemblea di classe',
+  strike: 'Sciopero',
+  field_trip: 'Uscita didattica',
+  evacuation_drill: 'Prova di evacuazione',
+  communication_read: 'Comunicazione letta in classe',
+  other: 'Annotazione',
+};
+
+export const MEASURE_KIND_LABELS: Record<string, string> = {
+  warning: 'Ammonimento',
+  suspension: 'Sospensione',
+  suspension_with_attendance: 'Sospensione con obbligo di frequenza',
+  community_service: 'Attività a favore della comunità',
+  other: 'Altro provvedimento',
+};
+
+export const BODY_LABELS: Record<string, string> = {
+  class_council: 'Consiglio di classe',
+  school_council: 'Consiglio d’istituto',
+};
+
+export const HEALTH_LABELS: Record<string, string> = {
+  life_saving_medication: 'Farmaco salvavita',
+  severe_allergy: 'Allergia grave',
+  other: 'Nota sanitaria',
+};
+
+export const TAG_LABELS: Record<string, string> = {
+  civic_education: 'Educazione civica',
+  orientation: 'Orientamento',
+};
+
+export const TEACHING_KIND_LABELS: Record<string, string> = {
+  curricular: 'Curricolare',
+  lab_codocent: 'Compresenza (ITP)',
+  support: 'Sostegno',
+  religion: 'Religione',
+};
+
+export const PLAN_LABELS: Record<string, string> = { pei: 'PEI', pdp: 'PDP' };
+
+export const MEASURE_LABELS: Record<string, string> = {
+  compensatory: 'Strumento compensativo',
+  dispensatory: 'Misura dispensativa',
+};
+
+export const WEEKDAYS = [
+  '',
+  'Lunedì',
+  'Martedì',
+  'Mercoledì',
+  'Giovedì',
+  'Venerdì',
+  'Sabato',
+  'Domenica',
+];
+export const WEEKDAYS_SHORT = ['', 'Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab', 'Dom'];
 
 export function todayIso(): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome' }).format(new Date());
 }
 
+/** Current time in Italy as `HH:MM`. */
+export function nowClock(): string {
+  return new Intl.DateTimeFormat('it-IT', {
+    timeZone: 'Europe/Rome',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  }).format(new Date());
+}
+
+export function addDays(isoDate: string, days: number): string {
+  const d = new Date(`${isoDate}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+
+/** ISO weekday, 1 = Monday. */
+export function weekdayOf(isoDate: string): number {
+  return new Date(`${isoDate}T12:00:00Z`).getUTCDay() || 7;
+}
+
+/** Monday of the week of `isoDate`. */
+export function mondayOf(isoDate: string): string {
+  return addDays(isoDate, 1 - weekdayOf(isoDate));
+}
+
+/** The previous or next school day (Monday to Friday). */
+export function stepSchoolDay(isoDate: string, step: 1 | -1): string {
+  let d = addDays(isoDate, step);
+  while (weekdayOf(d) > 5) d = addDays(d, step);
+  return d;
+}
+
+export function formatDate(isoDate: string): string {
+  const [y, m, d] = isoDate.slice(0, 10).split('-');
+  return `${d}/${m}/${y}`;
+}
+
+/** «martedì 20 ottobre» */
+export function longDate(isoDate: string): string {
+  return new Intl.DateTimeFormat('it-IT', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    timeZone: 'UTC',
+  }).format(new Date(`${isoDate.slice(0, 10)}T12:00:00Z`));
+}
+
+/** «mar 20/10» */
+export function shortDate(isoDate: string): string {
+  const wd = WEEKDAYS_SHORT[weekdayOf(isoDate)] ?? '';
+  const [, m, d] = isoDate.slice(0, 10).split('-');
+  return `${wd} ${d}/${m}`;
+}
+
+export function capitalize(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+/** Date and time of an instant, in Italy. */
+export function formatInstant(iso: string): string {
+  return new Intl.DateTimeFormat('it-IT', {
+    timeZone: 'Europe/Rome',
+    day: 'numeric',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(new Date(iso));
+}
+
+export function clockOf(iso: string): string {
+  return new Intl.DateTimeFormat('it-IT', {
+    timeZone: 'Europe/Rome',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  }).format(new Date(iso));
+}
+
+export function dateOfInstant(iso: string): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome' }).format(new Date(iso));
+}
+
+/**
+ * The offset of Europe/Rome on a date, e.g. `+01:00`, to send an instant with its offset as the
+ * API asks (`InstantSchema`).
+ */
+export function romeOffset(isoDate: string): string {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'Europe/Rome',
+    timeZoneName: 'longOffset',
+  }).formatToParts(new Date(`${isoDate}T12:00:00Z`));
+  const name = parts.find((p) => p.type === 'timeZoneName')?.value ?? 'GMT+01:00';
+  return name === 'GMT' ? '+00:00' : name.replace('GMT', '');
+}
+
 export function formatMinutes(minutes: number): string {
   const h = Math.floor(minutes / 60);
-  const m = minutes % 60;
+  const m = Math.round(minutes % 60);
   return h > 0 ? `${h} h${m ? ` ${m} min` : ''}` : `${m} min`;
+}
+
+export function hours(minutes: number): string {
+  const h = minutes / 60;
+  return `${Number.isInteger(h) ? h : h.toFixed(1).replace('.', ',')} h`;
+}
+
+export function formatAverage(value: number | null | undefined): string {
+  return value === null || value === undefined ? '–' : value.toFixed(2).replace('.', ',');
+}
+
+export function ordinal(slot: number): string {
+  return `${slot}ª`;
+}
+
+export function initials(givenName: string, familyName: string): string {
+  return `${familyName.charAt(0)}${givenName.charAt(0)}`.toUpperCase();
+}
+
+export function fullName(p: { givenName: string; familyName: string }): string {
+  return `${p.familyName} ${p.givenName}`;
+}
+
+/** Sort people as a class register does: by family name, then given name. */
+export function byName<T extends { givenName: string; familyName: string }>(a: T, b: T): number {
+  return (
+    a.familyName.localeCompare(b.familyName, 'it') || a.givenName.localeCompare(b.givenName, 'it')
+  );
+}
+
+export function plural(n: number, one: string, many: string): string {
+  return `${n} ${n === 1 ? one : many}`;
+}
+
+export function minutesOfClock(clock: string): number {
+  const [h, m] = clock.split(':').map(Number);
+  return (h ?? 0) * 60 + (m ?? 0);
 }

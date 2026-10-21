@@ -1,0 +1,106 @@
+'use client';
+
+import {
+  AgendaSchema,
+  type AttendanceEvent,
+  ClassTimetableSchema,
+  SlotTimeSchema,
+  StudentOverviewSchema,
+} from '@registro/contracts';
+import { type FormEvent, useState } from 'react';
+import { z } from 'zod';
+import {
+  ATTENDANCE_LABELS,
+  addDays,
+  capitalize,
+  formatMinutes,
+  longDate,
+  todayIso,
+} from '@/lib/format';
+import { bellSchedule } from '@/lib/slots';
+import { type Session, useSession } from './session';
+import { useToast } from './toast';
+import { useLoad } from './use-load';
+
+/** What the family pages show about one student, from the endpoints open to families. */
+export function useFamilyData(sid: string, days = 14) {
+  const { call } = useSession();
+  return useLoad(() => loadFamily(call, sid, days), [call, sid, days]);
+}
+
+async function loadFamily(call: Session['call'], sid: string, days: number) {
+  const today = todayIso();
+  const overview = await call(`/students/${sid}/overview`, { schema: StudentOverviewSchema });
+  const c = overview.classGroupId;
+  const [agenda, timetable, slotTimes] = await Promise.all([
+    c
+      ? call(`/classes/${c}/agenda?from=${addDays(today, -1)}&to=${addDays(today, days)}`, {
+          schema: AgendaSchema,
+        }).catch(() => null)
+      : null,
+    c
+      ? call(`/classes/${c}/timetable?on=${today}`, { schema: ClassTimetableSchema }).catch(
+          () => null,
+        )
+      : null,
+    call(`/slot-times?on=${today}`, { schema: z.array(SlotTimeSchema) }).catch(() => []),
+  ]);
+  return { overview, agenda, timetable, bells: bellSchedule(slotTimes) };
+}
+
+export type FamilyData = Awaited<ReturnType<typeof loadFamily>>;
+
+const REASONS = ['Salute', 'Motivi di famiglia', 'Trasporti', 'Altro'];
+
+/** Justifies an absence, late entry or exit: the signature is the person's SPID or CIE access. */
+export function JustifyForm({ event, onDone }: { event: AttendanceEvent; onDone: () => void }) {
+  const { call } = useSession();
+  const toast = useToast();
+  const [reason, setReason] = useState(REASONS[0] ?? '');
+  async function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const note = String(new FormData(e.currentTarget).get('note') ?? '').trim();
+    const text = note ? `${reason}: ${note}` : reason;
+    if (
+      await toast.run(
+        () =>
+          call('/justifications', {
+            method: 'POST',
+            body: { attendanceEventId: event.id, reason: text },
+          }),
+        'Giustificazione inviata: la scuola la vede subito',
+      )
+    )
+      onDone();
+  }
+  return (
+    <form className="form" onSubmit={submit} style={{ marginTop: 10 }}>
+      <fieldset className="chooser" style={{ border: 0, padding: 0, margin: 0 }}>
+        <legend className="sr-only">Motivo</legend>
+        {REASONS.map((r) => (
+          <button
+            key={r}
+            type="button"
+            className={`btn small ${reason === r ? '' : 'line'}`}
+            aria-pressed={reason === r}
+            onClick={() => setReason(r)}
+          >
+            {r}
+          </button>
+        ))}
+      </fieldset>
+      <label className="field">
+        Dettagli (facoltativi)
+        <input name="note" maxLength={900} />
+      </label>
+      <button type="submit" className="btn accent" style={{ width: 'fit-content' }}>
+        Giustifica
+      </button>
+      <p className="label">Firmi con il tuo accesso SPID o CIE: non serve il libretto.</p>
+    </form>
+  );
+}
+
+export function describeEvent(a: AttendanceEvent): string {
+  return `${capitalize(longDate(a.date))}: ${ATTENDANCE_LABELS[a.kind]?.toLowerCase()}${a.clockTime ? ` alle ${a.clockTime}` : ''}${a.minutes && a.kind !== 'absence' ? ` (${formatMinutes(a.minutes)})` : ''}`;
+}

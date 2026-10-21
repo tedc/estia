@@ -1,0 +1,387 @@
+'use client';
+
+import type { Lesson } from '@registro/contracts';
+import { type FormEvent, useState } from 'react';
+import { useSession } from '@/components/session';
+import { useToast } from '@/components/toast';
+import { Dialog, Scroll } from '@/components/ui';
+import {
+  addDays,
+  CLASS_EVENT_LABELS,
+  formatDate,
+  ordinal,
+  SIGNATURE_ROLE_LABELS,
+  shortDate,
+  TAG_LABELS,
+  weekdayOf,
+} from '@/lib/format';
+import type { DayData } from './day-data';
+
+/**
+ * The hours of the day: who teaches, what was done, homework, signatures. An hour still to sign
+ * is written straight in its row: topic, homework, Invio to sign.
+ */
+export function HoursTable({
+  classId,
+  date,
+  data,
+  selected,
+  onSelect,
+  onChanged,
+}: {
+  classId: string;
+  date: string;
+  data: DayData;
+  selected: number;
+  onSelect: (slot: number) => void;
+  onChanged: () => void;
+}) {
+  const { me, directory, personName, subjectName, call } = useSession();
+  const toast = useToast();
+  const [cancelling, setCancelling] = useState<Lesson | null>(null);
+  const wd = weekdayOf(date);
+  const myPosts = (directory?.teachings ?? []).filter(
+    (t) => t.classGroupId === classId && t.teacherId === me.user.id,
+  );
+  const mySubjects = [...new Set(myPosts.map((t) => t.subjectId))];
+  const live = data.lessons.filter((l) => !l.cancellation);
+  const lastSlot = Math.max(
+    6,
+    ...live.map((l) => l.slot),
+    ...data.timetable.entries.map((e) => e.slot),
+  );
+  const slots = Array.from({ length: lastSlot }, (_, i) => i + 1);
+
+  async function sign(e: FormEvent<HTMLFormElement>, slot: number) {
+    e.preventDefault();
+    const form = new FormData(e.currentTarget);
+    const topic = String(form.get('topic') ?? '').trim();
+    const homework = String(form.get('homework') ?? '').trim();
+    const dueOn = String(form.get('dueOn') ?? '');
+    const tags = ['civic_education', 'orientation'].filter((t) => form.get(t) === 'on');
+    const ok = await toast.run(
+      () =>
+        call('/lessons', {
+          method: 'POST',
+          body: {
+            classGroupId: classId,
+            subjectId: String(form.get('subjectId')),
+            date,
+            slot,
+            topic,
+            assignments: homework && dueOn ? [{ text: homework, dueOn }] : [],
+            tags,
+          },
+        }),
+      `${ordinal(slot)} ora firmata`,
+    );
+    if (ok) onChanged();
+  }
+
+  async function cosign(lesson: Lesson) {
+    if (
+      await toast.run(
+        () => call(`/lessons/${lesson.id}/sign`, { method: 'POST', body: {} }),
+        'Firma aggiunta',
+      )
+    )
+      onChanged();
+  }
+
+  return (
+    <Scroll>
+      <table className="table">
+        <caption className="sr-only">Ore della giornata con firme, argomenti e compiti</caption>
+        <thead>
+          <tr>
+            <th scope="col">Ora</th>
+            <th scope="col">Materia e docenti</th>
+            <th scope="col">Argomento e attività</th>
+            <th scope="col">Compiti</th>
+            <th scope="col" className="r">
+              Firma
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {slots.map((slot) => {
+            const bell = data.bells[slot - 1];
+            const lesson = live.find((l) => l.slot === slot) ?? null;
+            const planned = data.timetable.entries.filter(
+              (e) => e.slot === slot && e.weekday === wd,
+            );
+            const sub = data.substitutions.find((s) => s.slot === slot && !s.cancellation);
+            const events = data.events.filter(
+              (ev) =>
+                !ev.cancellation &&
+                (ev.fromSlot === null ||
+                  (slot >= ev.fromSlot && slot <= (ev.toSlot ?? ev.fromSlot))),
+            );
+            const mySub = sub?.substituteId === me.user.id;
+            const plannedMine = planned.some((p) => p.teacherId === me.user.id);
+            const canSign =
+              !lesson && (mySub || plannedMine || (planned.length === 0 && mySubjects.length > 0));
+            const subjectChoices = mySub
+              ? [sub?.subjectId ?? '']
+              : plannedMine
+                ? planned.filter((p) => p.teacherId === me.user.id).map((p) => p.subjectId)
+                : mySubjects;
+            const signedByMe = lesson?.signedBy.includes(me.user.id) ?? false;
+            const iTeachHere = myPosts.length > 0 || mySub;
+            return (
+              <tr
+                key={slot}
+                className={slot === selected ? 'focus' : undefined}
+                onFocusCapture={() => onSelect(slot)}
+              >
+                <th scope="row" className="num" style={{ whiteSpace: 'nowrap' }}>
+                  <button
+                    type="button"
+                    className="cellbtn"
+                    onClick={() => onSelect(slot)}
+                    aria-pressed={slot === selected}
+                    aria-label={`${ordinal(slot)} ora, apri l’appello`}
+                  >
+                    <strong>{ordinal(slot)}</strong>
+                  </button>
+                  <br />
+                  <span className="label">{bell?.startsAt}</span>
+                </th>
+                <td>
+                  {lesson ? (
+                    <>
+                      {subjectName(lesson.subjectId)}
+                      <br />
+                      <span className="label">
+                        {lesson.signatures
+                          .map(
+                            (s) =>
+                              `${personName(s.teacherId)}${s.role === 'curricular' ? '' : ` (${SIGNATURE_ROLE_LABELS[s.role]})`}`,
+                          )
+                          .join(', ') || 'Senza firma'}
+                      </span>
+                    </>
+                  ) : planned.length > 0 ? (
+                    <>
+                      {planned.map((p) => p.subjectName).join(' / ')}
+                      <br />
+                      <span className="label">
+                        {sub
+                          ? `${sub.substituteName} in supplenza per ${personName(sub.absentTeacherId)}`
+                          : planned.map((p) => p.teacherName).join(', ')}
+                      </span>
+                    </>
+                  ) : (
+                    <span className="label">
+                      {sub
+                        ? `Supplenza: ${sub.substituteName}`
+                        : data.timetable.entries.length === 0
+                          ? 'Orario non caricato'
+                          : 'Nessuna lezione in orario'}
+                    </span>
+                  )}
+                </td>
+                <td style={{ minWidth: 240 }}>
+                  {lesson ? (
+                    <>
+                      {lesson.topic || <span className="label">Senza argomento</span>}
+                      {lesson.tags.length > 0 ? (
+                        <div className="tags" style={{ marginTop: 4 }}>
+                          {lesson.tags.map((t) => (
+                            <span key={t} className="tag accent">
+                              {TAG_LABELS[t]}, {lesson.durationMinutes / 60} h
+                            </span>
+                          ))}
+                        </div>
+                      ) : null}
+                    </>
+                  ) : canSign ? (
+                    <form
+                      id={`sign-${slot}`}
+                      onSubmit={(e) => void sign(e, slot)}
+                      className="stack tight"
+                    >
+                      <input
+                        name="topic"
+                        className="input small"
+                        placeholder="Argomento, poi Invio per firmare"
+                        aria-label={`Argomento della ${ordinal(slot)} ora`}
+                        maxLength={2000}
+                      />
+                      <div className="actions">
+                        {subjectChoices.length > 1 ? (
+                          <select
+                            name="subjectId"
+                            className="input small"
+                            aria-label="Materia"
+                            style={{ width: 'auto' }}
+                          >
+                            {subjectChoices.map((s) => (
+                              <option key={s} value={s}>
+                                {subjectName(s)}
+                              </option>
+                            ))}
+                          </select>
+                        ) : (
+                          <input type="hidden" name="subjectId" value={subjectChoices[0] ?? ''} />
+                        )}
+                        <label className="check" style={{ fontSize: 13 }}>
+                          <input type="checkbox" name="civic_education" /> Ed. civica
+                        </label>
+                        <label className="check" style={{ fontSize: 13 }}>
+                          <input type="checkbox" name="orientation" /> Orientamento
+                        </label>
+                      </div>
+                    </form>
+                  ) : null}
+                  {events.length > 0 ? (
+                    <div className="tags" style={{ marginTop: 4 }}>
+                      {events.map((ev) => (
+                        <span key={ev.id} className="tag">
+                          {CLASS_EVENT_LABELS[ev.kind]}
+                          {ev.communicationTitle ? `: ${ev.communicationTitle}` : ''}
+                        </span>
+                      ))}
+                    </div>
+                  ) : null}
+                </td>
+                <td style={{ minWidth: 180 }}>
+                  {lesson ? (
+                    lesson.assignments.filter((a) => !a.cancellation).length > 0 ? (
+                      lesson.assignments
+                        .filter((a) => !a.cancellation)
+                        .map((a) => (
+                          <div key={a.id}>
+                            {a.text}
+                            <br />
+                            <span className="tag">Per {shortDate(a.dueOn)}</span>
+                          </div>
+                        ))
+                    ) : (
+                      (lesson.homework ?? <span className="label">Nessuno</span>)
+                    )
+                  ) : canSign ? (
+                    <div className="stack tight">
+                      <input
+                        form={`sign-${slot}`}
+                        name="homework"
+                        className="input small"
+                        placeholder="Compiti (facoltativo)"
+                        aria-label={`Compiti della ${ordinal(slot)} ora`}
+                        maxLength={2000}
+                      />
+                      <input
+                        form={`sign-${slot}`}
+                        name="dueOn"
+                        type="date"
+                        className="input small"
+                        defaultValue={addDays(date, weekdayOf(date) >= 5 ? 3 : 1)}
+                        min={date}
+                        aria-label="Consegna dei compiti"
+                      />
+                    </div>
+                  ) : null}
+                </td>
+                <td className="r" style={{ whiteSpace: 'nowrap' }}>
+                  {lesson ? (
+                    <div className="stack tight" style={{ justifyItems: 'end' }}>
+                      <span className="tag green">
+                        <span className="dot" />
+                        Firmata
+                      </span>
+                      {!signedByMe && iTeachHere ? (
+                        <button
+                          type="button"
+                          className="btn small line"
+                          onClick={() => void cosign(lesson)}
+                        >
+                          Aggiungi la firma
+                        </button>
+                      ) : null}
+                      {signedByMe ? (
+                        <button
+                          type="button"
+                          className="btn small ghost"
+                          onClick={() => setCancelling(lesson)}
+                        >
+                          Annulla
+                        </button>
+                      ) : null}
+                    </div>
+                  ) : canSign ? (
+                    <button type="submit" form={`sign-${slot}`} className="btn small accent">
+                      Firma
+                    </button>
+                  ) : sub ? (
+                    <span className="tag amber">Supplenza assegnata</span>
+                  ) : (
+                    <span className="label">Da firmare</span>
+                  )}
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+      {cancelling ? (
+        <CancelDialog
+          title={`Annulla la ${ordinal(cancelling.slot)} ora del ${formatDate(cancelling.date)}`}
+          hint="La lezione resta nel registro come annullata, con il motivo, l’autore e la data."
+          onClose={() => setCancelling(null)}
+          onConfirm={async (reason) => {
+            const ok = await toast.run(
+              () => call(`/lessons/${cancelling.id}/cancel`, { method: 'POST', body: { reason } }),
+              'Lezione annullata',
+            );
+            if (ok) {
+              setCancelling(null);
+              onChanged();
+            }
+          }}
+        />
+      ) : null}
+    </Scroll>
+  );
+}
+
+/** Acts are never deleted: they are cancelled with a reason (AGENTS.md, rule 2). */
+export function CancelDialog({
+  title,
+  hint,
+  onClose,
+  onConfirm,
+}: {
+  title: string;
+  hint?: string;
+  onClose: () => void;
+  onConfirm: (reason: string) => Promise<void>;
+}) {
+  const [busy, setBusy] = useState(false);
+  return (
+    <Dialog title={title} onClose={onClose}>
+      <form
+        className="form"
+        onSubmit={async (e) => {
+          e.preventDefault();
+          setBusy(true);
+          await onConfirm(String(new FormData(e.currentTarget).get('reason') ?? '').trim());
+          setBusy(false);
+        }}
+      >
+        {hint ? <p className="label">{hint}</p> : null}
+        <label className="field">
+          Motivo
+          <input name="reason" required minLength={3} maxLength={500} />
+        </label>
+        <div className="actions">
+          <button type="submit" className="btn danger" disabled={busy}>
+            Annulla l’atto
+          </button>
+          <button type="button" className="btn ghost" onClick={onClose}>
+            Lascia com’è
+          </button>
+        </div>
+      </form>
+    </Dialog>
+  );
+}

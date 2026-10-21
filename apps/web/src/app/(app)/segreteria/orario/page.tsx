@@ -1,0 +1,173 @@
+'use client';
+
+import { ClassTimetableSchema, SlotTimeSchema } from '@registro/contracts';
+import Link from 'next/link';
+import type { FormEvent } from 'react';
+import { z } from 'zod';
+import { useSession } from '@/components/session';
+import { useToast } from '@/components/toast';
+import { Block, ErrorNote, Loading, PageHead } from '@/components/ui';
+import { useLoad } from '@/components/use-load';
+import { formatDate, formatMinutes, ordinal, todayIso } from '@/lib/format';
+
+/** The bell schedule of the school and the state of each class timetable. */
+export default function OfficeTimetablePage() {
+  const { call, directory } = useSession();
+  const toast = useToast();
+  const today = todayIso();
+  const { data, error, reload } = useLoad(async () => {
+    const [slots, timetables] = await Promise.all([
+      call(`/slot-times?on=${today}`, { schema: z.array(SlotTimeSchema) }),
+      Promise.all(
+        (directory?.classes ?? []).map(async (c) => ({
+          cls: c,
+          t: await call(`/classes/${c.id}/timetable?on=${today}`, { schema: ClassTimetableSchema }),
+        })),
+      ),
+    ]);
+    return { slots, timetables };
+  }, [call, directory, today]);
+
+  async function addSlot(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const form = e.currentTarget;
+    const f = new FormData(form);
+    const ok = await toast.run(
+      () =>
+        call('/slot-times', {
+          method: 'POST',
+          body: {
+            slot: Number(f.get('slot')),
+            startsAt: f.get('startsAt'),
+            endsAt: f.get('endsAt'),
+            validFrom: f.get('validFrom'),
+          },
+        }),
+      'Campanella aggiunta',
+    );
+    if (ok) void reload();
+  }
+  async function endSlot(id: string) {
+    if (
+      await toast.run(
+        () => call(`/slot-times/${id}/end`, { method: 'POST', body: { validTo: today } }),
+        'Orario chiuso da oggi',
+      )
+    )
+      void reload();
+  }
+
+  if (error) return <ErrorNote error={error} retry={reload} />;
+  if (!data) return <Loading />;
+  const next = Math.max(0, ...data.slots.map((s) => s.slot)) + 1;
+  const last = data.slots.find((s) => s.slot === next - 1);
+  return (
+    <>
+      <PageHead
+        title="Orario e campanelle"
+        subtitle="Le ore della giornata valgono per tutta la scuola."
+      />
+      <div className="cols">
+        <Block title="Campanelle" hint={`Valide oggi, ${formatDate(today)}`}>
+          {data.slots.length === 0 ? (
+            <p className="empty">
+              Nessuna campanella: senza, ritardi e uscite non si collocano nell’ora giusta.
+            </p>
+          ) : (
+            <table className="table" style={{ marginTop: 8 }}>
+              <thead>
+                <tr>
+                  <th scope="col">Ora</th>
+                  <th scope="col">Inizio</th>
+                  <th scope="col">Fine</th>
+                  <th scope="col" className="r">
+                    <span className="sr-only">Azioni</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {data.slots.map((s) => (
+                  <tr key={s.id}>
+                    <th scope="row">{ordinal(s.slot)}</th>
+                    <td className="num">{s.startsAt}</td>
+                    <td className="num">{s.endsAt}</td>
+                    <td className="r">
+                      <button
+                        type="button"
+                        className="btn small ghost"
+                        onClick={() => void endSlot(s.id)}
+                      >
+                        Chiudi da oggi
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+          <form className="form-row" style={{ marginTop: 12 }} onSubmit={addSlot}>
+            <label className="field">
+              Ora
+              <input name="slot" type="number" min={1} max={12} defaultValue={next} required />
+            </label>
+            <label className="field">
+              Inizio
+              <input name="startsAt" type="time" defaultValue={last?.endsAt ?? '08:00'} required />
+            </label>
+            <label className="field">
+              Fine
+              <input name="endsAt" type="time" required />
+            </label>
+            <label className="field">
+              Valida dal
+              <input name="validFrom" type="date" defaultValue={today} required />
+            </label>
+            <button type="submit" className="btn">
+              Aggiungi
+            </button>
+          </form>
+        </Block>
+        <Block title="Orari delle classi" className="wide">
+          <table className="table" style={{ marginTop: 8 }}>
+            <thead>
+              <tr>
+                <th scope="col">Classe</th>
+                <th scope="col" className="r">
+                  Ore a settimana
+                </th>
+                <th scope="col" className="r">
+                  Monte ore annuo
+                </th>
+                <th scope="col" className="r">
+                  <span className="sr-only">Apri</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {data.timetables.map(({ cls, t }) => (
+                <tr key={cls.id}>
+                  <th scope="row">{cls.name}</th>
+                  <td className="r num">
+                    {t.entries.length ? (
+                      formatMinutes(t.weeklyMinutes)
+                    ) : (
+                      <span className="tag amber">Da caricare</span>
+                    )}
+                  </td>
+                  <td className="r num">
+                    {t.annualMinutes ? formatMinutes(t.annualMinutes) : '–'}
+                  </td>
+                  <td className="r">
+                    <Link className="btn small line" href={`/classi/${cls.id}/orario`}>
+                      Modifica
+                    </Link>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </Block>
+      </div>
+    </>
+  );
+}

@@ -1,0 +1,58 @@
+import { defineConfig, devices } from '@playwright/test';
+
+// End-to-end tests of the web app against a real API and the local development database.
+// Each run creates a new invented school (e2e/demo-school.ts). See docs/development.md.
+const API_PORT = Number(process.env.E2E_API_PORT ?? 3101);
+const WEB_PORT = Number(process.env.E2E_WEB_PORT ?? 3100);
+process.env.E2E_API_URL ??= `http://localhost:${API_PORT}`;
+process.env.E2E_WEB_URL ??= `http://localhost:${WEB_PORT}`;
+
+export default defineConfig({
+  testDir: './e2e',
+  testMatch: '*.e2e.ts',
+  globalSetup: './e2e/global-setup.ts',
+  fullyParallel: false,
+  workers: 1,
+  retries: process.env.CI ? 1 : 0,
+  timeout: 60_000,
+  expect: { timeout: 15_000 },
+  reporter: process.env.CI ? 'github' : 'list',
+  use: {
+    baseURL: process.env.E2E_WEB_URL,
+    locale: 'it-IT',
+    timezoneId: 'Europe/Rome',
+    trace: 'retain-on-failure',
+  },
+  projects: [
+    {
+      name: 'desktop',
+      use: { ...devices['Desktop Chrome'], viewport: { width: 1360, height: 900 } },
+      testIgnore: 'phone.e2e.ts',
+    },
+    {
+      name: 'phone',
+      use: { ...devices['Pixel 7'], viewport: { width: 390, height: 844 } },
+      testMatch: 'phone.e2e.ts',
+    },
+  ],
+  webServer: [
+    {
+      // The API built with `pnpm --filter @registro/api build`, reading the root .env.
+      command: 'node --env-file=../../.env ../api/dist/main.js',
+      url: `${process.env.E2E_API_URL}/health`,
+      reuseExistingServer: true,
+      env: {
+        PORT: String(API_PORT),
+        PUBLIC_API_URL: process.env.E2E_API_URL,
+        WEB_ORIGIN: process.env.E2E_WEB_URL,
+      },
+    },
+    {
+      command: `next dev --port ${WEB_PORT}`,
+      url: process.env.E2E_WEB_URL,
+      reuseExistingServer: true,
+      timeout: 120_000,
+      env: { NEXT_PUBLIC_API_URL: process.env.E2E_API_URL },
+    },
+  ],
+});

@@ -619,6 +619,20 @@ chiusure vere.
 sull'orario ordinamentale (× 33) lo decide la scuola, qui è un parametro. Il ripristino del
 4 ottobre come festa nazionale (L. 151/2025) e la sua decorrenza dal 2026 (parametro
 `SAINT_FRANCIS_HOLIDAY_FROM`).
+## 2026-10-21: webapp di soli componenti client, senza librerie di componenti
+
+**Perché.** Ogni dato arriva dall'API con il cookie di sessione e lo schema di `contracts`: il
+browser chiama l'API come un'app mobile o un agente, senza scorciatoie nel server di Next.
+Componenti nostri, pochi e accessibili, invece di una libreria: il mockup è semplice e ogni
+dipendenza in più è peso e rischio per la certificazione.
+
+## 2026-10-21: test end-to-end sul database di sviluppo, una scuola nuova per esecuzione
+
+**Perché.** I test dell'API usano `registro_test`; la webapp ha bisogno dell'API vera in
+esecuzione, che legge il database di sviluppo. Ogni esecuzione crea una scuola nuova con dati
+inventati passando dall'API (`apps/web/e2e/demo-school.ts`), così i test non dipendono da quello
+che c'era prima e non toccano altre scuole. L'accesso SPID di genitore e studente è simulato
+scrivendo la sessione come fanno i test dell'API: in locale non c'è un provider di identità.
 
 ## 2026-10-20: misure compensative e dispensative come dato strutturato del PEI/PDP
 

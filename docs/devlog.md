@@ -84,6 +84,27 @@ Breve: i dettagli stanno nei commit e nei documenti.
 - Pagamenti pagoPA: avvisi per contributi, viaggi e uscite (collegamento facoltativo a `field_trips`), uno per studente anche per un'intera classe o per i partecipanti di un'uscita in un colpo, con debitore lo studente per codice fiscale (senza, `debtor_tax_code_missing` e nessun avviso), causale, importo in centesimi e scadenza; interfaccia `PaymentGateway` verso il partner tecnologico (aprire la posizione con IUV e codice avviso, annullarla, leggerne lo stato) con il solo driver finto (`PAYMENTS_DRIVER=fake`, IUV che iniziano per 99, pagamento simulato da `POST /payment-notices/:id/simulate-payment`, 404 con un altro driver; un valore diverso da `fake` fa fallire l'avvio); stato calcolato, annullamento con motivo anche presso il partner, notifica `payment` alla famiglia, stato per classe; capacità `payments.manage` (DS, DSGA, segreteria, ufficio alunni). Aperti: collegamento vero, esito notificato dal partner, correzione del codice fiscale dello studente. Test: 714 → 735.
 - Correzione: solo il dirigente nomina vicepreside, collaboratori e DSGA; nessuno nomina il
   dirigente dall'API. `.env.example` senza blocchi ripetuti e con `PAYMENTS_DRIVER`. Test: 735 → 737.
+## 2026-10-21: interfaccia web completa
+
+- Nuovo aspetto dal mockup approvato: bianco e grafite, un blu per le azioni, colore solo con un
+  significato, IBM Plex Sans e Serif, tema scuro; barra laterale diversa per docente, segreteria,
+  famiglia e studente; palette ⌘K con comandi veloci («Neri assente», «Verdi 7 orale»).
+- Docente: cruscotto con la giornata sulla linea del tempo e la linea «adesso», da sistemare
+  (ore da firmare, supplenze, giustificazioni, studenti a rischio), salute delle classi.
+- Registro di classe in otto schede: giornata con firma nella riga e Invio, appello dell'ora
+  (presente, assente, entrata e uscita con ora e chi autorizza, permessi, fuori classe, voto nella
+  cella), voti come foglio di calcolo, agenda con i limiti del collegio, note e provvedimenti, ore
+  obbligatorie e PCTO, studenti, orario, scrutinio; lista di evacuazione stampabile.
+- Comunicazioni con presa visione e chi manca, colloqui, orario, scrutini, PEI e PDP in versioni.
+- Segreteria: cosa manca perché il registro funzioni, studenti e iscrizioni, genitori collegati
+  per email SPID/CIE, personale, classi e cattedre, campanelle, anno e periodi, supplenze.
+- Famiglia e studente, prima il telefono: da firmare, lezioni di oggi, voti, assenze con
+  giustificazione, agenda, orario, colloqui, PEI e PDP.
+- Rotte e menu pronti per i moduli che il backend sta scrivendo (circolari, protocollo, albo,
+  trasparenza, personale, pagamenti, organi collegiali, PFI, documenti, messaggi, pagelle).
+- Test: 6 unitari della web, 11 end-to-end Playwright con axe (WCAG 2.1 AA, tema chiaro e scuro) anche a 390 px;
+  `demo:school` crea una scuola piena di dati inventati, con SPID simulato per genitore e studente.
+- Aperto: mancanze dell'API trovate dalla web e schermate da fare in `docs/gaps.md`; e2e in CI.
 
 ## 2026-10-20: registro di classe completo (solo API)
 

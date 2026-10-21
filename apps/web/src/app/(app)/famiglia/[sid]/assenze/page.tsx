@@ -1,0 +1,94 @@
+'use client';
+
+import { useParams } from 'next/navigation';
+import { useState } from 'react';
+import { describeEvent, JustifyForm, useFamilyData } from '@/components/family';
+import { useSession } from '@/components/session';
+import { Block, ErrorNote, Loading, Meter } from '@/components/ui';
+import { formatMinutes } from '@/lib/format';
+
+/** Absences, late entries and exits; those to justify first, with the form one tap away. */
+export default function FamilyAbsencesPage() {
+  const { sid } = useParams<{ sid: string }>();
+  const { myStudents } = useSession();
+  const isSelf = myStudents.find((s) => s.id === sid)?.relation === 'self';
+  const [open, setOpen] = useState<string | null>(null);
+  const { data, error, reload } = useFamilyData(sid, 1);
+  if (error) return <ErrorNote error={error} retry={reload} />;
+  if (!data) return <Loading />;
+  const v = data.overview.validity;
+  const live = data.overview.attendance.filter((a) => !a.cancellation);
+  const pending = live.filter((a) => a.requiresJustification && !a.justified);
+  const rest = live.filter((a) => !(a.requiresJustification && !a.justified)).reverse();
+  return (
+    <>
+      <h1 className="title">Assenze</h1>
+      {v.allowedAbsentMinutes ? (
+        <div style={{ marginTop: 12 }}>
+          <p>
+            <strong className="num">{formatMinutes(v.countedAbsentMinutes)}</strong> su{' '}
+            {formatMinutes(v.allowedAbsentMinutes)} consentite per la validità dell’anno.
+          </p>
+          <Meter
+            ratio={v.countedAbsentMinutes / v.allowedAbsentMinutes}
+            tone={v.status === 'over_limit' ? 'red' : v.status === 'at_risk' ? 'amber' : undefined}
+          />
+        </div>
+      ) : null}
+      <Block title="Da giustificare" hint={pending.length ? `${pending.length}` : undefined}>
+        {pending.length === 0 ? (
+          <p className="empty">Niente da giustificare.</p>
+        ) : (
+          pending.map((a) => (
+            <div key={a.id} className="card alert" style={{ marginTop: 10 }}>
+              <strong>{describeEvent(a)}</strong>
+              {open === a.id ? (
+                <JustifyForm
+                  event={a}
+                  onDone={() => {
+                    setOpen(null);
+                    void reload();
+                  }}
+                />
+              ) : (
+                <div>
+                  <button
+                    type="button"
+                    className="btn small"
+                    style={{ marginTop: 8 }}
+                    onClick={() => setOpen(a.id)}
+                  >
+                    Giustifica
+                  </button>
+                </div>
+              )}
+              {isSelf ? (
+                <p className="label" style={{ color: 'inherit', marginTop: 6 }}>
+                  Fino ai 18 anni giustifica un genitore; da maggiorenne lo fai tu da qui.
+                </p>
+              ) : null}
+            </div>
+          ))
+        )}
+      </Block>
+      <Block title="Storico">
+        {rest.length === 0 ? (
+          <p className="empty">Nessuna assenza.</p>
+        ) : (
+          <ul className="plain todo-list">
+            {rest.map((a) => (
+              <li key={a.id} className="todo">
+                <div className="what">{describeEvent(a)}</div>
+                {a.requiresJustification ? (
+                  <span className="tag green">Giustificata</span>
+                ) : (
+                  <span className="tag">Con permesso</span>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </Block>
+    </>
+  );
+}
