@@ -249,7 +249,7 @@ function navigation(session: Session, todo: number | null): NavGroup[] {
     groups.push({
       title: 'Lavoro del docente',
       items: [
-        { href: '/organi', label: 'Organi collegiali', count: 'presto' },
+        { href: '/organi', label: 'Organi collegiali', prefix: true },
         { href: '/pfi', label: 'PFI dei tutorati', count: 'presto' },
         { href: '/documenti', label: 'I miei documenti', count: 'presto' },
       ],
@@ -273,6 +273,7 @@ function navigation(session: Session, todo: number | null): NavGroup[] {
         ...(can.presidenza ? [{ href: '/segreteria/supplenze', label: 'Supplenze' }] : []),
         ...(can.teacher ? [] : [{ href: '/comunicazioni', label: 'Comunicazioni', prefix: true }]),
         ...(can.teacher ? [] : [{ href: '/scrutini', label: 'Scrutini' }]),
+        ...(can.teacher ? [] : [{ href: '/organi', label: 'Organi collegiali', prefix: true }]),
       ],
     });
   }

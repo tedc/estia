@@ -246,3 +246,51 @@ test('pagamenti: avviso per la classe, un pagamento, la famiglia vede il suo', a
   await expect(page.getByText('25,50 €')).toBeVisible();
   await expectAccessible(page);
 });
+
+test('organi: consiglio di classe convocato, presenze, verbale per punto e delibera', async ({
+  page,
+}) => {
+  const school = demo();
+  await signInWithPassword(page, school.secretaryEmail);
+  await expect(page).toHaveURL(/\/segreteria$/);
+  await page.goto('/organi');
+  await page.getByRole('button', { name: 'Nuovo organo' }).click();
+  await page.getByLabel('Nome').fill('Consiglio della 4ª B');
+  await page.getByRole('button', { name: 'Crea', exact: true }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Organo creato' })).toBeVisible();
+  await signOut(page);
+
+  await signInWithPassword(page, school.teacherEmail);
+  await expect(page).toHaveURL(/\/oggi$/);
+  await page.goto('/organi');
+  await expectAccessible(page);
+  await page.getByRole('button', { name: 'Convoca: Consiglio della 4ª B' }).click();
+  const day = new Date(Date.now() + 8 * 86_400_000).toISOString().slice(0, 10);
+  const convene = page.getByRole('dialog');
+  await convene.getByLabel('Giorno', { exact: true }).fill(day);
+  await convene.getByLabel('Luogo').fill('Aula 12');
+  await convene
+    .getByLabel(/^Ordine del giorno/)
+    .fill('Lettura del verbale precedente\nAndamento didattico e disciplinare');
+  await page.getByRole('button', { name: 'Convoca', exact: true }).click();
+  await expect(page).toHaveURL(/\/organi\/sedute\//);
+  await expect(page.getByRole('heading', { name: 'Presenti' })).toBeVisible();
+  await page.getByRole('button', { name: 'Registra le presenze' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Presenze registrate' })).toBeVisible();
+
+  await page.getByRole('button', { name: '2. Andamento didattico e disciplinare' }).click();
+  await page
+    .getByLabel('Verbale del punto 2')
+    .fill('Il consiglio rileva un andamento nel complesso regolare.');
+  await page.getByRole('button', { name: 'Salva il verbale' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Verbale salvato' })).toBeVisible();
+  await page.getByRole('button', { name: 'Registra una delibera su questo punto' }).click();
+  await page.getByLabel('Oggetto della delibera').fill('Sportello di Matematica');
+  await page.getByLabel('Testo').fill('Si attiva uno sportello di Matematica il martedì.');
+  await expectAccessible(page);
+  await page.getByRole('button', { name: 'Registra la delibera' }).click();
+  await expect(page.getByRole('status').filter({ hasText: /Delibera n\. 1/ })).toBeVisible();
+  await page.getByRole('button', { name: /^Approva il verbale/ }).click();
+  await expect(page.getByText(/Verbale approvato il/)).toBeVisible();
+  await expectAccessible(page);
+});

@@ -156,7 +156,7 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | [WEBAPI-10](tasks/WEBAPI-10.md) | media della classe e materie sotto il 6 calcolate dall'API | media | — |
 | [WEBAPI-11](tasks/WEBAPI-11.md) | componenti di un gruppo di classe | media | — |
 | [WEBAPI-12](tasks/WEBAPI-12.md) | codice meccanografico della scuola per i collegamenti pubblici | media | — |
-| [SCR-W14](tasks/SCR-W14.md) | Organi collegiali: convocazione, presenze, verbale durante la seduta, delibere | facile | — |
+| [WEBAPI-13](tasks/WEBAPI-13.md) | verbale delle sedute diviso per punto all'ordine del giorno | media | — |
 | [SCR-W15](tasks/SCR-W15.md) | PFI dei tutorati | facile | — |
 | [SCR-W16](tasks/SCR-W16.md) | Documenti del docente (piano di lavoro, programma svolto, relazione, documento del 15 magg | facile | — |
 | [SCR-W17](tasks/SCR-W17.md) | Messaggi tra famiglie e docenti | facile | — |
@@ -244,3 +244,4 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | SCR-W12: sportello del personale (domande, decisione, ore scoperte in supplenze) | 2026-10-21 |
 | WEB-9: personale con ore scoperte, sportello e menu dalle capacità dei ruoli nuovi | 2026-10-21 |
 | SCR-W13: pagamenti pagoPA con avvisi per classe, studente o uscita e stato per classe | 2026-10-21 |
+| SCR-W14: organi collegiali con convocazione, presenze, verbale per punto e delibere | 2026-10-21 |

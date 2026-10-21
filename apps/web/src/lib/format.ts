@@ -375,6 +375,27 @@ export function euro(cents: number): string {
   return new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR' }).format(cents / 100);
 }
 
+export const BODY_KIND_LABELS: Record<string, string> = {
+  class_council: 'Consiglio di classe',
+  teachers_board: 'Collegio dei docenti',
+  department: 'Dipartimento',
+  school_council: 'Consiglio d’istituto',
+  executive_board: 'Giunta esecutiva',
+  guarantee_body: 'Organo di garanzia',
+  committee: 'Comitato',
+  glo: 'GLO',
+};
+
+export const BODY_ROLE_LABELS: Record<string, string> = {
+  chair: 'Presidente',
+  secretary: 'Segretario',
+  teacher: 'Docente',
+  parent_rep: 'Rappresentante dei genitori',
+  student_rep: 'Rappresentante degli studenti',
+  staff_rep: 'Rappresentante del personale',
+  member: 'Componente',
+};
+
 export const STUDY_GROUP_LABELS: Record<string, string> = {
   religion: 'Religione cattolica',
   religion_alternative: 'Attività alternativa',
