@@ -113,6 +113,11 @@
 | `consent_requests`     | `cnr`    | studente a cui il modulo si riferisce, con la classe alla pubblicazione |
 | `consent_responses`    | `cns`    | risposta (accetta, rifiuta), chi ha risposto (genitore o studente maggiorenne) e quando; la revoca è un annullamento, poi si può rispondere di nuovo |
 | `communications`       | —        | in più `consent_form_id`: la comunicazione chiede una risposta, oltre alla presa visione |
+| `field_trips`          | `trp`    | uscita didattica (un giorno, eventualmente alcune ore) o viaggio d'istruzione di più giorni: meta, date, organizzatore, modulo di autorizzazione, approvazione della presidenza (una volta); si annulla |
+| `field_trip_classes`   | —        | classi per cui è l'uscita: le loro ore non si firmano mentre dura |
+| `trip_participants`    | `tpp`    | studente che partecipa: fuori classe ma presente mentre l'uscita dura; il ritiro è un annullamento |
+| `trip_companions`      | `tpc`    | docente accompagnatore; il ritiro è un annullamento |
+| `schools`              | —        | in più `students_per_companion` (default 15) |
 
 ## Regole di dominio già implementate
 
@@ -140,6 +145,7 @@
 | Recupero e potenziamento: materia per recupero e sportello, date nell'anno, capienza, carenza della stessa materia del corso, frequenza in minuti | `packages/domain/src/support.ts` |
 | Famiglie: data della maggiore età (29 febbraio → 1° marzo), cosa può fare un tutore (registro, colloqui, comunicazioni, giustificazioni, deleghe) secondo esclusione del giudice, maggiore età e scelta della scuola; deleghe solo per minorenni | `packages/domain/src/guardianship.ts` |
 | Moduli e consensi: chi risponde (genitore del minorenne, studente maggiorenne), una risposta valida, scadenza, modulo ritirato, conteggio per classe | `packages/domain/src/consents.ts` |
+| Uscite e viaggi: ore solo per un'uscita di un giorno, date nell'anno, accompagnatori minimi (uno ogni N studenti, almeno uno), approvazione con partecipanti autorizzati, ore occupate in un giorno | `packages/domain/src/trips.ts` |
 | Ruolo della firma dalla cattedra (prima quella della materia), supplente libero e diverso dall'assente, consegna dei compiti non prima della lezione | `packages/domain/src/lessons.ts` |
 
 ## Scelte da raffinare con l'uso

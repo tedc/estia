@@ -1,0 +1,140 @@
+import { sql } from 'drizzle-orm';
+import {
+  check,
+  date,
+  index,
+  pgTable,
+  primaryKey,
+  smallint,
+  text,
+  timestamp,
+  uniqueIndex,
+} from 'drizzle-orm/pg-core';
+import { cancellationColumns, sameSchool, tenantColumns, tenantKey } from './columns';
+import { consentForms } from './consents';
+import { fieldTripKindEnum } from './enums';
+import { students } from './people';
+import { classGroups, schoolYears } from './structure';
+import { users } from './users';
+
+/**
+ * A field trip (uscita didattica, within a day and some hours) or a study trip of one or more
+ * days (viaggio d'istruzione). Approved once by the presidenza; cancelled, never deleted.
+ */
+export const fieldTrips = pgTable(
+  'field_trips',
+  {
+    ...tenantColumns(),
+    schoolYearId: text('school_year_id').notNull(),
+    kind: fieldTripKindEnum('kind').notNull(),
+    title: text('title').notNull(),
+    destination: text('destination').notNull(),
+    startsOn: date('starts_on').notNull(),
+    endsOn: date('ends_on').notNull(),
+    fromSlot: smallint('from_slot'),
+    toSlot: smallint('to_slot'),
+    organiserId: text('organiser_id')
+      .notNull()
+      .references(() => users.id),
+    // The authorisation asked to the families (packages/db/src/schema/consents.ts).
+    consentFormId: text('consent_form_id'),
+    approvedAt: timestamp('approved_at', { withTimezone: true }),
+    approvedBy: text('approved_by').references(() => users.id),
+    ...cancellationColumns(),
+  },
+  (t) => [
+    tenantKey('field_trips', t),
+    index('field_trips_year_idx').on(t.schoolYearId),
+    check('field_trips_dates_check', sql`${t.endsOn} >= ${t.startsOn}`),
+    check(
+      'field_trips_slots_check',
+      sql`(${t.fromSlot} is null and ${t.toSlot} is null) or (${t.fromSlot} is not null and ${t.toSlot} is not null and ${t.fromSlot} <= ${t.toSlot} and ${t.startsOn} = ${t.endsOn})`,
+    ),
+    check('field_trips_approval_check', sql`(${t.approvedAt} is null) = (${t.approvedBy} is null)`),
+    check('field_trips_text_check', sql`btrim(${t.title}) <> '' and btrim(${t.destination}) <> ''`),
+    sameSchool(
+      'field_trips_school_year_fk',
+      { schoolId: t.schoolId, column: t.schoolYearId },
+      schoolYears,
+    ),
+    sameSchool(
+      'field_trips_consent_form_fk',
+      { schoolId: t.schoolId, column: t.consentFormId },
+      consentForms,
+    ),
+  ],
+);
+
+/** The classes a trip is for: their hours are not signed while it lasts. */
+export const fieldTripClasses = pgTable(
+  'field_trip_classes',
+  {
+    schoolId: tenantColumns().schoolId,
+    tripId: text('trip_id').notNull(),
+    classGroupId: text('class_group_id').notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.tripId, t.classGroupId] }),
+    index('field_trip_classes_class_idx').on(t.classGroupId),
+    sameSchool(
+      'field_trip_classes_trip_fk',
+      { schoolId: t.schoolId, column: t.tripId },
+      fieldTrips,
+    ),
+    sameSchool(
+      'field_trip_classes_class_group_fk',
+      { schoolId: t.schoolId, column: t.classGroupId },
+      classGroups,
+    ),
+  ],
+);
+
+/** A student who goes: out of class but present while the trip lasts. Withdrawn by cancellation. */
+export const tripParticipants = pgTable(
+  'trip_participants',
+  {
+    ...tenantColumns(),
+    tripId: text('trip_id').notNull(),
+    studentId: text('student_id').notNull(),
+    addedBy: text('added_by')
+      .notNull()
+      .references(() => users.id),
+    ...cancellationColumns(),
+  },
+  (t) => [
+    tenantKey('trip_participants', t),
+    uniqueIndex('trip_participants_unique')
+      .on(t.tripId, t.studentId)
+      .where(sql`${t.cancelledAt} is null`),
+    index('trip_participants_student_idx').on(t.studentId),
+    sameSchool('trip_participants_trip_fk', { schoolId: t.schoolId, column: t.tripId }, fieldTrips),
+    sameSchool(
+      'trip_participants_student_fk',
+      { schoolId: t.schoolId, column: t.studentId },
+      students,
+    ),
+  ],
+);
+
+/** An accompanying teacher (accompagnatore). Withdrawn by cancellation. */
+export const tripCompanions = pgTable(
+  'trip_companions',
+  {
+    ...tenantColumns(),
+    tripId: text('trip_id').notNull(),
+    teacherId: text('teacher_id')
+      .notNull()
+      .references(() => users.id),
+    addedBy: text('added_by')
+      .notNull()
+      .references(() => users.id),
+    ...cancellationColumns(),
+  },
+  (t) => [
+    tenantKey('trip_companions', t),
+    uniqueIndex('trip_companions_unique')
+      .on(t.tripId, t.teacherId)
+      .where(sql`${t.cancelledAt} is null`),
+    sameSchool('trip_companions_trip_fk', { schoolId: t.schoolId, column: t.tripId }, fieldTrips),
+  ],
+);

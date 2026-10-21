@@ -9,6 +9,8 @@ export const OUT_OF_CLASS_KINDS = [
   'competition',
   'assembly',
   'other',
+  // Computed from the participants of a field trip, never entered by hand.
+  'field_trip',
 ] as const;
 
 export const RELIGION_CHOICES = [
@@ -39,7 +41,8 @@ export const CreateOutOfClassSchema = z
     date: DateSchema,
     fromSlot: SlotSchema,
     toSlot: SlotSchema,
-    kind: z.enum(OUT_OF_CLASS_KINDS),
+    /** `field_trip` comes from the field trips (`/field-trips`), not from here. */
+    kind: z.enum(OUT_OF_CLASS_KINDS).refine((k) => k !== 'field_trip', 'use /field-trips'),
     /** Required for `other`. */
     note: z.string().trim().min(1).max(500).optional(),
   })

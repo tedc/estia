@@ -16,6 +16,8 @@ export const NO_LESSON_REASONS = [
   'not_a_lesson_weekday',
   'national_holiday',
   ...CALENDAR_CLOSURE_KINDS,
+  // The class is on a field trip (packages/contracts/src/trips.ts).
+  'field_trip',
 ] as const;
 
 export const CalendarSettingsSchema = z.object({

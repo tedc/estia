@@ -24,6 +24,7 @@ import {
   type StandingPermissionKind,
 } from '@registro/domain';
 import { and, asc, eq, gte, inArray, isNull, lte, or } from 'drizzle-orm';
+import { tripHoursOfStudents } from '../trips/trip-days';
 
 /** Students enrolled in a class on `date`, by name. */
 export async function enrolledOn(tx: TenantTransaction, classGroupId: string, date: string) {
@@ -140,6 +141,11 @@ export async function presenceInputs(
     result
       .get(o.studentId)
       ?.outOfClass.push({ fromSlot: o.fromSlot, toSlot: o.toSlot, kind: o.kind });
+  // Participants of an approved field trip: out of class but present.
+  for (const t of await tripHoursOfStudents(tx, ids, date))
+    result
+      .get(t.studentId)
+      ?.outOfClass.push({ fromSlot: t.fromSlot, toSlot: t.toSlot, kind: 'field_trip' });
   return result;
 }
 

@@ -36,6 +36,8 @@ export const schools = pgTable(
     // What the guardians of a student of age still see, and whether they may justify.
     adultGuardianAccess: adultGuardianAccessEnum('adult_guardian_access').notNull().default('full'),
     adultGuardiansCanJustify: boolean('adult_guardians_can_justify').notNull().default(false),
+    // Students per accompanying teacher on a field trip (C.M. 291/1992, to be verified).
+    studentsPerCompanion: smallint('students_per_companion').notNull().default(15),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
@@ -47,6 +49,7 @@ export const schools = pgTable(
       'schools_lesson_weekdays_check',
       sql`cardinality(${t.lessonWeekdays}) > 0 and ${t.lessonWeekdays} <@ '{1,2,3,4,5,6,7}'::smallint[]`,
     ),
+    check('schools_students_per_companion_check', sql`${t.studentsPerCompanion} > 0`),
     check('schools_max_debt_subjects_check', sql`${t.maxDebtSubjects} >= 0`),
     check('schools_max_assessments_per_day_check', sql`${t.maxAssessmentsPerDay} > 0`),
     check(

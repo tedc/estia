@@ -344,6 +344,20 @@
       "when": 1792574952527,
       "tag": "0048_consents_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1792575341775,
+      "tag": "0049_trips",
+      "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1792575364285,
+      "tag": "0050_trips_rls",
+      "breakpoints": true
     }
   ]
 }

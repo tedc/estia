@@ -21,4 +21,5 @@ export * from './support';
 export * from './tax-code';
 export * from './timetable';
 export * from './today';
+export * from './trips';
 export * from './vocabulary';

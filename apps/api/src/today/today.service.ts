@@ -29,6 +29,7 @@ import { requireAnyRole, STAFF_ROLES, teachingsOn, todayInItaly } from '../commo
 import { SchoolActions } from '../common/actions';
 import type { SchoolContext } from '../school-context/school-context';
 import { yearValidity } from '../students/validity';
+import { tripHoursOfClasses } from '../trips/trip-days';
 
 type Post = Awaited<ReturnType<typeof teachingsOn>>[number];
 
@@ -80,12 +81,27 @@ export class TodayService {
             name: status.name,
           });
       }
+      // A class on a field trip: nothing to sign in the hours it takes (the whole day, or some).
+      const trips = await tripHoursOfClasses(tx, classIds, date);
+      for (const [classGroupId, trip] of trips)
+        if (trip.wholeDay && !classesWithoutLessons.some((c) => c.classGroupId === classGroupId))
+          classesWithoutLessons.push({
+            classGroupId,
+            className: className(classGroupId),
+            reason: 'field_trip',
+            name: trip.title,
+          });
       const closed = new Set(classesWithoutLessons.map((c) => c.classGroupId));
-      const expected = await this.expectedHours(
-        tx,
-        posts.filter((p) => !closed.has(p.classGroupId)),
-        date,
-      );
+      const expected = (
+        await this.expectedHours(
+          tx,
+          posts.filter((p) => !closed.has(p.classGroupId)),
+          date,
+        )
+      ).filter((hour) => {
+        const trip = trips.get(hour.classGroupId);
+        return !trip || hour.slot === null || hour.slot < trip.fromSlot || hour.slot > trip.toSlot;
+      });
       const signed = await tx
         .select({
           classGroupId: lessons.classGroupId,

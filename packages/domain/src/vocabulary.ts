@@ -100,6 +100,8 @@ export const OUT_OF_CLASS_KINDS = [
   'competition',
   'assembly',
   'other',
+  // Computed from the participants of a field trip, never entered by hand.
+  'field_trip',
 ] as const;
 export type OutOfClassKind = (typeof OUT_OF_CLASS_KINDS)[number];
 
@@ -246,3 +248,7 @@ export type ConsentFormKind = (typeof CONSENT_FORM_KINDS)[number];
 
 export const CONSENT_ANSWERS = ['accepted', 'refused'] as const;
 export type ConsentAnswer = (typeof CONSENT_ANSWERS)[number];
+
+/** A field trip within the school day (uscita didattica) or a trip of one or more days. */
+export const FIELD_TRIP_KINDS = ['outing', 'study_trip'] as const;
+export type FieldTripKind = (typeof FIELD_TRIP_KINDS)[number];

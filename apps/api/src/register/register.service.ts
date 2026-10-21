@@ -65,6 +65,7 @@ import { badRequest, forbidden, notFound, unprocessable } from '../common/api-er
 import { guardianMayAct } from '../common/guardians';
 import type { SchoolContext } from '../school-context/school-context';
 import { classHoursOn } from '../timetable/day-hours';
+import { tripHoursOfStudents } from '../trips/trip-days';
 import { cancellationBy, cancellationOf, type Tx } from './cancellation';
 
 const GRADE_PARSE_MESSAGES = {
@@ -484,7 +485,10 @@ export class RegisterService {
             ),
           )
           .limit(1);
-        if (away.length > 0)
+        const onTrip = (await tripHoursOfStudents(tx, [input.studentId], input.date)).some(
+          (t) => t.fromSlot <= slot && t.toSlot >= slot,
+        );
+        if (away.length > 0 || onTrip)
           throw unprocessable(
             'student_out_of_class',
             'In quell’ora lo studente è fuori classe per un’attività della scuola: è presente.',

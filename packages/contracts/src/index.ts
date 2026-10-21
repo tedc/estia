@@ -22,3 +22,4 @@ export * from './student-plans';
 export * from './support';
 export * from './timetable';
 export * from './today';
+export * from './trips';

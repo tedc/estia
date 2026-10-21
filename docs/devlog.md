@@ -19,6 +19,9 @@ Breve: i dettagli stanno nei commit e nei documenti.
   ritiro. Test: 464 → 476.
 - Moduli e consensi: testo versionato con scadenza, richieste per studente, risposta del genitore o
   dello studente maggiorenne, revoca, stato per classe; collegati alle comunicazioni. Test: 476 → 486.
+- Uscite e viaggi d'istruzione: partecipanti dalle classi, accompagnatori con rapporto minimo,
+  autorizzazioni come moduli, approvazione della presidenza; partecipanti fuori classe ma presenti
+  nell'appello, ore della classe tolte dal cruscotto. Test: 486 → 496.
 
 ## 2026-10-20: registro di classe completo (solo API)
 

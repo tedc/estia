@@ -55,6 +55,8 @@ import { TimetableController } from './timetable/timetable.controller';
 import { TimetableService } from './timetable/timetable.service';
 import { TodayController } from './today/today.controller';
 import { TodayService } from './today/today.service';
+import { TripsController } from './trips/trips.controller';
+import { TripsService } from './trips/trips.service';
 
 @Module({})
 export class AppModule implements OnApplicationShutdown {
@@ -93,6 +95,7 @@ export class AppModule implements OnApplicationShutdown {
         SupportController,
         FamiliesController,
         ConsentsController,
+        TripsController,
       ],
       providers: [
         { provide: APP_CONFIG, useValue: config },
@@ -125,6 +128,7 @@ export class AppModule implements OnApplicationShutdown {
         SupportService,
         FamiliesService,
         ConsentsService,
+        TripsService,
       ],
       exports: [AUTH],
     };

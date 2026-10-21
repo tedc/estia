@@ -1,0 +1,73 @@
+/**
+ * Field trips (uscite didattiche) and study trips of one or more days (viaggi d'istruzione):
+ * participants, accompanying teachers in a minimum ratio set by the school, the authorisations
+ * of the families. Participants are out of class but present; the class hours are not signed.
+ */
+
+/** One accompanying teacher every 15 students (C.M. 291/1992, to be verified): a parameter. */
+export const DEFAULT_STUDENTS_PER_COMPANION = 15;
+
+export interface TripDraft {
+  startsOn: string;
+  endsOn: string;
+  /** Only for a trip within one day: the hours it takes. `null` = the whole day. */
+  fromSlot: number | null;
+  toSlot: number | null;
+}
+
+export type TripCheck =
+  | { ok: true }
+  | { ok: false; reason: 'dates_out_of_order' | 'outside_school_year' | 'slots_invalid' };
+
+export function checkTrip(draft: TripDraft, year: { startsOn: string; endsOn: string }): TripCheck {
+  if (draft.endsOn < draft.startsOn) return { ok: false, reason: 'dates_out_of_order' };
+  if (draft.startsOn < year.startsOn || draft.endsOn > year.endsOn)
+    return { ok: false, reason: 'outside_school_year' };
+  const slots = draft.fromSlot !== null || draft.toSlot !== null;
+  if (
+    slots &&
+    (draft.fromSlot === null ||
+      draft.toSlot === null ||
+      draft.fromSlot > draft.toSlot ||
+      draft.startsOn !== draft.endsOn)
+  )
+    return { ok: false, reason: 'slots_invalid' };
+  return { ok: true };
+}
+
+/** Companions needed for some students: at least one. */
+export function requiredCompanions(
+  participants: number,
+  studentsPerCompanion: number = DEFAULT_STUDENTS_PER_COMPANION,
+): number {
+  if (participants <= 0) return 0;
+  return Math.max(1, Math.ceil(participants / studentsPerCompanion));
+}
+
+export interface ApprovalDraft {
+  /** Participants with an accepted authorisation (or of age and consenting). */
+  authorised: number;
+  companions: number;
+  studentsPerCompanion: number;
+}
+
+export type ApprovalCheck =
+  | { ok: true }
+  | { ok: false; reason: 'no_authorised_participants' | 'not_enough_companions' };
+
+/** The presidenza approves a trip with authorised participants and enough companions for them. */
+export function checkTripApproval(draft: ApprovalDraft): ApprovalCheck {
+  if (draft.authorised === 0) return { ok: false, reason: 'no_authorised_participants' };
+  if (draft.companions < requiredCompanions(draft.authorised, draft.studentsPerCompanion))
+    return { ok: false, reason: 'not_enough_companions' };
+  return { ok: true };
+}
+
+/** The hours of `date` a trip takes: `null` outside it, the whole day as 1–12. */
+export function tripSlotsOn(
+  trip: TripDraft,
+  date: string,
+): { fromSlot: number; toSlot: number } | null {
+  if (date < trip.startsOn || date > trip.endsOn) return null;
+  return { fromSlot: trip.fromSlot ?? 1, toSlot: trip.toSlot ?? 12 };
+}

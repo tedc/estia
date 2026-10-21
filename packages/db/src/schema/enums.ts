@@ -13,6 +13,7 @@ import {
   DISCIPLINARY_BODIES,
   DISCIPLINARY_MEASURE_KINDS,
   EXEMPTION_KINDS,
+  FIELD_TRIP_KINDS,
   FINAL_OUTCOMES,
   GRADE_KINDS,
   GUARDIAN_RELATIONSHIPS,
@@ -74,3 +75,4 @@ export const supportOutcomeEnum = pgEnum('support_outcome', SUPPORT_OUTCOMES);
 export const adultGuardianAccessEnum = pgEnum('adult_guardian_access', ADULT_GUARDIAN_ACCESS);
 export const consentFormKindEnum = pgEnum('consent_form_kind', CONSENT_FORM_KINDS);
 export const consentAnswerEnum = pgEnum('consent_answer', CONSENT_ANSWERS);
+export const fieldTripKindEnum = pgEnum('field_trip_kind', FIELD_TRIP_KINDS);

@@ -52,6 +52,9 @@ export const ID_PREFIX = {
   consentForm: 'cnf',
   consentRequest: 'cnr',
   consentResponse: 'cns',
+  fieldTrip: 'trp',
+  tripParticipant: 'tpp',
+  tripCompanion: 'tpc',
 } as const;
 
 /** A public id of one entity, e.g. `idOf('student')` accepts `stu_…` only. */

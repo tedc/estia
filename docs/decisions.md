@@ -3,6 +3,25 @@
 Ogni voce: data, decisione, perché, alternative scartate. Le voci non si cancellano: una
 decisione superata si segna come tale e si rimanda a quella nuova.
 
+## 2026-10-21: uscite didattiche e viaggi d'istruzione
+
+**Decisione.** `field_trips` per un giorno (anche alcune ore) o più giorni, per una o più classi:
+alla creazione i loro iscritti diventano partecipanti (si tolgono o si aggiungono fino
+all'approvazione). L'autorizzazione delle famiglie è un modulo della voce consensi
+(`POST field-trips/:id/authorisation`, una volta). La presidenza approva solo con almeno un
+partecipante autorizzato e accompagnatori sufficienti per gli autorizzati (`students_per_companion`,
+default 15). Approvata, l'uscita ha effetto senza righe copiate: nell'appello e nella lista di
+evacuazione i partecipanti sono fuori classe ma presenti (`field_trip`), un'assenza oraria in
+quelle ore è rifiutata, e nel cruscotto le ore della classe in quelle ore non vanno firmate (il
+giorno intero va in `classesWithoutLessons`). Chi non partecipa resta a scuola con la classe:
+l'appello lo conta come sempre.
+**Perché.** Un'uscita tocca presenze, firme e autorizzazioni insieme; con una sola fonte non si
+contraddicono.
+**Da verificare.** Il rapporto di un accompagnatore ogni 15 studenti (C.M. 291/1992, richiamata
+dalle note successive) e l'accompagnatore in più per gli studenti con disabilità: qui solo il
+parametro della scuola. Le ore svolte dagli accompagnatori fuori orario e il loro compenso non
+sono modellati.
+
 ## 2026-10-21: moduli e consensi con risposta, versione e stato per classe
 
 **Decisione.** Un modulo (`consent_forms`) è un testo in una versione, mai modificato: una

@@ -29,6 +29,7 @@ describe('contracts repeat the domain vocabularies of the modules', () => {
     ['ADULT_GUARDIAN_ACCESS', contracts.ADULT_GUARDIAN_ACCESS, domain.ADULT_GUARDIAN_ACCESS],
     ['CONSENT_FORM_KINDS', contracts.CONSENT_FORM_KINDS, domain.CONSENT_FORM_KINDS],
     ['CONSENT_ANSWERS', contracts.CONSENT_ANSWERS, domain.CONSENT_ANSWERS],
+    ['FIELD_TRIP_KINDS', contracts.FIELD_TRIP_KINDS, domain.FIELD_TRIP_KINDS],
     ['ANNUAL_MINUTES_BASES', contracts.ANNUAL_MINUTES_BASES, domain.ANNUAL_MINUTES_BASES],
     ['RELIGION_CHOICES', contracts.RELIGION_CHOICES, domain.RELIGION_CHOICES],
     ['EXEMPTION_KINDS', contracts.EXEMPTION_KINDS, domain.EXEMPTION_KINDS],

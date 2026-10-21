@@ -1,0 +1,71 @@
+import { describe, expect, it } from 'vitest';
+import { checkTrip, checkTripApproval, requiredCompanions, tripSlotsOn } from './trips';
+
+const year = { startsOn: '2026-09-01', endsOn: '2027-08-31' };
+
+describe('checkTrip', () => {
+  it('takes hours only within one day, dates in order inside the year', () => {
+    const day = { startsOn: '2026-11-05', endsOn: '2026-11-05', fromSlot: 2, toSlot: 5 };
+    expect(checkTrip(day, year)).toEqual({ ok: true });
+    expect(checkTrip({ ...day, endsOn: '2026-11-07' }, year)).toMatchObject({
+      reason: 'slots_invalid',
+    });
+    expect(checkTrip({ ...day, fromSlot: 5, toSlot: 2 }, year)).toMatchObject({
+      reason: 'slots_invalid',
+    });
+    expect(checkTrip({ ...day, toSlot: null }, year)).toMatchObject({ reason: 'slots_invalid' });
+    expect(
+      checkTrip(
+        { startsOn: '2027-03-01', endsOn: '2027-03-05', fromSlot: null, toSlot: null },
+        year,
+      ),
+    ).toEqual({ ok: true });
+    expect(checkTrip({ ...day, endsOn: '2026-11-04' }, year)).toMatchObject({
+      reason: 'dates_out_of_order',
+    });
+    expect(
+      checkTrip(
+        { startsOn: '2027-09-01', endsOn: '2027-09-02', fromSlot: null, toSlot: null },
+        year,
+      ),
+    ).toMatchObject({ reason: 'outside_school_year' });
+  });
+});
+
+describe('requiredCompanions and approval', () => {
+  it('wants one companion every so many students, at least one', () => {
+    expect(requiredCompanions(0)).toBe(0);
+    expect(requiredCompanions(1)).toBe(1);
+    expect(requiredCompanions(15)).toBe(1);
+    expect(requiredCompanions(16)).toBe(2);
+    expect(requiredCompanions(16, 10)).toBe(2);
+    expect(requiredCompanions(21, 10)).toBe(3);
+    expect(
+      checkTripApproval({ authorised: 16, companions: 1, studentsPerCompanion: 15 }),
+    ).toMatchObject({
+      reason: 'not_enough_companions',
+    });
+    expect(
+      checkTripApproval({ authorised: 0, companions: 2, studentsPerCompanion: 15 }),
+    ).toMatchObject({
+      reason: 'no_authorised_participants',
+    });
+    expect(checkTripApproval({ authorised: 16, companions: 2, studentsPerCompanion: 15 })).toEqual({
+      ok: true,
+    });
+  });
+});
+
+describe('tripSlotsOn', () => {
+  it('is the whole day of a multi-day trip, the hours of an outing', () => {
+    const trip = { startsOn: '2027-03-01', endsOn: '2027-03-03', fromSlot: null, toSlot: null };
+    expect(tripSlotsOn(trip, '2027-03-02')).toEqual({ fromSlot: 1, toSlot: 12 });
+    expect(tripSlotsOn(trip, '2027-03-04')).toBeNull();
+    expect(
+      tripSlotsOn(
+        { startsOn: '2026-11-05', endsOn: '2026-11-05', fromSlot: 2, toSlot: 4 },
+        '2026-11-05',
+      ),
+    ).toEqual({ fromSlot: 2, toSlot: 4 });
+  });
+});
