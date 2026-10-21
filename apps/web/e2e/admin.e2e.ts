@@ -598,3 +598,67 @@ test('famiglia: il genitore delega il ritiro e sceglie le notifiche', async ({ p
   await expect(grades).toHaveValue('digest');
   await expectAccessible(page);
 });
+
+test('statistiche, prenotazioni, libri e competenze', async ({ page }) => {
+  const school = demo();
+  await signInWithPassword(page, school.principalEmail);
+  await page.waitForURL(/\/(oggi|segreteria)$/);
+  await page.goto('/statistiche');
+  await expect(page.getByRole('heading', { name: 'Assenze rispetto al limite' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Ore non firmate' })).toBeVisible();
+  await expectAccessible(page);
+
+  await page.goto('/prenotazioni');
+  await page.getByRole('button', { name: 'Nuova risorsa' }).click();
+  const res = page.getByRole('dialog');
+  await res.getByRole('combobox', { name: /^Tipo/ }).selectOption('lab');
+  await res.getByLabel('Nome').fill('Laboratorio di chimica');
+  await res.getByRole('button', { name: 'Aggiungi' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Risorsa aggiunta' })).toBeVisible();
+
+  await page.goto('/competenze');
+  await page.getByRole('button', { name: 'Crea il modello ministeriale' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Modello creato' })).toBeVisible();
+  await expect(page.getByText('Nessuna classe da certificare.')).toBeVisible();
+  await expectAccessible(page);
+  await signOut(page);
+
+  await signInWithPassword(page, school.teacherEmail);
+  await expect(page).toHaveURL(/\/oggi$/);
+  await page.goto('/prenotazioni');
+  await page.getByLabel('Giorno').fill(nextSchoolDay());
+  await page.getByLabel('Per che cosa').fill('Esperienza sulle soluzioni');
+  await expectAccessible(page);
+  await page.getByRole('button', { name: 'Prenota' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Prenotato' })).toBeVisible();
+  await expect(page.getByText('Esperienza sulle soluzioni')).toBeVisible();
+
+  await page.goto('/libri');
+  await page.getByRole('button', { name: 'Proponi un libro' }).click();
+  const book = page.getByRole('dialog');
+  await book.getByLabel('Sezione').fill('B');
+  await book.getByRole('combobox', { name: /^Anno di corso/ }).selectOption('4');
+  await book.getByLabel('ISBN').fill('978-88-08-18239-5');
+  const art = await book
+    .locator('select[name=subjectId] option', { hasText: 'Storia dell' })
+    .getAttribute('value');
+  await book.getByRole('combobox', { name: /^Materia/ }).selectOption(art ?? '');
+  await book.getByLabel('Titolo').fill('Itinerario nell’arte');
+  await book.getByLabel('Autori').fill('Cricco, Di Teodoro');
+  await book.getByLabel('Editore').fill('Zanichelli');
+  await book.getByLabel('Prezzo in euro').fill('32,50');
+  await expectAccessible(page);
+  await book.getByRole('button', { name: 'Proponi' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Libro proposto' })).toBeVisible();
+  await signOut(page);
+
+  await signInWithPassword(page, school.principalEmail);
+  await page.waitForURL(/\/(oggi|segreteria)$/);
+  await page.goto('/libri');
+  await page.getByRole('button', { name: 'Decidi: Itinerario nell’arte' }).click();
+  await page.getByLabel(/^Oppure il riferimento/).fill('Delibera n. 12 del 15/05/2027');
+  await page.getByRole('button', { name: 'Registra' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Decisione registrata' })).toBeVisible();
+  await expect(page.getByText('Adottato', { exact: true })).toBeVisible();
+  await expectAccessible(page);
+});

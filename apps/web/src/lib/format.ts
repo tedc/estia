@@ -469,6 +469,26 @@ export const NOTIFICATION_MODE_LABELS: Record<string, string> = {
   off: 'Mai',
 };
 
+export const RISK_SIGNAL_LABELS: Record<string, string> = {
+  absences: 'molte assenze',
+  grades_falling: 'voti in calo',
+  notes: 'note disciplinari',
+  insufficient_subjects: 'più materie insufficienti',
+};
+
+export const RESOURCE_KIND_LABELS: Record<string, string> = {
+  room: 'Aula',
+  lab: 'Laboratorio',
+  gym: 'Palestra',
+  device: 'Dispositivo',
+  other: 'Altro',
+};
+
+export const ADOPTION_KIND_LABELS: Record<string, string> = {
+  new_adoption: 'Nuova adozione',
+  confirmation: 'Conferma',
+};
+
 export const STUDY_GROUP_LABELS: Record<string, string> = {
   religion: 'Religione cattolica',
   religion_alternative: 'Attività alternativa',

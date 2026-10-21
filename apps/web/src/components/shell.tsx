@@ -263,6 +263,10 @@ function navigation(session: Session, todo: number | null): NavGroup[] {
         { href: '/organi', label: 'Organi collegiali', prefix: true },
         { href: '/pfi', label: 'PFI dei tutorati' },
         { href: '/documenti', label: 'I miei documenti' },
+        { href: '/prenotazioni', label: 'Prenotazioni' },
+        { href: '/libri', label: 'Libri di testo' },
+        { href: '/competenze', label: 'Competenze' },
+        { href: '/statistiche', label: 'Statistiche' },
       ],
     });
   }
@@ -295,6 +299,14 @@ function navigation(session: Session, todo: number | null): NavGroup[] {
         ...(can.teacher ? [] : [{ href: '/pfi', label: 'PFI e tutor' }]),
         ...(can.teacher ? [] : [{ href: '/documenti', label: 'Documenti dei docenti' }]),
         ...(can.teacher ? [] : [{ href: '/uscite', label: 'Uscite e viaggi' }]),
+        ...(can.teacher
+          ? []
+          : [
+              { href: '/statistiche', label: 'Statistiche' },
+              { href: '/prenotazioni', label: 'Prenotazioni' },
+              { href: '/libri', label: 'Libri di testo' },
+              { href: '/competenze', label: 'Competenze' },
+            ]),
       ],
     });
   }
