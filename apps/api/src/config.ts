@@ -19,8 +19,37 @@ const ConfigSchema = z
     CIE_OIDC_DISCOVERY_URL: optionalUrl,
     CIE_OIDC_CLIENT_ID: z.string().optional(),
     CIE_OIDC_CLIENT_SECRET: z.string().optional(),
+    // Attachments (docs/decisions.md): a local folder for development, S3-compatible in production.
+    STORAGE_DRIVER: z.enum(['local', 's3']).default('local'),
+    STORAGE_LOCAL_DIR: z.string().min(1).default('./storage'),
+    S3_ENDPOINT: optionalUrl,
+    S3_REGION: z.string().optional(),
+    S3_BUCKET: z
+      .string()
+      .regex(/^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/, 'not a bucket name')
+      .optional(),
+    S3_ACCESS_KEY_ID: z.string().optional(),
+    S3_SECRET_ACCESS_KEY: z.string().optional(),
+    ATTACHMENT_MAX_BYTES: z.coerce
+      .number()
+      .int()
+      .positive()
+      .max(50 * 1024 * 1024)
+      .default(10 * 1024 * 1024),
   })
   .superRefine((env, ctx) => {
+    if (env.STORAGE_DRIVER === 's3') {
+      const keys = [
+        'S3_ENDPOINT',
+        'S3_REGION',
+        'S3_BUCKET',
+        'S3_ACCESS_KEY_ID',
+        'S3_SECRET_ACCESS_KEY',
+      ] as const;
+      for (const key of keys)
+        if (env[key] === undefined)
+          ctx.addIssue({ code: 'custom', path: [key], message: 'required with STORAGE_DRIVER=s3' });
+    }
     for (const provider of ['SPID', 'CIE'] as const) {
       const keys = [
         `${provider}_OIDC_DISCOVERY_URL`,

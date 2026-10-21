@@ -1,4 +1,7 @@
 import 'reflect-metadata';
+import { mkdtemp } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 import { authSessions, createDatabase, type DatabaseHandle, schools } from '@registro/db';
 import { type Id, newId, type SignInMethod } from '@registro/domain';
@@ -24,7 +27,14 @@ export async function startHarness(): Promise<Harness> {
   const owner = createDatabase(OWNER_URL as string);
   const auth = createDatabase(AUTH_URL as string);
   const app = await createApp(
-    loadConfig({ DATABASE_URL: APP_URL, AUTH_DATABASE_URL: AUTH_URL, AUTH_SECRET, WEB_ORIGIN }),
+    loadConfig({
+      DATABASE_URL: APP_URL,
+      AUTH_DATABASE_URL: AUTH_URL,
+      AUTH_SECRET,
+      WEB_ORIGIN,
+      STORAGE_LOCAL_DIR: await mkdtemp(join(tmpdir(), 'registro-attachments-')),
+      ATTACHMENT_MAX_BYTES: String(64 * 1024),
+    }),
   );
   await app.init();
   await app.getHttpAdapter().getInstance().ready();
@@ -100,5 +110,18 @@ export function as(h: Harness, cookie: string, schoolId: string) {
   return {
     get: (url: string) => request('GET', url),
     post: (url: string, payload: unknown = {}) => request('POST', url, payload),
+    /** Raw bytes, as attachments are uploaded. */
+    postBytes: (url: string, payload: Buffer) =>
+      h.app.inject({
+        method: 'POST',
+        url,
+        headers: {
+          cookie,
+          'x-school-id': schoolId,
+          origin: WEB_ORIGIN,
+          'content-type': 'application/octet-stream',
+        },
+        payload,
+      }),
   };
 }

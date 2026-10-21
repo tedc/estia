@@ -40,7 +40,7 @@ chi la chiude la sposta in fondo con la data.
 | Ore obbligatorie: soglie per scuola dall'API, ore extracurricolari di orientamento (classi I e II), monte minimo PCTO per tipo di istituto (da verificare), referente di Educazione civica | `apps/api/src/mandatory-hours` | |
 | Sicurezza: lista di evacuazione per plesso o scuola, segnale delle note sanitarie nella lista, traccia delle letture rifiutate | `apps/api/src/safety` | |
 | Interfaccia per il registro di classe completo (ruoli delle firme, supplenze, compiti con consegna e le voci seguenti) | `apps/web` | |
-| Comunicazioni: allegati (serve lo storage), notifiche email/push, paginazione di `GET /me/communications`, risposta o adesione (oltre la presa visione) | `apps/api/src/communications` | |
+| Comunicazioni: paginazione di `GET /me/communications` | `apps/api/src/communications` | |
 | Colloqui: orari ricorrenti (ogni martedì 10-11 a blocchi), colloqui generali, collegamento online, promemoria | `apps/api/src/meetings` | |
 | Orario: orari delle ore per plesso (oggi uno per scuola), monte ore personalizzato per studente, importazione da software d'orario | `apps/api/src/timetable` | |
 | Scrutini: ricalcolo delle proposte dopo l'apertura, giudizi di religione e attività alternativa, pubblicazione del tabellone alle famiglie (solo ammesso/non ammesso), PDF della pagella, elaborato di cittadinanza per comportamento 6, modifica di soglia e `max_debt_subjects` dall'API | `apps/api/src/scrutiny` | |
@@ -50,7 +50,7 @@ chi la chiude la sposta in fondo con la data.
 
 | Voce                                                              | Dove                         | Chi |
 |-------------------------------------------------------------------|------------------------------|-----|
-| Storage file S3-compatibile in UE (scegliere: Garage, SeaweedFS, servizio gestito) | `docs/decisions.md` |   |
+| Fornitore S3-compatibile in UE per gli allegati (Garage, SeaweedFS o servizio gestito) e prova del driver `apps/api/src/storage/s3.ts` contro di esso; antivirus sugli allegati | `docs/decisions.md` |   |
 | Worker delle notifiche: legge `notification_outbox` (pending), consegna email (SMTP in UE) e push (Web Push con VAPID), riepilogo giornaliero all'ora `schools.digest_time`, tentativi e `failed`; pg-boss o un ciclo semplice | nuova app worker (`apps/api/src/common/notify.ts` scrive la coda) |     |
 | App Capacitor iOS/Android                                         | nuova app mobile             |     |
 | Generazione di un client TypeScript dall'OpenAPI per terzi        | `packages/`                  |     |
@@ -84,3 +84,4 @@ chi la chiude la sposta in fondo con la data.
 | Assenze del personale, ore scoperte, cruscotto delle supplenze con banca delle ore, supplenze nel cruscotto | 2026-10-21 |
 | Messaggi tra docente e famiglia con presa visione, orari della scuola, segnalazione alla dirigenza | 2026-10-21 |
 | Notifiche: outbox degli eventi e preferenze per utente e canale (consegna ancora da fare) | 2026-10-21 |
+| Allegati con storage locale e S3, tipo vero del file, permessi dell'atto collegato | 2026-10-21 |

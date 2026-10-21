@@ -118,7 +118,7 @@ stessa transazione.
 | Parte                  | Scelta                                       | Quando           |
 |------------------------|----------------------------------------------|------------------|
 | Job in background      | pg-boss (coda su Postgres, nessun Redis)     | quando serve     |
-| File (allegati, PDF)   | storage S3-compatibile in UE                 | quando serve     |
+| File (allegati)        | fatto: driver locale e S3 firmato SigV4 (`apps/api/src/storage/storage.ts`); fornitore in UE da scegliere | 21/10/2026 |
 | App mobile             | Capacitor attorno alla PWA, notifiche native | dopo il core web |
 | Agenti AI              | server MCP sopra l'API, permessi per ruolo   | fase 3           |
 

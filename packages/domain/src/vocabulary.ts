@@ -294,3 +294,16 @@ export type NotificationChannel = (typeof NOTIFICATION_CHANNELS)[number];
 /** Each notification at once, gathered in a daily digest, or not at all. */
 export const NOTIFICATION_MODES = ['immediate', 'digest', 'off'] as const;
 export type NotificationMode = (typeof NOTIFICATION_MODES)[number];
+
+/**
+ * What a file can be attached to: its read permission is the one of that act. Add kinds at the
+ * end as modules need them.
+ */
+export const ATTACHMENT_OWNER_KINDS = [
+  'communication',
+  'homework',
+  'consent_form',
+  'student_plan',
+  'scrutiny_minutes',
+] as const;
+export type AttachmentOwnerKind = (typeof ATTACHMENT_OWNER_KINDS)[number];

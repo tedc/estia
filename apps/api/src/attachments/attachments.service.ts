@@ -1,0 +1,151 @@
+import { createHash } from 'node:crypto';
+import { Inject, Injectable } from '@nestjs/common';
+import type {
+  Attachment,
+  AttachmentListQuery,
+  CancelRequest,
+  CreatedResponse,
+  UploadAttachmentQuery,
+} from '@registro/contracts';
+import { attachments } from '@registro/db';
+import { checkUpload, newId } from '@registro/domain';
+import { and, asc, eq } from 'drizzle-orm';
+import { SchoolActions } from '../common/actions';
+import { badRequest, notFound } from '../common/api-errors';
+import { APP_CONFIG, STORAGE } from '../common/tokens';
+import type { AppConfig } from '../config';
+import { cancellationBy, cancellationOf } from '../register/cancellation';
+import type { SchoolContext } from '../school-context/school-context';
+import type { FileStorage } from '../storage/storage';
+import { requireOwnerAccess } from './owner-access';
+
+const REFUSALS = {
+  empty: 'Il file è vuoto.',
+  too_large: 'Il file supera la dimensione massima.',
+  type_not_recognised: 'Tipo di file non riconosciuto dal contenuto.',
+  type_not_allowed: 'Tipo di file non ammesso.',
+} as const;
+
+/**
+ * Attachments of acts. The bytes go to the storage first (under a key made here), then the row
+ * and the audit line in one transaction; downloads are audited too. The permission is the act's.
+ */
+@Injectable()
+export class AttachmentsService {
+  constructor(
+    private readonly actions: SchoolActions,
+    @Inject(STORAGE) private readonly storage: FileStorage,
+    @Inject(APP_CONFIG) private readonly config: AppConfig,
+  ) {}
+
+  async upload(
+    ctx: SchoolContext,
+    query: UploadAttachmentQuery,
+    body: unknown,
+  ): Promise<Attachment> {
+    if (!Buffer.isBuffer(body))
+      throw badRequest('binary_body_required', 'Invia il file come application/octet-stream.');
+    const check = checkUpload({
+      bytes: body,
+      filename: query.filename,
+      maxBytes: this.config.ATTACHMENT_MAX_BYTES,
+    });
+    if (!check.ok) throw badRequest(check.reason, REFUSALS[check.reason]);
+    // Permission before writing any byte.
+    await this.actions.read(ctx, (tx) =>
+      requireOwnerAccess(tx, ctx, query.ownerKind, query.ownerId, 'write'),
+    );
+    const id = newId('attachment');
+    const storageKey = `${ctx.schoolId}/${id}`;
+    const sha256 = createHash('sha256').update(body).digest('hex');
+    await this.storage.put(storageKey, body, check.contentType);
+    return this.actions.write(ctx, async (tx) => {
+      await requireOwnerAccess(tx, ctx, query.ownerKind, query.ownerId, 'write');
+      const [row] = await tx
+        .insert(attachments)
+        .values({
+          id,
+          schoolId: ctx.schoolId,
+          ownerKind: query.ownerKind,
+          ownerId: query.ownerId,
+          filename: check.filename,
+          contentType: check.contentType,
+          sizeBytes: body.length,
+          sha256,
+          storageKey,
+          uploadedBy: ctx.userId,
+        })
+        .returning();
+      return {
+        result: attachmentOf(row as typeof attachments.$inferSelect),
+        record: {
+          action: 'attachment.upload',
+          targetId: id,
+          details: {
+            ownerKind: query.ownerKind,
+            ownerId: query.ownerId,
+            sha256,
+            sizeBytes: body.length,
+          },
+        },
+      };
+    });
+  }
+
+  list(ctx: SchoolContext, query: AttachmentListQuery): Promise<Attachment[]> {
+    return this.actions.read(ctx, async (tx) => {
+      await requireOwnerAccess(tx, ctx, query.ownerKind, query.ownerId, 'read');
+      const rows = await tx
+        .select()
+        .from(attachments)
+        .where(
+          and(eq(attachments.ownerKind, query.ownerKind), eq(attachments.ownerId, query.ownerId)),
+        )
+        .orderBy(asc(attachments.createdAt));
+      return rows.map(attachmentOf);
+    });
+  }
+
+  /** The bytes, for who may read the act; each download leaves an audit line. */
+  async download(ctx: SchoolContext, id: string) {
+    const row = await this.actions.write(ctx, async (tx) => {
+      const [found] = await tx.select().from(attachments).where(eq(attachments.id, id));
+      if (!found) throw notFound('attachment_not_found', 'Allegato inesistente.');
+      await requireOwnerAccess(tx, ctx, found.ownerKind, found.ownerId, 'read');
+      if (found.cancelledAt) throw notFound('attachment_not_found', 'Allegato ritirato.');
+      return { result: found, record: { action: 'attachment.download', targetId: id } };
+    });
+    return { row, body: await this.storage.get(row.storageKey) };
+  }
+
+  withdraw(ctx: SchoolContext, id: string, input: CancelRequest): Promise<CreatedResponse> {
+    return this.actions.write(ctx, async (tx) => {
+      const [found] = await tx.select().from(attachments).where(eq(attachments.id, id));
+      if (!found) throw notFound('attachment_not_found', 'Allegato inesistente.');
+      await requireOwnerAccess(tx, ctx, found.ownerKind, found.ownerId, 'write');
+      await tx
+        .update(attachments)
+        .set(cancellationBy(ctx, input.reason))
+        .where(eq(attachments.id, id));
+      return {
+        result: { id },
+        record: { action: 'attachment.withdraw', targetId: id, details: input },
+      };
+    });
+  }
+}
+
+function attachmentOf(row: typeof attachments.$inferSelect): Attachment {
+  return {
+    id: row.id,
+    ownerKind: row.ownerKind,
+    ownerId: row.ownerId,
+    filename: row.filename,
+    contentType: row.contentType,
+    sizeBytes: row.sizeBytes,
+    sha256: row.sha256,
+    uploadedBy: row.uploadedBy,
+    uploadedAt: row.createdAt.toISOString(),
+    cancellation: cancellationOf(row),
+  };
+}

@@ -15,6 +15,15 @@ export async function createApp(config: AppConfig): Promise<NestFastifyApplicati
     { logger: ['error', 'warn'] },
   );
   app.enableShutdownHooks();
+  // Attachments arrive as raw bytes: the type is read from the content, the size is capped here.
+  app
+    .getHttpAdapter()
+    .getInstance()
+    .addContentTypeParser(
+      'application/octet-stream',
+      { parseAs: 'buffer', bodyLimit: config.ATTACHMENT_MAX_BYTES },
+      (_request, body, done) => done(null, body),
+    );
   app.enableCors({ origin: config.WEB_ORIGIN, credentials: true });
   registerAuthRoutes(
     app.getHttpAdapter().getInstance(),

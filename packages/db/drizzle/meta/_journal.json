@@ -400,6 +400,20 @@
       "when": 1792576460191,
       "tag": "0056_notifications_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 57,
+      "version": "7",
+      "when": 1792576748093,
+      "tag": "0057_attachments",
+      "breakpoints": true
+    },
+    {
+      "idx": 58,
+      "version": "7",
+      "when": 1792576749077,
+      "tag": "0058_attachments_rls",
+      "breakpoints": true
     }
   ]
 }

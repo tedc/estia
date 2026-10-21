@@ -63,6 +63,10 @@ il pacchetto `pnpm exec vitest run src/grades.test.ts`.
 | `PORT`                        | api          | default 3001                                       |
 | `APP_VERSION`                 | api          | mostrata da `/health`                              |
 | `API_URL`                     | web          | default `http://localhost:3001`                    |
+| `STORAGE_DRIVER`              | api          | `local` (default) o `s3` per gli allegati          |
+| `STORAGE_LOCAL_DIR`           | api          | cartella degli allegati con `local` (default «storage») |
+| `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | api | tutte obbligatorie con `s3` |
+| `ATTACHMENT_MAX_BYTES`        | api          | dimensione massima di un allegato (10 MiB, max 50) |
 
 `.env` sta nella radice ed è ignorato da git. I test di `packages/db` lo leggono da soli
 (`packages/db/vitest.config.mts`); turbo lascia passare solo le variabili dichiarate in

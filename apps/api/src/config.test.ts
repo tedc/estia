@@ -48,4 +48,14 @@ describe('loadConfig', () => {
     });
     expect(config.SPID_OIDC_CLIENT_ID).toBe('registro');
   });
+
+  it('wants every S3 setting with the S3 driver', () => {
+    expect(() => loadConfig({ ...MINIMAL, STORAGE_DRIVER: 's3', S3_BUCKET: 'registro' })).toThrow(
+      /S3_ENDPOINT[\s\S]*S3_REGION[\s\S]*S3_ACCESS_KEY_ID[\s\S]*S3_SECRET_ACCESS_KEY/,
+    );
+    expect(loadConfig(MINIMAL)).toMatchObject({
+      STORAGE_DRIVER: 'local',
+      ATTACHMENT_MAX_BYTES: 10485760,
+    });
+  });
 });

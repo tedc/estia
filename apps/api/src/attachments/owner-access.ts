@@ -1,0 +1,113 @@
+import {
+  communicationRecipients,
+  communications,
+  consentForms,
+  consentRequests,
+  homeworkAssignments,
+  lessons,
+  scrutinies,
+  scrutinyMinutes,
+  studentPlans,
+  type TenantTransaction,
+} from '@registro/db';
+import { type AttachmentOwnerKind, planAccess } from '@registro/domain';
+import { and, eq } from 'drizzle-orm';
+import {
+  isAdmin,
+  relationToStudent,
+  requireClassReadAccess,
+  requireClassRegisterAccess,
+  requireCouncilChair,
+  todayInItaly,
+} from '../common/access';
+import { forbidden, notFound } from '../common/api-errors';
+import { guardedStudents } from '../common/guardians';
+import type { SchoolContext } from '../school-context/school-context';
+
+export type OwnerAccess = 'read' | 'write';
+
+const missing = () => notFound('attachment_owner_not_found', 'L’atto a cui allegare non esiste.');
+const denied = () =>
+  forbidden('attachment_access_denied', 'Non puoi vedere o allegare a questo atto.');
+
+/**
+ * The permission on a file is the permission on the act it is attached to: this decides, for
+ * each kind of act, who may read (download) and who may write (attach, withdraw).
+ */
+export async function requireOwnerAccess(
+  tx: TenantTransaction,
+  ctx: SchoolContext,
+  kind: AttachmentOwnerKind,
+  ownerId: string,
+  mode: OwnerAccess,
+): Promise<void> {
+  const today = todayInItaly();
+  switch (kind) {
+    case 'communication': {
+      const [row] = await tx.select().from(communications).where(eq(communications.id, ownerId));
+      if (!row) throw missing();
+      if (isAdmin(ctx) || row.authorId === ctx.userId) return;
+      if (mode === 'write') throw denied();
+      const [receipt] = await tx
+        .select()
+        .from(communicationRecipients)
+        .where(
+          and(
+            eq(communicationRecipients.communicationId, ownerId),
+            eq(communicationRecipients.userId, ctx.userId),
+          ),
+        );
+      if (receipt) return;
+      throw denied();
+    }
+    case 'homework': {
+      const [row] = await tx
+        .select({ classGroupId: lessons.classGroupId, assignedBy: homeworkAssignments.assignedBy })
+        .from(homeworkAssignments)
+        .innerJoin(lessons, eq(lessons.id, homeworkAssignments.lessonId))
+        .where(eq(homeworkAssignments.id, ownerId));
+      if (!row) throw missing();
+      if (mode === 'write') {
+        if (row.assignedBy === ctx.userId || isAdmin(ctx)) return;
+        throw denied();
+      }
+      return requireClassReadAccess(tx, ctx, row.classGroupId, today);
+    }
+    case 'consent_form': {
+      const [row] = await tx.select().from(consentForms).where(eq(consentForms.id, ownerId));
+      if (!row) throw missing();
+      if (isAdmin(ctx) || row.createdBy === ctx.userId) return;
+      if (mode === 'write') throw denied();
+      const requests = await tx
+        .select({ studentId: consentRequests.studentId })
+        .from(consentRequests)
+        .where(eq(consentRequests.formId, ownerId));
+      const mine = await guardedStudents(
+        tx,
+        ctx.userId,
+        requests.map((r) => r.studentId),
+        'record',
+        today,
+      );
+      if (mine.size > 0) return;
+      throw denied();
+    }
+    case 'student_plan': {
+      const [row] = await tx.select().from(studentPlans).where(eq(studentPlans.id, ownerId));
+      if (!row) throw missing();
+      const access = planAccess(await relationToStudent(tx, ctx, row.studentId, today));
+      if (access === 'write' || (access === 'read' && mode === 'read')) return;
+      throw denied();
+    }
+    case 'scrutiny_minutes': {
+      const [row] = await tx
+        .select({ classGroupId: scrutinies.classGroupId })
+        .from(scrutinyMinutes)
+        .innerJoin(scrutinies, eq(scrutinies.id, scrutinyMinutes.scrutinyId))
+        .where(eq(scrutinyMinutes.id, ownerId));
+      if (!row) throw missing();
+      if (mode === 'write') return requireCouncilChair(tx, ctx, row.classGroupId);
+      return requireClassRegisterAccess(tx, ctx, row.classGroupId, today);
+    }
+  }
+}

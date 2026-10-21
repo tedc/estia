@@ -3,6 +3,23 @@
 Ogni voce: data, decisione, perché, alternative scartate. Le voci non si cancellano: una
 decisione superata si segna come tale e si rimanda a quella nuova.
 
+## 2026-10-21: allegati con storage astratto, tipo vero del file e permessi dell'atto
+
+**Decisione.** Un'interfaccia `FileStorage` (`apps/api/src/storage/storage.ts`) con due driver: una
+cartella locale per lo sviluppo e un object store S3-compatibile per la produzione, con richieste
+path-style firmate SigV4 senza SDK (solo `PUT` con `If-None-Match: *` e `GET`: niente si
+sovrascrive né si cancella). La configurazione è validata all'avvio: con `STORAGE_DRIVER=s3`
+servono tutte le variabili S3. Il file arriva come byte grezzi (tipo «application/octet-stream»), con un limite di
+dimensione applicato da Fastify (413) e dal dominio; il tipo si legge dai primi byte, il nome si
+pulisce e serve solo da mostrare: la chiave è `<scuola>/<id dell'allegato>`, controllata da una
+`CHECK` e dal driver. Chi può leggere o allegare è chi può leggere o modificare l'atto
+(`apps/api/src/attachments/owner-access.ts`); ogni download lascia una riga in `audit_log`; il
+file si scarica con `nosniff` e `Content-Disposition: attachment`.
+**Perché.** Gli allegati sono la via più comune per far uscire dati personali o far entrare file
+pericolosi: tipo, percorso e permessi non devono dipendere da ciò che manda il client.
+**Da valutare.** Fornitore S3 in UE (voce in `docs/gaps.md`), antivirus (ClamAV) prima di rendere
+scaricabile un file, tipi ammessi per scuola, conservazione degli allegati dei PEI con il DPO.
+
 ## 2026-10-21: notifiche come outbox nella stessa transazione, consegna rinviata a un worker
 
 **Decisione.** Ogni atto da notificare (voto visibile alla famiglia, evento di presenza, nota

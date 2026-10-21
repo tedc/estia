@@ -1,0 +1,37 @@
+import { z } from 'zod';
+import { CancellationSchema } from './common';
+
+// Kept in sync with packages/domain/src/vocabulary.ts (a test in apps/api checks it).
+export const ATTACHMENT_OWNER_KINDS = [
+  'communication',
+  'homework',
+  'consent_form',
+  'student_plan',
+  'scrutiny_minutes',
+] as const;
+
+/** Query of an upload: the bytes are the body (`application/octet-stream`). */
+export const UploadAttachmentQuerySchema = z.object({
+  ownerKind: z.enum(ATTACHMENT_OWNER_KINDS),
+  ownerId: z.string().regex(/^[a-z]{2,4}_[0-9a-hjkmnp-tv-z]{20}$/, 'expected an id'),
+  filename: z.string().trim().min(1).max(255),
+});
+
+export const AttachmentListQuerySchema = UploadAttachmentQuerySchema.omit({ filename: true });
+
+export const AttachmentSchema = z.object({
+  id: z.string(),
+  ownerKind: z.enum(ATTACHMENT_OWNER_KINDS),
+  ownerId: z.string(),
+  filename: z.string(),
+  contentType: z.string(),
+  sizeBytes: z.number(),
+  sha256: z.string(),
+  uploadedBy: z.string(),
+  uploadedAt: z.string(),
+  cancellation: CancellationSchema,
+});
+
+export type UploadAttachmentQuery = z.infer<typeof UploadAttachmentQuerySchema>;
+export type AttachmentListQuery = z.infer<typeof AttachmentListQuerySchema>;
+export type Attachment = z.infer<typeof AttachmentSchema>;

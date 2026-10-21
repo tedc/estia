@@ -3,6 +3,8 @@ import { APP_FILTER } from '@nestjs/core';
 import { createDatabase, type DatabaseHandle } from '@registro/db';
 import { AgendaController } from './agenda/agenda.controller';
 import { AgendaService } from './agenda/agenda.service';
+import { AttachmentsController } from './attachments/attachments.controller';
+import { AttachmentsService } from './attachments/attachments.service';
 import { createAuth } from './auth/auth';
 import { CalendarController } from './calendar/calendar.controller';
 import { CalendarService } from './calendar/calendar.service';
@@ -10,7 +12,7 @@ import { ClassEventsController } from './class-events/class-events.controller';
 import { ClassEventsService } from './class-events/class-events.service';
 import { SchoolActions } from './common/actions';
 import { ApiExceptionFilter } from './common/api-exception.filter';
-import { APP_CONFIG, AUTH, AUTH_DATABASE, DATABASE } from './common/tokens';
+import { APP_CONFIG, AUTH, AUTH_DATABASE, DATABASE, STORAGE } from './common/tokens';
 import { CommunicationsController } from './communications/communications.controller';
 import { CommunicationsService } from './communications/communications.service';
 import type { AppConfig } from './config';
@@ -47,6 +49,7 @@ import { OutcomesController } from './scrutiny/outcomes.controller';
 import { OutcomesService } from './scrutiny/outcomes.service';
 import { ScrutinyController } from './scrutiny/scrutiny.controller';
 import { ScrutinyService } from './scrutiny/scrutiny.service';
+import { createStorage } from './storage/storage';
 import { StructureController } from './structure/structure.controller';
 import { StructureService } from './structure/structure.service';
 import { StudentPlansController } from './student-plans/student-plans.controller';
@@ -105,6 +108,7 @@ export class AppModule implements OnApplicationShutdown {
         CoverController,
         MessagesController,
         NotificationsController,
+        AttachmentsController,
       ],
       providers: [
         { provide: APP_CONFIG, useValue: config },
@@ -112,6 +116,7 @@ export class AppModule implements OnApplicationShutdown {
         { provide: AUTH_DATABASE, useValue: authDb.db },
         { provide: AUTH, useValue: createAuth(config, authDb.db) },
         { provide: APP_FILTER, useClass: ApiExceptionFilter },
+        { provide: STORAGE, useValue: createStorage(config) },
         SchoolContextGuard,
         SchoolActions,
         StructureService,
@@ -141,6 +146,7 @@ export class AppModule implements OnApplicationShutdown {
         CoverService,
         MessagesService,
         NotificationsService,
+        AttachmentsService,
       ],
       exports: [AUTH],
     };

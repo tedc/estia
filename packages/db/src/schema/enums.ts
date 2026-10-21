@@ -2,6 +2,7 @@ import {
   ADULT_GUARDIAN_ACCESS,
   ANNUAL_MINUTES_BASES,
   ASSESSMENT_KINDS,
+  ATTACHMENT_OWNER_KINDS,
   ATTENDANCE_AUTHORISATIONS,
   ATTENDANCE_KINDS,
   CALENDAR_CLOSURE_KINDS,
@@ -86,3 +87,4 @@ export const hourBankKindEnum = pgEnum('hour_bank_kind', HOUR_BANK_KINDS);
 export const notificationKindEnum = pgEnum('notification_kind', NOTIFICATION_KINDS);
 export const notificationChannelEnum = pgEnum('notification_channel', NOTIFICATION_CHANNELS);
 export const notificationModeEnum = pgEnum('notification_mode', NOTIFICATION_MODES);
+export const attachmentOwnerKindEnum = pgEnum('attachment_owner_kind', ATTACHMENT_OWNER_KINDS);

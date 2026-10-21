@@ -31,6 +31,9 @@ Breve: i dettagli stanno nei commit e nei documenti.
 - Notifiche: outbox nella stessa transazione degli atti (voti, presenze, note, comunicazioni,
   colloqui, moduli, messaggi), preferenze per tipo e canale, riepilogo giornaliero; la consegna la
   farà un worker. Test: 513 → 521.
+- Allegati: storage astratto (cartella locale, S3 firmato SigV4), tipo letto dal contenuto,
+  limiti di dimensione, nessun percorso dal client, permessi dell'atto collegato, download
+  registrati. Test: 521 → 532.
 
 ## 2026-10-20: registro di classe completo (solo API)
 

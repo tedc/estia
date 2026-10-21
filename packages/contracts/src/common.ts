@@ -62,6 +62,7 @@ export const ID_PREFIX = {
   message: 'msg',
   messageReport: 'mrp',
   notification: 'ntf',
+  attachment: 'att',
 } as const;
 
 /** A public id of one entity, e.g. `idOf('student')` accepts `stu_…` only. */

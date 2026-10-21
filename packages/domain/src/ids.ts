@@ -69,6 +69,7 @@ export const ID_PREFIXES = {
   message: 'msg',
   messageReport: 'mrp',
   notification: 'ntf',
+  attachment: 'att',
   authSession: 'ses',
   authAccount: 'acc',
   authVerification: 'vrf',

@@ -3,3 +3,5 @@ export const DATABASE = Symbol('DATABASE');
 export const AUTH = Symbol('AUTH');
 // The registro_auth connection: users and auth tables only, never school data.
 export const AUTH_DATABASE = Symbol('AUTH_DATABASE');
+// Where attachment bytes live (src/storage/storage.ts).
+export const STORAGE = Symbol('STORAGE');
