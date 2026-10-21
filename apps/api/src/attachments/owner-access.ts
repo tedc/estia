@@ -25,7 +25,7 @@ import {
   isAdmin,
   relationToStudent,
   requireClassReadAccess,
-  requireClassRegisterAccess,
+  requireClassTeacherAccess,
   requireCouncilChair,
   todayInItaly,
 } from '../common/access';
@@ -145,7 +145,7 @@ export async function requireOwnerAccess(
         if (row.approvedAt) throw approvedAct();
         return;
       }
-      return requireClassRegisterAccess(tx, ctx, row.classGroupId, today);
+      return requireClassTeacherAccess(tx, ctx, row.classGroupId, today);
     }
     case 'protocol_entry': {
       const [row] = await tx

@@ -220,6 +220,26 @@ export async function requireClassRegisterAccess(
   throw forbidden('not_your_class', 'Non hai una cattedra in questa classe per questa operazione.');
 }
 
+/**
+ * May read what belongs to the class council (board, minutes, statistics of the class): admins and
+ * the teachers with a teaching post in the class on `date`. Never a substitute of the day, who
+ * keeps the class register but does not sit on the council.
+ */
+export async function requireClassTeacherAccess(
+  tx: TenantTransaction,
+  context: SchoolContext,
+  classGroupId: string,
+  date: string,
+): Promise<void> {
+  if (isAdmin(context)) return;
+  if (
+    hasAnyRole(context, ['teacher', 'class_coordinator']) &&
+    (await teachesClass(tx, context.userId, classGroupId, date))
+  )
+    return;
+  throw forbidden('not_your_class', 'Non insegni in questa classe.');
+}
+
 /** The enrollment condition "in this class on `date`". */
 function enrolledIn(classGroupId: string, date: string) {
   return and(

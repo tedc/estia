@@ -48,7 +48,7 @@ import {
   isAdmin,
   relationToStudent,
   requireAnyRole,
-  requireClassRegisterAccess,
+  requireClassTeacherAccess,
   requireCouncilChair,
   teachesClass,
   todayInItaly,
@@ -195,7 +195,7 @@ export class OutcomesService {
   board(ctx: SchoolContext, scrutinyId: string): Promise<ScrutinyBoard> {
     return this.actions.read(ctx, async (tx) => {
       const { scrutiny, cls, period } = await this.scrutinyOf(tx, scrutinyId);
-      await requireClassRegisterAccess(tx, ctx, scrutiny.classGroupId, todayInItaly());
+      await requireClassTeacherAccess(tx, ctx, scrutiny.classGroupId, todayInItaly());
       const people = await tx
         .select({
           row: scrutinyStudents,
@@ -507,7 +507,7 @@ export class OutcomesService {
   minutes(ctx: SchoolContext, scrutinyId: string): Promise<MinutesVersion[]> {
     return this.actions.read(ctx, async (tx) => {
       const { scrutiny } = await this.scrutinyOf(tx, scrutinyId);
-      await requireClassRegisterAccess(tx, ctx, scrutiny.classGroupId, todayInItaly());
+      await requireClassTeacherAccess(tx, ctx, scrutiny.classGroupId, todayInItaly());
       const rows = await tx
         .select()
         .from(scrutinyMinutes)

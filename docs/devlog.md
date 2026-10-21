@@ -13,6 +13,8 @@ Breve: i dettagli stanno nei commit e nei documenti.
   con `PAYMENTS_DRIVER=none` (503); pagamento simulato mai nel futuro.
 - Sicurezza: gli allegati di un documento approvato e di un verbale approvato (organi collegiali,
   scrutinio) non si aggiungono né si ritirano (`act_approved`); il verbale espone il suo `id`.
+- Sicurezza: il supplente del giorno non legge più tabellone, verbale dello scrutinio (e allegati) e
+  statistiche della classe (`requireClassTeacherAccess`).
 
 ## 2026-10-21: oltre il registro di classe (solo API)
 

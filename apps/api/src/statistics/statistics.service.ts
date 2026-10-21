@@ -35,7 +35,7 @@ import { classDayStatus } from '../calendar/school-calendar';
 import {
   PRESIDENZA_ROLES,
   requireAnyRole,
-  requireClassRegisterAccess,
+  requireClassTeacherAccess,
   todayInItaly,
 } from '../common/access';
 import { SchoolActions } from '../common/actions';
@@ -55,7 +55,7 @@ export class StatisticsService {
 
   attendance(ctx: SchoolContext, classGroupId: string): Promise<ClassAttendanceStats> {
     return this.actions.read(ctx, async (tx) => {
-      await requireClassRegisterAccess(tx, ctx, classGroupId, todayInItaly());
+      await requireClassTeacherAccess(tx, ctx, classGroupId, todayInItaly());
       const cls = await this.cls(tx, classGroupId);
       const enrolled = await this.enrolled(tx, classGroupId, todayInItaly());
       const validity = await yearValidity(
@@ -86,7 +86,7 @@ export class StatisticsService {
 
   risk(ctx: SchoolContext, classGroupId: string): Promise<ClassRisk> {
     return this.actions.read(ctx, async (tx) => {
-      await requireClassRegisterAccess(tx, ctx, classGroupId, todayInItaly());
+      await requireClassTeacherAccess(tx, ctx, classGroupId, todayInItaly());
       return { classGroupId, students: await this.riskOf(tx, classGroupId) };
     });
   }
@@ -98,7 +98,7 @@ export class StatisticsService {
     to?: string,
   ): Promise<GradeStats> {
     return this.actions.read(ctx, async (tx) => {
-      await requireClassRegisterAccess(tx, ctx, classGroupId, todayInItaly());
+      await requireClassTeacherAccess(tx, ctx, classGroupId, todayInItaly());
       const cls = await this.cls(tx, classGroupId);
       const [year] = await tx
         .select()

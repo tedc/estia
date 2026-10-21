@@ -8,6 +8,7 @@ import {
   type SchoolFixture,
   setUpSchool,
 } from '../../test/school';
+import { todayInItaly } from '../common/access';
 
 /** Figures for the class teachers and the presidenza, from the register only. */
 describe.skipIf(!HAS_TEST_DATABASE)('statistics, end to end', () => {
@@ -125,5 +126,25 @@ describe.skipIf(!HAS_TEST_DATABASE)('statistics, end to end', () => {
         unsigned: 2,
       },
     ]);
+  });
+
+  it('keeps the figures of the class from a substitute of the day', async () => {
+    const vicePrincipal = await addMember(s, 'vice_principal', 'Vicepreside');
+    const [post] = (await s.secretary.get(`/teachings?classGroupId=${s.classId}`)).json();
+    await created(
+      vicePrincipal.client.post('/substitutions', {
+        teachingId: post.id,
+        date: todayInItaly(),
+        slot: 4,
+        substituteId: s.otherTeacher.userId,
+      }),
+    );
+    for (const what of ['attendance', 'risk', 'grades'])
+      expect(
+        error(await s.otherTeacher.client.get(`/classes/${s.classId}/statistics/${what}`)),
+      ).toEqual([403, 'not_your_class']);
+    expect((await s.teacher.client.get(`/classes/${s.classId}/statistics/risk`)).statusCode).toBe(
+      200,
+    );
   });
 });
