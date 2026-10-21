@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import type { PendingJustification, StudentAtRisk, TodayResponse } from '@registro/contracts';
 import {
   attendanceEvents,
+  classEvents,
   classGroups,
   enrollments,
   grades,
@@ -122,6 +123,31 @@ export class TodayService {
             name: trip.title,
           });
       const closed = new Set(classesWithoutLessons.map((c) => c.classGroupId));
+      // A class assembly or a strike recorded in the class register: those hours have no lesson.
+      const stops = classIds.length
+        ? await tx
+            .select({
+              classGroupId: classEvents.classGroupId,
+              fromSlot: classEvents.fromSlot,
+              toSlot: classEvents.toSlot,
+            })
+            .from(classEvents)
+            .where(
+              and(
+                inArray(classEvents.classGroupId, classIds),
+                eq(classEvents.date, date),
+                inArray(classEvents.kind, ['class_assembly', 'strike']),
+                isNull(classEvents.cancelledAt),
+              ),
+            )
+        : [];
+      const stopped = (classGroupId: string, slot: number | null) =>
+        stops.some(
+          (e) =>
+            e.classGroupId === classGroupId &&
+            (e.fromSlot === null ||
+              (slot !== null && slot >= e.fromSlot && slot <= (e.toSlot ?? e.fromSlot))),
+        );
       const expected = (
         await this.expectedHours(
           tx,
@@ -132,6 +158,7 @@ export class TodayService {
         const trip = trips.get(hour.classGroupId);
         if (trip && hour.slot !== null && hour.slot >= trip.fromSlot && hour.slot <= trip.toSlot)
           return false;
+        if (stopped(hour.classGroupId, hour.slot)) return false;
         // Absent that hour (staff absences): someone else covers it.
         return !myAbsences.some((a) => absenceCovers(a, date, hour.slot ?? 1));
       });
