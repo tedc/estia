@@ -132,14 +132,10 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | [OPS-1](tasks/OPS-1.md) | Dockerfile di produzione per api e web | media | — |
 | [PWA-1](tasks/PWA-1.md) | Icone PNG 192/512 per l'installazione | facile | — |
 | [WEBT-1](tasks/WEBT-1.md) | Test end-to-end della webapp in CI | difficile | — |
-| [WEB-1](tasks/WEB-1.md) | Cruscotto del docente | facile | — |
-| [WEB-2](tasks/WEB-2.md) | Registro di classe completo | facile | — |
-| [WEB-3](tasks/WEB-3.md) | Agenda, verifiche, comunicazioni e colloqui | facile | — |
 | [WEB-4](tasks/WEB-4.md) | Orario, calendario e parametri della scuola | facile | — |
 | [WEB-5](tasks/WEB-5.md) | Scrutini, esiti, carenze e recupero | facile | — |
 | [WEB-7](tasks/WEB-7.md) | Famiglie: tutela, deleghe, moduli, messaggi e notifiche | facile | — |
 | [WEB-10](tasks/WEB-10.md) | Segreteria: iscrizioni, passaggio d'anno, importazioni | facile | — |
-| [WEB-12](tasks/WEB-12.md) | Circolari, protocollo, albo e trasparenza | facile | — |
 | [WEB-13](tasks/WEB-13.md) | Statistiche, prenotazioni, libri di testo e competenze | facile | — |
 | [WEBAPI-1](tasks/WEBAPI-1.md) | comunicazioni inviate da me | media | — |
 | [WEBAPI-2](tasks/WEBAPI-2.md) | tutori di uno studente | media | — |
@@ -249,3 +245,7 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | SCR-W19: famiglia, persone autorizzate e consensi delle uscite nella scheda della segreteria | 2026-10-21 |
 | SCR-W20: autorizzazioni e moduli dal telefono della famiglia | 2026-10-21 |
 | WEB-8: uscite e viaggi con proposta, approvazione, autorizzazioni, accompagnatori e avvisi di pagamento | 2026-10-21 |
+| WEB-1: cruscotto del docente (ore da firmare, giustificazioni, studenti a rischio) | 2026-10-21 |
+| WEB-2: registro di classe completo | 2026-10-21 |
+| WEB-3: agenda e verifiche con il limite, comunicazioni con presa visione, colloqui | 2026-10-21 |
+| WEB-12: circolari, protocollo, albo e trasparenza con le pagine pubbliche | 2026-10-21 |

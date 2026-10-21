@@ -232,3 +232,7 @@ Breve: i dettagli stanno nei commit e nei documenti.
 - 2026-10-21 — feat(web): SCR-W19 in `/segreteria/studenti/[id]` «Famiglia e persone autorizzate» (tutori con accesso, esclusione e ripristino per decreto, deleghe al ritiro con revoca, maggiore età) e «Moduli e consensi» (autorizzazioni alle uscite della classe); aperta WEBAPI-17 per gli altri moduli. E2e in `office.e2e.ts`.
 - 2026-10-21 — feat(web): SCR-W20 in `/famiglia/[sid]` i moduli da firmare («Autorizzo / Non autorizzo» con scadenza) e i moduli già firmati con revoca, da `GET /me/consent-requests`. E2e in `admin.e2e.ts`.
 - 2026-10-21 — feat(web): WEB-8 `/uscite` (proposta per classi, richiesta di autorizzazione, accompagnatori con il minimo richiesto, approvazione della presidenza, partecipanti, annullamento); con SCR-W13 e SCR-W20 il flusso è provato in un e2e dalla proposta all’avviso pagoPA della famiglia.
+- 2026-10-21 — docs: WEB-1 chiusa: il cruscotto `/oggi` c’è dal 20/10 ed è provato da `apps/web/e2e/teacher.e2e.ts`; ora accetta anche le deroghe (SCR-W5).
+- 2026-10-21 — docs: WEB-2 chiusa: registro di classe con firma per ruolo, supplenze, compiti con consegna, ritardi e uscite con l’ora, fuori classe e annotazioni; con SCR-W4 e SCR-W7 si annullano compiti e fuori classe e si firma per gruppo (`teacher.e2e.ts`, `register.e2e.ts`).
+- 2026-10-21 — docs: WEB-3 chiusa: agenda con `POST /assessments/check`, comunicazioni con presa visione e colloqui prenotati dalla famiglia c’erano già (`family.e2e.ts`).
+- 2026-10-21 — docs: WEB-12 chiusa con SCR-W8, SCR-W9, SCR-W10 e SCR-W11.
