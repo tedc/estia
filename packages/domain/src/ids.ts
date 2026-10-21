@@ -80,6 +80,8 @@ export const ID_PREFIXES = {
   meetingMinutes: 'mmn',
   election: 'elc',
   electionCandidate: 'ecd',
+  resource: 'res',
+  resourceBooking: 'rbk',
   authSession: 'ses',
   authAccount: 'acc',
   authVerification: 'vrf',

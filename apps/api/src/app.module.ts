@@ -46,6 +46,8 @@ import { PresenceController } from './presence/presence.controller';
 import { PresenceService } from './presence/presence.service';
 import { RegisterController } from './register/register.controller';
 import { RegisterService } from './register/register.service';
+import { ResourcesController } from './resources/resources.controller';
+import { ResourcesService } from './resources/resources.service';
 import { SafetyController } from './safety/safety.controller';
 import { SafetyService } from './safety/safety.service';
 import { SchoolContextGuard } from './school-context/school-context.guard';
@@ -121,6 +123,7 @@ export class AppModule implements OnApplicationShutdown {
         BodiesController,
         SecretariatController,
         StatisticsController,
+        ResourcesController,
       ],
       providers: [
         { provide: APP_CONFIG, useValue: config },
@@ -163,6 +166,7 @@ export class AppModule implements OnApplicationShutdown {
         BodiesService,
         SecretariatService,
         StatisticsService,
+        ResourcesService,
       ],
       exports: [AUTH],
     };

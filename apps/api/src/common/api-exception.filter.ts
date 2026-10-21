@@ -20,6 +20,12 @@ const DATABASE_ERRORS: Record<string, { status: HttpStatus; code: string; messag
     message: 'Riferimento a un elemento inesistente o di un’altra scuola.',
   },
   '23505': { status: HttpStatus.CONFLICT, code: 'already_exists', message: 'Esiste già.' },
+  // Exclusion constraints: two bookings of the same thing at the same time.
+  '23P01': {
+    status: HttpStatus.CONFLICT,
+    code: 'overlaps',
+    message: 'Si sovrappone a una prenotazione esistente.',
+  },
   '23514': {
     status: HttpStatus.UNPROCESSABLE_ENTITY,
     code: 'rule_violated',

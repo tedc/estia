@@ -3,6 +3,20 @@
 Ogni voce: data, decisione, perché, alternative scartate. Le voci non si cancellano: una
 decisione superata si segna come tale e si rimanda a quella nuova.
 
+## 2026-10-21: prenotazione di aule e risorse con sovrapposizioni rifiutate dal database
+
+**Decisione.** Le risorse (`resources`) le crea l'amministrazione, le prenota il personale
+(`resource_bookings`, [inizio, fine) con scopo ed eventualmente la classe). La regola «niente
+sovrapposizioni» è un exclusion constraint (`EXCLUDE USING gist` su scuola, risorsa e intervallo,
+solo per le prenotazioni non annullate), con l'estensione `btree_gist` (affidabile: la crea il
+proprietario dello schema). Due richieste contemporanee non possono passare entrambe: il database
+ne rifiuta una con l'errore `23P01`, che l'API rende come 409 `overlaps`. Annulla chi ha prenotato
+o l'amministrazione.
+**Perché.** Un controllo nell'applicazione tra lettura e scrittura lascia passare le prenotazioni
+concorrenti; il vincolo no.
+**Da valutare.** Prenotazioni ricorrenti (ogni martedì), approvazione per alcune risorse,
+collegamento con l'orario (laboratori già occupati da lezioni).
+
 ## 2026-10-21: statistiche e allarmi calcolati, senza dati particolari
 
 **Decisione.** Nessuna tabella: le statistiche si calcolano dagli atti. Per una classe (ai suoi

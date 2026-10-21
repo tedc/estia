@@ -374,3 +374,7 @@ export type EnrollmentEndReason = (typeof ENROLLMENT_END_REASONS)[number];
 /** What a CSV import brings in. */
 export const IMPORT_KINDS = ['students', 'guardians', 'teachers'] as const;
 export type ImportKind = (typeof IMPORT_KINDS)[number];
+
+/** What can be booked: a room, a laboratory, the gym, a device (or a set of them), other. */
+export const RESOURCE_KINDS = ['room', 'lab', 'gym', 'device', 'other'] as const;
+export type ResourceKind = (typeof RESOURCE_KINDS)[number];

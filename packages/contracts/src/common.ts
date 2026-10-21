@@ -73,6 +73,8 @@ export const ID_PREFIX = {
   meetingMinutes: 'mmn',
   election: 'elc',
   electionCandidate: 'ecd',
+  resource: 'res',
+  resourceBooking: 'rbk',
 } as const;
 
 /** A public id of one entity, e.g. `idOf('student')` accepts `stu_…` only. */

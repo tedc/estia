@@ -89,3 +89,4 @@ chi la chiude la sposta in fondo con la data.
 | Organi collegiali: convocazioni, componenti con i rappresentanti, presenze, verbali approvati, registro degli eletti | 2026-10-21 |
 | Segreteria: storico delle iscrizioni, trasferimenti, ritiri, cambi di classe, passaggio al nuovo anno, importazioni ed esportazioni CSV | 2026-10-21 |
 | Statistiche e allarmi: assenze rispetto al limite, rischio di dispersione, distribuzione dei voti, ore non firmate per docente | 2026-10-21 |
+| Prenotazione di aule e risorse con conflitti rifiutati dal database | 2026-10-21 |

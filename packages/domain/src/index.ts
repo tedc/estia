@@ -1,6 +1,7 @@
 export * from './assessments';
 export * from './attendance';
 export * from './bodies';
+export * from './bookings';
 export * from './calendar';
 export * from './class-events';
 export * from './clock';

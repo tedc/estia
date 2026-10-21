@@ -46,6 +46,8 @@ Breve: i dettagli stanno nei commit e nei documenti.
 - Statistiche: assenze rispetto al limite per classe e studente, rischio di dispersione da
   assenze, voti in calo, note e insufficienze, distribuzione dei voti, riepilogo della scuola, ore non
   firmate per docente; solo atti del registro. Test: 568 → 574.
+- Prenotazione di aule e risorse con le sovrapposizioni rifiutate dal database (exclusion
+  constraint), anche tra richieste contemporanee. Test: 574 → 580.
 
 ## 2026-10-20: registro di classe completo (solo API)
 

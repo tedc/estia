@@ -19,6 +19,7 @@ export * from './notifications';
 export * from './people';
 export * from './presence';
 export * from './register';
+export * from './resources';
 export * from './safety';
 export * from './scrutiny';
 export * from './secretariat';

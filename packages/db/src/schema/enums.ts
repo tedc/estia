@@ -34,6 +34,7 @@ import {
   OUT_OF_CLASS_KINDS,
   PERIOD_KINDS,
   RELIGION_CHOICES,
+  RESOURCE_KINDS,
   ROLES,
   SIGNATURE_ROLES,
   STAFF_ABSENCE_KINDS,
@@ -100,3 +101,4 @@ export const bodyKindEnum = pgEnum('body_kind', BODY_KINDS);
 export const bodyMemberRoleEnum = pgEnum('body_member_role', BODY_MEMBER_ROLES);
 export const electoralCategoryEnum = pgEnum('electoral_category', ELECTORAL_CATEGORIES);
 export const enrollmentEndReasonEnum = pgEnum('enrollment_end_reason', ENROLLMENT_END_REASONS);
+export const resourceKindEnum = pgEnum('resource_kind', RESOURCE_KINDS);

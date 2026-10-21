@@ -142,6 +142,8 @@
 | `election_candidates`  | `ecd`    | candidato con i voti e se eletto (deciso dal dominio, sorteggio in caso di parità) |
 | `schools`              | —        | in più `convocation_notice_days` (giorni di preavviso, default 5) |
 | `enrollments`          | —        | in più `end_reason` (trasferimento, ritiro, cambio di classe, fine anno, altro), `destination` e `end_note`; un cambio di classe chiude l'iscrizione il giorno prima e ne apre una nuova: lo storico resta e appelli, validità e scrutini seguono le date |
+| `resources`            | `res`    | aula o risorsa prenotabile (laboratorio, palestra, dispositivi), con plesso e capienza; si ritira con un annullamento |
+| `resource_bookings`    | `rbk`    | prenotazione [inizio, fine) con scopo e classe; due prenotazioni valide della stessa risorsa non si sovrappongono (exclusion constraint con `btree_gist`); si annulla |
 
 ## Regole di dominio già implementate
 
@@ -178,6 +180,7 @@
 | Organi collegiali: preavviso e ordine del giorno della convocazione (urgenza motivata), chi presiede e chi verbalizza, eletti dai voti con sorteggio per la parità sull'ultimo seggio, bozza del verbale | `packages/domain/src/bodies.ts` |
 | Segreteria: fine di un'iscrizione (aperta, non prima dell'inizio, destinazione per un trasferimento), passaggio al nuovo anno dagli esiti (promossi alla classe successiva della stessa sezione, ripetenti, uscita dalla quinta, in sospeso chi non ha esito), lettura delle righe CSV (date italiane, classi «4ª B», codice fiscale), CSV per i fogli di calcolo (separatore `;`, BOM, formule disinnescate) | `packages/domain/src/secretariat.ts`, `packages/domain/src/csv.ts` |
 | Statistiche: distribuzione dei voti, andamento (seconda metà contro prima), segnali di rischio di dispersione (assenze, voti in calo, note disciplinari, insufficienze) con soglie come parametro | `packages/domain/src/statistics.ts` |
+| Prenotazioni: intervallo in ordine, nel futuro, al massimo una giornata; intervalli che si toccano non si sovrappongono | `packages/domain/src/bookings.ts` |
 | Ruolo della firma dalla cattedra (prima quella della materia), supplente libero e diverso dall'assente, consegna dei compiti non prima della lezione | `packages/domain/src/lessons.ts` |
 
 ## Scelte da raffinare con l'uso

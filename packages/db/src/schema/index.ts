@@ -18,6 +18,7 @@ export * from './pcto';
 export * from './people';
 export * from './presence';
 export * from './register';
+export * from './resources';
 export * from './schools';
 export * from './scrutiny';
 export * from './staff';
