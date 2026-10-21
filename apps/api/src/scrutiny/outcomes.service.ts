@@ -1,0 +1,758 @@
+import { Injectable } from '@nestjs/common';
+import type {
+  CancelRequest,
+  CompleteOutcome,
+  CreatedResponse,
+  CreateMinutes,
+  MinutesVersion,
+  RecordRecoveryResult,
+  ReportCard,
+  ScrutinyBoard,
+  ScrutinyDebt,
+  SetCoordinator,
+  SetOutcome,
+} from '@registro/contracts';
+import {
+  classGroups,
+  deferredOutcomes,
+  memberships,
+  periods,
+  recoveryResults,
+  schools,
+  schoolYears,
+  scrutinies,
+  scrutinyDebts,
+  scrutinyGrades,
+  scrutinyMinutes,
+  scrutinyStudents,
+  students,
+  subjects,
+  type TenantTransaction,
+  teachings,
+} from '@registro/db';
+import {
+  checkDeferredOutcome,
+  checkOutcome,
+  creditFor,
+  DEFAULT_OUTCOME_RULES,
+  newId,
+  type OutcomeInput,
+  type OutcomeRules,
+  proposeOutcome,
+  scrutinyAverage,
+  scrutinyMinutesDraft,
+} from '@registro/domain';
+import { and, asc, desc, eq, inArray, isNull } from 'drizzle-orm';
+import {
+  ADMIN_ROLES,
+  isAdmin,
+  relationToStudent,
+  requireAnyRole,
+  requireClassRegisterAccess,
+  requireCouncilChair,
+  teachesClass,
+  todayInItaly,
+} from '../common/access';
+import { SchoolActions } from '../common/actions';
+import { badRequest, forbidden, notFound, unprocessable } from '../common/api-errors';
+import { cancellationBy } from '../register/cancellation';
+import type { SchoolContext } from '../school-context/school-context';
+import { yearValidity } from '../students/validity';
+
+const REFUSALS = {
+  year_not_valid_required:
+    'Con le assenze oltre il limite (deroghe comprese) l’anno non è valido: lo studente non è scrutinato.',
+  year_valid: 'L’anno è valido: l’esclusione per la frequenza non si applica.',
+  motivation_required: 'Questa decisione va motivata.',
+  no_suspension_in_final_year: 'Nell’ultimo anno non c’è sospensione del giudizio.',
+  debts_required: 'Con la sospensione del giudizio si indicano tutte le materie insufficienti.',
+  debts_not_allowed: 'Le carenze si indicano solo con la sospensione del giudizio.',
+  debt_not_insufficient: 'Una carenza riguarda una materia con voto insufficiente.',
+  insufficient_grades: 'Con voti insufficienti lo studente non è ammesso così.',
+  behaviour_insufficient: 'Il voto di comportamento non consente questo esito (L. 150/2024).',
+  recovery_missing: 'Manca l’esito della prova di recupero di una carenza.',
+} as const;
+
+const className = (row: { level: number; section: string }) => `${row.level}ª ${row.section}`;
+
+/**
+ * Outcomes of the final scrutinio: the council decides them (rules of the domain refuse the
+ * contradictory ones), debts and their recovery tests, the completion in September, the board
+ * (tabellone), the report card data, the minutes (verbale) in versions.
+ */
+@Injectable()
+export class OutcomesService {
+  constructor(private readonly actions: SchoolActions) {}
+
+  /** The administration designates the coordinator, a teacher of the class. */
+  setCoordinator(
+    ctx: SchoolContext,
+    classGroupId: string,
+    input: SetCoordinator,
+  ): Promise<CreatedResponse> {
+    requireAnyRole(ctx, ADMIN_ROLES);
+    return this.actions.write(ctx, async (tx) => {
+      const [cls] = await tx.select().from(classGroups).where(eq(classGroups.id, classGroupId));
+      if (!cls) throw notFound('class_not_found', 'Classe inesistente.');
+      const posts = await tx
+        .select({ id: teachings.id })
+        .from(teachings)
+        .innerJoin(
+          memberships,
+          and(
+            eq(memberships.userId, teachings.teacherId),
+            inArray(memberships.role, ['teacher', 'class_coordinator']),
+          ),
+        )
+        .where(
+          and(eq(teachings.classGroupId, classGroupId), eq(teachings.teacherId, input.teacherId)),
+        )
+        .limit(1);
+      if (posts.length === 0)
+        throw badRequest('not_a_class_teacher', 'Il coordinatore deve insegnare nella classe.');
+      await tx
+        .update(classGroups)
+        .set({ coordinatorId: input.teacherId })
+        .where(eq(classGroups.id, classGroupId));
+      return {
+        result: { id: classGroupId },
+        record: {
+          action: 'class.coordinator',
+          targetId: classGroupId,
+          details: { teacherId: input.teacherId, previous: cls.coordinatorId },
+        },
+      };
+    });
+  }
+
+  /** The council's decision for one student, with the debts of a suspended judgement. */
+  setOutcome(ctx: SchoolContext, scrutinyId: string, input: SetOutcome): Promise<CreatedResponse> {
+    return this.actions.write(ctx, async (tx) => {
+      const { scrutiny, cls } = await this.scrutinyOf(tx, scrutinyId);
+      if (scrutiny.closedAt) throw unprocessable('scrutiny_closed', 'Lo scrutinio è chiuso.');
+      if (!scrutiny.isFinal)
+        throw unprocessable('not_final_scrutiny', 'L’esito si decide nello scrutinio finale.');
+      await requireCouncilChair(tx, ctx, scrutiny.classGroupId);
+      const facts = await this.factsOf(tx, scrutiny, cls, input.studentId);
+      const debtSubjectIds = [...new Set(input.debts.map((d) => d.subjectId))];
+      const check = checkOutcome(
+        facts.input,
+        { outcome: input.outcome, motivation: input.motivation ?? null, debtSubjectIds },
+        await this.rules(tx),
+      );
+      if (!check.ok) throw badRequest(check.reason, REFUSALS[check.reason]);
+      await tx
+        .update(scrutinyStudents)
+        .set({
+          outcome: input.outcome,
+          outcomeMotivation: input.motivation ?? null,
+          updatedBy: ctx.userId,
+          updatedAt: new Date(),
+        })
+        .where(
+          and(
+            eq(scrutinyStudents.scrutinyId, scrutinyId),
+            eq(scrutinyStudents.studentId, input.studentId),
+          ),
+        );
+      await tx
+        .delete(scrutinyDebts)
+        .where(
+          and(
+            eq(scrutinyDebts.scrutinyId, scrutinyId),
+            eq(scrutinyDebts.studentId, input.studentId),
+          ),
+        );
+      if (debtSubjectIds.length > 0)
+        await tx.insert(scrutinyDebts).values(
+          debtSubjectIds.map((subjectId) => ({
+            id: newId('scrutinyDebt'),
+            schoolId: ctx.schoolId,
+            scrutinyId,
+            studentId: input.studentId,
+            subjectId,
+            grade: facts.input.grades.find((g) => g.subjectId === subjectId)?.grade as number,
+            note: input.debts.find((d) => d.subjectId === subjectId)?.note ?? null,
+          })),
+        );
+      return {
+        result: { id: scrutinyId },
+        record: {
+          action: 'scrutiny.outcome',
+          targetId: scrutinyId,
+          details: {
+            studentId: input.studentId,
+            outcome: input.outcome,
+            debtSubjectIds,
+            previous: facts.student.outcome,
+          },
+        },
+      };
+    });
+  }
+
+  /** Tabellone: grades, behaviour, average, credit, validity, proposed and decided outcome. */
+  board(ctx: SchoolContext, scrutinyId: string): Promise<ScrutinyBoard> {
+    return this.actions.read(ctx, async (tx) => {
+      const { scrutiny, cls, period } = await this.scrutinyOf(tx, scrutinyId);
+      await requireClassRegisterAccess(tx, ctx, scrutiny.classGroupId, todayInItaly());
+      const people = await tx
+        .select({
+          row: scrutinyStudents,
+          givenName: students.givenName,
+          familyName: students.familyName,
+        })
+        .from(scrutinyStudents)
+        .innerJoin(students, eq(students.id, scrutinyStudents.studentId))
+        .where(eq(scrutinyStudents.scrutinyId, scrutinyId))
+        .orderBy(asc(students.familyName), asc(students.givenName));
+      const proposals = await tx
+        .select()
+        .from(scrutinyGrades)
+        .where(eq(scrutinyGrades.scrutinyId, scrutinyId));
+      const subjectRows = await this.subjectsOf(tx, proposals);
+      const debts = await tx
+        .select()
+        .from(scrutinyDebts)
+        .where(eq(scrutinyDebts.scrutinyId, scrutinyId));
+      const deferred = await tx
+        .select()
+        .from(deferredOutcomes)
+        .where(
+          and(eq(deferredOutcomes.scrutinyId, scrutinyId), isNull(deferredOutcomes.cancelledAt)),
+        );
+      const validity = await yearValidity(
+        tx,
+        scrutiny.classGroupId,
+        people.map((p) => p.row.studentId),
+      );
+      const rules = await this.rules(tx);
+      return {
+        scrutinyId,
+        classGroupId: scrutiny.classGroupId,
+        className: className(cls),
+        periodName: period.name,
+        isFinal: scrutiny.isFinal,
+        closedAt: scrutiny.closedAt?.toISOString() ?? null,
+        subjects: subjectRows,
+        students: people.map(({ row, givenName, familyName }) => {
+          const own = proposals.filter((p) => p.studentId === row.studentId);
+          const status = validity.get(row.studentId)?.status ?? 'unknown';
+          const complete =
+            row.behaviourGrade !== null && own.every((p) => p.proposedGrade !== null);
+          return {
+            studentId: row.studentId,
+            givenName,
+            familyName,
+            grades: own.map((p) => ({ subjectId: p.subjectId, grade: p.proposedGrade })),
+            behaviourGrade: row.behaviourGrade,
+            finalAverage: row.finalAverage === null ? null : Number(row.finalAverage),
+            credit: row.credit,
+            validity: status,
+            proposedOutcome:
+              scrutiny.isFinal && complete
+                ? proposeOutcome(
+                    {
+                      level: cls.level,
+                      grades: own.map((p) => ({
+                        subjectId: p.subjectId,
+                        grade: p.proposedGrade as number,
+                      })),
+                      behaviourGrade: row.behaviourGrade as number,
+                      yearValid: status !== 'over_limit',
+                    },
+                    rules,
+                  ).outcome
+                : null,
+            outcome: row.outcome,
+            debtSubjectIds: debts
+              .filter((d) => d.studentId === row.studentId)
+              .map((d) => d.subjectId),
+            deferredOutcome: deferred.find((d) => d.studentId === row.studentId)?.outcome ?? null,
+          };
+        }),
+      };
+    });
+  }
+
+  /** The data of the report card of a closed scrutinio, for the family, the student, the staff. */
+  reportCard(ctx: SchoolContext, scrutinyId: string, studentId: string): Promise<ReportCard> {
+    return this.actions.read(ctx, async (tx) => {
+      const { scrutiny, cls, period, year } = await this.scrutinyOf(tx, scrutinyId);
+      await relationToStudent(tx, ctx, studentId, todayInItaly());
+      if (!scrutiny.closedAt)
+        throw unprocessable('scrutiny_open', 'La pagella c’è solo a scrutinio chiuso.');
+      const [person] = await tx
+        .select({ row: scrutinyStudents, student: students })
+        .from(scrutinyStudents)
+        .innerJoin(students, eq(students.id, scrutinyStudents.studentId))
+        .where(
+          and(
+            eq(scrutinyStudents.scrutinyId, scrutinyId),
+            eq(scrutinyStudents.studentId, studentId),
+          ),
+        );
+      if (!person)
+        throw notFound('scrutiny_student_not_found', 'Studente non presente nello scrutinio.');
+      const [school] = await tx.select().from(schools);
+      const proposals = await tx
+        .select()
+        .from(scrutinyGrades)
+        .where(
+          and(eq(scrutinyGrades.scrutinyId, scrutinyId), eq(scrutinyGrades.studentId, studentId)),
+        );
+      const subjectRows = await this.subjectsOf(tx, proposals);
+      const debts = await this.debtsWithRecovery(tx, scrutinyId, studentId);
+      const [deferred] = await tx
+        .select()
+        .from(deferredOutcomes)
+        .where(
+          and(
+            eq(deferredOutcomes.scrutinyId, scrutinyId),
+            eq(deferredOutcomes.studentId, studentId),
+            isNull(deferredOutcomes.cancelledAt),
+          ),
+        );
+      const validity = (await yearValidity(tx, scrutiny.classGroupId, [studentId])).get(studentId);
+      return {
+        school: { name: school?.name ?? '', ministryCode: school?.ministryCode ?? '' },
+        schoolYear: year.label,
+        className: className(cls),
+        period: { name: period.name, isFinal: scrutiny.isFinal },
+        student: {
+          studentId,
+          givenName: person.student.givenName,
+          familyName: person.student.familyName,
+          birthDate: person.student.birthDate,
+        },
+        subjects: subjectRows.map((s) => ({
+          subjectId: s.id,
+          name: s.name,
+          grade: proposals.find((p) => p.subjectId === s.id)?.proposedGrade as number,
+        })),
+        behaviourGrade: person.row.behaviourGrade as number,
+        absentMinutes: validity?.countedAbsentMinutes ?? 0,
+        finalAverage: person.row.finalAverage === null ? null : Number(person.row.finalAverage),
+        credit: person.row.credit,
+        outcome: person.row.outcome,
+        debts: debts.map((d) => ({
+          subjectName: d.subjectName,
+          grade: d.grade,
+          note: d.note,
+          recoveryGrade: d.recovery?.grade ?? null,
+        })),
+        deferred: deferred
+          ? { outcome: deferred.outcome, decidedOn: deferred.decidedOn, credit: deferred.credit }
+          : null,
+        closedAt: scrutiny.closedAt.toISOString(),
+      };
+    });
+  }
+
+  /** The debts of a student in closed final scrutini, with their recovery results. */
+  debtsOfStudent(ctx: SchoolContext, studentId: string): Promise<ScrutinyDebt[]> {
+    return this.actions.read(ctx, async (tx) => {
+      await relationToStudent(tx, ctx, studentId, todayInItaly());
+      const closed = await tx
+        .select({ id: scrutinies.id, closedAt: scrutinies.closedAt })
+        .from(scrutinies)
+        .innerJoin(scrutinyDebts, eq(scrutinyDebts.scrutinyId, scrutinies.id))
+        .where(eq(scrutinyDebts.studentId, studentId));
+      const ids = [...new Set(closed.filter((c) => c.closedAt).map((c) => c.id))];
+      const result: ScrutinyDebt[] = [];
+      for (const id of ids) result.push(...(await this.debtsWithRecovery(tx, id, studentId)));
+      return result;
+    });
+  }
+
+  /** A recovery test, recorded by a teacher of the subject in the class or the administration. */
+  recordRecovery(ctx: SchoolContext, input: RecordRecoveryResult): Promise<CreatedResponse> {
+    const id = newId('recoveryResult');
+    return this.actions.write(ctx, async (tx) => {
+      const [debt] = await tx
+        .select()
+        .from(scrutinyDebts)
+        .where(eq(scrutinyDebts.id, input.debtId));
+      if (!debt) throw notFound('debt_not_found', 'Carenza inesistente.');
+      const { scrutiny, period } = await this.scrutinyOf(tx, debt.scrutinyId);
+      if (!scrutiny.closedAt)
+        throw unprocessable('scrutiny_open', 'Le prove di recupero seguono lo scrutinio chiuso.');
+      if (input.heldOn < period.endsOn)
+        throw badRequest('recovery_before_scrutiny', 'La prova segue lo scrutinio.');
+      if (
+        !isAdmin(ctx) &&
+        !(await teachesClass(tx, ctx.userId, scrutiny.classGroupId, period.endsOn, debt.subjectId))
+      )
+        throw forbidden(
+          'not_your_subject',
+          'Registra la prova un docente della materia o la segreteria.',
+        );
+      await tx.insert(recoveryResults).values({
+        id,
+        schoolId: ctx.schoolId,
+        debtId: debt.id,
+        heldOn: input.heldOn,
+        grade: input.grade,
+        note: input.note ?? null,
+        recordedBy: ctx.userId,
+      });
+      return {
+        result: { id },
+        record: {
+          action: 'recovery_result.create',
+          targetId: id,
+          details: { debtId: debt.id, grade: input.grade },
+        },
+      };
+    });
+  }
+
+  cancelRecovery(ctx: SchoolContext, id: string, input: CancelRequest): Promise<CreatedResponse> {
+    requireAnyRole(ctx, ADMIN_ROLES);
+    return this.cancel(ctx, id, input, recoveryResults, 'recovery_result');
+  }
+
+  cancelDeferred(ctx: SchoolContext, id: string, input: CancelRequest): Promise<CreatedResponse> {
+    requireAnyRole(ctx, ADMIN_ROLES);
+    return this.cancel(ctx, id, input, deferredOutcomes, 'deferred_outcome');
+  }
+
+  /**
+   * Completing the final scrutinio of a suspended student (September): admitted when every debt
+   * is recovered, with the new average and, in years III–IV, the credit; or not admitted.
+   */
+  complete(
+    ctx: SchoolContext,
+    scrutinyId: string,
+    input: CompleteOutcome,
+  ): Promise<CreatedResponse> {
+    const id = newId('deferredOutcome');
+    return this.actions.write(ctx, async (tx) => {
+      const { scrutiny, cls } = await this.scrutinyOf(tx, scrutinyId);
+      await requireCouncilChair(tx, ctx, scrutiny.classGroupId);
+      const [person] = await tx
+        .select()
+        .from(scrutinyStudents)
+        .where(
+          and(
+            eq(scrutinyStudents.scrutinyId, scrutinyId),
+            eq(scrutinyStudents.studentId, input.studentId),
+          ),
+        );
+      if (!scrutiny.closedAt || person?.outcome !== 'suspended_judgement')
+        throw unprocessable(
+          'not_suspended',
+          'Si completa lo scrutinio chiuso di uno studente con giudizio sospeso.',
+        );
+      const debts = await this.debtsWithRecovery(tx, scrutinyId, input.studentId);
+      const check = checkDeferredOutcome({
+        recoveryGrades: debts.map((d) => d.recovery?.grade ?? null),
+        outcome: input.outcome,
+        motivation: input.motivation ?? null,
+      });
+      if (!check.ok) throw badRequest(check.reason, REFUSALS[check.reason]);
+      let finalAverage: number | null = null;
+      let credit: number | null = null;
+      if (input.outcome === 'admitted') {
+        const proposals = await tx
+          .select()
+          .from(scrutinyGrades)
+          .where(
+            and(
+              eq(scrutinyGrades.scrutinyId, scrutinyId),
+              eq(scrutinyGrades.studentId, input.studentId),
+            ),
+          );
+        const recovered = new Map(debts.map((d) => [d.subjectId, d.recovery?.grade as number]));
+        finalAverage = scrutinyAverage([
+          ...proposals.map((p) => recovered.get(p.subjectId) ?? (p.proposedGrade as number)),
+          person.behaviourGrade as number,
+        ]);
+        const decision = creditFor({
+          level: cls.level,
+          average: finalAverage as number,
+          behaviourGrade: person.behaviourGrade as number,
+          upper: input.upperBand,
+        });
+        if (!decision.ok)
+          throw unprocessable(
+            'credit_upper_band_not_allowed',
+            'Il massimo della fascia richiede almeno 9 in comportamento.',
+          );
+        credit = decision.credit;
+      }
+      await tx.insert(deferredOutcomes).values({
+        id,
+        schoolId: ctx.schoolId,
+        scrutinyId,
+        studentId: input.studentId,
+        outcome: input.outcome,
+        motivation: input.motivation ?? null,
+        finalAverage: finalAverage === null ? null : finalAverage.toFixed(2),
+        credit,
+        decidedOn: input.decidedOn,
+        recordedBy: ctx.userId,
+      });
+      return {
+        result: { id },
+        record: {
+          action: 'scrutiny.complete',
+          targetId: id,
+          details: { scrutinyId, studentId: input.studentId, outcome: input.outcome, credit },
+        },
+      };
+    });
+  }
+
+  minutes(ctx: SchoolContext, scrutinyId: string): Promise<MinutesVersion[]> {
+    return this.actions.read(ctx, async (tx) => {
+      const { scrutiny } = await this.scrutinyOf(tx, scrutinyId);
+      await requireClassRegisterAccess(tx, ctx, scrutiny.classGroupId, todayInItaly());
+      const rows = await tx
+        .select()
+        .from(scrutinyMinutes)
+        .where(eq(scrutinyMinutes.scrutinyId, scrutinyId))
+        .orderBy(asc(scrutinyMinutes.version));
+      return rows.map((r) => ({
+        id: r.id,
+        version: r.version,
+        body: r.body,
+        createdBy: r.createdBy,
+        createdAt: r.createdAt.toISOString(),
+        approvedAt: r.approvedAt?.toISOString() ?? null,
+        approvedBy: r.approvedBy,
+      }));
+    });
+  }
+
+  /** A new version of the minutes; without a body, a draft from the data of the scrutinio. */
+  addMinutes(
+    ctx: SchoolContext,
+    scrutinyId: string,
+    input: CreateMinutes,
+  ): Promise<CreatedResponse> {
+    const id = newId('scrutinyMinutes');
+    return this.actions.write(ctx, async (tx) => {
+      const { scrutiny, cls, period, year } = await this.scrutinyOf(tx, scrutinyId);
+      await requireCouncilChair(tx, ctx, scrutiny.classGroupId);
+      const versions = await tx
+        .select()
+        .from(scrutinyMinutes)
+        .where(eq(scrutinyMinutes.scrutinyId, scrutinyId))
+        .orderBy(desc(scrutinyMinutes.version));
+      if (versions.some((v) => v.approvedAt))
+        throw unprocessable('minutes_approved', 'Il verbale è già approvato.');
+      const body = input.body ?? (await this.draft(tx, scrutiny, cls, period.name, year.label));
+      const version = (versions[0]?.version ?? 0) + 1;
+      await tx.insert(scrutinyMinutes).values({
+        id,
+        schoolId: ctx.schoolId,
+        scrutinyId,
+        version,
+        body,
+        createdBy: ctx.userId,
+      });
+      return {
+        result: { id },
+        record: { action: 'scrutiny.minutes', targetId: id, details: { scrutinyId, version } },
+      };
+    });
+  }
+
+  approveMinutes(
+    ctx: SchoolContext,
+    scrutinyId: string,
+    version: number,
+  ): Promise<CreatedResponse> {
+    return this.actions.write(ctx, async (tx) => {
+      const { scrutiny } = await this.scrutinyOf(tx, scrutinyId);
+      await requireCouncilChair(tx, ctx, scrutiny.classGroupId);
+      const [row] = await tx
+        .select()
+        .from(scrutinyMinutes)
+        .where(
+          and(eq(scrutinyMinutes.scrutinyId, scrutinyId), eq(scrutinyMinutes.version, version)),
+        );
+      if (!row) throw notFound('minutes_not_found', 'Versione del verbale inesistente.');
+      const [latest] = await tx
+        .select({ version: scrutinyMinutes.version })
+        .from(scrutinyMinutes)
+        .where(eq(scrutinyMinutes.scrutinyId, scrutinyId))
+        .orderBy(desc(scrutinyMinutes.version))
+        .limit(1);
+      if (latest && latest.version !== version)
+        throw unprocessable('minutes_not_latest', 'Si approva l’ultima versione del verbale.');
+      await tx
+        .update(scrutinyMinutes)
+        .set({ approvedAt: new Date(), approvedBy: ctx.userId })
+        .where(eq(scrutinyMinutes.id, row.id));
+      return {
+        result: { id: row.id },
+        record: { action: 'scrutiny.minutes_approve', targetId: row.id, details: { version } },
+      };
+    });
+  }
+
+  private async draft(
+    tx: TenantTransaction,
+    scrutiny: typeof scrutinies.$inferSelect,
+    cls: typeof classGroups.$inferSelect,
+    periodName: string,
+    yearLabel: string,
+  ) {
+    const people = await tx
+      .select({
+        row: scrutinyStudents,
+        givenName: students.givenName,
+        familyName: students.familyName,
+      })
+      .from(scrutinyStudents)
+      .innerJoin(students, eq(students.id, scrutinyStudents.studentId))
+      .where(eq(scrutinyStudents.scrutinyId, scrutiny.id))
+      .orderBy(asc(students.familyName), asc(students.givenName));
+    const debts = await tx
+      .select({ studentId: scrutinyDebts.studentId, name: subjects.name })
+      .from(scrutinyDebts)
+      .innerJoin(subjects, eq(subjects.id, scrutinyDebts.subjectId))
+      .where(eq(scrutinyDebts.scrutinyId, scrutiny.id));
+    return scrutinyMinutesDraft({
+      className: className(cls),
+      schoolYear: yearLabel,
+      periodName,
+      date: todayInItaly(),
+      students: people.map((p) => ({
+        name: `${p.familyName} ${p.givenName}`,
+        outcome: p.row.outcome,
+        debts: debts.filter((d) => d.studentId === p.row.studentId).map((d) => d.name),
+      })),
+    });
+  }
+
+  private async cancel(
+    ctx: SchoolContext,
+    id: string,
+    input: CancelRequest,
+    table: typeof recoveryResults | typeof deferredOutcomes,
+    name: 'recovery_result' | 'deferred_outcome',
+  ): Promise<CreatedResponse> {
+    return this.actions.write(ctx, async (tx) => {
+      const [row] = await tx.select({ id: table.id }).from(table).where(eq(table.id, id));
+      if (!row) throw notFound(`${name}_not_found`, 'Atto inesistente.');
+      await tx.update(table).set(cancellationBy(ctx, input.reason)).where(eq(table.id, id));
+      return { result: { id }, record: { action: `${name}.cancel`, targetId: id, details: input } };
+    });
+  }
+
+  private async debtsWithRecovery(
+    tx: TenantTransaction,
+    scrutinyId: string,
+    studentId: string,
+  ): Promise<ScrutinyDebt[]> {
+    const rows = await tx
+      .select({ debt: scrutinyDebts, subjectName: subjects.name })
+      .from(scrutinyDebts)
+      .innerJoin(subjects, eq(subjects.id, scrutinyDebts.subjectId))
+      .where(and(eq(scrutinyDebts.scrutinyId, scrutinyId), eq(scrutinyDebts.studentId, studentId)))
+      .orderBy(asc(subjects.name));
+    const results = rows.length
+      ? await tx
+          .select()
+          .from(recoveryResults)
+          .where(
+            and(
+              inArray(
+                recoveryResults.debtId,
+                rows.map((r) => r.debt.id),
+              ),
+              isNull(recoveryResults.cancelledAt),
+            ),
+          )
+      : [];
+    return rows.map(({ debt, subjectName }) => {
+      const result = results.find((r) => r.debtId === debt.id);
+      return {
+        id: debt.id,
+        scrutinyId: debt.scrutinyId,
+        studentId: debt.studentId,
+        subjectId: debt.subjectId,
+        subjectName,
+        grade: debt.grade,
+        note: debt.note,
+        recovery: result
+          ? { id: result.id, heldOn: result.heldOn, grade: result.grade, note: result.note }
+          : null,
+      };
+    });
+  }
+
+  private async factsOf(
+    tx: TenantTransaction,
+    scrutiny: typeof scrutinies.$inferSelect,
+    cls: typeof classGroups.$inferSelect,
+    studentId: string,
+  ): Promise<{ input: OutcomeInput; student: typeof scrutinyStudents.$inferSelect }> {
+    const [student] = await tx
+      .select()
+      .from(scrutinyStudents)
+      .where(
+        and(
+          eq(scrutinyStudents.scrutinyId, scrutiny.id),
+          eq(scrutinyStudents.studentId, studentId),
+        ),
+      );
+    if (!student)
+      throw notFound('scrutiny_student_not_found', 'Studente non presente nello scrutinio.');
+    const proposals = await tx
+      .select()
+      .from(scrutinyGrades)
+      .where(
+        and(eq(scrutinyGrades.scrutinyId, scrutiny.id), eq(scrutinyGrades.studentId, studentId)),
+      );
+    if (student.behaviourGrade === null || proposals.some((p) => p.proposedGrade === null))
+      throw unprocessable(
+        'scrutiny_incomplete',
+        'Prima dell’esito servono tutti i voti e il voto di comportamento.',
+      );
+    const validity = (await yearValidity(tx, scrutiny.classGroupId, [studentId])).get(studentId);
+    return {
+      student,
+      input: {
+        level: cls.level,
+        grades: proposals.map((p) => ({
+          subjectId: p.subjectId,
+          grade: p.proposedGrade as number,
+        })),
+        behaviourGrade: student.behaviourGrade,
+        yearValid: validity?.status !== 'over_limit',
+      },
+    };
+  }
+
+  private async rules(tx: TenantTransaction): Promise<OutcomeRules> {
+    const [school] = await tx.select({ maxDebtSubjects: schools.maxDebtSubjects }).from(schools);
+    return { ...DEFAULT_OUTCOME_RULES, maxDebtSubjects: school?.maxDebtSubjects ?? 3 };
+  }
+
+  private async subjectsOf(tx: TenantTransaction, proposals: { subjectId: string }[]) {
+    const ids = [...new Set(proposals.map((p) => p.subjectId))];
+    return ids.length
+      ? tx
+          .select({ id: subjects.id, name: subjects.name })
+          .from(subjects)
+          .where(inArray(subjects.id, ids))
+          .orderBy(asc(subjects.name))
+      : [];
+  }
+
+  private async scrutinyOf(tx: TenantTransaction, id: string) {
+    const [row] = await tx
+      .select({ scrutiny: scrutinies, cls: classGroups, period: periods, year: schoolYears })
+      .from(scrutinies)
+      .innerJoin(classGroups, eq(classGroups.id, scrutinies.classGroupId))
+      .innerJoin(periods, eq(periods.id, scrutinies.periodId))
+      .innerJoin(schoolYears, eq(schoolYears.id, periods.schoolYearId))
+      .where(eq(scrutinies.id, id));
+    if (!row) throw notFound('scrutiny_not_found', 'Scrutinio inesistente.');
+    return row;
+  }
+}

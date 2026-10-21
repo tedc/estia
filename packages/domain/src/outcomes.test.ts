@@ -1,0 +1,136 @@
+import { describe, expect, it } from 'vitest';
+import {
+  checkDeferredOutcome,
+  checkOutcome,
+  type OutcomeInput,
+  proposeOutcome,
+  scrutinyMinutesDraft,
+} from './outcomes';
+
+const base: OutcomeInput = {
+  level: 3,
+  grades: [
+    { subjectId: 'ita', grade: 7 },
+    { subjectId: 'mat', grade: 5 },
+    { subjectId: 'ing', grade: 6 },
+  ],
+  behaviourGrade: 8,
+  yearValid: true,
+};
+const allPass = { ...base, grades: base.grades.map((g) => ({ ...g, grade: 7 })) };
+
+describe('proposeOutcome', () => {
+  it('admits, suspends with the debts, or does not admit', () => {
+    expect(proposeOutcome(allPass).outcome).toBe('admitted');
+    expect(proposeOutcome(base)).toEqual({
+      outcome: 'suspended_judgement',
+      insufficientSubjectIds: ['mat'],
+    });
+    const many = {
+      ...base,
+      grades: ['a', 'b', 'c', 'd'].map((subjectId) => ({ subjectId, grade: 4 })),
+    };
+    expect(proposeOutcome(many).outcome).toBe('not_admitted');
+    expect(
+      proposeOutcome(many, { maxDebtSubjects: 4, passMark: 6, suspendedBehaviourGrade: 6 }).outcome,
+    ).toBe('suspended_judgement');
+  });
+
+  it('follows the behaviour grade and the validity of the year', () => {
+    expect(proposeOutcome({ ...allPass, behaviourGrade: 6 }).outcome).toBe('suspended_judgement');
+    expect(proposeOutcome({ ...allPass, behaviourGrade: 5 }).outcome).toBe('not_admitted');
+    expect(proposeOutcome({ ...allPass, yearValid: false }).outcome).toBe('year_not_valid');
+  });
+
+  it('never suspends in the fifth year', () => {
+    expect(proposeOutcome({ ...base, level: 5 }).outcome).toBe('not_admitted');
+    expect(proposeOutcome({ ...allPass, level: 5, behaviourGrade: 6 }).outcome).toBe('admitted');
+  });
+});
+
+describe('checkOutcome', () => {
+  const decide = (outcome: string, extra: Record<string, unknown> = {}) => ({
+    outcome: outcome as 'admitted',
+    motivation: null,
+    debtSubjectIds: [],
+    ...extra,
+  });
+
+  it('accepts the decisions the grades allow', () => {
+    expect(checkOutcome(allPass, decide('admitted'))).toEqual({ ok: true });
+    expect(checkOutcome(base, decide('suspended_judgement', { debtSubjectIds: ['mat'] }))).toEqual({
+      ok: true,
+    });
+    expect(checkOutcome(base, decide('not_admitted', { motivation: 'Lacune gravi' }))).toEqual({
+      ok: true,
+    });
+    expect(checkOutcome({ ...allPass, behaviourGrade: 6 }, decide('suspended_judgement'))).toEqual({
+      ok: true,
+    });
+    expect(
+      checkOutcome({ ...base, level: 5 }, decide('admitted', { motivation: 'Percorso positivo' })),
+    ).toEqual({ ok: true });
+  });
+
+  it('refuses decisions that contradict the grades', () => {
+    const reason = (input: OutcomeInput, d: ReturnType<typeof decide>) => {
+      const r = checkOutcome(input, d);
+      return r.ok ? 'ok' : r.reason;
+    };
+    expect(reason(base, decide('admitted'))).toBe('insufficient_grades');
+    expect(reason(base, decide('not_admitted'))).toBe('motivation_required');
+    expect(reason(base, decide('suspended_judgement'))).toBe('debts_required');
+    expect(reason(base, decide('suspended_judgement', { debtSubjectIds: ['ita'] }))).toBe(
+      'debt_not_insufficient',
+    );
+    expect(reason(base, decide('admitted', { debtSubjectIds: ['mat'] }))).toBe('debts_not_allowed');
+    expect(
+      reason({ ...base, level: 5 }, decide('suspended_judgement', { debtSubjectIds: ['mat'] })),
+    ).toBe('no_suspension_in_final_year');
+    expect(reason({ ...base, level: 5 }, decide('admitted'))).toBe('motivation_required');
+    expect(reason({ ...allPass, behaviourGrade: 6 }, decide('admitted'))).toBe(
+      'behaviour_insufficient',
+    );
+    expect(reason({ ...allPass, behaviourGrade: 5 }, decide('suspended_judgement'))).toBe(
+      'behaviour_insufficient',
+    );
+    expect(reason({ ...allPass, yearValid: false }, decide('admitted'))).toBe(
+      'year_not_valid_required',
+    );
+    expect(reason(allPass, decide('year_not_valid'))).toBe('year_valid');
+  });
+});
+
+describe('checkDeferredOutcome', () => {
+  it('wants every recovery result, all sufficient to admit, a motivation to refuse', () => {
+    expect(
+      checkDeferredOutcome({ recoveryGrades: [6, null], outcome: 'admitted', motivation: null }),
+    ).toEqual({ ok: false, reason: 'recovery_missing' });
+    expect(
+      checkDeferredOutcome({ recoveryGrades: [6, 5], outcome: 'admitted', motivation: null }),
+    ).toEqual({ ok: false, reason: 'insufficient_grades' });
+    expect(
+      checkDeferredOutcome({ recoveryGrades: [5], outcome: 'not_admitted', motivation: ' ' }),
+    ).toEqual({ ok: false, reason: 'motivation_required' });
+    expect(
+      checkDeferredOutcome({ recoveryGrades: [6, 7], outcome: 'admitted', motivation: null }),
+    ).toEqual({ ok: true });
+  });
+});
+
+describe('scrutinyMinutesDraft', () => {
+  it('lists the outcomes and the debts', () => {
+    const text = scrutinyMinutesDraft({
+      className: '3ª A',
+      schoolYear: '2026/27',
+      periodName: 'finale',
+      date: '2027-06-12',
+      students: [
+        { name: 'Rossi Anna', outcome: 'admitted', debts: [] },
+        { name: 'Bianchi Luca', outcome: 'suspended_judgement', debts: ['Matematica'] },
+      ],
+    });
+    expect(text).toContain('- Rossi Anna: ammesso/a');
+    expect(text).toContain('- Bianchi Luca: giudizio sospeso (carenze: Matematica)');
+  });
+});

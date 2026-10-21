@@ -30,6 +30,9 @@ export const schools = pgTable(
     annualMinutesBasis: annualMinutesBasisEnum('annual_minutes_basis')
       .notNull()
       .default('calendar'),
+    // Most insufficient subjects for which the final scrutinio proposes a suspended judgement
+    // rather than a non-admission: a criterion of the collegio docenti.
+    maxDebtSubjects: smallint('max_debt_subjects').notNull().default(3),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
@@ -41,6 +44,7 @@ export const schools = pgTable(
       'schools_lesson_weekdays_check',
       sql`cardinality(${t.lessonWeekdays}) > 0 and ${t.lessonWeekdays} <@ '{1,2,3,4,5,6,7}'::smallint[]`,
     ),
+    check('schools_max_debt_subjects_check', sql`${t.maxDebtSubjects} >= 0`),
     check('schools_max_assessments_per_day_check', sql`${t.maxAssessmentsPerDay} > 0`),
     check(
       'schools_max_assessments_per_week_check',

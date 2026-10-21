@@ -88,6 +88,8 @@ export const classGroups = pgTable(
     section: text('section').notNull(),
     // Annual timetable in minutes (monte ore), for the validity of the year.
     annualMinutes: integer('annual_minutes'),
+    // The teacher who coordinates the class and chairs its council for the principal.
+    coordinatorId: text('coordinator_id').references(() => users.id),
   },
   (t) => [
     tenantKey('class_groups', t),

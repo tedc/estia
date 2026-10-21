@@ -8,6 +8,10 @@ Breve: i dettagli stanno nei commit e nei documenti.
 - Calendario scolastico: festività nazionali calcolate, chiusure per scuola, plesso o classe,
   date di lezione dell'anno, giorni della settimana; monte ore dai giorni di lezione; il
   cruscotto non chiede firme nei giorni senza lezione. Test: 417 → 436.
+- Esiti dello scrutinio finale (ammesso, non ammesso, giudizio sospeso, anno non valido) con le
+  regole che rifiutano decisioni contraddittorie; carenze, prove di recupero, completamento di
+  settembre con credito; tabellone; dati della pagella; verbale in versioni approvato; coordinatore
+  per classe. Test: 436 → 453.
 
 ## 2026-10-20: registro di classe completo (solo API)
 

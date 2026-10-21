@@ -3,6 +3,33 @@
 Ogni voce: data, decisione, perché, alternative scartate. Le voci non si cancellano: una
 decisione superata si segna come tale e si rimanda a quella nuova.
 
+## 2026-10-21: esiti dello scrutinio finale, carenze, settembre, pagella, verbale, coordinatore
+
+**Decisione.** Nello scrutinio finale ogni studente ha un esito deciso dal consiglio
+(`scrutiny_students.outcome`): ammesso, non ammesso (con motivazione), giudizio sospeso (con le
+carenze: tutte le materie insufficienti) o anno non valido (solo se le assenze, deroghe comprese,
+superano il limite, e allora è l'unico esito). Il dominio propone l'esito dai voti
+(`proposeOutcome`) e rifiuta le decisioni che li contraddicono (`checkOutcome`), non decide al
+posto del consiglio. Lo scrutinio finale non si chiude senza esiti; il credito va solo agli
+ammessi; per il giudizio sospeso arriva a settembre (`deferred_outcomes`), con la media M
+ricalcolata con i voti delle prove di recupero (`recovery_results`). Tabellone
+(`GET scrutinies/:id/board`) solo per il consiglio; dati della pagella
+(`GET scrutinies/:id/report-cards/:studentId`) a scrutinio chiuso anche per famiglia e studente.
+Il verbale è testo in versioni, la prima può essere una bozza dai dati; si approva l'ultima
+versione, una volta. Il coordinatore è per classe (`class_groups.coordinator_id`, nominato
+dall'amministrazione tra i docenti della classe): per una classe senza nomina vale la regola di
+prima (ruolo `class_coordinator` e cattedra nella classe).
+**Perché.** Esito, carenze e recupero sono gli atti che le famiglie aspettano e che gli altri
+registri gestiscono a parte, a mano.
+**Da verificare.** Voto di comportamento 6 → giudizio sospeso con elaborato di cittadinanza, sotto
+il 6 non ammissione (L. 150/2024, che modifica il DPR 122/2009 e il D.Lgs. 62/2017): il valore è
+il parametro `suspendedBehaviourGrade`; in quinta l'elaborato si discute all'esame e qui non è
+modellato. Il numero massimo di insufficienze per la sospensione (`schools.max_debt_subjects`,
+default 3) è un criterio del collegio (O.M. 92/2007), non della legge. L'ammissione all'esame con
+un'insufficienza motivata (D.Lgs. 62/2017, art. 13, c. 2) qui vale per qualsiasi numero di
+insufficienze, purché motivata. La pubblicazione del tabellone alle famiglie (solo «ammesso/non
+ammesso», indicazioni del Garante privacy) non c'è.
+
 ## 2026-10-21: calendario scolastico, monte ore dai giorni di lezione
 
 **Decisione.** Le festività nazionali le calcola il dominio (`packages/domain/src/calendar.ts`):

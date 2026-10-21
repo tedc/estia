@@ -95,6 +95,13 @@
 | Tabella                | Prefisso | Cosa rappresenta                                                  |
 |------------------------|----------|-------------------------------------------------------------------|
 | `calendar_closures`    | `cld`    | giorni senza lezione inseriti dalla scuola (festa del patrono, vacanze del calendario regionale, chiusura deliberata, sospensione straordinaria) per tutta la scuola, un plesso o una classe; si annulla. Le festività nazionali si calcolano, non si salvano. In più: `school_years.lessons_start_on`/`lessons_end_on` (primo e ultimo giorno di lezione) e, in `schools`, `lesson_weekdays` e `annual_minutes_basis` |
+| `scrutiny_students`    | —        | in più `outcome` (ammesso, non ammesso, giudizio sospeso, anno non valido) e `outcome_motivation`, decisi a scrutinio finale aperto |
+| `scrutiny_debts`       | `dbt`    | carenza di un giudizio sospeso: materia, voto dello scrutinio, cosa recuperare; cambia solo a scrutinio aperto |
+| `recovery_results`     | `rcv`    | esito della prova di recupero di una carenza (data, voto); uno valido per carenza; si annulla |
+| `deferred_outcomes`    | `dfo`    | completamento dello scrutinio a settembre: ammesso o non ammesso (con motivazione), nuova media e credito (III e IV); uno valido per studente; si annulla |
+| `scrutiny_minutes`     | `vrb`    | verbale dello scrutinio, una riga per versione; una versione si approva una volta, poi niente più versioni |
+| `class_groups`         | —        | in più `coordinator_id`: il coordinatore della classe (presiede il consiglio su delega) |
+| `schools`              | —        | in più `max_debt_subjects`: oltre quante insufficienze la proposta è la non ammissione (criterio del collegio) |
 
 ## Regole di dominio già implementate
 
@@ -118,6 +125,7 @@
 | Lista di evacuazione: chi è atteso in aula in un momento (iscritti meno assenti, non ancora entrati, usciti, fuori classe, non in aula nell'ora di religione); ora di lezione in corso dall'orario delle ore, intervallo compreso | `packages/domain/src/presence.ts`, `packages/domain/src/clock.ts` |
 | Misure compensative e dispensative: elenco controllato, misure in vigore dall'ultima versione dell'ultimo anno di ciascun piano, filtro per materia | `packages/domain/src/student-plans.ts` |
 | Calendario: festività nazionali (Pasqua e Lunedì dell'Angelo calcolati, 4 ottobre dal 2026), giorno di lezione o motivo per cui non lo è, chiusure per scuola, plesso o classe, monte ore dai giorni di lezione | `packages/domain/src/calendar.ts` |
+| Esito dello scrutinio finale: proposta dai voti (insufficienze, comportamento, validità), controllo della decisione del consiglio (motivazione, carenze, niente sospensione in quinta, ammissione all'esame con insufficienza motivata), completamento di settembre, bozza del verbale | `packages/domain/src/outcomes.ts` |
 | Ruolo della firma dalla cattedra (prima quella della materia), supplente libero e diverso dall'assente, consegna dei compiti non prima della lezione | `packages/domain/src/lessons.ts` |
 
 ## Scelte da raffinare con l'uso

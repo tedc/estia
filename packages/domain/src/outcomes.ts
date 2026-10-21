@@ -1,0 +1,203 @@
+import type { DeferredOutcome, FinalOutcome } from './vocabulary';
+
+/**
+ * Outcomes of the final scrutinio (DPR 122/2009, art. 4, c. 5-6; O.M. 92/2007 for the suspended
+ * judgement; D.Lgs. 62/2017, art. 13, for the admission to the State exam; L. 150/2024 for the
+ * behaviour grade). The class council decides: these rules propose an outcome and refuse
+ * decisions that contradict the grades, never decide in its place.
+ */
+
+export interface OutcomeRules {
+  /**
+   * The most subjects with an insufficient grade for which the council may suspend the
+   * judgement instead of not admitting: a criterion of the collegio docenti, not of the law.
+   */
+  maxDebtSubjects: number;
+  /** Below this a grade is insufficient. */
+  passMark: number;
+  /**
+   * With this behaviour grade the judgement is suspended (an essay on active citizenship),
+   * below it the student is not admitted (L. 150/2024).
+   */
+  suspendedBehaviourGrade: number;
+}
+
+export const DEFAULT_OUTCOME_RULES: OutcomeRules = {
+  maxDebtSubjects: 3,
+  passMark: 6,
+  suspendedBehaviourGrade: 6,
+};
+
+export interface OutcomeInput {
+  /** Year of course, 1–5: the fifth ends with the admission to the State exam. */
+  level: number;
+  grades: readonly { subjectId: string; grade: number }[];
+  behaviourGrade: number;
+  /** Attendance validity (derogations already counted): `false` only when over the limit. */
+  yearValid: boolean;
+}
+
+export interface OutcomeProposal {
+  outcome: FinalOutcome;
+  /** Subjects with an insufficient grade: the debts (carenze) of a suspended judgement. */
+  insufficientSubjectIds: string[];
+}
+
+/** The outcome the grades point to; the council confirms or decides otherwise with a reason. */
+export function proposeOutcome(
+  input: OutcomeInput,
+  rules: OutcomeRules = DEFAULT_OUTCOME_RULES,
+): OutcomeProposal {
+  const insufficientSubjectIds = input.grades
+    .filter((g) => g.grade < rules.passMark)
+    .map((g) => g.subjectId);
+  if (!input.yearValid) return { outcome: 'year_not_valid', insufficientSubjectIds };
+  if (input.behaviourGrade < rules.suspendedBehaviourGrade)
+    return { outcome: 'not_admitted', insufficientSubjectIds };
+  if (input.level === 5)
+    return {
+      outcome: insufficientSubjectIds.length === 0 ? 'admitted' : 'not_admitted',
+      insufficientSubjectIds,
+    };
+  if (insufficientSubjectIds.length > rules.maxDebtSubjects)
+    return { outcome: 'not_admitted', insufficientSubjectIds };
+  if (insufficientSubjectIds.length > 0 || input.behaviourGrade === rules.suspendedBehaviourGrade)
+    return { outcome: 'suspended_judgement', insufficientSubjectIds };
+  return { outcome: 'admitted', insufficientSubjectIds };
+}
+
+export interface OutcomeDecision {
+  outcome: FinalOutcome;
+  motivation: string | null;
+  debtSubjectIds: readonly string[];
+}
+
+export type OutcomeCheck =
+  | { ok: true }
+  | {
+      ok: false;
+      reason:
+        | 'year_not_valid_required'
+        | 'year_valid'
+        | 'motivation_required'
+        | 'no_suspension_in_final_year'
+        | 'debts_required'
+        | 'debts_not_allowed'
+        | 'debt_not_insufficient'
+        | 'insufficient_grades'
+        | 'behaviour_insufficient';
+    };
+
+/**
+ * A decision the grades allow. Non-admission always has a motivation; in the fifth year the
+ * council may admit with an insufficiency, with a motivation (D.Lgs. 62/2017, art. 13, c. 2). A
+ * suspended judgement lists its debts, each an insufficient subject, unless it comes from the
+ * behaviour grade alone. A year not valid is decided only on the attendance.
+ */
+export function checkOutcome(
+  input: OutcomeInput,
+  decision: OutcomeDecision,
+  rules: OutcomeRules = DEFAULT_OUTCOME_RULES,
+): OutcomeCheck {
+  const insufficient = new Set(
+    input.grades.filter((g) => g.grade < rules.passMark).map((g) => g.subjectId),
+  );
+  const motivated = decision.motivation !== null && decision.motivation.trim().length > 0;
+  if (!input.yearValid && decision.outcome !== 'year_not_valid')
+    return { ok: false, reason: 'year_not_valid_required' };
+  if (input.yearValid && decision.outcome === 'year_not_valid')
+    return { ok: false, reason: 'year_valid' };
+  if (decision.outcome !== 'suspended_judgement' && decision.debtSubjectIds.length > 0)
+    return { ok: false, reason: 'debts_not_allowed' };
+  switch (decision.outcome) {
+    case 'year_not_valid':
+      return { ok: true };
+    case 'not_admitted':
+      return motivated ? { ok: true } : { ok: false, reason: 'motivation_required' };
+    case 'admitted':
+      if (input.behaviourGrade <= rules.suspendedBehaviourGrade && input.level < 5)
+        return { ok: false, reason: 'behaviour_insufficient' };
+      if (input.behaviourGrade < rules.suspendedBehaviourGrade)
+        return { ok: false, reason: 'behaviour_insufficient' };
+      if (insufficient.size > 0) {
+        if (input.level < 5) return { ok: false, reason: 'insufficient_grades' };
+        if (!motivated) return { ok: false, reason: 'motivation_required' };
+      }
+      return { ok: true };
+    case 'suspended_judgement': {
+      if (input.level === 5) return { ok: false, reason: 'no_suspension_in_final_year' };
+      if (input.behaviourGrade < rules.suspendedBehaviourGrade)
+        return { ok: false, reason: 'behaviour_insufficient' };
+      if (decision.debtSubjectIds.some((s) => !insufficient.has(s)))
+        return { ok: false, reason: 'debt_not_insufficient' };
+      const fromBehaviour = input.behaviourGrade === rules.suspendedBehaviourGrade;
+      if (decision.debtSubjectIds.length === 0 && !fromBehaviour)
+        return { ok: false, reason: 'debts_required' };
+      if (decision.debtSubjectIds.length < insufficient.size)
+        return { ok: false, reason: 'debts_required' };
+      return { ok: true };
+    }
+  }
+}
+
+export interface DeferredDecisionInput {
+  /** The recovery result of each debt: `null` = not yet recorded. */
+  recoveryGrades: readonly (number | null)[];
+  outcome: DeferredOutcome;
+  motivation: string | null;
+}
+
+export type DeferredCheck =
+  | { ok: true }
+  | { ok: false; reason: 'recovery_missing' | 'motivation_required' | 'insufficient_grades' };
+
+/**
+ * Completing the scrutinio after the recovery tests: every debt has its result; admission
+ * needs every debt recovered (the council's grade), non-admission a motivation.
+ */
+export function checkDeferredOutcome(
+  input: DeferredDecisionInput,
+  passMark: number = DEFAULT_OUTCOME_RULES.passMark,
+): DeferredCheck {
+  if (input.recoveryGrades.some((g) => g === null))
+    return { ok: false, reason: 'recovery_missing' };
+  if (input.outcome === 'not_admitted')
+    return input.motivation?.trim() ? { ok: true } : { ok: false, reason: 'motivation_required' };
+  if (input.recoveryGrades.some((g) => (g as number) < passMark))
+    return { ok: false, reason: 'insufficient_grades' };
+  return { ok: true };
+}
+
+export interface MinutesFacts {
+  className: string;
+  schoolYear: string;
+  periodName: string;
+  date: string;
+  students: readonly { name: string; outcome: FinalOutcome | null; debts: readonly string[] }[];
+}
+
+const OUTCOME_WORDS: Record<FinalOutcome, string> = {
+  admitted: 'ammesso/a',
+  not_admitted: 'non ammesso/a',
+  suspended_judgement: 'giudizio sospeso',
+  year_not_valid: 'anno non valido (frequenza)',
+};
+
+/**
+ * A first draft of the minutes (verbale) from the data of the scrutinio: the council edits and
+ * approves it. Only facts the register holds, no legal formulas invented.
+ */
+export function scrutinyMinutesDraft(facts: MinutesFacts): string {
+  const lines = [
+    `Scrutinio ${facts.periodName}, classe ${facts.className}, anno scolastico ${facts.schoolYear}.`,
+    `Data: ${facts.date}.`,
+    '',
+    'Esiti:',
+    ...facts.students.map((s) => {
+      const outcome = s.outcome ? OUTCOME_WORDS[s.outcome] : 'da deliberare';
+      const debts = s.debts.length ? ` (carenze: ${s.debts.join(', ')})` : '';
+      return `- ${s.name}: ${outcome}${debts}`;
+    }),
+  ];
+  return lines.join('\n');
+}

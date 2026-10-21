@@ -1,5 +1,14 @@
 import { z } from 'zod';
-import { idOf } from './common';
+import { DateSchema, idOf } from './common';
+
+// Kept in sync with packages/domain/src/vocabulary.ts (a test in apps/api checks it).
+export const FINAL_OUTCOMES = [
+  'admitted',
+  'not_admitted',
+  'suspended_judgement',
+  'year_not_valid',
+] as const;
+export const DEFERRED_OUTCOMES = ['admitted', 'not_admitted'] as const;
 
 const FinalGradeSchema = z.number().int().min(1).max(10);
 
@@ -43,6 +52,9 @@ export const ScrutinySchema = ScrutinySummarySchema.extend({
       behaviourGrade: z.number().nullable(),
       finalAverage: z.number().nullable(),
       credit: z.number().nullable(),
+      /** Final scrutinio: the council's decision, `null` until decided. */
+      outcome: z.enum(FINAL_OUTCOMES).nullable(),
+      outcomeMotivation: z.string().nullable(),
       grades: z.array(
         z.object({
           subjectId: z.string(),
@@ -57,6 +69,137 @@ export const ScrutinySchema = ScrutinySummarySchema.extend({
   ),
 });
 
+export const SetCoordinatorSchema = z.object({ teacherId: idOf('user') });
+
+export const SetOutcomeSchema = z.object({
+  studentId: idOf('student'),
+  outcome: z.enum(FINAL_OUTCOMES),
+  /** Required to refuse the admission, and to admit to the exam with an insufficiency. */
+  motivation: z.string().trim().min(3).max(4000).optional(),
+  /** The debts (carenze) of a suspended judgement: every insufficient subject. */
+  debts: z
+    .array(z.object({ subjectId: idOf('subject'), note: z.string().trim().max(2000).optional() }))
+    .max(20)
+    .default([]),
+});
+
+export const ScrutinyDebtSchema = z.object({
+  id: z.string(),
+  scrutinyId: z.string(),
+  studentId: z.string(),
+  subjectId: z.string(),
+  subjectName: z.string(),
+  grade: z.number(),
+  note: z.string().nullable(),
+  recovery: z
+    .object({ id: z.string(), heldOn: z.string(), grade: z.number(), note: z.string().nullable() })
+    .nullable(),
+});
+
+/** Tabellone: the class at a glance, for the council. */
+export const ScrutinyBoardSchema = z.object({
+  scrutinyId: z.string(),
+  classGroupId: z.string(),
+  className: z.string(),
+  periodName: z.string(),
+  isFinal: z.boolean(),
+  closedAt: z.string().nullable(),
+  subjects: z.array(z.object({ id: z.string(), name: z.string() })),
+  students: z.array(
+    z.object({
+      studentId: z.string(),
+      givenName: z.string(),
+      familyName: z.string(),
+      grades: z.array(z.object({ subjectId: z.string(), grade: z.number().nullable() })),
+      behaviourGrade: z.number().nullable(),
+      finalAverage: z.number().nullable(),
+      credit: z.number().nullable(),
+      validity: z.enum(['ok', 'at_risk', 'over_limit', 'unknown']),
+      /** What the grades point to; the council decides. `null` until grades and behaviour exist. */
+      proposedOutcome: z.enum(FINAL_OUTCOMES).nullable(),
+      outcome: z.enum(FINAL_OUTCOMES).nullable(),
+      debtSubjectIds: z.array(z.string()),
+      deferredOutcome: z.enum(DEFERRED_OUTCOMES).nullable(),
+    }),
+  ),
+});
+
+/** The data of the report card (documento di valutazione), ready to print. */
+export const ReportCardSchema = z.object({
+  school: z.object({ name: z.string(), ministryCode: z.string() }),
+  schoolYear: z.string(),
+  className: z.string(),
+  period: z.object({ name: z.string(), isFinal: z.boolean() }),
+  student: z.object({
+    studentId: z.string(),
+    givenName: z.string(),
+    familyName: z.string(),
+    birthDate: z.string(),
+  }),
+  subjects: z.array(z.object({ subjectId: z.string(), name: z.string(), grade: z.number() })),
+  behaviourGrade: z.number(),
+  absentMinutes: z.number(),
+  finalAverage: z.number().nullable(),
+  credit: z.number().nullable(),
+  outcome: z.enum(FINAL_OUTCOMES).nullable(),
+  debts: z.array(
+    z.object({
+      subjectName: z.string(),
+      grade: z.number(),
+      note: z.string().nullable(),
+      recoveryGrade: z.number().nullable(),
+    }),
+  ),
+  deferred: z
+    .object({
+      outcome: z.enum(DEFERRED_OUTCOMES),
+      decidedOn: z.string(),
+      credit: z.number().nullable(),
+    })
+    .nullable(),
+  closedAt: z.string(),
+});
+
+export const CreateMinutesSchema = z.object({
+  /** Omitted: a first draft from the data of the scrutinio. */
+  body: z.string().trim().min(10).max(100_000).optional(),
+});
+
+export const MinutesVersionSchema = z.object({
+  id: z.string(),
+  version: z.number(),
+  body: z.string(),
+  createdBy: z.string(),
+  createdAt: z.string(),
+  approvedAt: z.string().nullable(),
+  approvedBy: z.string().nullable(),
+});
+
+export const RecordRecoveryResultSchema = z.object({
+  debtId: idOf('scrutinyDebt'),
+  heldOn: DateSchema,
+  grade: z.number().int().min(1).max(10),
+  note: z.string().trim().max(2000).optional(),
+});
+
+export const CompleteOutcomeSchema = z.object({
+  studentId: idOf('student'),
+  outcome: z.enum(DEFERRED_OUTCOMES),
+  motivation: z.string().trim().min(3).max(4000).optional(),
+  decidedOn: DateSchema,
+  /** The council assigns the upper end of the credit band. */
+  upperBand: z.boolean().default(false),
+});
+
+export type SetCoordinator = z.infer<typeof SetCoordinatorSchema>;
+export type SetOutcome = z.infer<typeof SetOutcomeSchema>;
+export type ScrutinyDebt = z.infer<typeof ScrutinyDebtSchema>;
+export type ScrutinyBoard = z.infer<typeof ScrutinyBoardSchema>;
+export type ReportCard = z.infer<typeof ReportCardSchema>;
+export type CreateMinutes = z.infer<typeof CreateMinutesSchema>;
+export type MinutesVersion = z.infer<typeof MinutesVersionSchema>;
+export type RecordRecoveryResult = z.infer<typeof RecordRecoveryResultSchema>;
+export type CompleteOutcome = z.infer<typeof CompleteOutcomeSchema>;
 export type OpenScrutiny = z.infer<typeof OpenScrutinySchema>;
 export type SetScrutinyGrade = z.infer<typeof SetScrutinyGradeSchema>;
 export type SetBehaviour = z.infer<typeof SetBehaviourSchema>;

@@ -33,6 +33,8 @@ import { RegisterService } from './register/register.service';
 import { SafetyController } from './safety/safety.controller';
 import { SafetyService } from './safety/safety.service';
 import { SchoolContextGuard } from './school-context/school-context.guard';
+import { OutcomesController } from './scrutiny/outcomes.controller';
+import { OutcomesService } from './scrutiny/outcomes.service';
 import { ScrutinyController } from './scrutiny/scrutiny.controller';
 import { ScrutinyService } from './scrutiny/scrutiny.service';
 import { StructureController } from './structure/structure.controller';
@@ -81,6 +83,7 @@ export class AppModule implements OnApplicationShutdown {
         MandatoryHoursController,
         SafetyController,
         CalendarController,
+        OutcomesController,
       ],
       providers: [
         { provide: APP_CONFIG, useValue: config },
@@ -109,6 +112,7 @@ export class AppModule implements OnApplicationShutdown {
         MandatoryHoursService,
         SafetyService,
         CalendarService,
+        OutcomesService,
       ],
       exports: [AUTH],
     };

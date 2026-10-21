@@ -195,3 +195,20 @@ export type CalendarClosureKind = (typeof CALENDAR_CLOSURE_KINDS)[number];
  */
 export const ANNUAL_MINUTES_BASES = ['teaching_weeks', 'calendar'] as const;
 export type AnnualMinutesBasis = (typeof ANNUAL_MINUTES_BASES)[number];
+
+/**
+ * Outcome of the final scrutinio for a student: admitted to the next year (or to the State exam
+ * in the fifth year), not admitted, judgement suspended until the recovery tests (sospensione del
+ * giudizio, not in the fifth year), not assessed because the year is not valid (attendance).
+ */
+export const FINAL_OUTCOMES = [
+  'admitted',
+  'not_admitted',
+  'suspended_judgement',
+  'year_not_valid',
+] as const;
+export type FinalOutcome = (typeof FINAL_OUTCOMES)[number];
+
+/** Outcome of the completion of the final scrutinio after the recovery tests (September). */
+export const DEFERRED_OUTCOMES = ['admitted', 'not_admitted'] as const;
+export type DeferredOutcome = (typeof DEFERRED_OUTCOMES)[number];

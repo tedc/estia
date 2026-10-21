@@ -281,6 +281,27 @@
       "when": 1792573182018,
       "tag": "0039_calendar_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1792573710205,
+      "tag": "0040_scrutiny_outcomes",
+      "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1792573732769,
+      "tag": "0041_scrutiny_outcomes_rls",
+      "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1792573792462,
+      "tag": "0042_outcome_rules",
+      "breakpoints": true
     }
   ]
 }

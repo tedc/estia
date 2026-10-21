@@ -159,6 +159,16 @@ describe.skipIf(!HAS_TEST_DATABASE)('scrutini, end to end', () => {
   });
 
   it('keeps the upper end of the band for behaviour of at least 9', async () => {
+    expect(error(await coordinator.client.post(`/scrutinies/${ids.final}/close`, {}))).toEqual([
+      422,
+      'outcome_missing',
+    ]);
+    await created(
+      coordinator.client.post(`/scrutinies/${ids.final}/outcomes`, {
+        studentId: s.studentId,
+        outcome: 'admitted',
+      }),
+    );
     expect(
       error(
         await coordinator.client.post(`/scrutinies/${ids.final}/close`, {

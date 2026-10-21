@@ -24,15 +24,9 @@ import {
 } from '@registro/db';
 import { creditFor, newId, proposeGrade, scrutinyAverage, weightedAverage } from '@registro/domain';
 import { and, asc, eq, gte, inArray, isNull, lte, notInArray, or } from 'drizzle-orm';
-import {
-  hasAnyRole,
-  isAdmin,
-  requireClassRegisterAccess,
-  teachesClass,
-  todayInItaly,
-} from '../common/access';
+import { requireClassRegisterAccess, requireCouncilChair, todayInItaly } from '../common/access';
 import { SchoolActions } from '../common/actions';
-import { badRequest, forbidden, notFound, unprocessable } from '../common/api-errors';
+import { badRequest, notFound, unprocessable } from '../common/api-errors';
 import type { SchoolContext } from '../school-context/school-context';
 
 // Not graded with a number in the scrutinio (IRC) or not a subject of their own (sostegno).
@@ -205,6 +199,8 @@ export class ScrutinyService {
           behaviourGrade: row.behaviourGrade,
           finalAverage: row.finalAverage === null ? null : Number(row.finalAverage),
           credit: row.credit,
+          outcome: row.outcome,
+          outcomeMotivation: row.outcomeMotivation,
           grades: proposals
             .filter((p) => p.studentId === row.studentId)
             .map((p) => ({
@@ -320,6 +316,8 @@ export class ScrutinyService {
           'scrutiny_incomplete',
           'Mancano voti o il voto di comportamento: completa prima di chiudere.',
         );
+      if (locked.isFinal && people.some((p) => p.outcome === null))
+        throw unprocessable('outcome_missing', 'Manca l’esito di uno o più studenti.');
 
       const credits: Record<string, number | null> = {};
       for (const person of people) {
@@ -331,7 +329,8 @@ export class ScrutinyService {
           behaviour,
         ]) as number;
         let credit: number | null = null;
-        if (locked.isFinal) {
+        // The credit goes to the admitted; a suspended judgement gets it in September.
+        if (locked.isFinal && person.outcome === 'admitted') {
           const decision = creditFor({
             level: classGroup?.level ?? 0,
             average,
@@ -383,24 +382,6 @@ export class ScrutinyService {
     if (scrutiny.closedAt) throw unprocessable('scrutiny_closed', 'Lo scrutinio è chiuso.');
     return scrutiny;
   }
-}
-
-/** Who chairs the class council here: the administration, or a coordinator teaching the class. */
-async function requireCouncilChair(
-  tx: TenantTransaction,
-  ctx: SchoolContext,
-  classGroupId: string,
-) {
-  if (isAdmin(ctx)) return;
-  if (
-    hasAnyRole(ctx, ['class_coordinator']) &&
-    (await teachesClass(tx, ctx.userId, classGroupId, todayInItaly()))
-  )
-    return;
-  throw forbidden(
-    'council_chair_required',
-    'Lo scrutinio lo apre e lo chiude il coordinatore della classe o la presidenza.',
-  );
 }
 
 function toSummary(row: typeof scrutinies.$inferSelect): ScrutinySummary {

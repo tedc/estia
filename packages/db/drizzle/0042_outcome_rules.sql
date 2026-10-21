@@ -1,0 +1,2 @@
+ALTER TABLE "schools" ADD COLUMN "max_debt_subjects" smallint DEFAULT 3 NOT NULL;--> statement-breakpoint
+ALTER TABLE "schools" ADD CONSTRAINT "schools_max_debt_subjects_check" CHECK ("schools"."max_debt_subjects" >= 0);

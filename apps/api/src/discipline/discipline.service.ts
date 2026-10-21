@@ -17,11 +17,10 @@ import { and, asc, eq, inArray } from 'drizzle-orm';
 import {
   ADMIN_ROLES,
   classOfStudent,
-  hasAnyRole,
   isAdmin,
+  isClassCoordinator,
   relationToStudent,
   requireAnyRole,
-  teachesClass,
   todayInItaly,
 } from '../common/access';
 import { SchoolActions } from '../common/actions';
@@ -156,11 +155,7 @@ export class DisciplineService {
     date: string,
   ) {
     if (isAdmin(ctx)) return;
-    if (
-      hasAnyRole(ctx, ['class_coordinator']) &&
-      (await teachesClass(tx, ctx.userId, classGroupId, date))
-    )
-      return;
+    if (await isClassCoordinator(tx, ctx, classGroupId, date)) return;
     throw forbidden(
       'recorder_required',
       'Registra il provvedimento la presidenza, la segreteria o il coordinatore della classe.',

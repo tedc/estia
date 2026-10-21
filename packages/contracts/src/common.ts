@@ -41,6 +41,10 @@ export const ID_PREFIX = {
   pctoActivity: 'pct',
   healthNote: 'hln',
   calendarClosure: 'cld',
+  scrutinyDebt: 'dbt',
+  recoveryResult: 'rcv',
+  deferredOutcome: 'dfo',
+  scrutinyMinutes: 'vrb',
 } as const;
 
 /** A public id of one entity, e.g. `idOf('student')` accepts `stu_…` only. */

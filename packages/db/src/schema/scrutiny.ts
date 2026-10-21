@@ -2,6 +2,8 @@ import { sql } from 'drizzle-orm';
 import {
   boolean,
   check,
+  date,
+  index,
   numeric,
   pgTable,
   primaryKey,
@@ -9,8 +11,10 @@ import {
   text,
   timestamp,
   unique,
+  uniqueIndex,
 } from 'drizzle-orm/pg-core';
-import { sameSchool, tenantColumns, tenantKey } from './columns';
+import { cancellationColumns, sameSchool, tenantColumns, tenantKey } from './columns';
+import { deferredOutcomeEnum, finalOutcomeEnum } from './enums';
 import { students } from './people';
 import { classGroups, periods, subjects } from './structure';
 import { users } from './users';
@@ -93,6 +97,9 @@ export const scrutinyStudents = pgTable(
     behaviourGrade: smallint('behaviour_grade'),
     finalAverage: numeric('final_average', { precision: 4, scale: 2 }),
     credit: smallint('credit'),
+    // Final scrutinio only: the council's decision, with its motivation when the law asks one.
+    outcome: finalOutcomeEnum('outcome'),
+    outcomeMotivation: text('outcome_motivation'),
     updatedBy: text('updated_by').references(() => users.id),
     updatedAt: timestamp('updated_at', { withTimezone: true }),
   },
@@ -115,6 +122,149 @@ export const scrutinyStudents = pgTable(
       'scrutiny_students_student_fk',
       { schoolId: t.schoolId, column: t.studentId },
       students,
+    ),
+  ],
+);
+
+/**
+ * A debt (carenza) of a suspended judgement: a subject with an insufficient grade the student
+ * recovers before the next year. Written while the final scrutinio is open, frozen with it.
+ */
+export const scrutinyDebts = pgTable(
+  'scrutiny_debts',
+  {
+    ...tenantColumns(),
+    scrutinyId: text('scrutiny_id').notNull(),
+    studentId: text('student_id').notNull(),
+    subjectId: text('subject_id').notNull(),
+    // The grade of the scrutinio in that subject.
+    grade: smallint('grade').notNull(),
+    // What to recover (gaps, contents), for the family and the recovery course.
+    note: text('note'),
+  },
+  (t) => [
+    tenantKey('scrutiny_debts', t),
+    unique('scrutiny_debts_unique').on(t.scrutinyId, t.studentId, t.subjectId),
+    index('scrutiny_debts_student_idx').on(t.studentId),
+    check('scrutiny_debts_grade_check', sql`${t.grade} between 1 and 5`),
+    sameSchool(
+      'scrutiny_debts_scrutiny_fk',
+      { schoolId: t.schoolId, column: t.scrutinyId },
+      scrutinies,
+    ),
+    sameSchool(
+      'scrutiny_debts_student_fk',
+      { schoolId: t.schoolId, column: t.studentId },
+      students,
+    ),
+    sameSchool(
+      'scrutiny_debts_subject_fk',
+      { schoolId: t.schoolId, column: t.subjectId },
+      subjects,
+    ),
+  ],
+);
+
+/** The result of the recovery test of a debt: an act, one standing per debt. */
+export const recoveryResults = pgTable(
+  'recovery_results',
+  {
+    ...tenantColumns(),
+    debtId: text('debt_id').notNull(),
+    heldOn: date('held_on').notNull(),
+    grade: smallint('grade').notNull(),
+    note: text('note'),
+    recordedBy: text('recorded_by')
+      .notNull()
+      .references(() => users.id),
+    ...cancellationColumns(),
+  },
+  (t) => [
+    tenantKey('recovery_results', t),
+    uniqueIndex('recovery_results_debt_unique').on(t.debtId).where(sql`${t.cancelledAt} is null`),
+    check('recovery_results_grade_check', sql`${t.grade} between 1 and 10`),
+    sameSchool(
+      'recovery_results_debt_fk',
+      { schoolId: t.schoolId, column: t.debtId },
+      scrutinyDebts,
+    ),
+  ],
+);
+
+/**
+ * The completion of the final scrutinio for a suspended student, after the recovery tests:
+ * admitted or not, with the final average and (years III–IV) the credit. An act.
+ */
+export const deferredOutcomes = pgTable(
+  'deferred_outcomes',
+  {
+    ...tenantColumns(),
+    scrutinyId: text('scrutiny_id').notNull(),
+    studentId: text('student_id').notNull(),
+    outcome: deferredOutcomeEnum('outcome').notNull(),
+    motivation: text('motivation'),
+    finalAverage: numeric('final_average', { precision: 4, scale: 2 }),
+    credit: smallint('credit'),
+    decidedOn: date('decided_on').notNull(),
+    recordedBy: text('recorded_by')
+      .notNull()
+      .references(() => users.id),
+    ...cancellationColumns(),
+  },
+  (t) => [
+    tenantKey('deferred_outcomes', t),
+    uniqueIndex('deferred_outcomes_unique')
+      .on(t.scrutinyId, t.studentId)
+      .where(sql`${t.cancelledAt} is null`),
+    check(
+      'deferred_outcomes_motivation_check',
+      sql`${t.outcome} = 'admitted' or (${t.motivation} is not null and btrim(${t.motivation}) <> '')`,
+    ),
+    check(
+      'deferred_outcomes_credit_check',
+      sql`${t.credit} is null or ${t.credit} between 7 and 15`,
+    ),
+    sameSchool(
+      'deferred_outcomes_scrutiny_fk',
+      { schoolId: t.schoolId, column: t.scrutinyId },
+      scrutinies,
+    ),
+    sameSchool(
+      'deferred_outcomes_student_fk',
+      { schoolId: t.schoolId, column: t.studentId },
+      students,
+    ),
+  ],
+);
+
+/**
+ * The minutes (verbale) of a scrutinio, one row per version, never edited. A version is approved
+ * once; after that no new version (trigger in the migration).
+ */
+export const scrutinyMinutes = pgTable(
+  'scrutiny_minutes',
+  {
+    ...tenantColumns(),
+    scrutinyId: text('scrutiny_id').notNull(),
+    version: smallint('version').notNull(),
+    body: text('body').notNull(),
+    createdBy: text('created_by')
+      .notNull()
+      .references(() => users.id),
+    approvedAt: timestamp('approved_at', { withTimezone: true }),
+    approvedBy: text('approved_by').references(() => users.id),
+  },
+  (t) => [
+    tenantKey('scrutiny_minutes', t),
+    unique('scrutiny_minutes_version_unique').on(t.scrutinyId, t.version),
+    uniqueIndex('scrutiny_minutes_approved_unique')
+      .on(t.scrutinyId)
+      .where(sql`${t.approvedAt} is not null`),
+    check('scrutiny_minutes_body_check', sql`btrim(${t.body}) <> ''`),
+    sameSchool(
+      'scrutiny_minutes_scrutiny_fk',
+      { schoolId: t.schoolId, column: t.scrutinyId },
+      scrutinies,
     ),
   ],
 );

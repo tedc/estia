@@ -148,6 +148,42 @@ export async function classOfStudent(
   return rows[0]?.classGroupId ?? null;
 }
 
+/**
+ * The coordinator of a class: the teacher designated for it (`class_groups.coordinator_id`), who
+ * must still teach there; for a class without a designated coordinator, any `class_coordinator`
+ * teaching in it (the rule before 21/10/2026).
+ */
+export async function isClassCoordinator(
+  tx: TenantTransaction,
+  context: SchoolContext,
+  classGroupId: string,
+  date: string,
+): Promise<boolean> {
+  if (!hasAnyRole(context, ['teacher', 'class_coordinator'])) return false;
+  const [row] = await tx
+    .select({ coordinatorId: classGroups.coordinatorId })
+    .from(classGroups)
+    .where(eq(classGroups.id, classGroupId));
+  if (!row) return false;
+  if (row.coordinatorId !== null && row.coordinatorId !== context.userId) return false;
+  if (row.coordinatorId === null && !hasAnyRole(context, ['class_coordinator'])) return false;
+  return teachesClass(tx, context.userId, classGroupId, date);
+}
+
+/** Who chairs the class council here: the administration, or the coordinator of the class. */
+export async function requireCouncilChair(
+  tx: TenantTransaction,
+  context: SchoolContext,
+  classGroupId: string,
+): Promise<void> {
+  if (isAdmin(context)) return;
+  if (await isClassCoordinator(tx, context, classGroupId, todayInItaly())) return;
+  throw forbidden(
+    'council_chair_required',
+    'Lo scrutinio lo apre e lo chiude il coordinatore della classe o la presidenza.',
+  );
+}
+
 /** May act on the register of a class: admins always, teachers with a valid teaching post there. */
 export async function requireClassRegisterAccess(
   tx: TenantTransaction,

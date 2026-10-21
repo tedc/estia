@@ -10,6 +10,7 @@ export * from './ids';
 export * from './lessons';
 export * from './mandatory-hours';
 export * from './meetings';
+export * from './outcomes';
 export * from './presence';
 export * from './scrutiny';
 export * from './sign-in';

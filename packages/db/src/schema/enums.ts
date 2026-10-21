@@ -6,9 +6,11 @@ import {
   CALENDAR_CLOSURE_KINDS,
   CLASS_EVENT_KINDS,
   COMMUNICATION_SCOPES,
+  DEFERRED_OUTCOMES,
   DISCIPLINARY_BODIES,
   DISCIPLINARY_MEASURE_KINDS,
   EXEMPTION_KINDS,
+  FINAL_OUTCOMES,
   GRADE_KINDS,
   GUARDIAN_RELATIONSHIPS,
   HEALTH_NOTE_KINDS,
@@ -60,3 +62,5 @@ export const lessonTagEnum = pgEnum('lesson_tag', LESSON_TAGS);
 export const healthNoteKindEnum = pgEnum('health_note_kind', HEALTH_NOTE_KINDS);
 export const calendarClosureKindEnum = pgEnum('calendar_closure_kind', CALENDAR_CLOSURE_KINDS);
 export const annualMinutesBasisEnum = pgEnum('annual_minutes_basis', ANNUAL_MINUTES_BASES);
+export const finalOutcomeEnum = pgEnum('final_outcome', FINAL_OUTCOMES);
+export const deferredOutcomeEnum = pgEnum('deferred_outcome', DEFERRED_OUTCOMES);
