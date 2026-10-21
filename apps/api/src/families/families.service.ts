@@ -1,0 +1,214 @@
+import { Injectable } from '@nestjs/common';
+import type {
+  CancelRequest,
+  CreatedResponse,
+  CreatePickupDelegation,
+  DenyGuardianAccess,
+  GuardianSettings,
+  PickupDelegation,
+  StudentGuardians,
+} from '@registro/contracts';
+import {
+  guardianships,
+  pickupDelegations,
+  schools,
+  students,
+  type TenantTransaction,
+  users,
+} from '@registro/db';
+import { adulthoodDate, checkPickupDelegation, isAdult, newId } from '@registro/domain';
+import { and, asc, eq, gte, isNull, lte, or } from 'drizzle-orm';
+import {
+  ADMIN_ROLES,
+  isAdmin,
+  PRESIDENZA_ROLES,
+  relationToStudent,
+  requireAnyRole,
+  todayInItaly,
+} from '../common/access';
+import { SchoolActions } from '../common/actions';
+import { badRequest, forbidden, notFound } from '../common/api-errors';
+import { guardianMayAct } from '../common/guardians';
+import { cancellationBy, cancellationOf } from '../register/cancellation';
+import type { SchoolContext } from '../school-context/school-context';
+
+/**
+ * Families and guardianship: the guardians of a student (an excluded one shown only to the
+ * administration), the school's rule for students of age, pickup delegations.
+ */
+@Injectable()
+export class FamiliesService {
+  constructor(private readonly actions: SchoolActions) {}
+
+  updateSettings(ctx: SchoolContext, input: GuardianSettings): Promise<CreatedResponse> {
+    requireAnyRole(ctx, PRESIDENZA_ROLES);
+    return this.actions.write(ctx, async (tx) => {
+      await tx.update(schools).set(input).where(eq(schools.id, ctx.schoolId));
+      return {
+        result: { id: ctx.schoolId },
+        record: { action: 'school.guardian_settings', targetId: ctx.schoolId, details: input },
+      };
+    });
+  }
+
+  /** The administration and the student's teachers; an excluded guardian only for the former. */
+  guardians(ctx: SchoolContext, studentId: string): Promise<StudentGuardians> {
+    return this.actions.read(ctx, async (tx) => {
+      const relation = await relationToStudent(tx, ctx, studentId, todayInItaly());
+      if (relation !== 'admin' && relation !== 'teacher')
+        throw forbidden('not_your_student', 'Non puoi vedere i tutori di questo studente.');
+      const [student] = await tx.select().from(students).where(eq(students.id, studentId));
+      if (!student) throw notFound('student_not_found', 'Studente inesistente.');
+      const rows = await tx
+        .select({ g: guardianships, displayName: users.displayName })
+        .from(guardianships)
+        .innerJoin(users, eq(users.id, guardianships.userId))
+        .where(eq(guardianships.studentId, studentId))
+        .orderBy(asc(guardianships.createdAt));
+      return {
+        studentId,
+        adulthoodDate: adulthoodDate(student.birthDate),
+        isAdult: isAdult(student.birthDate, todayInItaly()),
+        guardians: rows
+          .filter((r) => relation === 'admin' || !r.g.accessDenied)
+          .map(({ g, displayName }) => ({
+            guardianshipId: g.id,
+            userId: g.userId,
+            displayName,
+            relationship: g.relationship,
+            canJustify: g.canJustify,
+            receivesCommunications: g.receivesCommunications,
+            accessDenied: g.accessDenied,
+            accessDeniedReason: relation === 'admin' ? g.accessDeniedReason : null,
+          })),
+      };
+    });
+  }
+
+  denyAccess(ctx: SchoolContext, id: string, input: DenyGuardianAccess): Promise<CreatedResponse> {
+    return this.setAccess(ctx, id, true, input.reason);
+  }
+
+  restoreAccess(
+    ctx: SchoolContext,
+    id: string,
+    input: DenyGuardianAccess,
+  ): Promise<CreatedResponse> {
+    return this.setAccess(ctx, id, false, input.reason);
+  }
+
+  createDelegation(
+    ctx: SchoolContext,
+    studentId: string,
+    input: CreatePickupDelegation,
+  ): Promise<CreatedResponse> {
+    const id = newId('pickupDelegation');
+    return this.actions.write(ctx, async (tx) => {
+      await this.requireDelegator(tx, ctx, studentId);
+      const [student] = await tx.select().from(students).where(eq(students.id, studentId));
+      if (!student) throw notFound('student_not_found', 'Studente inesistente.');
+      const check = checkPickupDelegation({
+        validFrom: input.validFrom,
+        validTo: input.validTo ?? null,
+        studentBirthDate: student.birthDate,
+      });
+      if (!check.ok)
+        throw badRequest(
+          check.reason,
+          check.reason === 'student_of_age'
+            ? 'Lo studente è maggiorenne: non serve una delega.'
+            : 'Date in ordine.',
+        );
+      await tx.insert(pickupDelegations).values({
+        id,
+        schoolId: ctx.schoolId,
+        studentId,
+        delegateName: input.delegateName,
+        identityDocument: input.identityDocument,
+        validFrom: input.validFrom,
+        validTo: input.validTo ?? null,
+        grantedBy: ctx.userId,
+      });
+      // The document number stays out of the audit log.
+      return {
+        result: { id },
+        record: { action: 'pickup_delegation.create', targetId: id, details: { studentId } },
+      };
+    });
+  }
+
+  cancelDelegation(ctx: SchoolContext, id: string, input: CancelRequest): Promise<CreatedResponse> {
+    return this.actions.write(ctx, async (tx) => {
+      const [row] = await tx.select().from(pickupDelegations).where(eq(pickupDelegations.id, id));
+      if (!row) throw notFound('pickup_delegation_not_found', 'Delega inesistente.');
+      await this.requireDelegator(tx, ctx, row.studentId);
+      await tx
+        .update(pickupDelegations)
+        .set(cancellationBy(ctx, input.reason))
+        .where(eq(pickupDelegations.id, id));
+      return {
+        result: { id },
+        record: { action: 'pickup_delegation.cancel', targetId: id, details: input },
+      };
+    });
+  }
+
+  /** The delegations valid on `on` (all of them without a date). */
+  delegations(ctx: SchoolContext, studentId: string, on?: string): Promise<PickupDelegation[]> {
+    return this.actions.read(ctx, async (tx) => {
+      await relationToStudent(tx, ctx, studentId, todayInItaly());
+      const rows = await tx
+        .select()
+        .from(pickupDelegations)
+        .where(
+          and(
+            eq(pickupDelegations.studentId, studentId),
+            on
+              ? and(
+                  isNull(pickupDelegations.cancelledAt),
+                  lte(pickupDelegations.validFrom, on),
+                  or(isNull(pickupDelegations.validTo), gte(pickupDelegations.validTo, on)),
+                )
+              : undefined,
+          ),
+        )
+        .orderBy(asc(pickupDelegations.validFrom));
+      return rows.map((r) => ({
+        id: r.id,
+        studentId: r.studentId,
+        delegateName: r.delegateName,
+        identityDocument: r.identityDocument,
+        validFrom: r.validFrom,
+        validTo: r.validTo,
+        grantedBy: r.grantedBy,
+        cancellation: cancellationOf(r),
+      }));
+    });
+  }
+
+  private setAccess(ctx: SchoolContext, id: string, denied: boolean, reason: string) {
+    requireAnyRole(ctx, ADMIN_ROLES);
+    return this.actions.write(ctx, async (tx) => {
+      const [row] = await tx.select().from(guardianships).where(eq(guardianships.id, id));
+      if (!row) throw notFound('guardianship_not_found', 'Tutela inesistente.');
+      await tx
+        .update(guardianships)
+        .set({ accessDenied: denied, accessDeniedReason: denied ? reason : null })
+        .where(eq(guardianships.id, id));
+      return {
+        result: { id },
+        record: {
+          action: denied ? 'guardianship.deny_access' : 'guardianship.restore_access',
+          targetId: id,
+          details: { studentId: row.studentId, reason },
+        },
+      };
+    });
+  }
+
+  private async requireDelegator(tx: TenantTransaction, ctx: SchoolContext, studentId: string) {
+    if (isAdmin(ctx)) return;
+    if (await guardianMayAct(tx, ctx.userId, studentId, 'delegate', todayInItaly())) return;
+    throw forbidden('may_not_delegate', 'Delega un genitore o tutore di uno studente minorenne.');
+  }
+}

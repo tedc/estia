@@ -30,6 +30,7 @@ import {
 } from '../common/access';
 import { SchoolActions } from '../common/actions';
 import { forbidden, notFound, unprocessable } from '../common/api-errors';
+import { guardianMayAct } from '../common/guardians';
 import { cancellationBy, cancellationOf } from '../register/cancellation';
 import type { SchoolContext } from '../school-context/school-context';
 
@@ -210,13 +211,7 @@ export class MeetingsService {
     requireAnyRole(ctx, ['guardian']);
     const id = newId('meetingBooking');
     return this.actions.write(ctx, async (tx) => {
-      const [guardianship] = await tx
-        .select({ id: guardianships.id })
-        .from(guardianships)
-        .where(
-          and(eq(guardianships.studentId, input.studentId), eq(guardianships.userId, ctx.userId)),
-        );
-      if (!guardianship)
+      if (!(await guardianMayAct(tx, ctx.userId, input.studentId, 'meetings', todayInItaly())))
         throw forbidden('not_your_student', 'Non puoi prenotare per questo studente.');
       // Locked: concurrent bookings of the same slot are counted one after the other.
       const [slot] = await tx

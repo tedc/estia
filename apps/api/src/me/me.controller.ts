@@ -13,7 +13,7 @@ import {
 } from '@registro/contracts';
 import { type Database, guardianships, students } from '@registro/db';
 import { effectiveRoles, type Role } from '@registro/domain';
-import { eq, sql } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 import type { FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import type { Auth } from '../auth/auth';
@@ -89,7 +89,9 @@ export class MeController {
             .select(columns)
             .from(guardianships)
             .innerJoin(students, eq(students.id, guardianships.studentId))
-            .where(eq(guardianships.userId, context.userId))
+            .where(
+              and(eq(guardianships.userId, context.userId), eq(guardianships.accessDenied, false)),
+            )
         : [];
       const self = context.effectiveRoles.includes('student')
         ? await tx.select(columns).from(students).where(eq(students.userId, context.userId))

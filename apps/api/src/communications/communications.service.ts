@@ -14,7 +14,6 @@ import {
   communicationRecipients,
   communications,
   enrollments,
-  guardianships,
   memberships,
   students,
   type TenantTransaction,
@@ -26,6 +25,7 @@ import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, lte, or } from 'dr
 import { hasAnyRole, isAdmin, STAFF_ROLES, teachesClass, todayInItaly } from '../common/access';
 import { SchoolActions } from '../common/actions';
 import { badRequest, forbidden, notFound, unprocessable } from '../common/api-errors';
+import { communicationGuardians } from '../common/guardians';
 import { cancellationBy, cancellationOf } from '../register/cancellation';
 import type { SchoolContext } from '../school-context/school-context';
 
@@ -209,10 +209,14 @@ export class CommunicationsService {
     );
     if (audience.scope === 'school') {
       const rows = await tx
-        .select({ userId: memberships.userId })
+        .select({ userId: memberships.userId, role: memberships.role })
         .from(memberships)
         .where(and(inArray(memberships.role, audience.roles), activeMember));
-      for (const r of rows) ids.add(r.userId);
+      // A guardian receives as a guardian only through a guardianship that allows it.
+      const eligible = audience.roles.includes('guardian')
+        ? new Set(await communicationGuardians(tx, null, today))
+        : new Set<string>();
+      for (const r of rows) if (r.role !== 'guardian' || eligible.has(r.userId)) ids.add(r.userId);
     } else if (audience.scope === 'people') {
       const wanted = [...new Set(audience.userIds)];
       const rows = await tx
@@ -243,11 +247,15 @@ export class CommunicationsService {
       }
       if (audience.include.includes('guardians')) {
         const rows = await tx
-          .select({ userId: guardianships.userId })
-          .from(guardianships)
-          .innerJoin(enrollments, eq(enrollments.studentId, guardianships.studentId))
-          .where(and(enrolled, eq(guardianships.receivesCommunications, true)));
-        for (const r of rows) ids.add(r.userId);
+          .select({ studentId: enrollments.studentId })
+          .from(enrollments)
+          .where(enrolled);
+        for (const userId of await communicationGuardians(
+          tx,
+          rows.map((r) => r.studentId),
+          today,
+        ))
+          ids.add(userId);
       }
       if (audience.include.includes('students')) {
         const rows = await tx

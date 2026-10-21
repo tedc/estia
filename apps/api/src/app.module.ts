@@ -16,6 +16,8 @@ import { CommunicationsService } from './communications/communications.service';
 import type { AppConfig } from './config';
 import { DisciplineController } from './discipline/discipline.controller';
 import { DisciplineService } from './discipline/discipline.service';
+import { FamiliesController } from './families/families.controller';
+import { FamiliesService } from './families/families.service';
 import { HealthController } from './health/health.controller';
 import { MandatoryHoursController } from './mandatory-hours/mandatory-hours.controller';
 import { MandatoryHoursService } from './mandatory-hours/mandatory-hours.service';
@@ -87,6 +89,7 @@ export class AppModule implements OnApplicationShutdown {
         CalendarController,
         OutcomesController,
         SupportController,
+        FamiliesController,
       ],
       providers: [
         { provide: APP_CONFIG, useValue: config },
@@ -117,6 +120,7 @@ export class AppModule implements OnApplicationShutdown {
         CalendarService,
         OutcomesService,
         SupportService,
+        FamiliesService,
       ],
       exports: [AUTH],
     };

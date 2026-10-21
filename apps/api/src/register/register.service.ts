@@ -36,6 +36,7 @@ import {
   checkHomeworkDue,
   DEFAULT_GRADE_SCALE,
   formatClock,
+  isAdult,
   missedMinutes,
   newId,
   parseClock,
@@ -61,6 +62,7 @@ import {
 } from '../common/access';
 import { SchoolActions } from '../common/actions';
 import { badRequest, forbidden, notFound, unprocessable } from '../common/api-errors';
+import { guardianMayAct } from '../common/guardians';
 import type { SchoolContext } from '../school-context/school-context';
 import { classHoursOn } from '../timetable/day-hours';
 import { cancellationBy, cancellationOf, type Tx } from './cancellation';
@@ -771,7 +773,13 @@ export class RegisterService {
     const rows = await tx
       .select({ id: guardianships.id })
       .from(guardianships)
-      .where(and(eq(guardianships.studentId, studentId), eq(guardianships.userId, input.by)))
+      .where(
+        and(
+          eq(guardianships.studentId, studentId),
+          eq(guardianships.userId, input.by),
+          eq(guardianships.accessDenied, false),
+        ),
+      )
       .limit(1);
     if (rows.length === 0)
       throw badRequest(
@@ -831,19 +839,17 @@ export class RegisterService {
         return;
     }
     const relation = await relationToStudent(tx, ctx, studentId, todayInItaly());
-    if (relation === 'guardian') {
-      const [guardianship] = await tx
-        .select({ canJustify: guardianships.canJustify })
-        .from(guardianships)
-        .where(and(eq(guardianships.studentId, studentId), eq(guardianships.userId, ctx.userId)));
-      if (guardianship?.canJustify) return;
-    }
+    if (
+      relation === 'guardian' &&
+      (await guardianMayAct(tx, ctx.userId, studentId, 'justify', todayInItaly()))
+    )
+      return;
     if (relation === 'self') {
       const [student] = await tx
         .select({ birthDate: students.birthDate })
         .from(students)
         .where(eq(students.id, studentId));
-      if (student && isOfAge(student.birthDate, date)) return;
+      if (student && isAdult(student.birthDate, date)) return;
     }
     throw forbidden('may_not_justify', 'Non puoi giustificare per questo studente.');
   }
@@ -937,8 +943,3 @@ export function toAttendanceEvent(
 }
 
 /** 18 years old on `date` (both YYYY-MM-DD). */
-export function isOfAge(birthDate: string, date: string): boolean {
-  const [y, m, d] = birthDate.split('-').map(Number) as [number, number, number];
-  const adultOn = `${String(y + 18).padStart(4, '0')}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-  return date >= adultOn;
-}

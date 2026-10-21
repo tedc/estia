@@ -55,6 +55,7 @@ export const ID_PREFIXES = {
   supportCourse: 'spc',
   supportEnrollment: 'spe',
   supportSession: 'sps',
+  pickupDelegation: 'dlg',
   authSession: 'ses',
   authAccount: 'acc',
   authVerification: 'vrf',

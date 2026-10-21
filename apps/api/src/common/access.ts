@@ -12,6 +12,7 @@ import type { Role } from '@registro/domain';
 import { and, eq, gte, isNull, lte, or } from 'drizzle-orm';
 import type { SchoolContext } from '../school-context/school-context';
 import { forbidden } from './api-errors';
+import { guardedStudents, guardianMayAct } from './guardians';
 
 /** Who runs the school's records: structure, people, every class. */
 export const ADMIN_ROLES: readonly Role[] = ['principal', 'vice_principal', 'secretary'];
@@ -238,12 +239,18 @@ export async function requireClassReadAccess(
     return;
   if (hasAnyRole(context, ['guardian'])) {
     const rows = await tx
-      .select({ id: guardianships.id })
+      .select({ studentId: guardianships.studentId })
       .from(guardianships)
       .innerJoin(enrollments, eq(enrollments.studentId, guardianships.studentId))
-      .where(and(eq(guardianships.userId, context.userId), enrolledIn(classGroupId, date)))
-      .limit(1);
-    if (rows.length > 0) return;
+      .where(and(eq(guardianships.userId, context.userId), enrolledIn(classGroupId, date)));
+    const allowed = await guardedStudents(
+      tx,
+      context.userId,
+      rows.map((r) => r.studentId),
+      'record',
+      date,
+    );
+    if (rows.length > 0 && allowed.size > 0) return;
   }
   if (hasAnyRole(context, ['student'])) {
     const rows = await tx
@@ -272,14 +279,12 @@ export async function relationToStudent(
     if (classGroupId && (await teachesClass(tx, context.userId, classGroupId, today)))
       return 'teacher';
   }
-  if (hasAnyRole(context, ['guardian'])) {
-    const rows = await tx
-      .select({ id: guardianships.id })
-      .from(guardianships)
-      .where(and(eq(guardianships.studentId, studentId), eq(guardianships.userId, context.userId)))
-      .limit(1);
-    if (rows.length > 0) return 'guardian';
-  }
+  // A guardian excluded by a court, or of a student of age when the school says so, is not one.
+  if (
+    hasAnyRole(context, ['guardian']) &&
+    (await guardianMayAct(tx, context.userId, studentId, 'record', today))
+  )
+    return 'guardian';
   if (hasAnyRole(context, ['student'])) {
     const rows = await tx
       .select({ id: students.id })

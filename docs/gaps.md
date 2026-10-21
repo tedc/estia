@@ -78,3 +78,4 @@ chi la chiude la sposta in fondo con la data.
 | Calendario scolastico: festività, chiusure per scuola/plesso/classe, monte ore e cruscotto che ne tengono conto | 2026-10-21 |
 | Esiti dello scrutinio finale, carenze, recupero e settembre, tabellone, pagella (dati), verbale, coordinatore per classe | 2026-10-21 |
 | Corsi di recupero, sportelli e potenziamento con iscrizioni, presenze ed esito, collegati alle carenze | 2026-10-21 |
+| Più tutori, tutore escluso dal giudice, studenti maggiorenni, deleghe al ritiro | 2026-10-21 |

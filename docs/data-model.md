@@ -106,6 +106,9 @@
 | `support_enrollments`  | `spe`    | studente iscritto a un corso, eventualmente per una carenza dello scrutinio (`debt_id`); esito del corso scritto una volta; il ritiro è un annullamento |
 | `support_sessions`     | `sps`    | incontro del corso: data, durata, argomento; si annulla |
 | `support_attendance`   | —        | presenza di ogni iscritto a un incontro, scritta con l'incontro |
+| `guardianships`        | —        | in più `access_denied` e `access_denied_reason`: tutore escluso da un provvedimento del giudice, non vede nulla e non compare (solo l'amministrazione lo vede) |
+| `pickup_delegations`   | `dlg`    | persona delegata da un genitore a ritirare uno studente minorenne: nome, documento, validità; si annulla |
+| `schools`              | —        | in più `adult_guardian_access` (tutto, solo comunicazioni, niente) e `adult_guardians_can_justify` per gli studenti maggiorenni |
 
 ## Regole di dominio già implementate
 
@@ -131,6 +134,7 @@
 | Calendario: festività nazionali (Pasqua e Lunedì dell'Angelo calcolati, 4 ottobre dal 2026), giorno di lezione o motivo per cui non lo è, chiusure per scuola, plesso o classe, monte ore dai giorni di lezione | `packages/domain/src/calendar.ts` |
 | Esito dello scrutinio finale: proposta dai voti (insufficienze, comportamento, validità), controllo della decisione del consiglio (motivazione, carenze, niente sospensione in quinta, ammissione all'esame con insufficienza motivata), completamento di settembre, bozza del verbale | `packages/domain/src/outcomes.ts` |
 | Recupero e potenziamento: materia per recupero e sportello, date nell'anno, capienza, carenza della stessa materia del corso, frequenza in minuti | `packages/domain/src/support.ts` |
+| Famiglie: data della maggiore età (29 febbraio → 1° marzo), cosa può fare un tutore (registro, colloqui, comunicazioni, giustificazioni, deleghe) secondo esclusione del giudice, maggiore età e scelta della scuola; deleghe solo per minorenni | `packages/domain/src/guardianship.ts` |
 | Ruolo della firma dalla cattedra (prima quella della materia), supplente libero e diverso dall'assente, consegna dei compiti non prima della lezione | `packages/domain/src/lessons.ts` |
 
 ## Scelte da raffinare con l'uso

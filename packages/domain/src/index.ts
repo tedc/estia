@@ -6,6 +6,7 @@ export * from './clock';
 export * from './communications';
 export * from './discipline';
 export * from './grades';
+export * from './guardianship';
 export * from './ids';
 export * from './lessons';
 export * from './mandatory-hours';

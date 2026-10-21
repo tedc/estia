@@ -1,5 +1,15 @@
-import { boolean, date, index, pgTable, primaryKey, text, unique } from 'drizzle-orm/pg-core';
-import { sameSchool, tenantColumns, tenantKey } from './columns';
+import { sql } from 'drizzle-orm';
+import {
+  boolean,
+  check,
+  date,
+  index,
+  pgTable,
+  primaryKey,
+  text,
+  unique,
+} from 'drizzle-orm/pg-core';
+import { cancellationColumns, sameSchool, tenantColumns, tenantKey } from './columns';
 import { guardianRelationshipEnum, roleEnum } from './enums';
 import { classGroups, studyGroups } from './structure';
 import { users } from './users';
@@ -72,9 +82,16 @@ export const guardianships = pgTable(
     relationship: guardianRelationshipEnum('relationship').notNull(),
     canJustify: boolean('can_justify').notNull().default(true),
     receivesCommunications: boolean('receives_communications').notNull().default(true),
+    // A court excluded this guardian: they see nothing and are not shown (reason kept).
+    accessDenied: boolean('access_denied').notNull().default(false),
+    accessDeniedReason: text('access_denied_reason'),
   },
   (t) => [
     tenantKey('guardianships', t),
+    check(
+      'guardianships_access_denied_check',
+      sql`not ${t.accessDenied} or (${t.accessDeniedReason} is not null and btrim(${t.accessDeniedReason}) <> '')`,
+    ),
     unique('guardianships_unique').on(t.studentId, t.userId),
     sameSchool('guardianships_student_fk', { schoolId: t.schoolId, column: t.studentId }, students),
   ],
@@ -99,6 +116,44 @@ export const studyGroupMembers = pgTable(
       'study_group_members_enrollment_fk',
       { schoolId: t.schoolId, column: t.enrollmentId },
       enrollments,
+    ),
+  ],
+);
+
+/**
+ * A person a guardian delegates to pick up a minor student (early exit, end of the day). Their
+ * name and identity document, checked at the door. Revoked by cancellation.
+ */
+export const pickupDelegations = pgTable(
+  'pickup_delegations',
+  {
+    ...tenantColumns(),
+    studentId: text('student_id').notNull(),
+    delegateName: text('delegate_name').notNull(),
+    // Kind and number of the identity document: personal data, shown only to who checks it.
+    identityDocument: text('identity_document').notNull(),
+    validFrom: date('valid_from').notNull(),
+    validTo: date('valid_to'),
+    grantedBy: text('granted_by')
+      .notNull()
+      .references(() => users.id),
+    ...cancellationColumns(),
+  },
+  (t) => [
+    tenantKey('pickup_delegations', t),
+    index('pickup_delegations_student_idx').on(t.studentId),
+    check(
+      'pickup_delegations_dates_check',
+      sql`${t.validTo} is null or ${t.validTo} >= ${t.validFrom}`,
+    ),
+    check(
+      'pickup_delegations_names_check',
+      sql`btrim(${t.delegateName}) <> '' and btrim(${t.identityDocument}) <> ''`,
+    ),
+    sameSchool(
+      'pickup_delegations_student_fk',
+      { schoolId: t.schoolId, column: t.studentId },
+      students,
     ),
   ],
 );

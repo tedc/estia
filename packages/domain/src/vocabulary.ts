@@ -224,3 +224,10 @@ export type SupportCourseKind = (typeof SUPPORT_COURSE_KINDS)[number];
 /** How a student came out of a support course, as judged by its teacher. */
 export const SUPPORT_OUTCOMES = ['recovered', 'partially_recovered', 'not_recovered'] as const;
 export type SupportOutcome = (typeof SUPPORT_OUTCOMES)[number];
+
+/**
+ * What the guardians of a student of age (maggiorenne) still see, as the school decides: the
+ * whole record, only the communications addressed to families, nothing.
+ */
+export const ADULT_GUARDIAN_ACCESS = ['full', 'communications_only', 'none'] as const;
+export type AdultGuardianAccess = (typeof ADULT_GUARDIAN_ACCESS)[number];

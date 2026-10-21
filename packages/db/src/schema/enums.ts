@@ -1,4 +1,5 @@
 import {
+  ADULT_GUARDIAN_ACCESS,
   ANNUAL_MINUTES_BASES,
   ASSESSMENT_KINDS,
   ATTENDANCE_AUTHORISATIONS,
@@ -68,3 +69,4 @@ export const finalOutcomeEnum = pgEnum('final_outcome', FINAL_OUTCOMES);
 export const deferredOutcomeEnum = pgEnum('deferred_outcome', DEFERRED_OUTCOMES);
 export const supportCourseKindEnum = pgEnum('support_course_kind', SUPPORT_COURSE_KINDS);
 export const supportOutcomeEnum = pgEnum('support_outcome', SUPPORT_OUTCOMES);
+export const adultGuardianAccessEnum = pgEnum('adult_guardian_access', ADULT_GUARDIAN_ACCESS);

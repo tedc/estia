@@ -1,6 +1,6 @@
 import { sql } from 'drizzle-orm';
-import { check, numeric, pgTable, smallint, text, timestamp } from 'drizzle-orm/pg-core';
-import { annualMinutesBasisEnum } from './enums';
+import { boolean, check, numeric, pgTable, smallint, text, timestamp } from 'drizzle-orm/pg-core';
+import { adultGuardianAccessEnum, annualMinutesBasisEnum } from './enums';
 
 /** The tenant. Every tenant-scoped table references it and is protected by RLS on `school_id`. */
 export const schools = pgTable(
@@ -33,6 +33,9 @@ export const schools = pgTable(
     // Most insufficient subjects for which the final scrutinio proposes a suspended judgement
     // rather than a non-admission: a criterion of the collegio docenti.
     maxDebtSubjects: smallint('max_debt_subjects').notNull().default(3),
+    // What the guardians of a student of age still see, and whether they may justify.
+    adultGuardianAccess: adultGuardianAccessEnum('adult_guardian_access').notNull().default('full'),
+    adultGuardiansCanJustify: boolean('adult_guardians_can_justify').notNull().default(false),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [

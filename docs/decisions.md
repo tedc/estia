@@ -3,6 +3,25 @@
 Ogni voce: data, decisione, perché, alternative scartate. Le voci non si cancellano: una
 decisione superata si segna come tale e si rimanda a quella nuova.
 
+## 2026-10-21: tutori esclusi dal giudice, studenti maggiorenni, deleghe al ritiro
+
+**Decisione.** Un tutore può essere escluso (`guardianships.access_denied`, con il motivo, solo
+dall'amministrazione): non è più un tutore per nessuna regola (scheda, colloqui, giustificazioni,
+comunicazioni di classe e di scuola, elenco dei figli) e non compare ai docenti. Una regola sola
+(`guardianMay` in `packages/domain/src/guardianship.ts`), usata da `relationToStudent` e da tutti
+i moduli che toccano i tutori. La maggiore età si calcola dalla data di nascita a ogni richiesta:
+nessun job, il cambio avviene da solo il giorno del diciottesimo compleanno. Da allora lo studente
+si giustifica da sé; i genitori vedono quello che la scuola ha deciso (`adult_guardian_access`:
+tutto, solo le comunicazioni, niente; default tutto) e giustificano solo se la scuola lo consente
+(default no). Le deleghe al ritiro (`pickup_delegations`) le danno i genitori di un minorenne, le
+vedono il personale della classe e i genitori; il numero del documento non va nell'audit.
+**Perché.** Un genitore escluso dal giudice che riceve le circolari o vede i voti è un incidente
+grave; il cambio a 18 anni non deve dipendere da qualcuno che se ne ricordi.
+**Da verificare.** Cosa possono vedere i genitori di uno studente maggiorenne senza il suo
+consenso (GDPR e indicazioni del Garante per la scuola; DPR 249/1998 per le giustificazioni):
+qui è una scelta della scuola, con default «tutto» da confermare. La maggiore età di chi è nato
+il 29 febbraio (qui il 1° marzo negli anni non bisestili).
+
 ## 2026-10-21: corsi di recupero, sportelli e potenziamento collegati alle carenze
 
 **Decisione.** `support_courses` (recupero, sportello, potenziamento) li crea l'amministrazione e li
