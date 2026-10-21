@@ -74,6 +74,7 @@ Breve: i dettagli stanno nei commit e nei documenti.
 - CAL-6: `/school/grade-scale-settings` (grant 0091); i voti già dati non cambiano.
 - DEL-3 e PERS-3: regolamento degli organi (`/school/deliberation-settings`) e limiti del CCNL (`/school/staff-leave-settings`) dall'API, migrazione 0092; delibere e sportello del personale li usano.
 - PROT-6: registrazioni riservate (0093): numero per tutti, contenuto e documento solo per DS, DSGA, chi registra e chi è indicato; le domande del personale sono riservate di default.
+- SEG-4: `POST /students/:id/tax-code` (segreteria) aggiunge o corregge il codice fiscale con motivo; il valore vecchio resta in `audit_log`; poi pagoPA intesta l'avviso.
 - Revisione chiusa: riepilogo in `docs/security.md`; schede nuove SEC-1 (difficile, con il test
   da sbloccare), TEST-1 (media), TRIP-3 (difficile); NOT-1 con il ricontrollo dei destinatari.
 

@@ -79,7 +79,6 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | [SEG-1](tasks/SEG-1.md) | Copia di cattedre e orario al nuovo anno | media | — |
 | [SEG-2](tasks/SEG-2.md) | Email di attivazione per i docenti importati senza password | difficile | — |
 | [SEG-3](tasks/SEG-3.md) | Ritiro entro il 15 marzo | difficile | — |
-| [SEG-4](tasks/SEG-4.md) | Codice fiscale dello studente aggiunto o corretto | difficile | — |
 | [RUO-1](tasks/RUO-1.md) | Vista del referente PCTO | media | — |
 | [RUO-2](tasks/RUO-2.md) | Elenco del solo personale | media | — |
 | [PERS-1](tasks/PERS-1.md) | Sportello del personale: notifiche a richiedente e a chi decide | media | — |
@@ -244,3 +243,4 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | Numero legale e parità degli organi come regole della scuola (`/school/deliberation-settings`) (DEL-3) | 2026-10-21 |
 | Limiti del CCNL come parametri della scuola (`/school/staff-leave-settings`) (PERS-3) | 2026-10-21 |
 | Registrazioni di protocollo riservate (DS, DSGA, chi registra e chi è indicato), domande del personale riservate (PROT-6) | 2026-10-21 |
+| Codice fiscale dello studente aggiunto o corretto (`POST /students/:id/tax-code`), valore vecchio e motivo in `audit_log` (SEG-4) | 2026-10-21 |

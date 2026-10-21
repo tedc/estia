@@ -85,7 +85,14 @@ export const LinkStudentAccountSchema = z.object({
 });
 export const StudentAccountSchema = z.object({ studentId: z.string(), userId: z.string() });
 
+/** The codice fiscale of a student, added or corrected by the office, with the reason. */
+export const SetStudentTaxCodeSchema = z.object({
+  taxCode: TAX_CODE,
+  reason: z.string().trim().min(3).max(500),
+});
+
 export type AddMember = z.infer<typeof AddMemberSchema>;
+export type SetStudentTaxCode = z.infer<typeof SetStudentTaxCodeSchema>;
 export type LinkStudentAccount = z.infer<typeof LinkStudentAccountSchema>;
 export type StudentAccount = z.infer<typeof StudentAccountSchema>;
 export type Member = z.infer<typeof MemberSchema>;

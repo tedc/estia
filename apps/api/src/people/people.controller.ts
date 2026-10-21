@@ -15,6 +15,8 @@ import {
   idOf,
   type LinkStudentAccount,
   LinkStudentAccountSchema,
+  type SetStudentTaxCode,
+  SetStudentTaxCodeSchema,
   StudentAccountSchema,
 } from '@registro/contracts';
 import { openApiSchema } from '../common/openapi-schema';
@@ -98,5 +100,15 @@ export class PeopleController {
     @Body(new ZodValidationPipe(LinkStudentAccountSchema)) body: LinkStudentAccount,
   ) {
     return this.people.linkStudentAccount(ctx, id, body);
+  }
+
+  /** Adds or corrects the student's codice fiscale (the office), with the reason. */
+  @Post('students/:id/tax-code')
+  setStudentTaxCode(
+    @CurrentSchool() ctx: SchoolContext,
+    @Param('id', new ZodValidationPipe(idOf('student'))) id: string,
+    @Body(new ZodValidationPipe(SetStudentTaxCodeSchema)) body: SetStudentTaxCode,
+  ) {
+    return this.people.setStudentTaxCode(ctx, id, body);
   }
 }

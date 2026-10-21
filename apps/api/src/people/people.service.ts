@@ -9,6 +9,7 @@ import type {
   Enrollment,
   LinkStudentAccount,
   Member,
+  SetStudentTaxCode,
   Student,
   StudentAccount,
 } from '@registro/contracts';
@@ -168,6 +169,35 @@ export class PeopleService {
       return {
         result: { studentId, userId },
         record: { action: 'student.account', targetId: studentId, details: { userId } },
+      };
+    });
+  }
+
+  /**
+   * Adds or corrects the codice fiscale of a student (pagoPA and SPID need the right one). The
+   * old value stays in `audit_log` with the reason: a correction, not an overwrite without trace.
+   */
+  setStudentTaxCode(
+    ctx: SchoolContext,
+    studentId: string,
+    input: SetStudentTaxCode,
+  ): Promise<CreatedResponse> {
+    requireAnyRole(ctx, ADMIN_ROLES);
+    const taxCode = normalizeTaxCode(input.taxCode);
+    if (!taxCode) throw badRequest('invalid_tax_code', 'Codice fiscale non valido.');
+    return this.actions.write(ctx, async (tx) => {
+      const [student] = await tx.select().from(students).where(eq(students.id, studentId));
+      if (!student) throw notFound('student_not_found', 'Studente inesistente.');
+      if (student.taxCode === taxCode)
+        throw unprocessable('tax_code_unchanged', 'Il codice fiscale è già questo.');
+      await tx.update(students).set({ taxCode }).where(eq(students.id, studentId));
+      return {
+        result: { id: studentId },
+        record: {
+          action: student.taxCode ? 'student.tax_code_correct' : 'student.tax_code_add',
+          targetId: studentId,
+          details: { previous: student.taxCode, reason: input.reason },
+        },
       };
     });
   }
