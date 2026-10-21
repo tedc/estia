@@ -74,7 +74,20 @@ export const CreateGuardianshipSchema = z.object({
   receivesCommunications: z.boolean().default(true),
 });
 
+/**
+ * The account a student signs in with (SPID or CIE, by email): from then on they read their own
+ * register, and justify themselves once of age.
+ */
+export const LinkStudentAccountSchema = z.object({
+  email: z.string().trim().toLowerCase().email(),
+  /** The student's name when omitted. */
+  displayName: z.string().trim().min(1).max(200).optional(),
+});
+export const StudentAccountSchema = z.object({ studentId: z.string(), userId: z.string() });
+
 export type AddMember = z.infer<typeof AddMemberSchema>;
+export type LinkStudentAccount = z.infer<typeof LinkStudentAccountSchema>;
+export type StudentAccount = z.infer<typeof StudentAccountSchema>;
 export type Member = z.infer<typeof MemberSchema>;
 export type CreateStudent = z.infer<typeof CreateStudentSchema>;
 export type Student = z.infer<typeof StudentSchema>;

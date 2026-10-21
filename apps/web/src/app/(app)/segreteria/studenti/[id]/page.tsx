@@ -82,6 +82,17 @@ export default function OfficeStudentPage() {
     }
   }
 
+  async function linkAccount(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const form = e.currentTarget;
+    const email = String(new FormData(form).get('email')).trim().toLowerCase();
+    const ok = await toast.run(
+      () => call(`/students/${id}/account`, { method: 'POST', body: { email } }),
+      'Account collegato: lo studente entra con SPID o CIE con questa email',
+    );
+    if (ok) form.reset();
+  }
+
   async function move(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
@@ -171,6 +182,20 @@ export default function OfficeStudentPage() {
               </div>
             </form>
           ) : null}
+        </Block>
+        <Block
+          title="Account dello studente"
+          hint="Per gli studenti che usano il registro: entrano con SPID o CIE, senza password"
+        >
+          <form className="form" style={{ marginTop: 12 }} onSubmit={linkAccount}>
+            <label className="field">
+              Email (quella dell’identità SPID o CIE dello studente)
+              <input name="email" type="email" required />
+            </label>
+            <button type="submit" className="btn" style={{ width: 'fit-content' }}>
+              Collega l’account
+            </button>
+          </form>
         </Block>
         <Block
           title="Famiglia"

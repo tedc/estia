@@ -7,8 +7,10 @@ import type {
   CreateStudent,
   EndEnrollment,
   Enrollment,
+  LinkStudentAccount,
   Member,
   Student,
+  StudentAccount,
 } from '@registro/contracts';
 import {
   authAccounts,
@@ -31,7 +33,7 @@ import { hashPassword } from 'better-auth/crypto';
 import { and, asc, eq, gte, isNull, lte, or } from 'drizzle-orm';
 import { ADMIN_ROLES, requireAnyRole, STAFF_ROLES, todayInItaly } from '../common/access';
 import { SchoolActions } from '../common/actions';
-import { badRequest, forbidden, notFound } from '../common/api-errors';
+import { badRequest, forbidden, notFound, unprocessable } from '../common/api-errors';
 import { AUTH_DATABASE } from '../common/tokens';
 import type { SchoolContext } from '../school-context/school-context';
 
@@ -117,6 +119,57 @@ export class PeopleService {
     if (userId === ctx.userId && !ctx.effectiveRoles.includes('principal'))
       throw forbidden('not_for_yourself', 'Un ruolo non si assegna a sé stessi.');
     return userId;
+  }
+
+  /**
+   * The student signs in with their own account: one account per student, one student per
+   * account, never an account that already has another role here (a parent is not their child).
+   */
+  async linkStudentAccount(
+    ctx: SchoolContext,
+    studentId: string,
+    input: LinkStudentAccount,
+  ): Promise<StudentAccount> {
+    requireAnyRole(ctx, ADMIN_ROLES);
+    const student = await this.actions.read(ctx, async (tx) => {
+      const [row] = await tx.select().from(students).where(eq(students.id, studentId));
+      return row ?? null;
+    });
+    if (!student) throw notFound('student_not_found', 'Studente inesistente.');
+    if (student.userId)
+      throw unprocessable('student_has_account', 'Lo studente ha già un account collegato.');
+    const userId = await this.prepareMember(ctx, {
+      email: input.email,
+      displayName: input.displayName ?? `${student.givenName} ${student.familyName}`,
+      role: 'student',
+    });
+    return this.actions.write(ctx, async (tx) => {
+      const [other] = await tx
+        .select({ id: students.id })
+        .from(students)
+        .where(eq(students.userId, userId))
+        .limit(1);
+      if (other)
+        throw unprocessable('account_in_use', 'Questo account è già di un altro studente.');
+      const roles = await tx
+        .select({ role: memberships.role })
+        .from(memberships)
+        .where(eq(memberships.userId, userId));
+      if (roles.some((r) => r.role !== 'student'))
+        throw unprocessable(
+          'account_has_other_roles',
+          'Questo account ha già un altro ruolo nella scuola: lo studente ne usa uno suo.',
+        );
+      if (roles.length === 0)
+        await tx
+          .insert(memberships)
+          .values({ id: newId('membership'), schoolId: ctx.schoolId, userId, role: 'student' });
+      await tx.update(students).set({ userId }).where(eq(students.id, studentId));
+      return {
+        result: { studentId, userId },
+        record: { action: 'student.account', targetId: studentId, details: { userId } },
+      };
+    });
   }
 
   listStudents(ctx: SchoolContext): Promise<Student[]> {

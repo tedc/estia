@@ -1,5 +1,5 @@
 import { Body, Controller, Get, Param, Post, Query, UseGuards } from '@nestjs/common';
-import { ApiTags } from '@nestjs/swagger';
+import { ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import {
   type AddMember,
   AddMemberSchema,
@@ -13,7 +13,11 @@ import {
   type EndEnrollment,
   EndEnrollmentSchema,
   idOf,
+  type LinkStudentAccount,
+  LinkStudentAccountSchema,
+  StudentAccountSchema,
 } from '@registro/contracts';
+import { openApiSchema } from '../common/openapi-schema';
 import { ZodValidationPipe } from '../common/zod-validation.pipe';
 import type { SchoolContext } from '../school-context/school-context';
 import { CurrentSchool, SchoolContextGuard } from '../school-context/school-context.guard';
@@ -83,5 +87,16 @@ export class PeopleController {
     @Body(new ZodValidationPipe(CreateGuardianshipSchema)) body: CreateGuardianship,
   ) {
     return this.people.createGuardianship(ctx, body);
+  }
+
+  /** Links the student to the account they sign in with (SPID or CIE): the office only. */
+  @Post('students/:id/account')
+  @ApiOkResponse({ schema: openApiSchema(StudentAccountSchema) })
+  linkStudentAccount(
+    @CurrentSchool() ctx: SchoolContext,
+    @Param('id', new ZodValidationPipe(idOf('student'))) id: string,
+    @Body(new ZodValidationPipe(LinkStudentAccountSchema)) body: LinkStudentAccount,
+  ) {
+    return this.people.linkStudentAccount(ctx, id, body);
   }
 }
