@@ -1,5 +1,5 @@
-import { Body, Controller, Get, Param, Post, UseGuards } from '@nestjs/common';
-import { ApiOkResponse, ApiTags } from '@nestjs/swagger';
+import { Body, Controller, Get, Param, Post, Res, UseGuards } from '@nestjs/common';
+import { ApiOkResponse, ApiProduces, ApiTags } from '@nestjs/swagger';
 import {
   type CancelRequest,
   CancelRequestSchema,
@@ -23,12 +23,14 @@ import {
   SetOutcomeSchema,
   StudentReportCardsSchema,
 } from '@registro/contracts';
+import type { FastifyReply } from 'fastify';
 import { z } from 'zod';
 import { openApiSchema } from '../common/openapi-schema';
 import { ZodValidationPipe } from '../common/zod-validation.pipe';
 import type { SchoolContext } from '../school-context/school-context';
 import { CurrentSchool, SchoolContextGuard } from '../school-context/school-context.guard';
 import { OutcomesService } from './outcomes.service';
+import { reportCardPdf } from './report-card-pdf';
 
 const scrutinyId = new ZodValidationPipe(idOf('scrutiny'));
 
@@ -61,6 +63,23 @@ export class OutcomesController {
   @ApiOkResponse({ schema: openApiSchema(ScrutinyBoardSchema) })
   board(@CurrentSchool() ctx: SchoolContext, @Param('id', scrutinyId) id: string) {
     return this.outcomes.board(ctx, id);
+  }
+
+  /** The pagella as a PDF, for whoever may read it (the family, the student, the staff). */
+  @Get('scrutinies/:id/report-cards/:studentId/pdf')
+  @ApiProduces('application/pdf')
+  async reportCardPdf(
+    @CurrentSchool() ctx: SchoolContext,
+    @Param('id', scrutinyId) id: string,
+    @Param('studentId', new ZodValidationPipe(idOf('student'))) studentId: string,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ) {
+    const pdf = await reportCardPdf(await this.outcomes.reportCard(ctx, id, studentId));
+    void reply
+      .header('content-type', 'application/pdf')
+      .header('content-disposition', 'attachment; filename="pagella.pdf"')
+      .header('cache-control', 'no-store');
+    return Buffer.from(pdf);
   }
 
   /** A student's report cards (closed scrutinies), for the family and the student. */

@@ -150,6 +150,20 @@ describe.skipIf(!HAS_TEST_DATABASE)('final outcomes, end to end', () => {
       deferred: null,
     });
     expect(card.subjects.map((x: { grade: number }) => x.grade)).toEqual([4, 7]);
+    // The same pagella as a PDF, for the family; never for a stranger.
+    const pdf = await s.parent.client.get(
+      `/scrutinies/${ids.scrutiny}/report-cards/${s.studentId}/pdf`,
+    );
+    expect(pdf.statusCode).toBe(200);
+    expect(pdf.headers['content-type']).toBe('application/pdf');
+    expect(pdf.rawPayload.subarray(0, 5).toString()).toBe('%PDF-');
+    expect(
+      error(
+        await s.otherTeacher.client.get(
+          `/scrutinies/${ids.scrutiny}/report-cards/${s.studentId}/pdf`,
+        ),
+      ),
+    ).toEqual([403, 'not_your_student']);
     // The family finds it among the student's report cards; another teacher does not.
     expect((await s.parent.client.get(`/students/${s.studentId}/report-cards`)).json()).toEqual([
       expect.objectContaining({ scrutinyId: ids.scrutiny, className: '3ª B', isFinal: true }),
