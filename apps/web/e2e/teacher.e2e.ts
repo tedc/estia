@@ -56,9 +56,13 @@ test.describe('docente', () => {
     const school = demo();
     await signInWithPassword(page, school.teacherEmail);
     await expect(page).toHaveURL(/\/oggi$/);
+    // The cockpit has loaded (session, permissions, commands of the sidebar).
+    await expect(page.getByRole('heading', { name: 'Da sistemare' })).toBeVisible();
     await page.keyboard.press('ControlOrMeta+k');
     const input = page.getByRole('combobox', { name: 'Cerca un comando' });
     await input.fill('voti della');
+    // The list follows the typing: Enter runs the first command once it is there.
+    await expect(page.getByRole('option', { name: /Voti della/ }).first()).toBeVisible();
     await input.press('Enter');
     await expect(page).toHaveURL(new RegExp(`/classi/${school.classId}/voti$`));
     await expect(page.getByRole('heading', { name: /Voti di/ })).toBeVisible();
