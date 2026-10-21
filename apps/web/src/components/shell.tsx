@@ -250,7 +250,7 @@ function navigation(session: Session, todo: number | null): NavGroup[] {
       title: 'Lavoro del docente',
       items: [
         { href: '/organi', label: 'Organi collegiali', prefix: true },
-        { href: '/pfi', label: 'PFI dei tutorati', count: 'presto' },
+        { href: '/pfi', label: 'PFI dei tutorati' },
         { href: '/documenti', label: 'I miei documenti', count: 'presto' },
       ],
     });
@@ -274,6 +274,7 @@ function navigation(session: Session, todo: number | null): NavGroup[] {
         ...(can.teacher ? [] : [{ href: '/comunicazioni', label: 'Comunicazioni', prefix: true }]),
         ...(can.teacher ? [] : [{ href: '/scrutini', label: 'Scrutini' }]),
         ...(can.teacher ? [] : [{ href: '/organi', label: 'Organi collegiali', prefix: true }]),
+        ...(can.teacher ? [] : [{ href: '/pfi', label: 'PFI e tutor' }]),
       ],
     });
   }
@@ -326,7 +327,9 @@ function navigation(session: Session, todo: number | null): NavGroup[] {
           { href: `${base}/agenda`, label: 'Agenda e compiti' },
           { href: `${base}/orario`, label: 'Orario' },
           ...(s.relation === 'guardian' ? [{ href: `${base}/colloqui`, label: 'Colloqui' }] : []),
-          ...(s.relation === 'guardian' ? [{ href: `${base}/piano`, label: 'PEI e PDP' }] : []),
+          ...(s.relation === 'guardian'
+            ? [{ href: `${base}/piano`, label: 'PEI, PDP e PFI' }]
+            : []),
           ...(s.relation === 'guardian' ? [{ href: `${base}/pagamenti`, label: 'Pagamenti' }] : []),
           { href: `${base}/pagelle`, label: 'Pagelle', count: 'presto' },
           { href: `${base}/messaggi`, label: 'Messaggi', count: 'presto' },

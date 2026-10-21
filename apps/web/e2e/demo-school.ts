@@ -147,16 +147,22 @@ async function linkStudentAccount(studentId: string, userId: string): Promise<vo
  * invented ones are written directly, so that pagoPA notices can be addressed to them.
  */
 async function giveTaxCodes(codes: [string, string][]): Promise<void> {
+  await ownerQueries(
+    codes.map(([studentId, taxCode]) => [
+      'update students set tax_code = $1 where id = $2 and tax_code is null',
+      [taxCode, studentId],
+    ]),
+  );
+}
+
+/** Writes what no endpoint changes yet, as the schema owner of the local database. */
+async function ownerQueries(queries: [string, unknown[]][]): Promise<void> {
   const url = process.env.MIGRATION_DATABASE_URL;
   if (!url || !isLocal(url)) throw new Error('MIGRATION_DATABASE_URL must be set and local.');
   const db = new Client({ connectionString: url });
   await db.connect();
   try {
-    for (const [studentId, taxCode] of codes)
-      await db.query('update students set tax_code = $1 where id = $2 and tax_code is null', [
-        taxCode,
-        studentId,
-      ]);
+    for (const [sql, params] of queries) await db.query(sql, params);
   } finally {
     await db.end();
   }
@@ -254,6 +260,15 @@ export async function createDemoSchool(): Promise<DemoSchool> {
     if (!found) throw new Error(`No student ${familyName}`);
     return found.studentId;
   };
+  // A vocational class (istituto professionale), so its students have a PFI and a tutor; the
+  // seeded class has no course and no endpoint changes it yet.
+  const course = await office.post<{ id: string }>('/courses', {
+    name: 'Enogastronomia e ospitalità alberghiera',
+    vocational: true,
+  });
+  await ownerQueries([
+    ['update class_groups set course_id = $1 where id = $2', [course.id, cls.id]],
+  ]);
   await giveTaxCodes([
     [sid('Verdi'), 'VRDGLI10C52D612E'],
     [sid('Gialli'), 'GLLSRA10C52D612F'],

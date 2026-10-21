@@ -125,7 +125,7 @@ export const TEACHING_KIND_LABELS: Record<string, string> = {
   religion: 'Religione',
 };
 
-export const PLAN_LABELS: Record<string, string> = { pei: 'PEI', pdp: 'PDP' };
+export const PLAN_LABELS: Record<string, string> = { pei: 'PEI', pdp: 'PDP', pfi: 'PFI' };
 
 export const MEASURE_LABELS: Record<string, string> = {
   compensatory: 'Strumento compensativo',

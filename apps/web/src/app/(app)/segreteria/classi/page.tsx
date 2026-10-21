@@ -39,7 +39,8 @@ export default function ClassesPage() {
   function named(e: FormEvent<HTMLFormElement>, path: string, extra: Record<string, string> = {}) {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
-    const body: Record<string, string> = { name: String(f.get('name')).trim() };
+    const body: Record<string, string | boolean> = { name: String(f.get('name')).trim() };
+    if (path === '/courses') body.vocational = f.get('vocational') === 'on';
     for (const k of ['ministryCode', ...Object.keys(extra)]) {
       const v = String(f.get(k) ?? '').trim();
       if (v) body[k] = v;
@@ -295,6 +296,12 @@ export default function ClassesPage() {
               <label className="field">
                 Abbreviazione
                 <input name="shortName" maxLength={20} />
+              </label>
+            ) : null}
+            {dialog === 'course' ? (
+              <label className="check">
+                <input type="checkbox" name="vocational" /> Indirizzo professionale: gli studenti
+                hanno il PFI e un docente tutor
               </label>
             ) : null}
             {dialog === 'campus' ? (

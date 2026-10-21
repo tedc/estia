@@ -294,3 +294,60 @@ test('organi: consiglio di classe convocato, presenze, verbale per punto e delib
   await expect(page.getByText(/Verbale approvato il/)).toBeVisible();
   await expectAccessible(page);
 });
+
+test('PFI: la segreteria nomina il tutor, il tutor scrive e registra l’approvazione, la famiglia firma', async ({
+  page,
+  context,
+}) => {
+  const school = demo();
+  await signInWithPassword(page, school.principalEmail);
+  await page.waitForURL(/\/(oggi|segreteria)$/);
+  await page.goto('/pfi');
+  await expect(page.getByText('Nessun tutor nominato.')).toBeVisible();
+  await page.getByRole('button', { name: 'Nomina un tutor' }).click();
+  const dialog = page.getByRole('dialog');
+  const student = await dialog
+    .locator('select[name=studentId] option', { hasText: 'Verdi Giulia' })
+    .getAttribute('value');
+  await dialog.getByLabel('Studente').selectOption(student ?? '');
+  const tutor = await dialog
+    .locator('select[name=teacherId] option', { hasText: 'Rossi' })
+    .first()
+    .getAttribute('value');
+  await dialog.getByLabel('Docente tutor').selectOption(tutor ?? '');
+  await dialog.getByRole('button', { name: 'Nomina' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Tutor nominato' })).toBeVisible();
+  await signOut(page);
+
+  await signInWithPassword(page, school.teacherEmail);
+  await expect(page).toHaveURL(/\/oggi$/);
+  await page.goto('/pfi');
+  await expect(
+    page.getByRole('heading', { name: /Progetto formativo di Giulia Verdi/ }),
+  ).toBeVisible();
+  await page.getByRole('button', { name: 'Nuova versione del PFI' }).click();
+  await page.getByLabel(/^Bilancio personale iniziale/).fill('Ama la cucina, lavora in gruppo.');
+  await page.getByLabel(/^Obiettivi formativi/).fill('Rinforzare il calcolo con le frazioni.');
+  await expectAccessible(page);
+  await page.getByRole('button', { name: 'Salva la nuova versione' }).click();
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Nuova versione salvata' }),
+  ).toBeVisible();
+  await page.getByRole('button', { name: 'Registra l’approvazione' }).first().click();
+  await page.getByRole('button', { name: 'Registra l’approvazione' }).last().click();
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Approvazione registrata' }),
+  ).toBeVisible();
+  await expectAccessible(page);
+  await signOut(page);
+
+  await signInWithSpid(context, school.guardianCookie);
+  await page.goto('/');
+  await expect(page).toHaveURL(/\/famiglia\/stu_/);
+  await page.getByRole('link', { name: 'PEI, PDP e PFI' }).click();
+  await page.getByRole('button', { name: 'PFI v1' }).click();
+  await page.getByRole('button', { name: 'Firmo' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Firma registrata' })).toBeVisible();
+  await expect(page.getByText(/Maria Verdi: firmato il/)).toBeVisible();
+  await expectAccessible(page);
+});

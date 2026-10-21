@@ -137,7 +137,6 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | [WEB-3](tasks/WEB-3.md) | Agenda, verifiche, comunicazioni e colloqui | facile | — |
 | [WEB-4](tasks/WEB-4.md) | Orario, calendario e parametri della scuola | facile | — |
 | [WEB-5](tasks/WEB-5.md) | Scrutini, esiti, carenze e recupero | facile | — |
-| [WEB-6](tasks/WEB-6.md) | PEI, PDP, PFI e GLO | facile | — |
 | [WEB-7](tasks/WEB-7.md) | Famiglie: tutela, deleghe, moduli, messaggi e notifiche | facile | — |
 | [WEB-8](tasks/WEB-8.md) | Uscite, viaggi e pagamenti | facile | — |
 | [WEB-10](tasks/WEB-10.md) | Segreteria: iscrizioni, passaggio d'anno, importazioni | facile | — |
@@ -157,7 +156,8 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | [WEBAPI-11](tasks/WEBAPI-11.md) | componenti di un gruppo di classe | media | — |
 | [WEBAPI-12](tasks/WEBAPI-12.md) | codice meccanografico della scuola per i collegamenti pubblici | media | — |
 | [WEBAPI-13](tasks/WEBAPI-13.md) | verbale delle sedute diviso per punto all'ordine del giorno | media | — |
-| [SCR-W15](tasks/SCR-W15.md) | PFI dei tutorati | facile | — |
+| [WEBAPI-14](tasks/WEBAPI-14.md) | studenti di cui sono tutor PFI | media | — |
+| [WEBAPI-15](tasks/WEBAPI-15.md) | indirizzo e plesso di una classe già creata | media | — |
 | [SCR-W16](tasks/SCR-W16.md) | Documenti del docente (piano di lavoro, programma svolto, relazione, documento del 15 magg | facile | — |
 | [SCR-W17](tasks/SCR-W17.md) | Messaggi tra famiglie e docenti | facile | — |
 | [SCR-W18](tasks/SCR-W18.md) | Pagelle | facile | — |
@@ -245,3 +245,5 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | WEB-9: personale con ore scoperte, sportello e menu dalle capacità dei ruoli nuovi | 2026-10-21 |
 | SCR-W13: pagamenti pagoPA con avvisi per classe, studente o uscita e stato per classe | 2026-10-21 |
 | SCR-W14: organi collegiali con convocazione, presenze, verbale per punto e delibere | 2026-10-21 |
+| SCR-W15: PFI dei tutorati con versioni, approvazione e firma della famiglia | 2026-10-21 |
+| WEB-6: PEI, PDP e PFI con versioni, approvazione, firma della famiglia e misure per i docenti | 2026-10-21 |
