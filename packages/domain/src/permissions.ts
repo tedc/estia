@@ -33,6 +33,16 @@ export const CAPABILITIES = [
    * (DPR 445/2000, art. 54 and 61), the principal and the DSGA.
    */
   'protocol.cancel',
+  /**
+   * Publish acts on the albo online and contents of Amministrazione trasparente: the office and
+   * the presidenza. Who publishes answers for blacking out personal data in the documents.
+   */
+  'albo.publish',
+  /**
+   * Annul a publication of the albo and keep the sections of Amministrazione trasparente: who is
+   * responsible for publication, the principal and the DSGA.
+   */
+  'albo.cancel',
 ] as const;
 export type Capability = (typeof CAPABILITIES)[number];
 
@@ -74,6 +84,8 @@ const GRANTS: Record<Capability, readonly Role[]> = {
   'plans.deadlines': [...PRESIDENZA, 'inclusion_referent'],
   'protocol.register': [...REGISTER_ADMIN, 'admin_assistant_staff'],
   'protocol.cancel': ['principal', 'dsga'],
+  'albo.publish': [...REGISTER_ADMIN, 'admin_assistant_staff'],
+  'albo.cancel': ['principal', 'dsga'],
 };
 
 /** The roles holding a capability. */

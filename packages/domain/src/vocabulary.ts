@@ -333,6 +333,8 @@ export const ATTACHMENT_OWNER_KINDS = [
   'school_document',
   'meeting_minutes',
   'protocol_entry',
+  'public_notice',
+  'transparency_item',
 ] as const;
 export type AttachmentOwnerKind = (typeof ATTACHMENT_OWNER_KINDS)[number];
 
@@ -456,3 +458,26 @@ export type VoteChoice = (typeof VOTE_CHOICES)[number];
  */
 export const PROTOCOL_DIRECTIONS = ['incoming', 'outgoing', 'internal'] as const;
 export type ProtocolDirection = (typeof PROTOCOL_DIRECTIONS)[number];
+
+/**
+ * The kind of an act published on the albo online (L. 69/2009, art. 32): a decree or
+ * determination of the principal, a deliberation of a collegial body, a call or notice (bandi e
+ * avvisi, selections of personnel or of providers), a ranking (graduatoria), a contract award,
+ * another act. The kind sets the default period of publication.
+ */
+export const PUBLIC_NOTICE_KINDS = [
+  'decree',
+  'deliberation',
+  'call',
+  'ranking',
+  'award',
+  'other',
+] as const;
+export type PublicNoticeKind = (typeof PUBLIC_NOTICE_KINDS)[number];
+
+/**
+ * Where an act of the albo stands, from its dates and today (no job moves it): not yet on the
+ * albo, in publication, in the historical archive once its period ended, or annulled.
+ */
+export const PUBLIC_NOTICE_STATUSES = ['scheduled', 'published', 'archived', 'cancelled'] as const;
+export type PublicNoticeStatus = (typeof PUBLIC_NOTICE_STATUSES)[number];

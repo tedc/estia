@@ -1,0 +1,245 @@
+import { Injectable } from '@nestjs/common';
+import type {
+  CancelRequest,
+  CreatedResponse,
+  Notice,
+  NoticeListQuery,
+  PublishedNotice,
+  PublishNotice,
+} from '@registro/contracts';
+import {
+  attachments,
+  communications,
+  deliberations,
+  protocolEntries,
+  publicNotices,
+  type TenantTransaction,
+  users,
+} from '@registro/db';
+import {
+  DEFAULT_PUBLICATION_DAYS,
+  newId,
+  protocolYearOf,
+  publicationPeriod,
+  publicNoticeSignature,
+  publicNoticeStatus,
+} from '@registro/domain';
+import { and, desc, eq, inArray, max, type SQL, sql } from 'drizzle-orm';
+import { hasCapability, todayInItaly } from '../common/access';
+import { SchoolActions } from '../common/actions';
+import { forbidden, notFound, unprocessable } from '../common/api-errors';
+import { cancellationBy, cancellationOf } from '../register/cancellation';
+import type { SchoolContext } from '../school-context/school-context';
+
+/**
+ * The albo online (L. 69/2009, art. 32): the office publishes acts for a period; when it ends
+ * they are in the historical archive, from the dates alone. Who answers for publication (the
+ * principal, the DSGA) annuls an act with a reason; the annulment stays on the albo.
+ */
+@Injectable()
+export class AlboService {
+  constructor(private readonly actions: SchoolActions) {}
+
+  publish(ctx: SchoolContext, input: PublishNotice): Promise<PublishedNotice> {
+    requirePublisher(ctx);
+    const today = todayInItaly();
+    const from = input.publishedFrom ?? today;
+    if (from < today)
+      throw unprocessable(
+        'publication_in_the_past',
+        'La pubblicazione non può iniziare prima di oggi.',
+      );
+    const period = publicationPeriod(from, input.days ?? DEFAULT_PUBLICATION_DAYS[input.kind]);
+    return this.actions.write(ctx, async (tx) => {
+      await requireReferences(tx, input);
+      // Numbered under a lock per school and year, read after the lock, as protocol entries.
+      let year = protocolYearOf(todayInItaly());
+      await lockYear(tx, ctx.schoolId, year);
+      let registeredAt = new Date();
+      if (protocolYearOf(todayInItaly(registeredAt)) !== year) {
+        year = protocolYearOf(todayInItaly(registeredAt));
+        await lockYear(tx, ctx.schoolId, year);
+        registeredAt = new Date();
+      }
+      const [last] = await tx
+        .select({ number: max(publicNotices.number) })
+        .from(publicNotices)
+        .where(eq(publicNotices.year, year));
+      const number = (last?.number ?? 0) + 1;
+      const id = newId('publicNotice');
+      await tx.insert(publicNotices).values({
+        id,
+        schoolId: ctx.schoolId,
+        year,
+        number,
+        registeredAt,
+        publishedBy: ctx.userId,
+        kind: input.kind,
+        subject: input.subject,
+        publishedFrom: period.from,
+        publishedUntil: period.until,
+        protocolEntryId: input.protocolEntryId ?? null,
+        deliberationId: input.deliberationId ?? null,
+        circularId: input.circularId ?? null,
+        documentSha256: input.documentSha256 ?? null,
+      });
+      return {
+        result: {
+          id,
+          number,
+          year,
+          signature: publicNoticeSignature(number, year),
+          publishedFrom: period.from,
+          publishedUntil: period.until,
+        },
+        record: {
+          action: 'albo.publish',
+          targetId: id,
+          details: { number, year, kind: input.kind, ...period, sha256: input.documentSha256 },
+        },
+      };
+    });
+  }
+
+  list(ctx: SchoolContext, query: NoticeListQuery): Promise<Notice[]> {
+    requireReader(ctx);
+    return this.actions.read(ctx, (tx) =>
+      noticesWhere(tx, query.year ? eq(publicNotices.year, query.year) : undefined),
+    );
+  }
+
+  notice(ctx: SchoolContext, id: string): Promise<Notice> {
+    requireReader(ctx);
+    return this.actions.read(ctx, async (tx) => {
+      const [found] = await noticesWhere(tx, eq(publicNotices.id, id));
+      if (!found) throw notFound('notice_not_found', 'Atto dell’albo inesistente.');
+      return found;
+    });
+  }
+
+  /** Annulled with a reason by who answers for publication; the act stays, marked, on the albo. */
+  cancel(ctx: SchoolContext, id: string, input: CancelRequest): Promise<CreatedResponse> {
+    if (!hasCapability(ctx, 'albo.cancel'))
+      throw forbidden(
+        'albo_cancel_required',
+        'Annulla una pubblicazione il responsabile: il dirigente o il DSGA.',
+      );
+    return this.actions.write(ctx, async (tx) => {
+      const [row] = await tx.select().from(publicNotices).where(eq(publicNotices.id, id));
+      if (!row) throw notFound('notice_not_found', 'Atto dell’albo inesistente.');
+      if (row.cancelledAt)
+        throw unprocessable('already_cancelled', 'La pubblicazione è già stata annullata.');
+      await tx
+        .update(publicNotices)
+        .set(cancellationBy(ctx, input.reason))
+        .where(eq(publicNotices.id, id));
+      return {
+        result: { id },
+        record: {
+          action: 'albo.cancel',
+          targetId: id,
+          details: { number: row.number, year: row.year, ...input },
+        },
+      };
+    });
+  }
+}
+
+/** The acts an act of the albo publishes must exist in the school and stand. */
+async function requireReferences(tx: TenantTransaction, input: PublishNotice) {
+  if (input.protocolEntryId) {
+    const [row] = await tx
+      .select({ cancelledAt: protocolEntries.cancelledAt })
+      .from(protocolEntries)
+      .where(eq(protocolEntries.id, input.protocolEntryId));
+    if (!row) throw notFound('protocol_entry_not_found', 'Registrazione inesistente.');
+    if (row.cancelledAt)
+      throw unprocessable('protocol_entry_cancelled', 'La registrazione è stata annullata.');
+  }
+  if (input.deliberationId) {
+    const [row] = await tx
+      .select({ cancelledAt: deliberations.cancelledAt })
+      .from(deliberations)
+      .where(eq(deliberations.id, input.deliberationId));
+    if (!row) throw notFound('deliberation_not_found', 'Delibera inesistente.');
+    if (row.cancelledAt)
+      throw unprocessable('deliberation_cancelled', 'La delibera è stata annullata.');
+  }
+  if (input.circularId) {
+    const [row] = await tx
+      .select({ number: communications.number })
+      .from(communications)
+      .where(eq(communications.id, input.circularId));
+    if (!row) throw notFound('communication_not_found', 'Comunicazione inesistente.');
+    if (row.number === null)
+      throw unprocessable('circular_not_published', 'Si pubblica una circolare firmata.');
+  }
+}
+
+async function noticesWhere(tx: TenantTransaction, where: SQL | undefined): Promise<Notice[]> {
+  const rows = await tx
+    .select({ n: publicNotices, by: users.displayName })
+    .from(publicNotices)
+    .innerJoin(users, eq(users.id, publicNotices.publishedBy))
+    .where(where)
+    .orderBy(desc(publicNotices.year), desc(publicNotices.number));
+  const files = rows.length
+    ? await tx
+        .select({ id: attachments.id, ownerId: attachments.ownerId })
+        .from(attachments)
+        .where(
+          and(
+            eq(attachments.ownerKind, 'public_notice'),
+            inArray(
+              attachments.ownerId,
+              rows.map((r) => r.n.id),
+            ),
+          ),
+        )
+    : [];
+  const fileOf = new Map(files.map((f) => [f.ownerId, f.id]));
+  const today = todayInItaly();
+  return rows.map(({ n, by }) => ({
+    id: n.id,
+    number: n.number,
+    year: n.year,
+    signature: publicNoticeSignature(n.number, n.year),
+    publishedFrom: n.publishedFrom,
+    publishedUntil: n.publishedUntil,
+    kind: n.kind,
+    subject: n.subject,
+    status: publicNoticeStatus({ ...n, cancelled: n.cancelledAt !== null }, today),
+    registeredAt: n.registeredAt.toISOString(),
+    protocolEntryId: n.protocolEntryId,
+    deliberationId: n.deliberationId,
+    circularId: n.circularId,
+    documentSha256: n.documentSha256,
+    documentAttachmentId: fileOf.get(n.id) ?? null,
+    publishedBy: n.publishedBy,
+    publishedByName: by,
+    cancellation: cancellationOf(n),
+  }));
+}
+
+function lockYear(tx: TenantTransaction, schoolId: string, year: number) {
+  return tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`albo:${schoolId}:${year}`}))`);
+}
+
+/** Publishes on the albo and in Amministrazione trasparente: the office and the presidenza. */
+export function requirePublisher(ctx: SchoolContext) {
+  if (!hasCapability(ctx, 'albo.publish'))
+    throw forbidden('albo_publish_required', 'Pubblica la segreteria o la presidenza.');
+}
+
+/** Who publishes or answers for publication sees the albo as the office does. */
+export function isAlboReader(ctx: SchoolContext): boolean {
+  return hasCapability(ctx, 'albo.publish') || hasCapability(ctx, 'albo.cancel');
+}
+
+function requireReader(ctx: SchoolContext) {
+  if (!isAlboReader(ctx))
+    throw forbidden(
+      'albo_access_required',
+      'L’albo dell’ufficio lo vedono la segreteria e la presidenza.',
+    );
+}

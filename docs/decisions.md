@@ -3,6 +3,46 @@
 Ogni voce: data, decisione, perché, alternative scartate. Le voci non si cancellano: una
 decisione superata si segna come tale e si rimanda a quella nuova.
 
+## 2026-10-21: albo online e Amministrazione trasparente con pagine pubbliche senza accesso
+
+**Decisione.** Un atto dell'albo (`public_notices`) prende il numero progressivo dell'anno solare
+con lo stesso meccanismo del protocollo: `pg_advisory_xact_lock` per scuola e anno, indice unico e
+trigger che accetta solo il successivo. Il periodo di pubblicazione parte da oggi o da una data
+futura e dura i giorni indicati o quelli predefiniti per tipo (`DEFAULT_PUBLICATION_DAYS`, 15 per
+ogni tipo); lo stato «in pubblicazione» / «archivio storico» si calcola dalle date rispetto a oggi
+(Europe/Rome), senza job. Un atto non si modifica: lo annulla con motivo chi risponde della
+pubblicazione (capacità `albo.cancel`: dirigente e DSGA) e l'annullamento resta visibile sull'albo
+con data e motivo; pubblicano la segreteria e la presidenza (`albo.publish`). Il documento ha
+l'impronta SHA-256 dichiarata alla pubblicazione: un solo allegato `public_notice` con quella
+impronta, mai ritirato (controllo nell'API e trigger su `attachments`). Amministrazione
+trasparente è un albero di sezioni configurabile per scuola (`transparency_sections`), con un
+predefinito nel dominio caricato da `POST /transparency/sections/defaults`; i contenuti
+(`transparency_items`) non si modificano: uno nuovo sostituisce il vecchio o lo si ritira. Le
+pagine pubbliche (`GET /public/schools/:ministryCode/notices?view=current|archive`,
+`/transparency`, `/files/:id`) non chiedono sessione: la scuola si trova dal codice meccanografico
+con la funzione `registro_public_school` (SECURITY DEFINER, restituisce solo id e nome per il
+codice esatto, eseguibile solo da `registro_app`), poi si legge dentro `withTenant` e si espongono
+solo i campi dell'atto, mai chi l'ha pubblicato. Il documento di un atto si scarica in pubblico
+solo durante la pubblicazione: in archivio e da annullato resta l'elenco, non il file; i file di
+un contenuto sostituito o ritirato non sono più pubblici. Chi pubblica deve oscurare nei
+documenti i dati personali non necessari (Garante, Linee guida in materia di trattamento di dati
+personali per finalità di pubblicità e trasparenza sul web, provvedimento n. 243 del 15 maggio
+2014): il registro non lo può verificare e lo scrive nella descrizione della capacità. Le letture
+pubbliche non finiscono in `audit_log`, che vuole un autore.
+
+**Perché.** La Segreteria Digitale di Spaggiari pubblica all'albo con numero, periodo e archivio
+storico e gestisce Amministrazione trasparente per sezioni: sono obblighi di ogni scuola, e le
+pagine devono essere leggibili da chiunque senza credenziali, senza aprire un varco verso gli
+altri dati della scuola o verso altre scuole.
+
+**Da verificare.** L. 69/2009, art. 32 (pubblicità legale sull'albo online) e la durata di 15
+giorni come regola generale (art. 124 del D.Lgs. 267/2000 per gli enti locali, regolamenti delle
+scuole; bandi, graduatorie e contratti possono seguire termini propri del D.Lgs. 36/2023); Linee
+guida AgID sulla pubblicità legale dei documenti sui siti informatici; le sezioni predefinite
+vanno confrontate con l'allegato A del D.Lgs. 33/2013 come modificato dal D.Lgs. 97/2016 e con la
+delibera ANAC n. 430/2016 per le istituzioni scolastiche; durata della pubblicazione dei dati di
+Amministrazione trasparente (art. 8, c. 3: cinque anni) e archiviazione dopo la scadenza.
+
 ## 2026-10-21: protocollo informatico con titolario e registro giornaliero
 
 **Decisione.** Il registro di protocollo (`protocol_entries`) ha un numero progressivo per scuola e

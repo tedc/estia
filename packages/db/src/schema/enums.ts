@@ -43,6 +43,7 @@ import {
   PLAN_APPROVAL_STAGES,
   PLAN_SIGNATURE_KINDS,
   PROTOCOL_DIRECTIONS,
+  PUBLIC_NOTICE_KINDS,
   RELIGION_CHOICES,
   RESOURCE_KINDS,
   ROLES,
@@ -124,3 +125,4 @@ export const deliberationOutcomeEnum = pgEnum('deliberation_outcome', DELIBERATI
 export const deliberationLinkKindEnum = pgEnum('deliberation_link_kind', DELIBERATION_LINK_KINDS);
 export const voteChoiceEnum = pgEnum('vote_choice', VOTE_CHOICES);
 export const protocolDirectionEnum = pgEnum('protocol_direction', PROTOCOL_DIRECTIONS);
+export const publicNoticeKindEnum = pgEnum('public_notice_kind', PUBLIC_NOTICE_KINDS);

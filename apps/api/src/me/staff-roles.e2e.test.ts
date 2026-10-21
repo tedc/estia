@@ -52,6 +52,8 @@ describe.skipIf(!HAS_TEST_DATABASE)('staff roles and permissions, end to end', (
       'circulars.draft',
       'protocol.register',
       'protocol.cancel',
+      'albo.publish',
+      'albo.cancel',
     ]);
     expect(await capabilities(collaborator.client)).toEqual([
       'register.admin',
@@ -63,6 +65,7 @@ describe.skipIf(!HAS_TEST_DATABASE)('staff roles and permissions, end to end', (
       'circulars.sign',
       'plans.deadlines',
       'protocol.register',
+      'albo.publish',
     ]);
     expect(await capabilities(s.parent.client)).toEqual([]);
   });

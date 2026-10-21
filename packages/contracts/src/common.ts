@@ -86,6 +86,9 @@ export const ID_PREFIX = {
   deliberationLink: 'dll',
   protocolEntry: 'prt',
   protocolClass: 'tit',
+  publicNotice: 'alb',
+  transparencySection: 'ats',
+  transparencyItem: 'atc',
 } as const;
 
 /** A public id of one entity, e.g. `idOf('student')` accepts `stu_…` only. */

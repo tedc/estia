@@ -1,4 +1,5 @@
 export * from './agenda';
+export * from './albo';
 export * from './attachments';
 export * from './bodies';
 export * from './calendar';

@@ -59,6 +59,8 @@ export const CAPABILITIES = [
   'plans.deadlines',
   'protocol.register',
   'protocol.cancel',
+  'albo.publish',
+  'albo.cancel',
 ] as const;
 
 /** What this session may do in the school, from its effective roles. */

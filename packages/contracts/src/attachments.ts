@@ -11,6 +11,8 @@ export const ATTACHMENT_OWNER_KINDS = [
   'school_document',
   'meeting_minutes',
   'protocol_entry',
+  'public_notice',
+  'transparency_item',
 ] as const;
 
 /** Query of an upload: the bytes are the body (`application/octet-stream`). */

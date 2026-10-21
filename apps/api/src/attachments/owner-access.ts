@@ -1,4 +1,5 @@
 import {
+  attachments,
   communicationRecipients,
   communications,
   consentForms,
@@ -7,14 +8,17 @@ import {
   lessons,
   meetingMinutes,
   protocolEntries,
+  publicNotices,
   schoolDocuments,
   scrutinies,
   scrutinyMinutes,
   studentPlans,
   type TenantTransaction,
+  transparencyItems,
 } from '@registro/db';
 import { type AttachmentOwnerKind, planAccess } from '@registro/domain';
 import { and, eq } from 'drizzle-orm';
+import { isAlboReader } from '../albo/albo.service';
 import { requireMeetingAccess } from '../bodies/bodies.service';
 import {
   hasCapability,
@@ -155,6 +159,49 @@ export async function requireOwnerAccess(
           'not_the_registered_document',
           'Il file non ha l’impronta registrata a protocollo.',
         );
+      return;
+    }
+    case 'public_notice': {
+      const [row] = await tx
+        .select({
+          cancelledAt: publicNotices.cancelledAt,
+          documentSha256: publicNotices.documentSha256,
+        })
+        .from(publicNotices)
+        .where(eq(publicNotices.id, ownerId));
+      if (!row) throw missing();
+      if (!isAlboReader(ctx)) throw denied();
+      if (mode === 'read') return;
+      if (!hasCapability(ctx, 'albo.publish')) throw denied();
+      // The file of an act is its published document: attached once it matches, never withdrawn.
+      if (!upload)
+        throw unprocessable('published_document_kept', 'Il documento pubblicato non si ritira.');
+      if (row.cancelledAt)
+        throw unprocessable('notice_cancelled', 'La pubblicazione è stata annullata.');
+      if (row.documentSha256 !== upload.sha256)
+        throw unprocessable(
+          'not_the_published_document',
+          'Il file non ha l’impronta dichiarata alla pubblicazione.',
+        );
+      const [existing] = await tx
+        .select({ id: attachments.id })
+        .from(attachments)
+        .where(and(eq(attachments.ownerKind, 'public_notice'), eq(attachments.ownerId, ownerId)));
+      if (existing)
+        throw unprocessable('notice_document_present', 'L’atto ha già il suo documento.');
+      return;
+    }
+    case 'transparency_item': {
+      const [row] = await tx
+        .select({ cancelledAt: transparencyItems.cancelledAt })
+        .from(transparencyItems)
+        .where(eq(transparencyItems.id, ownerId));
+      if (!row) throw missing();
+      if (!isAlboReader(ctx)) throw denied();
+      if (mode === 'read') return;
+      if (!hasCapability(ctx, 'albo.publish')) throw denied();
+      if (upload && row.cancelledAt)
+        throw unprocessable('transparency_item_cancelled', 'Il contenuto è stato ritirato.');
       return;
     }
   }

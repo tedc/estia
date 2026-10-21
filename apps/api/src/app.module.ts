@@ -3,6 +3,11 @@ import { APP_FILTER } from '@nestjs/core';
 import { createDatabase, type DatabaseHandle } from '@registro/db';
 import { AgendaController } from './agenda/agenda.controller';
 import { AgendaService } from './agenda/agenda.service';
+import { AlboController } from './albo/albo.controller';
+import { AlboService } from './albo/albo.service';
+import { PublicPagesController } from './albo/public.controller';
+import { PublicPagesService } from './albo/public.service';
+import { TransparencyService } from './albo/transparency.service';
 import { AttachmentsController } from './attachments/attachments.controller';
 import { AttachmentsService } from './attachments/attachments.service';
 import { createAuth } from './auth/auth';
@@ -142,6 +147,8 @@ export class AppModule implements OnApplicationShutdown {
         PlanCycleController,
         DeliberationsController,
         ProtocolController,
+        AlboController,
+        PublicPagesController,
       ],
       providers: [
         { provide: APP_CONFIG, useValue: config },
@@ -191,6 +198,9 @@ export class AppModule implements OnApplicationShutdown {
         PlanCycleService,
         DeliberationsService,
         ProtocolService,
+        AlboService,
+        TransparencyService,
+        PublicPagesService,
       ],
       exports: [AUTH],
     };
