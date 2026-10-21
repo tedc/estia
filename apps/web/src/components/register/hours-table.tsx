@@ -1,10 +1,12 @@
 'use client';
 
-import type { Lesson } from '@registro/contracts';
+import { type Lesson, StudyGroupSchema } from '@registro/contracts';
 import { type FormEvent, useState } from 'react';
+import { z } from 'zod';
 import { useSession } from '@/components/session';
 import { useToast } from '@/components/toast';
 import { Dialog, Scroll } from '@/components/ui';
+import { useLoad } from '@/components/use-load';
 import {
   addDays,
   CLASS_EVENT_LABELS,
@@ -36,14 +38,51 @@ export function HoursTable({
   onSelect: (slot: number) => void;
   onChanged: () => void;
 }) {
-  const { me, directory, personName, subjectName, call } = useSession();
+  const { me, can, directory, personName, subjectName, call } = useSession();
   const toast = useToast();
-  const [cancelling, setCancelling] = useState<Lesson | null>(null);
+  const [cancelling, setCancelling] = useState<{
+    title: string;
+    hint: string;
+    path: string;
+    done: string;
+  } | null>(null);
+  const cancelLesson = (lesson: Lesson) =>
+    setCancelling({
+      title: `Annulla la ${ordinal(lesson.slot)} ora del ${formatDate(lesson.date)}`,
+      hint: 'La lezione resta nel registro come annullata, con il motivo, l’autore e la data.',
+      path: `/lessons/${lesson.id}/cancel`,
+      done: 'Lezione annullata',
+    });
+  const cancelAssignment = (a: Lesson['assignments'][number]) =>
+    setCancelling({
+      title: `Annulla il compito per ${shortDate(a.dueOn)}`,
+      hint: 'Il compito sparisce dall’agenda di studenti e famiglie e resta nel registro come annullato.',
+      path: `/homework-assignments/${a.id}/cancel`,
+      done: 'Compito annullato',
+    });
   const wd = weekdayOf(date);
   const myPosts = (directory?.teachings ?? []).filter(
     (t) => t.classGroupId === classId && t.teacherId === me.user.id,
   );
   const mySubjects = [...new Set(myPosts.map((t) => t.subjectId))];
+  /** A post of a study group (religion, a language): its lessons are for the group only. */
+  const groupOf = (subjectId: string) =>
+    myPosts.find((t) => t.subjectId === subjectId && t.studyGroupId)?.studyGroupId ?? null;
+  const groupIds = [
+    ...new Set(
+      [...myPosts.map((t) => t.studyGroupId), ...data.lessons.map((l) => l.studyGroupId)].filter(
+        (g): g is string => Boolean(g),
+      ),
+    ),
+  ];
+  const { data: groups } = useLoad(
+    () =>
+      groupIds.length > 0
+        ? call('/study-groups', { schema: z.array(StudyGroupSchema) })
+        : Promise.resolve([]),
+    [call, groupIds.length > 0],
+  );
+  const groupName = (id: string) => groups?.find((g) => g.id === id)?.name ?? 'gruppo';
   const live = data.lessons.filter((l) => !l.cancellation);
   const lastSlot = Math.max(
     6,
@@ -59,13 +98,16 @@ export function HoursTable({
     const homework = String(form.get('homework') ?? '').trim();
     const dueOn = String(form.get('dueOn') ?? '');
     const tags = ['civic_education', 'orientation'].filter((t) => form.get(t) === 'on');
+    const subjectId = String(form.get('subjectId'));
+    const studyGroupId = groupOf(subjectId);
     const ok = await toast.run(
       () =>
         call('/lessons', {
           method: 'POST',
           body: {
             classGroupId: classId,
-            subjectId: String(form.get('subjectId')),
+            ...(studyGroupId ? { studyGroupId } : {}),
+            subjectId,
             date,
             slot,
             topic,
@@ -106,10 +148,20 @@ export function HoursTable({
         <tbody>
           {slots.map((slot) => {
             const bell = data.bells[slot - 1];
-            const lesson = live.find((l) => l.slot === slot) ?? null;
             const planned = data.timetable.entries.filter(
               (e) => e.slot === slot && e.weekday === wd,
             );
+            // Two groups may have a lesson in the same hour (religion and the alternative):
+            // a teacher of a group sees the lesson of their group.
+            const myGroup = planned
+              .filter((p) => p.teacherId === me.user.id)
+              .map((p) => groupOf(p.subjectId))
+              .find(Boolean);
+            const lesson =
+              (myGroup
+                ? live.find((l) => l.slot === slot && l.studyGroupId === myGroup)
+                : live.find((l) => l.slot === slot && !l.studyGroupId)) ??
+              (myGroup ? null : (live.find((l) => l.slot === slot) ?? null));
             const sub = data.substitutions.find((s) => s.slot === slot && !s.cancellation);
             const events = data.events.filter(
               (ev) =>
@@ -151,6 +203,11 @@ export function HoursTable({
                   {lesson ? (
                     <>
                       {subjectName(lesson.subjectId)}
+                      {lesson.studyGroupId ? (
+                        <span className="tag" style={{ marginLeft: 6 }}>
+                          Solo {groupName(lesson.studyGroupId)}
+                        </span>
+                      ) : null}
                       <br />
                       <span className="label">
                         {lesson.signatures
@@ -225,6 +282,14 @@ export function HoursTable({
                         ) : (
                           <input type="hidden" name="subjectId" value={subjectChoices[0] ?? ''} />
                         )}
+                        {subjectChoices.some((sub) => groupOf(sub)) ? (
+                          <span className="tag">
+                            Per il gruppo{' '}
+                            {groupName(
+                              groupOf(subjectChoices.find((sub) => groupOf(sub)) ?? '') ?? '',
+                            )}
+                          </span>
+                        ) : null}
                         <label className="check" style={{ fontSize: 13 }}>
                           <input type="checkbox" name="civic_education" /> Ed. civica
                         </label>
@@ -254,7 +319,17 @@ export function HoursTable({
                           <div key={a.id}>
                             {a.text}
                             <br />
-                            <span className="tag">Per {shortDate(a.dueOn)}</span>
+                            <span className="tag">Per {shortDate(a.dueOn)}</span>{' '}
+                            {signedByMe || can.office ? (
+                              <button
+                                type="button"
+                                className="btn small ghost"
+                                aria-label={`Annulla il compito per ${shortDate(a.dueOn)}`}
+                                onClick={() => cancelAssignment(a)}
+                              >
+                                Annulla
+                              </button>
+                            ) : null}
                           </div>
                         ))
                     ) : (
@@ -302,7 +377,8 @@ export function HoursTable({
                         <button
                           type="button"
                           className="btn small ghost"
-                          onClick={() => setCancelling(lesson)}
+                          aria-label={`Annulla la ${ordinal(lesson.slot)} ora`}
+                          onClick={() => cancelLesson(lesson)}
                         >
                           Annulla
                         </button>
@@ -325,13 +401,13 @@ export function HoursTable({
       </table>
       {cancelling ? (
         <CancelDialog
-          title={`Annulla la ${ordinal(cancelling.slot)} ora del ${formatDate(cancelling.date)}`}
-          hint="La lezione resta nel registro come annullata, con il motivo, l’autore e la data."
+          title={cancelling.title}
+          hint={cancelling.hint}
           onClose={() => setCancelling(null)}
           onConfirm={async (reason) => {
             const ok = await toast.run(
-              () => call(`/lessons/${cancelling.id}/cancel`, { method: 'POST', body: { reason } }),
-              'Lezione annullata',
+              () => call(cancelling.path, { method: 'POST', body: { reason } }),
+              cancelling.done,
             );
             if (ok) {
               setCancelling(null);
@@ -348,11 +424,17 @@ export function HoursTable({
 export function CancelDialog({
   title,
   hint,
+  confirm = 'Annulla l’atto',
+  label = 'Motivo',
   onClose,
   onConfirm,
 }: {
   title: string;
   hint?: string;
+  /** The text of the confirming button. */
+  confirm?: string;
+  /** The label of the reason field. */
+  label?: string;
   onClose: () => void;
   onConfirm: (reason: string) => Promise<void>;
 }) {
@@ -370,12 +452,12 @@ export function CancelDialog({
       >
         {hint ? <p className="label">{hint}</p> : null}
         <label className="field">
-          Motivo
+          {label}
           <input name="reason" required minLength={3} maxLength={500} />
         </label>
         <div className="actions">
           <button type="submit" className="btn danger" disabled={busy}>
-            Annulla l’atto
+            {confirm}
           </button>
           <button type="button" className="btn ghost" onClick={onClose}>
             Lascia com’è

@@ -1,7 +1,11 @@
 'use client';
 
-import { ClassTimetableSchema, SubstitutionSchema } from '@registro/contracts';
-import { type FormEvent, useState } from 'react';
+import {
+  ClassTimetableSchema,
+  CoverDashboardSchema,
+  SubstitutionSchema,
+} from '@registro/contracts';
+import { type FormEvent, useEffect, useState } from 'react';
 import { z } from 'zod';
 import { CancelDialog } from '@/components/register/hours-table';
 import { useSession } from '@/components/session';
@@ -38,8 +42,37 @@ export default function SubstitutionsPage() {
         ),
       ),
     ]);
-    return { subs: subs.flat(), entries: timetables.flatMap((t) => t.entries) };
+    const cover = await call(`/cover/dashboard?date=${date}`, { schema: CoverDashboardSchema });
+    return { subs: subs.flat(), entries: timetables.flatMap((t) => t.entries), cover };
   }, [call, directory, date]);
+
+  // «Vedi le ore scoperte» from the personnel desk opens the day of the absence.
+  useEffect(() => {
+    const day = new URLSearchParams(window.location.search).get('data');
+    if (day && /^\d{4}-\d{2}-\d{2}$/.test(day)) setDate(day);
+  }, []);
+
+  async function cover(e: FormEvent<HTMLFormElement>, teachingId: string, slot: number) {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    if (
+      await toast.run(
+        () =>
+          call('/cover/assign', {
+            method: 'POST',
+            body: {
+              teachingId,
+              date,
+              slot,
+              substituteId: String(f.get('substituteId')),
+              recovers: f.get('recovers') === 'on',
+            },
+          }),
+        'Ora coperta: il supplente la trova nel suo cruscotto',
+      )
+    )
+      void reload();
+  }
 
   async function assign(e: FormEvent<HTMLFormElement>, teachingId: string, slot: number) {
     e.preventDefault();
@@ -97,8 +130,64 @@ export default function SubstitutionsPage() {
         }
       />
       {error ? <ErrorNote error={error} retry={reload} /> : null}
+      {data ? (
+        <Block
+          title="Ore scoperte"
+          hint={
+            data.cover.uncovered.length
+              ? `${data.cover.uncovered.length} da coprire, dalle assenze del personale`
+              : undefined
+          }
+        >
+          {data.cover.uncovered.length === 0 ? (
+            <Empty title="Nessuna ora scoperta.">
+              Le assenze del personale (anche quelle accolte allo sportello) lasciano qui le ore da
+              coprire.
+            </Empty>
+          ) : (
+            <ul className="plain todo-list">
+              {data.cover.uncovered.map((u) => (
+                <li key={`${u.teachingId}-${u.slot}`} className="todo">
+                  <strong style={{ width: 36 }}>{ordinal(u.slot)}</strong>
+                  <div className="what">
+                    {u.className}, {u.subjectName}
+                    <small>Assente {u.absentTeacherName}</small>
+                  </div>
+                  <form className="actions" onSubmit={(e) => void cover(e, u.teachingId, u.slot)}>
+                    <select
+                      name="substituteId"
+                      className="input small"
+                      style={{ width: 'auto' }}
+                      aria-label={`Supplente della ${ordinal(u.slot)} ora in ${u.className}`}
+                    >
+                      {u.candidates.map((c) => (
+                        <option key={c.teacherId} value={c.teacherId}>
+                          {c.displayName}
+                          {c.available ? ', a disposizione' : ''}
+                          {c.teachesClass ? ', insegna nella classe' : ''}
+                          {c.owedMinutes > 0 ? `, deve ${c.owedMinutes} min` : ''}
+                        </option>
+                      ))}
+                    </select>
+                    <label className="check" style={{ fontSize: 13 }}>
+                      <input type="checkbox" name="recovers" /> Recupera ore dovute
+                    </label>
+                    <button
+                      type="submit"
+                      className="btn small"
+                      disabled={u.candidates.length === 0}
+                    >
+                      Copri
+                    </button>
+                  </form>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Block>
+      ) : null}
       <div className="cols">
-        <Block title="Docente assente" className="wide">
+        <Block title="Docente assente senza assenza registrata" className="wide">
           <label className="field" style={{ marginTop: 12, maxWidth: 360 }}>
             Chi è assente
             <select value={absent} onChange={(e) => setAbsent(e.target.value)}>

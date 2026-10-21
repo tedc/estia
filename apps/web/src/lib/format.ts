@@ -8,6 +8,16 @@ export const ROLE_LABELS: Record<string, string> = {
   secretary: 'Segreteria',
   guardian: 'Genitore',
   student: 'Studente',
+  ds_collaborator: 'Collaboratore del DS',
+  dsga: 'DSGA',
+  admin_assistant_students: 'Assistente amministrativo (didattica)',
+  admin_assistant_staff: 'Assistente amministrativo (personale)',
+  technical_assistant: 'Assistente tecnico',
+  school_assistant: 'Collaboratore scolastico',
+  digital_animator: 'Animatore digitale',
+  civics_referent: 'Referente di educazione civica',
+  inclusion_referent: 'Referente per l’inclusione',
+  pcto_referent: 'Referente PCTO',
 };
 
 export const ATTENDANCE_LABELS: Record<string, string> = {
@@ -115,7 +125,7 @@ export const TEACHING_KIND_LABELS: Record<string, string> = {
   religion: 'Religione',
 };
 
-export const PLAN_LABELS: Record<string, string> = { pei: 'PEI', pdp: 'PDP' };
+export const PLAN_LABELS: Record<string, string> = { pei: 'PEI', pdp: 'PDP', pfi: 'PFI' };
 
 export const MEASURE_LABELS: Record<string, string> = {
   compensatory: 'Strumento compensativo',
@@ -276,3 +286,213 @@ export function minutesOfClock(clock: string): number {
   const [h, m] = clock.split(':').map(Number);
   return (h ?? 0) * 60 + (m ?? 0);
 }
+
+export const END_REASON_LABELS: Record<string, string> = {
+  transferred: 'Trasferimento ad altra scuola',
+  withdrawn: 'Ritiro',
+  class_change: 'Cambio di classe',
+  year_end: 'Fine dell’anno',
+  other: 'Altro motivo',
+};
+
+export const ADHESION_KIND_LABELS: Record<string, string> = {
+  strike: 'Sciopero',
+  union_assembly: 'Assemblea sindacale',
+  other: 'Adesione',
+};
+
+export const ADHESION_CHOICE_LABELS: Record<string, string> = {
+  join: 'Aderisco',
+  not_join: 'Non aderisco',
+  undecided: 'Non ho ancora deciso',
+};
+
+export const PROTOCOL_DIRECTION_LABELS: Record<string, string> = {
+  incoming: 'In entrata',
+  outgoing: 'In uscita',
+  internal: 'Interno',
+};
+
+export const NOTICE_KIND_LABELS: Record<string, string> = {
+  decree: 'Decreto',
+  deliberation: 'Delibera',
+  call: 'Bando o avviso',
+  ranking: 'Graduatoria',
+  award: 'Aggiudicazione',
+  other: 'Altro atto',
+};
+
+export const NOTICE_STATUS_LABELS: Record<string, string> = {
+  scheduled: 'Programmato',
+  published: 'In pubblicazione',
+  archived: 'In archivio',
+  cancelled: 'Annullato',
+};
+
+export const STAFF_REQUEST_KIND_LABELS: Record<string, string> = {
+  holiday: 'Ferie',
+  paid_permit: 'Permesso retribuito',
+  personal_permit: 'Permesso per motivi personali o familiari',
+  short_permit: 'Permesso breve (da recuperare)',
+  law_104_permit: 'Permesso L. 104/1992',
+  union_permit: 'Permesso sindacale',
+  leave: 'Congedo',
+  illness: 'Malattia',
+  strike: 'Sciopero',
+};
+
+export const STAFF_REQUEST_STATUS_LABELS: Record<string, string> = {
+  pending: 'In attesa',
+  approved: 'Accolta',
+  rejected: 'Respinta',
+  recorded: 'Registrata',
+};
+
+export const PAYMENT_PURPOSE_LABELS: Record<string, string> = {
+  contribution: 'Contributo',
+  trip: 'Uscita o viaggio',
+  insurance: 'Assicurazione',
+  other: 'Altro',
+};
+
+export const PAYMENT_STATUS_LABELS: Record<string, string> = {
+  to_pay: 'Da pagare',
+  paid: 'Pagato',
+  expired: 'Scaduto',
+  cancelled: 'Annullato',
+};
+
+/** Tag colour of a payment: amber to pay, green paid, red expired. */
+export const PAYMENT_TONE: Record<string, string> = {
+  to_pay: 'amber',
+  paid: 'green',
+  expired: 'red',
+  cancelled: '',
+};
+
+/** «12,50 €» from cents. */
+export function euro(cents: number): string {
+  return new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR' }).format(cents / 100);
+}
+
+export const BODY_KIND_LABELS: Record<string, string> = {
+  class_council: 'Consiglio di classe',
+  teachers_board: 'Collegio dei docenti',
+  department: 'Dipartimento',
+  school_council: 'Consiglio d’istituto',
+  executive_board: 'Giunta esecutiva',
+  guarantee_body: 'Organo di garanzia',
+  committee: 'Comitato',
+  glo: 'GLO',
+};
+
+export const BODY_ROLE_LABELS: Record<string, string> = {
+  chair: 'Presidente',
+  secretary: 'Segretario',
+  teacher: 'Docente',
+  parent_rep: 'Rappresentante dei genitori',
+  student_rep: 'Rappresentante degli studenti',
+  staff_rep: 'Rappresentante del personale',
+  member: 'Componente',
+};
+
+export const DOCUMENT_KIND_LABELS: Record<string, string> = {
+  work_plan: 'Piano di lavoro',
+  taught_programme: 'Programma svolto',
+  final_report: 'Relazione finale',
+  may_15_document: 'Documento del 15 maggio',
+};
+
+export const DOCUMENT_STATUS_LABELS: Record<string, string> = {
+  draft: 'Bozza',
+  submitted: 'Consegnato',
+  approved: 'Approvato',
+};
+
+export const OUTCOME_LABELS: Record<string, string> = {
+  admitted: 'Ammesso alla classe successiva',
+  not_admitted: 'Non ammesso',
+  suspended_judgement: 'Giudizio sospeso',
+  year_not_valid: 'Anno non valido per le assenze',
+};
+
+export const CONSENT_KIND_LABELS: Record<string, string> = {
+  authorisation: 'Autorizzazione',
+  photo_release: 'Liberatoria per foto e video',
+  participation: 'Adesione',
+  other: 'Modulo',
+};
+
+export const FIELD_TRIP_KIND_LABELS: Record<string, string> = {
+  outing: 'Uscita didattica',
+  study_trip: 'Viaggio d’istruzione',
+};
+
+export const CLOSURE_KIND_LABELS: Record<string, string> = {
+  local_holiday: 'Festa del patrono',
+  vacation: 'Vacanza',
+  school_closure: 'Chiusura della scuola',
+  suspension: 'Sospensione delle lezioni',
+};
+
+export const SUPPORT_KIND_LABELS: Record<string, string> = {
+  recovery_course: 'Corso di recupero',
+  help_desk: 'Sportello',
+  enrichment: 'Potenziamento',
+};
+
+export const SUPPORT_OUTCOME_LABELS: Record<string, string> = {
+  recovered: 'Recuperato',
+  partially_recovered: 'Recuperato in parte',
+  not_recovered: 'Non recuperato',
+};
+
+export const NOTIFICATION_KIND_LABELS: Record<string, string> = {
+  grade: 'Un voto nuovo',
+  absence: 'Un’assenza, un ritardo o un’uscita',
+  note: 'Una nota',
+  communication: 'Una comunicazione o una circolare',
+  meeting: 'Un colloquio',
+  consent_request: 'Un modulo da firmare',
+  message: 'Un messaggio',
+  payment: 'Un avviso di pagamento',
+};
+
+export const NOTIFICATION_CHANNEL_LABELS: Record<string, string> = {
+  email: 'Email',
+  push: 'Notifica sul telefono',
+};
+
+export const NOTIFICATION_MODE_LABELS: Record<string, string> = {
+  immediate: 'Subito',
+  digest: 'Nel riepilogo del giorno',
+  off: 'Mai',
+};
+
+export const RISK_SIGNAL_LABELS: Record<string, string> = {
+  absences: 'molte assenze',
+  grades_falling: 'voti in calo',
+  notes: 'note disciplinari',
+  insufficient_subjects: 'più materie insufficienti',
+};
+
+export const RESOURCE_KIND_LABELS: Record<string, string> = {
+  room: 'Aula',
+  lab: 'Laboratorio',
+  gym: 'Palestra',
+  device: 'Dispositivo',
+  other: 'Altro',
+};
+
+export const ADOPTION_KIND_LABELS: Record<string, string> = {
+  new_adoption: 'Nuova adozione',
+  confirmation: 'Conferma',
+};
+
+export const STUDY_GROUP_LABELS: Record<string, string> = {
+  religion: 'Religione cattolica',
+  religion_alternative: 'Attività alternativa',
+  articulation: 'Articolazione',
+  language: 'Lingua',
+  custom: 'Altro gruppo',
+};

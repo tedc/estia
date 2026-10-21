@@ -6,6 +6,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
 import { api } from '@/lib/api';
 import { ROLE_LABELS } from '@/lib/format';
+import type { Capability } from '@/lib/roles';
 import { clearSchoolId } from '@/lib/school';
 import { type Command, useCommands, useOpenPalette } from './palette';
 import type { Session } from './session';
@@ -203,6 +204,9 @@ export function Shell({ session, children }: { session: Session; children: React
             {roles}, con {METHOD[me.signInMethod]}
           </span>
           <div className="row">
+            <Link href="/notifiche" className="btn ghost small">
+              Notifiche
+            </Link>
             {me.schools.length > 1 ? (
               <Link href="/" className="btn ghost small">
                 Cambia scuola
@@ -231,7 +235,9 @@ function navigation(session: Session, todo: number | null): NavGroup[] {
         { href: '/oggi', label: 'Oggi', ...(todo ? { count: todo, alert: true } : {}) },
         { href: '/agenda', label: 'Agenda' },
         { href: '/comunicazioni', label: 'Comunicazioni', prefix: true },
+        { href: '/messaggi', label: 'Messaggi' },
         { href: '/colloqui', label: 'Colloqui' },
+        { href: '/uscite', label: 'Uscite e viaggi' },
         { href: '/orario', label: 'Orario' },
       ],
     });
@@ -244,13 +250,23 @@ function navigation(session: Session, todo: number | null): NavGroup[] {
           prefix: true,
         })),
       });
-    groups.push({ title: 'Fine periodo', items: [{ href: '/scrutini', label: 'Scrutini' }] });
+    groups.push({
+      title: 'Fine periodo',
+      items: [
+        { href: '/scrutini', label: 'Scrutini' },
+        { href: '/recupero', label: 'Recupero e sportelli' },
+      ],
+    });
     groups.push({
       title: 'Lavoro del docente',
       items: [
-        { href: '/organi', label: 'Organi collegiali', count: 'presto' },
-        { href: '/pfi', label: 'PFI dei tutorati', count: 'presto' },
-        { href: '/documenti', label: 'I miei documenti', count: 'presto' },
+        { href: '/organi', label: 'Organi collegiali', prefix: true },
+        { href: '/pfi', label: 'PFI dei tutorati' },
+        { href: '/documenti', label: 'I miei documenti' },
+        { href: '/prenotazioni', label: 'Prenotazioni' },
+        { href: '/libri', label: 'Libri di testo' },
+        { href: '/competenze', label: 'Competenze' },
+        { href: '/statistiche', label: 'Statistiche' },
       ],
     });
   }
@@ -261,27 +277,70 @@ function navigation(session: Session, todo: number | null): NavGroup[] {
         { href: '/segreteria', label: can.teacher ? 'Cruscotto' : 'Oggi' },
         { href: '/segreteria/studenti', label: 'Studenti', prefix: true },
         { href: '/segreteria/persone', label: 'Personale e famiglie' },
+        { href: '/segreteria/importa', label: 'Importa ed esporta' },
         {
           href: '/segreteria/classi',
           label: 'Classi e cattedre',
           count: session.directory?.classes.length,
         },
+        { href: '/segreteria/gruppi', label: 'Gruppi di classe' },
         { href: '/segreteria/orario', label: 'Orario e campanelle' },
         { href: '/segreteria/anno', label: 'Anno e periodi' },
+        { href: '/segreteria/calendario', label: 'Calendario' },
+        ...(can.presidenza
+          ? [{ href: '/segreteria/parametri', label: 'Parametri della scuola' }]
+          : []),
         ...(can.presidenza ? [{ href: '/segreteria/supplenze', label: 'Supplenze' }] : []),
         ...(can.teacher ? [] : [{ href: '/comunicazioni', label: 'Comunicazioni', prefix: true }]),
         ...(can.teacher ? [] : [{ href: '/scrutini', label: 'Scrutini' }]),
+        ...(can.teacher ? [] : [{ href: '/recupero', label: 'Recupero e sportelli' }]),
+        ...(can.teacher ? [] : [{ href: '/organi', label: 'Organi collegiali', prefix: true }]),
+        ...(can.teacher || !can.presidenza ? [] : [{ href: '/messaggi', label: 'Messaggi' }]),
+        ...(can.teacher ? [] : [{ href: '/pfi', label: 'PFI e tutor' }]),
+        ...(can.teacher ? [] : [{ href: '/documenti', label: 'Documenti dei docenti' }]),
+        ...(can.teacher ? [] : [{ href: '/uscite', label: 'Uscite e viaggi' }]),
+        ...(can.teacher
+          ? []
+          : [
+              { href: '/statistiche', label: 'Statistiche' },
+              { href: '/prenotazioni', label: 'Prenotazioni' },
+              { href: '/libri', label: 'Libri di testo' },
+              { href: '/competenze', label: 'Competenze' },
+            ]),
       ],
     });
+  }
+  // Administration follows the capabilities: the DSGA or an assistant sees only their part.
+  const any = (...c: Capability[]) => c.some((x) => can.has(x));
+  const admin: NavItem[] = [
+    ...(any('circulars.draft', 'circulars.sign')
+      ? [{ href: '/segreteria/circolari', label: 'Circolari' }]
+      : []),
+    ...(any('protocol.register', 'protocol.cancel')
+      ? [{ href: '/segreteria/protocollo', label: 'Protocollo' }]
+      : []),
+    ...(any('albo.publish', 'albo.cancel')
+      ? [
+          { href: '/segreteria/albo', label: 'Albo online' },
+          { href: '/segreteria/trasparenza', label: 'Amministrazione trasparente' },
+        ]
+      : []),
+    ...(any('payments.manage') ? [{ href: '/segreteria/pagamenti', label: 'Pagamenti' }] : []),
+  ];
+  if (admin.length > 0) groups.push({ title: 'Amministrazione', items: admin });
+  if (can.member) {
+    const decides =
+      can.has('staff_requests.decide_teachers') || can.has('staff_requests.decide_ata');
     groups.push({
-      title: 'Amministrazione',
+      title: 'Personale',
       items: [
-        { href: '/segreteria/circolari', label: 'Circolari', count: 'presto' },
-        { href: '/segreteria/protocollo', label: 'Protocollo', count: 'presto' },
-        { href: '/segreteria/albo', label: 'Albo online', count: 'presto' },
-        { href: '/segreteria/trasparenza', label: 'Amministrazione trasparente', count: 'presto' },
-        { href: '/segreteria/personale', label: 'Ferie e permessi', count: 'presto' },
-        { href: '/segreteria/pagamenti', label: 'Pagamenti', count: 'presto' },
+        ...(can.teacher || can.office
+          ? []
+          : [{ href: '/comunicazioni', label: 'Comunicazioni', prefix: true }]),
+        { href: '/personale', label: 'Sportello del personale' },
+        ...(decides
+          ? [{ href: '/segreteria/personale', label: 'Ferie e permessi da decidere' }]
+          : []),
       ],
     });
   }
@@ -300,9 +359,16 @@ function navigation(session: Session, todo: number | null): NavGroup[] {
           { href: `${base}/agenda`, label: 'Agenda e compiti' },
           { href: `${base}/orario`, label: 'Orario' },
           ...(s.relation === 'guardian' ? [{ href: `${base}/colloqui`, label: 'Colloqui' }] : []),
-          ...(s.relation === 'guardian' ? [{ href: `${base}/piano`, label: 'PEI e PDP' }] : []),
+          ...(s.relation === 'guardian'
+            ? [{ href: `${base}/piano`, label: 'PEI, PDP e PFI' }]
+            : []),
+          ...(s.relation === 'guardian' ? [{ href: `${base}/pagamenti`, label: 'Pagamenti' }] : []),
           { href: `${base}/pagelle`, label: 'Pagelle', count: 'presto' },
-          { href: `${base}/messaggi`, label: 'Messaggi', count: 'presto' },
+          { href: `${base}/corsi`, label: 'Corsi e sportelli' },
+          ...(s.relation === 'guardian'
+            ? [{ href: `${base}/deleghe`, label: 'Deleghe al ritiro' }]
+            : []),
+          ...(s.relation === 'guardian' ? [{ href: `${base}/messaggi`, label: 'Messaggi' }] : []),
         ],
       });
     }

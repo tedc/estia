@@ -10,6 +10,8 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { type KeyboardEvent, useState } from 'react';
 import { z } from 'zod';
+import { ReportCardDialog } from '@/components/report-card';
+import { ScrutinyMinutes, ScrutinyOutcomes } from '@/components/scrutiny-outcomes';
 import { useSession } from '@/components/session';
 import { useToast } from '@/components/toast';
 import { Block, Dialog, Empty, ErrorNote, Loading, Scroll, Stat } from '@/components/ui';
@@ -94,13 +96,20 @@ export default function ScrutinyPage() {
               : 'Lo apre il coordinatore di classe o la presidenza.'}
         </Empty>
       ) : (
-        <Board
-          board={data.board}
-          title={periodName(data.board.periodId)}
-          onChanged={() => void reload()}
-          onClose={() => setClosing(true)}
-          canClose={can.office || can.coordinator}
-        />
+        <>
+          <Board
+            board={data.board}
+            title={periodName(data.board.periodId)}
+            onChanged={() => void reload()}
+            onClose={() => setClosing(true)}
+            canClose={can.office || can.coordinator}
+          />
+          <ScrutinyOutcomes
+            key={`${data.board.id}-${data.board.closedAt ?? ''}`}
+            scrutinyId={data.board.id}
+          />
+          <ScrutinyMinutes scrutinyId={data.board.id} />
+        </>
       )}
       {closing && data.board ? (
         <CloseDialog
@@ -131,6 +140,11 @@ function Board({
 }) {
   const { call, personName } = useSession();
   const toast = useToast();
+  const [card, setCard] = useState<{
+    studentId: string;
+    givenName: string;
+    familyName: string;
+  } | null>(null);
   const closed = Boolean(board.closedAt);
   const total = board.students.length * board.subjects.length;
   const proposed = board.students.reduce(
@@ -225,6 +239,16 @@ function Board({
                   <Link href={`/studenti/${st.studentId}`} style={{ color: 'inherit' }}>
                     {st.familyName} {st.givenName}
                   </Link>
+                  {closed ? (
+                    <button
+                      type="button"
+                      className="btn small ghost"
+                      aria-label={`Pagella di ${st.familyName} ${st.givenName}`}
+                      onClick={() => setCard(st)}
+                    >
+                      Pagella
+                    </button>
+                  ) : null}
                 </th>
                 {board.subjects.map((sub, c) => {
                   const g = st.grades.find((x) => x.subjectId === sub.id);
@@ -344,6 +368,14 @@ function Board({
         Sopra ogni proposta c’è la media del periodo calcolata dal registro. Scrivi la proposta e
         premi Invio; le frecce spostano tra le celle. Media finale e credito li calcola il registro.
       </p>
+      {card ? (
+        <ReportCardDialog
+          scrutinyId={board.id}
+          studentId={card.studentId}
+          title={`Pagella di ${card.givenName} ${card.familyName}`}
+          onClose={() => setCard(null)}
+        />
+      ) : null}
     </Block>
   );
 }

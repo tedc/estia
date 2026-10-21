@@ -1,0 +1,664 @@
+import { expect, type Page, test } from '@playwright/test';
+import { demo, expectAccessible, signInWithPassword, signInWithSpid } from './fixtures';
+
+// Administration: circulars, protocol, albo, transparency, personnel desk, payments.
+async function signOut(page: Page) {
+  await page.context().clearCookies();
+}
+
+test('circolare: la segreteria scrive, il dirigente firma, il docente aderisce', async ({
+  page,
+}) => {
+  const school = demo();
+  await signInWithPassword(page, school.secretaryEmail);
+  await expect(page).toHaveURL(/\/segreteria$/);
+  await page.goto('/segreteria/circolari');
+  await expect(page.getByText('Nessuna bozza.')).toBeVisible();
+  await expectAccessible(page);
+  await page.getByRole('button', { name: 'Nuova circolare' }).click();
+  await page.getByLabel('Oggetto').fill('Sciopero del comparto scuola');
+  await page.getByLabel('Testo').fill('È proclamato uno sciopero per l’intera giornata.');
+  await page.getByLabel('Adesione del personale').selectOption('strike');
+  await expectAccessible(page);
+  await page.getByRole('button', { name: 'Invia al dirigente per la firma' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Bozza salvata' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Sciopero del comparto scuola' })).toBeVisible();
+  await expect(page.getByText('Firma del dirigente')).toBeVisible();
+  await expectAccessible(page);
+  await signOut(page);
+
+  await signInWithPassword(page, school.principalEmail);
+  await page.waitForURL(/\/(oggi|segreteria)$/);
+  await page.goto('/segreteria/circolari');
+  await page.getByRole('button', { name: 'Firma e pubblica' }).click();
+  await expect(
+    page.getByRole('status').filter({ hasText: /Circolare n\. \d+ firmata/ }),
+  ).toBeVisible();
+  const row = page.getByRole('row', { name: /Sciopero del comparto scuola/ });
+  await expect(row).toBeVisible();
+  await row.getByRole('button', { name: /^Chi manca/ }).click();
+  await expect(page.getByRole('dialog').getByText(/hanno preso visione/)).toBeVisible();
+  await expectAccessible(page);
+  await page.keyboard.press('Escape');
+  await signOut(page);
+
+  await signInWithPassword(page, school.teacherEmail);
+  await expect(page).toHaveURL(/\/oggi$/);
+  await page.goto('/comunicazioni');
+  await page
+    .getByRole('link', { name: /Sciopero del comparto scuola/ })
+    .first()
+    .click();
+  await page.getByRole('button', { name: 'Non aderisco' }).click();
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Dichiarazione registrata' }),
+  ).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Non aderisco' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await expectAccessible(page);
+});
+
+test('protocollo: carica il titolario, registra, cerca e annulla un documento', async ({
+  page,
+}) => {
+  await signInWithPassword(page, demo().principalEmail);
+  await page.waitForURL(/\/(oggi|segreteria)$/);
+  await page.goto('/segreteria/protocollo');
+  await expectAccessible(page);
+  const load = page.getByRole('button', { name: 'Carica il titolario' });
+  if (await load.isVisible()) await load.click();
+  await page.getByRole('button', { name: 'Registra un documento' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Mittente', { exact: true }).fill('Ufficio scolastico regionale');
+  await dialog.getByLabel('Oggetto', { exact: true }).fill('Nota sulle prove INVALSI');
+  await dialog.getByLabel('Protocollo del mittente (facoltativo)').fill('12345');
+  await dialog.getByLabel(/^Documento/).setInputFiles({
+    name: 'nota.pdf',
+    mimeType: 'application/pdf',
+    buffer: Buffer.from('%PDF-1.4\n% documento di prova\n%%EOF\n'),
+  });
+  await expectAccessible(page);
+  await dialog.getByRole('button', { name: 'Registra e dai il numero' }).click();
+  await expect(
+    page.getByRole('status').filter({ hasText: /Registrato con il numero/ }),
+  ).toBeVisible();
+  await page.getByPlaceholder(/Cerca per oggetto/).fill('INVALSI');
+  const row = page.getByRole('row', { name: /Nota sulle prove INVALSI/ });
+  const saved = page.waitForEvent('download');
+  await row.getByRole('button', { name: /^Scarica il documento/ }).click();
+  expect((await saved).suggestedFilename()).toMatch(/^protocollo-1-/);
+  await row.getByRole('button', { name: /^Annulla la registrazione/ }).click();
+  await page.getByLabel('Motivo').fill('Registrato due volte');
+  await page.getByLabel(/^Autorizzazione/).fill('Decreto del DS n. 3');
+  await page.getByRole('dialog').getByRole('button', { name: 'Annulla la registrazione' }).click();
+  await expect(
+    row.getByText('Annullato: Registrato due volte (Decreto del DS n. 3)'),
+  ).toBeVisible();
+  await expectAccessible(page);
+});
+
+/** The codice meccanografico the seed gives the school (apps/api/src/scripts/seed-dev.ts). */
+const ministryCode = () => `DEV${demo().schoolId.slice(-7)}`;
+
+test('albo: la segreteria pubblica, il pubblico legge senza accesso, il DS annulla', async ({
+  page,
+}) => {
+  const school = demo();
+  await signInWithPassword(page, school.secretaryEmail);
+  await expect(page).toHaveURL(/\/segreteria$/);
+  await page.goto('/segreteria/albo');
+  await expectAccessible(page);
+  await page.getByRole('button', { name: 'Pubblica un atto' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Tipo di atto').selectOption('call');
+  await dialog.getByLabel('Oggetto').fill('Avviso per l’esperto del progetto teatro');
+  await dialog.getByLabel('Documento').setInputFiles({
+    name: 'avviso.pdf',
+    mimeType: 'application/pdf',
+    buffer: Buffer.from('%PDF-1.4\n% avviso di prova\n%%EOF\n'),
+  });
+  await expectAccessible(page);
+  await dialog.getByRole('button', { name: 'Pubblica' }).click();
+  await expect(
+    page.getByRole('status').filter({ hasText: /Atto n\. .* pubblicato/ }),
+  ).toBeVisible();
+  const row = page.getByRole('row', { name: /progetto teatro/ });
+  await expect(row.getByText('In pubblicazione')).toBeVisible();
+  await signOut(page);
+
+  await page.goto(`/scuole/${ministryCode()}/albo`);
+  await expect(page.getByRole('heading', { name: 'Albo online', level: 1 })).toBeVisible();
+  const publicRow = page.getByRole('row', { name: /progetto teatro/ });
+  await expect(publicRow.getByRole('link', { name: /^Scarica l’atto/ })).toBeVisible();
+  await expectAccessible(page);
+
+  await signInWithPassword(page, school.principalEmail);
+  await page.waitForURL(/\/(oggi|segreteria)$/);
+  await page.goto('/segreteria/albo');
+  await page
+    .getByRole('row', { name: /progetto teatro/ })
+    .getByRole('button', { name: /^Annulla la pubblicazione/ })
+    .click();
+  await page.getByLabel('Motivo').fill('Avviso pubblicato per errore');
+  await page.getByRole('button', { name: 'Annulla l’atto' }).click();
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Pubblicazione annullata' }),
+  ).toBeVisible();
+});
+
+test('trasparenza: il DS carica le sezioni e le aggiorna con la data', async ({ page }) => {
+  await signInWithPassword(page, demo().principalEmail);
+  await page.waitForURL(/\/(oggi|segreteria)$/);
+  await page.goto('/segreteria/trasparenza');
+  await page.getByRole('button', { name: 'Carica le sezioni di legge' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Sezioni caricate' })).toBeVisible();
+  await page.getByRole('button', { name: 'Aggiungi un contenuto' }).click();
+  await page.getByLabel('Titolo').fill('Piano triennale dell’offerta formativa');
+  await page.getByLabel('Testo (facoltativo)').fill('Il PTOF 2025-2028 approvato dal consiglio.');
+  await page.getByRole('button', { name: 'Pubblica' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Sezione aggiornata' })).toBeVisible();
+  await expect(page.getByText(/^Aggiornata il/).first()).toBeVisible();
+  await expectAccessible(page);
+
+  await signOut(page);
+  await page.goto(`/scuole/${ministryCode()}/trasparenza`);
+  await expect(
+    page.getByRole('heading', { name: 'Piano triennale dell’offerta formativa' }),
+  ).toBeVisible();
+  await expectAccessible(page);
+});
+
+/** The next Monday-to-Friday after today, in Italy. */
+function nextSchoolDay(): string {
+  const d = new Date(
+    `${new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome' }).format(new Date())}T12:00:00Z`,
+  );
+  do d.setUTCDate(d.getUTCDate() + 1);
+  while (d.getUTCDay() === 0 || d.getUTCDay() === 6);
+  return d.toISOString().slice(0, 10);
+}
+
+test('sportello: il docente chiede le ferie, il DS le accoglie e copre le ore', async ({
+  page,
+}) => {
+  const school = demo();
+  const day = nextSchoolDay();
+  await signInWithPassword(page, school.teacherEmail);
+  await expect(page).toHaveURL(/\/oggi$/);
+  await page.goto('/personale');
+  await expect(page.getByText('Nessuna domanda.')).toBeVisible();
+  await page.getByLabel('Che cosa chiedi').selectOption('holiday');
+  await page.getByLabel('Dal', { exact: true }).fill(day);
+  await expectAccessible(page);
+  await page.getByRole('button', { name: 'Invia la domanda' }).click();
+  await expect(page.getByRole('status').filter({ hasText: /protocollo \d+\/\d{4}/ })).toBeVisible();
+  await expect(page.getByRole('row', { name: /Ferie/ }).getByText('In attesa')).toBeVisible();
+  await signOut(page);
+
+  await signInWithPassword(page, school.principalEmail);
+  await page.waitForURL(/\/(oggi|segreteria)$/);
+  await page.goto('/segreteria/personale');
+  await expectAccessible(page);
+  await page.getByRole('button', { name: /^Accogli la domanda di/ }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Domanda accolta' })).toBeVisible();
+  await page.getByRole('link', { name: 'Vedi le ore scoperte' }).click();
+  await expect(page.getByRole('heading', { name: 'Ore scoperte' })).toBeVisible();
+  const first = page.getByRole('button', { name: 'Copri' }).first();
+  await expect(first).toBeVisible();
+  await expectAccessible(page);
+  const before = await page.getByRole('button', { name: 'Copri' }).count();
+  await first.click();
+  await expect(page.getByRole('status').filter({ hasText: 'Ora coperta' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Copri' })).toHaveCount(before - 1);
+});
+
+test('pagamenti: avviso per la classe, un pagamento, la famiglia vede il suo', async ({
+  page,
+  context,
+}) => {
+  await signInWithPassword(page, demo().secretaryEmail);
+  await expect(page).toHaveURL(/\/segreteria$/);
+  await page.goto('/segreteria/pagamenti');
+  await expect(page.getByText('Nessun avviso per questa classe.')).toBeVisible();
+  await page.getByRole('button', { name: 'Nuovo avviso' }).click();
+  await page.getByLabel(/^Causale/).fill('Contributo volontario 2026/27');
+  await page.getByLabel('Importo in euro').fill('25,50');
+  await page.getByLabel('Scadenza').fill(nextSchoolDay());
+  await expectAccessible(page);
+  await page.getByRole('button', { name: 'Crea gli avvisi' }).click();
+  await expect(page.getByRole('status').filter({ hasText: '7 avvisi creati' })).toBeVisible();
+  await page.getByRole('button', { name: /^Simula il pagamento di .*Bruni/ }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Pagamento simulato' })).toBeVisible();
+  await expect(
+    page.getByRole('row', { name: /Bruni/ }).getByText('Pagato', { exact: true }),
+  ).toBeVisible();
+  await expectAccessible(page);
+  await signOut(page);
+
+  await signInWithSpid(context, demo().guardianCookie);
+  await page.goto('/');
+  await expect(page).toHaveURL(/\/famiglia\/stu_/);
+  await page.getByRole('link', { name: 'Pagamenti' }).first().click();
+  await expect(page.getByRole('heading', { name: 'Pagamenti', level: 1 })).toBeVisible();
+  await expect(page.getByText('Contributo volontario 2026/27')).toBeVisible();
+  await expect(page.getByText('25,50 €')).toBeVisible();
+  await expectAccessible(page);
+});
+
+test('organi: consiglio di classe convocato, presenze, verbale per punto e delibera', async ({
+  page,
+}) => {
+  const school = demo();
+  await signInWithPassword(page, school.secretaryEmail);
+  await expect(page).toHaveURL(/\/segreteria$/);
+  await page.goto('/organi');
+  await page.getByRole('button', { name: 'Nuovo organo' }).click();
+  await page.getByLabel('Nome').fill('Consiglio della 4ª B');
+  await page.getByRole('button', { name: 'Crea', exact: true }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Organo creato' })).toBeVisible();
+  await signOut(page);
+
+  await signInWithPassword(page, school.teacherEmail);
+  await expect(page).toHaveURL(/\/oggi$/);
+  await page.goto('/organi');
+  await expectAccessible(page);
+  await page.getByRole('button', { name: 'Convoca: Consiglio della 4ª B' }).click();
+  const day = new Date(Date.now() + 8 * 86_400_000).toISOString().slice(0, 10);
+  const convene = page.getByRole('dialog');
+  await convene.getByLabel('Giorno', { exact: true }).fill(day);
+  await convene.getByLabel('Luogo').fill('Aula 12');
+  await convene
+    .getByLabel(/^Ordine del giorno/)
+    .fill('Lettura del verbale precedente\nAndamento didattico e disciplinare');
+  await page.getByRole('button', { name: 'Convoca', exact: true }).click();
+  await expect(page).toHaveURL(/\/organi\/sedute\//);
+  await expect(page.getByRole('heading', { name: 'Presenti' })).toBeVisible();
+  await page.getByRole('button', { name: 'Registra le presenze' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Presenze registrate' })).toBeVisible();
+
+  await page.getByRole('button', { name: '2. Andamento didattico e disciplinare' }).click();
+  await page
+    .getByLabel('Verbale del punto 2')
+    .fill('Il consiglio rileva un andamento nel complesso regolare.');
+  await page.getByRole('button', { name: 'Salva il verbale' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Verbale salvato' })).toBeVisible();
+  await page.getByRole('button', { name: 'Registra una delibera su questo punto' }).click();
+  await page.getByLabel('Oggetto della delibera').fill('Sportello di Matematica');
+  await page.getByLabel('Testo').fill('Si attiva uno sportello di Matematica il martedì.');
+  await expectAccessible(page);
+  await page.getByRole('button', { name: 'Registra la delibera' }).click();
+  await expect(page.getByRole('status').filter({ hasText: /Delibera n\. 1/ })).toBeVisible();
+  await page.getByRole('button', { name: /^Approva il verbale/ }).click();
+  await expect(page.getByText(/Verbale approvato il/)).toBeVisible();
+  await expectAccessible(page);
+});
+
+test('PFI: la segreteria nomina il tutor, il tutor scrive e registra l’approvazione, la famiglia firma', async ({
+  page,
+  context,
+}) => {
+  const school = demo();
+  await signInWithPassword(page, school.principalEmail);
+  await page.waitForURL(/\/(oggi|segreteria)$/);
+  await page.goto('/pfi');
+  await expect(page.getByText('Nessun tutor nominato.')).toBeVisible();
+  await page.getByRole('button', { name: 'Nomina un tutor' }).click();
+  const dialog = page.getByRole('dialog');
+  const student = await dialog
+    .locator('select[name=studentId] option', { hasText: 'Verdi Giulia' })
+    .getAttribute('value');
+  await dialog.getByLabel('Studente').selectOption(student ?? '');
+  const tutor = await dialog
+    .locator('select[name=teacherId] option', { hasText: 'Rossi' })
+    .first()
+    .getAttribute('value');
+  await dialog.getByLabel('Docente tutor').selectOption(tutor ?? '');
+  await dialog.getByRole('button', { name: 'Nomina' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Tutor nominato' })).toBeVisible();
+  await signOut(page);
+
+  await signInWithPassword(page, school.teacherEmail);
+  await expect(page).toHaveURL(/\/oggi$/);
+  await page.goto('/pfi');
+  await expect(
+    page.getByRole('heading', { name: /Progetto formativo di Giulia Verdi/ }),
+  ).toBeVisible();
+  await page.getByRole('button', { name: 'Nuova versione del PFI' }).click();
+  await page.getByLabel(/^Bilancio personale iniziale/).fill('Ama la cucina, lavora in gruppo.');
+  await page.getByLabel(/^Obiettivi formativi/).fill('Rinforzare il calcolo con le frazioni.');
+  await expectAccessible(page);
+  await page.getByRole('button', { name: 'Salva la nuova versione' }).click();
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Nuova versione salvata' }),
+  ).toBeVisible();
+  await page.getByRole('button', { name: 'Registra l’approvazione' }).first().click();
+  await page.getByRole('button', { name: 'Registra l’approvazione' }).last().click();
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Approvazione registrata' }),
+  ).toBeVisible();
+  await expectAccessible(page);
+  await signOut(page);
+
+  await signInWithSpid(context, school.guardianCookie);
+  await page.goto('/');
+  await expect(page).toHaveURL(/\/famiglia\/stu_/);
+  await page.getByRole('link', { name: 'PEI, PDP e PFI' }).click();
+  await page.getByRole('button', { name: 'PFI v1' }).click();
+  await page.getByRole('button', { name: 'Firmo' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Firma registrata' })).toBeVisible();
+  await expect(page.getByText(/Maria Verdi: firmato il/)).toBeVisible();
+  await expectAccessible(page);
+});
+
+test('documenti: il programma svolto parte dagli argomenti firmati e il DS lo approva', async ({
+  page,
+}) => {
+  const school = demo();
+  await signInWithPassword(page, school.teacherEmail);
+  await expect(page).toHaveURL(/\/oggi$/);
+  await page.goto('/documenti');
+  await expectAccessible(page);
+  await page
+    .getByRole('button', { name: 'Comincia: Programma svolto, 4ª B Storia dell’arte' })
+    .click();
+  await expect(page.getByRole('status').filter({ hasText: 'Bozza preparata' })).toBeVisible();
+  const text = page.getByRole('textbox', { name: 'Testo', exact: true });
+  await expect(text).toHaveValue(/Partenone/);
+  await text.fill(`${await text.inputValue()}\n\nRipasso finale.`);
+  await page.getByRole('button', { name: 'Salva una nuova versione' }).click();
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Nuova versione salvata' }),
+  ).toBeVisible();
+  await page.getByRole('button', { name: 'Consegna' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Documento consegnato' })).toBeVisible();
+  await expectAccessible(page);
+  await signOut(page);
+
+  await signInWithPassword(page, school.principalEmail);
+  await page.waitForURL(/\/(oggi|segreteria)$/);
+  await page.goto('/documenti');
+  await page.getByRole('heading', { name: 'Consegnati, da approvare' }).waitFor();
+  await page.getByRole('button', { name: 'Apri' }).first().click();
+  await page.getByRole('button', { name: 'Approva' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Documento approvato' })).toBeVisible();
+});
+
+test('messaggi: la famiglia scrive a un docente, il docente risponde', async ({
+  page,
+  context,
+}) => {
+  const school = demo();
+  // Messages are allowed only in the school's hours: open them all day for the test.
+  await signInWithPassword(page, school.principalEmail);
+  await page.waitForURL(/\/(oggi|segreteria)$/);
+  await page.goto('/messaggi');
+  await page.getByRole('button', { name: 'Orari dei messaggi' }).click();
+  for (const day of ['Sabato', 'Domenica']) await page.getByLabel(day).check();
+  await page.getByLabel('Dalle', { exact: true }).fill('00:00');
+  await page.getByLabel('Alle', { exact: true }).fill('23:59');
+  await page.getByRole('button', { name: 'Salva' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Orari salvati' })).toBeVisible();
+  await signOut(page);
+
+  await signInWithSpid(context, school.guardianCookie);
+  await page.goto('/');
+  await expect(page).toHaveURL(/\/famiglia\/stu_/);
+  await page.getByRole('link', { name: 'Messaggi' }).first().click();
+  await expect(page.getByText('Nessun messaggio.')).toBeVisible();
+  await page.getByRole('button', { name: 'Scrivi a un docente' }).click();
+  const to = await page
+    .locator('select[name=staffId] option', { hasText: 'Rossi' })
+    .first()
+    .getAttribute('value');
+  await page.getByLabel('A chi').selectOption(to ?? '');
+  await page.getByLabel('Oggetto').fill('Certificato medico');
+  await page.getByLabel('Messaggio').fill('Giulia ha portato il certificato in segreteria.');
+  await expectAccessible(page);
+  await page.getByRole('button', { name: 'Invia', exact: true }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Messaggio inviato' })).toBeVisible();
+  await expect(page.getByText('Non ancora letto')).toBeVisible();
+  await signOut(page);
+
+  await signInWithPassword(page, school.teacherEmail);
+  await expect(page).toHaveURL(/\/oggi$/);
+  await page.goto('/messaggi');
+  await page.getByRole('button', { name: 'Certificato medico' }).click();
+  await page.getByLabel('Rispondi').fill('Grazie, lo vedo.');
+  await page.getByRole('button', { name: 'Invia', exact: true }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Messaggio inviato' })).toBeVisible();
+  await expectAccessible(page);
+  await signOut(page);
+
+  await signInWithSpid(context, school.guardianCookie);
+  await page.goto('/');
+  await page.getByRole('link', { name: 'Messaggi' }).first().click();
+  await page.getByRole('button', { name: 'Certificato medico' }).click();
+  await expect(page.getByText('Grazie, lo vedo.')).toBeVisible();
+  await expect(page.getByText(/^Letto /)).toBeVisible();
+});
+
+test('uscita: il docente propone, il DS approva, la famiglia autorizza, la segreteria fa gli avvisi', async ({
+  page,
+  context,
+}) => {
+  const school = demo();
+  await signInWithPassword(page, school.teacherEmail);
+  await expect(page).toHaveURL(/\/oggi$/);
+  await page.goto('/uscite');
+  await expect(page.getByText('Nessuna uscita in programma.')).toBeVisible();
+  await page.getByRole('button', { name: 'Proponi un’uscita' }).click();
+  const propose = page.getByRole('dialog');
+  await propose.getByLabel('Titolo').fill('Visita al Museo Egizio');
+  await propose.getByLabel('Destinazione').fill('Torino');
+  await expectAccessible(page);
+  await propose.getByRole('button', { name: 'Proponi' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Uscita proposta' })).toBeVisible();
+  await page.getByRole('button', { name: 'Chiedi l’autorizzazione alle famiglie' }).click();
+  await page.getByRole('button', { name: 'Invia la richiesta' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Richiesta inviata' })).toBeVisible();
+  await page.getByRole('button', { name: 'Aggiungi un accompagnatore' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Aggiungi' }).click();
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Accompagnatore aggiunto' }),
+  ).toBeVisible();
+  await expectAccessible(page);
+  await signOut(page);
+
+  await signInWithSpid(context, school.guardianCookie);
+  await page.goto('/');
+  await expect(page).toHaveURL(/\/famiglia\/stu_/);
+  await expect(page.getByText('Visita al Museo Egizio').first()).toBeVisible();
+  await expectAccessible(page);
+  await page.getByRole('button', { name: 'Autorizzo', exact: true }).click();
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Autorizzazione registrata' }),
+  ).toBeVisible();
+  await expect(page.getByText('Autorizzato', { exact: true })).toBeVisible();
+  await page.context().clearCookies();
+
+  await signInWithPassword(page, school.principalEmail);
+  await page.waitForURL(/\/(oggi|segreteria)$/);
+  await page.goto('/uscite');
+  await page.getByRole('button', { name: 'Visita al Museo Egizio' }).click();
+  await page.getByRole('button', { name: 'Approva' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Uscita approvata' })).toBeVisible();
+  await signOut(page);
+
+  await signInWithPassword(page, school.secretaryEmail);
+  await expect(page).toHaveURL(/\/segreteria$/);
+  await page.goto('/segreteria/pagamenti');
+  await page.getByRole('button', { name: 'Nuovo avviso' }).click();
+  await page.getByRole('button', { name: 'Partecipanti di un’uscita' }).click();
+  await page.getByLabel(/^Causale/).fill('Quota uscita al Museo Egizio');
+  await page.getByLabel('Importo in euro').fill('18');
+  await page.getByLabel('Scadenza').fill(nextSchoolDay());
+  await page.getByRole('button', { name: 'Crea gli avvisi' }).click();
+  await expect(page.getByRole('status').filter({ hasText: /avvis[oi] creat/ })).toBeVisible();
+  await page.goto('/uscite');
+  await page.getByRole('button', { name: 'Visita al Museo Egizio' }).click();
+  await expect(page.getByText('Autorizzato', { exact: true })).toBeVisible();
+});
+
+test('calendario e parametri: la presidenza aggiunge una chiusura e vede i parametri', async ({
+  page,
+}) => {
+  await signInWithPassword(page, demo().principalEmail);
+  await page.waitForURL(/\/(oggi|segreteria)$/);
+  await page.goto('/segreteria/calendario');
+  await expect(page.getByRole('heading', { name: 'Festività nazionali' })).toBeVisible();
+  await expectAccessible(page);
+  await page.getByRole('combobox', { name: /^Tipo/ }).selectOption('vacation');
+  await page.getByLabel('Descrizione').fill('Vacanze di Pasqua');
+  await page.getByLabel('Dal', { exact: true }).fill('2027-03-25');
+  await page.getByLabel('Al (vuoto = un giorno)').fill('2027-03-30');
+  await page.getByRole('button', { name: 'Aggiungi la chiusura' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Chiusura aggiunta' })).toBeVisible();
+  await expect(page.getByRole('row', { name: /Vacanze di Pasqua/ })).toBeVisible();
+  await page.goto('/segreteria/parametri');
+  await expect(page.getByRole('heading', { name: 'Scadenze di PEI, PDP e PFI' })).toBeVisible();
+  await expectAccessible(page);
+});
+
+test('recupero: la segreteria crea uno sportello, il docente registra un incontro, la famiglia lo vede', async ({
+  page,
+  context,
+}) => {
+  const school = demo();
+  await signInWithPassword(page, school.secretaryEmail);
+  await expect(page).toHaveURL(/\/segreteria$/);
+  await page.goto('/recupero');
+  await expect(page.getByText('Nessun corso.')).toBeVisible();
+  await page.getByRole('button', { name: 'Nuovo corso' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('combobox', { name: /^Tipo/ }).selectOption('help_desk');
+  const maths = await dialog
+    .locator('select[name=subjectId] option', { hasText: 'Matematica' })
+    .getAttribute('value');
+  await dialog.getByRole('combobox', { name: /^Materia/ }).selectOption(maths ?? '');
+  await dialog.getByLabel('Titolo').fill('Sportello di Matematica');
+  const galli = await dialog
+    .locator('select[name=teacherId] option', { hasText: 'Galli' })
+    .first()
+    .getAttribute('value');
+  await dialog.getByRole('combobox', { name: /^Docente/ }).selectOption(galli ?? '');
+  await dialog.getByLabel('Al', { exact: true }).fill('2027-05-31');
+  await expectAccessible(page);
+  await dialog.getByRole('button', { name: 'Crea il corso' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Corso creato' })).toBeVisible();
+  await page.getByRole('button', { name: 'Iscrivi', exact: true }).click();
+  const enroll = page.getByRole('dialog');
+  const giulia = await enroll
+    .locator('select[name=studentId] option', { hasText: 'Verdi Giulia' })
+    .getAttribute('value');
+  await enroll.getByRole('combobox', { name: /^Studente/ }).selectOption(giulia ?? '');
+  await enroll.getByRole('button', { name: 'Iscrivi' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Studente iscritto' })).toBeVisible();
+  await signOut(page);
+
+  await signInWithPassword(page, school.teacherEmail.replace('docente+', 'galli+'));
+  await expect(page).toHaveURL(/\/oggi$/);
+  await page.goto('/recupero');
+  await page.getByRole('button', { name: 'Sportello di Matematica' }).click();
+  await page.getByRole('button', { name: 'Registra un incontro' }).click();
+  await page.getByLabel('Argomento').fill('Equazioni di secondo grado');
+  await page.getByRole('dialog').getByRole('button', { name: 'Registra' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Incontro registrato' })).toBeVisible();
+  await expect(page.getByRole('row', { name: /Verdi Giulia/ }).getByText('1/1')).toBeVisible();
+  await expectAccessible(page);
+  await signOut(page);
+
+  await signInWithSpid(context, school.guardianCookie);
+  await page.goto('/');
+  await expect(page).toHaveURL(/\/famiglia\/stu_/);
+  await page.getByRole('link', { name: 'Corsi e sportelli' }).first().click();
+  await expect(page.getByText('Sportello di Matematica')).toBeVisible();
+  await expect(page.getByText(/Presente a 1 incontri su 1/)).toBeVisible();
+  await expectAccessible(page);
+});
+
+test('famiglia: il genitore delega il ritiro e sceglie le notifiche', async ({ page, context }) => {
+  await signInWithSpid(context, demo().guardianCookie);
+  await page.goto('/');
+  await expect(page).toHaveURL(/\/famiglia\/stu_/);
+  await page.getByRole('link', { name: 'Deleghe al ritiro' }).first().click();
+  await expect(page.getByRole('heading', { name: 'Deleghe al ritiro', level: 1 })).toBeVisible();
+  await page.getByLabel('Nome e cognome').fill('Carla Bianchi');
+  await page.getByLabel(/^Documento di riconoscimento/).fill('Carta d’identità CA11111BB');
+  await expectAccessible(page);
+  await page.getByRole('button', { name: 'Delega', exact: true }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Delega registrata' })).toBeVisible();
+  await expect(page.getByText('Carla Bianchi')).toBeVisible();
+
+  await page.goto('/notifiche');
+  const grades = page.getByRole('combobox', { name: 'Un voto nuovo, Email' });
+  await grades.selectOption('digest');
+  await expect(page.getByRole('status').filter({ hasText: 'Preferenza salvata' })).toBeVisible();
+  await expect(grades).toHaveValue('digest');
+  await expectAccessible(page);
+});
+
+test('statistiche, prenotazioni, libri e competenze', async ({ page }) => {
+  const school = demo();
+  await signInWithPassword(page, school.principalEmail);
+  await page.waitForURL(/\/(oggi|segreteria)$/);
+  await page.goto('/statistiche');
+  await expect(page.getByRole('heading', { name: 'Assenze rispetto al limite' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Ore non firmate' })).toBeVisible();
+  await expectAccessible(page);
+
+  await page.goto('/prenotazioni');
+  await page.getByRole('button', { name: 'Nuova risorsa' }).click();
+  const res = page.getByRole('dialog');
+  await res.getByRole('combobox', { name: /^Tipo/ }).selectOption('lab');
+  await res.getByLabel('Nome').fill('Laboratorio di chimica');
+  await res.getByRole('button', { name: 'Aggiungi' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Risorsa aggiunta' })).toBeVisible();
+
+  await page.goto('/competenze');
+  await page.getByRole('button', { name: 'Crea il modello ministeriale' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Modello creato' })).toBeVisible();
+  await expect(page.getByText('Nessuna classe da certificare.')).toBeVisible();
+  await expectAccessible(page);
+  await signOut(page);
+
+  await signInWithPassword(page, school.teacherEmail);
+  await expect(page).toHaveURL(/\/oggi$/);
+  await page.goto('/prenotazioni');
+  await page.getByLabel('Giorno').fill(nextSchoolDay());
+  await page.getByLabel('Per che cosa').fill('Esperienza sulle soluzioni');
+  await expectAccessible(page);
+  await page.getByRole('button', { name: 'Prenota' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Prenotato' })).toBeVisible();
+  await expect(page.getByText('Esperienza sulle soluzioni')).toBeVisible();
+
+  await page.goto('/libri');
+  await page.getByRole('button', { name: 'Proponi un libro' }).click();
+  const book = page.getByRole('dialog');
+  await book.getByLabel('Sezione').fill('B');
+  await book.getByRole('combobox', { name: /^Anno di corso/ }).selectOption('4');
+  await book.getByLabel('ISBN').fill('978-88-08-18239-5');
+  const art = await book
+    .locator('select[name=subjectId] option', { hasText: 'Storia dell' })
+    .getAttribute('value');
+  await book.getByRole('combobox', { name: /^Materia/ }).selectOption(art ?? '');
+  await book.getByLabel('Titolo').fill('Itinerario nell’arte');
+  await book.getByLabel('Autori').fill('Cricco, Di Teodoro');
+  await book.getByLabel('Editore').fill('Zanichelli');
+  await book.getByLabel('Prezzo in euro').fill('32,50');
+  await expectAccessible(page);
+  await book.getByRole('button', { name: 'Proponi' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Libro proposto' })).toBeVisible();
+  await signOut(page);
+
+  await signInWithPassword(page, school.principalEmail);
+  await page.waitForURL(/\/(oggi|segreteria)$/);
+  await page.goto('/libri');
+  await page.getByRole('button', { name: 'Decidi: Itinerario nell’arte' }).click();
+  await page.getByLabel(/^Oppure il riferimento/).fill('Delibera n. 12 del 15/05/2027');
+  await page.getByRole('button', { name: 'Registra' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Decisione registrata' })).toBeVisible();
+  await expect(page.getByText('Adottato', { exact: true })).toBeVisible();
+  await expectAccessible(page);
+});

@@ -21,23 +21,29 @@ browser con il cookie di sessione. Leggi questo file, poi solo i file della sche
 
 ## Struttura
 
-| Percorso                                  | Che cosa                                                  |
-|-------------------------------------------|-----------------------------------------------------------|
-| `src/app/(app)/layout.tsx`                | sessione, barra laterale per ruolo, palette ⌘K            |
-| `src/app/(app)/oggi`                      | cruscotto del docente                                     |
-| `src/app/(app)/classi/[id]/*`             | registro di classe, una cartella per scheda               |
-| `src/app/(app)/studenti/[id]`             | scheda dello studente (personale); `piano` = PEI e PDP    |
-| `src/app/(app)/comunicazioni`             | elenco, `[id]` con presa visione, `nuova`                 |
-| `src/app/(app)/agenda` (e `colloqui`, …)  | viste del docente su tutte le sue classi                  |
-| `src/app/(app)/segreteria/*`              | area della segreteria                                     |
-| `src/app/(app)/famiglia/[sid]/*`          | area di genitori e studenti, prima il telefono            |
-| `src/app/accedi`                          | accesso; `sviluppo` = SPID simulato, solo in `next dev`   |
-| `e2e/`                                    | Playwright, scuola di prova (`demo-school.ts`)            |
+| Percorso                                                                        | Che cosa                                                                                                               |
+|---------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------|
+| `src/app/(app)/layout.tsx`                                                      | sessione, barra laterale per ruolo, palette ⌘K                                                                         |
+| `src/app/(app)/oggi`                                                            | cruscotto del docente                                                                                                  |
+| `src/app/(app)/classi/[id]/*`                                                   | registro di classe, una cartella per scheda                                                                            |
+| `src/app/(app)/studenti/[id]`                                                   | scheda dello studente (personale); `piano` = PEI e PDP                                                                 |
+| `src/app/(app)/comunicazioni`                                                   | elenco, `[id]` con presa visione, `nuova`                                                                              |
+| `src/app/(app)/agenda` (e `colloqui`, …)                                        | viste del docente su tutte le sue classi                                                                               |
+| `src/app/(app)/segreteria/*`                                                    | area della segreteria, con circolari, protocollo, albo, trasparenza, pagamenti, calendario, parametri, gruppi, importa |
+| `src/app/(app)/organi`, `organi/sedute/[id]`                                    | organi collegiali; la seduta con presenze, verbale e delibere                                                          |
+| `src/app/(app)/personale`                                                       | sportello del personale (le mie domande); si decide in `/segreteria/personale`                                         |
+| `src/app/(app)/messaggi`, `uscite`, `recupero`, `pfi`, `documenti`              | messaggi, uscite e viaggi, recupero, PFI, documenti del docente                                                        |
+| `src/app/(app)/statistiche`, `prenotazioni`, `libri`, `competenze`, `notifiche` | statistiche, aule, libri di testo, certificazione, preferenze                                                          |
+| `src/app/(app)/famiglia/[sid]/*`                                                | area di genitori e studenti, prima il telefono                                                                         |
+| `src/app/scuole/[codice]/albo`, `trasparenza`                                   | pagine pubbliche, senza accesso                                                                                        |
+| `src/app/accedi`                                                                | accesso; `sviluppo` = SPID simulato, solo in `next dev`                                                                |
+| `e2e/`                                                                          | Playwright, scuola di prova (`demo-school.ts`), un file per area                                                       |
 
 ## Come si chiama l'API
 
 ```tsx
-const { call, can, me, directory, subjectName, personName, className } = useSession();
+const { call, can, me, directory, download, subjectName, personName, className } = useSession();
+// can.office, can.teacher, …; can.has('protocol.cancel'): le capacità di GET /me/permissions
 const toast = useToast();
 const { data, error, reload } = useLoad(
   () => call(`/classes/${id}/agenda`, { schema: AgendaSchema }),
@@ -52,25 +58,31 @@ volta; dopo una modifica di questi elenchi chiama `reload()` della sessione.
 
 ## Componenti da riusare
 
-| File                              | Componenti                                                           |
-|-----------------------------------|----------------------------------------------------------------------|
-| `src/components/ui.tsx`           | `PageHead`, `Block`, `Empty`, `ErrorNote`, `Dialog`, `GradeChip`, …  |
-| `src/components/register/*`       | ore del giorno, appello, annotazioni, `NoteDialog`, `CancelDialog`   |
-| `src/components/agenda-week.tsx`  | settimana con verifiche e compiti                                    |
-| `src/components/timetable-grid.tsx` | orario settimanale come tabella                                  |
-| `src/components/student-grades.tsx` | voti per materia con media e andamento                           |
-| `src/components/plan-view.tsx`    | PEI e PDP con versioni e misure                                      |
-| `src/components/family.tsx`       | dati della famiglia, `JustifyForm`                                   |
-| `src/components/palette.tsx`      | `useCommands(comandi, parser)`: comandi della pagina in ⌘K           |
-| `src/components/coming-soon.tsx`  | pagina in attesa della sua API                                       |
-| `src/lib/format.ts`               | date e numeri all'italiana, etichette dei valori enumerati           |
+| File                                   | Componenti                                                          |
+|----------------------------------------|---------------------------------------------------------------------|
+| `src/components/ui.tsx`                | `PageHead`, `Block`, `Empty`, `ErrorNote`, `Dialog`, `GradeChip`, … |
+| `src/components/register/*`            | ore del giorno, appello, annotazioni, `NoteDialog`, `CancelDialog`  |
+| `src/components/agenda-week.tsx`       | settimana con verifiche e compiti                                   |
+| `src/components/timetable-grid.tsx`    | orario settimanale come tabella                                     |
+| `src/components/student-grades.tsx`    | voti per materia con media e andamento                              |
+| `src/components/plan-view.tsx`         | PEI, PDP e PFI con versioni, misure, approvazione e firma           |
+| `src/components/family.tsx`            | dati della famiglia, `JustifyForm`                                  |
+| `src/components/palette.tsx`           | `useCommands(comandi, parser)`: comandi della pagina in ⌘K          |
+| `src/components/coming-soon.tsx`       | pagina in attesa della sua API                                      |
+| `src/components/audience.tsx`          | destinatari di comunicazioni e circolari (`AudienceFields`)         |
+| `src/components/attachments.ts`        | allegati: carica, elenca, scarica il documento di un atto           |
+| `src/components/conversation.tsx`      | elenco e conversazione dei messaggi                                 |
+| `src/components/report-card.tsx`       | pagella stampabile                                                  |
+| `src/components/scrutiny-outcomes.tsx` | esiti, carenze, recupero e verbale dello scrutinio                  |
+| `src/components/use-year.ts`           | `useCurrentYear()`: l'anno scolastico in corso                      |
+| `src/lib/format.ts`                    | date e numeri all'italiana, etichette dei valori enumerati          |
 
 ## Stile
 
 Solo le variabili e le classi di `src/app/globals.css` (`docs/ui-design.md`): `.btn` (`accent`,
 `line`, `ghost`, `small`, `danger`), `.tag` (`red`, `amber`, `green`, `accent`, `ink`), `.table`,
 `.cell` (voto scritto nella cella), `.todo-list`/`.todo`, `.callout`, `.card`, `.cols`/`.wide`,
-`.form`/`.form-row`/`.field`, `.label`, `.num`. Rosso = insufficiente o assente, ambra = ritardo o
+`.form`/`.form-row`/`.field`, `.label`, `.num`, `.steps` (iter di un atto), `.doc` (testo di un atto). Rosso = insufficiente o assente, ambra = ritardo o
 da fare, verde = presente o firmato, blu = azione. Tema scuro automatico.
 
 ## Ricetta: aggiungere una schermata

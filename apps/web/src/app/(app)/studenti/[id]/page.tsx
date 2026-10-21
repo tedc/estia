@@ -53,11 +53,13 @@ type Dialogs = 'measure' | 'exemption' | 'permission' | 'pcto' | 'health' | null
 /** One student as the school sees them: progress, attendance, notes, arrangements, plans. */
 export default function StudentPage() {
   const { id } = useParams<{ id: string }>();
-  const { call, can, className, subjectName, personName } = useSession();
+  const { call, can, me, className, subjectName, personName } = useSession();
   const toast = useToast();
   const [dialog, setDialog] = useState<Dialogs>(null);
   const [health, setHealth] = useState<HealthNote[] | null>(null);
-  const [cancel, setCancel] = useState<{ path: string; title: string } | null>(null);
+  const [cancel, setCancel] = useState<{ path: string; title: string; health?: boolean } | null>(
+    null,
+  );
 
   const { data, error, reload } = useLoad(async () => {
     const soft = <T,>(p: Promise<T>) => p.catch(() => null);
@@ -277,8 +279,24 @@ export default function StudentPage() {
               <ul className="plain stack tight" style={{ marginTop: 10 }}>
                 {health.map((h) => (
                   <li key={h.id} className={`note${h.kind === 'other' ? '' : ' red'}`}>
-                    <strong>{HEALTH_LABELS[h.kind]}</strong>: {h.text}
-                    <span className="label"> — {formatInstant(h.createdAt)}</span>
+                    <p style={h.cancellation ? { textDecoration: 'line-through' } : undefined}>
+                      <strong>{HEALTH_LABELS[h.kind]}</strong>: {h.text}
+                      <span className="label"> — {formatInstant(h.createdAt)}</span>
+                    </p>
+                    {h.cancellation ? (
+                      <p className="label">Annullata: {h.cancellation.reason}</p>
+                    ) : can.office ? (
+                      <CancelButton
+                        label={`Annulla la nota sanitaria: ${HEALTH_LABELS[h.kind]}`}
+                        onClick={() =>
+                          setCancel({
+                            path: `/health-notes/${h.id}/cancel`,
+                            title: 'Annulla la nota sanitaria',
+                            health: true,
+                          })
+                        }
+                      />
+                    ) : null}
                   </li>
                 ))}
               </ul>
@@ -301,6 +319,19 @@ export default function StudentPage() {
                   {m.startsOn ? `, dal ${formatDate(m.startsOn)}` : ''}
                   {m.endsOn ? ` al ${formatDate(m.endsOn)}` : ''}. {m.description}
                 </p>
+                {m.cancellation ? (
+                  <p className="label">Annullato: {m.cancellation.reason}</p>
+                ) : can.office ? (
+                  <CancelButton
+                    label={`Annulla il provvedimento: ${MEASURE_KIND_LABELS[m.kind]} del ${formatDate(m.decidedOn)}`}
+                    onClick={() =>
+                      setCancel({
+                        path: `/disciplinary-measures/${m.id}/cancel`,
+                        title: 'Annulla il provvedimento',
+                      })
+                    }
+                  />
+                ) : null}
               </div>
             )}
           />
@@ -392,9 +423,21 @@ export default function StudentPage() {
                       {a.activity}
                       <small>
                         {formatDate(a.startsOn)}–{formatDate(a.endsOn)}, tutor {a.tutorName}
+                        {a.cancellation ? `. Annullata: ${a.cancellation.reason}` : ''}
                       </small>
                     </div>
                     <strong className="num">{hours(a.minutes)}</strong>
+                    {!a.cancellation && (can.office || a.recordedBy === me.user.id) ? (
+                      <CancelButton
+                        label={`Annulla l’attività di PCTO: ${a.activity}`}
+                        onClick={() =>
+                          setCancel({
+                            path: `/pcto-activities/${a.id}/cancel`,
+                            title: 'Annulla l’attività di PCTO',
+                          })
+                        }
+                      />
+                    ) : null}
                   </li>
                 ))}
               </ul>
@@ -425,9 +468,10 @@ export default function StudentPage() {
             if (
               await toast.run(
                 () => call(cancel.path, { method: 'POST', body: { reason } }),
-                'Fatto',
+                'Annullato: resta nello storico con il motivo',
               )
             ) {
+              if (cancel.health) void showHealth();
               setCancel(null);
               void reload();
             }
@@ -435,6 +479,21 @@ export default function StudentPage() {
         />
       ) : null}
     </>
+  );
+}
+
+/** «Annulla» on one act: the accessible name says which one. */
+function CancelButton({ label, onClick }: { label: string; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      className="btn small ghost"
+      aria-label={label}
+      onClick={onClick}
+      style={{ width: 'fit-content' }}
+    >
+      Annulla
+    </button>
   );
 }
 

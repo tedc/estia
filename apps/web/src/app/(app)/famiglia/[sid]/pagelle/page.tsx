@@ -1,6 +1,6 @@
 import { ComingSoon } from '@/components/coming-soon';
 
-/** Waiting for its API: see docs/gaps.md. */
+/** Waiting for the list of report cards of a student: docs/tasks/WEBAPI-16.md. */
 export default function FamilyReportCardsPage() {
   return (
     <ComingSoon

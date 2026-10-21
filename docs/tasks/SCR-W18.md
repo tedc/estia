@@ -12,4 +12,9 @@
 - Fatto quando: la pagella del periodo chiuso si legge e si scarica; voce nella barra laterale per i ruoli giusti, stato vuoto che dice cosa fare, nessun errore di axe
 
 
+Stato (21/10): la vista della pagella è pronta (`apps/web/src/components/report-card.tsx`, con
+«Stampa») e si apre dal tabellone dello scrutinio chiuso. Per la famiglia manca l'elenco delle
+pagelle: **bloccata da [WEBAPI-16](WEBAPI-16.md)**. Quando c'è, `/famiglia/[sid]/pagelle` elenca
+le pagelle e apre `ReportCardView`.
+
 Comando: `/nuova-schermata`.

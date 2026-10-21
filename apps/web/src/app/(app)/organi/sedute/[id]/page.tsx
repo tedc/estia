@@ -1,0 +1,433 @@
+'use client';
+
+import {
+  BodyMeetingSchema,
+  BodySchema,
+  DeliberationSchema,
+  RecordedDeliberationSchema,
+} from '@registro/contracts';
+import Link from 'next/link';
+import { useParams } from 'next/navigation';
+import { useEffect, useState } from 'react';
+import { z } from 'zod';
+import { useSession } from '@/components/session';
+import { useToast } from '@/components/toast';
+import { Block, ErrorNote, Loading, PageHead, Scroll, Stat } from '@/components/ui';
+import { useLoad } from '@/components/use-load';
+import {
+  BODY_KIND_LABELS,
+  BODY_ROLE_LABELS,
+  capitalize,
+  clockOf,
+  dateOfInstant,
+  formatInstant,
+  longDate,
+} from '@/lib/format';
+import { minutesText, splitMinutes } from '@/lib/minutes';
+
+/**
+ * A session of a collegial body, as it happens: who is present (the API counts the quorum on
+ * each deliberation), the minutes written point by point of the agenda, a deliberation with the
+ * open vote on a point. Saving the minutes makes a new version; approving it closes it.
+ */
+export default function MeetingPage() {
+  const { id } = useParams<{ id: string }>();
+  const { call } = useSession();
+  const toast = useToast();
+  const [notes, setNotes] = useState<Record<string, string>>({});
+  const [current, setCurrent] = useState<string | null>(null);
+  const { data, error, reload } = useLoad(async () => {
+    const meeting = await call(`/body-meetings/${id}`, { schema: BodyMeetingSchema });
+    const [bodies, deliberations] = await Promise.all([
+      call('/bodies', { schema: z.array(BodySchema) }),
+      call(`/bodies/${meeting.bodyId}/deliberations`, {
+        schema: z.array(DeliberationSchema),
+      }).catch(() => []),
+    ]);
+    return {
+      meeting,
+      body: bodies.find((b) => b.id === meeting.bodyId) ?? null,
+      deliberations: deliberations.filter((d) => d.meetingId === id),
+    };
+  }, [call, id]);
+
+  const latest = data ? [...data.meeting.minutes].sort((a, b) => b.version - a.version)[0] : null;
+  // The text of the latest version, split back into its points.
+  useEffect(() => {
+    if (!data) return;
+    setNotes(splitMinutes(latest?.body ?? '', data.meeting.agenda));
+    setCurrent((c) => c ?? data.meeting.agenda[0]?.id ?? null);
+  }, [data, latest?.body]);
+
+  if (error) return <ErrorNote error={error} retry={reload} />;
+  if (!data) return <Loading />;
+  const m = data.meeting;
+  const present = m.attendance.filter((a) => a.present).length;
+  const recorded = m.attendance.some((a) => a.present !== null);
+  const approved = latest?.approvedAt ?? null;
+  const date = dateOfInstant(m.scheduledAt);
+
+  async function saveAttendance(form: HTMLFormElement) {
+    const f = new FormData(form);
+    const ok = await toast.run(
+      () =>
+        call(`/body-meetings/${id}/attendance`, {
+          method: 'POST',
+          body: {
+            entries: m.attendance.map((a) => ({
+              attendanceId: a.id,
+              present: f.get(`p-${a.id}`) === 'on',
+              justified: f.get(`j-${a.id}`) === 'on',
+            })),
+          },
+        }),
+      'Presenze registrate',
+    );
+    if (ok) void reload();
+  }
+
+  async function saveMinutes() {
+    const text = minutesText(m.agenda, notes);
+    if (text.length < 10) {
+      toast.error(new Error('Scrivi almeno qualche riga in un punto prima di salvare.'));
+      return;
+    }
+    const ok = await toast.run(
+      () => call(`/body-meetings/${id}/minutes`, { method: 'POST', body: { body: text } }),
+      'Verbale salvato: nuova versione',
+    );
+    if (ok) void reload();
+  }
+
+  return (
+    <>
+      <PageHead
+        crumbs={<Link href="/organi">Organi collegiali</Link>}
+        title={`${data.body?.name ?? 'Seduta'}, ${longDate(date)} alle ${clockOf(m.scheduledAt)}`}
+        subtitle={`${data.body ? BODY_KIND_LABELS[data.body.kind] : ''}. ${m.place}${m.urgentReason ? `. Convocata d’urgenza: ${m.urgentReason}` : ''}`}
+        aside={
+          <div className="actions">
+            <div className="stats">
+              <Stat label="Presenti" value={recorded ? present : '–'} of={m.attendance.length} />
+              <Stat label="Delibere" value={data.deliberations.length} />
+            </div>
+            {latest && !approved ? (
+              <button
+                type="button"
+                className="btn accent"
+                onClick={async () => {
+                  if (
+                    await toast.run(
+                      () =>
+                        call(`/body-meetings/${id}/minutes/${latest.version}/approve`, {
+                          method: 'POST',
+                          body: {},
+                        }),
+                      'Verbale approvato',
+                    )
+                  )
+                    void reload();
+                }}
+              >
+                Approva il verbale (versione {latest.version})
+              </button>
+            ) : null}
+          </div>
+        }
+      />
+      {m.cancellation ? (
+        <p className="callout red" style={{ marginTop: 16 }}>
+          Seduta annullata: {m.cancellation.reason}
+        </p>
+      ) : null}
+      {approved ? (
+        <p className="callout accent" style={{ marginTop: 16 }}>
+          Verbale approvato il {formatInstant(approved)}: non si modifica più.
+        </p>
+      ) : null}
+      <div className="cols">
+        <Block
+          className="wide"
+          title="Ordine del giorno"
+          hint="Il verbale si scrive punto per punto, durante la seduta"
+        >
+          <ol className="plain" style={{ marginTop: 8 }}>
+            {[...m.agenda]
+              .sort((a, b) => a.position - b.position)
+              .map((item) => {
+                const open = current === item.id;
+                const deliberations = data.deliberations.filter((d) => d.agendaItemId === item.id);
+                return (
+                  <li
+                    key={item.id}
+                    className={`point${open ? ' cur' : ''}`}
+                    style={{ padding: '12px 0', borderBottom: '1px solid var(--line)' }}
+                  >
+                    <div className="actions" style={{ justifyContent: 'space-between' }}>
+                      <button
+                        type="button"
+                        className="cellbtn"
+                        aria-expanded={open}
+                        onClick={() => setCurrent(open ? null : item.id)}
+                        style={{ fontWeight: 600, textAlign: 'left' }}
+                      >
+                        {item.position}. {item.title}
+                      </button>
+                      <span className="actions">
+                        {deliberations.map((d) => (
+                          <span
+                            key={d.id}
+                            className={`tag ${d.outcome === 'approved' ? 'green' : 'red'}`}
+                          >
+                            {d.reference}: {d.outcome === 'approved' ? 'approvata' : 'respinta'}
+                          </span>
+                        ))}
+                        {notes[item.id]?.trim() ? (
+                          <span className="tag">Verbalizzato</span>
+                        ) : (
+                          <span className="label">Da fare</span>
+                        )}
+                      </span>
+                    </div>
+                    {open ? (
+                      <div className="stack" style={{ marginTop: 10 }}>
+                        <label className="field">
+                          Verbale del punto {item.position}
+                          <textarea
+                            value={notes[item.id] ?? ''}
+                            readOnly={Boolean(approved)}
+                            onChange={(e) => setNotes({ ...notes, [item.id]: e.target.value })}
+                            style={{ minHeight: 120, fontFamily: 'var(--serif)', fontSize: 15 }}
+                          />
+                        </label>
+                        {!approved ? (
+                          <div className="actions">
+                            <button
+                              type="button"
+                              className="btn small"
+                              onClick={() => void saveMinutes()}
+                            >
+                              Salva il verbale
+                            </button>
+                          </div>
+                        ) : null}
+                        {!approved ? (
+                          <DeliberationForm
+                            meetingId={id}
+                            agendaItemId={item.id}
+                            present={recorded ? present : null}
+                            onDone={() => void reload()}
+                          />
+                        ) : null}
+                        {deliberations.map((d) => (
+                          <div key={d.id} className="note">
+                            <p>
+                              <strong>{d.reference}</strong>: {d.title}
+                            </p>
+                            <p className="label">
+                              Favorevoli {d.votesFor}, contrari {d.votesAgainst}, astenuti{' '}
+                              {d.abstentions}; presenti {d.presentCount} su {d.membersCount}.{' '}
+                              {d.outcome === 'approved' ? 'Approvata' : 'Respinta'}
+                              {d.decidedByChair ? ' con il voto del presidente' : ''}.
+                            </p>
+                          </div>
+                        ))}
+                      </div>
+                    ) : null}
+                  </li>
+                );
+              })}
+          </ol>
+          {m.minutes.length > 0 ? (
+            <p className="label" style={{ marginTop: 12 }}>
+              Versioni del verbale:{' '}
+              {[...m.minutes]
+                .sort((a, b) => a.version - b.version)
+                .map((v) => `${v.version}${v.approvedAt ? ' (approvata)' : ''}`)
+                .join(', ')}
+            </p>
+          ) : null}
+        </Block>
+        <Block
+          title="Presenti"
+          hint={recorded ? `${present} su ${m.attendance.length}` : 'Da registrare'}
+        >
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              void saveAttendance(e.currentTarget);
+            }}
+          >
+            <Scroll>
+              <table className="table">
+                <thead>
+                  <tr>
+                    <th scope="col">Componente</th>
+                    <th scope="col" className="c">
+                      Presente
+                    </th>
+                    <th scope="col" className="c">
+                      Assenza giustificata
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {m.attendance.map((a) => (
+                    <tr key={a.id}>
+                      <th scope="row">
+                        {a.displayName}
+                        <div className="label">{BODY_ROLE_LABELS[a.role]}</div>
+                      </th>
+                      <td className="c">
+                        {/* Not yet recorded: shown present, as members sign in on entering. */}
+                        <input
+                          type="checkbox"
+                          name={`p-${a.id}`}
+                          defaultChecked={a.present !== false}
+                          aria-label={`${a.displayName} presente`}
+                        />
+                      </td>
+                      <td className="c">
+                        <input
+                          type="checkbox"
+                          name={`j-${a.id}`}
+                          defaultChecked={a.justified}
+                          aria-label={`${a.displayName} assente giustificato`}
+                        />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </Scroll>
+            {m.attendance.length === 0 ? (
+              <p className="label">
+                Nessun componente: la segreteria li aggiunge all’organo (i docenti della classe ne
+                fanno parte di diritto).
+              </p>
+            ) : (
+              <button type="submit" className="btn small" style={{ marginTop: 10 }}>
+                Registra le presenze
+              </button>
+            )}
+          </form>
+          <p className="label" style={{ marginTop: 12 }}>
+            {capitalize(longDate(date))}: chi entra o esce durante la seduta si registra di nuovo
+            prima della delibera.
+          </p>
+        </Block>
+      </div>
+    </>
+  );
+}
+
+function DeliberationForm({
+  meetingId,
+  agendaItemId,
+  present,
+  onDone,
+}: {
+  meetingId: string;
+  agendaItemId: string;
+  present: number | null;
+  onDone: () => void;
+}) {
+  const { call } = useSession();
+  const toast = useToast();
+  const [open, setOpen] = useState(false);
+  if (!open)
+    return (
+      <button
+        type="button"
+        className="btn small line"
+        style={{ width: 'fit-content' }}
+        onClick={() => setOpen(true)}
+      >
+        Registra una delibera su questo punto
+      </button>
+    );
+  return (
+    <form
+      className="form card"
+      style={{ padding: 14 }}
+      onSubmit={async (e) => {
+        e.preventDefault();
+        const f = new FormData(e.currentTarget);
+        const n = (k: string) => Number(f.get(k) || 0);
+        const chairVote = String(f.get('chairVote') ?? '');
+        let reference = '';
+        const ok = await toast.run(async () => {
+          const r = await call(`/body-meetings/${meetingId}/deliberations`, {
+            method: 'POST',
+            schema: RecordedDeliberationSchema,
+            body: {
+              agendaItemId,
+              title: String(f.get('title')).trim(),
+              text: String(f.get('text')).trim(),
+              votesFor: n('votesFor'),
+              votesAgainst: n('votesAgainst'),
+              abstentions: n('abstentions'),
+              ...(chairVote ? { chairVote } : {}),
+            },
+          });
+          reference = `${r.reference}: ${r.outcome === 'approved' ? 'approvata' : 'respinta'}`;
+        }, 'Delibera registrata');
+        if (ok) {
+          toast.ok(reference);
+          setOpen(false);
+          onDone();
+        }
+      }}
+    >
+      <label className="field">
+        Oggetto della delibera
+        <input name="title" required minLength={3} maxLength={300} />
+      </label>
+      <label className="field">
+        Testo
+        <textarea name="text" required minLength={10} maxLength={100000} />
+      </label>
+      <fieldset className="form-row" style={{ border: 0, padding: 0, margin: 0 }}>
+        <legend className="label">
+          Votazione palese{present !== null ? `, presenti ${present}` : ''}
+        </legend>
+        <label className="field">
+          Favorevoli
+          <input
+            type="number"
+            name="votesFor"
+            min={0}
+            max={1000}
+            required
+            defaultValue={present ?? 0}
+          />
+        </label>
+        <label className="field">
+          Contrari
+          <input type="number" name="votesAgainst" min={0} max={1000} required defaultValue={0} />
+        </label>
+        <label className="field">
+          Astenuti
+          <input type="number" name="abstentions" min={0} max={1000} required defaultValue={0} />
+        </label>
+        <label className="field">
+          Voto del presidente (in caso di parità)
+          <select name="chairVote" defaultValue="">
+            <option value="">–</option>
+            <option value="for">Favorevole</option>
+            <option value="against">Contrario</option>
+            <option value="abstain">Astenuto</option>
+          </select>
+        </label>
+      </fieldset>
+      <div className="actions">
+        <button type="submit" className="btn accent">
+          Registra la delibera
+        </button>
+        <button type="button" className="btn ghost" onClick={() => setOpen(false)}>
+          Lascia stare
+        </button>
+      </div>
+    </form>
+  );
+}

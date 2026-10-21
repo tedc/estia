@@ -6,7 +6,7 @@ import { useState } from 'react';
 import { useSession } from '@/components/session';
 import { ErrorNote, Loading } from '@/components/ui';
 import { useLoad } from '@/components/use-load';
-import { capitalize, longDate, ordinal, PRESENCE_LABELS } from '@/lib/format';
+import { capitalize, longDate, ordinal, PRESENCE_LABELS, todayIso } from '@/lib/format';
 
 /**
  * Who must be at the assembly point, now: printable on one page, with a box to tick for each
@@ -16,12 +16,12 @@ export default function EvacuationPage() {
   const { id: classId } = useParams<{ id: string }>();
   const { call, className } = useSession();
   const [slot, setSlot] = useState<string>('');
+  // An exact clock time (e.g. when the alarm rang) wins over the hour: the API finds the hour.
+  const [time, setTime] = useState<string>('');
+  const query = time ? `?date=${todayIso()}&time=${time}` : slot ? `?slot=${slot}` : '';
   const { data, error, reload } = useLoad(
-    () =>
-      call(`/classes/${classId}/evacuation-list${slot ? `?slot=${slot}` : ''}`, {
-        schema: EvacuationListSchema,
-      }),
-    [call, classId, slot],
+    () => call(`/classes/${classId}/evacuation-list${query}`, { schema: EvacuationListSchema }),
+    [call, classId, query],
   );
   // The header and the hour picker stay visible on errors: out of lesson hours «now» has no list,
   // and the teacher must still be able to pick an hour.
@@ -47,7 +47,10 @@ export default function EvacuationPage() {
               className="input small"
               style={{ width: 'auto' }}
               value={slot}
-              onChange={(e) => setSlot(e.target.value)}
+              onChange={(e) => {
+                setSlot(e.target.value);
+                setTime('');
+              }}
             >
               <option value="">Adesso</option>
               {Array.from({ length: 8 }, (_, i) => i + 1).map((s) => (
@@ -56,6 +59,19 @@ export default function EvacuationPage() {
                 </option>
               ))}
             </select>
+          </label>
+          <label className="label actions">
+            Alle
+            <input
+              type="time"
+              className="input small"
+              style={{ width: 'auto' }}
+              value={time}
+              onChange={(e) => {
+                setTime(e.target.value);
+                setSlot('');
+              }}
+            />
           </label>
           <button type="button" className="btn small line" onClick={() => void reload()}>
             Aggiorna
@@ -68,7 +84,9 @@ export default function EvacuationPage() {
       {error ? (
         <div style={{ marginTop: 16 }}>
           <ErrorNote error={error} retry={reload} />
-          {!slot ? <p className="label">Scegli un’ora qui sopra per preparare l’elenco.</p> : null}
+          {!slot && !time ? (
+            <p className="label">Scegli un’ora o un orario qui sopra per preparare l’elenco.</p>
+          ) : null}
         </div>
       ) : !data ? (
         <Loading text="Preparo l’elenco…" />

@@ -3,6 +3,11 @@ import type { ZodType } from 'zod';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
 
+/** The address of an API path, for a plain link (public files of the albo). */
+export function apiUrl(path: string): string {
+  return `${API_URL}${path}`;
+}
+
 /** An API error with its stable code and the Italian message to show. */
 export class ApiRequestError extends Error {
   constructor(
@@ -17,6 +22,8 @@ export class ApiRequestError extends Error {
 export interface RequestOptions<T> {
   method?: 'GET' | 'POST';
   body?: unknown;
+  /** Bytes of a file, sent as `application/octet-stream` (attachments). */
+  file?: Blob;
   schoolId?: string | null;
   schema?: ZodType<T>;
 }
@@ -27,7 +34,8 @@ export interface RequestOptions<T> {
  */
 export async function api<T = unknown>(path: string, options: RequestOptions<T> = {}): Promise<T> {
   const headers: Record<string, string> = {};
-  if (options.body !== undefined) headers['content-type'] = 'application/json';
+  if (options.file) headers['content-type'] = 'application/octet-stream';
+  else if (options.body !== undefined) headers['content-type'] = 'application/json';
   if (options.schoolId) headers['x-school-id'] = options.schoolId;
 
   let response: Response;
@@ -36,7 +44,11 @@ export async function api<T = unknown>(path: string, options: RequestOptions<T> 
       method: options.method ?? 'GET',
       credentials: 'include',
       headers,
-      ...(options.body === undefined ? {} : { body: JSON.stringify(options.body) }),
+      ...(options.file
+        ? { body: options.file }
+        : options.body === undefined
+          ? {}
+          : { body: JSON.stringify(options.body) }),
     });
   } catch {
     throw new ApiRequestError(
@@ -74,4 +86,44 @@ export async function api<T = unknown>(path: string, options: RequestOptions<T> 
 export function messageOf(error: unknown): string {
   if (error instanceof ApiRequestError || error instanceof Error) return error.message;
   return 'Operazione non riuscita.';
+}
+
+/**
+ * Downloads a file the API serves (an attachment, a CSV) and hands it to the browser to save:
+ * a plain link would not carry the school header.
+ */
+export async function download(path: string, filename: string, schoolId: string): Promise<void> {
+  let response: Response;
+  try {
+    response = await fetch(`${API_URL}${path}`, {
+      credentials: 'include',
+      headers: { 'x-school-id': schoolId },
+    });
+  } catch {
+    throw new ApiRequestError(
+      0,
+      'network_error',
+      'Il registro non è raggiungibile. Controlla la connessione e riprova.',
+    );
+  }
+  if (!response.ok) {
+    const parsed = ApiErrorSchema.safeParse(await response.json().catch(() => null));
+    throw parsed.success
+      ? new ApiRequestError(response.status, parsed.data.error.code, parsed.data.error.message)
+      : new ApiRequestError(response.status, 'unexpected_error', 'File non disponibile.');
+  }
+  const url = URL.createObjectURL(await response.blob());
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}
+
+/** The SHA-256 of a file, in hex: the fingerprint the protocol registers. */
+export async function sha256Of(file: Blob): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', await file.arrayBuffer());
+  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }

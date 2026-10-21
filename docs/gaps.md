@@ -90,39 +90,15 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | [PAG-7](tasks/PAG-7.md) | Rate (acconto e saldo) e stato per uscita | media | — |
 | [OPS-1](tasks/OPS-1.md) | Dockerfile di produzione per api e web | media | — |
 | [PWA-1](tasks/PWA-1.md) | Icone PNG 192/512 per l'installazione | facile | — |
-| [WEB-1](tasks/WEB-1.md) | Cruscotto del docente | facile | — |
-| [WEB-2](tasks/WEB-2.md) | Registro di classe completo | facile | — |
-| [WEB-3](tasks/WEB-3.md) | Agenda, verifiche, comunicazioni e colloqui | facile | — |
-| [WEB-4](tasks/WEB-4.md) | Orario, calendario e parametri della scuola | facile | — |
-| [WEB-5](tasks/WEB-5.md) | Scrutini, esiti, carenze e recupero | facile | — |
-| [WEB-6](tasks/WEB-6.md) | PEI, PDP, PFI e GLO | facile | — |
-| [WEB-7](tasks/WEB-7.md) | Famiglie: tutela, deleghe, moduli, messaggi e notifiche | facile | — |
-| [WEB-8](tasks/WEB-8.md) | Uscite, viaggi e pagamenti | facile | — |
-| [WEB-9](tasks/WEB-9.md) | Personale: assenze, ore scoperte, sportello e ruoli | facile | — |
-| [WEB-10](tasks/WEB-10.md) | Segreteria: iscrizioni, passaggio d'anno, importazioni | facile | — |
-| [WEB-11](tasks/WEB-11.md) | Documenti, allegati, organi collegiali e delibere | facile | — |
-| [WEB-12](tasks/WEB-12.md) | Circolari, protocollo, albo e trasparenza | facile | — |
-| [WEB-13](tasks/WEB-13.md) | Statistiche, prenotazioni, libri di testo e competenze | facile | — |
-| [SCR-W1](tasks/SCR-W1.md) | Gruppi di classe (religione, lingue, articolazioni) in segreteria | facile | — |
-| [SCR-W2](tasks/SCR-W2.md) | Ritiro o trasferimento in uscita nella scheda della segreteria | facile | — |
-| [SCR-W3](tasks/SCR-W3.md) | Annullare un'attività di PCTO, un provvedimento, una nota sanitaria | facile | — |
-| [SCR-W4](tasks/SCR-W4.md) | Annullare un compito assegnato e un fuori classe | facile | — |
-| [SCR-W5](tasks/SCR-W5.md) | Accettare una giustificazione in deroga (coordinatore) | facile | — |
-| [SCR-W6](tasks/SCR-W6.md) | Lista di evacuazione a un'ora esatta | facile | — |
-| [SCR-W7](tasks/SCR-W7.md) | Lezioni di un gruppo (religione, lingue) nel registro | facile | — |
-| [SCR-W8](tasks/SCR-W8.md) | Circolari: bozza, firma del DS, numero, protocollo, pubblicazione, presa visione e chi man | facile | — |
-| [SCR-W9](tasks/SCR-W9.md) | Protocollo | facile | — |
-| [SCR-W10](tasks/SCR-W10.md) | Albo online | facile | — |
-| [SCR-W11](tasks/SCR-W11.md) | Amministrazione trasparente | facile | — |
-| [SCR-W12](tasks/SCR-W12.md) | Sportello del personale (ferie e permessi, ore scoperte) | facile | — |
-| [SCR-W13](tasks/SCR-W13.md) | Pagamenti pagoPA | facile | — |
-| [SCR-W14](tasks/SCR-W14.md) | Organi collegiali: convocazione, presenze, verbale durante la seduta, delibere | facile | — |
-| [SCR-W15](tasks/SCR-W15.md) | PFI dei tutorati | facile | — |
-| [SCR-W16](tasks/SCR-W16.md) | Documenti del docente (piano di lavoro, programma svolto, relazione, documento del 15 magg | facile | — |
-| [SCR-W17](tasks/SCR-W17.md) | Messaggi tra famiglie e docenti | facile | — |
-| [SCR-W18](tasks/SCR-W18.md) | Pagelle | facile | — |
-| [SCR-W19](tasks/SCR-W19.md) | Tutori senza accesso, deleghe al ritiro, consensi e uscite nella scheda della segreteria | facile | — |
-| [SCR-W20](tasks/SCR-W20.md) | Autorizzazioni alle uscite dal telefono della famiglia | facile | — |
+| [WEBAPI-11](tasks/WEBAPI-11.md) | componenti di un gruppo di classe | media | — |
+| [WEBAPI-12](tasks/WEBAPI-12.md) | codice meccanografico della scuola per i collegamenti pubblici | media | — |
+| [WEBAPI-13](tasks/WEBAPI-13.md) | verbale delle sedute diviso per punto all'ordine del giorno | media | — |
+| [WEBAPI-14](tasks/WEBAPI-14.md) | studenti di cui sono tutor PFI | media | — |
+| [WEBAPI-15](tasks/WEBAPI-15.md) | indirizzo e plesso di una classe già creata | media | — |
+| [WEBAPI-16](tasks/WEBAPI-16.md) | pagelle di uno studente per la famiglia | media | — |
+| [WEBAPI-17](tasks/WEBAPI-17.md) | moduli e consensi di uno studente per la segreteria | media | — |
+| [WEBAPI-18](tasks/WEBAPI-18.md) | parametri della scuola in lettura | media | — |
+| [SCR-W18](tasks/SCR-W18.md) | Pagelle | facile | — (bloccata da WEBAPI-16) |
 | [SCR-W21](tasks/SCR-W21.md) | Scegliere la password dal link dell'invito | facile | — |
 
 ## P2
@@ -244,6 +220,38 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | gruppo `religion_alternative` solo per chi l'ha scelta, cattedra sul gruppo e `GET /study-groups/:id/roll-call` (REG-5) | 2026-10-21 |
 | moduli `allGuardians`: risposta di ogni genitore in `consent_guardian_answers` (0119/0120), richiesta in attesa finché non rispondono tutti (CON-1) | 2026-10-21 |
 | classe fuori solo oltre la quota della scuola (`trip_class_away_percent`, 100 per default, 0121), accompagnatori assenti nelle ore dell'uscita (TRIP-3) | 2026-10-21 |
-| job `web-e2e` in `.github/workflows/ci.yml` (Playwright contro l'API e un database migrato); provato in locale su porte libere, mai eseguito su GitHub (manca il remoto, INF-1) (WEBT-1) | 2026-10-21 |
+| job `e2e` in `.github/workflows/ci.yml` (Playwright contro l'API e un database migrato); provato in locale su porte libere, mai eseguito su GitHub (manca il remoto, INF-1) (WEBT-1) | 2026-10-21 |
 | email per SMTP dal worker (`NOTIFY_TRANSPORT=email`, client senza dipendenze con STARTTLS obbligatorio), tentativi fino a `failed` provati con un server finto (NOT-2) | 2026-10-21 |
 | 73 controlli di permesso negato in 23 file e2e, uno per ogni riga dell'elenco; nessun bug trovato (TEST-1) | 2026-10-21 |
+| SCR-W1: gruppi di classe in segreteria (`/segreteria/gruppi`) | 2026-10-21 |
+| SCR-W2: trasferimento o ritiro e percorso a scuola nella scheda della segreteria | 2026-10-21 |
+| SCR-W3: annullare PCTO, provvedimenti e note sanitarie dalla scheda dello studente | 2026-10-21 |
+| SCR-W4: annullare un compito assegnato e un fuori classe dal registro di classe | 2026-10-21 |
+| SCR-W5: giustificazione accettata in deroga dal coordinatore | 2026-10-21 |
+| SCR-W6: lista di evacuazione a un orario esatto | 2026-10-21 |
+| SCR-W7: lezioni di un gruppo (religione, lingue) nel registro | 2026-10-21 |
+| SCR-W8: circolari con bozza, firma del DS, numero, presa visione, adesioni e sollecito | 2026-10-21 |
+| SCR-W9: protocollo con registrazione, impronta, ricerca, annullamento, titolario e registro giornaliero | 2026-10-21 |
+| SCR-W10: albo online con pubblicazione, archivio, annullamento e pagina pubblica | 2026-10-21 |
+| SCR-W11: Amministrazione trasparente con sezioni, contenuti sostituibili e data di aggiornamento | 2026-10-21 |
+| SCR-W12: sportello del personale (domande, decisione, ore scoperte in supplenze) | 2026-10-21 |
+| WEB-9: personale con ore scoperte, sportello e menu dalle capacità dei ruoli nuovi | 2026-10-21 |
+| SCR-W13: pagamenti pagoPA con avvisi per classe, studente o uscita e stato per classe | 2026-10-21 |
+| SCR-W14: organi collegiali con convocazione, presenze, verbale per punto e delibere | 2026-10-21 |
+| SCR-W15: PFI dei tutorati con versioni, approvazione e firma della famiglia | 2026-10-21 |
+| WEB-6: PEI, PDP e PFI con versioni, approvazione, firma della famiglia e misure per i docenti | 2026-10-21 |
+| SCR-W16: documenti del docente in versioni, consegna e approvazione | 2026-10-21 |
+| WEB-11: documenti, organi collegiali, verbali e delibere | 2026-10-21 |
+| SCR-W17: messaggi tra famiglie e docenti con presa visione, segnalazione e orari | 2026-10-21 |
+| SCR-W19: famiglia, persone autorizzate e consensi delle uscite nella scheda della segreteria | 2026-10-21 |
+| SCR-W20: autorizzazioni e moduli dal telefono della famiglia | 2026-10-21 |
+| WEB-8: uscite e viaggi con proposta, approvazione, autorizzazioni, accompagnatori e avvisi di pagamento | 2026-10-21 |
+| WEB-1: cruscotto del docente (ore da firmare, giustificazioni, studenti a rischio) | 2026-10-21 |
+| WEB-2: registro di classe completo | 2026-10-21 |
+| WEB-3: agenda e verifiche con il limite, comunicazioni con presa visione, colloqui | 2026-10-21 |
+| WEB-12: circolari, protocollo, albo e trasparenza con le pagine pubbliche | 2026-10-21 |
+| WEB-4: orario, calendario scolastico e parametri della scuola | 2026-10-21 |
+| WEB-5: esiti dello scrutinio finale, carenze, recupero e corsi (la pagella per la famiglia resta in SCR-W18) | 2026-10-21 |
+| WEB-7: famiglie con deleghe, moduli, messaggi e notifiche; tutore escluso dalla segreteria | 2026-10-21 |
+| WEB-10: segreteria con importazioni CSV e anteprima, esportazione, cambio di classe, passaggio d’anno con anteprima | 2026-10-21 |
+| WEB-13: statistiche, prenotazioni, libri di testo e certificazione delle competenze | 2026-10-21 |
