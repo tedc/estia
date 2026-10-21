@@ -155,7 +155,7 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | [WEBAPI-8](tasks/WEBAPI-8.md) | orario e agenda del docente su tutte le classi | media | — |
 | [WEBAPI-9](tasks/WEBAPI-9.md) | maggiore età in `GET /me/students`, per mostrare allo studente se può giustifica | media | — |
 | [WEBAPI-10](tasks/WEBAPI-10.md) | media della classe e materie sotto il 6 calcolate dall'API | media | — |
-| [SCR-W1](tasks/SCR-W1.md) | Gruppi di classe (religione, lingue, articolazioni) in segreteria | facile | — |
+| [WEBAPI-11](tasks/WEBAPI-11.md) | componenti di un gruppo di classe | media | — |
 | [SCR-W2](tasks/SCR-W2.md) | Ritiro o trasferimento in uscita nella scheda della segreteria | facile | — |
 | [SCR-W3](tasks/SCR-W3.md) | Annullare un'attività di PCTO, un provvedimento, una nota sanitaria | facile | — |
 | [SCR-W4](tasks/SCR-W4.md) | Annullare un compito assegnato e un fuori classe | facile | — |
@@ -242,4 +242,4 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | Ruoli di dirigenza e DSGA assegnati solo dal dirigente                                                                                                                                            | 2026-10-21 |
 | Interfaccia web completa: cruscotto, registro di classe, voti, agenda, comunicazioni, colloqui, orario, scrutini, PEI/PDP, segreteria, famiglie e studenti, ⌘K, evacuazione | 2026-10-21 |
 | Test end-to-end della webapp con Playwright e axe (manca solo la CI) | 2026-10-21 |
-
+| SCR-W1: gruppi di classe in segreteria (`/segreteria/gruppi`) | 2026-10-21 |

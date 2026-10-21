@@ -266,6 +266,7 @@ function navigation(session: Session, todo: number | null): NavGroup[] {
           label: 'Classi e cattedre',
           count: session.directory?.classes.length,
         },
+        { href: '/segreteria/gruppi', label: 'Gruppi di classe' },
         { href: '/segreteria/orario', label: 'Orario e campanelle' },
         { href: '/segreteria/anno', label: 'Anno e periodi' },
         ...(can.presidenza ? [{ href: '/segreteria/supplenze', label: 'Supplenze' }] : []),

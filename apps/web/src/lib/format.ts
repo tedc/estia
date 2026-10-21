@@ -276,3 +276,11 @@ export function minutesOfClock(clock: string): number {
   const [h, m] = clock.split(':').map(Number);
   return (h ?? 0) * 60 + (m ?? 0);
 }
+
+export const STUDY_GROUP_LABELS: Record<string, string> = {
+  religion: 'Religione cattolica',
+  religion_alternative: 'Attività alternativa',
+  articulation: 'Articolazione',
+  language: 'Lingua',
+  custom: 'Altro gruppo',
+};
