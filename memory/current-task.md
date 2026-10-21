@@ -31,10 +31,13 @@ menu con una pagina «in preparazione»: le schermate vere sono compiti in `docs
 ## Prossima azione
 
 In corso (Claude, 21/10 sera): revisione di sicurezza chiusa (`docs/security.md`); schede
-difficili una per commit. Chiuse finora: API-1, API-2, ALBO-1, ALBO-2, RUO-3, WEBAPI-1…10,
-CAL-7, CAL-8, SEC-1, REG-15, REG-16, AUTH-5. Migrazioni fino a 0089: il database di sviluppo va
-aggiornato con `pnpm db:migrate`. Criteri della scuola nel modulo `apps/api/src/school-settings/`.
-Per i modelli gratuiti: schede `facile` (WEB-*, SCR-W*), poi TEST-1 (`media`, solo test).
+`difficile` chiuse una per commit (elenco nel devlog del 21/10, voce «revisione di sicurezza»).
+Restano difficili: TRIP-3 (serve una decisione), REG-5, SCR-5, SEG-3, PERS-4, PERS-6, TXB-1, CON-1,
+NOT-2, WEBT-1, PAG-2 (serve il partner, PAG-1).
+Migrazioni fino a 0113: il database di sviluppo va aggiornato con `pnpm db:migrate`. Il worker
+delle notifiche si avvia con `pnpm --filter @registro/api worker` (dopo `build`).
+Criteri della scuola nel modulo `apps/api/src/school-settings/`.
+Per i modelli gratuiti: schede `facile` (WEB-*, SCR-W*, tra cui SCR-W21), poi TEST-1 (`media`).
 Da far verificare a un esperto le voci «Da verificare» di `docs/decisions.md` e i punti «Da
 decidere» di `docs/security.md`.
 SPID dal vivo con iam-proxy-italia resta **in attesa dell'umano** (disco e `/etc/hosts`).
