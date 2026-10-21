@@ -130,7 +130,6 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 
 | ID | Scheda | Livello | Chi |
 |----|--------|---------|-----|
-| [NOT-2](tasks/NOT-2.md) | Worker: consegna email (SMTP in UE) | difficile | — |
 | [NOT-3](tasks/NOT-3.md) | Worker: push (Web Push con VAPID) | facile | — |
 | [STO-1](tasks/STO-1.md) | Fornitore S3 in UE per gli allegati | umano | — (serve l'umano: la scelta del fornitore in UE) |
 | [STO-2](tasks/STO-2.md) | Antivirus sugli allegati | media | — |
@@ -247,3 +246,4 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | moduli `allGuardians`: risposta di ogni genitore in `consent_guardian_answers` (0119/0120), richiesta in attesa finché non rispondono tutti (CON-1) | 2026-10-21 |
 | classe fuori solo oltre la quota della scuola (`trip_class_away_percent`, 100 per default, 0121), accompagnatori assenti nelle ore dell'uscita (TRIP-3) | 2026-10-21 |
 | job `web-e2e` in `.github/workflows/ci.yml` (Playwright contro l'API e un database migrato); provato in locale su porte libere, mai eseguito su GitHub (manca il remoto, INF-1) (WEBT-1) | 2026-10-21 |
+| email per SMTP dal worker (`NOTIFY_TRANSPORT=email`, client senza dipendenze con STARTTLS obbligatorio), tentativi fino a `failed` provati con un server finto (NOT-2) | 2026-10-21 |

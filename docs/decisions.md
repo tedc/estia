@@ -3,6 +3,22 @@
 Ogni voce: data, decisione, perché, alternative scartate. Le voci non si cancellano: una
 decisione superata si segna come tale e si rimanda a quella nuova.
 
+## 2026-10-21: notifiche per email con un client SMTP nostro
+
+**Decisione.** Il worker manda il canale email per SMTP (`NOTIFY_TRANSPORT=email`, variabili
+`SMTP_*`) con un client minimo scritto sui socket di Node (`apps/api/src/worker/smtp.ts`): nessuna
+dipendenza nuova. STARTTLS obbligatorio con certificato verificato (o TLS dalla porta 465);
+credenziali solo dentro TLS; testo in chiaro solo verso un server sulla stessa macchina (sviluppo e
+test). Il messaggio dice solo il tipo di novità e porta al registro: mai il voto, il nome o il
+testo dell'atto (`notificationMail` in `apps/api/src/worker/email.ts`). L'indirizzo si legge alla
+consegna con il ruolo `registro_auth`. Un rifiuto del server si riprova fino a `failed`, anche per
+il riepilogo del giorno; un giro andato male non ferma il worker. Il canale push resta al log
+(NOT-3). Il worker resta in `apps/api` (stesso codice e configurazione), non un'app separata.
+Chiude NOT-2.
+**Da decidere.** Il fornitore SMTP con server nell'UE e il suo accordo di trattamento (art. 28
+GDPR); se un giorno serve DKIM o un invio massivo, valutare una libreria matura al posto del client
+minimo.
+
 ## 2026-10-21: uscita di una parte della classe e accompagnatori assenti
 
 **Decisione.** Una classe è «fuori» per un'uscita solo quando una quota dei suoi iscritti quel

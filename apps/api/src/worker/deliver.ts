@@ -132,11 +132,11 @@ export async function deliverDigests(
   db: Database,
   transport: NotificationTransport,
   options: { now?: Date; onlySchools?: readonly string[] } = {},
-): Promise<{ digests: number; items: number; skipped: number }> {
+): Promise<{ digests: number; items: number; skipped: number; failed: number }> {
   const now = options.now ?? new Date();
   const today = todayInItaly(now);
   const clock = clockInItaly(now);
-  const report = { digests: 0, items: 0, skipped: 0 };
+  const report = { digests: 0, items: 0, skipped: 0, failed: 0 };
   const schools = (
     await db.execute<{ id: string }>(
       sql`select registro_schools_with_digests(${today}::date) as id`,
@@ -176,19 +176,33 @@ export async function deliverDigests(
       for (const group of groups.values()) {
         const [first] = group;
         if (!first || !transport.sendDigest) continue;
-        await transport.sendDigest({
-          schoolId,
-          userId: first.userId,
-          channel: first.channel,
-          items: group.map((r) => ({
-            id: r.id,
-            schoolId: r.schoolId,
-            userId: r.userId,
-            kind: r.kind,
-            channel: r.channel,
-            targetId: r.targetId,
-          })),
-        });
+        try {
+          await transport.sendDigest({
+            schoolId,
+            userId: first.userId,
+            channel: first.channel,
+            items: group.map((r) => ({
+              id: r.id,
+              schoolId: r.schoolId,
+              userId: r.userId,
+              kind: r.kind,
+              channel: r.channel,
+              targetId: r.targetId,
+            })),
+          });
+        } catch (error) {
+          // Like an immediate one: retried at the next round, `failed` after MAX_ATTEMPTS.
+          for (const r of group) {
+            const attempts = r.attempts + 1;
+            await mark(tx, r.id, {
+              status: attempts >= MAX_ATTEMPTS ? 'failed' : 'pending',
+              attempts,
+              lastError: error instanceof Error ? error.constructor.name : 'error',
+            });
+          }
+          report.failed++;
+          continue;
+        }
         for (const r of group)
           await mark(tx, r.id, { status: 'sent', sentAt: now, attempts: r.attempts + 1 });
         report.digests++;

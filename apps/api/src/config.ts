@@ -51,6 +51,19 @@ const ConfigSchema = z
     // pagoPA notices go through a payment partner (src/payment-gateway/): only `fake` exists, and
     // never in production. `none` turns payments off (503); it is the default in production.
     PAYMENTS_DRIVER: z.string().optional(),
+    // The notification worker: `log` (development) or `email` by SMTP, with a provider whose
+    // servers are in the EU (docs/decisions.md). Push is still to come (NOT-3).
+    NOTIFY_TRANSPORT: z.enum(['log', 'email']).default('log'),
+    SMTP_HOST: z.string().min(1).optional(),
+    SMTP_PORT: z.coerce.number().int().positive().default(587),
+    // true: TLS from the first byte (port 465); false: STARTTLS, always required.
+    SMTP_SECURE: z
+      .enum(['true', 'false'])
+      .default('false')
+      .transform((v) => v === 'true'),
+    SMTP_USER: z.string().min(1).optional(),
+    SMTP_PASSWORD: z.string().min(1).optional(),
+    SMTP_FROM: z.string().min(3).optional(),
   })
   .superRefine((env, ctx) => {
     if (env.STORAGE_DRIVER === 's3') {
@@ -78,6 +91,14 @@ const ConfigSchema = z
         path: ['PAYMENTS_DRIVER'],
         message: 'the fake payment driver is for development only, never with NODE_ENV=production',
       });
+    if (env.NOTIFY_TRANSPORT === 'email')
+      for (const key of ['SMTP_HOST', 'SMTP_FROM'] as const)
+        if (env[key] === undefined)
+          ctx.addIssue({
+            code: 'custom',
+            path: [key],
+            message: 'required with NOTIFY_TRANSPORT=email',
+          });
     for (const provider of ['SPID', 'CIE'] as const) {
       const keys = [
         `${provider}_OIDC_DISCOVERY_URL`,
