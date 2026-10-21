@@ -1,17 +1,30 @@
 'use client';
 
-import { EnrollmentHistorySchema, StudentSchema } from '@registro/contracts';
+import {
+  EnrollmentHistorySchema,
+  type FieldTrip,
+  FieldTripSchema,
+  FieldTripSummarySchema,
+  PickupDelegationSchema,
+  StudentGuardiansSchema,
+  StudentSchema,
+} from '@registro/contracts';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { type FormEvent, useState } from 'react';
 import { z } from 'zod';
+import { CancelDialog } from '@/components/register/hours-table';
 import { useSession } from '@/components/session';
 import { useToast } from '@/components/toast';
-import { Block, Dialog, ErrorNote, Loading, PageHead, Scroll } from '@/components/ui';
+import { Block, Dialog, Empty, ErrorNote, Loading, PageHead, Scroll } from '@/components/ui';
 import { useLoad } from '@/components/use-load';
 import { END_REASON_LABELS, formatDate, todayIso } from '@/lib/format';
 
-const RELATIONS = {
+type Guardian = z.infer<typeof StudentGuardiansSchema>['guardians'][number] & {
+  restore?: boolean;
+};
+
+const RELATIONS: Record<string, string> = {
   mother: 'Madre',
   father: 'Padre',
   legal_guardian: 'Tutore legale',
@@ -20,21 +33,44 @@ const RELATIONS = {
 
 /**
  * The office's card of one student: personal data, the path through the school (never deleted),
- * class change, transfer or withdrawal, family.
+ * class change, transfer or withdrawal, family and authorised people, trip authorisations.
  */
 export default function OfficeStudentPage() {
   const { id } = useParams<{ id: string }>();
   const { call, directory, reload: reloadDirectory } = useSession();
   const toast = useToast();
   const today = todayIso();
-  const [dialog, setDialog] = useState<'move' | 'leave' | null>(null);
+  const [dialog, setDialog] = useState<'move' | 'leave' | 'guardian' | 'delegate' | null>(null);
+  const [denying, setDenying] = useState<Guardian | null>(null);
+  const [revoking, setRevoking] = useState<string | null>(null);
   const { data, error, reload } = useLoad(async () => {
-    const [students, history] = await Promise.all([
+    const [students, history, family, delegations] = await Promise.all([
       call('/students', { schema: z.array(StudentSchema) }),
       call(`/students/${id}/enrollments`, { schema: EnrollmentHistorySchema }),
+      call(`/students/${id}/guardians`, { schema: StudentGuardiansSchema }),
+      call(`/students/${id}/pickup-delegations`, { schema: z.array(PickupDelegationSchema) }),
     ]);
-    return { student: students.find((s) => s.id === id) ?? null, history };
-  }, [call, id]);
+    // The trips of the current class with this student's authorisation (consents of other forms
+    // are not listed per student yet: docs/tasks/WEBAPI-17.md).
+    const cls = history.find((h) => h.startsOn <= today && (!h.endsOn || h.endsOn >= today));
+    const summaries = cls
+      ? await call(`/classes/${cls.classGroupId}/field-trips`, {
+          schema: z.array(FieldTripSummarySchema),
+        }).catch(() => [])
+      : [];
+    const trips = await Promise.all(
+      summaries
+        .filter((t) => !t.cancellation)
+        .map((t) => call(`/field-trips/${t.id}`, { schema: FieldTripSchema }).catch(() => null)),
+    );
+    return {
+      student: students.find((s) => s.id === id) ?? null,
+      history,
+      family,
+      delegations,
+      trips: trips.filter((t): t is FieldTrip => t !== null),
+    };
+  }, [call, id, today]);
 
   async function addGuardian(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -71,7 +107,9 @@ export default function OfficeStudentPage() {
     }, 'Genitore collegato: entra con SPID o CIE con la sua email');
     if (ok) {
       form.reset();
+      setDialog(null);
       reloadDirectory();
+      void reload();
     }
   }
 
@@ -91,6 +129,9 @@ export default function OfficeStudentPage() {
   const current = history.find((h) => h.startsOn <= today && (!h.endsOn || h.endsOn >= today));
   const upcoming = history.find((h) => h.startsOn > today && !h.endsOn);
   const active = current ?? upcoming;
+  const liveDelegations = data.delegations.filter(
+    (d) => !d.cancellation && (!d.validTo || d.validTo >= today),
+  );
   return (
     <>
       <PageHead
@@ -174,49 +215,311 @@ export default function OfficeStudentPage() {
         </Block>
       </div>
       <Block
-        title="Famiglia"
+        title="Famiglia e persone autorizzate"
         hint="Genitori e tutori entrano con SPID o CIE: non serve una password"
+        action={
+          <div className="actions">
+            <button type="button" className="btn small line" onClick={() => setDialog('delegate')}>
+              Aggiungi un delegato
+            </button>
+            <button type="button" className="btn small" onClick={() => setDialog('guardian')}>
+              Aggiungi un genitore
+            </button>
+          </div>
+        }
       >
-        <form className="form" style={{ marginTop: 12, maxWidth: 680 }} onSubmit={addGuardian}>
-          <div className="form-row">
-            <label className="field">
-              Nome e cognome
-              <input name="displayName" required maxLength={200} />
-            </label>
-            <label className="field">
-              Rapporto
-              <select name="relationship">
-                {Object.entries(RELATIONS).map(([k, v]) => (
-                  <option key={k} value={k}>
-                    {v}
-                  </option>
+        {data.family.isAdult ? (
+          <p className="callout accent" style={{ marginTop: 12 }}>
+            Studente maggiorenne dal {formatDate(data.family.adulthoodDate)}: i genitori vedono il
+            registro secondo le regole della scuola.
+          </p>
+        ) : null}
+        {data.family.guardians.length + liveDelegations.length === 0 ? (
+          <Empty title="Nessun genitore collegato.">
+            Collega i genitori con «Aggiungi un genitore»: entrano con SPID o CIE.
+          </Empty>
+        ) : (
+          <Scroll>
+            <table className="table">
+              <thead>
+                <tr>
+                  <th scope="col">Persona</th>
+                  <th scope="col">Rapporto</th>
+                  <th scope="col">Vede il registro</th>
+                  <th scope="col">Può ritirarlo da scuola</th>
+                  <th scope="col" className="r">
+                    Azioni
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {data.family.guardians.map((g) => (
+                  <tr key={g.guardianshipId}>
+                    <th scope="row">{g.displayName}</th>
+                    <td>{RELATIONS[g.relationship]}</td>
+                    <td>
+                      {g.accessDenied ? (
+                        <>
+                          <span className="tag red">No, escluso</span>
+                          {g.accessDeniedReason ? (
+                            <div className="label">{g.accessDeniedReason}</div>
+                          ) : null}
+                        </>
+                      ) : (
+                        <>
+                          <span className="tag green">Sì</span>
+                          <div className="label">
+                            {[
+                              g.canJustify ? 'giustifica' : '',
+                              g.receivesCommunications ? 'riceve le comunicazioni' : '',
+                            ]
+                              .filter(Boolean)
+                              .join(', ')}
+                          </div>
+                        </>
+                      )}
+                    </td>
+                    <td>{g.accessDenied ? 'No' : 'Sì'}</td>
+                    <td className="r">
+                      {g.accessDenied ? (
+                        <button
+                          type="button"
+                          className="btn small ghost"
+                          aria-label={`Ripristina l’accesso di ${g.displayName}`}
+                          onClick={() => setDenying({ ...g, restore: true })}
+                        >
+                          Ripristina
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          className="btn small ghost"
+                          aria-label={`Escludi ${g.displayName} per decisione del giudice`}
+                          onClick={() => setDenying(g)}
+                        >
+                          Escludi
+                        </button>
+                      )}
+                    </td>
+                  </tr>
                 ))}
-              </select>
-            </label>
-          </div>
-          <div className="form-row">
-            <label className="field">
-              Email (quella dell’identità SPID o CIE)
-              <input name="email" type="email" required />
-            </label>
-            <label className="field">
-              Codice fiscale
-              <input name="taxCode" maxLength={16} />
-            </label>
-          </div>
-          <label className="check">
-            <input type="checkbox" name="canJustify" defaultChecked /> Può giustificare
-          </label>
-          <label className="check">
-            <input type="checkbox" name="receivesCommunications" defaultChecked /> Riceve le
-            comunicazioni
-          </label>
-          <button type="submit" className="btn" style={{ width: 'fit-content' }}>
-            Collega il genitore
-          </button>
-        </form>
+                {liveDelegations.map((d) => (
+                  <tr key={d.id}>
+                    <th scope="row">
+                      {d.delegateName}
+                      <div className="label">Documento {d.identityDocument}</div>
+                    </th>
+                    <td>Delegato al ritiro</td>
+                    <td>No</td>
+                    <td>
+                      Sì, dal {formatDate(d.validFrom)}
+                      {d.validTo ? ` al ${formatDate(d.validTo)}` : ''}
+                    </td>
+                    <td className="r">
+                      <button
+                        type="button"
+                        className="btn small ghost"
+                        aria-label={`Revoca la delega di ${d.delegateName}`}
+                        onClick={() => setRevoking(d.id)}
+                      >
+                        Revoca
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </Scroll>
+        )}
+      </Block>
+      <Block title="Moduli e consensi" hint="Chi ha risposto e quando">
+        {data.trips.length === 0 ? (
+          <p className="empty">
+            Nessuna uscita per la classe. Gli altri moduli (liberatorie, consensi) si seguono per
+            classe dal modulo stesso.
+          </p>
+        ) : (
+          <ul className="plain todo-list">
+            {data.trips.map((t) => {
+              const mine = t.participants.find((p) => p.studentId === id);
+              return (
+                <li key={t.id} className="todo">
+                  {mine?.authorisation === 'accepted' ? (
+                    <span className="tag green">Autorizzata</span>
+                  ) : mine?.authorisation === 'refused' ? (
+                    <span className="tag red">Non autorizzata</span>
+                  ) : mine ? (
+                    <span className="tag amber">
+                      {t.consentFormId ? 'In attesa' : 'Da chiedere'}
+                    </span>
+                  ) : (
+                    <span className="tag">Non partecipa</span>
+                  )}
+                  <div className="what">
+                    {t.title}
+                    <small>
+                      {t.destination}, {formatDate(t.startsOn)}
+                      {t.endsOn !== t.startsOn ? `–${formatDate(t.endsOn)}` : ''}
+                    </small>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
       </Block>
 
+      {dialog === 'guardian' ? (
+        <Dialog title="Aggiungi un genitore o un tutore" onClose={() => setDialog(null)}>
+          <form className="form" onSubmit={addGuardian}>
+            <div className="form-row">
+              <label className="field">
+                Nome e cognome
+                <input name="displayName" required maxLength={200} />
+              </label>
+              <label className="field">
+                Rapporto
+                <select name="relationship">
+                  {Object.entries(RELATIONS).map(([k, v]) => (
+                    <option key={k} value={k}>
+                      {v}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+            <div className="form-row">
+              <label className="field">
+                Email (quella dell’identità SPID o CIE)
+                <input name="email" type="email" required />
+              </label>
+              <label className="field">
+                Codice fiscale
+                <input name="taxCode" maxLength={16} />
+              </label>
+            </div>
+            <label className="check">
+              <input type="checkbox" name="canJustify" defaultChecked /> Può giustificare
+            </label>
+            <label className="check">
+              <input type="checkbox" name="receivesCommunications" defaultChecked /> Riceve le
+              comunicazioni
+            </label>
+            <button type="submit" className="btn" style={{ width: 'fit-content' }}>
+              Collega il genitore
+            </button>
+          </form>
+        </Dialog>
+      ) : null}
+      {dialog === 'delegate' ? (
+        <Dialog title="Delega al ritiro" onClose={() => setDialog(null)}>
+          <form
+            className="form"
+            onSubmit={(e) => {
+              e.preventDefault();
+              const f = new FormData(e.currentTarget);
+              const validTo = String(f.get('validTo') ?? '');
+              void submit(
+                () =>
+                  call(`/students/${id}/pickup-delegations`, {
+                    method: 'POST',
+                    body: {
+                      delegateName: String(f.get('delegateName')).trim(),
+                      identityDocument: String(f.get('identityDocument')).trim(),
+                      validFrom: String(f.get('validFrom')),
+                      ...(validTo ? { validTo } : {}),
+                    },
+                  }),
+                'Delega registrata',
+              );
+            }}
+          >
+            <p className="label">
+              Chi può ritirare lo studente da scuola oltre ai genitori, con la delega firmata e il
+              documento di riconoscimento.
+            </p>
+            <label className="field">
+              Nome e cognome del delegato
+              <input name="delegateName" required minLength={3} maxLength={200} />
+            </label>
+            <label className="field">
+              Documento di riconoscimento
+              <input
+                name="identityDocument"
+                required
+                minLength={3}
+                maxLength={200}
+                placeholder="Carta d’identità CA12345AB"
+              />
+            </label>
+            <div className="form-row">
+              <label className="field">
+                Dal
+                <input type="date" name="validFrom" required defaultValue={today} />
+              </label>
+              <label className="field">
+                Al (facoltativo)
+                <input type="date" name="validTo" />
+              </label>
+            </div>
+            <button type="submit" className="btn accent" style={{ width: 'fit-content' }}>
+              Registra la delega
+            </button>
+          </form>
+        </Dialog>
+      ) : null}
+      {denying ? (
+        <CancelDialog
+          title={
+            denying.restore
+              ? `Ripristina l’accesso di ${denying.displayName}`
+              : `Escludi ${denying.displayName}`
+          }
+          hint={
+            denying.restore
+              ? 'Torna a vedere il registro e a ricevere le comunicazioni.'
+              : 'Per decisione del giudice: non vede più voti e assenze e non riceve le comunicazioni; i docenti non lo vedono più tra i genitori.'
+          }
+          confirm={denying.restore ? 'Ripristina' : 'Escludi'}
+          label="Provvedimento (es. decreto del tribunale del …)"
+          onClose={() => setDenying(null)}
+          onConfirm={async (reason) => {
+            const ok = await toast.run(
+              () =>
+                call(
+                  `/guardianships/${denying.guardianshipId}/${denying.restore ? 'restore-access' : 'deny-access'}`,
+                  { method: 'POST', body: { reason } },
+                ),
+              denying.restore ? 'Accesso ripristinato' : 'Accesso tolto',
+            );
+            if (ok) {
+              setDenying(null);
+              void reload();
+            }
+          }}
+        />
+      ) : null}
+      {revoking ? (
+        <CancelDialog
+          title="Revoca la delega al ritiro"
+          confirm="Revoca"
+          onClose={() => setRevoking(null)}
+          onConfirm={async (reason) => {
+            const ok = await toast.run(
+              () =>
+                call(`/pickup-delegations/${revoking}/cancel`, {
+                  method: 'POST',
+                  body: { reason },
+                }),
+              'Delega revocata',
+            );
+            if (ok) {
+              setRevoking(null);
+              void reload();
+            }
+          }}
+        />
+      ) : null}
       {dialog === 'move' ? (
         <Dialog
           title={active ? 'Cambia classe' : 'Iscrivi a una classe'}

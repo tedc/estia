@@ -55,4 +55,36 @@ test.describe('segreteria', () => {
     await expect(page.getByText('Annullata: Registrata sullo studente sbagliato')).toBeVisible();
     await expectAccessible(page);
   });
+
+  test('scheda: delega al ritiro, tutore escluso e poi riammesso', async ({ page }) => {
+    await page.goto('/segreteria/studenti');
+    await page.getByRole('link', { name: 'Verdi Giulia' }).click();
+    await expect(
+      page.getByRole('heading', { name: 'Famiglia e persone autorizzate' }),
+    ).toBeVisible();
+    await expect(page.getByRole('row', { name: /Maria Verdi/ })).toBeVisible();
+    await expectAccessible(page);
+
+    await page.getByRole('button', { name: 'Aggiungi un delegato' }).click();
+    await page.getByLabel('Nome e cognome del delegato').fill('Anna Neri');
+    await page.getByLabel('Documento di riconoscimento').fill('Carta d’identità CA00000AA');
+    await page.getByRole('button', { name: 'Registra la delega' }).click();
+    await expect(page.getByRole('status').filter({ hasText: 'Delega registrata' })).toBeVisible();
+    await expect(page.getByRole('row', { name: /Anna Neri.*Delegato al ritiro/ })).toBeVisible();
+
+    await page.getByRole('button', { name: /^Escludi Maria Verdi/ }).click();
+    await page.getByLabel(/^Provvedimento/).fill('Decreto del tribunale del 14/10');
+    await page.getByRole('button', { name: 'Escludi', exact: true }).click();
+    await expect(page.getByRole('status').filter({ hasText: 'Accesso tolto' })).toBeVisible();
+    await expect(
+      page.getByRole('row', { name: /Maria Verdi/ }).getByText('No, escluso'),
+    ).toBeVisible();
+    await expectAccessible(page);
+    await page.getByRole('button', { name: 'Ripristina l’accesso di Maria Verdi' }).click();
+    await page.getByLabel(/^Provvedimento/).fill('Revoca del decreto');
+    await page.getByRole('button', { name: 'Ripristina', exact: true }).click();
+    await expect(
+      page.getByRole('status').filter({ hasText: 'Accesso ripristinato' }),
+    ).toBeVisible();
+  });
 });
