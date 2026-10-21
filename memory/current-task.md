@@ -14,19 +14,24 @@ registro di classe completo: firme con ruolo e supplenze, compiti con consegna, 
 con orario e autorizzazione, fuori classe, religione, esoneri e permessi, annotazioni di classe,
 provvedimenti disciplinari, ore di Educazione civica, orientamento e PCTO, lista di evacuazione,
 note sanitarie, misure compensative e dispensative.
-Dal 21/10 (solo API) un agente lavora su 25 moduli in ordine (17 della prima richiesta, 18–25 aggiunte
-dall'umano), un commit per voce (elenco in
-`docs/devlog.md`, voce del 21/10). Fatti: 1. calendario scolastico; 2. esiti dello scrutinio finale; 3. recupero e potenziamento; 4. famiglie e tutela; 5. moduli e consensi; 6. uscite e viaggi; 7. assenze del personale e ore scoperte; 8. messaggi; 9. notifiche (solo coda e preferenze); 10. allegati; 11. documenti del docente; 12. organi collegiali; 13. segreteria; 14. statistiche; 15. prenotazioni; 16. libri di testo; 17. certificazione delle competenze; 18. ruoli del personale; 19. circolari; 20. PFI e ciclo di PEI/PDP; 21. collegio dei docenti e delibere; 22. protocollo informatico; 23. albo online e Amministrazione trasparente; 24. sportello del personale; 25. pagamenti pagoPA.
-Tutto verde (`pnpm check`, 737 test).
+Dal 21/10, solo API (`apps/web` intatta): 25 moduli, un commit ciascuno (elenco in `docs/devlog.md`,
+voce del 21/10): calendario, esiti e scrutinio di settembre, recupero, famiglie e tutela, moduli e
+consensi, uscite, assenze del personale e supplenze, messaggi, notifiche (solo coda), allegati,
+documenti del docente, organi collegiali, segreteria e passaggio d'anno, statistiche, prenotazioni,
+libri di testo, competenze, ruoli del personale, circolari numerate, PFI e ciclo PEI/PDP, delibere,
+protocollo, albo e trasparenza, sportello del personale, pagoPA (driver finto).
+Tutto verde (`pnpm check`, 737 test; `pnpm build` verde). Migrazioni fino a 0085.
 
 ## Prossima azione
 
-SPID dal vivo con iam-proxy-italia (`docs/auth.md` › Provare SPID in locale): **in attesa
-dell'umano** per spazio disco (5-7 GB, 12 GB liberi) e riga in `/etc/hosts` con `sudo`.
-Da verificare con un esperto le voci giuridiche segnate in `docs/decisions.md` (IRC, Statuto
-degli studenti dopo la L. 150/2024, orientamento per anno di corso, monte PCTO).
-Nel frattempo: interfaccia web dei moduli del 20/10 (la webapp è in riprogettazione da un altro
-agente), interfaccia per la segreteria, test end-to-end della webapp in CI.
+Scegli una scheda di `docs/gaps.md` (comando `prendi-compito`; un modulo nuovo con `modulo-api`,
+in `.opencode/commands/`). Priorità consigliate: le schede WEB (interfaccia dei moduli del 20 e
+21/10), il worker delle notifiche, il driver vero di pagoPA e dello storage S3.
+Da far verificare a un esperto tutte le voci «Da verificare» di `docs/decisions.md` (molte del 21/10:
+monte ore sul calendario, comportamento e sospensione del giudizio, maggiorenni, accompagnatori,
+diritto alla disconnessione, modello delle competenze, numero legale, protocollo, albo, CCNL per
+ferie e permessi, pagoPA).
+SPID dal vivo con iam-proxy-italia resta **in attesa dell'umano** (disco e `/etc/hosts`).
 
 ## In attesa dall'umano
 
