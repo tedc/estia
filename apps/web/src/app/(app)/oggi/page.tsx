@@ -598,7 +598,6 @@ function DayTimeline({
                     left: `calc(${pos(bell.startsAt)}% + 3px)`,
                     width: `calc(${pos(bell.endsAt) - pos(bell.startsAt)}% - 6px)`,
                   }}
-                  aria-label={`${ordinal(h.slot)} ora, ${bell.startsAt}, ${h.className}, ${h.subjectName}: ${s.label}`}
                 >
                   <span className="num">{bell.startsAt}</span>
                   <b>{h.className}</b>

@@ -9,7 +9,10 @@
       "!**/.playwright-mcp",
       "!**/node_modules",
       "!**/drizzle/meta",
-      "!**/next-env.d.ts"
+      "!**/next-env.d.ts",
+      "!**/test-results",
+      "!**/playwright-report",
+      "!**/e2e/.demo-school.json"
     ]
   },
   "formatter": {
