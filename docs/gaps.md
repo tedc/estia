@@ -93,10 +93,10 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | [ALBO-5](tasks/ALBO-5.md) | Scadenza dei dati di Amministrazione trasparente | media | — |
 | [ALBO-6](tasks/ALBO-6.md) | Atti con dati oscurati in due versioni | difficile | — |
 | [PLAN-1](tasks/PLAN-1.md) | Vocabolario delle misure comuni | media | — |
-| [PLAN-2](tasks/PLAN-2.md) | Allegati e conservazione dei piani | difficile | — |
 | [PLAN-4](tasks/PLAN-4.md) | Notifica alla famiglia di una versione da firmare | media | — |
 | [PLAN-5](tasks/PLAN-5.md) | Firma dello studente maggiorenne e dei componenti del GLO | media | — |
 | [PLAN-6](tasks/PLAN-6.md) | Promemoria delle scadenze dei piani | media | — |
+| [PLAN-7](tasks/PLAN-7.md) | Tempi di conservazione dei piani e dei loro allegati | umano | — (serve l'umano con il DPO) |
 | [PAG-1](tasks/PAG-1.md) | Adesione a pagoPA | umano | — (serve l'umano) |
 | [PAG-2](tasks/PAG-2.md) | Driver vero di `PaymentGateway` | difficile | — |
 | [PAG-3](tasks/PAG-3.md) | Avviso stampabile con QR code e ricevuta | media | — |
@@ -245,3 +245,4 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | Giorni di lezione aggiuntivi (`calendar_extra_days`, `POST /calendar-extra-days`) nel calendario, nel monte ore e nel cruscotto (CAL-1) | 2026-10-21 |
 | Monte minimo PCTO per tipo di istituto (`courses.pcto_track`, `requiredMinutes`) (REG-13) | 2026-10-21 |
 | Orientamento extracurricolare nelle classi I e II (`extracurricular_activities`), contato nel monte della classe (REG-12) | 2026-10-21 |
+| Allegati dei piani con l'accesso ristretto del piano (test); la conservazione passa a PLAN-7 (umano) (PLAN-2) | 2026-10-21 |

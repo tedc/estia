@@ -119,4 +119,22 @@ describe.skipIf(!HAS_TEST_DATABASE)('special-category data, end to end', () => {
     ]);
     expect(error(await s.parent.client.get(`/students/${luca}/plan-needs`))[0]).toBe(403);
   });
+
+  it('keeps the files of a PEI to who may read the PEI', async () => {
+    const PDF = Buffer.from('%PDF-1.7\n9 0 obj << >> endobj\ntrailer\n%%EOF\n');
+    const query = `ownerKind=student_plan&ownerId=${planId}&filename=diagnosi.pdf`;
+    const upload = await s.teacher.client.postBytes(`/attachments?${query}`, PDF);
+    expect(upload.statusCode).toBe(201);
+    const file = upload.json().id;
+    const list = `/attachments?ownerKind=student_plan&ownerId=${planId}`;
+    // The family reads its child's PEI and its files; nobody else outside the class.
+    expect((await s.parent.client.get(`/attachments/${file}/content`)).statusCode).toBe(200);
+    const stranger = await addMember(s, 'guardian', 'Genitore estraneo');
+    expect(error(await stranger.client.get(`/attachments/${file}/content`))[0]).toBe(403);
+    expect(error(await stranger.client.get(list))[0]).toBe(403);
+    expect(error(await s.otherTeacher.client.get(`/attachments/${file}/content`))[0]).toBe(403);
+    expect(error(await dsga.client.get(`/attachments/${file}/content`))[0]).toBe(403);
+    // A family reads, never attaches.
+    expect(error(await s.parent.client.postBytes(`/attachments?${query}`, PDF))[0]).toBe(403);
+  });
 });
