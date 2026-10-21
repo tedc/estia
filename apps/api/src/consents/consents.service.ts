@@ -78,6 +78,12 @@ export async function publishConsentForm(
       .from(consentForms)
       .where(eq(consentForms.id, draft.previousFormId));
     if (!previous) throw notFound('consent_form_not_found', 'Modulo precedente inesistente.');
+    // A new version withdraws the old one: only who could withdraw it may replace it.
+    if (!isAdmin(ctx) && previous.createdBy !== ctx.userId)
+      throw forbidden(
+        'not_your_form',
+        'Sostituisce il modulo chi l’ha pubblicato o la segreteria.',
+      );
     version = previous.version + 1;
     if (!previous.cancelledAt)
       await tx
@@ -205,7 +211,11 @@ export class ConsentsService {
         record: {
           action: 'consent_form.publish',
           targetId: published.id,
-          details: { kind: input.kind, requestCount: published.requestCount },
+          details: {
+            kind: input.kind,
+            requestCount: published.requestCount,
+            previousFormId: input.previousFormId ?? null,
+          },
         },
       };
     });
@@ -243,20 +253,27 @@ export class ConsentsService {
         )
         .where(eq(consentRequests.formId, id))
         .orderBy(asc(students.familyName), asc(students.givenName));
-      const classIds = [
+      const allClassIds = [
         ...new Set(rows.map((r) => r.request.classGroupId).filter((c) => c !== null)),
-      ];
+      ] as string[];
+      // A teacher of some of the classes sees those classes only, not the whole audience.
+      let visible = rows;
       if (!isAdmin(ctx) && form.createdBy !== ctx.userId) {
-        let teaches = false;
-        for (const classGroupId of classIds)
-          if (await teachesClass(tx, ctx.userId, classGroupId as string, todayInItaly()))
-            teaches = true;
-        if (!teaches || !hasAnyRole(ctx, ['teacher', 'class_coordinator']))
+        const taught = new Set<string>();
+        if (hasAnyRole(ctx, ['teacher', 'class_coordinator']))
+          for (const classGroupId of allClassIds)
+            if (await teachesClass(tx, ctx.userId, classGroupId, todayInItaly()))
+              taught.add(classGroupId);
+        if (taught.size === 0)
           throw forbidden(
             'not_your_form',
             'Lo stato lo vedono la segreteria e i docenti delle classi.',
           );
+        visible = rows.filter((r) => r.request.classGroupId && taught.has(r.request.classGroupId));
       }
+      const classIds = [...new Set(visible.map((r) => r.request.classGroupId as string))].filter(
+        Boolean,
+      );
       const classRows = classIds.length
         ? await tx
             .select()
@@ -264,7 +281,7 @@ export class ConsentsService {
             .where(inArray(classGroups.id, classIds as string[]))
         : [];
       const tally = tallyConsents(
-        rows.map((r) => ({
+        visible.map((r) => ({
           group: r.request.classGroupId ?? '',
           answer: r.response?.answer ?? null,
         })),
@@ -279,7 +296,7 @@ export class ConsentsService {
             ...t,
           };
         }),
-        students: rows.map((r) => ({
+        students: visible.map((r) => ({
           requestId: r.request.id,
           studentId: r.student.id,
           givenName: r.student.givenName,

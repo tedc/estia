@@ -145,6 +145,40 @@ describe.skipIf(!HAS_TEST_DATABASE)('forms and consents, end to end', () => {
     ).toEqual([422, 'form_withdrawn']);
   });
 
+  it('shows a teacher the classes they teach only, and lets nobody replace another’s form', async () => {
+    const fifth = await created(
+      s.secretary.post('/students', {
+        givenName: 'Sara',
+        familyName: 'Monti',
+        birthDate: '2009-02-01',
+      }),
+    );
+    await created(
+      s.secretary.post('/enrollments', {
+        studentId: fifth,
+        classGroupId: s.otherClassId,
+        startsOn: '2026-09-15',
+      }),
+    );
+    const schoolWide = await created(
+      s.secretary.post(
+        '/consent-forms',
+        form({ audience: { classGroupIds: [s.classId, s.otherClassId] } }),
+      ),
+    );
+    const status = (await s.teacher.client.get(`/consent-forms/${schoolWide}/status`)).json();
+    expect(status.byClass.map((c: { className: string }) => c.className)).toEqual(['4ª B']);
+    expect(status.students.map((x: { familyName: string }) => x.familyName)).not.toContain('Monti');
+    const all = (await s.secretary.get(`/consent-forms/${schoolWide}/status`)).json();
+    expect(all.students.map((x: { familyName: string }) => x.familyName)).toContain('Monti');
+    // A teacher of one class may not withdraw the office's form by publishing a "new version".
+    expect(
+      error(await s.teacher.client.post('/consent-forms', form({ previousFormId: schoolWide }))),
+    ).toEqual([403, 'not_your_form']);
+    const still = (await s.secretary.get(`/consent-forms/${schoolWide}/status`)).json();
+    expect(still.form.cancellation).toBeNull();
+  });
+
   async function otherRequest(formId: string) {
     const mine = (await otherParent.client.get('/me/consent-requests')).json();
     return mine.find((r: { form: { id: string } }) => r.form.id === formId)?.requestId;

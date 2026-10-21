@@ -15,6 +15,8 @@ Breve: i dettagli stanno nei commit e nei documenti.
   scrutinio) non si aggiungono né si ritirano (`act_approved`); il verbale espone il suo `id`.
 - Sicurezza: il supplente del giorno non legge più tabellone, verbale dello scrutinio (e allegati) e
   statistiche della classe (`requireClassTeacherAccess`).
+- Sicurezza: moduli e consensi, una nuova versione la pubblica solo chi poteva ritirare la vecchia;
+  lo stato di un modulo mostra al docente solo le sue classi.
 
 ## 2026-10-21: oltre il registro di classe (solo API)
 
