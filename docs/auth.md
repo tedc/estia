@@ -122,6 +122,15 @@ l'adesione formale.
 - **Adesione**: SPID tramite AgID (la scuola come PA, o tramite un soggetto aggregatore); CIE
   tramite la federazione del Ministero dell'Interno. Va fatta prima della scuola pilota.
 
+## Prova automatica (provider OIDC finto)
+
+Il lato OIDC del registro gira a ogni `pnpm check`: `apps/api/src/auth/spid-sign-in.e2e.test.ts`
+avvia un provider finto (`apps/api/test/fake-oidc.ts`, discovery, JWKS, token con PKCE, id_token
+RS256 con nonce, userinfo) al posto di iam-proxy-italia e prova l'accesso completo: la persona
+registrata dalla scuola trova la sua sessione `spid` per codice fiscale anche con un'altra email;
+un codice fiscale sconosciuto non apre sessioni (`401 unknown_person`); un codice già usato non
+vale due volte. Non prova il lato SAML del proxy verso gli IdP (AUTH-1) né l'adesione (AUTH-4).
+
 ## Provare SPID in locale
 
 Preparato e verificato fino alla configurazione; **non ancora avviato** (servono 5-7 GB di
@@ -151,7 +160,7 @@ da CIE quando entrambi passano dallo stesso proxy (la pagina di scelta è del pr
 
 | Voce                                                                       | Perché conta                                     |
 |----------------------------------------------------------------------------|--------------------------------------------------|
-| Avvio di iam-proxy-italia in locale (procedura sopra, preparata)           | il codice SPID/CIE oggi non è mai stato eseguito |
+| Avvio di iam-proxy-italia in locale (procedura sopra, preparata)           | il lato SAML non è mai stato provato (l'OIDC sì, con il provider finto) |
 | Distinguere SPID da CIE dietro un unico proxy                              | oggi il provider si chiama `spid`; la scelta avviene sulla pagina del proxy |
 | Nomi dei claim del codice fiscale confermati sulla configurazione del proxy | `taxCodeFromClaims()` prova i nomi più probabili |
 | Collegamento al profilo per **codice fiscale**, non solo per email         | oggi un'identità SPID si collega all'utente con la stessa email |

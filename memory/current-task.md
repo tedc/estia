@@ -12,10 +12,10 @@ recupero, PEI/PDP/PFI, famiglie e tutela, moduli e consensi, uscite, personale (
 supplenze), segreteria e passaggio d'anno, organi collegiali e delibere, protocollo (con PEC finta),
 albo e Amministrazione trasparente (anche pubbliche), pagoPA (driver finto), statistiche,
 prenotazioni, libri di testo, competenze, notifiche (log ed email SMTP). Accesso con password;
-SPID/CIE configurati ma mai provati dal vivo.
+SPID/CIE: lato OIDC provato con un provider finto, lato SAML e adesione da fare (AUTH-1, AUTH-4).
 
 Revisione di sicurezza dei moduli del 21/10 chiusa (`docs/security.md`). Migrazioni fino a 0121.
-`pnpm check` verde: 951 test (dominio 385, db 107, api 450, web 9), 51 saltati come specifiche
+`pnpm check` verde: 955 test (dominio 385, db 107, api 454, web 9), 51 saltati come specifiche
 (`// TASK <ID>`). `pnpm build` verde, e2e della webapp 35 su 35.
 
 Il commit rilancia `pnpm check` da solo (`.githooks/pre-commit`).

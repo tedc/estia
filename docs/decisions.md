@@ -1491,3 +1491,17 @@ nel titolario predefinito.
 «con un suo titolario»: da lì ogni domanda del personale era rifiutata e il pulsante «Carica il
 titolario» spariva. L'ha trovato l'e2e dello sportello dopo l'unione dei rami del 21/10. Test:
 `apps/api/src/protocol/titolario.e2e.test.ts`.
+
+## 2026-10-22 — SPID e CIE collegati anche a un'email non verificata
+
+**Decisione.** `account.accountLinking.requireLocalEmailVerified: false` in
+`apps/api/src/auth/auth.ts`: un'identità SPID o CIE si collega alla persona registrata dalla scuola
+anche se la sua email non risulta verificata.
+
+**Perché.** La segreteria registra genitori e studenti senza verificare l'email (la verifica è
+proprio SPID o CIE), e Better Auth di default rifiuta il collegamento (`account_not_linked`): il
+primo accesso SPID di ogni genitore sarebbe fallito. L'ha trovato la prova con il provider OIDC
+finto (`apps/api/src/auth/spid-sign-in.e2e.test.ts`). Il rischio che la regola di Better Auth
+evita (qualcuno che si registra da solo con l'email di un altro) qui non c'è: nessuno si registra
+da solo (`disableSignUp`) e la persona si trova per codice fiscale (`matchIdentity`).
+

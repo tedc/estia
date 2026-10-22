@@ -90,8 +90,14 @@ export function createAuth(
     },
     account: {
       // SPID and CIE identities are verified by the State: link them to the person the school
-      // registered with the same email.
-      accountLinking: { enabled: true, trustedProviders: ['spid', 'cie'] },
+      // registered with the same email. The schools register people without verifying their
+      // email (SPID and CIE are the verification), so the local email is not required verified:
+      // the match is by codice fiscale (src/auth/identity.ts).
+      accountLinking: {
+        enabled: true,
+        trustedProviders: ['spid', 'cie'],
+        requireLocalEmailVerified: false,
+      },
     },
     advanced: {
       database: {
