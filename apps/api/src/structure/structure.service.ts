@@ -13,6 +13,8 @@ import type {
   CreateStudyGroup,
   CreateSubject,
   CreateTeaching,
+  RemoveStudyGroupMembers,
+  StudyGroupMember,
   Teaching,
 } from '@registro/contracts';
 import {
@@ -24,6 +26,7 @@ import {
   periods,
   religionChoices,
   schoolYears,
+  students,
   studyGroupMembers,
   studyGroups,
   subjects,
@@ -248,6 +251,70 @@ export class StructureService {
           action: 'study_group.add_members',
           targetId: studyGroupId,
           details: { enrollmentIds: input.enrollmentIds },
+        },
+      };
+    });
+  }
+
+  listStudyGroupMembers(ctx: SchoolContext, studyGroupId: string): Promise<StudyGroupMember[]> {
+    requireAnyRole(ctx, STAFF_ROLES);
+    return this.actions.read(ctx, async (tx) => {
+      const [group] = await tx
+        .select({ id: studyGroups.id })
+        .from(studyGroups)
+        .where(eq(studyGroups.id, studyGroupId));
+      if (!group) throw notFound('study_group_not_found', 'Gruppo inesistente.');
+      const rows = await tx
+        .select({
+          enrollmentId: enrollments.id,
+          studentId: students.id,
+          givenName: students.givenName,
+          familyName: students.familyName,
+          classGroupId: classGroups.id,
+          level: classGroups.level,
+          section: classGroups.section,
+          enrollmentEndsOn: enrollments.endsOn,
+        })
+        .from(studyGroupMembers)
+        .innerJoin(enrollments, eq(enrollments.id, studyGroupMembers.enrollmentId))
+        .innerJoin(students, eq(students.id, enrollments.studentId))
+        .innerJoin(classGroups, eq(classGroups.id, enrollments.classGroupId))
+        .where(eq(studyGroupMembers.studyGroupId, studyGroupId))
+        .orderBy(asc(students.familyName), asc(students.givenName));
+      return rows.map(({ level, section, ...m }) => ({ ...m, className: `${level}ª ${section}` }));
+    });
+  }
+
+  /**
+   * Takes students out of a group. Membership is a setting, not an act: the row goes, the
+   * audit log keeps who was in the group and who took them out.
+   */
+  removeStudyGroupMembers(
+    ctx: SchoolContext,
+    studyGroupId: string,
+    input: RemoveStudyGroupMembers,
+  ) {
+    requireAnyRole(ctx, ADMIN_ROLES);
+    return this.actions.write(ctx, async (tx) => {
+      const [group] = await tx.select().from(studyGroups).where(eq(studyGroups.id, studyGroupId));
+      if (!group) throw notFound('study_group_not_found', 'Gruppo inesistente.');
+      const removed = await tx
+        .delete(studyGroupMembers)
+        .where(
+          and(
+            eq(studyGroupMembers.studyGroupId, studyGroupId),
+            inArray(studyGroupMembers.enrollmentId, input.enrollmentIds),
+          ),
+        )
+        .returning({ enrollmentId: studyGroupMembers.enrollmentId });
+      if (removed.length === 0)
+        throw notFound('not_a_member', 'Nessuno di questi studenti fa parte del gruppo.');
+      return {
+        result: { removed: removed.length },
+        record: {
+          action: 'study_group.remove_members',
+          targetId: studyGroupId,
+          details: { enrollmentIds: removed.map((r) => r.enrollmentId) },
         },
       };
     });

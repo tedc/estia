@@ -1505,3 +1505,17 @@ finto (`apps/api/src/auth/spid-sign-in.e2e.test.ts`). Il rischio che la regola d
 evita (qualcuno che si registra da solo con l'email di un altro) qui non c'è: nessuno si registra
 da solo (`disableSignUp`) e la persona si trova per codice fiscale (`matchIdentity`).
 
+
+## 2026-10-23 — Si toglie uno studente da un gruppo di classe
+
+**Decisione.** `POST /study-groups/:id/members/remove` (con `enrollmentIds`) cancella la riga di
+`study_group_members` e scrive in `audit_log` chi è uscito e chi l'ha tolto; non c'è una data di
+fine dell'appartenenza.
+
+**Perché.** L'appartenenza a un gruppo è un'impostazione, non un atto: assenze, voti e firme
+restano sugli atti propri, e la tabella ha già il permesso `DELETE` per `registro_app`
+(`0003_core_rls.sql`). Una data di fine vorrebbe una migrazione (la tabella non ha un id né
+colonne di fine) per un'informazione che il registro di audit già conserva. La scheda chiedeva
+`POST /study-group-members/:id/end`: senza id dell'appartenenza la rotta parte dal gruppo.
+**Alternative scartate.** Colonna `ends_on` con migrazione: da riprendere se servirà sapere chi
+era nel gruppo in una data passata (per esempio l'appello di un giorno già trascorso).

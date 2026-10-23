@@ -1,5 +1,5 @@
 import { Body, Controller, Get, Param, Post, Query, UseGuards } from '@nestjs/common';
-import { ApiTags } from '@nestjs/swagger';
+import { ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import {
   type AddStudyGroupMembers,
   AddStudyGroupMembersSchema,
@@ -20,13 +20,19 @@ import {
   type CreateTeaching,
   CreateTeachingSchema,
   idOf,
+  type RemoveStudyGroupMembers,
+  RemoveStudyGroupMembersSchema,
+  StudyGroupMemberSchema,
 } from '@registro/contracts';
+import { z } from 'zod';
+import { openApiSchema } from '../common/openapi-schema';
 import { ZodValidationPipe } from '../common/zod-validation.pipe';
 import type { SchoolContext } from '../school-context/school-context';
 import { CurrentSchool, SchoolContextGuard } from '../school-context/school-context.guard';
 import { StructureService } from './structure.service';
 
 const schoolYearIdPipe = new ZodValidationPipe(idOf('schoolYear'));
+const studyGroupIdPipe = new ZodValidationPipe(idOf('studyGroup'));
 const optionalSchoolYearPipe = new ZodValidationPipe(idOf('schoolYear').optional());
 
 @ApiTags('structure')
@@ -133,13 +139,29 @@ export class StructureController {
     return this.structure.createStudyGroup(ctx, body);
   }
 
+  /** Who is in the group: enrollment, student and class, by name. */
+  @Get('study-groups/:id/members')
+  @ApiOkResponse({ schema: openApiSchema(z.array(StudyGroupMemberSchema)) })
+  listMembers(@CurrentSchool() ctx: SchoolContext, @Param('id', studyGroupIdPipe) id: string) {
+    return this.structure.listStudyGroupMembers(ctx, id);
+  }
+
   @Post('study-groups/:id/members')
   addMembers(
     @CurrentSchool() ctx: SchoolContext,
-    @Param('id', new ZodValidationPipe(idOf('studyGroup'))) id: string,
+    @Param('id', studyGroupIdPipe) id: string,
     @Body(new ZodValidationPipe(AddStudyGroupMembersSchema)) body: AddStudyGroupMembers,
   ) {
     return this.structure.addStudyGroupMembers(ctx, id, body);
+  }
+
+  @Post('study-groups/:id/members/remove')
+  removeMembers(
+    @CurrentSchool() ctx: SchoolContext,
+    @Param('id', studyGroupIdPipe) id: string,
+    @Body(new ZodValidationPipe(RemoveStudyGroupMembersSchema)) body: RemoveStudyGroupMembers,
+  ) {
+    return this.structure.removeStudyGroupMembers(ctx, id, body);
   }
 
   @Get('teachings')

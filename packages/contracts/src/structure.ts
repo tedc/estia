@@ -113,6 +113,19 @@ export const StudyGroupSchema = z.object({
 export const AddStudyGroupMembersSchema = z.object({
   enrollmentIds: z.array(idOf('enrollment')).min(1),
 });
+/** Takes students out of a group (they changed language, left the alternative activity). */
+export const RemoveStudyGroupMembersSchema = AddStudyGroupMembersSchema;
+/** A member of a study group: the enrollment, its student and class. */
+export const StudyGroupMemberSchema = z.object({
+  enrollmentId: z.string(),
+  studentId: z.string(),
+  givenName: z.string(),
+  familyName: z.string(),
+  classGroupId: z.string(),
+  className: z.string(),
+  /** The enrollment ended (transfer, class change): the student no longer attends. */
+  enrollmentEndsOn: z.string().nullable(),
+});
 
 export const CreateTeachingSchema = z.object({
   schoolYearId: idOf('schoolYear'),
@@ -145,6 +158,8 @@ export type CreateSubject = z.infer<typeof CreateSubjectSchema>;
 export type CreateClass = z.infer<typeof CreateClassSchema>;
 export type CreateStudyGroup = z.infer<typeof CreateStudyGroupSchema>;
 export type AddStudyGroupMembers = z.infer<typeof AddStudyGroupMembersSchema>;
+export type RemoveStudyGroupMembers = z.infer<typeof RemoveStudyGroupMembersSchema>;
+export type StudyGroupMember = z.infer<typeof StudyGroupMemberSchema>;
 export type CreateTeaching = z.infer<typeof CreateTeachingSchema>;
 export type ClassGroup = z.infer<typeof ClassSchema>;
 export type Teaching = z.infer<typeof TeachingSchema>;

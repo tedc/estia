@@ -1,6 +1,11 @@
 'use client';
 
-import { EnrollmentSchema, STUDY_GROUP_KINDS, StudyGroupSchema } from '@registro/contracts';
+import {
+  EnrollmentSchema,
+  STUDY_GROUP_KINDS,
+  StudyGroupMemberSchema,
+  StudyGroupSchema,
+} from '@registro/contracts';
 import Link from 'next/link';
 import { useState } from 'react';
 import { z } from 'zod';
@@ -15,7 +20,8 @@ type Group = z.infer<typeof StudyGroupSchema>;
 
 /**
  * Groups that cut across a class (religion, alternative activity, languages, articulations): the
- * office creates them and adds students; a teaching post of a group signs only for its members.
+ * office creates them, adds and takes out students; a teaching post of a group signs only for its
+ * members.
  */
 export default function StudyGroupsPage() {
   const { call, directory, subjectName, personName } = useSession();
@@ -23,6 +29,7 @@ export default function StudyGroupsPage() {
   const { year, error: yearError } = useCurrentYear();
   const [creating, setCreating] = useState(false);
   const [adding, setAdding] = useState<Group | null>(null);
+  const [viewing, setViewing] = useState<Group | null>(null);
   const { data, error, reload } = useLoad(
     () =>
       year
@@ -90,13 +97,22 @@ export default function StudyGroupsPage() {
                         )}
                       </td>
                       <td className="r">
-                        <button
-                          type="button"
-                          className="btn small line"
-                          onClick={() => setAdding(g)}
-                        >
-                          Aggiungi studenti
-                        </button>
+                        <div className="actions" style={{ justifyContent: 'flex-end' }}>
+                          <button
+                            type="button"
+                            className="btn small ghost"
+                            onClick={() => setViewing(g)}
+                          >
+                            Componenti
+                          </button>
+                          <button
+                            type="button"
+                            className="btn small line"
+                            onClick={() => setAdding(g)}
+                          >
+                            Aggiungi studenti
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   );
@@ -104,10 +120,6 @@ export default function StudyGroupsPage() {
               </tbody>
             </table>
           </Scroll>
-          <p className="label" style={{ marginTop: 10 }}>
-            {/* The members of a group are not listed by the API yet: docs/tasks/WEBAPI-11.md. */}
-            Chi fa già parte di un gruppo non si vede ancora qui: per ora si aggiunge soltanto.
-          </p>
         </Block>
       )}
 
@@ -156,6 +168,7 @@ export default function StudyGroupsPage() {
           </form>
         </Dialog>
       ) : null}
+      {viewing ? <Members group={viewing} onClose={() => setViewing(null)} /> : null}
       {adding ? (
         <AddMembers
           group={adding}
@@ -167,6 +180,71 @@ export default function StudyGroupsPage() {
         />
       ) : null}
     </>
+  );
+}
+
+/** Who is in the group, from any class; the office takes a student out of it. */
+function Members({ group, onClose }: { group: Group; onClose: () => void }) {
+  const { call } = useSession();
+  const toast = useToast();
+  const { data, error, reload } = useLoad(
+    () => call(`/study-groups/${group.id}/members`, { schema: z.array(StudyGroupMemberSchema) }),
+    [call, group.id],
+  );
+  return (
+    <Dialog title={`Componenti di «${group.name}»`} onClose={onClose}>
+      {error ? <ErrorNote error={error} retry={reload} /> : null}
+      {!data && !error ? <Loading /> : null}
+      {data && data.length === 0 ? (
+        <Empty title="Nessuno studente nel gruppo.">
+          Chiudi e usa «Aggiungi studenti» per sceglierli dalle loro classi.
+        </Empty>
+      ) : null}
+      {data && data.length > 0 ? (
+        <table className="table">
+          <thead>
+            <tr>
+              <th scope="col">Studente</th>
+              <th scope="col">Classe</th>
+              <th scope="col" className="r">
+                Azioni
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {data.map((m) => (
+              <tr key={m.enrollmentId}>
+                <th scope="row">{fullName(m)}</th>
+                <td>
+                  {m.className}
+                  {m.enrollmentEndsOn ? <span className="tag">non più iscritto</span> : null}
+                </td>
+                <td className="r">
+                  <button
+                    type="button"
+                    className="btn small line"
+                    aria-label={`Togli ${fullName(m)} dal gruppo`}
+                    onClick={async () => {
+                      const ok = await toast.run(
+                        () =>
+                          call(`/study-groups/${group.id}/members/remove`, {
+                            method: 'POST',
+                            body: { enrollmentIds: [m.enrollmentId] },
+                          }),
+                        'Studente tolto dal gruppo',
+                      );
+                      if (ok) void reload();
+                    }}
+                  >
+                    Togli
+                  </button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      ) : null}
+    </Dialog>
   );
 }
 
