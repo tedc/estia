@@ -23,7 +23,6 @@ import {
   formatInstant,
   longDate,
 } from '@/lib/format';
-import { minutesText, splitMinutes } from '@/lib/minutes';
 
 /**
  * A session of a collegial body, as it happens: who is present (the API counts the quorum on
@@ -52,12 +51,12 @@ export default function MeetingPage() {
   }, [call, id]);
 
   const latest = data ? [...data.meeting.minutes].sort((a, b) => b.version - a.version)[0] : null;
-  // The text of the latest version, split back into its points.
+  // The points of the latest version, as the API reads them back (none for one text).
   useEffect(() => {
     if (!data) return;
-    setNotes(splitMinutes(latest?.body ?? '', data.meeting.agenda));
+    setNotes(Object.fromEntries((latest?.points ?? []).map((p) => [p.agendaItemId, p.text])));
     setCurrent((c) => c ?? data.meeting.agenda[0]?.id ?? null);
-  }, [data, latest?.body]);
+  }, [data, latest?.points]);
 
   if (error) return <ErrorNote error={error} retry={reload} />;
   if (!data) return <Loading />;
@@ -87,13 +86,15 @@ export default function MeetingPage() {
   }
 
   async function saveMinutes() {
-    const text = minutesText(m.agenda, notes);
-    if (text.length < 10) {
+    const points = m.agenda
+      .map((item) => ({ agendaItemId: item.id, text: notes[item.id]?.trim() ?? '' }))
+      .filter((p) => p.text);
+    if (points.length === 0) {
       toast.error(new Error('Scrivi almeno qualche riga in un punto prima di salvare.'));
       return;
     }
     const ok = await toast.run(
-      () => call(`/body-meetings/${id}/minutes`, { method: 'POST', body: { body: text } }),
+      () => call(`/body-meetings/${id}/minutes`, { method: 'POST', body: { points } }),
       'Verbale salvato: nuova versione',
     );
     if (ok) void reload();
@@ -144,6 +145,22 @@ export default function MeetingPage() {
         <p className="callout accent" style={{ marginTop: 16 }}>
           Verbale approvato il {formatInstant(approved)}: non si modifica più.
         </p>
+      ) : null}
+      {latest && !latest.points ? (
+        <Block
+          title={`Verbale, versione ${latest.version}`}
+          hint="Scritto come testo unico, senza i punti dell’ordine del giorno"
+        >
+          <div className="doc" style={{ whiteSpace: 'pre-wrap' }}>
+            {latest.body}
+          </div>
+          {!approved ? (
+            <p className="label" style={{ marginTop: 10 }}>
+              Se scrivi il verbale punto per punto qui sotto, la nuova versione prende il posto di
+              questo testo; questa versione resta nello storico.
+            </p>
+          ) : null}
+        </Block>
       ) : null}
       <div className="cols">
         <Block

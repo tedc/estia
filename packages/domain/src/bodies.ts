@@ -103,3 +103,52 @@ export function meetingMinutesDraft(input: MinutesInput): string {
     ]),
   ].join('\n');
 }
+
+export interface MinutesAgendaItem {
+  id: string;
+  position: number;
+  title: string;
+}
+export interface MinutesPoint {
+  agendaItemId: string;
+  text: string;
+}
+
+const POINT_HEADING = /^## (\d+)\. .*$/m;
+
+/**
+ * Minutes written point by point of the agenda, as the one text that is the act: «## 2.
+ * Andamento didattico», then the text of the point, for every point with some text.
+ */
+export function minutesOfPoints(
+  agenda: readonly MinutesAgendaItem[],
+  points: readonly MinutesPoint[],
+): string {
+  const textOf = new Map(points.map((p) => [p.agendaItemId, p.text.trim()]));
+  return [...agenda]
+    .sort((a, b) => a.position - b.position)
+    .filter((item) => textOf.get(item.id))
+    .map((item) => `## ${item.position}. ${item.title}\n\n${textOf.get(item.id)}`)
+    .join('\n\n');
+}
+
+/**
+ * The points of minutes written with `minutesOfPoints`, or null for minutes written as one text
+ * (a draft, another client): only a text that `minutesOfPoints` gives back exactly is split, so
+ * nothing ends up under the wrong point.
+ */
+export function pointsOfMinutes(
+  body: string,
+  agenda: readonly MinutesAgendaItem[],
+): MinutesPoint[] | null {
+  const parts = body.split(POINT_HEADING);
+  // parts = [before, position, text, position, text, …]
+  if (parts.length < 3 || parts[0] !== '') return null;
+  const points: MinutesPoint[] = [];
+  for (let i = 1; i < parts.length; i += 2) {
+    const item = agenda.find((a) => a.position === Number(parts[i]));
+    if (!item) return null;
+    points.push({ agendaItemId: item.id, text: (parts[i + 1] ?? '').trim() });
+  }
+  return minutesOfPoints(agenda, points) === body ? points : null;
+}

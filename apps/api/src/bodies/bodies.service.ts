@@ -43,7 +43,9 @@ import {
   deliberationMinutesLine,
   electionOutcome,
   meetingMinutesDraft,
+  minutesOfPoints,
   newId,
+  pointsOfMinutes,
 } from '@registro/domain';
 import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, lte, or } from 'drizzle-orm';
 import {
@@ -597,6 +599,18 @@ export class BodiesService {
       if (versions.some((v) => v.approvedAt))
         throw unprocessable('minutes_approved', 'Il verbale è già approvato.');
       let text = input.body;
+      if (input.points) {
+        const agenda = await tx
+          .select({ id: agendaItems.id, position: agendaItems.position, title: agendaItems.title })
+          .from(agendaItems)
+          .where(eq(agendaItems.meetingId, id));
+        if (input.points.some((p) => !agenda.some((a) => a.id === p.agendaItemId)))
+          throw badRequest(
+            'agenda_item_not_in_meeting',
+            'Ogni punto del verbale deve essere all’ordine del giorno della seduta.',
+          );
+        text = minutesOfPoints(agenda, input.points);
+      }
       if (!text) {
         const detail = await meetingDetail(tx, id);
         text = meetingMinutesDraft({
@@ -807,6 +821,7 @@ export async function meetingDetail(tx: TenantTransaction, id: string): Promise<
     minutes: minutes.map((m) => ({
       version: m.version,
       body: m.body,
+      points: pointsOfMinutes(m.body, agenda),
       createdBy: m.createdBy,
       approvedAt: m.approvedAt?.toISOString() ?? null,
       id: m.id,

@@ -83,9 +83,34 @@ export const RecordAttendanceSchema = z.object({
     .max(300),
 });
 
-export const CreateMeetingMinutesSchema = z.object({
-  body: z.string().trim().min(10).max(200_000).optional(),
+export const MinutesPointSchema = z.object({
+  agendaItemId: idOf('agendaItem'),
+  text: z.string().trim().max(50_000),
 });
+/**
+ * A new version of the minutes: one text (`body`), point by point of the agenda (`points`), or
+ * neither for a draft from the convocation and the attendance.
+ */
+export const CreateMeetingMinutesSchema = z
+  .object({
+    body: z.string().trim().min(10).max(200_000).optional(),
+    points: z.array(MinutesPointSchema).min(1).max(100).optional(),
+  })
+  .refine((v) => !(v.body && v.points), {
+    message: 'either body or points',
+    path: ['points'],
+  })
+  .refine((v) => !v.points || v.points.some((p) => p.text), {
+    message: 'at least one point with some text',
+    path: ['points'],
+  })
+  .refine(
+    (v) => !v.points || new Set(v.points.map((p) => p.agendaItemId)).size === v.points.length,
+    {
+      message: 'one entry per agenda item',
+      path: ['points'],
+    },
+  );
 
 export const BodyMeetingSchema = z.object({
   id: z.string(),
@@ -110,6 +135,8 @@ export const BodyMeetingSchema = z.object({
       id: z.string(),
       version: z.number(),
       body: z.string(),
+      /** The text of each point, when written point by point; null for one text. */
+      points: z.array(z.object({ agendaItemId: z.string(), text: z.string() })).nullable(),
       createdBy: z.string(),
       approvedAt: z.string().nullable(),
     }),

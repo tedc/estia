@@ -1,3 +1,4 @@
+import { newId } from '@registro/domain';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { HAS_TEST_DATABASE, type Harness, startHarness } from '../../test/harness';
 import {
@@ -198,6 +199,52 @@ describe.skipIf(!HAS_TEST_DATABASE)('collegial bodies, end to end', () => {
     ]);
     // One wins, the other is refused: never an approved version 1 under a version 2.
     expect([approve.statusCode, add.statusCode].sort()).toEqual([201, 422]);
+  });
+
+  it('writes the minutes point by point of the agenda and gives the points back (WEBAPI-13)', async () => {
+    const held = await created(
+      coordinator.client.post(`/bodies/${ids.council}/meetings`, {
+        scheduledAt: inDays(40),
+        place: 'Aula 12',
+        agenda: ['Andamento didattico', 'Proposte di uscite'],
+      }),
+    );
+    const agenda: { id: string }[] = (await coordinator.client.get(`/body-meetings/${held}`)).json()
+      .agenda;
+    const [first, second] = agenda.map((a) => a.id);
+    const url = `/body-meetings/${held}/minutes`;
+    expect(
+      error(await s.teacher.client.post(url, { points: [{ agendaItemId: first, text: 'Testo' }] })),
+    ).toEqual([403, 'body_role_required']);
+    expect(
+      error(
+        await coordinator.client.post(url, {
+          points: [{ agendaItemId: newId('agendaItem'), text: 'Testo' }],
+        }),
+      ),
+    ).toEqual([400, 'agenda_item_not_in_meeting']);
+    expect(
+      (await coordinator.client.post(url, { body: 'Un testo unico.', points: [] })).statusCode,
+    ).toBe(400);
+    await created(
+      coordinator.client.post(url, {
+        points: [
+          { agendaItemId: second, text: 'Nessuna uscita proposta.' },
+          { agendaItemId: first, text: 'Andamento regolare.' },
+        ],
+      }),
+    );
+    await created(coordinator.client.post(url, { body: 'Un verbale scritto in un testo unico.' }));
+    const [byPoint, oneText] = (await s.parent.client.get(`/body-meetings/${held}`)).json().minutes;
+    expect(byPoint.body).toBe(
+      '## 1. Andamento didattico\n\nAndamento regolare.\n\n## 2. Proposte di uscite\n\nNessuna uscita proposta.',
+    );
+    expect(byPoint.points).toEqual([
+      { agendaItemId: first, text: 'Andamento regolare.' },
+      { agendaItemId: second, text: 'Nessuna uscita proposta.' },
+    ]);
+    // Minutes written as one text are not split: nothing lands under the wrong point.
+    expect(oneText.points).toBeNull();
   });
 
   it('lets a department be chaired by the teacher the administration names', async () => {

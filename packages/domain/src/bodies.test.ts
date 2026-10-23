@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { bodyRoleMay, checkConvocation, electionOutcome, meetingMinutesDraft } from './bodies';
+import {
+  bodyRoleMay,
+  checkConvocation,
+  electionOutcome,
+  meetingMinutesDraft,
+  minutesOfPoints,
+  pointsOfMinutes,
+} from './bodies';
 
 describe('checkConvocation', () => {
   const now = new Date('2026-10-21T10:00:00Z');
@@ -74,5 +81,35 @@ describe('meetingMinutesDraft', () => {
     });
     expect(text).toContain('Presenti: Prof. Rossi.');
     expect(text).toContain('2. Uscite');
+  });
+});
+
+describe('minutes point by point', () => {
+  const agenda = [
+    { id: 'b', position: 2, title: 'Andamento didattico' },
+    { id: 'a', position: 1, title: 'Approvazione del verbale precedente' },
+    { id: 'c', position: 3, title: 'Varie' },
+  ];
+  it('writes the points in agenda order, without the empty ones, and reads them back', () => {
+    const text = minutesOfPoints(agenda, [
+      { agendaItemId: 'b', text: 'Andamento regolare.' },
+      { agendaItemId: 'a', text: ' Approvato. ' },
+      { agendaItemId: 'c', text: '  ' },
+    ]);
+    expect(text).toBe(
+      '## 1. Approvazione del verbale precedente\n\nApprovato.\n\n## 2. Andamento didattico\n\nAndamento regolare.',
+    );
+    expect(pointsOfMinutes(text, agenda)).toEqual([
+      { agendaItemId: 'a', text: 'Approvato.' },
+      { agendaItemId: 'b', text: 'Andamento regolare.' },
+    ]);
+  });
+  it('does not split minutes written as one text', () => {
+    expect(pointsOfMinutes('Verbale scritto altrove.', agenda)).toBeNull();
+    expect(
+      pointsOfMinutes('Premessa.\n\n## 1. Approvazione del verbale precedente\n\nSì', agenda),
+    ).toBeNull();
+    expect(pointsOfMinutes('## 9. Punto tolto\n\nTesto', agenda)).toBeNull();
+    expect(pointsOfMinutes('## 1. Un altro titolo\n\nTesto', agenda)).toBeNull();
   });
 });
