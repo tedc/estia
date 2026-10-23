@@ -67,7 +67,6 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | [PAG-6](tasks/PAG-6.md) | Rimborso di un avviso pagato | difficile | — |
 | [OPS-1](tasks/OPS-1.md) | Dockerfile di produzione per api e web | media | — |
 | [PWA-2](tasks/PWA-2.md) | Icona maskable con il margine di sicurezza | facile | — |
-| [WEBAPI-12](tasks/WEBAPI-12.md) | codice meccanografico della scuola per i collegamenti pubblici | media | — |
 | [WEBAPI-13](tasks/WEBAPI-13.md) | verbale delle sedute diviso per punto all'ordine del giorno | media | — |
 | [WEBAPI-14](tasks/WEBAPI-14.md) | studenti di cui sono tutor PFI | media | — |
 | [WEBAPI-15](tasks/WEBAPI-15.md) | indirizzo e plesso di una classe già creata | media | — |
@@ -258,3 +257,4 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | CAL-2: Lezioni e assenze rifiutate nei giorni di chiusura | 2026-10-21 |
 | WEBAPI-16: pagelle di uno studente per la famiglia | 2026-10-21 |
 | WEBAPI-11: componenti di un gruppo di classe | 2026-10-23 |
+| WEBAPI-12: codice meccanografico della scuola per i collegamenti pubblici | 2026-10-23 |

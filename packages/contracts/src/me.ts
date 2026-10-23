@@ -43,6 +43,9 @@ export const SchoolContextResponseSchema = z.object({
   schoolId: z.string(),
   userId: z.string(),
   effectiveRoles: z.array(RoleSchema),
+  schoolName: z.string(),
+  /** Codice meccanografico: the address of the public pages, `/scuole/<codice>/albo`. */
+  ministryCode: z.string(),
 });
 
 /** Kept in sync with packages/domain/src/permissions.ts; add at the end, never rename. */

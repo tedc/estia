@@ -11,7 +11,7 @@ dipendono dai **ruoli effettivi** (`docs/auth.md`). Elenco completo e schemi: `/
 | Area        | Rotte                                                                                   | Chi scrive                       |
 |-------------|-----------------------------------------------------------------------------------------|----------------------------------|
 | Stato       | `GET /health`, `GET /docs`, `GET /docs-json`                                            | —                                |
-| Accesso     | `POST /api/auth/sign-in/email`, `/api/auth/sign-in/social`, `/api/auth/callback/{spid,cie}`, `GET /me`, `GET /me/school` | —      |
+| Accesso     | `POST /api/auth/sign-in/email`, `/api/auth/sign-in/social`, `/api/auth/callback/{spid,cie}`, `GET /me`, `GET /me/school` (con nome e codice meccanografico) | —      |
 | Struttura   | `school-years` (+ `/:id/periods`), `courses`, `campuses`, `subjects`, `classes`, `study-groups` (+ `GET`/`POST /:id/members`, `POST /:id/members/remove`), `teachings` | presidenza e segreteria |
 | Persone     | `members`, `GET staff-members` (solo il personale), `students`, `classes/:id/enrollments`, `enrollments` (+ `/:id/end`), `guardianships` | presidenza e segreteria   |
 | Lezioni     | `classes/:id/lessons` (firme con ruolo, compiti), `POST lessons` (anche `assignments` con consegna), `lessons/:id/sign`, `lessons/:id/cancel`, `homework-assignments/:id/cancel` | docenti della classe; il supplente solo per l'ora autorizzata |

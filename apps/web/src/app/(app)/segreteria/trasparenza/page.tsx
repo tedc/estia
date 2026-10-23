@@ -9,6 +9,7 @@ import {
 import { useState } from 'react';
 import { z } from 'zod';
 import { fileOf, listAttachments, uploadAttachment } from '@/components/attachments';
+import { PublicLink } from '@/components/public-link';
 import { CancelDialog } from '@/components/register/hours-table';
 import { useSession } from '@/components/session';
 import { useToast } from '@/components/toast';
@@ -67,6 +68,7 @@ export default function TransparencyPage() {
           </div>
         }
       />
+      <PublicLink page="trasparenza" />
       {sections.length === 0 ? (
         <div className="callout" style={{ marginTop: 20 }}>
           <div style={{ flex: 1 }}>

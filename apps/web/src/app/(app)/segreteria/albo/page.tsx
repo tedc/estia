@@ -10,6 +10,7 @@ import {
 import { useState } from 'react';
 import { z } from 'zod';
 import { fileOf, saveDocument, uploadAttachment } from '@/components/attachments';
+import { PublicLink } from '@/components/public-link';
 import { CancelDialog } from '@/components/register/hours-table';
 import { useSession } from '@/components/session';
 import { useToast } from '@/components/toast';
@@ -82,6 +83,7 @@ export default function AlboPage() {
           </div>
         }
       />
+      <PublicLink page="albo" />
       <Block
         title="Atti"
         hint={`${shown.length} di ${data.length}`}

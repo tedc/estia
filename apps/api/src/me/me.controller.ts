@@ -13,7 +13,7 @@ import {
   type SignInMethodsResponse,
   SignInMethodsResponseSchema,
 } from '@registro/contracts';
-import { classGroups, type Database, students } from '@registro/db';
+import { classGroups, type Database, schools, students } from '@registro/db';
 import { capabilitiesOf, effectiveRoles, isAdult, type Role } from '@registro/domain';
 import { eq, inArray, sql } from 'drizzle-orm';
 import type { FastifyRequest } from 'fastify';
@@ -65,15 +65,20 @@ export class MeController {
     };
   }
 
-  /** My context in the school of the X-School-Id header. */
+  /** My context in the school of the X-School-Id header, with its name and ministry code. */
   @Get('school')
   @UseGuards(SchoolContextGuard)
   @ApiOkResponse({ schema: openApiSchema(SchoolContextResponseSchema) })
-  getSchoolContext(@CurrentSchool() context: SchoolContext): SchoolContextResponse {
+  async getSchoolContext(@CurrentSchool() context: SchoolContext): Promise<SchoolContextResponse> {
+    const [school] = await this.actions.read(context, (tx) =>
+      tx.select({ name: schools.name, ministryCode: schools.ministryCode }).from(schools),
+    );
     return {
       schoolId: context.schoolId,
       userId: context.userId,
       effectiveRoles: context.effectiveRoles,
+      schoolName: school?.name ?? '',
+      ministryCode: school?.ministryCode ?? '',
     };
   }
 
