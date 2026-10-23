@@ -67,7 +67,6 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | [PAG-6](tasks/PAG-6.md) | Rimborso di un avviso pagato | difficile | — |
 | [OPS-1](tasks/OPS-1.md) | Dockerfile di produzione per api e web | media | — |
 | [PWA-2](tasks/PWA-2.md) | Icona maskable con il margine di sicurezza | facile | — |
-| [WEBAPI-18](tasks/WEBAPI-18.md) | parametri della scuola in lettura | media | — |
 | [SCR-W18](tasks/SCR-W18.md) | Pagelle | facile | — |
 | [SCR-W21](tasks/SCR-W21.md) | Scegliere la password dal link dell'invito | facile | — |
 | [SCR-W22](tasks/SCR-W22.md) | Elenco dei moduli e consensi della scuola | facile | — |
@@ -259,3 +258,4 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | WEBAPI-14: studenti di cui sono tutor PFI | 2026-10-23 |
 | WEBAPI-15: indirizzo e plesso di una classe già creata | 2026-10-23 |
 | WEBAPI-17: moduli e consensi di uno studente per la segreteria | 2026-10-23 |
+| WEBAPI-18: parametri della scuola in lettura | 2026-10-23 |

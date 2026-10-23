@@ -1,6 +1,7 @@
 import { Body, Controller, Get, Param, Post, UseGuards } from '@nestjs/common';
 import { ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import {
+  AssessmentLimitsSchema,
   type CancelRequest,
   CancelRequestSchema,
   DeliberationSchema,
@@ -61,6 +62,13 @@ export class DeliberationsController {
     @Body(new ZodValidationPipe(CancelRequestSchema)) body: CancelRequest,
   ) {
     return this.deliberations.cancel(ctx, id, body);
+  }
+
+  /** The limits on assessments in force, with the deliberation that set them. */
+  @Get('school/assessment-limits')
+  @ApiOkResponse({ schema: openApiSchema(AssessmentLimitsSchema) })
+  assessmentLimits(@CurrentSchool() ctx: SchoolContext) {
+    return this.deliberations.assessmentLimits(ctx);
   }
 
   /** The limits on assessments per day and week, citing the deliberation that sets them. */

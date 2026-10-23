@@ -74,8 +74,17 @@ export const SetAssessmentLimitsSchema = z.object({
   deliberationId: idOf('deliberation'),
 });
 
+/** The limits on assessments in force, with the deliberation they were last set by. */
+export const AssessmentLimitsSchema = z.object({
+  maxPerDay: z.number(),
+  maxPerWeek: z.number().nullable(),
+  /** `null`: never set, the defaults of the registro apply. */
+  deliberation: z.object({ id: z.string(), reference: z.string(), title: z.string() }).nullable(),
+});
+
 export type RecordDeliberation = z.infer<typeof RecordDeliberationSchema>;
 export type RecordedDeliberation = z.infer<typeof RecordedDeliberationSchema>;
 export type DeliberationLink = z.infer<typeof DeliberationLinkSchema>;
 export type Deliberation = z.infer<typeof DeliberationSchema>;
 export type SetAssessmentLimits = z.infer<typeof SetAssessmentLimitsSchema>;
+export type AssessmentLimits = z.infer<typeof AssessmentLimitsSchema>;

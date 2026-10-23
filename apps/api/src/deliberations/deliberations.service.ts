@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import type {
+  AssessmentLimits,
   CancelRequest,
   CreatedResponse,
   Deliberation,
@@ -19,7 +20,7 @@ import {
   type TenantTransaction,
 } from '@registro/db';
 import { type BodyKind, deliberationReference, newId, voteOutcome } from '@registro/domain';
-import { and, asc, eq, isNotNull, max, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, isNotNull, max, sql } from 'drizzle-orm';
 import { meetingOf, membersOf, requireBodyRole } from '../bodies/bodies.service';
 import {
   hasAnyRole,
@@ -209,6 +210,42 @@ export class DeliberationsService {
   }
 
   /** The presidenza changes the limits on assessments, citing the deliberation that sets them. */
+  assessmentLimits(ctx: SchoolContext): Promise<AssessmentLimits> {
+    requireAnyRole(ctx, STAFF_ROLES);
+    return this.actions.read(ctx, async (tx) => {
+      const [school] = await tx
+        .select({
+          maxPerDay: schools.maxAssessmentsPerDay,
+          maxPerWeek: schools.maxAssessmentsPerWeek,
+        })
+        .from(schools);
+      const [link] = await tx
+        .select({ d: deliberations, at: bodyMeetings.scheduledAt })
+        .from(deliberationLinks)
+        .innerJoin(deliberations, eq(deliberations.id, deliberationLinks.deliberationId))
+        .innerJoin(bodyMeetings, eq(bodyMeetings.id, deliberations.meetingId))
+        .where(
+          and(
+            eq(deliberationLinks.kind, 'assessment_limits'),
+            eq(deliberationLinks.targetId, ctx.schoolId),
+          ),
+        )
+        .orderBy(desc(deliberationLinks.createdAt))
+        .limit(1);
+      return {
+        maxPerDay: school?.maxPerDay ?? 2,
+        maxPerWeek: school?.maxPerWeek ?? null,
+        deliberation: link
+          ? {
+              id: link.d.id,
+              reference: deliberationReference(link.d.number, todayInItaly(link.at)),
+              title: link.d.title,
+            }
+          : null,
+      };
+    });
+  }
+
   setAssessmentLimits(ctx: SchoolContext, input: SetAssessmentLimits): Promise<CreatedResponse> {
     requireAnyRole(ctx, PRESIDENZA_ROLES);
     return this.actions.write(ctx, async (tx) => {

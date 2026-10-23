@@ -56,6 +56,20 @@ type Row = typeof conversations.$inferSelect;
 export class MessagesService {
   constructor(private readonly actions: SchoolActions) {}
 
+  settings(ctx: SchoolContext): Promise<MessagingSettings> {
+    return this.actions.read(ctx, async (tx) => {
+      const [school] = await tx
+        .select({
+          weekdays: schools.messagingWeekdays,
+          from: schools.messagingFrom,
+          to: schools.messagingTo,
+        })
+        .from(schools);
+      if (!school) throw notFound('school_not_found', 'Scuola inesistente.');
+      return school;
+    });
+  }
+
   updateSettings(ctx: SchoolContext, input: MessagingSettings): Promise<CreatedResponse> {
     requireAnyRole(ctx, PRESIDENZA_ROLES);
     return this.actions.write(ctx, async (tx) => {

@@ -168,6 +168,15 @@ describe.skipIf(!HAS_TEST_DATABASE)('families and guardianship, end to end', () 
         adultGuardiansCanJustify: true,
       }),
     );
+    // In force, for the staff (WEBAPI-18).
+    expect((await s.secretary.get('/school/guardian-settings')).json()).toEqual({
+      adultGuardianAccess: 'communications_only',
+      adultGuardiansCanJustify: true,
+    });
+    expect(error(await s.parent.client.get('/school/guardian-settings'))).toEqual([
+      403,
+      'role_required',
+    ]);
     expect(error(await adultParent.client.get(`/students/${ids.adult}/overview`))).toEqual([
       403,
       'not_your_student',

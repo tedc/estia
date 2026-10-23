@@ -24,6 +24,7 @@ import {
   PRESIDENZA_ROLES,
   relationToStudent,
   requireAnyRole,
+  STAFF_ROLES,
   todayInItaly,
 } from '../common/access';
 import { SchoolActions } from '../common/actions';
@@ -39,6 +40,19 @@ import type { SchoolContext } from '../school-context/school-context';
 @Injectable()
 export class FamiliesService {
   constructor(private readonly actions: SchoolActions) {}
+
+  settings(ctx: SchoolContext): Promise<GuardianSettings> {
+    requireAnyRole(ctx, STAFF_ROLES);
+    return this.actions.read(ctx, async (tx) => {
+      const [school] = await tx
+        .select({
+          adultGuardianAccess: schools.adultGuardianAccess,
+          adultGuardiansCanJustify: schools.adultGuardiansCanJustify,
+        })
+        .from(schools);
+      return school ?? { adultGuardianAccess: 'full', adultGuardiansCanJustify: false };
+    });
+  }
 
   updateSettings(ctx: SchoolContext, input: GuardianSettings): Promise<CreatedResponse> {
     requireAnyRole(ctx, PRESIDENZA_ROLES);

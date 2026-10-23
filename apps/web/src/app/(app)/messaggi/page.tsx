@@ -5,6 +5,7 @@ import {
   CreatedResponseSchema,
   EnrollmentSchema,
   MessageReportSchema,
+  MessagingSettingsSchema,
 } from '@registro/contracts';
 import { useCallback, useState } from 'react';
 import { z } from 'zod';
@@ -14,7 +15,7 @@ import { useSession } from '@/components/session';
 import { useToast } from '@/components/toast';
 import { Block, Dialog, Empty, ErrorNote, Loading, PageHead, Stat } from '@/components/ui';
 import { useLoad } from '@/components/use-load';
-import { byName, formatInstant, fullName, todayIso, WEEKDAYS } from '@/lib/format';
+import { byName, formatInstant, fullName, todayIso, WEEKDAYS, WEEKDAYS_SHORT } from '@/lib/format';
 
 /**
  * The teacher's messages with the families, with read receipts. The presidenza also handles the
@@ -27,13 +28,14 @@ export default function StaffMessagesPage() {
   const [dialog, setDialog] = useState<'new' | 'hours' | null>(null);
   const [handling, setHandling] = useState<string | null>(null);
   const { data, error, reload } = useLoad(async () => {
-    const [conversations, reports] = await Promise.all([
+    const [conversations, reports, hours] = await Promise.all([
       call('/me/conversations', { schema: z.array(ConversationSummarySchema) }),
       can.presidenza
         ? call('/message-reports', { schema: z.array(MessageReportSchema) }).catch(() => [])
         : Promise.resolve([]),
+      call('/school/messaging-settings', { schema: MessagingSettingsSchema }),
     ]);
-    return { conversations, reports };
+    return { conversations, reports, hours };
   }, [call, can.presidenza]);
   const refresh = useCallback(() => void reload(), [reload]);
 
@@ -46,7 +48,11 @@ export default function StaffMessagesPage() {
     <>
       <PageHead
         title="Messaggi"
-        subtitle="Con le famiglie degli studenti delle tue classi, negli orari stabiliti dalla scuola"
+        subtitle={`Con le famiglie degli studenti delle tue classi: ${
+          data.hours.weekdays.length
+            ? `${data.hours.weekdays.map((d) => WEEKDAYS_SHORT[d]).join(', ')}, dalle ${data.hours.from} alle ${data.hours.to}`
+            : 'la scuola non ha giorni in cui si può scrivere'
+        }`}
         aside={
           <div className="actions">
             <div className="stats">
@@ -143,8 +149,10 @@ export default function StaffMessagesPage() {
                     }),
                   'Orari salvati',
                 )
-              )
+              ) {
                 setDialog(null);
+                void reload();
+              }
             }}
           >
             <p className="label">
@@ -155,7 +163,12 @@ export default function StaffMessagesPage() {
               <legend className="label">Giorni</legend>
               {[1, 2, 3, 4, 5, 6, 7].map((d) => (
                 <label key={d} className="check">
-                  <input type="checkbox" name="weekdays" value={d} defaultChecked={d <= 5} />{' '}
+                  <input
+                    type="checkbox"
+                    name="weekdays"
+                    value={d}
+                    defaultChecked={data.hours.weekdays.includes(d)}
+                  />{' '}
                   {WEEKDAYS[d]}
                 </label>
               ))}
@@ -163,11 +176,11 @@ export default function StaffMessagesPage() {
             <div className="form-row">
               <label className="field">
                 Dalle
-                <input type="time" name="from" defaultValue="08:00" required />
+                <input type="time" name="from" defaultValue={data.hours.from} required />
               </label>
               <label className="field">
                 Alle
-                <input type="time" name="to" defaultValue="18:00" required />
+                <input type="time" name="to" defaultValue={data.hours.to} required />
               </label>
             </div>
             <button type="submit" className="btn accent" style={{ width: 'fit-content' }}>

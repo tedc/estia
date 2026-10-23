@@ -1,6 +1,12 @@
 'use client';
 
-import { BodySchema, DeliberationSchema, PlanDeadlinesSchema } from '@registro/contracts';
+import {
+  AssessmentLimitsSchema,
+  BodySchema,
+  DeliberationSchema,
+  GuardianSettingsSchema,
+  PlanDeadlinesSchema,
+} from '@registro/contracts';
 import { z } from 'zod';
 import { useSession } from '@/components/session';
 import { useToast } from '@/components/toast';
@@ -28,8 +34,10 @@ export default function SchoolSettingsPage() {
   const toast = useToast();
   const { year } = useCurrentYear();
   const { data, error, reload } = useLoad(async () => {
-    const [deadlines, bodies] = await Promise.all([
+    const [deadlines, limits, guardians, bodies] = await Promise.all([
       call('/school/plan-deadlines', { schema: PlanDeadlinesSchema }).catch(() => null),
+      call('/school/assessment-limits', { schema: AssessmentLimitsSchema }),
+      call('/school/guardian-settings', { schema: GuardianSettingsSchema }),
       year
         ? call(`/bodies?schoolYearId=${year.id}`, { schema: z.array(BodySchema) })
         : Promise.resolve([]),
@@ -46,7 +54,7 @@ export default function SchoolSettingsPage() {
     )
       .flat()
       .filter((d) => d.outcome === 'approved' && !d.cancellation);
-    return { deadlines, deliberations };
+    return { deadlines, limits, guardians, deliberations };
   }, [call, year?.id]);
 
   async function post(path: string, body: unknown, done: string) {
@@ -66,12 +74,15 @@ export default function SchoolSettingsPage() {
           Li cambia la presidenza: qui puoi solo vederli.
         </p>
       ) : null}
-      <p className="label" style={{ marginTop: 12 }}>
-        Il registro non restituisce ancora i valori in vigore di verifiche e famiglie (WEBAPI-18): i
-        moduli qui sotto li impostano di nuovo.
-      </p>
       <div className="cols">
-        <Block title="Verifiche">
+        <Block
+          title="Verifiche"
+          hint={
+            data.limits.deliberation
+              ? `In vigore dalla ${data.limits.deliberation.reference}`
+              : 'Valori predefiniti del registro'
+          }
+        >
           <form
             className="form"
             style={{ marginTop: 12 }}
@@ -93,16 +104,33 @@ export default function SchoolSettingsPage() {
             <div className="form-row">
               <label className="field">
                 Verifiche scritte al giorno, al massimo
-                <input type="number" name="maxPerDay" min={1} max={10} required defaultValue={1} />
+                <input
+                  type="number"
+                  name="maxPerDay"
+                  min={1}
+                  max={10}
+                  required
+                  defaultValue={data.limits.maxPerDay}
+                />
               </label>
               <label className="field">
                 Alla settimana (vuoto = senza limite)
-                <input type="number" name="maxPerWeek" min={1} max={30} />
+                <input
+                  type="number"
+                  name="maxPerWeek"
+                  min={1}
+                  max={30}
+                  defaultValue={data.limits.maxPerWeek ?? ''}
+                />
               </label>
             </div>
             <label className="field">
               Delibera del collegio che li stabilisce
-              <select name="deliberationId" required>
+              <select
+                name="deliberationId"
+                required
+                defaultValue={data.limits.deliberation?.id ?? undefined}
+              >
                 {data.deliberations.map((d) => (
                   <option key={d.id} value={d.id}>
                     {d.reference}: {d.title}
@@ -145,15 +173,19 @@ export default function SchoolSettingsPage() {
           >
             <label className="field">
               Che cosa vedono i genitori di uno studente maggiorenne
-              <select name="adultGuardianAccess" defaultValue="full">
+              <select name="adultGuardianAccess" defaultValue={data.guardians.adultGuardianAccess}>
                 <option value="full">Tutto il registro</option>
                 <option value="communications_only">Solo le comunicazioni</option>
                 <option value="none">Niente</option>
               </select>
             </label>
             <label className="check">
-              <input type="checkbox" name="adultGuardiansCanJustify" /> I genitori possono ancora
-              giustificare
+              <input
+                type="checkbox"
+                name="adultGuardiansCanJustify"
+                defaultChecked={data.guardians.adultGuardiansCanJustify}
+              />{' '}
+              I genitori possono ancora giustificare
             </label>
             <button
               type="submit"

@@ -30,6 +30,11 @@ describe.skipIf(!HAS_TEST_DATABASE)('school–family messages, end to end', () =
     await h?.close();
   });
 
+  it('shows the messaging hours in force to everyone in the school (WEBAPI-18)', async () => {
+    for (const client of [s.teacher.client, s.parent.client])
+      expect((await client.get('/school/messaging-settings')).json()).toEqual(always);
+  });
+
   it('is started by the family with a teacher of the class, never with another family', async () => {
     const start = (client: Client, staffId: string) =>
       client.post('/conversations', {

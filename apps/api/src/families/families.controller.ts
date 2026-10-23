@@ -30,6 +30,13 @@ const guardianshipId = new ZodValidationPipe(idOf('guardianship'));
 export class FamiliesController {
   constructor(private readonly families: FamiliesService) {}
 
+  /** What the guardians of a student of age still see and do, as in force. */
+  @Get('school/guardian-settings')
+  @ApiOkResponse({ schema: openApiSchema(GuardianSettingsSchema) })
+  getSettings(@CurrentSchool() ctx: SchoolContext) {
+    return this.families.settings(ctx);
+  }
+
   /** What the guardians of a student of age still see and do: the presidenza decides. */
   @Post('school/guardian-settings')
   settings(

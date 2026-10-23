@@ -154,7 +154,24 @@ describe.skipIf(!HAS_TEST_DATABASE)('deliberations, end to end', () => {
       403,
       'role_required',
     ]);
+    expect((await s.teacher.client.get('/school/assessment-limits')).json()).toMatchObject({
+      deliberation: null,
+    });
     await created(principal.client.post('/school/assessment-limits', limits));
+    // In force, with the deliberation that set them (WEBAPI-18).
+    expect((await s.teacher.client.get('/school/assessment-limits')).json()).toEqual({
+      maxPerDay: 1,
+      maxPerWeek: 4,
+      deliberation: {
+        id: ids.derogations,
+        reference: expect.stringMatching(/^Delibera n\. \d+ del /),
+        title: expect.any(String),
+      },
+    });
+    expect(error(await s.parent.client.get('/school/assessment-limits'))).toEqual([
+      403,
+      'role_required',
+    ]);
     const permission = await created(
       principal.client.post('/standing-permissions', {
         studentId: s.studentId,

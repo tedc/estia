@@ -32,6 +32,13 @@ const messageId = new ZodValidationPipe(idOf('message'));
 export class MessagesController {
   constructor(private readonly messages: MessagesService) {}
 
+  /** When one may write (right to disconnect), as in force: for everyone in the school. */
+  @Get('school/messaging-settings')
+  @ApiOkResponse({ schema: openApiSchema(MessagingSettingsSchema) })
+  getSettings(@CurrentSchool() ctx: SchoolContext) {
+    return this.messages.settings(ctx);
+  }
+
   /** When one may write (right to disconnect): the presidenza decides. */
   @Post('school/messaging-settings')
   settings(
