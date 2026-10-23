@@ -5,7 +5,11 @@
 **Editoriale e sobria, da adulti**: base Notion (bianco, quasi senza bordi, il testo protagonista)
 con l'autorevolezza dei dati di Stripe (tabelle pulite, cifre tabulari). Inter per tutto
 (scelta dell'umano del 23/10: niente serif), servito dalla nostra build (next/font); icone
-Lucide (`lucide-react`) a 16 px nella barra laterale. Colore solo dove significa qualcosa: rosso per
+Lucide (`lucide-react`) a 16 px nella barra laterale. Palette della PA di Designers Italia
+(scelta dell'umano del 23/10): blu Italia `#0066CC` per le azioni, ardesia `#17324D` per i
+pulsanti principali, rosso, ambra e verde nelle varianti AA; niente stemma né logo del Ministero
+(il registro non deve sembrare un servizio ministeriale). Inter resta al posto di Titillium Web
+perché ha le cifre tabulari che servono ai voti. Colore solo dove significa qualcosa: rosso per
 insufficienze e assenze, ambra per i ritardi, verde per la presenza, un blu per le azioni.
 
 Scartate dall'umano il 20/10/2026: stile «registro di carta» con voti a mano (troppo infantile) e

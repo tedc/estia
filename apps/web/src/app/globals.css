@@ -1,32 +1,33 @@
-/* Registro: white and graphite, one blue for actions. Colour only with meaning:
-   red = insufficient or absent, amber = late or pending, green = present or signed.
+/* Registro: the PA palette of Designers Italia (blu Italia #0066CC, slate #17324D), applied to a
+   dense working layout. Colour only with meaning: red = insufficient or absent, amber = late or
+   pending, green = present or signed. Every text pair is at least AA (4.5:1).
    Use only these variables in components (docs/ui-design.md). */
 :root {
   --bg: #ffffff;
-  --surface: #f6f7f9;
-  --hover: #eef0f4;
-  --line: #e4e7ec;
-  --line-strong: #cfd4dc;
-  --text: #1b1f27;
-  --muted: #545c6b;
-  --faint: #6c7484;
-  --ink: #1b1f27;
+  --surface: #f5f6f7;
+  --hover: #ebeef0;
+  --line: #e3e6e9;
+  --line-strong: #c5cdd5;
+  --text: #1a1a1a;
+  --muted: #5c6f82;
+  --faint: #5f7183;
+  --ink: #17324d;
   --on-ink: #ffffff;
   --on-color: #ffffff;
-  --accent: #3446d9;
-  --accent-ink: #1f2a8a;
-  --accent-soft: #eceefc;
-  --red: #b8352c;
-  --red-ink: #6d211b;
-  --red-soft: #fbecea;
-  --amber: #8a5708;
-  --amber-ink: #5b3a06;
-  --amber-line: #d99a2b;
-  --amber-soft: #fbf1df;
-  --green: #1f6b44;
-  --green-soft: #e7f3ec;
-  --scrim: rgba(27, 31, 39, 0.38);
-  --shadow: 0 0 0 1px var(--line), 0 24px 60px rgba(27, 31, 39, 0.18);
+  --accent: #0066cc;
+  --accent-ink: #004d99;
+  --accent-soft: #e5f0fa;
+  --red: #cc334d;
+  --red-ink: #7a1f2e;
+  --red-soft: #fbebee;
+  --amber: #995c00;
+  --amber-ink: #5c3700;
+  --amber-line: #e09a2b;
+  --amber-soft: #fff4e0;
+  --green: #008055;
+  --green-soft: #e6f2ee;
+  --scrim: rgba(23, 50, 77, 0.4);
+  --shadow: 0 0 0 1px var(--line), 0 20px 50px rgba(23, 50, 77, 0.16);
   --sans: var(--font-sans), "Inter", system-ui, sans-serif;
   color-scheme: light;
 }
@@ -38,23 +39,23 @@
     --line: #2a2f39;
     --line-strong: #3b414d;
     --text: #e7e9ee;
-    --muted: #a7afbd;
-    --faint: #8f97a6;
+    --muted: #a9b7c6;
+    --faint: #93a2b2;
     --ink: #e7e9ee;
     --on-ink: #14161b;
     --on-color: #14161b;
-    --accent: #95a3ff;
-    --accent-ink: #c7cdff;
-    --accent-soft: #1f2547;
-    --red: #ff8f85;
-    --red-ink: #ffc9c3;
-    --red-soft: #3a1f1d;
+    --accent: #7fb2f0;
+    --accent-ink: #c2dbfa;
+    --accent-soft: #17283d;
+    --red: #f27d8e;
+    --red-ink: #ffc9d1;
+    --red-soft: #3a1f24;
     --amber: #f2b65a;
     --amber-ink: #fbdcaa;
     --amber-line: #9a6a1f;
     --amber-soft: #352914;
-    --green: #74d6a0;
-    --green-soft: #15301f;
+    --green: #5cc79e;
+    --green-soft: #13302a;
     --scrim: rgba(0, 0, 0, 0.55);
     --shadow: 0 0 0 1px var(--line-strong), 0 24px 60px rgba(0, 0, 0, 0.5);
     color-scheme: dark;
