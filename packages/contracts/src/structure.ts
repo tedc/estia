@@ -99,6 +99,12 @@ export const ClassSchema = z.object({
   annualMinutes: z.number().nullable(),
 });
 
+/** Where a class stands: its course (indirizzo) and campus (plesso); null takes it away. */
+export const SetClassCourseSchema = z.object({
+  courseId: idOf('course').nullable(),
+  campusId: idOf('campus').nullable(),
+});
+
 export const CreateStudyGroupSchema = z.object({
   schoolYearId: idOf('schoolYear'),
   kind: z.enum(STUDY_GROUP_KINDS),
@@ -156,6 +162,7 @@ export type Course = z.infer<typeof CourseSchema>;
 export type CreateCampus = z.infer<typeof CreateCampusSchema>;
 export type CreateSubject = z.infer<typeof CreateSubjectSchema>;
 export type CreateClass = z.infer<typeof CreateClassSchema>;
+export type SetClassCourse = z.infer<typeof SetClassCourseSchema>;
 export type CreateStudyGroup = z.infer<typeof CreateStudyGroupSchema>;
 export type AddStudyGroupMembers = z.infer<typeof AddStudyGroupMembersSchema>;
 export type RemoveStudyGroupMembers = z.infer<typeof RemoveStudyGroupMembersSchema>;

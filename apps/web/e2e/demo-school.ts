@@ -260,15 +260,12 @@ export async function createDemoSchool(): Promise<DemoSchool> {
     if (!found) throw new Error(`No student ${familyName}`);
     return found.studentId;
   };
-  // A vocational class (istituto professionale), so its students have a PFI and a tutor; the
-  // seeded class has no course and no endpoint changes it yet.
+  // A vocational class (istituto professionale), so its students have a PFI and a tutor.
   const course = await office.post<{ id: string }>('/courses', {
     name: 'Enogastronomia e ospitalità alberghiera',
     vocational: true,
   });
-  await ownerQueries([
-    ['update class_groups set course_id = $1 where id = $2', [course.id, cls.id]],
-  ]);
+  await office.post(`/classes/${cls.id}/course`, { courseId: course.id, campusId: null });
   await giveTaxCodes([
     [sid('Verdi'), 'VRDGLI10C52D612E'],
     [sid('Gialli'), 'GLLSRA10C52D612F'],

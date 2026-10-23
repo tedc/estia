@@ -16,6 +16,7 @@ export default function ClassesPage() {
   const toast = useToast();
   const [dialog, setDialog] = useState<'class' | 'subject' | 'course' | 'campus' | null>(null);
   const [teachingFor, setTeachingFor] = useState<string | null>(null);
+  const [placing, setPlacing] = useState<string | null>(null);
   const today = todayIso();
   const { data, error, reload } = useLoad(async () => {
     const [years, courses, campuses, groups] = await Promise.all([
@@ -32,6 +33,7 @@ export default function ClassesPage() {
     if (ok) {
       setDialog(null);
       setTeachingFor(null);
+      setPlacing(null);
       reloadDirectory();
       void reload();
     }
@@ -104,7 +106,12 @@ export default function ClassesPage() {
                       <th scope="row">
                         <Link href={`/classi/${c.id}`}>{c.name}</Link>
                         <div className="label">
-                          {data.courses.find((x) => x.id === c.courseId)?.name ?? ''}
+                          {[
+                            data.courses.find((x) => x.id === c.courseId)?.name,
+                            data.campuses.find((x) => x.id === c.campusId)?.name,
+                          ]
+                            .filter(Boolean)
+                            .join(', ')}
                         </div>
                       </th>
                       <td>
@@ -133,6 +140,14 @@ export default function ClassesPage() {
                           onClick={() => setTeachingFor(c.id)}
                         >
                           Assegna cattedra
+                        </button>{' '}
+                        <button
+                          type="button"
+                          className="btn small ghost"
+                          aria-label={`Indirizzo e plesso della ${c.name}`}
+                          onClick={() => setPlacing(c.id)}
+                        >
+                          Indirizzo e plesso
                         </button>{' '}
                         <Link className="btn small ghost" href={`/classi/${c.id}/orario`}>
                           Orario
@@ -258,6 +273,15 @@ export default function ClassesPage() {
             </button>
           </form>
         </Dialog>
+      ) : null}
+      {placing ? (
+        <PlacementDialog
+          cls={classes.find((c) => c.id === placing) ?? null}
+          courses={data.courses}
+          campuses={data.campuses}
+          onClose={() => setPlacing(null)}
+          onSave={(body) => void post(`/classes/${placing}/course`, body, 'Classe aggiornata')}
+        />
       ) : null}
       {dialog === 'subject' || dialog === 'course' || dialog === 'campus' ? (
         <Dialog
@@ -395,5 +419,68 @@ export default function ClassesPage() {
         </Dialog>
       ) : null}
     </>
+  );
+}
+
+/** Course (indirizzo) and campus (plesso) of a class already created; «–» takes it away. */
+function PlacementDialog({
+  cls,
+  courses,
+  campuses,
+  onClose,
+  onSave,
+}: {
+  cls: { name: string; courseId: string | null; campusId: string | null } | null;
+  courses: { id: string; name: string }[];
+  campuses: { id: string; name: string }[];
+  onClose: () => void;
+  onSave: (body: { courseId: string | null; campusId: string | null }) => void;
+}) {
+  if (!cls) return null;
+  return (
+    <Dialog title={`Indirizzo e plesso della ${cls.name}`} onClose={onClose}>
+      <form
+        className="form"
+        onSubmit={(e) => {
+          e.preventDefault();
+          const f = new FormData(e.currentTarget);
+          onSave({
+            courseId: String(f.get('courseId') ?? '') || null,
+            campusId: String(f.get('campusId') ?? '') || null,
+          });
+        }}
+      >
+        <div className="form-row">
+          <label className="field">
+            Indirizzo
+            <select name="courseId" defaultValue={cls.courseId ?? ''}>
+              <option value="">–</option>
+              {courses.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="field">
+            Plesso
+            <select name="campusId" defaultValue={cls.campusId ?? ''}>
+              <option value="">–</option>
+              {campuses.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+        <p className="label">
+          Un indirizzo professionale dà agli studenti della classe il progetto formativo (PFI).
+        </p>
+        <button type="submit" className="btn accent" style={{ width: 'fit-content' }}>
+          Salva
+        </button>
+      </form>
+    </Dialog>
   );
 }

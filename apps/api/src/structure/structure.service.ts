@@ -14,6 +14,7 @@ import type {
   CreateSubject,
   CreateTeaching,
   RemoveStudyGroupMembers,
+  SetClassCourse,
   StudyGroupMember,
   Teaching,
 } from '@registro/contracts';
@@ -162,6 +163,47 @@ export class StructureService {
     return this.actions.write(ctx, async (tx) => {
       await tx.insert(classGroups).values({ id, schoolId: ctx.schoolId, ...input });
       return { result: { id }, record: { action: 'class.create', targetId: id } };
+    });
+  }
+
+  /**
+   * The course and campus of a class: a class created without a course becomes vocational (its
+   * students get a PFI), or moves to another plesso. The audit log keeps the values before.
+   */
+  setClassCourse(ctx: SchoolContext, id: string, input: SetClassCourse): Promise<CreatedResponse> {
+    requireAnyRole(ctx, ADMIN_ROLES);
+    return this.actions.write(ctx, async (tx) => {
+      const [row] = await tx.select().from(classGroups).where(eq(classGroups.id, id));
+      if (!row) throw notFound('class_not_found', 'Classe inesistente.');
+      if (input.courseId) {
+        const [course] = await tx
+          .select({ id: courses.id })
+          .from(courses)
+          .where(eq(courses.id, input.courseId));
+        if (!course) throw notFound('course_not_found', 'Indirizzo inesistente.');
+      }
+      if (input.campusId) {
+        const [campus] = await tx
+          .select({ id: campuses.id })
+          .from(campuses)
+          .where(eq(campuses.id, input.campusId));
+        if (!campus) throw notFound('campus_not_found', 'Plesso inesistente.');
+      }
+      await tx
+        .update(classGroups)
+        .set({ courseId: input.courseId, campusId: input.campusId })
+        .where(eq(classGroups.id, id));
+      return {
+        result: { id },
+        record: {
+          action: 'class.set_course',
+          targetId: id,
+          details: {
+            from: { courseId: row.courseId, campusId: row.campusId },
+            to: input,
+          },
+        },
+      };
     });
   }
 

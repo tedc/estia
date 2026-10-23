@@ -22,6 +22,8 @@ import {
   idOf,
   type RemoveStudyGroupMembers,
   RemoveStudyGroupMembersSchema,
+  type SetClassCourse,
+  SetClassCourseSchema,
   StudyGroupMemberSchema,
 } from '@registro/contracts';
 import { z } from 'zod';
@@ -121,6 +123,16 @@ export class StructureController {
     @Body(new ZodValidationPipe(CreateClassSchema)) body: CreateClass,
   ) {
     return this.structure.createClass(ctx, body);
+  }
+
+  /** Changes the course (indirizzo) and campus (plesso) of a class already created. */
+  @Post('classes/:id/course')
+  setClassCourse(
+    @CurrentSchool() ctx: SchoolContext,
+    @Param('id', new ZodValidationPipe(idOf('classGroup'))) id: string,
+    @Body(new ZodValidationPipe(SetClassCourseSchema)) body: SetClassCourse,
+  ) {
+    return this.structure.setClassCourse(ctx, id, body);
   }
 
   @Get('study-groups')
