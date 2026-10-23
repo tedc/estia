@@ -121,6 +121,35 @@ describe.skipIf(!HAS_TEST_DATABASE)('forms and consents, end to end', () => {
     ]);
   });
 
+  it('lists the forms and the answers of one student for the office (WEBAPI-17)', async () => {
+    const forms = (await s.secretary.get('/consent-forms')).json();
+    expect(forms).toEqual([
+      expect.objectContaining({ id: ids.form, total: 2, accepted: 0, refused: 1, pending: 1 }),
+    ]);
+    // A teacher sees the forms they wrote, another teacher none, a family is refused.
+    expect((await s.teacher.client.get('/consent-forms')).json()).toHaveLength(1);
+    expect((await s.otherTeacher.client.get('/consent-forms')).json()).toEqual([]);
+    expect(error(await s.parent.client.get('/consent-forms'))).toEqual([403, 'role_required']);
+
+    const path = `/students/${s.studentId}/consent-requests`;
+    expect((await s.secretary.get(path)).json()).toEqual([
+      {
+        requestId: ids.request,
+        form: expect.objectContaining({ id: ids.form, title: 'Liberatoria per le foto di classe' }),
+        answer: 'refused',
+        responseId: expect.any(String),
+        respondentRole: 'guardian',
+        respondedByName: 'Mamma Verdi',
+        respondedAt: expect.any(String),
+      },
+    ]);
+    expect((await s.secretary.get(`/students/${ids.other}/consent-requests`)).json()).toEqual([
+      expect.objectContaining({ answer: null, respondedByName: null }),
+    ]);
+    expect(error(await s.teacher.client.get(path))).toEqual([403, 'role_required']);
+    expect(error(await s.parent.client.get(path))).toEqual([403, 'role_required']);
+  });
+
   it('takes a new version, withdrawing the old one', async () => {
     const next = (
       await s.teacher.client.post(

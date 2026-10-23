@@ -99,9 +99,30 @@ export const MyConsentRequestSchema = z.object({
   myAnswer: z.enum(CONSENT_ANSWERS).nullable().optional(),
 });
 
+/** A form of the school with how its answers stand: the list of forms. */
+export const ConsentFormSummarySchema = ConsentFormSchema.extend({
+  total: z.number(),
+  accepted: z.number(),
+  refused: z.number(),
+  pending: z.number(),
+});
+
+/** A form a student was asked, with the standing answer: who gave it and when. */
+export const StudentConsentRequestSchema = z.object({
+  requestId: z.string(),
+  form: ConsentFormSchema,
+  answer: z.enum(CONSENT_ANSWERS).nullable(),
+  responseId: z.string().nullable(),
+  respondentRole: z.enum(['guardian', 'self']).nullable(),
+  respondedByName: z.string().nullable(),
+  respondedAt: z.string().nullable(),
+});
+
 export type CreateConsentForm = z.infer<typeof CreateConsentFormSchema>;
 export type PublishedConsentForm = z.infer<typeof PublishedConsentFormSchema>;
 export type AnswerConsent = z.infer<typeof AnswerConsentSchema>;
 export type ConsentForm = z.infer<typeof ConsentFormSchema>;
 export type ConsentStatus = z.infer<typeof ConsentStatusSchema>;
 export type MyConsentRequest = z.infer<typeof MyConsentRequestSchema>;
+export type ConsentFormSummary = z.infer<typeof ConsentFormSummarySchema>;
+export type StudentConsentRequest = z.infer<typeof StudentConsentRequestSchema>;

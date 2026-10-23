@@ -3,11 +3,13 @@ import type {
   AnswerConsent,
   CancelRequest,
   ConsentForm,
+  ConsentFormSummary,
   ConsentStatus,
   CreateConsentForm,
   CreatedResponse,
   MyConsentRequest,
   PublishedConsentForm,
+  StudentConsentRequest,
 } from '@registro/contracts';
 import {
   classGroups,
@@ -21,6 +23,7 @@ import {
   guardianships,
   students,
   type TenantTransaction,
+  users,
 } from '@registro/db';
 import {
   type ConsentFormKind,
@@ -32,7 +35,16 @@ import {
   tallyConsents,
 } from '@registro/domain';
 import { and, asc, desc, eq, gte, inArray, isNull, lte, or, sql } from 'drizzle-orm';
-import { classOfStudent, hasAnyRole, isAdmin, teachesClass, todayInItaly } from '../common/access';
+import {
+  ADMIN_ROLES,
+  classOfStudent,
+  hasAnyRole,
+  isAdmin,
+  requireAnyRole,
+  STAFF_ROLES,
+  teachesClass,
+  todayInItaly,
+} from '../common/access';
 import { SchoolActions } from '../common/actions';
 import { badRequest, forbidden, notFound, unprocessable } from '../common/api-errors';
 import { guardedStudents, guardianMayAct } from '../common/guardians';
@@ -313,6 +325,80 @@ export class ConsentsService {
           respondedAt: r.response?.createdAt.toISOString() ?? null,
         })),
       };
+    });
+  }
+
+  /** Every form of the school for the administration; a teacher sees the forms they wrote. */
+  list(ctx: SchoolContext): Promise<ConsentFormSummary[]> {
+    requireAnyRole(ctx, STAFF_ROLES);
+    return this.actions.read(ctx, async (tx) => {
+      const forms = await tx
+        .select()
+        .from(consentForms)
+        .where(isAdmin(ctx) ? undefined : eq(consentForms.createdBy, ctx.userId))
+        .orderBy(desc(consentForms.createdAt));
+      if (forms.length === 0) return [];
+      const answers = await tx
+        .select({ formId: consentRequests.formId, answer: consentResponses.answer })
+        .from(consentRequests)
+        .leftJoin(
+          consentResponses,
+          and(
+            eq(consentResponses.requestId, consentRequests.id),
+            isNull(consentResponses.cancelledAt),
+          ),
+        )
+        .where(
+          inArray(
+            consentRequests.formId,
+            forms.map((f) => f.id),
+          ),
+        );
+      const tally = tallyConsents(answers.map((a) => ({ group: a.formId, answer: a.answer })));
+      return forms.map((f) => ({
+        ...formOf(f),
+        ...(tally.get(f.id) ?? { total: 0, accepted: 0, refused: 0, pending: 0 }),
+      }));
+    });
+  }
+
+  /** The forms a student was asked, newest first, with the standing answer and its author. */
+  ofStudent(ctx: SchoolContext, studentId: string): Promise<StudentConsentRequest[]> {
+    requireAnyRole(ctx, ADMIN_ROLES);
+    return this.actions.read(ctx, async (tx) => {
+      const [student] = await tx
+        .select({ id: students.id })
+        .from(students)
+        .where(eq(students.id, studentId));
+      if (!student) throw notFound('student_not_found', 'Studente inesistente.');
+      const rows = await tx
+        .select({
+          request: consentRequests,
+          form: consentForms,
+          response: consentResponses,
+          respondedByName: users.displayName,
+        })
+        .from(consentRequests)
+        .innerJoin(consentForms, eq(consentForms.id, consentRequests.formId))
+        .leftJoin(
+          consentResponses,
+          and(
+            eq(consentResponses.requestId, consentRequests.id),
+            isNull(consentResponses.cancelledAt),
+          ),
+        )
+        .leftJoin(users, eq(users.id, consentResponses.respondedBy))
+        .where(eq(consentRequests.studentId, studentId))
+        .orderBy(desc(consentForms.createdAt));
+      return rows.map((r) => ({
+        requestId: r.request.id,
+        form: formOf(r.form),
+        answer: r.response?.answer ?? null,
+        responseId: r.response?.id ?? null,
+        respondentRole: (r.response?.respondentRole as 'guardian' | 'self' | undefined) ?? null,
+        respondedByName: r.response ? r.respondedByName : null,
+        respondedAt: r.response?.createdAt.toISOString() ?? null,
+      }));
     });
   }
 

@@ -2,10 +2,8 @@
 
 import {
   EnrollmentHistorySchema,
-  type FieldTrip,
-  FieldTripSchema,
-  FieldTripSummarySchema,
   PickupDelegationSchema,
+  StudentConsentRequestSchema,
   StudentGuardiansSchema,
   StudentSchema,
 } from '@registro/contracts';
@@ -18,7 +16,13 @@ import { useSession } from '@/components/session';
 import { useToast } from '@/components/toast';
 import { Block, Dialog, Empty, ErrorNote, Loading, PageHead, Scroll } from '@/components/ui';
 import { useLoad } from '@/components/use-load';
-import { END_REASON_LABELS, formatDate, todayIso } from '@/lib/format';
+import {
+  CONSENT_KIND_LABELS,
+  END_REASON_LABELS,
+  formatDate,
+  formatInstant,
+  todayIso,
+} from '@/lib/format';
 
 type Guardian = z.infer<typeof StudentGuardiansSchema>['guardians'][number] & {
   restore?: boolean;
@@ -33,7 +37,7 @@ const RELATIONS: Record<string, string> = {
 
 /**
  * The office's card of one student: personal data, the path through the school (never deleted),
- * class change, transfer or withdrawal, family and authorised people, trip authorisations.
+ * class change, transfer or withdrawal, family and authorised people, forms and consents.
  */
 export default function OfficeStudentPage() {
   const { id } = useParams<{ id: string }>();
@@ -44,31 +48,20 @@ export default function OfficeStudentPage() {
   const [denying, setDenying] = useState<Guardian | null>(null);
   const [revoking, setRevoking] = useState<string | null>(null);
   const { data, error, reload } = useLoad(async () => {
-    const [students, history, family, delegations] = await Promise.all([
+    const [students, history, family, delegations, consents] = await Promise.all([
       call('/students', { schema: z.array(StudentSchema) }),
       call(`/students/${id}/enrollments`, { schema: EnrollmentHistorySchema }),
       call(`/students/${id}/guardians`, { schema: StudentGuardiansSchema }),
       call(`/students/${id}/pickup-delegations`, { schema: z.array(PickupDelegationSchema) }),
+      // Every form the student was asked: trip authorisations, releases, consents.
+      call(`/students/${id}/consent-requests`, { schema: z.array(StudentConsentRequestSchema) }),
     ]);
-    // The trips of the current class with this student's authorisation (consents of other forms
-    // are not listed per student yet: docs/tasks/WEBAPI-17.md).
-    const cls = history.find((h) => h.startsOn <= today && (!h.endsOn || h.endsOn >= today));
-    const summaries = cls
-      ? await call(`/classes/${cls.classGroupId}/field-trips`, {
-          schema: z.array(FieldTripSummarySchema),
-        }).catch(() => [])
-      : [];
-    const trips = await Promise.all(
-      summaries
-        .filter((t) => !t.cancellation)
-        .map((t) => call(`/field-trips/${t.id}`, { schema: FieldTripSchema }).catch(() => null)),
-    );
     return {
       student: students.find((s) => s.id === id) ?? null,
       history,
       family,
       delegations,
-      trips: trips.filter((t): t is FieldTrip => t !== null),
+      consents,
     };
   }, [call, id, today]);
 
@@ -358,38 +351,38 @@ export default function OfficeStudentPage() {
         )}
       </Block>
       <Block title="Moduli e consensi" hint="Chi ha risposto e quando">
-        {data.trips.length === 0 ? (
+        {data.consents.length === 0 ? (
           <p className="empty">
-            Nessuna uscita per la classe. Gli altri moduli (liberatorie, consensi) si seguono per
-            classe dal modulo stesso.
+            Nessun modulo chiesto per lo studente. Uscite, liberatorie e consensi compaiono qui
+            quando la scuola o un docente li invia.
           </p>
         ) : (
           <ul className="plain todo-list">
-            {data.trips.map((t) => {
-              const mine = t.participants.find((p) => p.studentId === id);
-              return (
-                <li key={t.id} className="todo">
-                  {mine?.authorisation === 'accepted' ? (
-                    <span className="tag green">Autorizzata</span>
-                  ) : mine?.authorisation === 'refused' ? (
-                    <span className="tag red">Non autorizzata</span>
-                  ) : mine ? (
-                    <span className="tag amber">
-                      {t.consentFormId ? 'In attesa' : 'Da chiedere'}
-                    </span>
-                  ) : (
-                    <span className="tag">Non partecipa</span>
-                  )}
-                  <div className="what">
-                    {t.title}
-                    <small>
-                      {t.destination}, {formatDate(t.startsOn)}
-                      {t.endsOn !== t.startsOn ? `–${formatDate(t.endsOn)}` : ''}
-                    </small>
-                  </div>
-                </li>
-              );
-            })}
+            {data.consents.map((c) => (
+              <li key={c.requestId} className="todo">
+                {c.answer === 'accepted' ? (
+                  <span className="tag green">Accettato</span>
+                ) : c.answer === 'refused' ? (
+                  <span className="tag red">Rifiutato</span>
+                ) : c.form.cancellation ? (
+                  <span className="tag">Ritirato</span>
+                ) : (
+                  <span className="tag amber">In attesa</span>
+                )}
+                <div className="what">
+                  {c.form.title}
+                  {c.form.version > 1 ? ` (versione ${c.form.version})` : ''}
+                  <small>
+                    {CONSENT_KIND_LABELS[c.form.kind] ?? c.form.kind}
+                    {c.respondedAt
+                      ? `. ${c.respondentRole === 'self' ? 'Ha risposto lo studente' : `Ha risposto ${c.respondedByName ?? 'un genitore'}`} il ${formatInstant(c.respondedAt)}`
+                      : c.form.deadline
+                        ? `. Scadenza ${formatDate(c.form.deadline)}`
+                        : ''}
+                  </small>
+                </div>
+              </li>
+            ))}
           </ul>
         )}
       </Block>

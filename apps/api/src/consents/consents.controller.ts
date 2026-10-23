@@ -5,12 +5,14 @@ import {
   AnswerConsentSchema,
   type CancelRequest,
   CancelRequestSchema,
+  ConsentFormSummarySchema,
   ConsentStatusSchema,
   type CreateConsentForm,
   CreateConsentFormSchema,
   idOf,
   MyConsentRequestSchema,
   PublishedConsentFormSchema,
+  StudentConsentRequestSchema,
 } from '@registro/contracts';
 import { z } from 'zod';
 import { openApiSchema } from '../common/openapi-schema';
@@ -34,6 +36,23 @@ export class ConsentsController {
     @Body(new ZodValidationPipe(CreateConsentFormSchema)) body: CreateConsentForm,
   ) {
     return this.consents.publish(ctx, body);
+  }
+
+  /** The forms of the school (the administration) or my own, newest first, with the tally. */
+  @Get('consent-forms')
+  @ApiOkResponse({ schema: openApiSchema(z.array(ConsentFormSummarySchema)) })
+  list(@CurrentSchool() ctx: SchoolContext) {
+    return this.consents.list(ctx);
+  }
+
+  /** Every form a student was asked, with who answered and when: for the administration. */
+  @Get('students/:id/consent-requests')
+  @ApiOkResponse({ schema: openApiSchema(z.array(StudentConsentRequestSchema)) })
+  ofStudent(
+    @CurrentSchool() ctx: SchoolContext,
+    @Param('id', new ZodValidationPipe(idOf('student'))) id: string,
+  ) {
+    return this.consents.ofStudent(ctx, id);
   }
 
   @Post('consent-forms/:id/withdraw')
