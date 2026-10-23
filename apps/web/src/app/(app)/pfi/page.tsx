@@ -1,6 +1,6 @@
 'use client';
 
-import { EnrollmentSchema, PfiTutorSchema } from '@registro/contracts';
+import { EnrollmentSchema, PfiTuteeSchema } from '@registro/contracts';
 import { useEffect, useState } from 'react';
 import { z } from 'zod';
 import { PlanView } from '@/components/plan-view';
@@ -17,44 +17,30 @@ import { byName, fullName, todayIso } from '@/lib/format';
  * council and shared with the family. The office appoints the tutors.
  */
 export default function PfiPage() {
-  const { call, myClasses, me, can, className } = useSession();
+  const { call, can } = useSession();
   const { year } = useCurrentYear();
   const [selected, setSelected] = useState<string | null>(null);
   const [appointing, setAppointing] = useState(false);
-  const today = todayIso();
-  // Until the API lists one's tutees (WEBAPI-14), the tutors of each student are read.
-  const { data, error, reload } = useLoad(async () => {
-    const rosters = await Promise.all(
-      myClasses.map((c) =>
-        call(`/classes/${c.id}/enrollments?date=${today}`, { schema: z.array(EnrollmentSchema) }),
-      ),
-    );
-    const students = rosters.flat();
-    const tutors = await Promise.all(
-      students.map((e) =>
-        call(`/students/${e.studentId}/pfi-tutors`, { schema: z.array(PfiTutorSchema) }).catch(
-          () => [],
-        ),
-      ),
-    );
-    return students.map((e, i) => ({
-      enrollment: e,
-      tutors: (tutors[i] ?? []).filter((t) => !t.cancellation && t.schoolYearId === year?.id),
-    }));
-  }, [call, myClasses, today, year?.id]);
+  // Who keeps special-category data sees every tutor; a teacher, the students they tutor.
+  const everyone = can.has('students.special');
+  const { data, error, reload } = useLoad(
+    () =>
+      year
+        ? call(`${everyone ? '/pfi-tutors' : '/me/pfi-tutees'}?schoolYearId=${year.id}`, {
+            schema: z.array(PfiTuteeSchema),
+          })
+        : Promise.resolve([]),
+    [call, everyone, year?.id],
+  );
 
-  const rows = (data ?? [])
-    .filter((r) =>
-      can.office ? r.tutors.length > 0 : r.tutors.some((t) => t.teacherId === me.user.id),
-    )
-    .sort((a, b) => byName(a.enrollment.student, b.enrollment.student));
+  const rows = data ?? [];
   useEffect(() => {
-    if (!selected && rows[0]) setSelected(rows[0].enrollment.studentId);
+    if (!selected && rows[0]) setSelected(rows[0].studentId);
   }, [selected, rows]);
 
   if (error) return <ErrorNote error={error} retry={reload} />;
   if (!data) return <Loading />;
-  const current = rows.find((r) => r.enrollment.studentId === selected) ?? null;
+  const current = rows.find((r) => r.studentId === selected) ?? null;
 
   return (
     <>
@@ -82,39 +68,36 @@ export default function PfiPage() {
           <Block title="Studenti" hint={`${rows.length}`}>
             <ul className="plain" style={{ marginTop: 8 }}>
               {rows.map((r) => (
-                <li key={r.enrollment.id}>
+                <li key={r.tutorId}>
                   <button
                     type="button"
                     className="nav-item"
-                    aria-current={r.enrollment.studentId === selected ? 'true' : undefined}
-                    onClick={() => setSelected(r.enrollment.studentId)}
+                    aria-current={r.studentId === selected ? 'true' : undefined}
+                    onClick={() => setSelected(r.studentId)}
                     style={{
                       width: '100%',
                       border: 0,
                       cursor: 'pointer',
                       textAlign: 'left',
-                      background:
-                        r.enrollment.studentId === selected ? 'var(--hover)' : 'transparent',
+                      background: r.studentId === selected ? 'var(--hover)' : 'transparent',
                     }}
                   >
-                    <span>{fullName(r.enrollment.student)}</span>
-                    <span className="count">{className(r.enrollment.classGroupId)}</span>
+                    <span>{fullName(r)}</span>
+                    <span className="count">{r.className ?? ''}</span>
                   </button>
                 </li>
               ))}
             </ul>
           </Block>
           {current ? (
-            <section className="wide" aria-label={`PFI di ${fullName(current.enrollment.student)}`}>
+            <section className="wide" aria-label={`PFI di ${fullName(current)}`}>
               <h2 style={{ fontSize: 17, fontWeight: 600, marginTop: 32 }}>
-                Progetto formativo di {current.enrollment.student.givenName}{' '}
-                {current.enrollment.student.familyName}
+                Progetto formativo di {current.givenName} {current.familyName}
               </h2>
               <p className="label">
-                {className(current.enrollment.classGroupId)}. Tutor:{' '}
-                {current.tutors.map((t) => t.teacherName).join(', ')}
+                {current.className ? `${current.className}. ` : ''}Tutor: {current.teacherName}
               </p>
-              <PlanView studentId={current.enrollment.studentId} kinds={['pfi']} />
+              <PlanView studentId={current.studentId} kinds={['pfi']} />
             </section>
           ) : null}
         </div>
@@ -122,7 +105,6 @@ export default function PfiPage() {
       {appointing && year ? (
         <AppointDialog
           schoolYearId={year.id}
-          students={(data ?? []).map((r) => r.enrollment)}
           onClose={() => setAppointing(false)}
           onDone={() => {
             setAppointing(false);
@@ -136,17 +118,30 @@ export default function PfiPage() {
 
 function AppointDialog({
   schoolYearId,
-  students,
   onClose,
   onDone,
 }: {
   schoolYearId: string;
-  students: z.infer<typeof EnrollmentSchema>[];
   onClose: () => void;
   onDone: () => void;
 }) {
-  const { call, directory, className } = useSession();
+  const { call, directory, className, myClasses } = useSession();
   const toast = useToast();
+  const today = todayIso();
+  // The students of the classes, to choose from: the API says which ones may have a PFI.
+  const { data: students } = useLoad(
+    async () =>
+      (
+        await Promise.all(
+          myClasses.map((c) =>
+            call(`/classes/${c.id}/enrollments?date=${today}`, {
+              schema: z.array(EnrollmentSchema),
+            }),
+          ),
+        )
+      ).flat(),
+    [call, myClasses, today],
+  );
   const teachers = (directory?.members ?? []).filter((m) => m.role === 'teacher');
   return (
     <Dialog title="Nomina un tutor PFI" onClose={onClose}>
@@ -171,7 +166,7 @@ function AppointDialog({
         <label className="field">
           Studente
           <select name="studentId" required>
-            {[...students]
+            {[...(students ?? [])]
               .sort((a, b) => byName(a.student, b.student))
               .map((s) => (
                 <option key={s.id} value={s.studentId}>

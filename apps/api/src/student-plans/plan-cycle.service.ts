@@ -4,6 +4,7 @@ import type {
   ApproveStudentPlan,
   CancelRequest,
   CreatedResponse,
+  PfiTutee,
   PfiTutor,
   PlanDeadlineRow,
   PlanDeadlines,
@@ -299,6 +300,48 @@ export class PlanCycleService {
         appointedAt: t.createdAt.toISOString(),
         cancellation: cancellationOf(t),
       }));
+    });
+  }
+
+  /**
+   * The appointments standing for a school year, with the student's class that year: a
+   * teacher's own (`mine`), or every one for who keeps special-category data (`all`).
+   */
+  tutees(ctx: SchoolContext, schoolYearId: string, scope: 'mine' | 'all'): Promise<PfiTutee[]> {
+    if (scope === 'all') requireSpecialData(ctx);
+    else requireAnyRole(ctx, STAFF_ROLES);
+    return this.actions.read(ctx, async (tx) => {
+      const teacher = alias(users, 'teacher');
+      const rows = await tx
+        .select({
+          tutorId: pfiTutors.id,
+          studentId: students.id,
+          givenName: students.givenName,
+          familyName: students.familyName,
+          teacherId: pfiTutors.teacherId,
+          teacherName: teacher.displayName,
+        })
+        .from(pfiTutors)
+        .innerJoin(students, eq(students.id, pfiTutors.studentId))
+        .innerJoin(teacher, eq(teacher.id, pfiTutors.teacherId))
+        .where(
+          and(
+            eq(pfiTutors.schoolYearId, schoolYearId),
+            isNull(pfiTutors.cancelledAt),
+            scope === 'mine' ? eq(pfiTutors.teacherId, ctx.userId) : undefined,
+          ),
+        )
+        .orderBy(asc(students.familyName), asc(students.givenName));
+      const out: PfiTutee[] = [];
+      for (const row of rows) {
+        const enrollment = await enrollmentInYear(tx, row.studentId, schoolYearId);
+        out.push({
+          ...row,
+          classGroupId: enrollment?.classGroupId ?? null,
+          className: enrollment ? `${enrollment.level}ª ${enrollment.section}` : null,
+        });
+      }
+      return out;
     });
   }
 

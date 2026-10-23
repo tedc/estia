@@ -113,6 +113,19 @@ export const PfiTutorSchema = z.object({
   cancellation: CancellationSchema,
 });
 
+/** A student with a PFI tutor for the year, with their class: the list of a tutor or the office. */
+export const PfiTuteeSchema = z.object({
+  /** The appointment (`pfi-tutors/:id/cancel`). */
+  tutorId: z.string(),
+  studentId: z.string(),
+  givenName: z.string(),
+  familyName: z.string(),
+  classGroupId: z.string().nullable(),
+  className: z.string().nullable(),
+  teacherId: z.string(),
+  teacherName: z.string(),
+});
+
 const MonthDaySchema = z
   .string()
   .regex(/^(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$/, 'expected MM-DD')
@@ -223,3 +236,4 @@ export const PlanNeedSchema = RecordPlanNeedSchema.extend({
 });
 export type RecordPlanNeed = z.infer<typeof RecordPlanNeedSchema>;
 export type PlanNeed = z.infer<typeof PlanNeedSchema>;
+export type PfiTutee = z.infer<typeof PfiTuteeSchema>;

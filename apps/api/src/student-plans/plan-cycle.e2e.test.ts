@@ -372,4 +372,28 @@ describe.skipIf(!HAS_TEST_DATABASE)('plan cycle, end to end', () => {
       error(await s.teacher.client.post(`/pfi-tutors/${tutor}/cancel`, { reason: 'Errore' })),
     ).toEqual([403, 'role_required']);
   });
+
+  it('lists the students one tutors, and every tutor for the office (WEBAPI-14)', async () => {
+    const mine = `/me/pfi-tutees?schoolYearId=${s.yearId}`;
+    expect((await vocTeacher.client.get(mine)).json()).toEqual([
+      {
+        tutorId: expect.stringMatching(/^ptr_/),
+        studentId: ids.vocStudent,
+        givenName: 'Luca',
+        familyName: 'Blu',
+        classGroupId: ids.vocClass,
+        className: '1ª P',
+        teacherId: vocTeacher.userId,
+        teacherName: 'Prof. Gialli',
+      },
+    ]);
+    expect((await s.teacher.client.get(mine)).json()).toEqual([]);
+    expect(error(await s.parent.client.get(mine))).toEqual([403, 'role_required']);
+    expect((await vocTeacher.client.get('/me/pfi-tutees')).statusCode).toBe(400);
+    const all = `/pfi-tutors?schoolYearId=${s.yearId}`;
+    expect(
+      (await principal.client.get(all)).json().map((t: { studentId: string }) => t.studentId),
+    ).toEqual([ids.vocStudent]);
+    expect(error(await vocTeacher.client.get(all))).toEqual([403, 'role_required']);
+  });
 });

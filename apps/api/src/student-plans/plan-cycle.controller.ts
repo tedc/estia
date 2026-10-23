@@ -8,6 +8,7 @@ import {
   type CancelRequest,
   CancelRequestSchema,
   idOf,
+  PfiTuteeSchema,
   PfiTutorSchema,
   PlanDeadlineRowSchema,
   PlanDeadlinesSchema,
@@ -28,6 +29,7 @@ import { PlanCycleService } from './plan-cycle.service';
 
 const planIdPipe = new ZodValidationPipe(idOf('studentPlan'));
 const studentIdPipe = new ZodValidationPipe(idOf('student'));
+const schoolYearIdPipe = new ZodValidationPipe(idOf('schoolYear'));
 
 @ApiTags('student-plans')
 @Controller()
@@ -96,6 +98,26 @@ export class PlanCycleController {
   @ApiOkResponse({ schema: openApiSchema(z.array(PfiTutorSchema)) })
   tutors(@CurrentSchool() ctx: SchoolContext, @Param('id', studentIdPipe) id: string) {
     return this.cycle.tutors(ctx, id);
+  }
+
+  /** The students I am the PFI tutor of in a school year, with their class. */
+  @Get('me/pfi-tutees')
+  @ApiOkResponse({ schema: openApiSchema(z.array(PfiTuteeSchema)) })
+  myTutees(
+    @CurrentSchool() ctx: SchoolContext,
+    @Query('schoolYearId', schoolYearIdPipe) schoolYearId: string,
+  ) {
+    return this.cycle.tutees(ctx, schoolYearId, 'mine');
+  }
+
+  /** Every PFI tutor appointed for a school year, for the office. */
+  @Get('pfi-tutors')
+  @ApiOkResponse({ schema: openApiSchema(z.array(PfiTuteeSchema)) })
+  allTutees(
+    @CurrentSchool() ctx: SchoolContext,
+    @Query('schoolYearId', schoolYearIdPipe) schoolYearId: string,
+  ) {
+    return this.cycle.tutees(ctx, schoolYearId, 'all');
   }
 
   @Post('students/:id/pfi-tutors')
