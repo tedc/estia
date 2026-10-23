@@ -76,6 +76,7 @@ volta; dopo una modifica di questi elenchi chiama `reload()` della sessione.
 | `src/components/report-card.tsx`       | pagella stampabile                                                  |
 | `src/components/scrutiny-outcomes.tsx` | esiti, carenze, recupero e verbale dello scrutinio                  |
 | `src/components/use-year.ts`           | `useCurrentYear()`: l'anno scolastico in corso                      |
+| `src/components/public-link.tsx`       | collegamento alla pagina pubblica della scuola (albo, trasparenza)  |
 | `src/lib/format.ts`                    | date e numeri all'italiana, etichette dei valori enumerati          |
 
 ## Stile

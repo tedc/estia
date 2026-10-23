@@ -2,7 +2,7 @@
 
 > Stato vivo: si sovrascrive a fine sessione (`/handoff`). Solo lo stato attuale, la storia sta
 > in `docs/devlog.md`.
-> Aggiornato: 2026-10-21 (notte)
+> Aggiornato: 2026-10-23
 
 ## Dove siamo
 
@@ -15,18 +15,21 @@ prenotazioni, libri di testo, competenze, notifiche (log ed email SMTP). Accesso
 SPID/CIE: lato OIDC provato con un provider finto, lato SAML e adesione da fare (AUTH-1, AUTH-4).
 
 Revisione di sicurezza dei moduli del 21/10 chiusa (`docs/security.md`). Migrazioni fino a 0121.
-`pnpm check` verde: 955 test (dominio 385, db 107, api 454, web 9), 51 saltati come specifiche
-(`// TASK <ID>`). `pnpm build` verde, e2e della webapp 35 su 35.
+Il 23/10 chiuse le API che la webapp aspettava (WEBAPI-11…15, 17, 18), senza migrazioni: ogni
+pagina usa l'endpoint al posto del ripiego.
+`pnpm check` verde: 964 test (dominio 387, db 107, api 464, web 6), 51 saltati come specifiche
+(`// TASK <ID>`). E2e della webapp: 35 su 35 il 21/10, da rilanciare dopo le WEBAPI del 23/10
+(toccano gruppi, albo, sedute, PFI, classi, scheda studente, parametri, messaggi).
 
 Il commit rilancia `pnpm check` da solo (`.githooks/pre-commit`).
 
 ## Prossima azione
 
 Dall'indice `docs/gaps.md`, per livello:
-- **facile** (modelli gratuiti): SCR-W18 (pagelle per la famiglia, l'API c'è), SCR-W21, PWA-2,
-  AUTH-3, NOT-3;
-- **media** (con `/rivedi`): WEBAPI-11…15, 17, 18 (API che la webapp aspetta), OPS-1, STAT-1,
-  MOB-1, CLI-1, PUB-1, TS-1;
+- prima di tutto: rilanciare gli e2e della webapp (`docs/development.md` › e2e, su porte libere);
+- **facile** (modelli gratuiti): SCR-W18 (pagelle per la famiglia, l'API c'è), SCR-W21, SCR-W22
+  (elenco dei moduli e consensi, l'API c'è), PWA-2, AUTH-3, NOT-3;
+- **media** (con `/rivedi`): OPS-1, STAT-1, MOB-1, CLI-1, PUB-1, TS-1;
 - **difficile** (modello forte): 25 schede, quasi tutte perché vogliono una migrazione (il motivo è
   nella scheda); molte hanno già la specifica con i test saltati;
 - **umano**: 11 schede (repository remoto, SPID dal vivo, partner pagoPA, PEC vera, …).
