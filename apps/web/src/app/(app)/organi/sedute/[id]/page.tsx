@@ -214,7 +214,7 @@ export default function MeetingPage() {
                             value={notes[item.id] ?? ''}
                             readOnly={Boolean(approved)}
                             onChange={(e) => setNotes({ ...notes, [item.id]: e.target.value })}
-                            style={{ minHeight: 120, fontFamily: 'var(--serif)', fontSize: 15 }}
+                            style={{ minHeight: 120, fontSize: 15 }}
                           />
                         </label>
                         {!approved ? (
