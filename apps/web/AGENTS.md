@@ -14,7 +14,8 @@ browser con il cookie di sessione. Leggi questo file, poi solo i file della sche
 - WCAG 2.1 AA: tabelle con `<th scope>`, etichette su ogni campo, gruppi di pulsanti in
   `<fieldset>` con `<legend>`, focus visibile, niente informazione solo nel colore.
 - Testi in italiano semplice; ogni stato vuoto o errore dice cosa fare.
-- Titoli di pagina sobri (`.title`, 26 px serif): prima la densità d'informazione.
+- Titoli di pagina sobri (`.title`, 21 px, Inter): prima la densità d'informazione. Caricamenti con
+  `Loading` (skeleton), mai un testo «Carico…» a mano; icone da `lucide-react`.
 - Riferimento visivo di ogni schermata: `docs/design/mockup/` (elenco nel README).
 - Prima di usare un'API di Next leggi `node_modules/next/dist/docs/`. Evita `useSearchParams`
   (vuole un `Suspense`): leggi `window.location.search` in un effetto.

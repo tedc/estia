@@ -452,7 +452,7 @@ export function ScrutinyMinutes({ scrutinyId }: { scrutinyId: string }) {
               value={text}
               readOnly={approved}
               onChange={(e) => setText(e.target.value)}
-              style={{ minHeight: 260, fontFamily: 'var(--serif)', fontSize: 15 }}
+              style={{ minHeight: 260, fontSize: 15 }}
             />
           </label>
           {!approved ? (

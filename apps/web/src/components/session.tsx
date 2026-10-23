@@ -29,6 +29,7 @@ import { z } from 'zod';
 import { ApiRequestError, api, download, messageOf, type RequestOptions } from '@/lib/api';
 import { type Abilities, abilitiesOf, type Capability } from '@/lib/roles';
 import { savedSchoolId } from '@/lib/school';
+import { Loading } from './ui';
 
 type Named = z.infer<typeof NamedSchema>;
 
@@ -197,11 +198,19 @@ export function SessionProvider({ children }: { children: (s: Session) => ReactN
     );
   if (!session || (can.staff && !directory))
     return (
-      <main className="main">
-        <p className="muted" role="status">
-          Apro il registro…
-        </p>
-      </main>
+      // The shape of the shell while the session arrives, so nothing jumps when it does.
+      <div className="app">
+        <aside className="side skeleton" aria-hidden="true" style={{ marginTop: 0 }}>
+          <div className="bone head" style={{ width: '70%' }} />
+          {Array.from({ length: 9 }, (_, i) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: placeholders with no identity.
+            <div key={i} className="bone" style={{ width: `${80 - (i % 3) * 12}%` }} />
+          ))}
+        </aside>
+        <main className="main">
+          <Loading text="Apro il registro…" />
+        </main>
+      </div>
     );
   return <SessionContext.Provider value={session}>{children(session)}</SessionContext.Provider>;
 }

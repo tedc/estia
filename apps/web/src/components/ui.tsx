@@ -1,5 +1,6 @@
 'use client';
 
+import { X } from 'lucide-react';
 import {
   type CSSProperties,
   type KeyboardEvent,
@@ -10,7 +11,7 @@ import {
 } from 'react';
 import { initials } from '@/lib/format';
 
-/** The head of every page: breadcrumbs, a sober serif title, the key numbers on the right. */
+/** The head of every page: breadcrumbs, a sober title, the key numbers on the right. */
 export function PageHead({
   crumbs,
   title,
@@ -110,11 +111,17 @@ export function ErrorNote({ error, retry }: { error: string; retry?: () => void 
   );
 }
 
-export function Loading({ text = 'Carico…' }: { text?: string }) {
+/** The shape of a page still loading; the text is for screen readers. */
+export function Loading({ text = 'Carico…', rows = 5 }: { text?: string; rows?: number }) {
   return (
-    <p className="muted" role="status" style={{ marginTop: 16 }}>
-      {text}
-    </p>
+    <div className="skeleton" role="status" aria-live="polite">
+      <span className="sr-only">{text}</span>
+      <div className="bone head" aria-hidden="true" />
+      {Array.from({ length: rows }, (_, i) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: placeholders with no identity.
+        <div key={i} className="bone row" aria-hidden="true" style={{ opacity: 1 - i * 0.14 }} />
+      ))}
+    </div>
   );
 }
 
@@ -246,7 +253,7 @@ export function Dialog({
             data-close
             onClick={onClose}
           >
-            ✕
+            <X size={16} aria-hidden="true" />
           </button>
         </div>
         {children}

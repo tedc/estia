@@ -3,8 +3,9 @@
 ## Direzione
 
 **Editoriale e sobria, da adulti**: base Notion (bianco, quasi senza bordi, il testo protagonista)
-con l'autorevolezza dei dati di Stripe (tabelle pulite, cifre tabulari). IBM Plex Sans per il
-lavoro, IBM Plex Serif per i titoli di pagina. Colore solo dove significa qualcosa: rosso per
+con l'autorevolezza dei dati di Stripe (tabelle pulite, cifre tabulari). Inter per tutto
+(scelta dell'umano del 23/10: niente serif), servito dalla nostra build (next/font); icone
+Lucide (`lucide-react`) a 16 px nella barra laterale. Colore solo dove significa qualcosa: rosso per
 insufficienze e assenze, ambra per i ritardi, verde per la presenza, un blu per le azioni.
 
 Scartate dall'umano il 20/10/2026: stile «registro di carta» con voti a mano (troppo infantile) e
@@ -55,6 +56,9 @@ per una schermata nuova: `apps/web/AGENTS.md`.
 
 Il mockup approvato è in `docs/design/mockup/` (un file per schermata, elenco nel README): il
 cockpit con la linea del tempo e la linea «adesso» e il registro di classe hanno dato token e
-forme; ci sono anche segreteria, circolari, consiglio di classe, PFI, studente e genitore. Titoli di pagina sobri (26 px, IBM Plex Serif): la densità d'informazione
+forme; ci sono anche segreteria, circolari, consiglio di classe, PFI, studente e genitore. Titoli di pagina sobri (21 px, Inter semibold): la densità d'informazione
 viene prima. Rifiutati il 20/10: stile «quaderno», Bootstrap Italia, un primo Notion debole. Il 21/10 l'umano
-ha approvato il mockup tranne i titoli giganti (ora 26 px).
+ha approvato il mockup tranne i titoli giganti (ora 21 px). Il 23/10 l'umano ha chiesto più
+densità, icone, skeleton nei caricamenti (`Loading` in `ui.tsx`, `(app)/loading.tsx`) e la
+freccia delle select staccata dal bordo (disegnata in `globals.css`): base 14 px, pulsanti 32 px,
+campi 34 px.

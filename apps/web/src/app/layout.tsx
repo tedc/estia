@@ -1,20 +1,14 @@
 import type { Metadata, Viewport } from 'next';
-import { IBM_Plex_Sans, IBM_Plex_Serif } from 'next/font/google';
+import { Inter } from 'next/font/google';
 import type { ReactNode } from 'react';
 import { ToastProvider } from '@/components/toast';
 import './globals.css';
 
-// Plex Sans for the work (tabular figures for grades), Plex Serif for page titles.
-const sans = IBM_Plex_Sans({
+// Inter for everything, served from our own build (next/font): tabular figures for grades.
+const sans = Inter({
   subsets: ['latin'],
-  weight: ['400', '500', '600'],
+  weight: ['400', '500', '600', '700'],
   variable: '--font-sans',
-  display: 'swap',
-});
-const serif = IBM_Plex_Serif({
-  subsets: ['latin'],
-  weight: ['500'],
-  variable: '--font-serif',
   display: 'swap',
 });
 
@@ -33,7 +27,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="it" className={`${sans.variable} ${serif.variable}`}>
+    <html lang="it" className={sans.variable}>
       <body>
         <ToastProvider>{children}</ToastProvider>
       </body>

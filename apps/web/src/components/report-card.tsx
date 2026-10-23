@@ -30,7 +30,7 @@ export function ReportCardView({
       <p className="label">
         {r.school.name}, codice {r.school.ministryCode}. Anno scolastico {r.schoolYear}
       </p>
-      <h2 style={{ fontFamily: 'var(--serif)', fontSize: 20, fontWeight: 500, marginTop: 6 }}>
+      <h2 style={{ fontSize: 20, fontWeight: 600, marginTop: 6 }}>
         Pagella del {r.period.name.toLowerCase()}: {r.student.givenName} {r.student.familyName}
       </h2>
       <p className="label">

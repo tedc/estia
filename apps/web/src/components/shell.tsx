@@ -1,6 +1,43 @@
 'use client';
 
 import { TodayResponseSchema } from '@registro/contracts';
+import {
+  Archive,
+  Award,
+  BarChart3,
+  Bell,
+  BookMarked,
+  BookOpen,
+  Briefcase,
+  Bus,
+  CalendarDays,
+  CalendarRange,
+  ClipboardCheck,
+  Clock,
+  CreditCard,
+  DoorOpen,
+  Eye,
+  FileStack,
+  FileText,
+  FolderOpen,
+  GraduationCap,
+  LayoutDashboard,
+  LifeBuoy,
+  type LucideIcon,
+  Megaphone,
+  MessagesSquare,
+  Network,
+  Scale,
+  School,
+  Settings2,
+  Shuffle,
+  Stamp,
+  Sun,
+  Upload,
+  UserCog,
+  Users,
+  UsersRound,
+} from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
@@ -189,7 +226,10 @@ export function Shell({ session, children }: { session: Session; children: React
                 className="nav-item"
                 aria-current={current(item) ? 'page' : undefined}
               >
-                <span>{item.label}</span>
+                <span className="nav-label">
+                  <NavIcon href={item.href} />
+                  <span>{item.label}</span>
+                </span>
                 {item.count !== undefined ? (
                   <span className={`count${item.alert ? ' alert' : ''}`}>{item.count}</span>
                 ) : null}
@@ -398,4 +438,51 @@ function FamilyTabbar({ session, pathname }: { session: Session; pathname: strin
       ))}
     </nav>
   );
+}
+
+/** One icon per area of the sidebar, by the start of its path; the label still carries the meaning. */
+const NAV_ICONS: [prefix: string, icon: LucideIcon][] = [
+  ['/oggi', Sun],
+  ['/agenda', CalendarDays],
+  ['/comunicazioni', Megaphone],
+  ['/messaggi', MessagesSquare],
+  ['/colloqui', Users],
+  ['/uscite', Bus],
+  ['/orario', Clock],
+  ['/classi/', School],
+  ['/scrutini', ClipboardCheck],
+  ['/recupero', LifeBuoy],
+  ['/organi', Scale],
+  ['/pfi', GraduationCap],
+  ['/documenti', FolderOpen],
+  ['/prenotazioni', DoorOpen],
+  ['/libri', BookOpen],
+  ['/competenze', Award],
+  ['/statistiche', BarChart3],
+  ['/personale', Briefcase],
+  ['/notifiche', Bell],
+  ['/famiglia', UsersRound],
+  ['/segreteria/studenti', GraduationCap],
+  ['/segreteria/persone', UserCog],
+  ['/segreteria/importa', Upload],
+  ['/segreteria/classi', School],
+  ['/segreteria/gruppi', Network],
+  ['/segreteria/orario', Clock],
+  ['/segreteria/anno', CalendarRange],
+  ['/segreteria/calendario', CalendarDays],
+  ['/segreteria/parametri', Settings2],
+  ['/segreteria/supplenze', Shuffle],
+  ['/segreteria/personale', Briefcase],
+  ['/segreteria/circolari', FileText],
+  ['/segreteria/protocollo', Stamp],
+  ['/segreteria/albo', Archive],
+  ['/segreteria/trasparenza', Eye],
+  ['/segreteria/pagamenti', CreditCard],
+  ['/segreteria', LayoutDashboard],
+];
+
+function NavIcon({ href }: { href: string }) {
+  const match = NAV_ICONS.find(([prefix]) => href === prefix || href.startsWith(prefix));
+  const Glyph = match?.[1] ?? (href.includes('/registro') ? BookMarked : FileStack);
+  return <Glyph size={16} strokeWidth={1.75} aria-hidden="true" />;
 }

@@ -3,6 +3,7 @@
 import { type MeResponse, MeResponseSchema } from '@registro/contracts';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
+import { Loading } from '@/components/ui';
 import { ApiRequestError, api, messageOf } from '@/lib/api';
 import { ROLE_LABELS } from '@/lib/format';
 import { abilitiesOf, homeOf } from '@/lib/roles';
@@ -48,9 +49,7 @@ export default function HomePage() {
   if (!me)
     return (
       <main className="signin">
-        <p className="muted" role="status">
-          Apro il registro…
-        </p>
+        <Loading text="Apro il registro…" rows={3} />
       </main>
     );
 
