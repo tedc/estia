@@ -57,6 +57,7 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | [PLAN-4](tasks/PLAN-4.md) | Notifica alla famiglia di una versione da firmare | difficile | — |
 | [PLAN-5](tasks/PLAN-5.md) | Firma dello studente maggiorenne e dei componenti del GLO | difficile | — |
 | [PLAN-6](tasks/PLAN-6.md) | Promemoria delle scadenze dei piani | difficile | — |
+| [PLAN-8](tasks/PLAN-8.md) | Progetto formativo personalizzato degli studenti-atleti | difficile | — |
 | [PLAN-7](tasks/PLAN-7.md) | Tempi di conservazione dei piani e dei loro allegati | umano | — (serve l'umano con il DPO) |
 | [PAG-1](tasks/PAG-1.md) | Adesione a pagoPA | umano | — (serve l'umano) |
 | [PAG-2](tasks/PAG-2.md) | Driver vero di `PaymentGateway` | difficile | — |
