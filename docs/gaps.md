@@ -34,7 +34,6 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | ID | Scheda | Livello | Chi |
 |----|--------|---------|-----|
 | [AUTH-1](tasks/AUTH-1.md) | Prova completa SPID/CIE con iam-proxy-italia | umano | — (serve l'umano: 5-7 GB di disco e una riga in `/etc/hosts` con `sudo`) |
-| [AUTH-3](tasks/AUTH-3.md) | Pulsanti SPID e CIE con la grafica ufficiale | facile | — |
 | [AUTH-4](tasks/AUTH-4.md) | Adesione SPID e federazione CIE | umano | — (serve l'umano) |
 | [AUTH-7](tasks/AUTH-7.md) | Nomina del dirigente senza un dirigente uscente | umano | — (serve l'umano: amministrazione della piattaforma) |
 | [REG-3](tasks/REG-3.md) | Correzione tracciata degli argomenti di lezione | difficile | — |
@@ -208,6 +207,7 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | WEB-6: PEI, PDP e PFI con versioni, approvazione, firma della famiglia e misure per i docenti | 2026-10-21 |
 | SCR-W16: documenti del docente in versioni, consegna e approvazione | 2026-10-21 |
 | WEB-11: documenti, organi collegiali, verbali e delibere | 2026-10-21 |
+| AUTH-3: pulsanti SPID e CIE con i loghi ufficiali (licenza del logo CIE da verificare) | 2026-10-26 |
 | PWA-2: icone maskable a tutto quadrato con il disegno nella zona sicura | 2026-10-26 |
 | SCR-W21: scelta della password dal link dell’invito | 2026-10-26 |
 | SCR-W18: pagelle per la famiglia, da leggere e da scaricare in PDF | 2026-10-26 |

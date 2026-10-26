@@ -121,6 +121,11 @@ l'adesione formale.
   (`tax_code_mismatch`). Da provare dal vivo con AUTH-1.
 - **Adesione**: SPID tramite AgID (la scuola come PA, o tramite un soggetto aggregatore); CIE
   tramite la federazione del Ministero dell'Interno. Va fatta prima della scuola pilota.
+- **Pulsanti**: in `/accedi` «Entra con SPID» ed «Entra con CIE» sono blu `#06c` in entrambi i
+  temi, con il logo ufficiale (`apps/web/public/spid.svg` dal kit `spid-sp-access-button` di
+  Developers Italia, `apps/web/public/cie.svg` da [cie-graphics](https://github.com/italia/cie-graphics)) e il testo nel pulsante:
+  il logo è decorativo (`alt=""`). Un solo pulsante SPID, senza elenco dei gestori: l'elenco lo
+  mostra iam-proxy-italia.
 
 ## Prova automatica (provider OIDC finto)
 
@@ -164,6 +169,5 @@ da CIE quando entrambi passano dallo stesso proxy (la pagina di scelta è del pr
 | Distinguere SPID da CIE dietro un unico proxy                              | oggi il provider si chiama `spid`; la scelta avviene sulla pagina del proxy |
 | Nomi dei claim del codice fiscale confermati sulla configurazione del proxy | `taxCodeFromClaims()` prova i nomi più probabili |
 | Collegamento al profilo per **codice fiscale**, non solo per email         | oggi un'identità SPID si collega all'utente con la stessa email |
-| Pagine di accesso nella webapp, con i pulsanti SPID e CIE secondo le linee guida | oggi si entra solo dall'API                 |
 | Recupero password via email                                                | serve un servizio di invio email                 |
 | Secondo fattore per i ruoli amministrativi                                 | `docs/security.md`                               |

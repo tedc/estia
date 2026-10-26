@@ -1,6 +1,7 @@
 'use client';
 
 import { SignInMethodsResponseSchema } from '@registro/contracts';
+import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { type FormEvent, useEffect, useState } from 'react';
 import { api, messageOf } from '@/lib/api';
@@ -73,20 +74,22 @@ export default function SignInPage() {
             {methods.spid ? (
               <button
                 type="button"
-                className="btn accent"
+                className="idp-btn"
                 disabled={busy}
                 onClick={() => signInWithIdentity('spid')}
               >
+                <Image src="/spid.svg" alt="" width={26} height={26} unoptimized />
                 Entra con SPID
               </button>
             ) : null}
             {methods.cie ? (
               <button
                 type="button"
-                className="btn accent"
+                className="idp-btn"
                 disabled={busy}
                 onClick={() => signInWithIdentity('cie')}
               >
+                <Image src="/cie.svg" alt="" width={26} height={26} unoptimized />
                 Entra con CIE
               </button>
             ) : null}

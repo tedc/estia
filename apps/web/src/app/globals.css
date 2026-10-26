@@ -1452,6 +1452,41 @@ select:not([multiple]):not([size]):disabled {
   border-radius: 14px;
   box-shadow: 0 0 0 1px var(--line);
 }
+/* SPID and CIE buttons as the AgID and Ministry guidelines draw them: #06c in both themes. */
+.idp-btn {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 16px 0 10px;
+  border: 0;
+  border-radius: 4px;
+  background: #0066cc;
+  color: #ffffff;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.idp-btn:hover {
+  background: #004d99;
+}
+.idp-btn:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+.idp-btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.idp-btn img {
+  width: 26px;
+  height: 26px;
+  padding-right: 10px;
+  box-sizing: content-box;
+  border-right: 1px solid rgba(255, 255, 255, 0.2);
+}
 .divider {
   display: flex;
   align-items: center;

@@ -1519,3 +1519,18 @@ colonne di fine) per un'informazione che il registro di audit già conserva. La 
 `POST /study-group-members/:id/end`: senza id dell'appartenenza la rotta parte dal gruppo.
 **Alternative scartate.** Colonna `ends_on` con migrazione: da riprendere se servirà sapere chi
 era nel gruppo in una data passata (per esempio l'appello di un giorno già trascorso).
+
+## 2026-10-26 — Pulsanti SPID e CIE con i loghi ufficiali, un solo pulsante SPID
+
+**Decisione.** La pagina di accesso usa i loghi ufficiali di SPID e CIE dentro pulsanti blu `#06c`
+disegnati con il nostro CSS, senza il JavaScript né il menu dei gestori del kit AgID.
+
+**Perché.** La scelta del gestore SPID la fa la pagina di iam-proxy-italia, quindi il menu del kit
+sarebbe un doppione (e porterebbe jQuery). Il kit SPID è in EUPL-1.2, compatibile con AGPL-3.0; i
+loghi sono marchi di AgID e del Ministero dell'Interno, pensati per i fornitori di servizi.
+**Da verificare.** [cie-graphics](https://github.com/italia/cie-graphics) non dichiara una licenza: confermare che il logo CIE si
+possa distribuire nel repository (in alternativa si scarica al momento dell'installazione), e
+controllare i pulsanti con le linee guida aggiornate di AgID e del Ministero prima dell'adesione
+(AUTH-4).
+**Alternative scartate.** Il kit `spid-sp-access-button` intero, con l'elenco dei gestori.
+
