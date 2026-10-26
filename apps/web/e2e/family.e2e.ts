@@ -12,6 +12,11 @@ test.describe('genitore', () => {
     await expectAccessible(page);
     await page.emulateMedia({ colorScheme: 'light' });
 
+    // No scrutiny is closed in the demo school yet: the page says when the pagella comes.
+    await page.goto(`${new URL(page.url()).pathname}/pagelle`);
+    await expect(page.getByText('Nessuna pagella per ora.')).toBeVisible();
+    await expectAccessible(page);
+
     await page.goto('/comunicazioni');
     await page.getByRole('link', { name: 'Uscita didattica a Firenze' }).click();
     await page.getByRole('button', { name: 'Confermo la presa visione' }).click();

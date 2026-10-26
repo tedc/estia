@@ -67,7 +67,6 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | [PAG-6](tasks/PAG-6.md) | Rimborso di un avviso pagato | difficile | — |
 | [OPS-1](tasks/OPS-1.md) | Dockerfile di produzione per api e web | media | — |
 | [PWA-2](tasks/PWA-2.md) | Icona maskable con il margine di sicurezza | facile | — |
-| [SCR-W18](tasks/SCR-W18.md) | Pagelle | facile | — |
 | [SCR-W21](tasks/SCR-W21.md) | Scegliere la password dal link dell'invito | facile | — |
 
 ## P2
@@ -211,6 +210,7 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | WEB-6: PEI, PDP e PFI con versioni, approvazione, firma della famiglia e misure per i docenti | 2026-10-21 |
 | SCR-W16: documenti del docente in versioni, consegna e approvazione | 2026-10-21 |
 | WEB-11: documenti, organi collegiali, verbali e delibere | 2026-10-21 |
+| SCR-W18: pagelle per la famiglia, da leggere e da scaricare in PDF | 2026-10-26 |
 | SCR-W22: elenco dei moduli e consensi con le risposte per classe e per studente | 2026-10-26 |
 | SCR-W17: messaggi tra famiglie e docenti con presa visione, segnalazione e orari | 2026-10-21 |
 | SCR-W19: famiglia, persone autorizzate e consensi delle uscite nella scheda della segreteria | 2026-10-21 |
@@ -221,7 +221,7 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | WEB-3: agenda e verifiche con il limite, comunicazioni con presa visione, colloqui | 2026-10-21 |
 | WEB-12: circolari, protocollo, albo e trasparenza con le pagine pubbliche | 2026-10-21 |
 | WEB-4: orario, calendario scolastico e parametri della scuola | 2026-10-21 |
-| WEB-5: esiti dello scrutinio finale, carenze, recupero e corsi (la pagella per la famiglia resta in SCR-W18) | 2026-10-21 |
+| WEB-5: esiti dello scrutinio finale, carenze, recupero e corsi (la pagella per la famiglia è SCR-W18) | 2026-10-21 |
 | WEB-7: famiglie con deleghe, moduli, messaggi e notifiche; tutore escluso dalla segreteria | 2026-10-21 |
 | WEB-10: segreteria con importazioni CSV e anteprima, esportazione, cambio di classe, passaggio d’anno con anteprima | 2026-10-21 |
 | WEB-13: statistiche, prenotazioni, libri di testo e certificazione delle competenze | 2026-10-21 |

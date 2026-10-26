@@ -405,7 +405,7 @@ function navigation(session: Session, todo: number | null): NavGroup[] {
             ? [{ href: `${base}/piano`, label: 'PEI, PDP e PFI' }]
             : []),
           ...(s.relation === 'guardian' ? [{ href: `${base}/pagamenti`, label: 'Pagamenti' }] : []),
-          { href: `${base}/pagelle`, label: 'Pagelle', count: 'presto' },
+          { href: `${base}/pagelle`, label: 'Pagelle' },
           { href: `${base}/corsi`, label: 'Corsi e sportelli' },
           ...(s.relation === 'guardian'
             ? [{ href: `${base}/deleghe`, label: 'Deleghe al ritiro' }]
