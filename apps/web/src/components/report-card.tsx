@@ -86,7 +86,7 @@ export function ReportCardView({
       </dl>
       {r.debts.length > 0 ? (
         <>
-          <h3 style={{ fontSize: 15, fontWeight: 600, marginTop: 16 }}>Carenze da recuperare</h3>
+          <h3 style={{ fontSize: 16, fontWeight: 600, marginTop: 16 }}>Carenze da recuperare</h3>
           <ul className="plain stack tight" style={{ marginTop: 6 }}>
             {r.debts.map((d) => (
               <li key={d.subjectName}>

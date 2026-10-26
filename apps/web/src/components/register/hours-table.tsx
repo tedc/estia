@@ -1,8 +1,10 @@
 'use client';
 
+import { SignatureIcon } from '@phosphor-icons/react';
 import { type Lesson, StudyGroupSchema } from '@registro/contracts';
 import { type FormEvent, useState } from 'react';
 import { z } from 'zod';
+import { DateField, SelectField } from '@/components/fields';
 import { useSession } from '@/components/session';
 import { useToast } from '@/components/toast';
 import { Dialog, Scroll } from '@/components/ui';
@@ -183,7 +185,13 @@ export function HoursTable({
             return (
               <tr
                 key={slot}
-                className={slot === selected ? 'focus' : undefined}
+                className={[
+                  'hour',
+                  slot === selected ? 'focus' : '',
+                  lesson ? 'hour-signed' : planned.length > 0 || canSign ? 'hour-todo' : '',
+                ]
+                  .filter(Boolean)
+                  .join(' ')}
                 onFocusCapture={() => onSelect(slot)}
               >
                 <th scope="row" className="num" style={{ whiteSpace: 'nowrap' }}>
@@ -192,12 +200,11 @@ export function HoursTable({
                     className="cellbtn"
                     onClick={() => onSelect(slot)}
                     aria-pressed={slot === selected}
-                    aria-label={`${ordinal(slot)} ora, apri l’appello`}
                   >
-                    <strong>{ordinal(slot)}</strong>
+                    <span className="hour-n">{ordinal(slot)}</span>{' '}
+                    <span className="hour-t">{bell?.startsAt}</span>
+                    <span className="sr-only">, apri l’appello</span>
                   </button>
-                  <br />
-                  <span className="label">{bell?.startsAt}</span>
                 </th>
                 <td>
                   {lesson ? (
@@ -260,25 +267,21 @@ export function HoursTable({
                     >
                       <input
                         name="topic"
-                        className="input small"
-                        placeholder="Argomento, poi Invio per firmare"
+                        className="inline-input"
+                        placeholder="Scrivi l’argomento, poi Invio per firmare"
                         aria-label={`Argomento della ${ordinal(slot)} ora`}
                         maxLength={2000}
                       />
                       <div className="actions">
                         {subjectChoices.length > 1 ? (
-                          <select
+                          <SelectField
+                            label="Materia"
+                            hideLabel
                             name="subjectId"
-                            className="input small"
-                            aria-label="Materia"
-                            style={{ width: 'auto' }}
-                          >
-                            {subjectChoices.map((s) => (
-                              <option key={s} value={s}>
-                                {subjectName(s)}
-                              </option>
-                            ))}
-                          </select>
+                            required
+                            className="compact"
+                            options={subjectChoices.map((s) => [s, subjectName(s)] as const)}
+                          />
                         ) : (
                           <input type="hidden" name="subjectId" value={subjectChoices[0] ?? ''} />
                         )}
@@ -290,11 +293,13 @@ export function HoursTable({
                             )}
                           </span>
                         ) : null}
-                        <label className="check" style={{ fontSize: 13 }}>
-                          <input type="checkbox" name="civic_education" /> Ed. civica
+                        <label className="chip">
+                          <input type="checkbox" name="civic_education" className="sr-only" />
+                          Ed. civica
                         </label>
-                        <label className="check" style={{ fontSize: 13 }}>
-                          <input type="checkbox" name="orientation" /> Orientamento
+                        <label className="chip">
+                          <input type="checkbox" name="orientation" className="sr-only" />
+                          Orientamento
                         </label>
                       </div>
                     </form>
@@ -340,19 +345,18 @@ export function HoursTable({
                       <input
                         form={`sign-${slot}`}
                         name="homework"
-                        className="input small"
-                        placeholder="Compiti (facoltativo)"
+                        className="inline-input"
+                        placeholder="Compiti, se ce ne sono"
                         aria-label={`Compiti della ${ordinal(slot)} ora`}
                         maxLength={2000}
                       />
-                      <input
+                      <DateField
                         form={`sign-${slot}`}
                         name="dueOn"
-                        type="date"
-                        className="input small"
+                        label="Per il"
+                        className="compact inline-label"
                         defaultValue={addDays(date, weekdayOf(date) >= 5 ? 3 : 1)}
                         min={date}
-                        aria-label="Consegna dei compiti"
                       />
                     </div>
                   ) : null}
@@ -386,12 +390,16 @@ export function HoursTable({
                     </div>
                   ) : canSign ? (
                     <button type="submit" form={`sign-${slot}`} className="btn small accent">
+                      <SignatureIcon size={15} weight="bold" aria-hidden="true" />
                       Firma
                     </button>
                   ) : sub ? (
                     <span className="tag amber">Supplenza assegnata</span>
                   ) : (
-                    <span className="label">Da firmare</span>
+                    <span className="tag amber">
+                      <span className="dot" />
+                      Da firmare
+                    </span>
                   )}
                 </td>
               </tr>

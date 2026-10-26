@@ -155,7 +155,7 @@ export default function ImportPage() {
                   setPreview(null);
                 }}
                 placeholder={EXAMPLES[kind]}
-                style={{ minHeight: 160, fontFamily: 'ui-monospace, monospace', fontSize: 13 }}
+                style={{ minHeight: 160, fontFamily: 'ui-monospace, monospace', fontSize: 14 }}
               />
             </label>
             <p className="label" id="import-hint">

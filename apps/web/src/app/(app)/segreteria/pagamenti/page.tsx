@@ -187,7 +187,7 @@ export default function PaymentsPage() {
                         </td>
                         <td className="r num">{euro(n.amountCents)}</td>
                         <td className="num">{formatDate(n.dueOn)}</td>
-                        <td className="num" style={{ fontSize: 13 }}>
+                        <td className="num" style={{ fontSize: 14 }}>
                           {n.noticeCode}
                         </td>
                         <td>

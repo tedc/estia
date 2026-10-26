@@ -1,13 +1,14 @@
 import type { Metadata, Viewport } from 'next';
-import { Inter } from 'next/font/google';
+import { Titillium_Web } from 'next/font/google';
 import type { ReactNode } from 'react';
 import { ToastProvider } from '@/components/toast';
 import './globals.css';
 
-// Inter for everything, served from our own build (next/font): tabular figures for grades.
-const sans = Inter({
+// Titillium Web, the typeface of the Italian public administration (Designers Italia, the
+// Ministry's sites), served from our own build (next/font). Its figures are already tabular.
+const sans = Titillium_Web({
   subsets: ['latin'],
-  weight: ['400', '500', '600', '700'],
+  weight: ['400', '600', '700'],
   variable: '--font-sans',
   display: 'swap',
 });

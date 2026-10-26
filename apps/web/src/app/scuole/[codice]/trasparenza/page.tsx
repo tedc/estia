@@ -69,7 +69,7 @@ export default function PublicTransparencyPage() {
               </div>
               {s.items.map((i) => (
                 <article key={i.id} style={{ marginTop: 12 }}>
-                  <ItemHeading style={{ fontSize: 14.5, fontWeight: 600, margin: 0 }}>
+                  <ItemHeading style={{ fontSize: 15.5, fontWeight: 600, margin: 0 }}>
                     {i.title}
                   </ItemHeading>
                   <p className="label">Aggiornato il {formatDate(i.updatedAt)}</p>

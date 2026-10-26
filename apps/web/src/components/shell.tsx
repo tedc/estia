@@ -1,44 +1,44 @@
 'use client';
 
-import { TodayResponseSchema } from '@registro/contracts';
 import {
-  Archive,
-  Award,
-  BarChart3,
-  Bell,
-  BookMarked,
-  BookOpen,
-  Briefcase,
-  Bus,
-  CalendarDays,
-  CalendarRange,
-  ClipboardCheck,
-  Clock,
-  CreditCard,
-  DoorOpen,
-  Eye,
-  FileCheck,
-  FileStack,
-  FileText,
-  FolderOpen,
-  GraduationCap,
-  LayoutDashboard,
-  LifeBuoy,
-  type LucideIcon,
-  Megaphone,
-  MessagesSquare,
-  Network,
-  Scale,
-  School,
-  Settings2,
-  Shuffle,
-  Stamp,
-  Sun,
-  Upload,
-  UserCog,
-  Users,
-  UsersRound,
-} from 'lucide-react';
+  ArchiveIcon,
+  ArrowsLeftRightIcon,
+  BellIcon,
+  BookBookmarkIcon,
+  BookOpenIcon,
+  BriefcaseIcon,
+  BusIcon,
+  CalendarBlankIcon,
+  CalendarDotsIcon,
+  ChalkboardIcon,
+  ChartBarIcon,
+  ChatsCircleIcon,
+  ClipboardTextIcon,
+  ClockIcon,
+  CreditCardIcon,
+  DoorIcon,
+  EyeIcon,
+  FilesIcon,
+  FolderOpenIcon,
+  GraduationCapIcon,
+  LifebuoyIcon,
+  MedalIcon,
+  MegaphoneIcon,
+  NewspaperIcon,
+  type Icon as PhosphorIcon,
+  ScalesIcon,
+  SealCheckIcon,
+  SlidersHorizontalIcon,
+  SquaresFourIcon,
+  StampIcon,
+  SunHorizonIcon,
+  TreeStructureIcon,
+  UploadSimpleIcon,
+  UserGearIcon,
+  UsersIcon,
+  UsersThreeIcon,
+} from '@phosphor-icons/react';
+import { TodayResponseSchema } from '@registro/contracts';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
@@ -228,7 +228,7 @@ export function Shell({ session, children }: { session: Session; children: React
                 aria-current={current(item) ? 'page' : undefined}
               >
                 <span className="nav-label">
-                  <NavIcon href={item.href} />
+                  <NavIcon href={item.href} active={current(item) === true} />
                   <span>{item.label}</span>
                 </span>
                 {item.count !== undefined ? (
@@ -443,49 +443,49 @@ function FamilyTabbar({ session, pathname }: { session: Session; pathname: strin
 }
 
 /** One icon per area of the sidebar, by the start of its path; the label still carries the meaning. */
-const NAV_ICONS: [prefix: string, icon: LucideIcon][] = [
-  ['/oggi', Sun],
-  ['/agenda', CalendarDays],
-  ['/comunicazioni', Megaphone],
-  ['/messaggi', MessagesSquare],
-  ['/colloqui', Users],
-  ['/uscite', Bus],
-  ['/orario', Clock],
-  ['/classi/', School],
-  ['/scrutini', ClipboardCheck],
-  ['/recupero', LifeBuoy],
-  ['/organi', Scale],
-  ['/pfi', GraduationCap],
-  ['/documenti', FolderOpen],
-  ['/prenotazioni', DoorOpen],
-  ['/libri', BookOpen],
-  ['/competenze', Award],
-  ['/statistiche', BarChart3],
-  ['/personale', Briefcase],
-  ['/notifiche', Bell],
-  ['/famiglia', UsersRound],
-  ['/segreteria/studenti', GraduationCap],
-  ['/segreteria/persone', UserCog],
-  ['/segreteria/importa', Upload],
-  ['/segreteria/classi', School],
-  ['/segreteria/gruppi', Network],
-  ['/segreteria/orario', Clock],
-  ['/segreteria/anno', CalendarRange],
-  ['/segreteria/calendario', CalendarDays],
-  ['/segreteria/parametri', Settings2],
-  ['/segreteria/supplenze', Shuffle],
-  ['/segreteria/personale', Briefcase],
-  ['/segreteria/circolari', FileText],
-  ['/segreteria/protocollo', Stamp],
-  ['/segreteria/albo', Archive],
-  ['/segreteria/moduli', FileCheck],
-  ['/segreteria/trasparenza', Eye],
-  ['/segreteria/pagamenti', CreditCard],
-  ['/segreteria', LayoutDashboard],
+const NAV_ICONS: [prefix: string, icon: PhosphorIcon][] = [
+  ['/oggi', SunHorizonIcon],
+  ['/agenda', CalendarDotsIcon],
+  ['/comunicazioni', MegaphoneIcon],
+  ['/messaggi', ChatsCircleIcon],
+  ['/colloqui', UsersIcon],
+  ['/uscite', BusIcon],
+  ['/orario', ClockIcon],
+  ['/classi/', ChalkboardIcon],
+  ['/scrutini', ClipboardTextIcon],
+  ['/recupero', LifebuoyIcon],
+  ['/organi', ScalesIcon],
+  ['/pfi', GraduationCapIcon],
+  ['/documenti', FolderOpenIcon],
+  ['/prenotazioni', DoorIcon],
+  ['/libri', BookOpenIcon],
+  ['/competenze', MedalIcon],
+  ['/statistiche', ChartBarIcon],
+  ['/personale', BriefcaseIcon],
+  ['/notifiche', BellIcon],
+  ['/famiglia', UsersThreeIcon],
+  ['/segreteria/studenti', GraduationCapIcon],
+  ['/segreteria/persone', UserGearIcon],
+  ['/segreteria/importa', UploadSimpleIcon],
+  ['/segreteria/classi', ChalkboardIcon],
+  ['/segreteria/gruppi', TreeStructureIcon],
+  ['/segreteria/orario', ClockIcon],
+  ['/segreteria/anno', CalendarBlankIcon],
+  ['/segreteria/calendario', CalendarDotsIcon],
+  ['/segreteria/parametri', SlidersHorizontalIcon],
+  ['/segreteria/supplenze', ArrowsLeftRightIcon],
+  ['/segreteria/personale', BriefcaseIcon],
+  ['/segreteria/circolari', NewspaperIcon],
+  ['/segreteria/protocollo', StampIcon],
+  ['/segreteria/albo', ArchiveIcon],
+  ['/segreteria/moduli', SealCheckIcon],
+  ['/segreteria/trasparenza', EyeIcon],
+  ['/segreteria/pagamenti', CreditCardIcon],
+  ['/segreteria', SquaresFourIcon],
 ];
 
-function NavIcon({ href }: { href: string }) {
+function NavIcon({ href, active }: { href: string; active: boolean }) {
   const match = NAV_ICONS.find(([prefix]) => href === prefix || href.startsWith(prefix));
-  const Glyph = match?.[1] ?? (href.includes('/registro') ? BookMarked : FileStack);
-  return <Glyph size={16} strokeWidth={1.75} aria-hidden="true" />;
+  const Glyph = match?.[1] ?? (href.includes('/registro') ? BookBookmarkIcon : FilesIcon);
+  return <Glyph size={17} weight={active ? 'duotone' : 'regular'} aria-hidden="true" />;
 }

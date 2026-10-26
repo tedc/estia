@@ -124,7 +124,7 @@ export default function EvacuationPage() {
             </table>
           </div>
           <div>
-            <h3 style={{ fontSize: 15.5, fontWeight: 600, marginTop: 16 }}>
+            <h3 style={{ fontSize: 16.5, fontWeight: 600, marginTop: 16 }}>
               Non in aula ({data.away.length})
             </h3>
             <ul className="plain stack tight" style={{ marginTop: 8 }}>

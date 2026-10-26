@@ -332,7 +332,7 @@ function DraftView({
         </div>
       </div>
       <div>
-        <h3 className="label" style={{ marginTop: 12, fontWeight: 500 }}>
+        <h3 className="label" style={{ marginTop: 12, fontWeight: 600 }}>
           Iter
         </h3>
         <ol className="steps">
@@ -453,7 +453,7 @@ function ReceiptsDialog({ id, onClose }: { id: string; onClose: () => void }) {
             <p className="label">Hanno preso visione tutti.</p>
           ) : (
             <>
-              <h3 className="label" style={{ fontWeight: 500 }}>
+              <h3 className="label" style={{ fontWeight: 600 }}>
                 Mancano ({data.missing.length})
               </h3>
               <ul className="plain stack tight" style={{ maxHeight: 280, overflowY: 'auto' }}>

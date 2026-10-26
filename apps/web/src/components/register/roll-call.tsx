@@ -3,6 +3,7 @@
 import type { AttendanceEvent, RollCallEntry } from '@registro/contracts';
 import Link from 'next/link';
 import { type FormEvent, type KeyboardEvent, useState } from 'react';
+import { SelectField, TimeField } from '@/components/fields';
 import { useSession } from '@/components/session';
 import { useToast } from '@/components/toast';
 import { Avatar, Dialog, GradeChip, Scroll } from '@/components/ui';
@@ -165,21 +166,13 @@ export function RollCall({
           <span className="kbd">E</span> <span className="kbd">U</span>
         </span>
         {gradeSubjectId ? (
-          <label className="label actions">
-            Voti di {subjectName(gradeSubjectId)}:
-            <select
-              className="input small"
-              style={{ width: 'auto' }}
-              value={gradeKind}
-              onChange={(e) => setGradeKind(e.target.value as typeof gradeKind)}
-            >
-              {Object.entries(GRADE_KIND_LABELS).map(([k, v]) => (
-                <option key={k} value={k}>
-                  {v}
-                </option>
-              ))}
-            </select>
-          </label>
+          <SelectField
+            label={`Voti di ${subjectName(gradeSubjectId)}`}
+            className="compact inline-label"
+            value={gradeKind}
+            onChange={(k) => setGradeKind(k as typeof gradeKind)}
+            options={Object.entries(GRADE_KIND_LABELS).map(([k, v]) => [k, v] as const)}
+          />
         ) : null}
       </div>
       <Scroll>
@@ -215,7 +208,7 @@ export function RollCall({
                   <th scope="row">
                     <div className="who">
                       <Avatar givenName={entry.givenName} familyName={entry.familyName} />
-                      <Link href={`/studenti/${entry.studentId}`} style={{ color: 'inherit' }}>
+                      <Link href={`/studenti/${entry.studentId}`} className="quiet-link">
                         {name}
                       </Link>
                     </div>
@@ -248,12 +241,13 @@ export function RollCall({
                         <span className="label">
                           {isEditing.kind === 'late_entry' ? 'Entra alle' : 'Esce alle'}
                         </span>
-                        <input
+                        <TimeField
+                          label="Ora effettiva"
+                          hideLabel
                           name="clock"
-                          type="time"
                           required
-                          className="input small"
-                          style={{ width: 110 }}
+                          autoFocus
+                          className="compact"
                           defaultValue={
                             isEditing.kind === 'early_exit' && permissionExit
                               ? permissionExit.clockTime
@@ -261,23 +255,18 @@ export function RollCall({
                                 ? nowClock()
                                 : data.bells[slot - 1]?.startsAt
                           }
-                          aria-label="Ora effettiva"
-                          // biome-ignore lint/a11y/noAutofocus: opened on purpose by the teacher.
-                          autoFocus
                         />
-                        <select
+                        <SelectField
+                          label="Chi autorizza"
+                          hideLabel
                           name="by"
-                          className="input small"
-                          style={{ width: 'auto' }}
-                          aria-label="Chi autorizza"
-                        >
-                          <option value="teacher">Autorizzo io</option>
-                          {presidenza.map((p) => (
-                            <option key={p.userId} value={`admin:${p.userId}`}>
-                              {p.displayName}
-                            </option>
-                          ))}
-                        </select>
+                          required
+                          className="compact"
+                          options={[
+                            ['teacher', 'Autorizzo io'] as const,
+                            ...presidenza.map((p) => [`admin:${p.userId}`, p.displayName] as const),
+                          ]}
+                        />
                         <button type="submit" className="btn small accent">
                           Salva
                         </button>

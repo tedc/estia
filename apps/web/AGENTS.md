@@ -17,8 +17,9 @@ browser con il cookie di sessione. Leggi questo file, poi solo i file della sche
   `Checkbox`): mai `<select>`, `<input type="date">`/`"time"` o checkbox nativi. Hanno l'etichetta
   dentro (`label`) e mandano una stringa con `name`, quindi `FormData` funziona come prima.
 - Testi in italiano semplice; ogni stato vuoto o errore dice cosa fare.
-- Titoli di pagina sobri (`.title`, 21 px, Inter): prima la densità d'informazione. Caricamenti con
-  `Loading` (skeleton), mai un testo «Carico…» a mano; icone da `lucide-react`.
+- Titoli di pagina (`.title`, 26 px, Titillium Web bold); prima la densità d'informazione. Caricamenti
+  con `Loading` (skeleton), mai un testo «Carico…» a mano; icone da `@phosphor-icons/react` (nomi
+  con `Icon` in fondo, per esempio `CalendarDotsIcon`).
 - Riferimento visivo di ogni schermata: `docs/design/mockup/` (elenco nel README).
 - Prima di usare un'API di Next leggi `node_modules/next/dist/docs/`. Evita `useSearchParams`
   (vuole un `Suspense`): leggi `window.location.search` in un effetto.

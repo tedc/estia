@@ -1,7 +1,13 @@
 'use client';
 
 import { type CalendarDate, parseDate, parseTime, type Time } from '@internationalized/date';
-import { CalendarDays, Check, ChevronLeft, ChevronRight, ChevronsUpDown } from 'lucide-react';
+import {
+  CalendarDotsIcon,
+  CaretLeftIcon,
+  CaretRightIcon,
+  CaretUpDownIcon,
+  CheckIcon,
+} from '@phosphor-icons/react';
 import type { ReactNode } from 'react';
 import {
   Checkbox as AriaCheckbox,
@@ -93,7 +99,7 @@ export function SelectField<T extends string>({
       <Label className={hideLabel ? 'sr-only' : 'f-label'}>{label}</Label>
       <Button className="f-control f-select">
         <SelectValue className="f-value" />
-        <ChevronsUpDown size={14} aria-hidden="true" className="f-icon" />
+        <CaretUpDownIcon size={14} aria-hidden="true" className="f-icon" />
       </Button>
       {hint ? (
         <Text slot="description" className="f-hint">
@@ -111,7 +117,7 @@ export function SelectField<T extends string>({
                     {item.label}
                     {item.hint ? <small>{item.hint}</small> : null}
                   </span>
-                  {isSelected ? <Check size={14} aria-hidden="true" /> : null}
+                  {isSelected ? <CheckIcon size={14} weight="bold" aria-hidden="true" /> : null}
                 </>
               )}
             </ListBoxItem>
@@ -145,7 +151,10 @@ export function DateField({
   onChange,
   min,
   max,
+  form,
 }: Common & {
+  /** The id of a `<form>` elsewhere in the page, as for a native input. */
+  form?: string;
   value?: string | null;
   defaultValue?: string;
   onChange?: (iso: string | null) => void;
@@ -157,6 +166,7 @@ export function DateField({
       <DatePicker
         className={`f-field${className ? ` ${className}` : ''}`}
         name={name}
+        form={form}
         isRequired={required}
         isDisabled={disabled}
         value={value === undefined ? undefined : toDate(value)}
@@ -171,7 +181,7 @@ export function DateField({
             {(segment) => <DateSegment segment={segment} className="f-segment" />}
           </DateInput>
           <Button className="f-date-button" aria-label="Apri il calendario">
-            <CalendarDays size={14} aria-hidden="true" />
+            <CalendarDotsIcon size={14} aria-hidden="true" />
           </Button>
         </Group>
         {hint ? (
@@ -185,11 +195,11 @@ export function DateField({
             <Calendar className="f-calendar">
               <header>
                 <Button slot="previous" className="f-cal-nav" aria-label="Mese precedente">
-                  <ChevronLeft size={16} aria-hidden="true" />
+                  <CaretLeftIcon size={16} aria-hidden="true" />
                 </Button>
                 <Heading className="f-cal-title" />
                 <Button slot="next" className="f-cal-nav" aria-label="Mese successivo">
-                  <ChevronRight size={16} aria-hidden="true" />
+                  <CaretRightIcon size={16} aria-hidden="true" />
                 </Button>
               </header>
               <CalendarGrid weekdayStyle="short">
@@ -231,10 +241,12 @@ export function TimeField({
   value,
   defaultValue,
   onChange,
+  autoFocus,
 }: Common & {
   value?: string | null;
   defaultValue?: string;
   onChange?: (hhmm: string | null) => void;
+  autoFocus?: boolean;
 }) {
   return (
     <I18nProvider locale="it-IT">
@@ -244,6 +256,7 @@ export function TimeField({
         isRequired={required}
         isDisabled={disabled}
         hourCycle={24}
+        autoFocus={autoFocus}
         value={value === undefined ? undefined : toTime(value)}
         defaultValue={toTime(defaultValue)}
         onChange={(t) => onChange?.(t ? t.toString().slice(0, 5) : null)}
@@ -296,7 +309,7 @@ export function Checkbox({
       {({ isSelected }) => (
         <>
           <span className="f-box" aria-hidden="true">
-            {isSelected ? <Check size={11} strokeWidth={3} /> : null}
+            {isSelected ? <CheckIcon size={11} weight="bold" /> : null}
           </span>
           <span>{children}</span>
         </>

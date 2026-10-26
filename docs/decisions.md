@@ -1560,3 +1560,15 @@ Ogni controllo manda una stringa con `name`, quindi i form con `FormData` restan
 **Alternative scartate.** Radix UI (niente campo data); shadcn/ui (porta Tailwind e un aspetto
 già visto ovunque); controlli fatti a mano.
 
+## 2026-10-26 — Titillium Web, blu del Ministero e icone Phosphor
+
+**Decisione.** Titillium Web al posto di Inter, `--ink` `#003366` al posto di `#17324d`, Phosphor
+al posto di Lucide.
+
+**Perché.** L'umano vuole una cosa istituzionale e più moderna. Titillium e `#003366` sono quelli
+dei siti del Ministero (verificato il 26/10 sul suo foglio di stile) e di Designers Italia; Inter
+era rimasto per le cifre tabulari, ma le cifre di Titillium sono già tutte larghe uguali (misurate
+nel browser). Phosphor ha più pesi (il duotone segna la voce attiva) e un disegno più morbido.
+**Effetti.** Titillium a parità di corpo è più piccolo: tutte le dimensioni sono salite di un punto
+(base 15 px); non ha il peso 500, quindi i 500 sono diventati 600.
+

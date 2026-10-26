@@ -169,7 +169,7 @@ export default function SubstitutionsPage() {
                         </option>
                       ))}
                     </select>
-                    <label className="check" style={{ fontSize: 13 }}>
+                    <label className="check" style={{ fontSize: 14 }}>
                       <input type="checkbox" name="recovers" /> Recupera ore dovute
                     </label>
                     <button

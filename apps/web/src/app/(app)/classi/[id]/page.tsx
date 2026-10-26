@@ -4,6 +4,7 @@ import { useParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { type Command, useCommands } from '@/components/palette';
 import { loadDay } from '@/components/register/day-data';
+import { DayStrip } from '@/components/register/day-strip';
 import { HoursTable } from '@/components/register/hours-table';
 import { RollCall } from '@/components/register/roll-call';
 import {
@@ -17,9 +18,7 @@ import { useToast } from '@/components/toast';
 import { Block, ErrorNote, Loading } from '@/components/ui';
 import { useLoad } from '@/components/use-load';
 import {
-  capitalize,
   GRADE_KIND_LABELS,
-  longDate,
   nowClock,
   ordinal,
   stepSchoolDay,
@@ -175,44 +174,13 @@ export default function ClassDayPage() {
   );
   useCommands(commands, quick);
 
-  const isToday = date === todayIso();
   return (
     <>
-      <div className="actions" style={{ marginTop: 18 }}>
-        <button
-          type="button"
-          className="btn ghost small icon"
-          aria-label="Giorno precedente"
-          onClick={() => setDate(stepSchoolDay(date, -1))}
-        >
-          ‹
-        </button>
-        <label className="sr-only" htmlFor="day">
-          Giorno
-        </label>
-        <input
-          id="day"
-          type="date"
-          className="input small"
-          style={{ width: 'auto' }}
-          value={date}
-          onChange={(e) => e.target.value && setDate(e.target.value)}
-        />
-        <button
-          type="button"
-          className="btn ghost small icon"
-          aria-label="Giorno successivo"
-          onClick={() => setDate(stepSchoolDay(date, 1))}
-        >
-          ›
-        </button>
-        <strong>{capitalize(longDate(date))}</strong>
-        {!isToday ? (
-          <button type="button" className="btn small line" onClick={() => setDate(todayIso())}>
-            Oggi
-          </button>
-        ) : null}
-      </div>
+      <DayStrip
+        date={date}
+        onChange={setDate}
+        saturday={data?.timetable.entries.some((e) => e.weekday === 6) ?? false}
+      />
 
       {error ? <ErrorNote error={error} retry={reload} /> : null}
       {!data ? (
@@ -239,32 +207,29 @@ export default function ClassDayPage() {
               onChanged={() => void reload()}
             />
           </Block>
-          <div className="cols">
-            <Block
-              title={`Appello della ${ordinal(slot)} ora`}
-              hint={`${data.bells[slot - 1]?.startsAt ?? ''}–${data.bells[slot - 1]?.endsAt ?? ''}. Scegli l’ora dalla tabella sopra, o scrivi con ⌘K «Neri assente».`}
-              className="wide"
-            >
-              <RollCall
-                classId={classId}
-                date={date}
-                slot={slot}
-                data={data}
-                gradeSubjectId={gradeSubjectId}
-                onChanged={() => void reload()}
-              />
-            </Block>
-            <aside>
-              <Annotations
-                classId={classId}
-                date={date}
-                data={data}
-                onChanged={() => void reload()}
-              />
-              <DayNotes classId={classId} date={date} data={data} onChanged={() => void reload()} />
-              <MandatoryHours data={data} />
-              <DueHomework data={data} />
-            </aside>
+          <Block
+            title={`Appello della ${ordinal(slot)} ora`}
+            hint={`${data.bells[slot - 1]?.startsAt ?? ''}–${data.bells[slot - 1]?.endsAt ?? ''}. Scegli l’ora dalla tabella sopra, o scrivi con ⌘K «Neri assente».`}
+          >
+            <RollCall
+              classId={classId}
+              date={date}
+              slot={slot}
+              data={data}
+              gradeSubjectId={gradeSubjectId}
+              onChanged={() => void reload()}
+            />
+          </Block>
+          <div className="panels">
+            <Annotations
+              classId={classId}
+              date={date}
+              data={data}
+              onChanged={() => void reload()}
+            />
+            <DayNotes classId={classId} date={date} data={data} onChanged={() => void reload()} />
+            <MandatoryHours data={data} />
+            <DueHomework data={data} />
           </div>
         </>
       )}

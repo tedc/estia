@@ -289,7 +289,7 @@ function DocumentEditor({
           value={text}
           readOnly={!editable}
           onChange={(e) => setText(e.target.value)}
-          style={{ minHeight: 320, fontSize: 15, lineHeight: 1.6 }}
+          style={{ minHeight: 320, fontSize: 16, lineHeight: 1.6 }}
         />
       </label>
       <div className="actions" style={{ marginTop: 10 }}>

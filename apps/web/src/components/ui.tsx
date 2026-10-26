@@ -1,6 +1,6 @@
 'use client';
 
-import { X } from 'lucide-react';
+import { XIcon } from '@phosphor-icons/react';
 import {
   type CSSProperties,
   type KeyboardEvent,
@@ -253,7 +253,7 @@ export function Dialog({
             data-close
             onClick={onClose}
           >
-            <X size={16} aria-hidden="true" />
+            <XIcon size={16} aria-hidden="true" />
           </button>
         </div>
         {children}

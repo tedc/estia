@@ -739,7 +739,7 @@ function UpcomingAssessments({
   const sorted = [...items].sort((a, b) => a.date.localeCompare(b.date));
   return (
     <div style={{ marginTop: 24 }}>
-      <h3 className="label" style={{ fontWeight: 500 }}>
+      <h3 className="label" style={{ fontWeight: 600 }}>
         Verifiche nei prossimi 7 giorni
       </h3>
       <ul className="plain todo-list">
@@ -789,7 +789,7 @@ function DerogationItem({
           {ATTENDANCE_LABELS[j.eventKind]} del {formatDate(j.eventDate)}: «{j.reason}»
         </small>
       </div>
-      <label className="check" style={{ fontSize: 13 }}>
+      <label className="check" style={{ fontSize: 14 }}>
         <input
           type="checkbox"
           checked={derogation}

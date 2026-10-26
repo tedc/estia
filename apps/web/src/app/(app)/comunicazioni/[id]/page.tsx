@@ -139,7 +139,7 @@ export default function CommunicationPage() {
                   .join('; ')}
               </p>
             ) : null}
-            <h3 className="label" style={{ marginTop: 14, fontWeight: 500 }}>
+            <h3 className="label" style={{ marginTop: 14, fontWeight: 600 }}>
               {r.unread > 0 ? `Non hanno ancora letto (${r.unread})` : 'Hanno letto tutti'}
             </h3>
             <ul className="plain todo-list">
