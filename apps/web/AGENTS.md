@@ -38,6 +38,7 @@ browser con il cookie di sessione. Leggi questo file, poi solo i file della sche
 | `src/app/(app)/famiglia/[sid]/*`                                                | area di genitori e studenti, prima il telefono                                                                                 |
 | `src/app/scuole/[codice]/albo`, `trasparenza`                                   | pagine pubbliche, senza accesso                                                                                                |
 | `src/app/accedi`                                                                | accesso; `sviluppo` = SPID simulato, solo in `next dev`                                                                        |
+| `src/app/scegli-password`                                                       | scelta della password dal link dell’invito (`?token=`)                                                                         |
 | `e2e/`                                                                          | Playwright, scuola di prova (`demo-school.ts`), un file per area                                                               |
 
 ## Come si chiama l'API

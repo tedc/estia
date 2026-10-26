@@ -26,7 +26,7 @@ Il commit rilancia `pnpm check` da solo (`.githooks/pre-commit`).
 ## Prossima azione
 
 Dall'indice `docs/gaps.md`, per livello:
-- **facile** (modelli gratuiti): SCR-W21, PWA-2, AUTH-3, NOT-3;
+- **facile** (modelli gratuiti): PWA-2, AUTH-3, NOT-3;
 - **media** (con `/rivedi`): OPS-1, STAT-1, MOB-1, CLI-1, PUB-1, TS-1;
 - **difficile** (modello forte): 25 schede, quasi tutte perché vogliono una migrazione (il motivo è
   nella scheda); molte hanno già la specifica con i test saltati;
