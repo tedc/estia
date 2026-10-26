@@ -1547,3 +1547,16 @@ un foglio condiviso «chiunque abbia il link» (dati di studenti esposti) o l'ac
 **Alternative scartate.** SheetJS da npm (versione ferma con vulnerabilità note); conversione
 nell'API; import da link di Google Sheets.
 
+## 2026-10-26 — Controlli dei form disegnati da noi su React Aria Components
+
+**Decisione.** Select, date, ore e checkbox sono componenti nostri (`apps/web/src/components/fields.tsx`)
+costruiti su `react-aria-components` (Adobe, Apache-2.0) con `@internationalized/date`; l'aspetto,
+sullo stile di Linear chiesto dall'umano, è tutto in `globals.css` (`.f-*`).
+
+**Perché.** L'umano ha bocciato i controlli nativi («robe standard»). Una select o un calendario
+fatti a mano sbagliano facilmente tastiera e lettori di schermo, che per la PA sono un obbligo
+(WCAG 2.1 AA); React Aria li risolve senza imporre una grafica e conosce il calendario italiano.
+Ogni controllo manda una stringa con `name`, quindi i form con `FormData` restano uguali.
+**Alternative scartate.** Radix UI (niente campo data); shadcn/ui (porta Tailwind e un aspetto
+già visto ovunque); controlli fatti a mano.
+

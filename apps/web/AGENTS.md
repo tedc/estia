@@ -13,6 +13,9 @@ browser con il cookie di sessione. Leggi questo file, poi solo i file della sche
 - Gli atti non si cancellano: si annullano con un motivo (`CancelDialog`).
 - WCAG 2.1 AA: tabelle con `<th scope>`, etichette su ogni campo, gruppi di pulsanti in
   `<fieldset>` con `<legend>`, focus visibile, niente informazione solo nel colore.
+- Controlli dei form da `src/components/fields.tsx` (`SelectField`, `DateField`, `TimeField`,
+  `Checkbox`): mai `<select>`, `<input type="date">`/`"time"` o checkbox nativi. Hanno l'etichetta
+  dentro (`label`) e mandano una stringa con `name`, quindi `FormData` funziona come prima.
 - Testi in italiano semplice; ogni stato vuoto o errore dice cosa fare.
 - Titoli di pagina sobri (`.title`, 21 px, Inter): prima la densità d'informazione. Caricamenti con
   `Loading` (skeleton), mai un testo «Carico…» a mano; icone da `lucide-react`.
@@ -61,8 +64,9 @@ volta; dopo una modifica di questi elenchi chiama `reload()` della sessione.
 ## Componenti da riusare
 
 | File                                   | Componenti                                                          |
-|---------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------|
+|----------------------------------------|---------------------------------------------------------------------|
 | `src/components/ui.tsx`                | `PageHead`, `Block`, `Empty`, `ErrorNote`, `Dialog`, `GradeChip`, … |
+| `src/components/fields.tsx`            | `SelectField`, `DateField`, `TimeField`, `Checkbox`                 |
 | `src/components/register/*`            | ore del giorno, appello, annotazioni, `NoteDialog`, `CancelDialog`  |
 | `src/components/agenda-week.tsx`       | settimana con verifiche e compiti                                   |
 | `src/components/timetable-grid.tsx`    | orario settimanale come tabella                                     |

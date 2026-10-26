@@ -9,6 +9,7 @@ import {
 import Link from 'next/link';
 import { useState } from 'react';
 import { z } from 'zod';
+import { Checkbox, DateField, SelectField } from '@/components/fields';
 import { CancelDialog } from '@/components/register/hours-table';
 import { useSession } from '@/components/session';
 import { useToast } from '@/components/toast';
@@ -183,16 +184,12 @@ function ProposeForm({
       }}
     >
       <div className="form-row">
-        <label className="field">
-          Tipo
-          <select value={kind} onChange={(e) => setKind(e.target.value as typeof kind)}>
-            {FIELD_TRIP_KINDS.map((k) => (
-              <option key={k} value={k}>
-                {FIELD_TRIP_KIND_LABELS[k]}
-              </option>
-            ))}
-          </select>
-        </label>
+        <SelectField
+          label="Tipo"
+          value={kind}
+          onChange={setKind}
+          options={FIELD_TRIP_KINDS.map((k) => [k, FIELD_TRIP_KIND_LABELS[k] ?? k] as const)}
+        />
         <label className="field">
           Titolo
           <input
@@ -209,14 +206,8 @@ function ProposeForm({
         <input name="destination" required minLength={2} maxLength={300} />
       </label>
       <div className="form-row">
-        <label className="field">
-          Dal
-          <input type="date" name="startsOn" required defaultValue={start} min={todayIso()} />
-        </label>
-        <label className="field">
-          Al (vuoto = un giorno)
-          <input type="date" name="endsOn" min={todayIso()} />
-        </label>
+        <DateField label="Dal" name="startsOn" required defaultValue={start} min={todayIso()} />
+        <DateField label="Al (vuoto = un giorno)" name="endsOn" min={todayIso()} />
         <label className="field">
           Dalla ora (un giorno solo, facoltativo)
           <input type="number" name="fromSlot" min={1} max={12} />
@@ -231,10 +222,9 @@ function ProposeForm({
           Classi che partono (gli studenti diventano partecipanti)
         </legend>
         {myClasses.map((c, i) => (
-          <label key={c.id} className="check">
-            <input type="checkbox" name="classGroupIds" value={c.id} defaultChecked={i === 0} />{' '}
+          <Checkbox key={c.id} name="classGroupIds" value={c.id} defaultChecked={i === 0}>
             {c.name}
-          </label>
+          </Checkbox>
         ))}
       </fieldset>
       <button type="submit" className="btn accent" style={{ width: 'fit-content' }}>
@@ -442,19 +432,16 @@ function TripDetail({ id, onChanged }: { id: string; onChanged: () => void }) {
                 defaultValue={`${t.title}, ${t.destination}, ${formatDate(t.startsOn)}. Ritrovo e orari: `}
               />
             </label>
-            <label className="field">
-              Rispondono entro
-              <input
-                type="date"
-                name="deadline"
-                required
-                min={todayIso()}
-                max={t.startsOn}
-                defaultValue={
-                  addDays(t.startsOn, -3) < todayIso() ? todayIso() : addDays(t.startsOn, -3)
-                }
-              />
-            </label>
+            <DateField
+              label="Rispondono entro"
+              name="deadline"
+              required
+              min={todayIso()}
+              max={t.startsOn}
+              defaultValue={
+                addDays(t.startsOn, -3) < todayIso() ? todayIso() : addDays(t.startsOn, -3)
+              }
+            />
             <button type="submit" className="btn accent" style={{ width: 'fit-content' }}>
               Invia la richiesta
             </button>
@@ -472,16 +459,12 @@ function TripDetail({ id, onChanged }: { id: string; onChanged: () => void }) {
               });
             }}
           >
-            <label className="field">
-              Docente
-              <select name="teacherId" required>
-                {teachers.map((m) => (
-                  <option key={m.userId} value={m.userId}>
-                    {m.displayName}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <SelectField
+              label="Docente"
+              name="teacherId"
+              required
+              options={teachers.map((m) => [m.userId, m.displayName] as const)}
+            />
             <button type="submit" className="btn accent" style={{ width: 'fit-content' }}>
               Aggiungi
             </button>

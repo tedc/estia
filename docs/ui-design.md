@@ -52,9 +52,13 @@ Nei componenti si usano solo le variabili, mai colori scritti a mano.
 
 ## Componenti
 
-Nessuna libreria esterna: pochi componenti nostri in `apps/web/src/components/ui.tsx`
-(intestazione di pagina, blocchi, dialoghi con il focus intrappolato, stati vuoti) e le classi di
-`globals.css`. Le tabelle sono tabelle vere, i gruppi di pulsanti sono `fieldset` con `legend`.
+Pochi componenti nostri in `apps/web/src/components/ui.tsx` (intestazione di pagina, blocchi,
+dialoghi con il focus intrappolato, stati vuoti) e le classi di `globals.css`. I controlli dei form
+(select, data, ora, checkbox) sono in `apps/web/src/components/fields.tsx`: comportamento e
+accessibilità da React Aria Components, aspetto nostro sullo stile di Linear (bordo sottile, angoli
+di 6 px, alone del colore d'azione sul focus, elenchi e calendario in un pannello sollevato,
+calendario italiano che parte dal lunedì). Niente `<select>` né `<input type="date">` nativi nelle
+schermate nuove. Le tabelle sono tabelle vere, i gruppi di pulsanti sono `fieldset` con `legend`.
 La palette dei comandi (⌘K) è in `apps/web/src/components/palette.tsx`. Elenco completo e ricetta
 per una schermata nuova: `apps/web/AGENTS.md`.
 

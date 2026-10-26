@@ -7,7 +7,11 @@
   --surface: #f5f6f7;
   --hover: #ebeef0;
   --line: #e3e6e9;
-  --line-strong: #c5cdd5;
+  --line-strong: #d5dbe1;
+  --line-hover: #b4bec9;
+  --ring: rgba(0, 102, 204, 0.18);
+  --ring-strong: rgba(0, 102, 204, 0.45);
+  --shadow-pop: 0 1px 2px rgba(23, 50, 77, 0.06), 0 10px 32px -4px rgba(23, 50, 77, 0.18);
   --text: #1a1a1a;
   --muted: #566a7d;
   --faint: #5a6b7c;
@@ -38,6 +42,10 @@
     --hover: #252933;
     --line: #2a2f39;
     --line-strong: #3b414d;
+    --line-hover: #525a68;
+    --ring: rgba(127, 178, 240, 0.25);
+    --ring-strong: rgba(127, 178, 240, 0.6);
+    --shadow-pop: 0 0 0 1px #3b414d, 0 16px 40px rgba(0, 0, 0, 0.55);
     --text: #e7e9ee;
     --muted: #a9b7c6;
     --faint: #93a2b2;
@@ -527,63 +535,359 @@ textarea {
 .btn.small.icon {
   width: 28px;
 }
-.field {
+/* ── Form controls ─────────────────────────────────────────────
+   One look for native inputs (`.field input`) and our own controls (`.f-*`, components/fields.tsx):
+   hairline border, 6px corners, a soft accent halo on focus, a raised panel for lists and the
+   calendar. */
+.field,
+.f-field {
   display: grid;
-  gap: 5px;
-  font-size: 13px;
+  gap: 6px;
+  align-content: start;
+  min-width: 0;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--muted);
+}
+.f-label {
+  font-size: 12.5px;
+  font-weight: 500;
   color: var(--muted);
 }
 .input,
-.field input,
+.field input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
 .field select,
-.field textarea {
-  font-size: 14px;
+.field textarea,
+.f-control {
+  font-size: 13.5px;
+  font-weight: 400;
   color: var(--text);
   border: 1px solid var(--line-strong);
-  border-radius: 7px;
-  padding: 6px 10px;
-  min-height: 34px;
+  border-radius: 6px;
+  padding: 5px 10px;
+  min-height: 32px;
   background: var(--bg);
   width: 100%;
+  box-shadow: 0 1px 1px rgba(23, 50, 77, 0.04);
+  transition:
+    border-color 120ms,
+    box-shadow 120ms;
+}
+.input:hover,
+.field input:hover,
+.field select:hover,
+.field textarea:hover,
+.f-control:hover {
+  border-color: var(--line-hover);
+}
+.input:focus,
+.field input:focus,
+.field select:focus,
+.field textarea:focus,
+.f-control:focus-visible,
+.f-control[data-focus-within],
+.f-control[data-focus-visible] {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--ring);
+}
+.field input::placeholder,
+.field textarea::placeholder {
+  color: var(--faint);
+}
+.field input[type="file"] {
+  font-size: 13px;
+  color: var(--text);
+}
+.field input[type="file"]::file-selector-button {
+  font: inherit;
+  font-weight: 500;
+  margin-right: 10px;
+  padding: 4px 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--text);
+  cursor: pointer;
 }
 .field textarea {
   min-height: 96px;
   resize: vertical;
+  line-height: 1.5;
 }
 .input.small {
-  min-height: 30px;
-  padding: 4px 8px;
+  min-height: 28px;
+  padding: 3px 8px;
   font-size: 13px;
 }
-/* The native arrow sits on the border: draw our own, inset, in the theme's colour. */
+/* Native selects still around: our own arrow, inset. */
 select:not([multiple]):not([size]) {
   appearance: none;
   -webkit-appearance: none;
-  padding-right: 32px;
+  padding-right: 30px;
   background-image:
     linear-gradient(45deg, transparent 50%, var(--muted) 50%),
     linear-gradient(135deg, var(--muted) 50%, transparent 50%);
   background-position:
-    calc(100% - 16px) 50%,
-    calc(100% - 11px) 50%;
+    calc(100% - 15px) 52%,
+    calc(100% - 10px) 52%;
   background-size: 5px 5px;
   background-repeat: no-repeat;
   text-overflow: ellipsis;
 }
-select:not([multiple]):not([size]):disabled {
-  opacity: 0.6;
+select:not([multiple]):not([size]):disabled,
+.f-control[data-disabled] {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
-.check {
+.f-hint {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--muted);
+}
+.f-error {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--red);
+}
+.f-field[data-invalid] .f-control {
+  border-color: var(--red);
+}
+
+.f-select {
   display: flex;
-  gap: 8px;
   align-items: center;
-  font-size: 14px;
+  gap: 8px;
+  text-align: left;
+  cursor: default;
+}
+.f-value {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.f-value[data-placeholder] {
+  color: var(--faint);
+}
+.f-icon {
+  flex: none;
+  color: var(--muted);
+}
+
+.f-popover {
+  min-width: var(--trigger-width);
+  max-width: min(420px, calc(100vw - 24px));
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  box-shadow: var(--shadow-pop);
+  outline: none;
+}
+.f-popover[data-entering] {
+  animation: f-pop 120ms ease-out;
+}
+@keyframes f-pop {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .f-popover[data-entering] {
+    animation: none;
+  }
+}
+.f-list {
+  max-height: 300px;
+  overflow: auto;
+  padding: 4px;
+  outline: none;
+}
+.f-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 30px;
+  padding: 5px 8px;
+  border-radius: 5px;
+  font-size: 13.5px;
+  color: var(--text);
+  cursor: default;
+  outline: none;
+}
+.f-option[data-focused] {
+  background: var(--hover);
+}
+.f-option[data-selected] {
+  font-weight: 500;
+}
+.f-option[data-selected] svg {
+  color: var(--accent);
+}
+.f-option[data-disabled] {
+  color: var(--faint);
+}
+.f-option-text {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+}
+.f-option-text small {
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.f-date,
+.f-segments {
+  display: flex;
+  align-items: center;
+}
+.f-date {
+  gap: 4px;
+  padding-right: 4px;
+}
+.f-date .f-segments {
+  flex: 1;
+}
+.f-segment {
+  padding: 0 1px;
+  border-radius: 3px;
+  font-variant-numeric: tabular-nums;
+  outline: none;
+}
+.f-segment[data-type="literal"] {
+  color: var(--faint);
+  padding: 0;
+}
+.f-segment[data-placeholder] {
+  color: var(--faint);
+}
+.f-segment[data-focused] {
+  background: var(--accent);
+  color: var(--on-color);
+}
+.f-date-button,
+.f-cal-nav {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+.f-date-button[data-hovered],
+.f-cal-nav[data-hovered] {
+  background: var(--hover);
   color: var(--text);
 }
+.f-calendar-dialog {
+  outline: none;
+  padding: 12px;
+}
+.f-calendar header {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+.f-cal-title {
+  flex: 1;
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 600;
+  text-transform: capitalize;
+  padding-left: 4px;
+}
+.f-calendar table {
+  border-collapse: collapse;
+}
+.f-cal-weekday {
+  width: 34px;
+  padding-bottom: 4px;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--muted);
+  text-transform: capitalize;
+}
+.f-cal-day {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 32px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  cursor: default;
+  outline: none;
+}
+.f-cal-day[data-outside-month] {
+  visibility: hidden;
+}
+.f-cal-day[data-hovered] {
+  background: var(--hover);
+}
+.f-cal-day[data-today] {
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  font-weight: 600;
+}
+.f-cal-day[data-selected] {
+  background: var(--accent);
+  color: var(--on-color);
+  font-weight: 600;
+}
+.f-cal-day[data-focus-visible] {
+  box-shadow: 0 0 0 2px var(--ring-strong);
+}
+.f-cal-day[data-disabled],
+.f-cal-day[data-unavailable] {
+  color: var(--faint);
+  opacity: 0.5;
+}
+
+.check,
+.f-check {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 13.5px;
+  font-weight: 400;
+  color: var(--text);
+  cursor: default;
+}
 .check input {
-  width: 18px;
-  height: 18px;
+  width: 16px;
+  height: 16px;
   accent-color: var(--accent);
+}
+.f-box {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border: 1px solid var(--line-hover);
+  border-radius: 4px;
+  background: var(--bg);
+  color: var(--on-color);
+  transition:
+    background 120ms,
+    border-color 120ms;
+}
+.f-check[data-selected] .f-box {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.f-check[data-focus-visible] .f-box {
+  box-shadow: 0 0 0 3px var(--ring);
+}
+.f-check[data-disabled] {
+  opacity: 0.55;
 }
 .form {
   display: grid;
