@@ -66,7 +66,6 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | [PAG-3](tasks/PAG-3.md) | Avviso stampabile con QR code e ricevuta | difficile | — |
 | [PAG-6](tasks/PAG-6.md) | Rimborso di un avviso pagato | difficile | — |
 | [OPS-1](tasks/OPS-1.md) | Dockerfile di produzione per api e web | media | — |
-| [PWA-2](tasks/PWA-2.md) | Icona maskable con il margine di sicurezza | facile | — |
 
 ## P2
 
@@ -209,6 +208,7 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | WEB-6: PEI, PDP e PFI con versioni, approvazione, firma della famiglia e misure per i docenti | 2026-10-21 |
 | SCR-W16: documenti del docente in versioni, consegna e approvazione | 2026-10-21 |
 | WEB-11: documenti, organi collegiali, verbali e delibere | 2026-10-21 |
+| PWA-2: icone maskable a tutto quadrato con il disegno nella zona sicura | 2026-10-26 |
 | SCR-W21: scelta della password dal link dell’invito | 2026-10-26 |
 | SCR-W18: pagelle per la famiglia, da leggere e da scaricare in PDF | 2026-10-26 |
 | SCR-W22: elenco dei moduli e consensi con le risposte per classe e per studente | 2026-10-26 |
