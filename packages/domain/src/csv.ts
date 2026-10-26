@@ -1,13 +1,14 @@
 /**
  * CSV as spreadsheets write it (RFC 4180): quoted fields, doubled quotes, line breaks inside
- * quotes. The separator is guessed from the header (`;` from Italian Excel, or `,`).
+ * quotes. The separator is guessed from the header: `;` from Italian Excel, `,`, or a tab when
+ * the cells are copied from a spreadsheet (Excel, Google Sheets) and pasted.
  */
 
 export function parseCsv(text: string): string[][] {
   const source = text.replace(/^﻿/, '');
   const firstLine = source.split(/\r?\n/, 1)[0] ?? '';
-  const separator =
-    (firstLine.match(/;/g)?.length ?? 0) >= (firstLine.match(/,/g)?.length ?? 0) ? ';' : ',';
+  const count = (c: string) => firstLine.split(c).length - 1;
+  const separator = count('\t') > 0 ? '\t' : count(';') >= count(',') ? ';' : ',';
   const rows: string[][] = [];
   let row: string[] = [];
   let field = '';

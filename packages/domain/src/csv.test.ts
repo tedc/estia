@@ -13,6 +13,12 @@ describe('parseCsv', () => {
       ['1', '2'],
     ]);
   });
+  it('reads cells pasted from a spreadsheet, separated by tabs', () => {
+    expect(parseCsv('cognome\tnome\tclasse\nVerdi\tGiulia, detta Giuly\t4B')).toEqual([
+      ['cognome', 'nome', 'classe'],
+      ['Verdi', 'Giulia, detta Giuly', '4B'],
+    ]);
+  });
   it('gives records by lowercased header', () => {
     expect(csvRecords('Cognome;Nome\nVerdi; Giulia ').records).toEqual([
       { cognome: 'Verdi', nome: 'Giulia' },

@@ -1,3 +1,4 @@
+import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
 import { demo, expectAccessible, signInWithPassword } from './fixtures';
 
@@ -94,16 +95,18 @@ test.describe('segreteria', () => {
     await page.goto('/segreteria/importa');
     await page.getByRole('button', { name: 'Docenti' }).click();
     const tag = demo().schoolId.slice(-6);
+    // An Excel file (as Google Sheets downloads it) becomes the same CSV, dates included.
     await page
-      .getByLabel('Oppure incolla qui il testo')
-      .fill(`email;nome\nbianchi+${tag}@example.test;Laura Bianchi\nsenza-email;Mario Neri`);
+      .getByLabel('File CSV o Excel')
+      .setInputFiles(join(__dirname, 'files', 'docenti.xlsx'));
+    const pasted = page.getByLabel(/^Oppure incolla qui/);
+    await expect(pasted).toHaveValue(/anna\.ferri@example\.test;Anna Ferri;2026-09-01/);
     await page.getByRole('button', { name: 'Anteprima' }).click();
     await expect(page.getByText(/^Riga 3/)).toBeVisible();
     await expect(page.getByRole('button', { name: 'Importa', exact: true })).toBeDisabled();
     await expectAccessible(page);
-    await page
-      .getByLabel('Oppure incolla qui il testo')
-      .fill(`email;nome\nbianchi+${tag}@example.test;Laura Bianchi`);
+    // Cells copied from a spreadsheet arrive separated by tabs.
+    await pasted.fill(`email\tnome\nbianchi+${tag}@example.test\tLaura Bianchi`);
     await page.getByRole('button', { name: 'Anteprima' }).click();
     await page.getByRole('button', { name: 'Importa', exact: true }).click();
     await expect(page.getByRole('status').filter({ hasText: 'Importati 1' })).toBeVisible();

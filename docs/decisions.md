@@ -1534,3 +1534,16 @@ controllare i pulsanti con le linee guida aggiornate di AgID e del Ministero pri
 (AUTH-4).
 **Alternative scartate.** Il kit `spid-sp-access-button` intero, con l'elenco dei gestori.
 
+## 2026-10-26 — Importare da Excel e da Google Sheets
+
+**Decisione.** Un file `.xlsx` si converte in CSV nel browser (`apps/web/src/lib/spreadsheet.ts`,
+con `read-excel-file`) e va all'API come un CSV; le celle copiate da un foglio arrivano separate da
+tabulazioni e `parseCsv()` le riconosce. Da Google Sheets si scarica in `.xlsx` o si copia e incolla.
+
+**Perché.** L'API resta una sola (`POST /imports`, `csv`) e controlla ogni riga come prima; il file
+Excel, che è uno zip, non si apre sul server. Un collegamento diretto a un foglio Google vorrebbe
+un foglio condiviso «chiunque abbia il link» (dati di studenti esposti) o l'accesso OAuth a Google
+(un servizio esterno da dichiarare nel registro dei trattamenti).
+**Alternative scartate.** SheetJS da npm (versione ferma con vulnerabilità note); conversione
+nell'API; import da link di Google Sheets.
+

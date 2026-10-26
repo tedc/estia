@@ -13,6 +13,7 @@ import { useToast } from '@/components/toast';
 import { Block, PageHead, Segmented, Stat } from '@/components/ui';
 import { useCurrentYear } from '@/components/use-year';
 import { todayIso } from '@/lib/format';
+import { importText } from '@/lib/spreadsheet';
 
 type Kind = (typeof IMPORT_KINDS)[number];
 
@@ -32,7 +33,7 @@ const EXAMPLES: Record<Kind, string> = {
 };
 
 /**
- * Imports from a CSV exported by another register or a spreadsheet: first a preview with the
+ * Imports from a CSV or an Excel file exported by another register or a spreadsheet, or cells pasted: first a preview with the
  * errors line by line, then the import, which skips who is already there. Also the export.
  */
 export default function ImportPage() {
@@ -95,7 +96,7 @@ export default function ImportPage() {
       <PageHead
         crumbs={<Link href="/segreteria/studenti">Studenti</Link>}
         title="Importazioni ed esportazioni"
-        subtitle="Da un file CSV (separato da punto e virgola o virgola), con l’anteprima prima di importare"
+        subtitle="Da un file CSV o Excel, o dalle celle copiate da un foglio, con l’anteprima prima di importare"
         aside={
           year ? (
             <button
@@ -126,20 +127,27 @@ export default function ImportPage() {
               options={IMPORT_KINDS.map((k) => [k, KIND_LABELS[k]] as const)}
             />
             <label className="field">
-              File CSV
+              File CSV o Excel
               <input
                 type="file"
-                accept=".csv,text/csv,text/plain"
+                accept=".csv,.xlsx,text/csv,text/plain,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                aria-describedby="import-hint"
                 onChange={async (e) => {
                   const file = e.target.files?.[0];
                   if (!file) return;
-                  setCsv(await file.text());
+                  try {
+                    setCsv(await importText(file));
+                  } catch {
+                    toast.error(
+                      new Error('Il file non si legge: salvalo come .xlsx o .csv e riprova.'),
+                    );
+                  }
                   setPreview(null);
                 }}
               />
             </label>
             <label className="field">
-              Oppure incolla qui il testo
+              Oppure incolla qui il testo o le celle copiate dal foglio
               <textarea
                 value={csv}
                 onChange={(e) => {
@@ -150,6 +158,10 @@ export default function ImportPage() {
                 style={{ minHeight: 160, fontFamily: 'ui-monospace, monospace', fontSize: 13 }}
               />
             </label>
+            <p className="label" id="import-hint">
+              Da Google Sheets: «File › Scarica › Microsoft Excel (.xlsx)», oppure seleziona le
+              celle con l’intestazione, copia e incolla qui. Si legge il primo foglio.
+            </p>
             {kind === 'students' ? (
               <label className="field" style={{ maxWidth: 260 }}>
                 Iscritti alla classe dal
