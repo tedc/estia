@@ -18,7 +18,7 @@ Revisione di sicurezza dei moduli del 21/10 chiusa (`docs/security.md`). Migrazi
 Il 23/10 chiuse le API che la webapp aspettava (WEBAPI-11…15, 17, 18), senza migrazioni: ogni
 pagina usa l'endpoint al posto del ripiego.
 `pnpm check` verde: 964 test (dominio 387, db 107, api 464, web 6), 51 saltati come specifiche
-(`// TASK <ID>`). E2e della webapp: 35 su 35 il 26/10, dopo le WEBAPI e lo stile del 23/10 (axe aveva trovato
+(`// TASK <ID>`). E2e della webapp: 36 su 36 il 26/10, dopo le WEBAPI e lo stile del 23/10 (axe aveva trovato
 contrasti sotto AA nella palette nuova, corretti).
 
 Il commit rilancia `pnpm check` da solo (`.githooks/pre-commit`).
