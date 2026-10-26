@@ -69,7 +69,6 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | [PWA-2](tasks/PWA-2.md) | Icona maskable con il margine di sicurezza | facile | — |
 | [SCR-W18](tasks/SCR-W18.md) | Pagelle | facile | — |
 | [SCR-W21](tasks/SCR-W21.md) | Scegliere la password dal link dell'invito | facile | — |
-| [SCR-W22](tasks/SCR-W22.md) | Elenco dei moduli e consensi della scuola | facile | — |
 
 ## P2
 
@@ -212,6 +211,7 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | WEB-6: PEI, PDP e PFI con versioni, approvazione, firma della famiglia e misure per i docenti | 2026-10-21 |
 | SCR-W16: documenti del docente in versioni, consegna e approvazione | 2026-10-21 |
 | WEB-11: documenti, organi collegiali, verbali e delibere | 2026-10-21 |
+| SCR-W22: elenco dei moduli e consensi con le risposte per classe e per studente | 2026-10-26 |
 | SCR-W17: messaggi tra famiglie e docenti con presa visione, segnalazione e orari | 2026-10-21 |
 | SCR-W19: famiglia, persone autorizzate e consensi delle uscite nella scheda della segreteria | 2026-10-21 |
 | SCR-W20: autorizzazioni e moduli dal telefono della famiglia | 2026-10-21 |

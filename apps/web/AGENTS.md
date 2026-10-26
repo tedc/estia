@@ -22,23 +22,23 @@ browser con il cookie di sessione. Leggi questo file, poi solo i file della sche
 
 ## Struttura
 
-| Percorso                                                                        | Che cosa                                                                                                               |
-|---------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------|
-| `src/app/(app)/layout.tsx`                                                      | sessione, barra laterale per ruolo, palette ⌘K                                                                         |
-| `src/app/(app)/oggi`                                                            | cruscotto del docente                                                                                                  |
-| `src/app/(app)/classi/[id]/*`                                                   | registro di classe, una cartella per scheda                                                                            |
-| `src/app/(app)/studenti/[id]`                                                   | scheda dello studente (personale); `piano` = PEI e PDP                                                                 |
-| `src/app/(app)/comunicazioni`                                                   | elenco, `[id]` con presa visione, `nuova`                                                                              |
-| `src/app/(app)/agenda` (e `colloqui`, …)                                        | viste del docente su tutte le sue classi                                                                               |
-| `src/app/(app)/segreteria/*`                                                    | area della segreteria, con circolari, protocollo, albo, trasparenza, pagamenti, calendario, parametri, gruppi, importa |
-| `src/app/(app)/organi`, `organi/sedute/[id]`                                    | organi collegiali; la seduta con presenze, verbale e delibere                                                          |
-| `src/app/(app)/personale`                                                       | sportello del personale (le mie domande); si decide in `/segreteria/personale`                                         |
-| `src/app/(app)/messaggi`, `uscite`, `recupero`, `pfi`, `documenti`              | messaggi, uscite e viaggi, recupero, PFI, documenti del docente                                                        |
-| `src/app/(app)/statistiche`, `prenotazioni`, `libri`, `competenze`, `notifiche` | statistiche, aule, libri di testo, certificazione, preferenze                                                          |
-| `src/app/(app)/famiglia/[sid]/*`                                                | area di genitori e studenti, prima il telefono                                                                         |
-| `src/app/scuole/[codice]/albo`, `trasparenza`                                   | pagine pubbliche, senza accesso                                                                                        |
-| `src/app/accedi`                                                                | accesso; `sviluppo` = SPID simulato, solo in `next dev`                                                                |
-| `e2e/`                                                                          | Playwright, scuola di prova (`demo-school.ts`), un file per area                                                       |
+| Percorso                                                                        | Che cosa                                                                                                                       |
+|---------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------|
+| `src/app/(app)/layout.tsx`                                                      | sessione, barra laterale per ruolo, palette ⌘K                                                                                 |
+| `src/app/(app)/oggi`                                                            | cruscotto del docente                                                                                                          |
+| `src/app/(app)/classi/[id]/*`                                                   | registro di classe, una cartella per scheda                                                                                    |
+| `src/app/(app)/studenti/[id]`                                                   | scheda dello studente (personale); `piano` = PEI e PDP                                                                         |
+| `src/app/(app)/comunicazioni`                                                   | elenco, `[id]` con presa visione, `nuova`                                                                                      |
+| `src/app/(app)/agenda` (e `colloqui`, …)                                        | viste del docente su tutte le sue classi                                                                                       |
+| `src/app/(app)/segreteria/*`                                                    | area della segreteria, con circolari, moduli, protocollo, albo, trasparenza, pagamenti, calendario, parametri, gruppi, importa |
+| `src/app/(app)/organi`, `organi/sedute/[id]`                                    | organi collegiali; la seduta con presenze, verbale e delibere                                                                  |
+| `src/app/(app)/personale`                                                       | sportello del personale (le mie domande); si decide in `/segreteria/personale`                                                 |
+| `src/app/(app)/messaggi`, `uscite`, `recupero`, `pfi`, `documenti`              | messaggi, uscite e viaggi, recupero, PFI, documenti del docente                                                                |
+| `src/app/(app)/statistiche`, `prenotazioni`, `libri`, `competenze`, `notifiche` | statistiche, aule, libri di testo, certificazione, preferenze                                                                  |
+| `src/app/(app)/famiglia/[sid]/*`                                                | area di genitori e studenti, prima il telefono                                                                                 |
+| `src/app/scuole/[codice]/albo`, `trasparenza`                                   | pagine pubbliche, senza accesso                                                                                                |
+| `src/app/accedi`                                                                | accesso; `sviluppo` = SPID simulato, solo in `next dev`                                                                        |
+| `e2e/`                                                                          | Playwright, scuola di prova (`demo-school.ts`), un file per area                                                               |
 
 ## Come si chiama l'API
 
@@ -60,7 +60,7 @@ volta; dopo una modifica di questi elenchi chiama `reload()` della sessione.
 ## Componenti da riusare
 
 | File                                   | Componenti                                                          |
-|----------------------------------------|---------------------------------------------------------------------|
+|---------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------|
 | `src/components/ui.tsx`                | `PageHead`, `Block`, `Empty`, `ErrorNote`, `Dialog`, `GradeChip`, … |
 | `src/components/register/*`            | ore del giorno, appello, annotazioni, `NoteDialog`, `CancelDialog`  |
 | `src/components/agenda-week.tsx`       | settimana con verifiche e compiti                                   |

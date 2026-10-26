@@ -488,6 +488,13 @@ test('uscita: il docente propone, il DS approva, la famiglia autorizza, la segre
 
   await signInWithPassword(page, school.secretaryEmail);
   await expect(page).toHaveURL(/\/segreteria$/);
+  await page.goto('/segreteria/moduli');
+  const form = page.getByRole('row', { name: /Museo Egizio/ });
+  await expect(form).toContainText('1 sì');
+  await form.getByRole('button', { name: 'Risposte' }).click();
+  await expect(page.getByRole('dialog').getByText('Accettato', { exact: true })).toBeVisible();
+  await expectAccessible(page);
+  await page.keyboard.press('Escape');
   await page.goto('/segreteria/pagamenti');
   await page.getByRole('button', { name: 'Nuovo avviso' }).click();
   await page.getByRole('button', { name: 'Partecipanti di un’uscita' }).click();

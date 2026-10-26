@@ -34,7 +34,7 @@ test('le schermate del docente sono accessibili', async ({ page }) => {
 test('le schermate della segreteria sono accessibili', async ({ page }) => {
   await signInWithPassword(page, demo().secretaryEmail);
   await expect(page).toHaveURL(/\/segreteria$/);
-  for (const path of ['', '/studenti', '/persone', '/classi', '/orario', '/anno']) {
+  for (const path of ['', '/studenti', '/persone', '/classi', '/orario', '/anno', '/moduli']) {
     await page.goto(`/segreteria${path}`);
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     await expect(page.getByRole('status').filter({ hasText: /^Carico|Apro|Preparo/ })).toHaveCount(
