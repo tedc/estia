@@ -4,6 +4,7 @@ import { PersonSimpleRunIcon } from '@phosphor-icons/react';
 import Link from 'next/link';
 import { useParams, usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
+import { ClassSwitcher } from '@/components/class-switcher';
 import { useSession } from '@/components/session';
 import { Empty } from '@/components/ui';
 
@@ -45,7 +46,10 @@ export default function ClassLayout({ children }: { children: ReactNode }) {
         </div>
         <div className="head">
           <div style={{ minWidth: 0 }}>
-            <h1 className="title">{cls.name}</h1>
+            <div className="title-row">
+              <h1 className="title">{cls.name}</h1>
+              <ClassSwitcher classId={id} section={pathname.slice(base.length)} />
+            </div>
             <p className="subtitle">
               {mine.length > 0
                 ? `Insegni ${[...new Set(mine.map((t) => subjectName(t.subjectId)))].join(', ')}. `

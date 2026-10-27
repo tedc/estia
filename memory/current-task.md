@@ -6,44 +6,56 @@
 
 ## Dove siamo
 
-Registro core completo nell'API e nella webapp: struttura e persone, registro di classe, voti,
-presenze e giustificazioni, agenda, comunicazioni e circolari, colloqui, orario, scrutini ed esiti,
-recupero, PEI/PDP/PFI, famiglie e tutela, moduli e consensi, uscite, personale (sportello, assenze,
-supplenze), segreteria e passaggio d'anno, organi collegiali e delibere, protocollo (con PEC finta),
-albo e Amministrazione trasparente (anche pubbliche), pagoPA (driver finto), statistiche,
-prenotazioni, libri di testo, competenze, notifiche (log ed email SMTP). Accesso con password;
-SPID/CIE: lato OIDC provato con un provider finto, lato SAML e adesione da fare (AUTH-1, AUTH-4).
+Registro core completo nell'API e nella webapp (registro di classe, voti, presenze, agenda,
+comunicazioni, colloqui, orario, scrutini, PEI/PDP/PFI, famiglie, moduli, uscite, segreteria alunni,
+organi e delibere, protocollo con PEC finta, albo e trasparenza, pagoPA con driver finto, libri,
+competenze, notifiche). Personale: sportello, assenze, supplenze dell'ultimo minuto (ore liberate
+dalle classi fuori, evento `work_placement`, motivi nel cruscotto), organigramma dell'anno (ORG-1).
+SPID/CIE: lato OIDC provato con un provider finto; SAML e adesione da fare (AUTH-1, AUTH-4).
 
-Revisione di sicurezza dei moduli del 21/10 chiusa (`docs/security.md`). Migrazioni fino a 0124 (0123-0124: `staff_assignments`, ORG-1 organigramma, 27/10).
-Il 23/10 chiuse le API che la webapp aspettava (WEBAPI-11…15, 17, 18), senza migrazioni: ogni
-pagina usa l'endpoint al posto del ripiego.
-`pnpm check` verde: 980 test (dominio 396, db 109, api 469, web 6), 51 saltati come specifiche
-(`// TASK <ID>`). E2e della webapp: 36 su 36 il 26/10, dopo le WEBAPI e lo stile del 23/10 (axe aveva trovato
-contrasti sotto AA nella palette nuova, corretti).
+Stile della web (scelte dell'umano 26-27/10): istituzionale e curato sullo stile di Linear,
+Titillium Web, colori del Ministero (`#0066CC`, `#003366`), icone Phosphor, controlli dei form nostri
+su React Aria in tutte le schermate (`apps/web/src/components/fields.tsx`; negli e2e `pick`,
+`fillDate`, `fillTime` di `apps/web/e2e/fixtures.ts`). Dettagli: `docs/ui-design.md`.
 
-Il commit rilancia `pnpm check` da solo (`.githooks/pre-commit`).
+Migrazioni fino a 0124. `pnpm check` verde il 27/10 con il database attivo: 980 test (dominio 396,
+db 109, api 469, web 6), 51 saltati come specifiche (`// TASK <ID>`). E2e della webapp: 36/36 il
+27/10 **prima** di ORG-1; dopo ORG-1 non rilanciati (disco quasi pieno), e la pagina
+`/organigramma` non ha ancora un e2e. Il commit rilancia `pnpm check` da solo.
 
 ## Prossima azione
 
-**Priorità dal 27/10 (decisione dell'umano): la segreteria digitale**, fase 9
-(`docs/plans/2026-10-27-segreteria-digitale.md`). Si parte dal personale: PERS-8 (fascicolo e stato
-giuridico, difficile) sblocca PERS-9, PERS-11, PERS-12, PERS-14; ADM-1 chiede all'umano un DSGA.
-Stile della web: istituzionale (Titillium, blu del Ministero, Phosphor, controlli su React Aria),
-e2e 36/36 il 27/10.
-
-Poi, dall'indice `docs/gaps.md`, per livello:
-- **facile** (modelli gratuiti): NOT-3 (forse più che facile: vuole l'app worker nuova);
-- **media** (con `/rivedi`): OPS-1, STAT-1, MOB-1, CLI-1, PUB-1, TS-1;
-- **difficile** (modello forte): 25 schede, quasi tutte perché vogliono una migrazione (il motivo è
-  nella scheda); molte hanno già la specifica con i test saltati;
-- **umano**: 11 schede (repository remoto, SPID dal vivo, partner pagoPA, PEC vera, …).
+1. **Rilanciare gli e2e** della webapp (`docs/development.md` › e2e, porte libere 3200/3201; copia
+   di prova `../registro-merge` sul branch `integrate`, `git merge --ff-only main`, `pnpm build`)
+   e aggiungere un e2e per `/organigramma` (axe compreso).
+2. **UI-2** (facile, richiesta dell'umano del 27/10): il selettore accanto al nome della classe è
+   fatto (`apps/web/src/components/class-switcher.tsx`); manca l'e2e con una seconda classe nella
+   scuola di prova (dettagli nella scheda).
+3. **`~/Sites/teachers-table`** (fuori dal repository): probabilmente il progetto sulle supplenze che
+   l'umano chiamava «teachers tabla»; leggerlo in sola lettura e confrontarlo con il cruscotto delle
+   supplenze.
+4. **Priorità dell'umano: la segreteria digitale**, fase 9
+   (`docs/plans/2026-10-27-segreteria-digitale.md`): COMP-1 (budget del MOF) e COMP-2 (nomine del DS
+   accettate dal docente nel registro), poi COMP-3; PERS-8 (fascicolo) sblocca PERS-9, 11, 12, 14;
+   ORG-2 (organigramma pubblico). Libri di testo: TXT-1…4. Una migrazione per volta.
+5. Poi, dall'indice `docs/gaps.md`: medie OPS-1, STAT-1, MOB-1, CLI-1, PUB-1, TS-1; le difficili
+   con le specifiche già scritte.
 
 ## In attesa dall'umano
 
-- Via libera per iam-proxy-italia (disco + `/etc/hosts`), per provare SPID e CIE dal vivo.
-- Nome del progetto; repository remoto (poi la CI gira, anche gli e2e); contatti per sicurezza e
-  codice di condotta.
-- Scelte: partner pagoPA (PAG-1), fornitore SMTP nell'UE (NOT-2), quota della classe «fuori» per
-  le uscite (TRIP-3).
-- Far verificare a un esperto le voci «Da verificare» di `docs/decisions.md` e i punti «Da
-  decidere» di `docs/security.md`.
+- **Spazio su disco**: il 27/10 è sceso fino a 166 MB, Docker ha smesso di rispondere ai comandi
+  (Postgres sulla 5433 rispondeva). Da liberare (con conferma): `.claude/worktrees` (~4,6 GB),
+  `../registro-oc-test` (~0,9 GB), cache `.turbo` di `registro` (**19 GB**) e `apps/web/.next` di
+  `registro` e `../registro-merge` (~5 GB). Il disco virtuale di Docker pesa 147 GB: l'umano ha
+  lanciato `docker image prune -a` il 27/10 (lento, Docker poco reattivo).
+- Un DSGA che rilegga i flussi della segreteria digitale (ADM-1); credenziali e contatti per capire
+  cosa offrono davvero SIDI, NoiPA e PDND (INT-1).
+- Via libera per iam-proxy-italia (disco + `/etc/hosts`) per SPID e CIE dal vivo; nome del progetto;
+  repository remoto; contatti per sicurezza e codice di condotta.
+- Scelte: partner pagoPA (PAG-1), SMTP nell'UE (NOT-2), quota TRIP-3; licenza del logo CIE
+  (`docs/decisions.md`); ordine dei candidati nelle supplenze da confermare con un DS.
+- Far verificare le voci «Da verificare» di `docs/decisions.md` e «Da decidere» di `docs/security.md`.
+
+Servizi di prova (se accesi): API sulla 3101, web `next dev` sulla 3100 (fermato il 27/10 perché
+riempiva il disco). Account: `docente|segreteria|preside+1yv581@example.test`, password
+`password-di-sviluppo`.
