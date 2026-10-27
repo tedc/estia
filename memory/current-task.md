@@ -2,7 +2,7 @@
 
 > Stato vivo: si sovrascrive a fine sessione (`/handoff`). Solo lo stato attuale, la storia sta
 > in `docs/devlog.md`.
-> Aggiornato: 2026-10-26
+> Aggiornato: 2026-10-27
 
 ## Dove siamo
 
@@ -25,7 +25,13 @@ Il commit rilancia `pnpm check` da solo (`.githooks/pre-commit`).
 
 ## Prossima azione
 
-Dall'indice `docs/gaps.md`, per livello:
+**Priorità dal 27/10 (decisione dell'umano): la segreteria digitale**, fase 9
+(`docs/plans/2026-10-27-segreteria-digitale.md`). Si parte dal personale: PERS-8 (fascicolo e stato
+giuridico, difficile) sblocca PERS-9, PERS-11, PERS-12, PERS-14; ADM-1 chiede all'umano un DSGA.
+Stile della web: istituzionale (Titillium, blu del Ministero, Phosphor, controlli su React Aria),
+e2e 36/36 il 27/10.
+
+Poi, dall'indice `docs/gaps.md`, per livello:
 - **facile** (modelli gratuiti): NOT-3 (forse più che facile: vuole l'app worker nuova);
 - **media** (con `/rivedi`): OPS-1, STAT-1, MOB-1, CLI-1, PUB-1, TS-1;
 - **difficile** (modello forte): 25 schede, quasi tutte perché vogliono una migrazione (il motivo è

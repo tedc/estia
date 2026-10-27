@@ -50,6 +50,12 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | [PERS-1](tasks/PERS-1.md) | Sportello del personale: notifiche a richiedente e a chi decide | difficile | — |
 | [PERS-2](tasks/PERS-2.md) | Sportello del personale: allegati alla domanda | difficile | — |
 | [PERS-5](tasks/PERS-5.md) | Delega del DS al vicario | difficile | — |
+| [ADM-1](tasks/ADM-1.md) | Un DSGA rilegge i flussi della segreteria digitale | umano | — (serve l'umano: un DSGA) |
+| [PERS-8](tasks/PERS-8.md) | Fascicolo del dipendente e stato giuridico | difficile | — |
+| [PERS-9](tasks/PERS-9.md) | Graduatorie d'istituto e convocazioni dei supplenti | difficile | — |
+| [PERS-11](tasks/PERS-11.md) | Certificati di servizio e dichiarazioni del personale | media | — |
+| [PERS-12](tasks/PERS-12.md) | Decreti di assenza e conteggi per tipo di contratto | difficile | — |
+| [PERS-14](tasks/PERS-14.md) | Ore eccedenti e attività aggiuntive | media | — |
 | [DEL-1](tasks/DEL-1.md) | Votazione segreta | difficile | — |
 | [DEL-2](tasks/DEL-2.md) | Presenze per punto all'ordine del giorno | difficile | — |
 | [PROT-1](tasks/PROT-1.md) | Registro giornaliero inviato in conservazione | difficile | — |
@@ -71,6 +77,8 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 
 | ID | Scheda | Livello | Chi |
 |----|--------|---------|-----|
+| [PERS-10](tasks/PERS-10.md) | Messe a disposizione (MAD) da un modulo pubblico | difficile | — |
+| [PERS-13](tasks/PERS-13.md) | Presenze del personale ATA: orario, timbrature, straordinari | difficile | — |
 | [NOT-3](tasks/NOT-3.md) | Worker: push (Web Push con VAPID) | facile | — |
 | [STO-1](tasks/STO-1.md) | Fornitore S3 in UE per gli allegati | umano | — (serve l'umano: la scelta del fornitore in UE) |
 | [RES-1](tasks/RES-1.md) | Prenotazioni ricorrenti, approvazione e orario | difficile | — |

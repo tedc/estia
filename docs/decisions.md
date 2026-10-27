@@ -1572,3 +1572,17 @@ nel browser). Phosphor ha più pesi (il duotone segna la voce attiva) e un diseg
 **Effetti.** Titillium a parità di corpo è più piccolo: tutte le dimensioni sono salite di un punto
 (base 15 px); non ha il peso 500, quindi i 500 sono diventati 600.
 
+## 2026-10-27 — La segreteria digitale diventa la prossima priorità
+
+**Decisione dell'umano.** Il gestionale di segreteria (personale, gestione documentale, contabilità,
+inventario, compensi, flussi SIDI) entra nel prodotto come fase 9 e diventa la priorità dopo il
+registro. Piano e ordine dei moduli: `docs/plans/2026-10-27-segreteria-digitale.md`.
+
+**Perché.** Argo vince su Spaggiari per l'integrazione con l'amministrazione; noi abbiamo già un
+solo database, un solo audit e una sola API per registro e segreteria, quindi ogni fatto del
+registro può produrre da sé gli atti amministrativi che ne derivano. Si parte dal personale, il
+modulo più vicino a ciò che esiste; la contabilità si progetta presto ma si costruisce dopo, perché
+vuole partner esterni (banca cassiere, Sistema di Interscambio, conservatore).
+**Alternativa scartata.** Integrarsi con i gestionali esistenti: avrebbe lasciato i dati copiati tra
+due sistemi, che è proprio il difetto da superare.
+
