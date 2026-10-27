@@ -1,5 +1,6 @@
 'use client';
 
+import { SignatureIcon } from '@phosphor-icons/react';
 import {
   AgendaSchema,
   AttendanceEventSchema,
@@ -323,7 +324,7 @@ export default function TodayPage() {
                 {h.lesson ? (
                   <button
                     type="button"
-                    className="btn small"
+                    className="btn small accent"
                     onClick={() => void addSignature(h.lesson?.id ?? '')}
                   >
                     Aggiungi la firma
@@ -331,7 +332,7 @@ export default function TodayPage() {
                 ) : (
                   <button
                     type="button"
-                    className="btn small"
+                    className="btn small accent"
                     onClick={() => setSigning(hourToSign(h))}
                   >
                     Firma la supplenza
@@ -364,7 +365,7 @@ export default function TodayPage() {
                     </Link>
                     <button
                       type="button"
-                      className="btn small"
+                      className="btn small accent"
                       onClick={() =>
                         setSigning({
                           classGroupId: h.classGroupId,
@@ -376,6 +377,7 @@ export default function TodayPage() {
                         })
                       }
                     >
+                      <SignatureIcon size={15} weight="bold" aria-hidden="true" />
                       Firma
                     </button>
                   </div>

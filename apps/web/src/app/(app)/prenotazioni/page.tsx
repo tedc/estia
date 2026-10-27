@@ -13,7 +13,7 @@ import { DateField, SelectField, TimeField } from '@/components/fields';
 import { CancelDialog } from '@/components/register/hours-table';
 import { useSession } from '@/components/session';
 import { useToast } from '@/components/toast';
-import { Block, Dialog, Empty, ErrorNote, Loading, PageHead } from '@/components/ui';
+import { Block, Dialog, Empty, ErrorNote, Loading, PageHead, Stepper } from '@/components/ui';
 import { useLoad } from '@/components/use-load';
 import {
   addDays,
@@ -161,31 +161,13 @@ export default function BookingsPage() {
             className="wide"
             title={resource ? `${resource.name}, settimana del ${longDate(week)}` : 'Settimana'}
             action={
-              <div className="actions">
-                <button
-                  type="button"
-                  className="btn small ghost icon"
-                  aria-label="Settimana precedente"
-                  onClick={() => setWeek(addDays(week, -7))}
-                >
-                  ‹
-                </button>
-                <button
-                  type="button"
-                  className="btn small ghost"
-                  onClick={() => setWeek(mondayOf(todayIso()))}
-                >
-                  Oggi
-                </button>
-                <button
-                  type="button"
-                  className="btn small ghost icon"
-                  aria-label="Settimana successiva"
-                  onClick={() => setWeek(addDays(week, 7))}
-                >
-                  ›
-                </button>
-              </div>
+              <Stepper
+                unit="Settimana"
+                current="Questa settimana"
+                onPrevious={() => setWeek(addDays(week, -7))}
+                onCurrent={() => setWeek(mondayOf(todayIso()))}
+                onNext={() => setWeek(addDays(week, 7))}
+              />
             }
           >
             {bookings.error ? <ErrorNote error={bookings.error} retry={bookings.reload} /> : null}

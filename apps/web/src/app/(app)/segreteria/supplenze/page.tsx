@@ -11,7 +11,7 @@ import { Checkbox, DateField, SelectField } from '@/components/fields';
 import { CancelDialog } from '@/components/register/hours-table';
 import { useSession } from '@/components/session';
 import { useToast } from '@/components/toast';
-import { Block, Empty, ErrorNote, Loading, PageHead } from '@/components/ui';
+import { Block, Empty, ErrorNote, Loading, PageHead, Stepper } from '@/components/ui';
 import { useLoad } from '@/components/use-load';
 import { capitalize, longDate, ordinal, stepSchoolDay, todayIso, weekdayOf } from '@/lib/format';
 
@@ -103,14 +103,14 @@ export default function SubstitutionsPage() {
         subtitle={capitalize(longDate(date))}
         aside={
           <div className="actions">
-            <button
-              type="button"
-              className="btn small ghost icon"
-              aria-label="Giorno precedente"
-              onClick={() => setDate(stepSchoolDay(date, -1))}
-            >
-              ‹
-            </button>
+            <Stepper
+              unit="Giorno"
+              masculine
+              current="Oggi"
+              onPrevious={() => setDate(stepSchoolDay(date, -1))}
+              onCurrent={() => setDate(todayIso())}
+              onNext={() => setDate(stepSchoolDay(date, 1))}
+            />
             <DateField
               label="Giorno"
               hideLabel
@@ -118,14 +118,6 @@ export default function SubstitutionsPage() {
               value={date}
               onChange={(d) => d && setDate(d)}
             />
-            <button
-              type="button"
-              className="btn small ghost icon"
-              aria-label="Giorno successivo"
-              onClick={() => setDate(stepSchoolDay(date, 1))}
-            >
-              ›
-            </button>
           </div>
         }
       />

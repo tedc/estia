@@ -8,7 +8,7 @@ import { DateField, SelectField } from '@/components/fields';
 import { CancelDialog } from '@/components/register/hours-table';
 import { useSession } from '@/components/session';
 import { useToast } from '@/components/toast';
-import { Block, ErrorNote, Loading } from '@/components/ui';
+import { Block, ErrorNote, Loading, Stepper } from '@/components/ui';
 import { useLoad } from '@/components/use-load';
 import {
   ASSESSMENT_KIND_LABELS,
@@ -100,31 +100,13 @@ export default function ClassAgendaPage() {
           title={`Settimana dal ${shortDate(monday).slice(4)} al ${shortDate(addDays(monday, 4)).slice(4)}`}
           className="wide"
           action={
-            <div className="actions">
-              <button
-                type="button"
-                className="btn small ghost icon"
-                aria-label="Settimana precedente"
-                onClick={() => setMonday(addDays(monday, -7))}
-              >
-                ‹
-              </button>
-              <button
-                type="button"
-                className="btn small line"
-                onClick={() => setMonday(mondayOf(todayIso()))}
-              >
-                Questa settimana
-              </button>
-              <button
-                type="button"
-                className="btn small ghost icon"
-                aria-label="Settimana successiva"
-                onClick={() => setMonday(addDays(monday, 7))}
-              >
-                ›
-              </button>
-            </div>
+            <Stepper
+              unit="Settimana"
+              current="Questa settimana"
+              onPrevious={() => setMonday(addDays(monday, -7))}
+              onCurrent={() => setMonday(mondayOf(todayIso()))}
+              onNext={() => setMonday(addDays(monday, 7))}
+            />
           }
         >
           {error ? <ErrorNote error={error} retry={reload} /> : null}

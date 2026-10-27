@@ -335,11 +335,14 @@ export function Stepper({
   onPrevious,
   onNext,
   onCurrent,
+  masculine = false,
 }: {
   /** What a step moves: «Settimana», «Giorno». */
   unit: string;
   /** The label of the button back to now: «Questa settimana», «Oggi». */
   current: string;
+  /** «successivo» for a masculine unit (Giorno); feminine by default (Settimana). */
+  masculine?: boolean;
   onPrevious: () => void;
   onNext: () => void;
   onCurrent: () => void;
@@ -353,7 +356,11 @@ export function Stepper({
       <button type="button" onClick={onCurrent}>
         {current}
       </button>
-      <button type="button" aria-label={`${unit} successiva`} onClick={onNext}>
+      <button
+        type="button"
+        aria-label={`${unit} ${masculine ? 'successivo' : 'successiva'}`}
+        onClick={onNext}
+      >
         <CaretRightIcon size={15} weight="bold" aria-hidden="true" />
       </button>
     </fieldset>
