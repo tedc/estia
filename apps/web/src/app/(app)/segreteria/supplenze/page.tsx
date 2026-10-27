@@ -13,7 +13,15 @@ import { useSession } from '@/components/session';
 import { useToast } from '@/components/toast';
 import { Block, Empty, ErrorNote, Loading, PageHead, Stepper } from '@/components/ui';
 import { useLoad } from '@/components/use-load';
-import { capitalize, longDate, ordinal, stepSchoolDay, todayIso, weekdayOf } from '@/lib/format';
+import {
+  COVER_REASON_LABELS,
+  capitalize,
+  longDate,
+  ordinal,
+  stepSchoolDay,
+  todayIso,
+  weekdayOf,
+} from '@/lib/format';
 
 /**
  * Supplenze: the presidenza covers the hours of an absent teacher. Choose the day and the absent
@@ -152,13 +160,18 @@ export default function SubstitutionsPage() {
                       required
                       label={`Supplente della ${ordinal(u.slot)} ora in ${u.className}`}
                       hideLabel
-                      options={u.candidates.map(
-                        (c) =>
-                          [
-                            c.teacherId,
-                            `${c.displayName}${c.available ? ', a disposizione' : ''}${c.teachesClass ? ', insegna nella classe' : ''}${c.owedMinutes > 0 ? `, deve ${c.owedMinutes} min` : ''}`,
-                          ] as const,
-                      )}
+                      options={u.candidates.map((c) => ({
+                        value: c.teacherId,
+                        label: c.displayName,
+                        // Why this teacher, in ranking order (packages/domain/src/cover.ts).
+                        hint: c.reasons
+                          .map((r) =>
+                            r === 'owes_hours'
+                              ? `deve ${c.owedMinutes} min`
+                              : (COVER_REASON_LABELS[r] ?? r),
+                          )
+                          .join(' · '),
+                      }))}
                     />
                     <Checkbox name="recovers">Recupera ore dovute</Checkbox>
                     <button

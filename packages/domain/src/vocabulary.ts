@@ -164,6 +164,8 @@ export const CLASS_EVENT_KINDS = [
   'evacuation_drill',
   'communication_read',
   'other',
+  /** The whole class is away on a work placement (stage, PCTO): its teachers are free. */
+  'work_placement',
 ] as const;
 export type ClassEventKind = (typeof CLASS_EVENT_KINDS)[number];
 

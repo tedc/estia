@@ -108,6 +108,26 @@ describe.skipIf(!HAS_TEST_DATABASE)('staff absences and cover, end to end', () =
     expect(names).not.toContain('Prof. Occupato');
   });
 
+  it('frees the teacher whose own class is away on a stage, ahead of an extra hour', async () => {
+    await created(
+      s.secretary.post('/class-events', {
+        classGroupId: s.otherClassId,
+        date: DAY,
+        kind: 'work_placement',
+        note: 'Stage in albergo',
+      }),
+    );
+    const [hour] = (await vice.client.get(`/cover/dashboard?date=${DAY}`)).json().uncovered;
+    const freed = hour.candidates.find(
+      (c: { displayName: string }) => c.displayName === 'Prof. Occupato',
+    );
+    expect(freed).toMatchObject({ freed: true, reasons: expect.arrayContaining(['freed']) });
+    const names = hour.candidates.map((c: { displayName: string }) => c.displayName);
+    // At disposal first, then the freed hour, then who would do an extra hour.
+    expect(names.indexOf('Prof. Occupato')).toBeLessThan(names.indexOf('Prof. Bianchi'));
+    expect(names[0]).toBe('Prof. Disponibile');
+  });
+
   it('creates the substitution from the choice, with the hour bank', async () => {
     await created(
       s.secretary.post('/hour-bank-entries', {

@@ -11,6 +11,7 @@ import type {
   StaffAbsence,
 } from '@registro/contracts';
 import {
+  classEvents,
   classGroups,
   hourBankEntries,
   memberships,
@@ -26,6 +27,7 @@ import {
 import {
   absenceCovers,
   checkStaffAbsence,
+  coverReasons,
   entriesOn,
   hourBankBalance,
   isoWeekday,
@@ -275,6 +277,7 @@ export class CoverService {
             or(isNull(staffAvailability.validTo), gte(staffAvailability.validTo, date)),
           ),
         );
+      const plan = await this.dayPlan(tx, date);
       for (const absentId of [...new Set(absences.map((a) => a.userId))]) {
         const posts = await teachingsOn(tx, absentId, date);
         if (posts.length === 0) continue;
@@ -319,15 +322,35 @@ export class CoverService {
           const candidates = [];
           for (const t of teachers) {
             if (t.id === absentId || absentAt(t.id, entry.slot)) continue;
-            if (await teacherBusy(tx, t.id, date, entry.slot)) continue;
-            candidates.push({
+            const own = plan.lessons.get(t.id) ?? [];
+            const here = own.filter((l) => l.slot === entry.slot);
+            // A teacher whose own class is away in that hour is free: the hour is «freed».
+            const freed = here.length > 0 && here.every((l) => l.away);
+            if (here.length > 0 && !freed) continue;
+            if (here.length === 0 && (await teacherBusy(tx, t.id, date, entry.slot))) continue;
+            if (plan.substituting.has(`${t.id}:${entry.slot}`)) continue;
+            const present = own.filter((l) => !l.away);
+            const candidate = {
               teacherId: t.id,
               displayName: t.displayName,
               available: available.some((a) => a.teacherId === t.id && a.slot === entry.slot),
               owedMinutes: bank.get(t.id) ?? 0,
               substitutionsThisMonth: monthly.filter((m) => m.substituteId === t.id).length,
               teachesClass: await teachesClass(tx, t.id, cls.id, date),
-            });
+              freed,
+              sameSection: (plan.sections.get(t.id) ?? new Set()).has(
+                `${cls.schoolYearId}:${cls.section}`,
+              ),
+              atSchool: present.some((l) => l.slot < entry.slot),
+              campusChange: present.some(
+                (l) =>
+                  Math.abs(l.slot - entry.slot) === 1 &&
+                  l.campusId !== null &&
+                  cls.campusId !== null &&
+                  l.campusId !== cls.campusId,
+              ),
+            };
+            candidates.push({ ...candidate, reasons: coverReasons(candidate) });
           }
           const [subject] = await tx
             .select({ name: subjects.name })
@@ -416,6 +439,97 @@ export class CoverService {
       date,
     );
     return others.some((o) => o.teachingId !== teachingId && !absentAt(o.teacherId, slot));
+  }
+
+  /**
+   * Every teacher's own lessons on `date`, each marked `away` when its class is not in school in
+   * that hour (closed, on a trip, on a stage or an outing in the register); the sections they teach
+   * in this year; and who already covers an hour that day.
+   */
+  private async dayPlan(tx: TenantTransaction, date: string) {
+    const rows = await tx
+      .select({
+        entry: timetableEntries,
+        teacherId: teachings.teacherId,
+        classGroupId: teachings.classGroupId,
+      })
+      .from(timetableEntries)
+      .innerJoin(teachings, eq(teachings.id, timetableEntries.teachingId));
+    const today = entriesOn(
+      rows.map((r) => r.entry),
+      date,
+    );
+    const owners = new Map(rows.map((r) => [r.entry.id, r]));
+    const classes = await tx.select().from(classGroups);
+    const classOf = new Map(classes.map((c) => [c.id, c]));
+    const used = [...new Set(today.map((e) => owners.get(e.id)?.classGroupId ?? ''))].filter(
+      Boolean,
+    );
+    const trips = await tripHoursOfClasses(tx, used, date);
+    const events = used.length
+      ? await tx
+          .select()
+          .from(classEvents)
+          .where(
+            and(
+              inArray(classEvents.classGroupId, used),
+              eq(classEvents.date, date),
+              inArray(classEvents.kind, ['field_trip', 'work_placement']),
+              isNull(classEvents.cancelledAt),
+            ),
+          )
+      : [];
+    const closed = new Set<string>();
+    for (const id of used) {
+      const cls = classOf.get(id);
+      if (cls && !(await classDayStatus(tx, cls, date)).lessonDay) closed.add(id);
+    }
+    const awayAt = (classGroupId: string, slot: number) => {
+      if (closed.has(classGroupId)) return true;
+      const trip = trips.get(classGroupId);
+      if (trip && slot >= trip.fromSlot && slot <= trip.toSlot) return true;
+      return events.some(
+        (e) =>
+          e.classGroupId === classGroupId &&
+          (e.fromSlot === null || (slot >= e.fromSlot && slot <= (e.toSlot ?? e.fromSlot))),
+      );
+    };
+    const lessons = new Map<
+      string,
+      { slot: number; classGroupId: string; campusId: string | null; away: boolean }[]
+    >();
+    for (const e of today) {
+      const owner = owners.get(e.id);
+      if (!owner) continue;
+      const list = lessons.get(owner.teacherId) ?? [];
+      list.push({
+        slot: e.slot,
+        classGroupId: owner.classGroupId,
+        campusId: classOf.get(owner.classGroupId)?.campusId ?? null,
+        away: awayAt(owner.classGroupId, e.slot),
+      });
+      lessons.set(owner.teacherId, list);
+    }
+    const posts = await tx
+      .select({ teacherId: teachings.teacherId, classGroupId: teachings.classGroupId })
+      .from(teachings);
+    const sections = new Map<string, Set<string>>();
+    for (const p of posts) {
+      const cls = classOf.get(p.classGroupId);
+      if (!cls) continue;
+      const set = sections.get(p.teacherId) ?? new Set<string>();
+      set.add(`${cls.schoolYearId}:${cls.section}`);
+      sections.set(p.teacherId, set);
+    }
+    const substituting = new Set(
+      (
+        await tx
+          .select({ substituteId: substitutions.substituteId, slot: substitutions.slot })
+          .from(substitutions)
+          .where(and(eq(substitutions.date, date), isNull(substitutions.cancelledAt)))
+      ).map((r) => `${r.substituteId}:${r.slot}`),
+    );
+    return { lessons, sections, substituting };
   }
 
   private async teachers(tx: TenantTransaction, date: string) {

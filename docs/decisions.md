@@ -1586,3 +1586,18 @@ vuole partner esterni (banca cassiere, Sistema di Interscambio, conservatore).
 **Alternativa scartata.** Integrarsi con i gestionali esistenti: avrebbe lasciato i dati copiati tra
 due sistemi, che è proprio il difetto da superare.
 
+## 2026-10-27 — Supplenze dell'ultimo minuto: ore liberate e ordine dei candidati
+
+**Decisione.** Un docente la cui classe è fuori in quell'ora (classe chiusa, uscita, stage o PCTO
+della classe, il nuovo evento `work_placement`, migrazione 0122) è libero e compare come candidato
+«liberato». Ordine (`rankCandidates`, `packages/domain/src/cover.ts`): in fondo chi cambierebbe
+plesso nell'ora prima o dopo; poi prima chi non costa un'ora eccedente (a disposizione, liberato,
+con minuti da recuperare); dentro ogni gruppo chi insegna nella classe, poi nella stessa sezione,
+poi a disposizione, liberato, minuti dovuti, già a scuola, meno supplenze nel mese. Il cruscotto
+mostra i motivi (`reasons`).
+
+**Perché.** Richiesta dell'umano: le sostituzioni dell'ultimo minuto si decidono in pochi minuti e
+le ore liberate dalle classi fuori sono le prime da usare. La continuità con la classe conta più del
+carico del mese. **Da verificare** con un DS: l'ordine tra ora a disposizione e ora liberata, e se il
+cambio di plesso debba escludere invece di mettere in fondo.
+

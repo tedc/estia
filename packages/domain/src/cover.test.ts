@@ -3,6 +3,7 @@ import {
   absenceCovers,
   addMonths,
   checkStaffAbsence,
+  coverReasons,
   hourBankBalance,
   openOwedMinutes,
   rankCandidates,
@@ -35,6 +36,47 @@ describe('rankCandidates', () => {
       { teacherId: 'd', available: false, owedMinutes: 0, substitutionsThisMonth: 2 },
     ]);
     expect(ranked.map((c) => c.teacherId)).toEqual(['c', 'b', 'a', 'd']);
+  });
+
+  it('prefers a free hour that costs nothing, then who knows the class or the section', () => {
+    const base = { available: false, owedMinutes: 0, substitutionsThisMonth: 0 };
+    const ranked = rankCandidates([
+      { ...base, teacherId: 'extra-class', teachesClass: true },
+      { ...base, teacherId: 'freed', freed: true },
+      { ...base, teacherId: 'freed-section', freed: true, sameSection: true },
+      { ...base, teacherId: 'available-class', available: true, teachesClass: true },
+      { ...base, teacherId: 'extra-at-school', atSchool: true },
+      { ...base, teacherId: 'extra' },
+      { ...base, teacherId: 'moves', available: true, teachesClass: true, campusChange: true },
+    ]);
+    expect(ranked.map((c) => c.teacherId)).toEqual([
+      'available-class',
+      'freed-section',
+      'freed',
+      'extra-class',
+      'extra-at-school',
+      'extra',
+      'moves',
+    ]);
+  });
+});
+
+describe('coverReasons', () => {
+  it('says why, in words the presidenza can check', () => {
+    const base = { teacherId: 't', available: false, owedMinutes: 0, substitutionsThisMonth: 0 };
+    expect(coverReasons({ ...base, freed: true, sameSection: true, atSchool: true })).toEqual([
+      'freed',
+      'same_section',
+      'at_school',
+    ]);
+    expect(coverReasons({ ...base, teachesClass: true, sameSection: true })).toEqual([
+      'extra_hour',
+      'teaches_class',
+    ]);
+    expect(coverReasons({ ...base, owedMinutes: 30, campusChange: true })).toEqual([
+      'owes_hours',
+      'campus_change',
+    ]);
   });
 });
 

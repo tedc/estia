@@ -9,6 +9,8 @@ export const CLASS_EVENT_KINDS = [
   'evacuation_drill',
   'communication_read',
   'other',
+  /** The whole class is away on a work placement (stage, PCTO): its teachers are free. */
+  'work_placement',
 ] as const;
 
 const SlotSchema = z.number().int().min(1).max(12);

@@ -855,6 +855,13 @@
       "when": 1792602647329,
       "tag": "0121_trip_class_away",
       "breakpoints": true
+    },
+    {
+      "idx": 122,
+      "version": "7",
+      "when": 1793096028083,
+      "tag": "0122_class_work_placement",
+      "breakpoints": true
     }
   ]
 }

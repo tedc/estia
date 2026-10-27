@@ -44,20 +44,68 @@ export interface CoverCandidate {
   owedMinutes: number;
   /** Substitutions already done this month, to spread the load. */
   substitutionsThisMonth: number;
+  /** Their own class is away in that hour (stage, trip, closed): the hour is freed. */
+  freed?: boolean;
+  /** They teach in the class to cover: the lesson goes on with someone the class knows. */
+  teachesClass?: boolean;
+  /** They teach in another class of the same section (corso). */
+  sameSection?: boolean;
+  /** Already at school that day before the hour: no need to call them in. */
+  atSchool?: boolean;
+  /** The hour before or after is in another plesso: they would have to move between sites. */
+  campusChange?: boolean;
 }
 
+/** Why a candidate is proposed, in ranking order, for the person who chooses. */
+export type CoverReason =
+  | 'available'
+  | 'freed'
+  | 'owes_hours'
+  | 'teaches_class'
+  | 'same_section'
+  | 'at_school'
+  | 'extra_hour'
+  | 'campus_change';
+
+/** A substitution that costs no extra hour: at disposal, freed, or recovering owed minutes. */
+const noExtraCost = (c: CoverCandidate) => c.available || Boolean(c.freed) || c.owedMinutes > 0;
+
 /**
- * Best first: who is at disposal in that hour, then who owes the most hours (they recover them),
- * then who has covered least this month. Only free teachers are passed in.
+ * Best first. A change of plesso next to the hour goes last. Then who costs no extra hour (at
+ * disposal, freed by their own class away, owing minutes) before who would do an «ora eccedente».
+ * Within each group: who teaches in that class, then in the same section, then who is at disposal,
+ * freed or owes most, then who is already at school, then who covered least this month. Only
+ * teachers free in that hour are passed in.
  */
 export function rankCandidates<T extends CoverCandidate>(candidates: readonly T[]): T[] {
+  const flag = (v: boolean | undefined) => Number(Boolean(v));
   return [...candidates].sort(
     (a, b) =>
+      flag(a.campusChange) - flag(b.campusChange) ||
+      Number(noExtraCost(b)) - Number(noExtraCost(a)) ||
+      flag(b.teachesClass) - flag(a.teachesClass) ||
+      flag(b.sameSection) - flag(a.sameSection) ||
       Number(b.available) - Number(a.available) ||
+      flag(b.freed) - flag(a.freed) ||
       Math.max(0, b.owedMinutes) - Math.max(0, a.owedMinutes) ||
+      flag(b.atSchool) - flag(a.atSchool) ||
       a.substitutionsThisMonth - b.substitutionsThisMonth ||
       a.teacherId.localeCompare(b.teacherId),
   );
+}
+
+/** The reasons behind a candidate's place, to show next to the name. */
+export function coverReasons(c: CoverCandidate): CoverReason[] {
+  const reasons: CoverReason[] = [];
+  if (c.available) reasons.push('available');
+  if (c.freed) reasons.push('freed');
+  if (c.owedMinutes > 0) reasons.push('owes_hours');
+  if (!noExtraCost(c)) reasons.push('extra_hour');
+  if (c.teachesClass) reasons.push('teaches_class');
+  else if (c.sameSection) reasons.push('same_section');
+  if (c.atSchool) reasons.push('at_school');
+  if (c.campusChange) reasons.push('campus_change');
+  return reasons;
 }
 
 /** Balance of the hour bank: owed minutes minus recovered, corrections as signed. */

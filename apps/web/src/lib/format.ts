@@ -93,6 +93,7 @@ export const CLASS_EVENT_LABELS: Record<string, string> = {
   evacuation_drill: 'Prova di evacuazione',
   communication_read: 'Comunicazione letta in classe',
   other: 'Annotazione',
+  work_placement: 'Stage o PCTO della classe',
 };
 
 export const MEASURE_KIND_LABELS: Record<string, string> = {
@@ -496,4 +497,16 @@ export const STUDY_GROUP_LABELS: Record<string, string> = {
   articulation: 'Articolazione',
   language: 'Lingua',
   custom: 'Altro gruppo',
+};
+
+/** Why a teacher is proposed for a substitution (`reasons` of the cover dashboard). */
+export const COVER_REASON_LABELS: Record<string, string> = {
+  available: 'a disposizione',
+  freed: 'la sua classe è fuori',
+  owes_hours: 'deve recuperare ore',
+  extra_hour: 'ora eccedente',
+  teaches_class: 'insegna nella classe',
+  same_section: 'insegna nella sezione',
+  at_school: 'già a scuola',
+  campus_change: 'cambio di plesso',
 };

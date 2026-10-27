@@ -115,6 +115,19 @@ export const CoverDashboardSchema = z.object({
           substitutionsThisMonth: z.number(),
           /** Teaches in that class: knows the students. */
           teachesClass: z.boolean(),
+          /** Their own class is away in that hour (stage, trip, closed): the hour is freed. */
+          freed: z.boolean(),
+          /** Teaches in another class of the same section. */
+          sameSection: z.boolean(),
+          /** Already at school that day before the hour: no need to call them in. */
+          atSchool: z.boolean(),
+          /** The hour before or after is in another plesso. */
+          campusChange: z.boolean(),
+          /**
+           * Why, in ranking order: available, freed, owes_hours, extra_hour, teaches_class,
+           * same_section, at_school, campus_change (new values may be added).
+           */
+          reasons: z.array(z.string()),
         }),
       ),
     }),

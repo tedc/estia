@@ -1,0 +1,1 @@
+ALTER TYPE "public"."class_event_kind" ADD VALUE 'work_placement';
