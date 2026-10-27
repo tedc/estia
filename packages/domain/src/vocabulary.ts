@@ -528,3 +528,23 @@ export type PaymentPurpose = (typeof PAYMENT_PURPOSES)[number];
  */
 export const PAYMENT_STATUSES = ['to_pay', 'paid', 'expired', 'cancelled'] as const;
 export type PaymentStatus = (typeof PAYMENT_STATUSES)[number];
+
+/**
+ * A standing assignment of the organigram (incarico) of a school year: a collaborator of the
+ * principal, the head of a plesso, a funzione strumentale (CCNL Scuola, art. 33), a referent, the
+ * PCTO tutor of a class, a work placement tutor, the digital animator (PNSD), a figure of the
+ * safety at work (RSPP, preposto, addetti, D.Lgs. 81/2008), something else. Working groups and
+ * committees are collegial bodies, not assignments.
+ */
+export const STAFF_ASSIGNMENT_KINDS = [
+  'deputy',
+  'site_head',
+  'strategic_function',
+  'referent',
+  'pcto_tutor',
+  'work_placement_tutor',
+  'digital_animator',
+  'safety',
+  'other',
+] as const;
+export type StaffAssignmentKind = (typeof STAFF_ASSIGNMENT_KINDS)[number];

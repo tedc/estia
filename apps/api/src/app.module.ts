@@ -62,6 +62,8 @@ import { NotificationsController } from './notifications/notifications.controlle
 import { NotificationsService } from './notifications/notifications.service';
 import { OfficeController } from './office/office.controller';
 import { OfficeService } from './office/office.service';
+import { OrganizationController } from './organization/organization.controller';
+import { OrganizationService } from './organization/organization.service';
 import { createPaymentGateway } from './payment-gateway/gateway';
 import { PaymentCallbackController, PaymentsController } from './payments/payments.controller';
 import { PaymentsService } from './payments/payments.service';
@@ -182,6 +184,7 @@ export class AppModule implements OnApplicationShutdown {
         PaymentsController,
         SchoolSettingsController,
         OfficeController,
+        OrganizationController,
         PaymentCallbackController,
       ],
       providers: [
@@ -244,6 +247,7 @@ export class AppModule implements OnApplicationShutdown {
         PaymentsService,
         SchoolSettingsService,
         OfficeService,
+        OrganizationService,
         ProtocolFilesService,
       ],
       exports: [AUTH],

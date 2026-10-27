@@ -862,6 +862,20 @@
       "when": 1793096028083,
       "tag": "0122_class_work_placement",
       "breakpoints": true
+    },
+    {
+      "idx": 123,
+      "version": "7",
+      "when": 1793096986846,
+      "tag": "0123_staff_assignments",
+      "breakpoints": true
+    },
+    {
+      "idx": 124,
+      "version": "7",
+      "when": 1793096995629,
+      "tag": "0124_staff_assignments_rls",
+      "breakpoints": true
     }
   ]
 }

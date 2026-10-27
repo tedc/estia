@@ -24,6 +24,7 @@ export * from './mandatory-hours';
 export * from './meetings';
 export * from './messages';
 export * from './notifications';
+export * from './organization';
 export * from './outcomes';
 export * from './payments';
 export * from './permissions';

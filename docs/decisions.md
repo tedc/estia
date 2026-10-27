@@ -1601,3 +1601,24 @@ le ore liberate dalle classi fuori sono le prime da usare. La continuità con la
 carico del mese. **Da verificare** con un DS: l'ordine tra ora a disposizione e ora liberata, e se il
 cambio di plesso debba escludere invece di mettere in fondo.
 
+## 2026-10-27 — Organigramma: gruppi di lavoro come organi collegiali, una sola tabella di incarichi
+
+**Decisione.** L'organigramma di un anno (ORG-1, `GET /organigram`) si compone da ciò che esiste e
+da una sola tabella nuova. Commissioni e gruppi di lavoro sono organi collegiali di tipo `committee`
+(i dipartimenti di tipo `department`) con i loro `body_members`: il presidente (`chair`) è il
+referente. I coordinatori di classe si leggono da `class_groups.coordinator_id`. La dirigenza
+(dirigente, vicepreside, DSGA) dai ruoli. Tutto il resto è un incarico in `staff_assignments`
+(prefisso `sas`, migrazioni 0123 e 0124): tipo chiuso (collaboratore del DS, responsabile di plesso,
+funzione strumentale, referente, tutor PCTO, tutor di stage, animatore digitale, figura della
+sicurezza, altro) più un titolo libero, con classe o plesso quando servono e le date. Lo registra
+e lo annulla la presidenza; lo legge tutto il personale. Mostrato è ciò che vale oggi (o il primo o
+l'ultimo giorno di un anno non iniziato o finito).
+
+**Perché.** Le commissioni hanno già componenti, sedute, verbali e delibere: una seconda tabella di
+«gruppi» le avrebbe duplicate. Gli incarichi sono tanti e diversi da scuola a scuola: un tipo per
+raggrupparli e un titolo per dire quale bastano, senza un enum che cresce a ogni referente.
+I ruoli per i permessi (`digital_animator`, `pcto_referent`, …) restano separati: un incarico
+descrive, non dà accessi. **Da verificare**: la sezione di Amministrazione trasparente per la
+versione pubblica (ORG-2) e se le figure della sicurezza vadano distinte per tipo (RSPP, preposto,
+addetti: D.Lgs. 81/2008).
+

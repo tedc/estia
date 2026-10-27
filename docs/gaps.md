@@ -57,7 +57,7 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | [PERS-12](tasks/PERS-12.md) | Decreti di assenza e conteggi per tipo di contratto | difficile | — |
 | [PERS-14](tasks/PERS-14.md) | Ore eccedenti e attività aggiuntive | media | — |
 | [INT-1](tasks/INT-1.md) | Interoperabilità con SIDI, NoiPA e PDND: cosa esiste davvero | umano | — (serve l'umano: credenziali e contatti) |
-| [ORG-1](tasks/ORG-1.md) | Organigramma: ruoli, incarichi e gruppi di lavoro dell'anno | difficile | — |
+| [ORG-2](tasks/ORG-2.md) | Organigramma pubblico in Amministrazione trasparente | media | — |
 | [COMP-1](tasks/COMP-1.md) | Budget del MOF: fondo d'istituto e voci, con la contrattazione | difficile | — |
 | [COMP-2](tasks/COMP-2.md) | Nomine: il DS le prepara, il docente le accetta dal registro | difficile | — |
 | [COMP-3](tasks/COMP-3.md) | Rendiconto delle attività e liquidazione dei compensi | difficile | — |
@@ -278,3 +278,4 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | WEBAPI-15: indirizzo e plesso di una classe già creata | 2026-10-23 |
 | WEBAPI-17: moduli e consensi di uno studente per la segreteria | 2026-10-23 |
 | WEBAPI-18: parametri della scuola in lettura | 2026-10-23 |
+| ORG-1: organigramma dell'anno (incarichi, coordinatori, dipartimenti e commissioni) | 2026-10-27 |

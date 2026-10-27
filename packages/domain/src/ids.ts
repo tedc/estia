@@ -108,6 +108,7 @@ export const ID_PREFIXES = {
   tripCompanionHours: 'tcm',
   disciplinaryAppeal: 'dap',
   extracurricularActivity: 'xca',
+  staffAssignment: 'sas',
   authSession: 'ses',
   authAccount: 'acc',
   authVerification: 'vrf',

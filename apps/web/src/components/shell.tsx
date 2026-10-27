@@ -35,6 +35,7 @@ import {
   TreeStructureIcon,
   UploadSimpleIcon,
   UserGearIcon,
+  UsersFourIcon,
   UsersIcon,
   UsersThreeIcon,
 } from '@phosphor-icons/react';
@@ -380,6 +381,7 @@ function navigation(session: Session, todo: number | null): NavGroup[] {
           ? []
           : [{ href: '/comunicazioni', label: 'Comunicazioni', prefix: true }]),
         { href: '/personale', label: 'Sportello del personale' },
+        { href: '/organigramma', label: 'Organigramma' },
         ...(decides
           ? [{ href: '/segreteria/personale', label: 'Ferie e permessi da decidere' }]
           : []),
@@ -454,6 +456,7 @@ const NAV_ICONS: [prefix: string, icon: PhosphorIcon][] = [
   ['/classi/', ChalkboardIcon],
   ['/scrutini', ClipboardTextIcon],
   ['/recupero', LifebuoyIcon],
+  ['/organigramma', UsersFourIcon],
   ['/organi', ScalesIcon],
   ['/pfi', GraduationCapIcon],
   ['/documenti', FolderOpenIcon],

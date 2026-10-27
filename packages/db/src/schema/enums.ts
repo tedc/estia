@@ -50,6 +50,7 @@ import {
   ROLES,
   SIGNATURE_ROLES,
   STAFF_ABSENCE_KINDS,
+  STAFF_ASSIGNMENT_KINDS,
   STAFF_REQUEST_KINDS,
   STAFF_REQUEST_STATUSES,
   STANDING_PERMISSION_KINDS,
@@ -132,3 +133,4 @@ export const publicNoticeKindEnum = pgEnum('public_notice_kind', PUBLIC_NOTICE_K
 export const staffRequestKindEnum = pgEnum('staff_request_kind', STAFF_REQUEST_KINDS);
 export const staffRequestStatusEnum = pgEnum('staff_request_status', STAFF_REQUEST_STATUSES);
 export const paymentPurposeEnum = pgEnum('payment_purpose', PAYMENT_PURPOSES);
+export const staffAssignmentKindEnum = pgEnum('staff_assignment_kind', STAFF_ASSIGNMENT_KINDS);

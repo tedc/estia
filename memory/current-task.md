@@ -14,10 +14,10 @@ albo e Amministrazione trasparente (anche pubbliche), pagoPA (driver finto), sta
 prenotazioni, libri di testo, competenze, notifiche (log ed email SMTP). Accesso con password;
 SPID/CIE: lato OIDC provato con un provider finto, lato SAML e adesione da fare (AUTH-1, AUTH-4).
 
-Revisione di sicurezza dei moduli del 21/10 chiusa (`docs/security.md`). Migrazioni fino a 0121.
+Revisione di sicurezza dei moduli del 21/10 chiusa (`docs/security.md`). Migrazioni fino a 0124 (0123-0124: `staff_assignments`, ORG-1 organigramma, 27/10).
 Il 23/10 chiuse le API che la webapp aspettava (WEBAPI-11…15, 17, 18), senza migrazioni: ogni
 pagina usa l'endpoint al posto del ripiego.
-`pnpm check` verde: 964 test (dominio 387, db 107, api 464, web 6), 51 saltati come specifiche
+`pnpm check` verde: 980 test (dominio 396, db 109, api 469, web 6), 51 saltati come specifiche
 (`// TASK <ID>`). E2e della webapp: 36 su 36 il 26/10, dopo le WEBAPI e lo stile del 23/10 (axe aveva trovato
 contrasti sotto AA nella palette nuova, corretti).
 

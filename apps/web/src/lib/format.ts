@@ -398,6 +398,19 @@ export const BODY_ROLE_LABELS: Record<string, string> = {
   member: 'Componente',
 };
 
+/** The kinds of the assignments of the organigram (incarichi), as section titles. */
+export const STAFF_ASSIGNMENT_KIND_LABELS: Record<string, string> = {
+  deputy: 'Collaboratori del dirigente',
+  site_head: 'Responsabili di plesso',
+  strategic_function: 'Funzioni strumentali',
+  referent: 'Referenti',
+  pcto_tutor: 'Tutor PCTO',
+  work_placement_tutor: 'Tutor di stage',
+  digital_animator: 'Animatore digitale',
+  safety: 'Figure della sicurezza',
+  other: 'Altri incarichi',
+};
+
 export const DOCUMENT_KIND_LABELS: Record<string, string> = {
   work_plan: 'Piano di lavoro',
   taught_programme: 'Programma svolto',

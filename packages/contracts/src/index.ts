@@ -20,6 +20,7 @@ export * from './meetings';
 export * from './messages';
 export * from './notifications';
 export * from './office';
+export * from './organization';
 export * from './payments';
 export * from './people';
 export * from './presence';
