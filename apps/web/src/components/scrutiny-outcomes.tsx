@@ -10,6 +10,7 @@ import {
 } from '@registro/contracts';
 import { useEffect, useState } from 'react';
 import { z } from 'zod';
+import { Checkbox, DateField, SelectField } from '@/components/fields';
 import { formatAverage, formatInstant, OUTCOME_LABELS, todayIso } from '@/lib/format';
 import { useSession } from './session';
 import { useToast } from './toast';
@@ -209,16 +210,12 @@ function DecideDialog({
         {row.proposedOutcome ? (
           <p className="label">Proposta dai voti: {OUTCOME_LABELS[row.proposedOutcome]}.</p>
         ) : null}
-        <label className="field">
-          Esito
-          <select value={outcome} onChange={(e) => setOutcome(e.target.value as typeof outcome)}>
-            {FINAL_OUTCOMES.map((o) => (
-              <option key={o} value={o}>
-                {OUTCOME_LABELS[o]}
-              </option>
-            ))}
-          </select>
-        </label>
+        <SelectField
+          label="Esito"
+          value={outcome}
+          onChange={(v) => setOutcome(v as typeof outcome)}
+          options={FINAL_OUTCOMES.map((o) => [o, OUTCOME_LABELS[o] ?? o] as const)}
+        />
         {outcome === 'suspended_judgement' ? (
           <fieldset className="stack tight" style={{ border: 0, padding: 0, margin: 0 }}>
             <legend className="label">Carenze (le materie insufficienti)</legend>
@@ -226,15 +223,9 @@ function DecideDialog({
               const g = grade(s.id);
               return (
                 <div key={s.id} className="form-row" style={{ alignItems: 'center' }}>
-                  <label className="check">
-                    <input
-                      type="checkbox"
-                      name="debt"
-                      value={s.id}
-                      defaultChecked={g !== null && g < 6}
-                    />{' '}
+                  <Checkbox name="debt" value={s.id} defaultChecked={g !== null && g < 6}>
                     {s.name} {g !== null ? `(${g})` : ''}
-                  </label>
+                  </Checkbox>
                   <input
                     name={`note-${s.id}`}
                     className="input small"
@@ -321,13 +312,13 @@ function CompleteDialog({
                         void reload();
                     }}
                   >
-                    <input
-                      type="date"
+                    <DateField
                       name="heldOn"
-                      className="input small"
+                      className="compact"
                       defaultValue={today}
                       max={today}
-                      aria-label={`Data della prova di ${d.subjectName}`}
+                      label={`Data della prova di ${d.subjectName}`}
+                      hideLabel
                       required
                     />
                     <input
@@ -375,24 +366,20 @@ function CompleteDialog({
               Esito dopo le prove
             </h3>
             <div className="form-row">
-              <label className="field">
-                Esito
-                <select name="outcome">
-                  {DEFERRED_OUTCOMES.map((o) => (
-                    <option key={o} value={o}>
-                      {OUTCOME_LABELS[o]}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="field">
-                Deciso il
-                <input type="date" name="decidedOn" defaultValue={today} max={today} required />
-              </label>
+              <SelectField
+                label="Esito"
+                name="outcome"
+                options={DEFERRED_OUTCOMES.map((o) => [o, OUTCOME_LABELS[o] ?? o] as const)}
+              />
+              <DateField
+                label="Deciso il"
+                name="decidedOn"
+                defaultValue={today}
+                max={today}
+                required
+              />
             </div>
-            <label className="check">
-              <input type="checkbox" name="upperBand" /> Credito nella parte alta della fascia
-            </label>
+            <Checkbox name="upperBand">Credito nella parte alta della fascia</Checkbox>
             <label className="field">
               Motivazione (obbligatoria per la non ammissione)
               <textarea name="motivation" maxLength={4000} />

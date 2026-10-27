@@ -10,6 +10,7 @@ import {
 } from '@registro/contracts';
 import { useState } from 'react';
 import { z } from 'zod';
+import { DateField, SelectField } from '@/components/fields';
 import { CancelDialog } from '@/components/register/hours-table';
 import { useSession } from '@/components/session';
 import { useToast } from '@/components/toast';
@@ -87,21 +88,13 @@ export default function PaymentsPage() {
         subtitle="Avvisi per studente, per classe o per i partecipanti di un’uscita, con lo stato per classe"
         aside={
           <div className="actions">
-            <label className="label actions">
-              Classe
-              <select
-                className="input small"
-                style={{ width: 'auto' }}
-                value={classId}
-                onChange={(e) => setClassId(e.target.value)}
-              >
-                {myClasses.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <SelectField
+              label="Classe"
+              className="compact inline-label"
+              value={classId}
+              onChange={setClassId}
+              options={myClasses.map((c) => [c.id, c.name] as const)}
+            />
             <button
               type="button"
               className="btn"
@@ -355,45 +348,34 @@ function NewNotice({
           ]}
         />
         {kind === 'student' ? (
-          <label className="field">
-            Studente
-            <select name="studentId" required>
-              {[...(data?.enrollments ?? [])]
-                .sort((a, b) => byName(a.student, b.student))
-                .map((x) => (
-                  <option key={x.studentId} value={x.studentId}>
-                    {fullName(x.student)}
-                  </option>
-                ))}
-            </select>
-          </label>
+          <SelectField
+            label="Studente"
+            name="studentId"
+            required
+            options={[...(data?.enrollments ?? [])]
+              .sort((a, b) => byName(a.student, b.student))
+              .map((x) => [x.studentId, fullName(x.student)] as const)}
+          />
         ) : null}
         {kind === 'trip_participants' ? (
           (data?.trips.length ?? 0) === 0 ? (
             <p className="label">Nessuna uscita per questa classe.</p>
           ) : (
-            <label className="field">
-              Uscita
-              <select name="fieldTripId" required>
-                {data?.trips.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.title}, {formatDate(t.startsOn)}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <SelectField
+              label="Uscita"
+              name="fieldTripId"
+              required
+              options={(data?.trips ?? []).map(
+                (t) => [t.id, `${t.title}, ${formatDate(t.startsOn)}`] as const,
+              )}
+            />
           )
         ) : (
-          <label className="field">
-            Motivo
-            <select name="purpose">
-              {PAYMENT_PURPOSES.map((p) => (
-                <option key={p} value={p}>
-                  {PAYMENT_PURPOSE_LABELS[p]}
-                </option>
-              ))}
-            </select>
-          </label>
+          <SelectField
+            label="Motivo"
+            name="purpose"
+            options={PAYMENT_PURPOSES.map((p) => [p, PAYMENT_PURPOSE_LABELS[p] ?? p] as const)}
+          />
         )}
         <label className="field">
           Causale (la legge la famiglia nell’app di pagamento, al massimo 140 caratteri)
@@ -404,10 +386,7 @@ function NewNotice({
             Importo in euro
             <input name="amount" required inputMode="decimal" />
           </label>
-          <label className="field">
-            Scadenza
-            <input type="date" name="dueOn" required min={today} />
-          </label>
+          <DateField label="Scadenza" name="dueOn" required min={today} />
         </div>
         <button type="submit" className="btn accent" style={{ width: 'fit-content' }}>
           Crea gli avvisi

@@ -11,6 +11,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { z } from 'zod';
+import { DateField, SelectField, TimeField } from '@/components/fields';
 import { useSession } from '@/components/session';
 import { useToast } from '@/components/toast';
 import { Block, Dialog, Empty, ErrorNote, Loading, PageHead } from '@/components/ui';
@@ -175,14 +176,8 @@ export default function BodiesPage() {
             }}
           >
             <div className="form-row">
-              <label className="field">
-                Giorno
-                <input type="date" name="date" required min={todayIso()} />
-              </label>
-              <label className="field">
-                Ora
-                <input type="time" name="time" required defaultValue="15:00" />
-              </label>
+              <DateField label="Giorno" name="date" required min={todayIso()} />
+              <TimeField label="Ora" name="time" required defaultValue="15:00" />
               <label className="field">
                 Luogo
                 <input
@@ -246,27 +241,21 @@ function NewBodyForm({ schoolYearId, onDone }: { schoolYearId: string; onDone: (
           onDone();
       }}
     >
-      <label className="field">
-        Tipo
-        <select value={kind} onChange={(e) => setKind(e.target.value as typeof kind)}>
-          {BODY_KINDS.filter((k) => k !== 'glo').map((k) => (
-            <option key={k} value={k}>
-              {BODY_KIND_LABELS[k]}
-            </option>
-          ))}
-        </select>
-      </label>
+      <SelectField
+        label="Tipo"
+        value={kind}
+        onChange={(v) => setKind(v as typeof kind)}
+        options={BODY_KINDS.filter((k) => k !== 'glo').map(
+          (k) => [k, BODY_KIND_LABELS[k] ?? k] as const,
+        )}
+      />
       {kind === 'class_council' ? (
-        <label className="field">
-          Classe (i docenti e i rappresentanti eletti ne fanno parte di diritto)
-          <select name="classGroupId" required>
-            {(directory?.classes ?? []).map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </select>
-        </label>
+        <SelectField
+          label="Classe (i docenti e i rappresentanti eletti ne fanno parte di diritto)"
+          name="classGroupId"
+          required
+          options={(directory?.classes ?? []).map((c) => [c.id, c.name] as const)}
+        />
       ) : null}
       <label className="field">
         Nome

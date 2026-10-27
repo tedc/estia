@@ -57,7 +57,6 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | [PLAN-4](tasks/PLAN-4.md) | Notifica alla famiglia di una versione da firmare | difficile | — |
 | [PLAN-5](tasks/PLAN-5.md) | Firma dello studente maggiorenne e dei componenti del GLO | difficile | — |
 | [PLAN-6](tasks/PLAN-6.md) | Promemoria delle scadenze dei piani | difficile | — |
-| [UI-1](tasks/UI-1.md) | Controlli nuovi (select, data, ora, checkbox) in tutte le schermate | facile | — |
 | [PLAN-8](tasks/PLAN-8.md) | Progetto formativo personalizzato degli studenti-atleti | difficile | — |
 | [PLAN-7](tasks/PLAN-7.md) | Tempi di conservazione dei piani e dei loro allegati | umano | — (serve l'umano con il DPO) |
 | [PAG-1](tasks/PAG-1.md) | Adesione a pagoPA | umano | — (serve l'umano) |
@@ -209,6 +208,7 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | WEB-6: PEI, PDP e PFI con versioni, approvazione, firma della famiglia e misure per i docenti | 2026-10-21 |
 | SCR-W16: documenti del docente in versioni, consegna e approvazione | 2026-10-21 |
 | WEB-11: documenti, organi collegiali, verbali e delibere | 2026-10-21 |
+| UI-1: controlli nuovi (select, data, ora, checkbox) in tutte le schermate; resta nativa solo la scelta multipla dei destinatari | 2026-10-27 |
 | AUTH-3: pulsanti SPID e CIE con i loghi ufficiali (licenza del logo CIE da verificare) | 2026-10-26 |
 | PWA-2: icone maskable a tutto quadrato con il disegno nella zona sicura | 2026-10-26 |
 | SCR-W21: scelta della password dal link dell’invito | 2026-10-26 |

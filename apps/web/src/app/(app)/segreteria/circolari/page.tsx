@@ -15,6 +15,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { z } from 'zod';
 import { AudienceFields, audienceOf, describeAudience } from '@/components/audience';
+import { DateField, SelectField } from '@/components/fields';
 import { useSession } from '@/components/session';
 import { useToast } from '@/components/toast';
 import {
@@ -259,25 +260,20 @@ export default function CircularsPage() {
               <textarea name="body" required maxLength={20000} style={{ minHeight: 200 }} />
             </label>
             <div className="form-row">
-              <label className="field">
-                Presa visione entro (facoltativo)
-                <input type="date" name="ackDueOn" />
-              </label>
-              <label className="field">
-                Adesione del personale
-                <select name="adhesionKind" defaultValue="">
-                  <option value="">Nessuna</option>
-                  {ADHESION_KINDS.map((k) => (
-                    <option key={k} value={k}>
-                      {ADHESION_KIND_LABELS[k]}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="field">
-                Adesione entro (per uno sciopero, 4 giorni se vuoto)
-                <input type="date" name="adhesionDueOn" />
-              </label>
+              <DateField label="Presa visione entro (facoltativo)" name="ackDueOn" />
+              <SelectField
+                label="Adesione del personale"
+                name="adhesionKind"
+                defaultValue=""
+                options={[
+                  ['', 'Nessuna'],
+                  ...ADHESION_KINDS.map((k) => [k, ADHESION_KIND_LABELS[k] ?? k] as const),
+                ]}
+              />
+              <DateField
+                label="Adesione entro (per uno sciopero, 4 giorni se vuoto)"
+                name="adhesionDueOn"
+              />
             </div>
             <button type="submit" className="btn accent" style={{ width: 'fit-content' }}>
               Invia al dirigente per la firma
@@ -402,15 +398,17 @@ function DraftView({
               }
             }}
           >
-            <label className="field">
-              Presa visione entro
-              <input type="date" name="ackDueOn" defaultValue={draft.ackDueOn ?? ''} />
-            </label>
+            <DateField
+              label="Presa visione entro"
+              name="ackDueOn"
+              defaultValue={draft.ackDueOn ?? ''}
+            />
             {draft.adhesion ? (
-              <label className="field">
-                Adesione entro
-                <input type="date" name="adhesionDueOn" defaultValue={draft.adhesion.dueOn ?? ''} />
-              </label>
+              <DateField
+                label="Adesione entro"
+                name="adhesionDueOn"
+                defaultValue={draft.adhesion.dueOn ?? ''}
+              />
             ) : null}
             <button type="submit" className="btn accent" style={{ width: 'fit-content' }}>
               Firma e pubblica

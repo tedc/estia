@@ -6,6 +6,7 @@ import { useCallback, useState } from 'react';
 import { z } from 'zod';
 import { ConversationList, Thread } from '@/components/conversation';
 import { useFamilyData } from '@/components/family';
+import { SelectField } from '@/components/fields';
 import { useSession } from '@/components/session';
 import { useToast } from '@/components/toast';
 import { Empty, ErrorNote, Loading } from '@/components/ui';
@@ -84,16 +85,12 @@ export default function FamilyMessagesPage() {
           {teachers.length === 0 ? (
             <p className="label">La classe non ha ancora l’orario: non so a chi puoi scrivere.</p>
           ) : null}
-          <label className="field">
-            A chi
-            <select name="staffId" required>
-              {teachers.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.name}, {t.subjects}
-                </option>
-              ))}
-            </select>
-          </label>
+          <SelectField
+            label="A chi"
+            name="staffId"
+            required
+            options={teachers.map((t) => [t.id, `${t.name}, ${t.subjects}`] as const)}
+          />
           <label className="field">
             Oggetto
             <input name="subject" required minLength={3} maxLength={200} />

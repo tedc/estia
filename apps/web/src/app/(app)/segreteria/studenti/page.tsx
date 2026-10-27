@@ -4,6 +4,7 @@ import { CreatedResponseSchema, EnrollmentSchema, StudentSchema } from '@registr
 import Link from 'next/link';
 import { type FormEvent, useState } from 'react';
 import { z } from 'zod';
+import { DateField, SelectField } from '@/components/fields';
 import { useSession } from '@/components/session';
 import { useToast } from '@/components/toast';
 import {
@@ -169,31 +170,23 @@ export default function OfficeStudentsPage() {
               </label>
             </div>
             <div className="form-row">
-              <label className="field">
-                Data di nascita
-                <input name="birthDate" type="date" required />
-              </label>
+              <DateField label="Data di nascita" name="birthDate" required />
               <label className="field">
                 Codice fiscale
                 <input name="taxCode" maxLength={16} autoCapitalize="characters" />
               </label>
             </div>
             <div className="form-row">
-              <label className="field">
-                Classe
-                <select name="classGroupId" defaultValue="">
-                  <option value="">Per ora nessuna</option>
-                  {(directory?.classes ?? []).map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="field">
-                Iscritto dal
-                <input name="startsOn" type="date" defaultValue={today} />
-              </label>
+              <SelectField
+                label="Classe"
+                name="classGroupId"
+                defaultValue=""
+                options={[
+                  ['', 'Per ora nessuna'],
+                  ...(directory?.classes ?? []).map((c) => [c.id, c.name] as const),
+                ]}
+              />
+              <DateField label="Iscritto dal" name="startsOn" defaultValue={today} />
             </div>
             <div className="actions">
               <button type="submit" className="btn accent">

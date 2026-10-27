@@ -10,6 +10,7 @@ import {
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { z } from 'zod';
+import { SelectField } from '@/components/fields';
 import { useSession } from '@/components/session';
 import { useToast } from '@/components/toast';
 import { Avatar, Block, Empty, ErrorNote, Loading, Scroll } from '@/components/ui';
@@ -120,22 +121,20 @@ export default function ClassStudentsPage() {
                   <td className="num">{formatDate(s.birthDate)}</td>
                   <td>
                     {can.office ? (
-                      <select
-                        className="input small"
-                        style={{ width: 'auto' }}
-                        aria-label={`Scelta sulla religione di ${s.familyName} ${s.givenName}`}
+                      <SelectField
+                        className="compact"
+                        hideLabel
+                        label={`Scelta sulla religione di ${s.familyName} ${s.givenName}`}
                         value={choice?.choice ?? ''}
-                        onChange={(e) => void setReligion(s.id, e.target.value, choice?.id ?? null)}
-                      >
-                        <option value="" disabled>
-                          Non indicata
-                        </option>
-                        {Object.entries(RELIGION_LABELS).map(([k, v]) => (
-                          <option key={k} value={k}>
-                            {v}
-                          </option>
-                        ))}
-                      </select>
+                        onChange={(v) => void setReligion(s.id, v, choice?.id ?? null)}
+                        options={[
+                          { value: '', label: 'Non indicata', disabled: true },
+                          ...Object.entries(RELIGION_LABELS).map(([k, v]) => ({
+                            value: k,
+                            label: v,
+                          })),
+                        ]}
+                      />
                     ) : (
                       <span className="label">
                         {choice ? RELIGION_LABELS[choice.choice] : 'Non indicata'}

@@ -9,6 +9,7 @@ import {
 import Link from 'next/link';
 import { useState } from 'react';
 import { z } from 'zod';
+import { Checkbox, SelectField } from '@/components/fields';
 import { useSession } from '@/components/session';
 import { useToast } from '@/components/toast';
 import { Block, Dialog, Empty, ErrorNote, Loading, PageHead, Scroll } from '@/components/ui';
@@ -152,16 +153,11 @@ export default function StudyGroupsPage() {
               Nome
               <input name="name" required maxLength={200} placeholder="Religione 4ª A-B" />
             </label>
-            <label className="field">
-              Tipo
-              <select name="kind">
-                {STUDY_GROUP_KINDS.map((k) => (
-                  <option key={k} value={k}>
-                    {STUDY_GROUP_LABELS[k]}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <SelectField
+              label="Tipo"
+              name="kind"
+              options={STUDY_GROUP_KINDS.map((k) => [k, STUDY_GROUP_LABELS[k] ?? k] as const)}
+            />
             <button type="submit" className="btn accent" style={{ width: 'fit-content' }}>
               Crea il gruppo
             </button>
@@ -293,16 +289,12 @@ function AddMembers({
           if (ok) onDone();
         }}
       >
-        <label className="field">
-          Classe
-          <select value={classId} onChange={(e) => setClassId(e.target.value)}>
-            {myClasses.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </select>
-        </label>
+        <SelectField
+          label="Classe"
+          value={classId}
+          onChange={setClassId}
+          options={myClasses.map((c) => [c.id, c.name] as const)}
+        />
         {error ? <ErrorNote error={error} /> : null}
         <fieldset className="stack tight" style={{ border: 0, padding: 0, margin: 0 }}>
           <legend className="label">Studenti iscritti oggi</legend>
@@ -310,9 +302,9 @@ function AddMembers({
             <p className="label">Nessuno studente iscritto in questa classe.</p>
           ) : null}
           {students.map((s) => (
-            <label key={s.id} className="check">
-              <input type="checkbox" name="enrollmentId" value={s.id} /> {fullName(s.student)}
-            </label>
+            <Checkbox key={s.id} name="enrollmentId" value={s.id}>
+              {fullName(s.student)}
+            </Checkbox>
           ))}
         </fieldset>
         <button type="submit" className="btn accent" style={{ width: 'fit-content' }}>

@@ -16,6 +16,8 @@ browser con il cookie di sessione. Leggi questo file, poi solo i file della sche
 - Controlli dei form da `src/components/fields.tsx` (`SelectField`, `DateField`, `TimeField`,
   `Checkbox`): mai `<select>`, `<input type="date">`/`"time"` o checkbox nativi. Hanno l'etichetta
   dentro (`label`) e mandano una stringa con `name`, quindi `FormData` funziona come prima.
+  Negli e2e: `pick(scope, etichetta, valore)`, `fillDate`, `fillTime` di `e2e/fixtures.ts`; una
+  `Checkbox` si spunta con `.check({ force: true })` (l'input vero è nascosto sotto il disegno).
 - Testi in italiano semplice; ogni stato vuoto o errore dice cosa fare.
 - Titoli di pagina (`.title`, 26 px, Titillium Web bold); prima la densità d'informazione. Caricamenti
   con `Loading` (skeleton), mai un testo «Carico…» a mano; icone da `@phosphor-icons/react` (nomi

@@ -11,6 +11,7 @@ import {
 } from '@registro/contracts';
 import { useState } from 'react';
 import { z } from 'zod';
+import { Checkbox, DateField, SelectField } from '@/components/fields';
 import { useSession } from '@/components/session';
 import { useToast } from '@/components/toast';
 import { Block, Dialog, Empty, ErrorNote, Loading, PageHead, Scroll } from '@/components/ui';
@@ -178,57 +179,41 @@ function NewCourse({
         }}
       >
         <div className="form-row">
-          <label className="field">
-            Tipo
-            <select name="kind">
-              {SUPPORT_COURSE_KINDS.map((k) => (
-                <option key={k} value={k}>
-                  {SUPPORT_KIND_LABELS[k]}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="field">
-            Materia (per recupero e sportello)
-            <select name="subjectId" defaultValue="">
-              <option value="">–</option>
-              {(directory?.subjects ?? []).map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name}
-                </option>
-              ))}
-            </select>
-          </label>
+          <SelectField
+            label="Tipo"
+            name="kind"
+            defaultValue={SUPPORT_COURSE_KINDS[0]}
+            options={SUPPORT_COURSE_KINDS.map((k) => [k, SUPPORT_KIND_LABELS[k] ?? k] as const)}
+          />
+          <SelectField
+            label="Materia (per recupero e sportello)"
+            name="subjectId"
+            defaultValue=""
+            options={[
+              ['', '–'],
+              ...(directory?.subjects ?? []).map((s) => [s.id, s.name] as const),
+            ]}
+          />
         </div>
         <label className="field">
           Titolo
           <input name="title" required minLength={3} maxLength={200} />
         </label>
         <div className="form-row">
-          <label className="field">
-            Docente
-            <select name="teacherId" required>
-              {teachers.map((t) => (
-                <option key={t.userId} value={t.userId}>
-                  {t.displayName}
-                </option>
-              ))}
-            </select>
-          </label>
+          <SelectField
+            label="Docente"
+            name="teacherId"
+            required
+            options={teachers.map((t) => [t.userId, t.displayName] as const)}
+          />
           <label className="field">
             Posti (facoltativo)
             <input type="number" name="capacity" min={1} max={500} />
           </label>
         </div>
         <div className="form-row">
-          <label className="field">
-            Dal
-            <input type="date" name="startsOn" required defaultValue={todayIso()} />
-          </label>
-          <label className="field">
-            Al
-            <input type="date" name="endsOn" required />
-          </label>
+          <DateField label="Dal" name="startsOn" required defaultValue={todayIso()} />
+          <DateField label="Al" name="endsOn" required />
         </div>
         <button type="submit" className="btn accent" style={{ width: 'fit-content' }}>
           Crea il corso
@@ -344,27 +329,26 @@ function CourseDetail({ id, onChanged }: { id: string; onChanged: () => void }) 
                     ) : null}
                   </td>
                   <td>
-                    <select
-                      className="input small"
-                      style={{ width: 'auto' }}
-                      aria-label={`Esito di ${fullName(e)}`}
+                    <SelectField
+                      className="compact"
+                      hideLabel
+                      label={`Esito di ${fullName(e)}`}
                       value={e.outcome ?? ''}
-                      onChange={(ev) =>
-                        ev.target.value &&
+                      onChange={(v) =>
+                        v &&
                         void act(
                           `/support-enrollments/${e.id}/outcome`,
-                          { outcome: ev.target.value },
+                          { outcome: v },
                           'Esito registrato',
                         )
                       }
-                    >
-                      <option value="">Da registrare</option>
-                      {SUPPORT_OUTCOMES.map((o) => (
-                        <option key={o} value={o}>
-                          {SUPPORT_OUTCOME_LABELS[o]}
-                        </option>
-                      ))}
-                    </select>
+                      options={[
+                        ['', 'Da registrare'],
+                        ...SUPPORT_OUTCOMES.map(
+                          (o) => [o, SUPPORT_OUTCOME_LABELS[o] ?? o] as const,
+                        ),
+                      ]}
+                    />
                   </td>
                 </tr>
               ))}
@@ -412,10 +396,7 @@ function CourseDetail({ id, onChanged }: { id: string; onChanged: () => void }) 
             }}
           >
             <div className="form-row">
-              <label className="field">
-                Giorno
-                <input type="date" name="date" required defaultValue={today} max={today} />
-              </label>
+              <DateField label="Giorno" name="date" required defaultValue={today} max={today} />
               <label className="field">
                 Durata in minuti
                 <input
@@ -435,9 +416,9 @@ function CourseDetail({ id, onChanged }: { id: string; onChanged: () => void }) 
             <fieldset className="stack tight" style={{ border: 0, padding: 0, margin: 0 }}>
               <legend className="label">Presenti (gli altri iscritti risultano assenti)</legend>
               {enrolled.map((e) => (
-                <label key={e.id} className="check">
-                  <input type="checkbox" name="present" value={e.id} defaultChecked /> {fullName(e)}
-                </label>
+                <Checkbox key={e.id} name="present" value={e.id} defaultChecked>
+                  {fullName(e)}
+                </Checkbox>
               ))}
             </fieldset>
             <button type="submit" className="btn accent" style={{ width: 'fit-content' }}>
@@ -489,28 +470,21 @@ function EnrollDialog({
           onEnroll(String(new FormData(e.currentTarget).get('studentId')));
         }}
       >
-        <label className="field">
-          Classe
-          <select value={classId} onChange={(e) => setClassId(e.target.value)}>
-            {classes.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="field">
-          Studente
-          <select name="studentId" required>
-            {[...(data ?? [])]
-              .sort((a, b) => byName(a.student, b.student))
-              .map((x) => (
-                <option key={x.studentId} value={x.studentId}>
-                  {fullName(x.student)}
-                </option>
-              ))}
-          </select>
-        </label>
+        <SelectField
+          label="Classe"
+          value={classId}
+          onChange={setClassId}
+          options={classes.map((c) => [c.id, c.name] as const)}
+        />
+        <SelectField
+          key={classId}
+          label="Studente"
+          name="studentId"
+          required
+          options={[...(data ?? [])]
+            .sort((a, b) => byName(a.student, b.student))
+            .map((x) => [x.studentId, fullName(x.student)] as const)}
+        />
         <button type="submit" className="btn accent" style={{ width: 'fit-content' }}>
           Iscrivi
         </button>

@@ -3,6 +3,7 @@
 import { PeriodSchema, SchoolYearSchema } from '@registro/contracts';
 import { type FormEvent } from 'react';
 import { z } from 'zod';
+import { DateField, SelectField } from '@/components/fields';
 import { Rollover } from '@/components/rollover';
 import { useSession } from '@/components/session';
 import { useToast } from '@/components/toast';
@@ -103,28 +104,13 @@ export default function SchoolYearPage() {
                     }))
                   }
                 >
-                  <label className="field">
-                    Tipo
-                    <select name="kind">
-                      {Object.entries(KINDS).map(([k, v]) => (
-                        <option key={k} value={k}>
-                          {v}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
+                  <SelectField label="Tipo" name="kind" options={Object.entries(KINDS)} />
                   <label className="field">
                     Nome
                     <input name="name" required placeholder="Primo trimestre" />
                   </label>
-                  <label className="field">
-                    Dal
-                    <input name="startsOn" type="date" required />
-                  </label>
-                  <label className="field">
-                    Al
-                    <input name="endsOn" type="date" required />
-                  </label>
+                  <DateField label="Dal" name="startsOn" required />
+                  <DateField label="Al" name="endsOn" required />
                   <button type="submit" className="btn">
                     Aggiungi periodo
                   </button>
@@ -150,14 +136,8 @@ export default function SchoolYearPage() {
               <input name="label" required pattern="\d{4}/\d{2}" placeholder="2027/28" />
             </label>
             <div className="form-row">
-              <label className="field">
-                Dal
-                <input name="startsOn" type="date" required />
-              </label>
-              <label className="field">
-                Al
-                <input name="endsOn" type="date" required />
-              </label>
+              <DateField label="Dal" name="startsOn" required />
+              <DateField label="Al" name="endsOn" required />
             </div>
             <button type="submit" className="btn" style={{ width: 'fit-content' }}>
               Crea l’anno

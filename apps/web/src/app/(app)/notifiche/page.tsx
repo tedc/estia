@@ -6,6 +6,7 @@ import {
   NotificationPreferenceSchema,
 } from '@registro/contracts';
 import { z } from 'zod';
+import { SelectField } from '@/components/fields';
 import { useSession } from '@/components/session';
 import { useToast } from '@/components/toast';
 import { ErrorNote, Loading, PageHead, Scroll } from '@/components/ui';
@@ -51,36 +52,34 @@ export default function NotificationsPage() {
             </tr>
           </thead>
           <tbody>
-            {NOTIFICATION_KINDS.map((k) => (
+            {/* The invitation always goes out: it is how a new person gets in, not a preference. */}
+            {NOTIFICATION_KINDS.filter((k) => k !== 'invitation').map((k) => (
               <tr key={k}>
                 <th scope="row">{NOTIFICATION_KIND_LABELS[k]}</th>
                 {NOTIFICATION_CHANNELS.map((c) => (
                   <td key={c}>
-                    <select
-                      className="input small"
-                      style={{ width: 'auto' }}
-                      aria-label={`${NOTIFICATION_KIND_LABELS[k]}, ${NOTIFICATION_CHANNEL_LABELS[c]}`}
+                    <SelectField
+                      className="compact"
+                      hideLabel
+                      label={`${NOTIFICATION_KIND_LABELS[k]}, ${NOTIFICATION_CHANNEL_LABELS[c]}`}
                       value={mode(k, c)}
-                      onChange={async (e) => {
+                      onChange={async (v) => {
                         if (
                           await toast.run(
                             () =>
                               call('/me/notification-preferences', {
                                 method: 'POST',
-                                body: { kind: k, channel: c, mode: e.target.value },
+                                body: { kind: k, channel: c, mode: v },
                               }),
                             'Preferenza salvata',
                           )
                         )
                           void reload();
                       }}
-                    >
-                      {Object.entries(NOTIFICATION_MODE_LABELS).map(([m, label]) => (
-                        <option key={m} value={m}>
-                          {label}
-                        </option>
-                      ))}
-                    </select>
+                      options={Object.entries(NOTIFICATION_MODE_LABELS).map(
+                        ([m, label]) => [m, label] as const,
+                      )}
+                    />
                   </td>
                 ))}
               </tr>

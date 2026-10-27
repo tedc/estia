@@ -9,6 +9,7 @@ import {
 } from '@registro/contracts';
 import { useEffect, useState } from 'react';
 import { z } from 'zod';
+import { DateField, SelectField, TimeField } from '@/components/fields';
 import { CancelDialog } from '@/components/register/hours-table';
 import { useSession } from '@/components/session';
 import { useToast } from '@/components/toast';
@@ -81,17 +82,18 @@ export default function BookingsPage() {
         <div className="cols">
           <Block title="Che cosa prenoti">
             <div className="stack" style={{ marginTop: 12 }}>
-              <label className="field">
-                Risorsa
-                <select value={resourceId} onChange={(e) => setResourceId(e.target.value)}>
-                  {live.map((r) => (
-                    <option key={r.id} value={r.id}>
-                      {r.name} ({RESOURCE_KIND_LABELS[r.kind]}
-                      {r.capacity ? `, ${r.capacity} posti` : ''})
-                    </option>
-                  ))}
-                </select>
-              </label>
+              <SelectField
+                label="Risorsa"
+                value={resourceId}
+                onChange={setResourceId}
+                options={live.map(
+                  (r) =>
+                    [
+                      r.id,
+                      `${r.name} (${RESOURCE_KIND_LABELS[r.kind]}${r.capacity ? `, ${r.capacity} posti` : ''})`,
+                    ] as const,
+                )}
+              />
               <form
                 className="form"
                 onSubmit={async (e) => {
@@ -122,25 +124,16 @@ export default function BookingsPage() {
                   }
                 }}
               >
-                <label className="field">
-                  Giorno
-                  <input
-                    type="date"
-                    name="date"
-                    required
-                    defaultValue={todayIso()}
-                    min={todayIso()}
-                  />
-                </label>
+                <DateField
+                  label="Giorno"
+                  name="date"
+                  required
+                  defaultValue={todayIso()}
+                  min={todayIso()}
+                />
                 <div className="form-row">
-                  <label className="field">
-                    Dalle
-                    <input type="time" name="from" required defaultValue="10:10" />
-                  </label>
-                  <label className="field">
-                    Alle
-                    <input type="time" name="to" required defaultValue="11:10" />
-                  </label>
+                  <TimeField label="Dalle" name="from" required defaultValue="10:10" />
+                  <TimeField label="Alle" name="to" required defaultValue="11:10" />
                 </div>
                 <label className="field">
                   Per che cosa
@@ -152,17 +145,12 @@ export default function BookingsPage() {
                     placeholder="Esperienza di laboratorio"
                   />
                 </label>
-                <label className="field">
-                  Classe (facoltativa)
-                  <select name="classGroupId" defaultValue="">
-                    <option value="">–</option>
-                    {myClasses.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                <SelectField
+                  label="Classe (facoltativa)"
+                  name="classGroupId"
+                  defaultValue=""
+                  options={[['', '–'], ...myClasses.map((c) => [c.id, c.name] as const)]}
+                />
                 <button type="submit" className="btn accent" style={{ width: 'fit-content' }}>
                   Prenota
                 </button>
@@ -320,16 +308,12 @@ function NewResource({ onClose, onDone }: { onClose: () => void; onDone: () => v
         }}
       >
         <div className="form-row">
-          <label className="field">
-            Tipo
-            <select name="kind">
-              {RESOURCE_KINDS.map((k) => (
-                <option key={k} value={k}>
-                  {RESOURCE_KIND_LABELS[k]}
-                </option>
-              ))}
-            </select>
-          </label>
+          <SelectField
+            label="Tipo"
+            name="kind"
+            defaultValue={RESOURCE_KINDS[0]}
+            options={RESOURCE_KINDS.map((k) => [k, RESOURCE_KIND_LABELS[k] ?? k] as const)}
+          />
           <label className="field">
             Nome
             <input
@@ -342,17 +326,12 @@ function NewResource({ onClose, onDone }: { onClose: () => void; onDone: () => v
           </label>
         </div>
         <div className="form-row">
-          <label className="field">
-            Plesso (facoltativo)
-            <select name="campusId" defaultValue="">
-              <option value="">–</option>
-              {(campuses ?? []).map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
-          </label>
+          <SelectField
+            label="Plesso (facoltativo)"
+            name="campusId"
+            defaultValue=""
+            options={[['', '–'], ...(campuses ?? []).map((c) => [c.id, c.name] as const)]}
+          />
           <label className="field">
             Posti (facoltativo)
             <input type="number" name="capacity" min={1} max={1000} />

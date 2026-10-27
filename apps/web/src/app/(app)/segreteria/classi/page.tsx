@@ -4,6 +4,7 @@ import { NamedSchema, SchoolYearSchema, StudyGroupSchema } from '@registro/contr
 import Link from 'next/link';
 import { type FormEvent, useState } from 'react';
 import { z } from 'zod';
+import { Checkbox, SelectField } from '@/components/fields';
 import { useSession } from '@/components/session';
 import { useToast } from '@/components/toast';
 import { Block, Dialog, Empty, ErrorNote, Loading, PageHead, Scroll } from '@/components/ui';
@@ -229,44 +230,29 @@ export default function ClassesPage() {
             }}
           >
             <div className="form-row">
-              <label className="field">
-                Anno di corso
-                <select name="level">
-                  {[1, 2, 3, 4, 5].map((l) => (
-                    <option key={l} value={l}>
-                      {l}ª
-                    </option>
-                  ))}
-                </select>
-              </label>
+              <SelectField
+                label="Anno di corso"
+                name="level"
+                options={[1, 2, 3, 4, 5].map((l) => [String(l), `${l}ª`] as const)}
+              />
               <label className="field">
                 Sezione
                 <input name="section" required maxLength={10} placeholder="B" />
               </label>
             </div>
             <div className="form-row">
-              <label className="field">
-                Indirizzo
-                <select name="courseId" defaultValue="">
-                  <option value="">–</option>
-                  {data.courses.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="field">
-                Plesso
-                <select name="campusId" defaultValue="">
-                  <option value="">–</option>
-                  {data.campuses.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              <SelectField
+                label="Indirizzo"
+                name="courseId"
+                defaultValue=""
+                options={[['', '–'], ...data.courses.map((c) => [c.id, c.name] as const)]}
+              />
+              <SelectField
+                label="Plesso"
+                name="campusId"
+                defaultValue=""
+                options={[['', '–'], ...data.campuses.map((c) => [c.id, c.name] as const)]}
+              />
             </div>
             <button type="submit" className="btn accent" style={{ width: 'fit-content' }}>
               Crea la classe
@@ -323,10 +309,9 @@ export default function ClassesPage() {
               </label>
             ) : null}
             {dialog === 'course' ? (
-              <label className="check">
-                <input type="checkbox" name="vocational" /> Indirizzo professionale: gli studenti
-                hanno il PFI e un docente tutor
-              </label>
+              <Checkbox name="vocational">
+                Indirizzo professionale: gli studenti hanno il PFI e un docente tutor
+              </Checkbox>
             ) : null}
             {dialog === 'campus' ? (
               <label className="field">
@@ -368,49 +353,32 @@ export default function ClassesPage() {
                 );
               }}
             >
-              <label className="field">
-                Docente
-                <select name="teacherId">
-                  {teachers.map((t) => (
-                    <option key={t.userId} value={t.userId}>
-                      {t.displayName}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="field">
-                Materia
-                <select name="subjectId">
-                  {directory.subjects.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="field">
-                Gruppo (facoltativo: firma e voti solo per i suoi studenti)
-                <select name="studyGroupId" defaultValue="">
-                  <option value="">Tutta la classe</option>
-                  {data.groups
+              <SelectField
+                label="Docente"
+                name="teacherId"
+                options={teachers.map((t) => [t.userId, t.displayName] as const)}
+              />
+              <SelectField
+                label="Materia"
+                name="subjectId"
+                options={directory.subjects.map((s) => [s.id, s.name] as const)}
+              />
+              <SelectField
+                label="Gruppo (facoltativo: firma e voti solo per i suoi studenti)"
+                name="studyGroupId"
+                defaultValue=""
+                options={[
+                  ['', 'Tutta la classe'],
+                  ...data.groups
                     .filter((g) => g.schoolYearId === year.id)
-                    .map((g) => (
-                      <option key={g.id} value={g.id}>
-                        {g.name}
-                      </option>
-                    ))}
-                </select>
-              </label>
-              <label className="field">
-                Tipo
-                <select name="kind">
-                  {Object.entries(TEACHING_KIND_LABELS).map(([k, v]) => (
-                    <option key={k} value={k}>
-                      {v}
-                    </option>
-                  ))}
-                </select>
-              </label>
+                    .map((g) => [g.id, g.name] as const),
+                ]}
+              />
+              <SelectField
+                label="Tipo"
+                name="kind"
+                options={Object.entries(TEACHING_KIND_LABELS)}
+              />
               <button type="submit" className="btn accent" style={{ width: 'fit-content' }}>
                 Assegna
               </button>
@@ -451,28 +419,18 @@ function PlacementDialog({
         }}
       >
         <div className="form-row">
-          <label className="field">
-            Indirizzo
-            <select name="courseId" defaultValue={cls.courseId ?? ''}>
-              <option value="">–</option>
-              {courses.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="field">
-            Plesso
-            <select name="campusId" defaultValue={cls.campusId ?? ''}>
-              <option value="">–</option>
-              {campuses.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
-          </label>
+          <SelectField
+            label="Indirizzo"
+            name="courseId"
+            defaultValue={cls.courseId ?? ''}
+            options={[['', '–'], ...courses.map((c) => [c.id, c.name] as const)]}
+          />
+          <SelectField
+            label="Plesso"
+            name="campusId"
+            defaultValue={cls.campusId ?? ''}
+            options={[['', '–'], ...campuses.map((c) => [c.id, c.name] as const)]}
+          />
         </div>
         <p className="label">
           Un indirizzo professionale dà agli studenti della classe il progetto formativo (PFI).

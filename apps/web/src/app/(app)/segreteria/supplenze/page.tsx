@@ -7,6 +7,7 @@ import {
 } from '@registro/contracts';
 import { type FormEvent, useEffect, useState } from 'react';
 import { z } from 'zod';
+import { Checkbox, DateField, SelectField } from '@/components/fields';
 import { CancelDialog } from '@/components/register/hours-table';
 import { useSession } from '@/components/session';
 import { useToast } from '@/components/toast';
@@ -110,13 +111,12 @@ export default function SubstitutionsPage() {
             >
               ‹
             </button>
-            <input
-              type="date"
-              className="input small"
-              style={{ width: 'auto' }}
-              aria-label="Giorno"
+            <DateField
+              label="Giorno"
+              hideLabel
+              className="compact"
               value={date}
-              onChange={(e) => e.target.value && setDate(e.target.value)}
+              onChange={(d) => d && setDate(d)}
             />
             <button
               type="button"
@@ -154,24 +154,21 @@ export default function SubstitutionsPage() {
                     <small>Assente {u.absentTeacherName}</small>
                   </div>
                   <form className="actions" onSubmit={(e) => void cover(e, u.teachingId, u.slot)}>
-                    <select
+                    <SelectField
                       name="substituteId"
-                      className="input small"
-                      style={{ width: 'auto' }}
-                      aria-label={`Supplente della ${ordinal(u.slot)} ora in ${u.className}`}
-                    >
-                      {u.candidates.map((c) => (
-                        <option key={c.teacherId} value={c.teacherId}>
-                          {c.displayName}
-                          {c.available ? ', a disposizione' : ''}
-                          {c.teachesClass ? ', insegna nella classe' : ''}
-                          {c.owedMinutes > 0 ? `, deve ${c.owedMinutes} min` : ''}
-                        </option>
-                      ))}
-                    </select>
-                    <label className="check" style={{ fontSize: 14 }}>
-                      <input type="checkbox" name="recovers" /> Recupera ore dovute
-                    </label>
+                      className="compact"
+                      required
+                      label={`Supplente della ${ordinal(u.slot)} ora in ${u.className}`}
+                      hideLabel
+                      options={u.candidates.map(
+                        (c) =>
+                          [
+                            c.teacherId,
+                            `${c.displayName}${c.available ? ', a disposizione' : ''}${c.teachesClass ? ', insegna nella classe' : ''}${c.owedMinutes > 0 ? `, deve ${c.owedMinutes} min` : ''}`,
+                          ] as const,
+                      )}
+                    />
+                    <Checkbox name="recovers">Recupera ore dovute</Checkbox>
                     <button
                       type="submit"
                       className="btn small"
@@ -188,17 +185,17 @@ export default function SubstitutionsPage() {
       ) : null}
       <div className="cols">
         <Block title="Docente assente senza assenza registrata" className="wide">
-          <label className="field" style={{ marginTop: 12, maxWidth: 360 }}>
-            Chi è assente
-            <select value={absent} onChange={(e) => setAbsent(e.target.value)}>
-              <option value="">Scegli il docente</option>
-              {teachers.map((t) => (
-                <option key={t.userId} value={t.userId}>
-                  {t.displayName}
-                </option>
-              ))}
-            </select>
-          </label>
+          <div style={{ marginTop: 12, maxWidth: 360 }}>
+            <SelectField
+              label="Chi è assente"
+              value={absent}
+              onChange={setAbsent}
+              options={[
+                ['', 'Scegli il docente'],
+                ...teachers.map((t) => [t.userId, t.displayName] as const),
+              ]}
+            />
+          </div>
           {!data ? (
             <Loading />
           ) : absent && hours.length === 0 ? (
@@ -223,20 +220,17 @@ export default function SubstitutionsPage() {
                         className="actions"
                         onSubmit={(e) => void assign(e, h.teachingId, h.slot)}
                       >
-                        <select
+                        <SelectField
+                          key={absent}
                           name="substituteId"
-                          className="input small"
-                          style={{ width: 'auto' }}
-                          aria-label={`Supplente della ${ordinal(h.slot)} ora`}
-                        >
-                          {teachers
+                          className="compact"
+                          required
+                          label={`Supplente della ${ordinal(h.slot)} ora`}
+                          hideLabel
+                          options={teachers
                             .filter((t) => t.userId !== absent)
-                            .map((t) => (
-                              <option key={t.userId} value={t.userId}>
-                                {t.displayName}
-                              </option>
-                            ))}
-                        </select>
+                            .map((t) => [t.userId, t.displayName] as const)}
+                        />
                         <button type="submit" className="btn small">
                           Assegna
                         </button>

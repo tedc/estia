@@ -4,6 +4,7 @@ import { PickupDelegationSchema } from '@registro/contracts';
 import { useParams } from 'next/navigation';
 import { useState } from 'react';
 import { z } from 'zod';
+import { DateField } from '@/components/fields';
 import { CancelDialog } from '@/components/register/hours-table';
 import { useSession } from '@/components/session';
 import { useToast } from '@/components/toast';
@@ -97,14 +98,8 @@ export default function FamilyDelegationsPage() {
           <input name="identityDocument" required minLength={3} maxLength={200} />
         </label>
         <div className="form-row">
-          <label className="field">
-            Dal
-            <input type="date" name="validFrom" required defaultValue={today} min={today} />
-          </label>
-          <label className="field">
-            Al (facoltativo)
-            <input type="date" name="validTo" min={today} />
-          </label>
+          <DateField label="Dal" name="validFrom" required defaultValue={today} min={today} />
+          <DateField label="Al (facoltativo)" name="validTo" min={today} />
         </div>
         <button type="submit" className="btn accent" style={{ width: 'fit-content' }}>
           Delega

@@ -4,6 +4,7 @@ import { AgendaSchema, type AssessmentCheck, AssessmentCheckSchema } from '@regi
 import { useParams } from 'next/navigation';
 import { type FormEvent, useEffect, useState } from 'react';
 import { AgendaWeek } from '@/components/agenda-week';
+import { DateField, SelectField } from '@/components/fields';
 import { CancelDialog } from '@/components/register/hours-table';
 import { useSession } from '@/components/session';
 import { useToast } from '@/components/toast';
@@ -170,43 +171,26 @@ export default function ClassAgendaPage() {
             </p>
           ) : (
             <form className="form" style={{ marginTop: 12 }} onSubmit={plan}>
-              <label className="field">
-                Materia
-                <select
-                  value={draft.subjectId}
-                  onChange={(e) => setDraft({ ...draft, subjectId: e.target.value })}
-                >
-                  {mine.map((s) => (
-                    <option key={s} value={s}>
-                      {subjectName(s)}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              <SelectField
+                label="Materia"
+                value={draft.subjectId}
+                onChange={(v) => setDraft({ ...draft, subjectId: v })}
+                options={mine.map((s) => [s, subjectName(s)] as const)}
+              />
               <div className="form-row">
-                <label className="field">
-                  Giorno
-                  <input
-                    type="date"
-                    required
-                    value={draft.date}
-                    min={todayIso()}
-                    onChange={(e) => e.target.value && setDraft({ ...draft, date: e.target.value })}
-                  />
-                </label>
-                <label className="field">
-                  Tipo
-                  <select
-                    value={draft.kind}
-                    onChange={(e) => setDraft({ ...draft, kind: e.target.value })}
-                  >
-                    {Object.entries(ASSESSMENT_KIND_LABELS).map(([k, v]) => (
-                      <option key={k} value={k}>
-                        {v}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                <DateField
+                  label="Giorno"
+                  required
+                  value={draft.date}
+                  min={todayIso()}
+                  onChange={(d) => d && setDraft({ ...draft, date: d })}
+                />
+                <SelectField
+                  label="Tipo"
+                  value={draft.kind}
+                  onChange={(v) => setDraft({ ...draft, kind: v })}
+                  options={Object.entries(ASSESSMENT_KIND_LABELS).map(([k, v]) => [k, v] as const)}
+                />
               </div>
               <label className="field">
                 Argomenti

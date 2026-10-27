@@ -16,6 +16,7 @@ import {
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { z } from 'zod';
+import { Checkbox } from '@/components/fields';
 import { type Command, useCommands } from '@/components/palette';
 import { useSession } from '@/components/session';
 import { type HourToSign, SignDialog } from '@/components/sign-dialog';
@@ -789,15 +790,10 @@ function DerogationItem({
           {ATTENDANCE_LABELS[j.eventKind]} del {formatDate(j.eventDate)}: «{j.reason}»
         </small>
       </div>
-      <label className="check" style={{ fontSize: 14 }}>
-        <input
-          type="checkbox"
-          checked={derogation}
-          onChange={(e) => setDerogation(e.target.checked)}
-          aria-label={`Rientra nelle deroghe: ${name}, ${formatDate(j.eventDate)}`}
-        />{' '}
+      <Checkbox checked={derogation} onChange={setDerogation}>
         Rientra nelle deroghe
-      </label>
+        <span className="sr-only">{`: ${name}, ${formatDate(j.eventDate)}`}</span>
+      </Checkbox>
       <button
         type="button"
         className="btn small line"

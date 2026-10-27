@@ -8,6 +8,7 @@ import {
 } from '@registro/contracts';
 import { useState } from 'react';
 import { z } from 'zod';
+import { DateField, SelectField } from '@/components/fields';
 import { CancelDialog } from '@/components/register/hours-table';
 import { useSession } from '@/components/session';
 import { periodOf, STATUS_TONE } from '@/components/staff-requests';
@@ -99,29 +100,18 @@ export default function MyRequestsPage() {
               }
             }}
           >
-            <label className="field">
-              Che cosa chiedi
-              <select
-                name="kind"
-                value={kind}
-                onChange={(e) => setKind(e.target.value as typeof kind)}
-              >
-                {STAFF_REQUEST_KINDS.map((k) => (
-                  <option key={k} value={k}>
-                    {STAFF_REQUEST_KIND_LABELS[k]}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <SelectField
+              label="Che cosa chiedi"
+              name="kind"
+              value={kind}
+              onChange={(v) => setKind(v as typeof kind)}
+              options={STAFF_REQUEST_KINDS.map(
+                (k) => [k, STAFF_REQUEST_KIND_LABELS[k] ?? k] as const,
+              )}
+            />
             <div className="form-row">
-              <label className="field">
-                Dal
-                <input type="date" name="startsOn" defaultValue={today} required />
-              </label>
-              <label className="field">
-                Al (vuoto = un giorno)
-                <input type="date" name="endsOn" />
-              </label>
+              <DateField label="Dal" name="startsOn" defaultValue={today} required />
+              <DateField label="Al (vuoto = un giorno)" name="endsOn" />
             </div>
             <div className="form-row">
               <label className="field">

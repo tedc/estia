@@ -6,6 +6,7 @@ import {
   RolloverResultSchema,
 } from '@registro/contracts';
 import { useState } from 'react';
+import { DateField } from '@/components/fields';
 import { addDays } from '@/lib/format';
 import { useSession } from './session';
 import { useToast } from './toast';
@@ -79,29 +80,23 @@ export function Rollover({ year, onDone }: { year: SchoolYear; onDone: () => voi
               }}
             />
           </label>
-          <label className="field">
-            Dal
-            <input
-              type="date"
-              value={form.startsOn}
-              min={addDays(year.endsOn, 1)}
-              onChange={(e) => {
-                setForm({ ...form, startsOn: e.target.value });
-                setPlan(null);
-              }}
-            />
-          </label>
-          <label className="field">
-            Al
-            <input
-              type="date"
-              value={form.endsOn}
-              onChange={(e) => {
-                setForm({ ...form, endsOn: e.target.value });
-                setPlan(null);
-              }}
-            />
-          </label>
+          <DateField
+            label="Dal"
+            value={form.startsOn}
+            min={addDays(year.endsOn, 1)}
+            onChange={(d) => {
+              setForm({ ...form, startsOn: d ?? '' });
+              setPlan(null);
+            }}
+          />
+          <DateField
+            label="Al"
+            value={form.endsOn}
+            onChange={(d) => {
+              setForm({ ...form, endsOn: d ?? '' });
+              setPlan(null);
+            }}
+          />
         </div>
         <div className="actions">
           <button type="button" className="btn" disabled={busy} onClick={() => void preview()}>

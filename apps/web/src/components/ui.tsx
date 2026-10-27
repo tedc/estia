@@ -1,6 +1,20 @@
 'use client';
 
-import { XIcon } from '@phosphor-icons/react';
+import {
+  ArrowsLeftRightIcon,
+  CalendarDotsIcon,
+  CaretLeftIcon,
+  CaretRightIcon,
+  CheckCircleIcon,
+  EnvelopeSimpleIcon,
+  ListIcon,
+  MagnifyingGlassIcon,
+  PencilSimpleLineIcon,
+  TrendDownIcon,
+  UserIcon,
+  WarningCircleIcon,
+  XIcon,
+} from '@phosphor-icons/react';
 import {
   type CSSProperties,
   type KeyboardEvent,
@@ -263,36 +277,21 @@ export function Dialog({
 }
 
 const ICONS = {
-  pen: 'M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z',
-  check: 'M20 6 9 17l-5-5',
-  trend: 'M3 17l6-6 4 4 8-8M14 7h7v7',
-  calendar: 'M3 4h18v18H3zM16 2v4M8 2v4M3 10h18',
-  mail: 'M4 4h16v16H4zM22 6l-10 7L2 6',
-  user: 'M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',
-  swap: 'M17 1l4 4-4 4M3 11V9a4 4 0 0 1 4-4h14M7 23l-4-4 4-4M21 13v2a4 4 0 0 1-4 4H3',
-  alert:
-    'M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z',
-  menu: 'M3 6h18M3 12h18M3 18h18',
-  search: 'M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.3-4.3',
+  pen: PencilSimpleLineIcon,
+  check: CheckCircleIcon,
+  trend: TrendDownIcon,
+  calendar: CalendarDotsIcon,
+  mail: EnvelopeSimpleIcon,
+  user: UserIcon,
+  swap: ArrowsLeftRightIcon,
+  alert: WarningCircleIcon,
+  menu: ListIcon,
+  search: MagnifyingGlassIcon,
 } as const;
 
 export function Icon({ name, size = 18 }: { name: keyof typeof ICONS; size?: number }) {
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      focusable="false"
-    >
-      <path d={ICONS[name]} />
-    </svg>
-  );
+  const Glyph = ICONS[name];
+  return <Glyph size={size} weight="duotone" aria-hidden="true" focusable="false" />;
 }
 
 /** A small choice among a few values, as pressed buttons inside a labelled fieldset. */
@@ -326,5 +325,37 @@ export function Scroll({ children, style }: { children: ReactNode; style?: CSSPr
     <div className="wrap" tabIndex={0} style={style}>
       {children}
     </div>
+  );
+}
+
+/** Back, now, forward as one joined group: weeks of an agenda, days of the bookings. */
+export function Stepper({
+  unit,
+  current,
+  onPrevious,
+  onNext,
+  onCurrent,
+}: {
+  /** What a step moves: «Settimana», «Giorno». */
+  unit: string;
+  /** The label of the button back to now: «Questa settimana», «Oggi». */
+  current: string;
+  onPrevious: () => void;
+  onNext: () => void;
+  onCurrent: () => void;
+}) {
+  return (
+    <fieldset className="stepper">
+      <legend className="sr-only">{unit}</legend>
+      <button type="button" aria-label={`${unit} precedente`} onClick={onPrevious}>
+        <CaretLeftIcon size={15} weight="bold" aria-hidden="true" />
+      </button>
+      <button type="button" onClick={onCurrent}>
+        {current}
+      </button>
+      <button type="button" aria-label={`${unit} successiva`} onClick={onNext}>
+        <CaretRightIcon size={15} weight="bold" aria-hidden="true" />
+      </button>
+    </fieldset>
   );
 }

@@ -10,6 +10,7 @@ import {
 import { useState } from 'react';
 import { z } from 'zod';
 import { fileOf, saveDocument, uploadAttachment } from '@/components/attachments';
+import { DateField, SelectField } from '@/components/fields';
 import { PublicLink } from '@/components/public-link';
 import { CancelDialog } from '@/components/register/hours-table';
 import { useSession } from '@/components/session';
@@ -88,21 +89,15 @@ export default function AlboPage() {
         title="Atti"
         hint={`${shown.length} di ${data.length}`}
         action={
-          <label className="label actions">
-            Anno
-            <select
-              className="input small"
-              style={{ width: 'auto' }}
-              value={year}
-              onChange={(e) => setYear(Number(e.target.value))}
-            >
-              {[thisYear, thisYear - 1, thisYear - 2].map((y) => (
-                <option key={y} value={y}>
-                  {y}
-                </option>
-              ))}
-            </select>
-          </label>
+          <SelectField
+            label="Anno"
+            className="compact inline-label"
+            value={String(year)}
+            onChange={(v) => setYear(Number(v))}
+            options={[thisYear, thisYear - 1, thisYear - 2].map(
+              (y) => [String(y), String(y)] as const,
+            )}
+          />
         }
       >
         <div style={{ marginTop: 12 }}>
@@ -299,39 +294,29 @@ function PublishDialog({
         }}
       >
         <div className="form-row">
-          <label className="field">
-            Tipo di atto
-            <select name="kind">
-              {PUBLIC_NOTICE_KINDS.map((k) => (
-                <option key={k} value={k}>
-                  {NOTICE_KIND_LABELS[k]}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="field">
-            Protocollo (facoltativo)
-            <select name="protocolEntryId" defaultValue="">
-              <option value="">Nessuno</option>
-              {(entries ?? [])
+          <SelectField
+            label="Tipo di atto"
+            name="kind"
+            options={PUBLIC_NOTICE_KINDS.map((k) => [k, NOTICE_KIND_LABELS[k] ?? k] as const)}
+          />
+          <SelectField
+            label="Protocollo (facoltativo)"
+            name="protocolEntryId"
+            defaultValue=""
+            options={[
+              ['', 'Nessuno'],
+              ...(entries ?? [])
                 .filter((x) => !x.cancellation)
-                .map((x) => (
-                  <option key={x.id} value={x.id}>
-                    {x.signature}: {x.subject}
-                  </option>
-                ))}
-            </select>
-          </label>
+                .map((x) => [x.id, `${x.signature}: ${x.subject}`] as const),
+            ]}
+          />
         </div>
         <label className="field">
           Oggetto
           <input name="subject" required minLength={3} maxLength={1000} />
         </label>
         <div className="form-row">
-          <label className="field">
-            Pubblicato dal (vuoto = oggi)
-            <input type="date" name="publishedFrom" min={todayIso()} />
-          </label>
+          <DateField label="Pubblicato dal (vuoto = oggi)" name="publishedFrom" min={todayIso()} />
           <label className="field">
             Giorni di pubblicazione (vuoto = quelli previsti per il tipo)
             <input type="number" name="days" min={1} max={366} />

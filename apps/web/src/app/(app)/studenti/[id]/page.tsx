@@ -15,6 +15,7 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { type FormEvent, type ReactNode, useState } from 'react';
 import { z } from 'zod';
+import { Checkbox, DateField, SelectField, TimeField } from '@/components/fields';
 import { CancelDialog } from '@/components/register/hours-table';
 import { useSession } from '@/components/session';
 import { StudentGrades } from '@/components/student-grades';
@@ -629,49 +630,32 @@ function ArrangementDialog({
   }
   const range = (
     <div className="form-row">
-      <label className="field">
-        Dal
-        <input type="date" name="startsOn" defaultValue={today} required={kind !== 'measure'} />
-      </label>
-      <label className="field">
-        Al
-        <input type="date" name="endsOn" required={kind !== 'measure'} />
-      </label>
+      <DateField label="Dal" name="startsOn" defaultValue={today} required={kind !== 'measure'} />
+      <DateField label="Al" name="endsOn" required={kind !== 'measure'} />
     </div>
   );
   const select = (name: string, labels: Record<string, string>) => (
-    <label className="field">
-      Tipo
-      <select name={name}>
-        {Object.entries(labels).map(([k, v]) => (
-          <option key={k} value={k}>
-            {v}
-          </option>
-        ))}
-      </select>
-    </label>
+    <SelectField
+      label="Tipo"
+      name={name}
+      defaultValue={Object.keys(labels)[0]}
+      options={Object.entries(labels).map(([k, v]) => [k, v] as const)}
+    />
   );
   return (
     <Dialog title={titles[kind]} onClose={onClose}>
       <form className="form" onSubmit={submit}>
         {kind === 'measure' ? (
           <>
-            <label className="field">
-              Organo
-              <select name="body">
-                {Object.entries(BODY_LABELS).map(([k, v]) => (
-                  <option key={k} value={k}>
-                    {v}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <SelectField
+              label="Organo"
+              name="body"
+              defaultValue={Object.keys(BODY_LABELS)[0]}
+              options={Object.entries(BODY_LABELS).map(([k, v]) => [k, v] as const)}
+            />
             {select('kind', MEASURE_KIND_LABELS)}
             <div className="form-row">
-              <label className="field">
-                Deciso il
-                <input type="date" name="decidedOn" defaultValue={today} required />
-              </label>
+              <DateField label="Deciso il" name="decidedOn" defaultValue={today} required />
               <label className="field">
                 Giorni (sospensioni)
                 <input type="number" name="days" min={1} max={365} />
@@ -686,10 +670,9 @@ function ArrangementDialog({
               <fieldset style={{ border: 0, padding: 0, margin: 0 }}>
                 <legend className="label">Note disciplinari collegate</legend>
                 {notes.map((n) => (
-                  <label key={n.id} className="check">
-                    <input type="checkbox" name="noteIds" value={n.id} /> {formatDate(n.date)}:{' '}
-                    {n.text}
-                  </label>
+                  <Checkbox key={n.id} name="noteIds" value={n.id}>
+                    {formatDate(n.date)}: {n.text}
+                  </Checkbox>
                 ))}
               </fieldset>
             ) : null}
@@ -711,23 +694,18 @@ function ArrangementDialog({
             <fieldset className="actions" style={{ border: 0, padding: 0, margin: 0 }}>
               <legend className="label">Giorni</legend>
               {[1, 2, 3, 4, 5, 6].map((d) => (
-                <label key={d} className="check">
-                  <input type="checkbox" name="weekdays" value={d} /> {WEEKDAYS_SHORT[d]}
-                </label>
+                <Checkbox key={d} name="weekdays" value={String(d)}>
+                  {WEEKDAYS_SHORT[d]}
+                </Checkbox>
               ))}
             </fieldset>
-            <label className="field">
-              Ora
-              <input type="time" name="clockTime" required />
-            </label>
+            <TimeField label="Ora" name="clockTime" required />
             {range}
             <label className="field">
               Motivo
               <input name="reason" required minLength={3} maxLength={500} />
             </label>
-            <label className="check">
-              <input type="checkbox" name="countsAsDerogation" /> Rientra nelle deroghe del collegio
-            </label>
+            <Checkbox name="countsAsDerogation">Rientra nelle deroghe del collegio</Checkbox>
           </>
         ) : null}
         {kind === 'pcto' ? (

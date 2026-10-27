@@ -1,5 +1,13 @@
 import { expect, type Page, test } from '@playwright/test';
-import { demo, expectAccessible, signInWithPassword, signInWithSpid } from './fixtures';
+import {
+  demo,
+  expectAccessible,
+  fillDate,
+  fillTime,
+  pick,
+  signInWithPassword,
+  signInWithSpid,
+} from './fixtures';
 
 // Administration: circulars, protocol, albo, transparency, personnel desk, payments.
 async function signOut(page: Page) {
@@ -18,7 +26,7 @@ test('circolare: la segreteria scrive, il dirigente firma, il docente aderisce',
   await page.getByRole('button', { name: 'Nuova circolare' }).click();
   await page.getByLabel('Oggetto').fill('Sciopero del comparto scuola');
   await page.getByLabel('Testo').fill('È proclamato uno sciopero per l’intera giornata.');
-  await page.getByLabel('Adesione del personale').selectOption('strike');
+  await pick(page, 'Adesione del personale', 'strike');
   await expectAccessible(page);
   await page.getByRole('button', { name: 'Invia al dirigente per la firma' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Bozza salvata' })).toBeVisible();
@@ -112,7 +120,7 @@ test('albo: la segreteria pubblica, il pubblico legge senza accesso, il DS annul
   await expectAccessible(page);
   await page.getByRole('button', { name: 'Pubblica un atto' }).click();
   const dialog = page.getByRole('dialog');
-  await dialog.getByLabel('Tipo di atto').selectOption('call');
+  await pick(dialog, 'Tipo di atto', 'call');
   await dialog.getByLabel('Oggetto').fill('Avviso per l’esperto del progetto teatro');
   await dialog.getByLabel('Documento').setInputFiles({
     name: 'avviso.pdf',
@@ -120,7 +128,7 @@ test('albo: la segreteria pubblica, il pubblico legge senza accesso, il DS annul
     buffer: Buffer.from('%PDF-1.4\n% avviso di prova\n%%EOF\n'),
   });
   await expectAccessible(page);
-  await dialog.getByRole('button', { name: 'Pubblica' }).click();
+  await dialog.getByRole('button', { name: 'Pubblica', exact: true }).click();
   await expect(
     page.getByRole('status').filter({ hasText: /Atto n\. .* pubblicato/ }),
   ).toBeVisible();
@@ -189,8 +197,8 @@ test('sportello: il docente chiede le ferie, il DS le accoglie e copre le ore', 
   await expect(page).toHaveURL(/\/oggi$/);
   await page.goto('/personale');
   await expect(page.getByText('Nessuna domanda.')).toBeVisible();
-  await page.getByLabel('Che cosa chiedi').selectOption('holiday');
-  await page.getByLabel('Dal', { exact: true }).fill(day);
+  await pick(page, 'Che cosa chiedi', 'holiday');
+  await fillDate(page, 'Dal', day);
   await expectAccessible(page);
   await page.getByRole('button', { name: 'Invia la domanda' }).click();
   await expect(page.getByRole('status').filter({ hasText: /protocollo \d+\/\d{4}/ })).toBeVisible();
@@ -225,7 +233,7 @@ test('pagamenti: avviso per la classe, un pagamento, la famiglia vede il suo', a
   await page.getByRole('button', { name: 'Nuovo avviso' }).click();
   await page.getByLabel(/^Causale/).fill('Contributo volontario 2026/27');
   await page.getByLabel('Importo in euro').fill('25,50');
-  await page.getByLabel('Scadenza').fill(nextSchoolDay());
+  await fillDate(page, 'Scadenza', nextSchoolDay());
   await expectAccessible(page);
   await page.getByRole('button', { name: 'Crea gli avvisi' }).click();
   await expect(page.getByRole('status').filter({ hasText: '7 avvisi creati' })).toBeVisible();
@@ -267,7 +275,7 @@ test('organi: consiglio di classe convocato, presenze, verbale per punto e delib
   await page.getByRole('button', { name: 'Convoca: Consiglio della 4ª B' }).click();
   const day = new Date(Date.now() + 8 * 86_400_000).toISOString().slice(0, 10);
   const convene = page.getByRole('dialog');
-  await convene.getByLabel('Giorno', { exact: true }).fill(day);
+  await fillDate(convene, 'Giorno', day);
   await convene.getByLabel('Luogo').fill('Aula 12');
   await convene
     .getByLabel(/^Ordine del giorno/)
@@ -309,12 +317,12 @@ test('PFI: la segreteria nomina il tutor, il tutor scrive e registra l’approva
   const student = await dialog
     .locator('select[name=studentId] option', { hasText: 'Verdi Giulia' })
     .getAttribute('value');
-  await dialog.getByLabel('Studente').selectOption(student ?? '');
+  await pick(dialog, 'Studente', student ?? '');
   const tutor = await dialog
     .locator('select[name=teacherId] option', { hasText: 'Rossi' })
     .first()
     .getAttribute('value');
-  await dialog.getByLabel('Docente tutor').selectOption(tutor ?? '');
+  await pick(dialog, 'Docente tutor', tutor ?? '');
   await dialog.getByRole('button', { name: 'Nomina' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Tutor nominato' })).toBeVisible();
   await signOut(page);
@@ -395,9 +403,9 @@ test('messaggi: la famiglia scrive a un docente, il docente risponde', async ({
   await page.waitForURL(/\/(oggi|segreteria)$/);
   await page.goto('/messaggi');
   await page.getByRole('button', { name: 'Orari dei messaggi' }).click();
-  for (const day of ['Sabato', 'Domenica']) await page.getByLabel(day).check();
-  await page.getByLabel('Dalle', { exact: true }).fill('00:00');
-  await page.getByLabel('Alle', { exact: true }).fill('23:59');
+  for (const day of ['Sabato', 'Domenica']) await page.getByLabel(day).check({ force: true });
+  await fillTime(page, 'Dalle', '00:00');
+  await fillTime(page, 'Alle', '23:59');
   await page.getByRole('button', { name: 'Salva' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Orari salvati' })).toBeVisible();
   await signOut(page);
@@ -412,7 +420,7 @@ test('messaggi: la famiglia scrive a un docente, il docente risponde', async ({
     .locator('select[name=staffId] option', { hasText: 'Rossi' })
     .first()
     .getAttribute('value');
-  await page.getByLabel('A chi').selectOption(to ?? '');
+  await pick(page, 'A chi', to ?? '');
   await page.getByLabel('Oggetto').fill('Certificato medico');
   await page.getByLabel('Messaggio').fill('Giulia ha portato il certificato in segreteria.');
   await expectAccessible(page);
@@ -500,7 +508,7 @@ test('uscita: il docente propone, il DS approva, la famiglia autorizza, la segre
   await page.getByRole('button', { name: 'Partecipanti di un’uscita' }).click();
   await page.getByLabel(/^Causale/).fill('Quota uscita al Museo Egizio');
   await page.getByLabel('Importo in euro').fill('18');
-  await page.getByLabel('Scadenza').fill(nextSchoolDay());
+  await fillDate(page, 'Scadenza', nextSchoolDay());
   await page.getByRole('button', { name: 'Crea gli avvisi' }).click();
   await expect(page.getByRole('status').filter({ hasText: /avvis[oi] creat/ })).toBeVisible();
   await page.goto('/uscite');
@@ -516,10 +524,10 @@ test('calendario e parametri: la presidenza aggiunge una chiusura e vede i param
   await page.goto('/segreteria/calendario');
   await expect(page.getByRole('heading', { name: 'Festività nazionali' })).toBeVisible();
   await expectAccessible(page);
-  await page.getByRole('combobox', { name: /^Tipo/ }).selectOption('vacation');
+  await pick(page, 'Tipo', 'vacation');
   await page.getByLabel('Descrizione').fill('Vacanze di Pasqua');
-  await page.getByLabel('Dal', { exact: true }).fill('2027-03-25');
-  await page.getByLabel('Al (vuoto = un giorno)').fill('2027-03-30');
+  await fillDate(page, 'Dal', '2027-03-25');
+  await fillDate(page, 'Al (vuoto = un giorno)', '2027-03-30');
   await page.getByRole('button', { name: 'Aggiungi la chiusura' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Chiusura aggiunta' })).toBeVisible();
   await expect(page.getByRole('row', { name: /Vacanze di Pasqua/ })).toBeVisible();
@@ -539,18 +547,18 @@ test('recupero: la segreteria crea uno sportello, il docente registra un incontr
   await expect(page.getByText('Nessun corso.')).toBeVisible();
   await page.getByRole('button', { name: 'Nuovo corso' }).click();
   const dialog = page.getByRole('dialog');
-  await dialog.getByRole('combobox', { name: /^Tipo/ }).selectOption('help_desk');
+  await pick(dialog, 'Tipo', 'help_desk');
   const maths = await dialog
     .locator('select[name=subjectId] option', { hasText: 'Matematica' })
     .getAttribute('value');
-  await dialog.getByRole('combobox', { name: /^Materia/ }).selectOption(maths ?? '');
+  await pick(dialog, 'Materia (per recupero e sportello)', maths ?? '');
   await dialog.getByLabel('Titolo').fill('Sportello di Matematica');
   const galli = await dialog
     .locator('select[name=teacherId] option', { hasText: 'Galli' })
     .first()
     .getAttribute('value');
-  await dialog.getByRole('combobox', { name: /^Docente/ }).selectOption(galli ?? '');
-  await dialog.getByLabel('Al', { exact: true }).fill('2027-05-31');
+  await pick(dialog, 'Docente', galli ?? '');
+  await fillDate(dialog, 'Al', '2027-05-31');
   await expectAccessible(page);
   await dialog.getByRole('button', { name: 'Crea il corso' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Corso creato' })).toBeVisible();
@@ -559,7 +567,7 @@ test('recupero: la segreteria crea uno sportello, il docente registra un incontr
   const giulia = await enroll
     .locator('select[name=studentId] option', { hasText: 'Verdi Giulia' })
     .getAttribute('value');
-  await enroll.getByRole('combobox', { name: /^Studente/ }).selectOption(giulia ?? '');
+  await pick(enroll, 'Studente', giulia ?? '');
   await enroll.getByRole('button', { name: 'Iscrivi' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Studente iscritto' })).toBeVisible();
   await signOut(page);
@@ -599,10 +607,9 @@ test('famiglia: il genitore delega il ritiro e sceglie le notifiche', async ({ p
   await expect(page.getByText('Carla Bianchi')).toBeVisible();
 
   await page.goto('/notifiche');
-  const grades = page.getByRole('combobox', { name: 'Un voto nuovo, Email' });
-  await grades.selectOption('digest');
+  await pick(page, 'Un voto nuovo, Email', 'immediate');
   await expect(page.getByRole('status').filter({ hasText: 'Preferenza salvata' })).toBeVisible();
-  await expect(grades).toHaveValue('digest');
+  await expect(page.getByRole('button', { name: /Un voto nuovo, Email$/ })).toContainText('Subito');
   await expectAccessible(page);
 });
 
@@ -618,7 +625,7 @@ test('statistiche, prenotazioni, libri e competenze', async ({ page }) => {
   await page.goto('/prenotazioni');
   await page.getByRole('button', { name: 'Nuova risorsa' }).click();
   const res = page.getByRole('dialog');
-  await res.getByRole('combobox', { name: /^Tipo/ }).selectOption('lab');
+  await pick(res, 'Tipo', 'lab');
   await res.getByLabel('Nome').fill('Laboratorio di chimica');
   await res.getByRole('button', { name: 'Aggiungi' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Risorsa aggiunta' })).toBeVisible();
@@ -633,7 +640,7 @@ test('statistiche, prenotazioni, libri e competenze', async ({ page }) => {
   await signInWithPassword(page, school.teacherEmail);
   await expect(page).toHaveURL(/\/oggi$/);
   await page.goto('/prenotazioni');
-  await page.getByLabel('Giorno').fill(nextSchoolDay());
+  await fillDate(page, 'Giorno', nextSchoolDay());
   await page.getByLabel('Per che cosa').fill('Esperienza sulle soluzioni');
   await expectAccessible(page);
   await page.getByRole('button', { name: 'Prenota' }).click();
@@ -644,12 +651,12 @@ test('statistiche, prenotazioni, libri e competenze', async ({ page }) => {
   await page.getByRole('button', { name: 'Proponi un libro' }).click();
   const book = page.getByRole('dialog');
   await book.getByLabel('Sezione').fill('B');
-  await book.getByRole('combobox', { name: /^Anno di corso/ }).selectOption('4');
+  await pick(book, 'Anno di corso', '4');
   await book.getByLabel('ISBN').fill('978-88-08-18239-5');
   const art = await book
     .locator('select[name=subjectId] option', { hasText: 'Storia dell' })
     .getAttribute('value');
-  await book.getByRole('combobox', { name: /^Materia/ }).selectOption(art ?? '');
+  await pick(book, 'Materia', art ?? '');
   await book.getByLabel('Titolo').fill('Itinerario nell’arte');
   await book.getByLabel('Autori').fill('Cricco, Di Teodoro');
   await book.getByLabel('Editore').fill('Zanichelli');

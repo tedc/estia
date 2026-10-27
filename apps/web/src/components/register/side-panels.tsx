@@ -3,6 +3,7 @@
 import { type Communication, CommunicationSchema } from '@registro/contracts';
 import { type FormEvent, useEffect, useState } from 'react';
 import { z } from 'zod';
+import { Checkbox, SelectField } from '@/components/fields';
 import { useSession } from '@/components/session';
 import { useToast } from '@/components/toast';
 import { Block, Dialog, Empty, Meter } from '@/components/ui';
@@ -151,51 +152,36 @@ function AnnotationDialog({
   return (
     <Dialog title="Nuova annotazione" onClose={onClose}>
       <form className="form" onSubmit={submit}>
-        <label className="field">
-          Che cosa
-          <select value={kind} onChange={(e) => setKind(e.target.value)}>
-            {Object.entries(CLASS_EVENT_LABELS).map(([k, v]) => (
-              <option key={k} value={k}>
-                {v}
-              </option>
-            ))}
-          </select>
-        </label>
+        <SelectField
+          label="Che cosa"
+          value={kind}
+          onChange={setKind}
+          options={Object.entries(CLASS_EVENT_LABELS)}
+        />
         {kind === 'communication_read' ? (
-          <label className="field">
-            Comunicazione letta
-            <select name="communicationId" required>
-              {communications.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.title}
-                </option>
-              ))}
-            </select>
-          </label>
+          <SelectField
+            label="Comunicazione letta"
+            name="communicationId"
+            required
+            options={communications.map((c) => [c.id, c.title] as const)}
+          />
         ) : null}
         <div className="form-row">
-          <label className="field">
-            Dalla
-            <select name="fromSlot" defaultValue="">
-              <option value="">Tutto il giorno</option>
-              {slots.map((s) => (
-                <option key={s} value={s}>
-                  {ordinal(s)} ora
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="field">
-            Alla
-            <select name="toSlot" defaultValue="">
-              <option value="">–</option>
-              {slots.map((s) => (
-                <option key={s} value={s}>
-                  {ordinal(s)} ora
-                </option>
-              ))}
-            </select>
-          </label>
+          <SelectField
+            label="Dalla"
+            name="fromSlot"
+            defaultValue=""
+            options={[
+              ['', 'Tutto il giorno'],
+              ...slots.map((s) => [String(s), `${ordinal(s)} ora`] as const),
+            ]}
+          />
+          <SelectField
+            label="Alla"
+            name="toSlot"
+            defaultValue=""
+            options={[['', '–'], ...slots.map((s) => [String(s), `${ordinal(s)} ora`] as const)]}
+          />
         </div>
         <label className="field">
           Nota{kind === 'other' ? ' (obbligatoria)' : ''}
@@ -333,15 +319,17 @@ export function NoteDialog({
           <legend className="label">Studenti (nessuno: tutta la classe)</legend>
           <div className="tags" style={{ marginTop: 6, maxHeight: 160, overflowY: 'auto' }}>
             {students.map((s) => (
-              <label key={s.id} className="check" style={{ width: 'calc(50% - 4px)' }}>
-                <input type="checkbox" name="studentIds" value={s.id} /> {s.name}
-              </label>
+              <div key={s.id} style={{ width: 'calc(50% - 4px)' }}>
+                <Checkbox name="studentIds" value={s.id}>
+                  {s.name}
+                </Checkbox>
+              </div>
             ))}
           </div>
         </fieldset>
-        <label className="check">
-          <input type="checkbox" name="visibleToFamily" defaultChecked /> Visibile alle famiglie
-        </label>
+        <Checkbox name="visibleToFamily" defaultChecked>
+          Visibile alle famiglie
+        </Checkbox>
         <div className="actions">
           <button type="submit" className="btn accent">
             Registra la nota

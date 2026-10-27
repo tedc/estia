@@ -2,6 +2,7 @@
 
 import { CreatedResponseSchema } from '@registro/contracts';
 import { type FormEvent, useState } from 'react';
+import { Checkbox, DateField } from '@/components/fields';
 import { addDays, ordinal } from '@/lib/format';
 import { useSession } from './session';
 import { useToast } from './toast';
@@ -82,21 +83,19 @@ export function SignDialog({
             Compiti (facoltativo)
             <input name="homework" maxLength={2000} placeholder="pp. 132–135" />
           </label>
-          <label className="field">
-            Per il
-            <input name="dueOn" type="date" defaultValue={addDays(hour.date, 2)} min={hour.date} />
-          </label>
+          <DateField
+            label="Per il"
+            name="dueOn"
+            defaultValue={addDays(hour.date, 2)}
+            min={hour.date}
+          />
         </div>
         <fieldset className="actions" style={{ border: 0, padding: 0, margin: 0 }}>
           <legend className="label" style={{ marginBottom: 6 }}>
             L’ora conta anche per
           </legend>
-          <label className="check">
-            <input type="checkbox" name="civic_education" /> Educazione civica
-          </label>
-          <label className="check">
-            <input type="checkbox" name="orientation" /> Orientamento
-          </label>
+          <Checkbox name="civic_education">Educazione civica</Checkbox>
+          <Checkbox name="orientation">Orientamento</Checkbox>
         </fieldset>
         <div className="actions">
           <button type="submit" className="btn accent" disabled={busy}>

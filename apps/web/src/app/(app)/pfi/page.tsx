@@ -3,6 +3,7 @@
 import { EnrollmentSchema, PfiTuteeSchema } from '@registro/contracts';
 import { useEffect, useState } from 'react';
 import { z } from 'zod';
+import { SelectField } from '@/components/fields';
 import { PlanView } from '@/components/plan-view';
 import { useSession } from '@/components/session';
 import { useToast } from '@/components/toast';
@@ -163,28 +164,22 @@ function AppointDialog({
             onDone();
         }}
       >
-        <label className="field">
-          Studente
-          <select name="studentId" required>
-            {[...(students ?? [])]
-              .sort((a, b) => byName(a.student, b.student))
-              .map((s) => (
-                <option key={s.id} value={s.studentId}>
-                  {fullName(s.student)}, {className(s.classGroupId)}
-                </option>
-              ))}
-          </select>
-        </label>
-        <label className="field">
-          Docente tutor
-          <select name="teacherId" required>
-            {teachers.map((t) => (
-              <option key={t.userId} value={t.userId}>
-                {t.displayName}
-              </option>
-            ))}
-          </select>
-        </label>
+        <SelectField
+          label="Studente"
+          name="studentId"
+          required
+          options={[...(students ?? [])]
+            .sort((a, b) => byName(a.student, b.student))
+            .map(
+              (s) => [s.studentId, `${fullName(s.student)}, ${className(s.classGroupId)}`] as const,
+            )}
+        />
+        <SelectField
+          label="Docente tutor"
+          name="teacherId"
+          required
+          options={teachers.map((t) => [t.userId, t.displayName] as const)}
+        />
         <button type="submit" className="btn accent" style={{ width: 'fit-content' }}>
           Nomina
         </button>

@@ -1,5 +1,6 @@
 'use client';
 
+import { PersonSimpleRunIcon } from '@phosphor-icons/react';
 import Link from 'next/link';
 import { useParams, usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
@@ -56,14 +57,14 @@ export default function ClassLayout({ children }: { children: ReactNode }) {
           </div>
           <Link
             href={`${base}/evacuazione`}
-            className="btn line"
-            style={{ color: 'var(--red)' }}
+            className="btn line evac"
             aria-current={printable ? 'page' : undefined}
           >
+            <PersonSimpleRunIcon size={16} weight="bold" aria-hidden="true" />
             Elenco di evacuazione
           </Link>
         </div>
-        <nav className="tabs" aria-label="Sezioni del registro">
+        <nav className="subnav" aria-label="Sezioni del registro">
           {TABS.map((t) => {
             const href = `${base}${t.path}`;
             return (

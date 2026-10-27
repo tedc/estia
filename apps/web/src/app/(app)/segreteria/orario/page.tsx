@@ -4,6 +4,7 @@ import { ClassTimetableSchema, SlotTimeSchema } from '@registro/contracts';
 import Link from 'next/link';
 import type { FormEvent } from 'react';
 import { z } from 'zod';
+import { DateField, TimeField } from '@/components/fields';
 import { useSession } from '@/components/session';
 import { useToast } from '@/components/toast';
 import { Block, ErrorNote, Loading, PageHead } from '@/components/ui';
@@ -110,18 +111,14 @@ export default function OfficeTimetablePage() {
               Ora
               <input name="slot" type="number" min={1} max={12} defaultValue={next} required />
             </label>
-            <label className="field">
-              Inizio
-              <input name="startsAt" type="time" defaultValue={last?.endsAt ?? '08:00'} required />
-            </label>
-            <label className="field">
-              Fine
-              <input name="endsAt" type="time" required />
-            </label>
-            <label className="field">
-              Valida dal
-              <input name="validFrom" type="date" defaultValue={today} required />
-            </label>
+            <TimeField
+              label="Inizio"
+              name="startsAt"
+              defaultValue={last?.endsAt ?? '08:00'}
+              required
+            />
+            <TimeField label="Fine" name="endsAt" required />
+            <DateField label="Valida dal" name="validFrom" defaultValue={today} required />
             <button type="submit" className="btn">
               Aggiungi
             </button>

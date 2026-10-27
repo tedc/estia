@@ -187,7 +187,10 @@ export default function OfficeTodayPage() {
   if (office.classesWithoutCoordinator.length > 0)
     todos.push({
       key: 'co',
-      text: `${office.classesWithoutCoordinator.length} classi senza coordinatore`,
+      text:
+        office.classesWithoutCoordinator.length === 1
+          ? '1 classe senza coordinatore'
+          : `${office.classesWithoutCoordinator.length} classi senza coordinatore`,
       detail: office.classesWithoutCoordinator.map((c) => c.className).join(', '),
       href: '/segreteria/classi',
       action: 'Nomina',

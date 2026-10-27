@@ -3,6 +3,7 @@
 import { type Audience, NamedSchema } from '@registro/contracts';
 import { useState } from 'react';
 import { z } from 'zod';
+import { Checkbox, SelectField } from '@/components/fields';
 import { ROLE_LABELS } from '@/lib/format';
 import { useSession } from './session';
 import { useLoad } from './use-load';
@@ -46,15 +47,15 @@ export function AudienceFields({
       <legend className="label" style={{ marginBottom: 6 }}>
         Destinatari
       </legend>
-      <label className="check">
-        <input type="checkbox" name="include" value="guardians" defaultChecked /> Famiglie
-      </label>
-      <label className="check">
-        <input type="checkbox" name="include" value="students" /> Studenti
-      </label>
-      <label className="check">
-        <input type="checkbox" name="include" value="teachers" /> Docenti
-      </label>
+      <Checkbox name="include" value="guardians" defaultChecked>
+        Famiglie
+      </Checkbox>
+      <Checkbox name="include" value="students">
+        Studenti
+      </Checkbox>
+      <Checkbox name="include" value="teachers">
+        Docenti
+      </Checkbox>
     </fieldset>
   );
   return (
@@ -81,31 +82,23 @@ export function AudienceFields({
       ) : null}
       {scope === 'class' ? (
         <div className="form-row">
-          <label className="field">
-            Classe
-            <select name="classGroupId" required>
-              {classes.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
-          </label>
+          <SelectField
+            label="Classe"
+            name="classGroupId"
+            required
+            options={classes.map((c) => [c.id, c.name] as const)}
+          />
           {include}
         </div>
       ) : null}
       {scope === 'campus' ? (
         <div className="form-row">
-          <label className="field">
-            Plesso
-            <select name="campusId" required>
-              {(campuses ?? []).map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
-          </label>
+          <SelectField
+            label="Plesso"
+            name="campusId"
+            required
+            options={(campuses ?? []).map((c) => [c.id, c.name] as const)}
+          />
           {include}
         </div>
       ) : null}
@@ -115,15 +108,9 @@ export function AudienceFields({
             Ruoli
           </legend>
           {roles.map((k) => (
-            <label key={k} className="check">
-              <input
-                type="checkbox"
-                name="roles"
-                value={k}
-                defaultChecked={defaultRoles.includes(k)}
-              />{' '}
+            <Checkbox key={k} name="roles" value={k} defaultChecked={defaultRoles.includes(k)}>
               {ROLE_LABELS[k]}
-            </label>
+            </Checkbox>
           ))}
         </fieldset>
       ) : null}

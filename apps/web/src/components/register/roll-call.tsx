@@ -531,37 +531,25 @@ function OutOfClassDialog({
         <p className="label">
           Lo studente è a scuola per un’attività: non è un’assenza e non va giustificata.
         </p>
-        <label className="field">
-          Attività
-          <select name="kind" defaultValue="pcto">
-            {Object.entries(OUT_OF_CLASS_LABELS).map(([k, v]) => (
-              <option key={k} value={k}>
-                {v}
-              </option>
-            ))}
-          </select>
-        </label>
+        <SelectField
+          label="Attività"
+          name="kind"
+          defaultValue="pcto"
+          options={Object.entries(OUT_OF_CLASS_LABELS)}
+        />
         <div className="form-row">
-          <label className="field">
-            Dalla
-            <select name="fromSlot" defaultValue={slot}>
-              {hours.map((h) => (
-                <option key={h} value={h}>
-                  {ordinal(h)} ora
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="field">
-            Alla
-            <select name="toSlot" defaultValue={slot}>
-              {hours.map((h) => (
-                <option key={h} value={h}>
-                  {ordinal(h)} ora
-                </option>
-              ))}
-            </select>
-          </label>
+          <SelectField
+            label="Dalla"
+            name="fromSlot"
+            defaultValue={String(slot)}
+            options={hours.map((h) => [String(h), `${ordinal(h)} ora`] as const)}
+          />
+          <SelectField
+            label="Alla"
+            name="toSlot"
+            defaultValue={String(slot)}
+            options={hours.map((h) => [String(h), `${ordinal(h)} ora`] as const)}
+          />
         </div>
         <label className="field">
           Nota (obbligatoria per «Altra attività»)

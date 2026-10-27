@@ -1,6 +1,7 @@
 'use client';
 
 import { type FormEvent, useState } from 'react';
+import { SelectField } from '@/components/fields';
 import { useSession } from '@/components/session';
 import { useToast } from '@/components/toast';
 import { Block, Dialog, PageHead, Scroll, Segmented } from '@/components/ui';
@@ -145,16 +146,12 @@ export default function PeoplePage() {
       {adding ? (
         <Dialog title="Aggiungi una persona" onClose={() => setAdding(false)}>
           <form className="form" onSubmit={add}>
-            <label className="field">
-              Ruolo
-              <select value={role} onChange={(e) => setRole(e.target.value)}>
-                {Object.entries(ROLE_LABELS).map(([k, v]) => (
-                  <option key={k} value={k}>
-                    {v}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <SelectField
+              label="Ruolo"
+              value={role}
+              onChange={setRole}
+              options={Object.entries(ROLE_LABELS)}
+            />
             <label className="field">
               Nome e cognome
               <input name="displayName" required maxLength={200} />

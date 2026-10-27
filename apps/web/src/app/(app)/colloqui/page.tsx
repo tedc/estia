@@ -3,6 +3,7 @@
 import { TeacherMeetingSlotSchema } from '@registro/contracts';
 import { type FormEvent, useState } from 'react';
 import { z } from 'zod';
+import { DateField, TimeField } from '@/components/fields';
 import { CancelDialog } from '@/components/register/hours-table';
 import { useSession } from '@/components/session';
 import { useToast } from '@/components/toast';
@@ -161,20 +162,14 @@ export default function MeetingsPage() {
         <Block title="Pubblica orari">
           <form className="form" style={{ marginTop: 12 }} onSubmit={publish}>
             <div className="form-row">
-              <label className="field">
-                Giorno
-                <input
-                  type="date"
-                  name="date"
-                  required
-                  min={today}
-                  defaultValue={stepSchoolDay(today, 1)}
-                />
-              </label>
-              <label className="field">
-                Dalle
-                <input type="time" name="start" required defaultValue="12:10" />
-              </label>
+              <DateField
+                label="Giorno"
+                name="date"
+                required
+                min={today}
+                defaultValue={stepSchoolDay(today, 1)}
+              />
+              <TimeField label="Dalle" name="start" required defaultValue="12:10" />
             </div>
             <div className="form-row">
               <label className="field">

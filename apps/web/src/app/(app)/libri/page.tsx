@@ -10,6 +10,7 @@ import {
 } from '@registro/contracts';
 import { useState } from 'react';
 import { z } from 'zod';
+import { Checkbox, DateField, SelectField } from '@/components/fields';
 import { CancelDialog } from '@/components/register/hours-table';
 import { useSession } from '@/components/session';
 import { useToast } from '@/components/toast';
@@ -63,21 +64,13 @@ export default function TextbooksPage() {
             <div className="stats">
               <Stat label="Da deliberare" value={proposed} tone={proposed ? 'amber' : undefined} />
             </div>
-            <label className="label actions">
-              Anno
-              <select
-                className="input small"
-                style={{ width: 'auto' }}
-                value={year?.id ?? ''}
-                onChange={(e) => setYearId(e.target.value)}
-              >
-                {years.map((y) => (
-                  <option key={y.id} value={y.id}>
-                    {y.label}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <SelectField
+              className="compact inline-label"
+              label="Anno"
+              value={year?.id ?? ''}
+              onChange={setYearId}
+              options={years.map((y) => [y.id, y.label] as const)}
+            />
             {can.teacher || can.office ? (
               <button
                 type="button"
@@ -276,53 +269,36 @@ function ProposeDialog({
         }}
       >
         <div className="form-row">
-          <label className="field">
-            Anno di corso
-            <select name="level">
-              {[1, 2, 3, 4, 5].map((l) => (
-                <option key={l} value={l}>
-                  {l}ª
-                </option>
-              ))}
-            </select>
-          </label>
+          <SelectField
+            label="Anno di corso"
+            name="level"
+            defaultValue="1"
+            options={[1, 2, 3, 4, 5].map((l) => [String(l), `${l}ª`] as const)}
+          />
           <label className="field">
             Sezione
             <input name="section" required maxLength={10} placeholder="B" />
           </label>
-          <label className="field">
-            Indirizzo
-            <select name="courseId" defaultValue="">
-              <option value="">–</option>
-              {(courses ?? []).map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
-          </label>
+          <SelectField
+            label="Indirizzo"
+            name="courseId"
+            defaultValue=""
+            options={[['', '–'], ...(courses ?? []).map((c) => [c.id, c.name] as const)]}
+          />
         </div>
         <div className="form-row">
-          <label className="field">
-            Materia
-            <select name="subjectId" required>
-              {(directory?.subjects ?? []).map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="field">
-            Tipo
-            <select name="kind">
-              {ADOPTION_KINDS.map((k) => (
-                <option key={k} value={k}>
-                  {ADOPTION_KIND_LABELS[k]}
-                </option>
-              ))}
-            </select>
-          </label>
+          <SelectField
+            label="Materia"
+            name="subjectId"
+            required
+            options={(directory?.subjects ?? []).map((s) => [s.id, s.name] as const)}
+          />
+          <SelectField
+            label="Tipo"
+            name="kind"
+            defaultValue={ADOPTION_KINDS[0]}
+            options={ADOPTION_KINDS.map((k) => [k, ADOPTION_KIND_LABELS[k] ?? k] as const)}
+          />
           <label className="field">
             ISBN
             <input name="isbn" required minLength={10} maxLength={17} inputMode="numeric" />
@@ -346,10 +322,9 @@ function ProposeDialog({
             <input name="price" inputMode="decimal" />
           </label>
         </div>
-        <label className="check">
-          <input type="checkbox" name="required" defaultChecked /> Obbligatorio (non solo
-          consigliato)
-        </label>
+        <Checkbox name="required" defaultChecked>
+          Obbligatorio (non solo consigliato)
+        </Checkbox>
         <button type="submit" className="btn accent" style={{ width: 'fit-content' }}>
           Proponi
         </button>
@@ -417,29 +392,28 @@ function DecideDialog({
         }}
       >
         <div className="form-row">
-          <label className="field">
-            Decisione
-            <select name="status">
-              <option value="approved">Adottato</option>
-              <option value="rejected">Non adottato</option>
-            </select>
-          </label>
-          <label className="field">
-            Deciso il
-            <input type="date" name="decidedOn" required defaultValue={today} max={today} />
-          </label>
+          <SelectField
+            label="Decisione"
+            name="status"
+            defaultValue="approved"
+            options={[
+              ['approved', 'Adottato'],
+              ['rejected', 'Non adottato'],
+            ]}
+          />
+          <DateField label="Deciso il" name="decidedOn" required defaultValue={today} max={today} />
         </div>
-        <label className="field">
-          Delibera del collegio nel registro
-          <select name="deliberationId" defaultValue="">
-            <option value="">–</option>
-            {(data ?? []).map((d) => (
-              <option key={d.id} value={d.id}>
-                {d.reference}: {d.title} ({formatDate(d.meetingDate)})
-              </option>
-            ))}
-          </select>
-        </label>
+        <SelectField
+          label="Delibera del collegio nel registro"
+          name="deliberationId"
+          defaultValue=""
+          options={[
+            ['', '–'],
+            ...(data ?? []).map(
+              (d) => [d.id, `${d.reference}: ${d.title} (${formatDate(d.meetingDate)})`] as const,
+            ),
+          ]}
+        />
         <label className="field">
           Oppure il riferimento (se la delibera non è nel registro)
           <input name="reference" maxLength={300} placeholder="Delibera n. 12 del 15/05/2027" />

@@ -10,6 +10,7 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { type KeyboardEvent, useState } from 'react';
 import { z } from 'zod';
+import { Checkbox } from '@/components/fields';
 import { ReportCardDialog } from '@/components/report-card';
 import { ScrutinyMinutes, ScrutinyOutcomes } from '@/components/scrutiny-outcomes';
 import { useSession } from '@/components/session';
@@ -402,18 +403,16 @@ function CloseDialog({
           </legend>
           <div className="tags" style={{ marginTop: 8 }}>
             {board.students.map((s) => (
-              <label key={s.studentId} className="check" style={{ width: 'calc(50% - 4px)' }}>
-                <input
-                  type="checkbox"
+              <div key={s.studentId} style={{ width: 'calc(50% - 4px)' }}>
+                <Checkbox
                   checked={upper.includes(s.studentId)}
-                  onChange={(e) =>
-                    setUpper((u) =>
-                      e.target.checked ? [...u, s.studentId] : u.filter((x) => x !== s.studentId),
-                    )
+                  onChange={(on) =>
+                    setUpper((u) => (on ? [...u, s.studentId] : u.filter((x) => x !== s.studentId)))
                   }
-                />
-                {s.familyName} {s.givenName}
-              </label>
+                >
+                  {s.familyName} {s.givenName}
+                </Checkbox>
+              </div>
             ))}
           </div>
         </fieldset>

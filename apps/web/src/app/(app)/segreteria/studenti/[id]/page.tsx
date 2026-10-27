@@ -11,6 +11,7 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { type FormEvent, useState } from 'react';
 import { z } from 'zod';
+import { Checkbox, DateField, SelectField } from '@/components/fields';
 import { CancelDialog } from '@/components/register/hours-table';
 import { useSession } from '@/components/session';
 import { useToast } from '@/components/toast';
@@ -395,16 +396,11 @@ export default function OfficeStudentPage() {
                 Nome e cognome
                 <input name="displayName" required maxLength={200} />
               </label>
-              <label className="field">
-                Rapporto
-                <select name="relationship">
-                  {Object.entries(RELATIONS).map(([k, v]) => (
-                    <option key={k} value={k}>
-                      {v}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              <SelectField
+                label="Rapporto"
+                name="relationship"
+                options={Object.entries(RELATIONS)}
+              />
             </div>
             <div className="form-row">
               <label className="field">
@@ -416,13 +412,12 @@ export default function OfficeStudentPage() {
                 <input name="taxCode" maxLength={16} />
               </label>
             </div>
-            <label className="check">
-              <input type="checkbox" name="canJustify" defaultChecked /> Può giustificare
-            </label>
-            <label className="check">
-              <input type="checkbox" name="receivesCommunications" defaultChecked /> Riceve le
-              comunicazioni
-            </label>
+            <Checkbox name="canJustify" defaultChecked>
+              Può giustificare
+            </Checkbox>
+            <Checkbox name="receivesCommunications" defaultChecked>
+              Riceve le comunicazioni
+            </Checkbox>
             <button type="submit" className="btn" style={{ width: 'fit-content' }}>
               Collega il genitore
             </button>
@@ -471,14 +466,8 @@ export default function OfficeStudentPage() {
               />
             </label>
             <div className="form-row">
-              <label className="field">
-                Dal
-                <input type="date" name="validFrom" required defaultValue={today} />
-              </label>
-              <label className="field">
-                Al (facoltativo)
-                <input type="date" name="validTo" />
-              </label>
+              <DateField label="Dal" name="validFrom" required defaultValue={today} />
+              <DateField label="Al (facoltativo)" name="validTo" />
             </div>
             <button type="submit" className="btn accent" style={{ width: 'fit-content' }}>
               Registra la delega
@@ -571,22 +560,15 @@ export default function OfficeStudentPage() {
               </p>
             ) : null}
             <div className="form-row">
-              <label className="field">
-                {active ? 'Nuova classe' : 'Classe'}
-                <select name="classGroupId">
-                  {(directory?.classes ?? [])
-                    .filter((c) => c.id !== active?.classGroupId)
-                    .map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.name}
-                      </option>
-                    ))}
-                </select>
-              </label>
-              <label className="field">
-                Dal
-                <input type="date" name="from" defaultValue={today} required />
-              </label>
+              <SelectField
+                label={active ? 'Nuova classe' : 'Classe'}
+                name="classGroupId"
+                required
+                options={(directory?.classes ?? [])
+                  .filter((c) => c.id !== active?.classGroupId)
+                  .map((c) => [c.id, c.name] as const)}
+              />
+              <DateField label="Dal" name="from" defaultValue={today} required />
             </div>
             <button type="submit" className="btn accent" style={{ width: 'fit-content' }}>
               Conferma
@@ -637,10 +619,12 @@ export default function OfficeStudentPage() {
               ))}
             </fieldset>
             <div className="form-row">
-              <label className="field">
-                Ultimo giorno in classe
-                <input type="date" name="endsOn" defaultValue={today} required />
-              </label>
+              <DateField
+                label="Ultimo giorno in classe"
+                name="endsOn"
+                defaultValue={today}
+                required
+              />
               <label className="field">
                 Scuola di destinazione (per un trasferimento)
                 <input name="destination" maxLength={300} />

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { demo, expectAccessible, signInWithPassword } from './fixtures';
+import { demo, expectAccessible, pick, signInWithPassword } from './fixtures';
 
 test.describe('docente', () => {
   test('accede con la password e trova la sua giornata', async ({ page }) => {
@@ -26,16 +26,17 @@ test.describe('docente', () => {
     const school = demo();
     await signInWithPassword(page, school.teacherEmail);
     await expect(page).toHaveURL(/\/oggi$/);
-    await page.goto(`/classi/${school.classId}?ora=2`);
+    // The 1st hour is Rossi's every day in the demo school (the 2nd is English on some days).
+    await page.goto(`/classi/${school.classId}?ora=1`);
 
-    const topic = page.getByLabel('Argomento della 2ª ora');
+    const topic = page.getByLabel('Argomento della 1ª ora');
     await topic.fill('Il fregio del Partenone');
     await topic.press('Enter');
-    await expect(page.getByRole('status').filter({ hasText: '2ª ora firmata' })).toBeVisible();
-    const row = page.getByRole('row', { name: /2ª.*Il fregio del Partenone/ });
+    await expect(page.getByRole('status').filter({ hasText: '1ª ora firmata' })).toBeVisible();
+    const row = page.getByRole('row', { name: /1ª.*Il fregio del Partenone/ });
     await expect(row.getByText('Firmata')).toBeVisible();
 
-    await expect(page.getByRole('heading', { name: 'Appello della 2ª ora' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Appello della 1ª ora' })).toBeVisible();
     const presence = page.getByRole('group', { name: 'Presenza di Gialli Sara' });
     await presence.getByRole('button', { name: 'Assente' }).click();
     await expect(page.getByRole('status').filter({ hasText: 'Assenza registrata' })).toBeVisible();
@@ -75,7 +76,7 @@ test.describe('docente', () => {
     await page.goto(`/classi/${school.classId}/evacuazione`);
     await expect(page.getByRole('heading', { name: /Elenco di evacuazione/ })).toBeVisible();
     // «Adesso» depends on the clock: pick the first hour so the test runs at any time of day.
-    await page.getByLabel('Ora').selectOption('1');
+    await pick(page, 'Ora', '1');
     await expect(page.getByRole('table')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Stampa' })).toBeVisible();
     await expectAccessible(page);

@@ -8,6 +8,7 @@ import {
 import { useParams } from 'next/navigation';
 import { type FormEvent, useState } from 'react';
 import { z } from 'zod';
+import { SelectField } from '@/components/fields';
 import { useSession } from '@/components/session';
 import { TimetableGrid } from '@/components/timetable-grid';
 import { useToast } from '@/components/toast';
@@ -139,16 +140,14 @@ export default function ClassTimetablePage() {
             <p>Prima assegna le cattedre della classe in «Classi e cattedre».</p>
           ) : (
             <form className="form" onSubmit={add}>
-              <label className="field">
-                Cattedra
-                <select name="teachingId">
-                  {posts.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {subjectName(p.subjectId)}, {personName(p.teacherId)}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              <SelectField
+                label="Cattedra"
+                name="teachingId"
+                required
+                options={posts.map(
+                  (p) => [p.id, `${subjectName(p.subjectId)}, ${personName(p.teacherId)}`] as const,
+                )}
+              />
               <p className="label">Valida da oggi.</p>
               <div className="actions">
                 <button type="submit" className="btn accent">

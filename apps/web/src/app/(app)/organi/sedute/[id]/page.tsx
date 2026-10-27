@@ -10,6 +10,7 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { z } from 'zod';
+import { Checkbox, SelectField } from '@/components/fields';
 import { useSession } from '@/components/session';
 import { useToast } from '@/components/toast';
 import { Block, ErrorNote, Loading, PageHead, Scroll, Stat } from '@/components/ui';
@@ -297,20 +298,14 @@ export default function MeetingPage() {
                       </th>
                       <td className="c">
                         {/* Not yet recorded: shown present, as members sign in on entering. */}
-                        <input
-                          type="checkbox"
-                          name={`p-${a.id}`}
-                          defaultChecked={a.present !== false}
-                          aria-label={`${a.displayName} presente`}
-                        />
+                        <Checkbox name={`p-${a.id}`} defaultChecked={a.present !== false}>
+                          <span className="sr-only">{`${a.displayName} presente`}</span>
+                        </Checkbox>
                       </td>
                       <td className="c">
-                        <input
-                          type="checkbox"
-                          name={`j-${a.id}`}
-                          defaultChecked={a.justified}
-                          aria-label={`${a.displayName} assente giustificato`}
-                        />
+                        <Checkbox name={`j-${a.id}`} defaultChecked={a.justified}>
+                          <span className="sr-only">{`${a.displayName} assente giustificato`}</span>
+                        </Checkbox>
                       </td>
                     </tr>
                   ))}
@@ -427,15 +422,17 @@ function DeliberationForm({
           Astenuti
           <input type="number" name="abstentions" min={0} max={1000} required defaultValue={0} />
         </label>
-        <label className="field">
-          Voto del presidente (in caso di parità)
-          <select name="chairVote" defaultValue="">
-            <option value="">–</option>
-            <option value="for">Favorevole</option>
-            <option value="against">Contrario</option>
-            <option value="abstain">Astenuto</option>
-          </select>
-        </label>
+        <SelectField
+          label="Voto del presidente (in caso di parità)"
+          name="chairVote"
+          defaultValue=""
+          options={[
+            ['', '–'],
+            ['for', 'Favorevole'],
+            ['against', 'Contrario'],
+            ['abstain', 'Astenuto'],
+          ]}
+        />
       </fieldset>
       <div className="actions">
         <button type="submit" className="btn accent">

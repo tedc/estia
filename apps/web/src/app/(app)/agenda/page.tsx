@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { AgendaWeek } from '@/components/agenda-week';
 import { useSession } from '@/components/session';
-import { Block, Empty, ErrorNote, Loading, PageHead } from '@/components/ui';
+import { Block, Empty, ErrorNote, Loading, PageHead, Stepper } from '@/components/ui';
 import { useLoad } from '@/components/use-load';
 import { addDays, mondayOf, shortDate, todayIso } from '@/lib/format';
 
@@ -32,31 +32,13 @@ export default function AgendaPage() {
         title="Agenda"
         subtitle={`Settimana dal ${shortDate(monday).slice(4)} al ${shortDate(addDays(monday, 4)).slice(4)}, tutte le tue classi`}
         aside={
-          <div className="actions">
-            <button
-              type="button"
-              className="btn small ghost icon"
-              aria-label="Settimana precedente"
-              onClick={() => setMonday(addDays(monday, -7))}
-            >
-              ‹
-            </button>
-            <button
-              type="button"
-              className="btn small line"
-              onClick={() => setMonday(mondayOf(todayIso()))}
-            >
-              Questa settimana
-            </button>
-            <button
-              type="button"
-              className="btn small ghost icon"
-              aria-label="Settimana successiva"
-              onClick={() => setMonday(addDays(monday, 7))}
-            >
-              ›
-            </button>
-          </div>
+          <Stepper
+            unit="Settimana"
+            current="Questa settimana"
+            onPrevious={() => setMonday(addDays(monday, -7))}
+            onCurrent={() => setMonday(mondayOf(todayIso()))}
+            onNext={() => setMonday(addDays(monday, 7))}
+          />
         }
       />
       {error ? <ErrorNote error={error} retry={reload} /> : null}

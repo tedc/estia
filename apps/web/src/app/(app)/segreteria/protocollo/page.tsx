@@ -10,6 +10,7 @@ import {
 } from '@registro/contracts';
 import { useMemo, useState } from 'react';
 import { z } from 'zod';
+import { DateField, SelectField } from '@/components/fields';
 import { useSession } from '@/components/session';
 import { useToast } from '@/components/toast';
 import {
@@ -146,21 +147,15 @@ export default function ProtocolPage() {
         title="Documenti"
         hint={`${shown.length} di ${data.entries.length}`}
         action={
-          <label className="label actions">
-            Anno
-            <select
-              className="input small"
-              style={{ width: 'auto' }}
-              value={year}
-              onChange={(e) => setYear(Number(e.target.value))}
-            >
-              {[thisYear, thisYear - 1, thisYear - 2].map((y) => (
-                <option key={y} value={y}>
-                  {y}
-                </option>
-              ))}
-            </select>
-          </label>
+          <SelectField
+            label="Anno"
+            className="compact inline-label"
+            value={String(year)}
+            onChange={(v) => setYear(Number(v))}
+            options={[thisYear, thisYear - 1, thisYear - 2].map(
+              (y) => [String(y), String(y)] as const,
+            )}
+          />
         }
       >
         <div className="actions" style={{ marginTop: 12 }}>
@@ -318,10 +313,7 @@ export default function ProtocolPage() {
               L’elenco dei documenti registrati in un giorno, in CSV, con la sua impronta: va
               conservato entro la giornata successiva.
             </p>
-            <label className="field">
-              Giorno
-              <input type="date" name="date" defaultValue={today} max={today} required />
-            </label>
+            <DateField label="Giorno" name="date" defaultValue={today} max={today} required />
             <button type="submit" className="btn accent" style={{ width: 'fit-content' }}>
               Scarica il CSV
             </button>
@@ -445,16 +437,12 @@ function RegisterDialog({
             {dir === 'incoming' ? 'Mittente' : 'Destinatario'}
             <input name="correspondent" required minLength={2} maxLength={500} />
           </label>
-          <label className="field">
-            Classificazione
-            <select name="classId" required>
-              {classes.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.code} {c.title}
-                </option>
-              ))}
-            </select>
-          </label>
+          <SelectField
+            label="Classificazione"
+            name="classId"
+            required
+            options={classes.map((c) => [c.id, `${c.code} ${c.title}`] as const)}
+          />
         </div>
         <label className="field">
           Oggetto
@@ -466,10 +454,7 @@ function RegisterDialog({
               Protocollo del mittente (facoltativo)
               <input name="senderReference" maxLength={100} />
             </label>
-            <label className="field">
-              Data del protocollo del mittente
-              <input type="date" name="senderDate" />
-            </label>
+            <DateField label="Data del protocollo del mittente" name="senderDate" />
           </div>
         ) : null}
         <label className="field">

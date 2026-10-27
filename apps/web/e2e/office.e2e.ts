@@ -1,6 +1,6 @@
 import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
-import { demo, expectAccessible, signInWithPassword } from './fixtures';
+import { demo, expectAccessible, pick, signInWithPassword } from './fixtures';
 
 // The office's screens of the modules: each test is one flow, end to end through the API.
 test.describe('segreteria', () => {
@@ -15,14 +15,14 @@ test.describe('segreteria', () => {
     await expectAccessible(page);
     await page.getByRole('button', { name: 'Nuovo gruppo' }).click();
     await page.getByLabel('Nome').fill('Lingua tedesca 4ª B');
-    await page.getByLabel('Tipo').selectOption('language');
+    await pick(page, 'Tipo', 'language');
     await page.getByRole('button', { name: 'Crea il gruppo' }).click();
     await expect(page.getByRole('status').filter({ hasText: 'Gruppo creato' })).toBeVisible();
     const row = page.getByRole('row', { name: /Lingua tedesca 4ª B/ });
     await row.getByRole('button', { name: 'Aggiungi studenti' }).click();
     const dialog = page.getByRole('dialog');
-    await dialog.getByLabel('Verdi Giulia').check();
-    await dialog.getByLabel('Gialli Sara').check();
+    await dialog.getByLabel('Verdi Giulia').check({ force: true });
+    await dialog.getByLabel('Gialli Sara').check({ force: true });
     await expectAccessible(page);
     await dialog.getByRole('button', { name: 'Aggiungi al gruppo' }).click();
     await expect(page.getByRole('status').filter({ hasText: '2 studenti aggiunti' })).toBeVisible();

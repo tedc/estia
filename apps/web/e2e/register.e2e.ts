@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { demo, expectAccessible, signInWithPassword } from './fixtures';
+import { demo, expectAccessible, fillTime, signInWithPassword } from './fixtures';
 
 // Acts of the class register that are cancelled, never deleted (AGENTS.md, rule 2).
 test.describe('registro di classe', () => {
@@ -38,7 +38,7 @@ test.describe('registro di classe', () => {
 
   test('prepara la lista di evacuazione a un orario esatto', async ({ page }) => {
     await page.goto(`/classi/${demo().classId}/evacuazione`);
-    await page.getByLabel('Alle').fill('10:25');
+    await fillTime(page, 'Alle', '10:25');
     await expect(page.getByText(/3ª ora, alle 10:25/)).toBeVisible();
     await expect(page.getByRole('table')).toBeVisible();
     await expectAccessible(page);
@@ -46,7 +46,9 @@ test.describe('registro di classe', () => {
 
   test('il coordinatore accetta una giustificazione in deroga', async ({ page }) => {
     await expect(page.getByRole('heading', { name: 'Da sistemare' })).toBeVisible();
-    await page.getByRole('checkbox', { name: /^Rientra nelle deroghe: Giulia Verdi/ }).check();
+    await page
+      .getByRole('checkbox', { name: /^Rientra nelle deroghe\s*:\s*Giulia Verdi/ })
+      .check({ force: true });
     await expectAccessible(page);
     await page.getByRole('button', { name: /^Accetta la giustificazione di Giulia Verdi/ }).click();
     await expect(

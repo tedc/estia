@@ -8,7 +8,7 @@ import {
   CaretUpDownIcon,
   CheckIcon,
 } from '@phosphor-icons/react';
-import type { ReactNode } from 'react';
+import { type ReactNode, useState } from 'react';
 import {
   Checkbox as AriaCheckbox,
   TimeField as AriaTimeField,
@@ -86,13 +86,17 @@ export function SelectField<T extends string>({
   const items = options.map(optionOf);
   return (
     <Select
+      // Options that arrive later (loaded after the dialog opened) pick their first one, as a
+      // native select does: an uncontrolled select starts again when its first option changes.
+      key={value === undefined && defaultValue === undefined ? (items[0]?.value ?? '') : undefined}
       className={`f-field${className ? ` ${className}` : ''}`}
       name={name}
       isRequired={required}
       isDisabled={disabled}
       placeholder={placeholder}
       value={value === undefined ? undefined : value}
-      defaultValue={defaultValue ?? (value === undefined && required ? items[0]?.value : undefined)}
+      // Like a native select: without a value the first option is chosen.
+      defaultValue={defaultValue ?? (value === undefined ? items[0]?.value : undefined)}
       onChange={(key) => key !== null && onChange?.(String(key) as T)}
       disabledKeys={items.filter((i) => i.disabled).map((i) => i.value)}
     >
@@ -248,19 +252,26 @@ export function TimeField({
   onChange?: (hhmm: string | null) => void;
   autoFocus?: boolean;
 }) {
+  // React Aria would post `HH:MM:SS`: the API reads `HH:MM`, so the hidden input is ours.
+  const [own, setOwn] = useState<string | null>(defaultValue?.slice(0, 5) ?? null);
+  const posted = value === undefined ? own : (value?.slice(0, 5) ?? null);
   return (
     <I18nProvider locale="it-IT">
       <AriaTimeField
         className={`f-field${className ? ` ${className}` : ''}`}
-        name={name}
         isRequired={required}
         isDisabled={disabled}
         hourCycle={24}
         autoFocus={autoFocus}
         value={value === undefined ? undefined : toTime(value)}
         defaultValue={toTime(defaultValue)}
-        onChange={(t) => onChange?.(t ? t.toString().slice(0, 5) : null)}
+        onChange={(t) => {
+          const hhmm = t ? t.toString().slice(0, 5) : null;
+          setOwn(hhmm);
+          onChange?.(hhmm);
+        }}
       >
+        {name ? <input type="hidden" name={name} value={posted ?? ''} /> : null}
         <Label className={hideLabel ? 'sr-only' : 'f-label'}>{label}</Label>
         <DateInput className="f-control f-segments">
           {(segment) => <DateSegment segment={segment} className="f-segment" />}

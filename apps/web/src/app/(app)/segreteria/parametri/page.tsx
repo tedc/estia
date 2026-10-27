@@ -8,6 +8,7 @@ import {
   PlanDeadlinesSchema,
 } from '@registro/contracts';
 import { z } from 'zod';
+import { Checkbox, DateField, SelectField } from '@/components/fields';
 import { useSession } from '@/components/session';
 import { useToast } from '@/components/toast';
 import { Block, ErrorNote, Loading, PageHead } from '@/components/ui';
@@ -124,20 +125,13 @@ export default function SchoolSettingsPage() {
                 />
               </label>
             </div>
-            <label className="field">
-              Delibera del collegio che li stabilisce
-              <select
-                name="deliberationId"
-                required
-                defaultValue={data.limits.deliberation?.id ?? undefined}
-              >
-                {data.deliberations.map((d) => (
-                  <option key={d.id} value={d.id}>
-                    {d.reference}: {d.title}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <SelectField
+              label="Delibera del collegio che li stabilisce"
+              name="deliberationId"
+              required
+              defaultValue={data.limits.deliberation?.id ?? undefined}
+              options={data.deliberations.map((d) => [d.id, `${d.reference}: ${d.title}`] as const)}
+            />
             {data.deliberations.length === 0 ? (
               <p className="label">
                 Nessuna delibera approvata del collegio dei docenti: registrala prima in «Organi
@@ -171,22 +165,22 @@ export default function SchoolSettingsPage() {
               );
             }}
           >
-            <label className="field">
-              Che cosa vedono i genitori di uno studente maggiorenne
-              <select name="adultGuardianAccess" defaultValue={data.guardians.adultGuardianAccess}>
-                <option value="full">Tutto il registro</option>
-                <option value="communications_only">Solo le comunicazioni</option>
-                <option value="none">Niente</option>
-              </select>
-            </label>
-            <label className="check">
-              <input
-                type="checkbox"
-                name="adultGuardiansCanJustify"
-                defaultChecked={data.guardians.adultGuardiansCanJustify}
-              />{' '}
+            <SelectField
+              label="Che cosa vedono i genitori di uno studente maggiorenne"
+              name="adultGuardianAccess"
+              defaultValue={data.guardians.adultGuardianAccess}
+              options={[
+                ['full', 'Tutto il registro'],
+                ['communications_only', 'Solo le comunicazioni'],
+                ['none', 'Niente'],
+              ]}
+            />
+            <Checkbox
+              name="adultGuardiansCanJustify"
+              defaultChecked={data.guardians.adultGuardiansCanJustify}
+            >
               I genitori possono ancora giustificare
-            </label>
+            </Checkbox>
             <button
               type="submit"
               className="btn small"
@@ -215,14 +209,12 @@ export default function SchoolSettingsPage() {
               }}
             >
               {DEADLINES.map(([k, label]) => (
-                <label key={k} className="field">
-                  {label} (ora il {formatDate(`2000-${data.deadlines?.[k]}`).slice(0, 5)})
-                  <input
-                    type="date"
-                    name={k}
-                    defaultValue={`${new Date().getFullYear()}-${data.deadlines?.[k]}`}
-                  />
-                </label>
+                <DateField
+                  key={k}
+                  label={`${label} (ora il ${formatDate(`2000-${data.deadlines?.[k]}`).slice(0, 5)})`}
+                  name={k}
+                  defaultValue={`${new Date().getFullYear()}-${data.deadlines?.[k]}`}
+                />
               ))}
               <button
                 type="submit"

@@ -9,6 +9,7 @@ import {
 } from '@registro/contracts';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
+import { SelectField } from '@/components/fields';
 import { useSession } from '@/components/session';
 import { Block, Empty, ErrorNote, Loading, Meter, PageHead, Scroll } from '@/components/ui';
 import { useLoad } from '@/components/use-load';
@@ -60,21 +61,13 @@ export default function StatisticsPage() {
         title="Statistiche"
         subtitle="Assenze rispetto al limite, segnali di rischio, voti per materia"
         aside={
-          <label className="label actions">
-            Classe
-            <select
-              className="input small"
-              style={{ width: 'auto' }}
-              value={classId}
-              onChange={(e) => setClassId(e.target.value)}
-            >
-              {myClasses.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
-          </label>
+          <SelectField
+            className="compact inline-label"
+            label="Classe"
+            value={classId}
+            onChange={setClassId}
+            options={myClasses.map((c) => [c.id, c.name] as const)}
+          />
         }
       />
       {school.error ? <ErrorNote error={school.error} retry={school.reload} /> : null}

@@ -8,6 +8,7 @@ import {
 } from '@registro/contracts';
 import Link from 'next/link';
 import { useState } from 'react';
+import { DateField } from '@/components/fields';
 import { useSession } from '@/components/session';
 import { useToast } from '@/components/toast';
 import { Block, PageHead, Segmented, Stat } from '@/components/ui';
@@ -163,10 +164,11 @@ export default function ImportPage() {
               celle con l’intestazione, copia e incolla qui. Si legge il primo foglio.
             </p>
             {kind === 'students' ? (
-              <label className="field" style={{ maxWidth: 260 }}>
-                Iscritti alla classe dal
-                <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
-              </label>
+              <DateField
+                label="Iscritti alla classe dal"
+                value={from}
+                onChange={(d) => setFrom(d ?? '')}
+              />
             ) : null}
             <div className="actions">
               <button

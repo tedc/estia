@@ -8,6 +8,7 @@ import {
 } from '@registro/contracts';
 import { useState } from 'react';
 import { z } from 'zod';
+import { Checkbox, DateField, SelectField } from '@/components/fields';
 import { CancelDialog } from '@/components/register/hours-table';
 import { useSession } from '@/components/session';
 import { useToast } from '@/components/toast';
@@ -86,28 +87,22 @@ export default function CalendarPage() {
             }}
           >
             <div className="form-row">
-              <label className="field">
-                Primo giorno di lezione
-                <input
-                  type="date"
-                  name="lessonsStartOn"
-                  required
-                  defaultValue={c.lessonsStartOn ?? year.startsOn}
-                  min={year.startsOn}
-                  max={year.endsOn}
-                />
-              </label>
-              <label className="field">
-                Ultimo giorno di lezione
-                <input
-                  type="date"
-                  name="lessonsEndOn"
-                  required
-                  defaultValue={c.lessonsEndOn ?? ''}
-                  min={year.startsOn}
-                  max={year.endsOn}
-                />
-              </label>
+              <DateField
+                label="Primo giorno di lezione"
+                name="lessonsStartOn"
+                required
+                defaultValue={c.lessonsStartOn ?? year.startsOn}
+                min={year.startsOn}
+                max={year.endsOn}
+              />
+              <DateField
+                label="Ultimo giorno di lezione"
+                name="lessonsEndOn"
+                required
+                defaultValue={c.lessonsEndOn ?? ''}
+                min={year.startsOn}
+                max={year.endsOn}
+              />
             </div>
             <button type="submit" className="btn small" style={{ width: 'fit-content' }}>
               Salva le date
@@ -134,24 +129,25 @@ export default function CalendarPage() {
                 Giorni di lezione della settimana
               </legend>
               {[1, 2, 3, 4, 5, 6].map((d) => (
-                <label key={d} className="check">
-                  <input
-                    type="checkbox"
-                    name="lessonWeekdays"
-                    value={d}
-                    defaultChecked={c.lessonWeekdays.includes(d)}
-                  />{' '}
+                <Checkbox
+                  key={d}
+                  name="lessonWeekdays"
+                  value={String(d)}
+                  defaultChecked={c.lessonWeekdays.includes(d)}
+                >
                   {WEEKDAYS[d]}
-                </label>
+                </Checkbox>
               ))}
             </fieldset>
-            <label className="field">
-              Monte ore annuo calcolato su
-              <select name="annualMinutesBasis" defaultValue={c.annualMinutesBasis}>
-                <option value="teaching_weeks">Le settimane di lezione dell’ordinamento</option>
-                <option value="calendar">I giorni di lezione del calendario</option>
-              </select>
-            </label>
+            <SelectField
+              label="Monte ore annuo calcolato su"
+              name="annualMinutesBasis"
+              defaultValue={c.annualMinutesBasis}
+              options={[
+                ['teaching_weeks', 'Le settimane di lezione dell’ordinamento'],
+                ['calendar', 'I giorni di lezione del calendario'],
+              ]}
+            />
             <button type="submit" className="btn small" style={{ width: 'fit-content' }}>
               Salva
             </button>
@@ -259,16 +255,11 @@ export default function CalendarPage() {
             Nuova chiusura
           </h3>
           <div className="form-row">
-            <label className="field">
-              Tipo
-              <select name="kind">
-                {CALENDAR_CLOSURE_KINDS.map((k) => (
-                  <option key={k} value={k}>
-                    {CLOSURE_KIND_LABELS[k]}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <SelectField
+              label="Tipo"
+              name="kind"
+              options={CALENDAR_CLOSURE_KINDS.map((k) => [k, CLOSURE_KIND_LABELS[k] ?? k] as const)}
+            />
             <label className="field">
               Descrizione
               <input
@@ -281,30 +272,25 @@ export default function CalendarPage() {
             </label>
           </div>
           <div className="form-row">
-            <label className="field">
-              Dal
-              <input type="date" name="startsOn" required min={year.startsOn} max={year.endsOn} />
-            </label>
-            <label className="field">
-              Al (vuoto = un giorno)
-              <input type="date" name="endsOn" min={year.startsOn} max={year.endsOn} />
-            </label>
-            <label className="field">
-              Per chi
-              <select name="where" defaultValue="">
-                <option value="">Tutta la scuola</option>
-                {data.campuses.map((p) => (
-                  <option key={p.id} value={`campus:${p.id}`}>
-                    Plesso {p.name}
-                  </option>
-                ))}
-                {(directory?.classes ?? []).map((cl) => (
-                  <option key={cl.id} value={`class:${cl.id}`}>
-                    Classe {cl.name}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <DateField label="Dal" name="startsOn" required min={year.startsOn} max={year.endsOn} />
+            <DateField
+              label="Al (vuoto = un giorno)"
+              name="endsOn"
+              min={year.startsOn}
+              max={year.endsOn}
+            />
+            <SelectField
+              label="Per chi"
+              name="where"
+              defaultValue=""
+              options={[
+                ['', 'Tutta la scuola'],
+                ...data.campuses.map((p) => [`campus:${p.id}`, `Plesso ${p.name}`] as const),
+                ...(directory?.classes ?? []).map(
+                  (cl) => [`class:${cl.id}`, `Classe ${cl.name}`] as const,
+                ),
+              ]}
+            />
           </div>
           <button type="submit" className="btn" style={{ width: 'fit-content' }}>
             Aggiungi la chiusura

@@ -9,6 +9,7 @@ import {
 } from '@registro/contracts';
 import { type FormEvent, useState } from 'react';
 import { z } from 'zod';
+import { DateField, SelectField } from '@/components/fields';
 import { formatDate, formatInstant, MEASURE_LABELS, PLAN_LABELS, todayIso } from '@/lib/format';
 import { useSession } from './session';
 import { useToast } from './toast';
@@ -245,26 +246,14 @@ export function PlanView({
               : 'Lo approva il consiglio di classe, con la delibera a verbale.'}
           </p>
           <div className="form-row">
-            <label className="field">
-              Momento
-              <select name="stage">
-                {Object.entries(STAGE_LABELS).map(([k, v]) => (
-                  <option key={k} value={k}>
-                    {v}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="field">
-              Approvata il
-              <input
-                type="date"
-                name="decidedOn"
-                defaultValue={todayIso()}
-                max={todayIso()}
-                required
-              />
-            </label>
+            <SelectField label="Momento" name="stage" options={Object.entries(STAGE_LABELS)} />
+            <DateField
+              label="Approvata il"
+              name="decidedOn"
+              defaultValue={todayIso()}
+              max={todayIso()}
+              required
+            />
           </div>
           <div className="actions">
             <button type="submit" className="btn accent">
@@ -400,22 +389,21 @@ function PlanEditor({
             {measures.map((m, i) => (
               // biome-ignore lint/suspicious/noArrayIndexKey: rows being edited have no ids yet.
               <div key={i} className="form-row">
-                <select
-                  className="input small"
-                  style={{ width: 'auto' }}
-                  aria-label="Tipo di misura"
+                <SelectField
+                  className="compact"
+                  label="Tipo di misura"
+                  hideLabel
                   value={m.kind}
-                  onChange={(e) =>
+                  onChange={(v) =>
                     setMeasures((x) =>
-                      x.map((y, j) =>
-                        j === i ? { ...y, kind: e.target.value as Measure['kind'] } : y,
-                      ),
+                      x.map((y, j) => (j === i ? { ...y, kind: v as Measure['kind'] } : y)),
                     )
                   }
-                >
-                  <option value="compensatory">Compensativa</option>
-                  <option value="dispensatory">Dispensativa</option>
-                </select>
+                  options={[
+                    ['compensatory', 'Compensativa'],
+                    ['dispensatory', 'Dispensativa'],
+                  ]}
+                />
                 <input
                   className="input small"
                   style={{ flex: '3 1 240px' }}
@@ -428,24 +416,21 @@ function PlanEditor({
                     )
                   }
                 />
-                <select
-                  className="input small"
-                  style={{ width: 'auto' }}
-                  aria-label="Materia"
+                <SelectField
+                  className="compact"
+                  label="Materia"
+                  hideLabel
                   value={m.subjectId ?? ''}
-                  onChange={(e) =>
+                  onChange={(v) =>
                     setMeasures((x) =>
-                      x.map((y, j) => (j === i ? { ...y, subjectId: e.target.value || null } : y)),
+                      x.map((y, j) => (j === i ? { ...y, subjectId: v || null } : y)),
                     )
                   }
-                >
-                  <option value="">Tutte le materie</option>
-                  {(directory?.subjects ?? []).map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.name}
-                    </option>
-                  ))}
-                </select>
+                  options={[
+                    ['', 'Tutte le materie'],
+                    ...(directory?.subjects ?? []).map((s) => [s.id, s.name] as const),
+                  ]}
+                />
                 <button
                   type="button"
                   className="btn small ghost"

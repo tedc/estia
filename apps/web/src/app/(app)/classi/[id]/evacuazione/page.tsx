@@ -3,6 +3,7 @@
 import { EvacuationListSchema } from '@registro/contracts';
 import { useParams } from 'next/navigation';
 import { useState } from 'react';
+import { Checkbox, SelectField, TimeField } from '@/components/fields';
 import { useSession } from '@/components/session';
 import { ErrorNote, Loading } from '@/components/ui';
 import { useLoad } from '@/components/use-load';
@@ -41,38 +42,30 @@ export default function EvacuationPage() {
           ) : null}
         </div>
         <div className="actions no-print">
-          <label className="label actions">
-            Ora
-            <select
-              className="input small"
-              style={{ width: 'auto' }}
-              value={slot}
-              onChange={(e) => {
-                setSlot(e.target.value);
-                setTime('');
-              }}
-            >
-              <option value="">Adesso</option>
-              {Array.from({ length: 8 }, (_, i) => i + 1).map((s) => (
-                <option key={s} value={s}>
-                  {ordinal(s)} ora
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="label actions">
-            Alle
-            <input
-              type="time"
-              className="input small"
-              style={{ width: 'auto' }}
-              value={time}
-              onChange={(e) => {
-                setTime(e.target.value);
-                setSlot('');
-              }}
-            />
-          </label>
+          <SelectField
+            className="compact inline-label"
+            label="Ora"
+            value={slot}
+            onChange={(v) => {
+              setSlot(v);
+              setTime('');
+            }}
+            options={[
+              ['', 'Adesso'],
+              ...Array.from({ length: 8 }, (_, i) => i + 1).map(
+                (s) => [String(s), `${ordinal(s)} ora`] as const,
+              ),
+            ]}
+          />
+          <TimeField
+            className="compact inline-label"
+            label="Alle"
+            value={time}
+            onChange={(t) => {
+              setTime(t ?? '');
+              if (t) setSlot('');
+            }}
+          />
           <button type="button" className="btn small line" onClick={() => void reload()}>
             Aggiorna
           </button>
@@ -112,11 +105,9 @@ export default function EvacuationPage() {
                       {p.familyName} {p.givenName}
                     </th>
                     <td className="c">
-                      <input
-                        type="checkbox"
-                        style={{ width: 22, height: 22 }}
-                        aria-label={`${p.familyName} ${p.givenName} presente`}
-                      />
+                      <Checkbox>
+                        <span className="sr-only">{`${p.familyName} ${p.givenName} presente`}</span>
+                      </Checkbox>
                     </td>
                   </tr>
                 ))}

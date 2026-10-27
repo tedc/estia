@@ -8,6 +8,7 @@ import {
 } from '@registro/contracts';
 import { useEffect, useState } from 'react';
 import { z } from 'zod';
+import { DateField, SelectField } from '@/components/fields';
 import { CancelDialog } from '@/components/register/hours-table';
 import { useSession } from '@/components/session';
 import { useToast } from '@/components/toast';
@@ -73,38 +74,22 @@ export default function CompetencesPage() {
         aside={
           <div className="actions">
             {live.length > 1 ? (
-              <label className="label actions">
-                Modello
-                <select
-                  className="input small"
-                  style={{ width: 'auto' }}
-                  value={model?.id ?? ''}
-                  onChange={(e) => setModelId(e.target.value)}
-                >
-                  {live.map((m) => (
-                    <option key={m.id} value={m.id}>
-                      {m.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              <SelectField
+                className="compact inline-label"
+                label="Modello"
+                value={model?.id ?? ''}
+                onChange={setModelId}
+                options={live.map((m) => [m.id, m.name] as const)}
+              />
             ) : null}
             {classes.length > 0 ? (
-              <label className="label actions">
-                Classe
-                <select
-                  className="input small"
-                  style={{ width: 'auto' }}
-                  value={classId}
-                  onChange={(e) => setClassId(e.target.value)}
-                >
-                  {classes.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              <SelectField
+                className="compact inline-label"
+                label="Classe"
+                value={classId}
+                onChange={setClassId}
+                options={classes.map((c) => [c.id, c.name] as const)}
+              />
             ) : null}
           </div>
         }
@@ -327,24 +312,17 @@ function CertificateDialog({
           >
             <legend style={{ fontWeight: 600 }}>{a.title}</legend>
             <p className="label">{a.competences.join('; ')}</p>
-            <label className="field">
-              Livello
-              <select
-                name={`l-${a.key}`}
-                required
-                defaultValue=""
-                onChange={(e) => setLevels({ ...levels, [a.key]: e.target.value })}
-              >
-                <option value="" disabled>
-                  Scegli
-                </option>
-                {d.levels.map((l) => (
-                  <option key={l.key} value={l.key}>
-                    {l.label}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <SelectField
+              label="Livello"
+              name={`l-${a.key}`}
+              required
+              defaultValue=""
+              onChange={(v) => setLevels({ ...levels, [a.key]: v })}
+              options={[
+                { value: '', label: 'Scegli', disabled: true },
+                ...d.levels.map((l) => ({ value: l.key, label: l.label })),
+              ]}
+            />
             {levels[a.key] === d.notReachedLevel ? (
               <label className="field">
                 Motivazione (il livello base non è raggiunto)
@@ -353,10 +331,13 @@ function CertificateDialog({
             ) : null}
           </fieldset>
         ))}
-        <label className="field" style={{ maxWidth: 240 }}>
-          Deciso dal consiglio il
-          <input type="date" name="decidedOn" required defaultValue={todayIso()} max={todayIso()} />
-        </label>
+        <DateField
+          label="Deciso dal consiglio il"
+          name="decidedOn"
+          required
+          defaultValue={todayIso()}
+          max={todayIso()}
+        />
         <button type="submit" className="btn accent" style={{ width: 'fit-content' }}>
           Registra
         </button>

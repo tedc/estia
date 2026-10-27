@@ -10,6 +10,7 @@ import {
 import { useCallback, useState } from 'react';
 import { z } from 'zod';
 import { ConversationList, Thread } from '@/components/conversation';
+import { Checkbox, SelectField, TimeField } from '@/components/fields';
 import { CancelDialog } from '@/components/register/hours-table';
 import { useSession } from '@/components/session';
 import { useToast } from '@/components/toast';
@@ -162,26 +163,19 @@ export default function StaffMessagesPage() {
             <fieldset className="actions" style={{ border: 0, padding: 0, margin: 0 }}>
               <legend className="label">Giorni</legend>
               {[1, 2, 3, 4, 5, 6, 7].map((d) => (
-                <label key={d} className="check">
-                  <input
-                    type="checkbox"
-                    name="weekdays"
-                    value={d}
-                    defaultChecked={data.hours.weekdays.includes(d)}
-                  />{' '}
+                <Checkbox
+                  key={d}
+                  name="weekdays"
+                  value={String(d)}
+                  defaultChecked={data.hours.weekdays.includes(d)}
+                >
                   {WEEKDAYS[d]}
-                </label>
+                </Checkbox>
               ))}
             </fieldset>
             <div className="form-row">
-              <label className="field">
-                Dalle
-                <input type="time" name="from" defaultValue={data.hours.from} required />
-              </label>
-              <label className="field">
-                Alle
-                <input type="time" name="to" defaultValue={data.hours.to} required />
-              </label>
+              <TimeField label="Dalle" name="from" defaultValue={data.hours.from} required />
+              <TimeField label="Alle" name="to" defaultValue={data.hours.to} required />
             </div>
             <button type="submit" className="btn accent" style={{ width: 'fit-content' }}>
               Salva
@@ -262,28 +256,21 @@ function NewConversation({
         }}
       >
         <div className="form-row">
-          <label className="field">
-            Classe
-            <select value={classId} onChange={(e) => setClassId(e.target.value)}>
-              {myClasses.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="field">
-            Studente
-            <select name="studentId" required>
-              {[...(data ?? [])]
-                .sort((a, b) => byName(a.student, b.student))
-                .map((x) => (
-                  <option key={x.studentId} value={x.studentId}>
-                    {fullName(x.student)}
-                  </option>
-                ))}
-            </select>
-          </label>
+          <SelectField
+            label="Classe"
+            value={classId}
+            onChange={setClassId}
+            options={myClasses.map((c) => [c.id, c.name] as const)}
+          />
+          <SelectField
+            key={classId}
+            label="Studente"
+            name="studentId"
+            required
+            options={[...(data ?? [])]
+              .sort((a, b) => byName(a.student, b.student))
+              .map((x) => [x.studentId, fullName(x.student)] as const)}
+          />
         </div>
         <label className="field">
           Oggetto

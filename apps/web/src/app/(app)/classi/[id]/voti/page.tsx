@@ -12,6 +12,7 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { type KeyboardEvent, useMemo, useState } from 'react';
 import { z } from 'zod';
+import { DateField, SelectField } from '@/components/fields';
 import { CancelDialog } from '@/components/register/hours-table';
 import { useSession } from '@/components/session';
 import { useToast } from '@/components/toast';
@@ -142,37 +143,23 @@ export default function ClassGradesPage() {
     <>
       <div className="head" style={{ marginTop: 18 }}>
         <div className="actions">
-          <label className="label actions">
-            Materia
-            <select
-              className="input small"
-              style={{ width: 'auto' }}
-              value={subjectId}
-              onChange={(e) => setSubjectId(e.target.value)}
-            >
-              {choices.map((s) => (
-                <option key={s} value={s}>
-                  {subjectName(s)}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="label actions">
-            Periodo
-            <select
-              className="input small"
-              style={{ width: 'auto' }}
-              value={periodId}
-              onChange={(e) => setPeriodId(e.target.value)}
-            >
-              <option value="all">Tutto l’anno</option>
-              {data?.periods.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                </option>
-              ))}
-            </select>
-          </label>
+          <SelectField
+            className="compact inline-label"
+            label="Materia"
+            value={subjectId}
+            onChange={setSubjectId}
+            options={choices.map((s) => [s, subjectName(s)] as const)}
+          />
+          <SelectField
+            className="compact inline-label"
+            label="Periodo"
+            value={periodId}
+            onChange={setPeriodId}
+            options={[
+              ['all', 'Tutto l’anno'],
+              ...(data?.periods.map((p) => [p.id, p.name] as const) ?? []),
+            ]}
+          />
         </div>
         {view ? (
           <div className="stats">
@@ -211,28 +198,22 @@ export default function ClassGradesPage() {
                   ]);
                 }}
               >
-                <input
-                  type="date"
-                  className="input small"
-                  style={{ width: 'auto' }}
+                <DateField
+                  className="compact"
+                  hideLabel
+                  label="Data della prova"
                   value={newDate}
                   max={today}
-                  onChange={(e) => setNewDate(e.target.value)}
-                  aria-label="Data della prova"
+                  onChange={(d) => setNewDate(d ?? '')}
                 />
-                <select
-                  className="input small"
-                  style={{ width: 'auto' }}
+                <SelectField
+                  className="compact"
+                  hideLabel
+                  label="Tipo di prova"
                   value={newKind}
-                  onChange={(e) => setNewKind(e.target.value)}
-                  aria-label="Tipo di prova"
-                >
-                  {Object.entries(GRADE_KIND_LABELS).map(([k, v]) => (
-                    <option key={k} value={k}>
-                      {v}
-                    </option>
-                  ))}
-                </select>
+                  onChange={setNewKind}
+                  options={Object.entries(GRADE_KIND_LABELS).map(([k, v]) => [k, v] as const)}
+                />
                 <button type="submit" className="btn small">
                   Nuova prova per tutti
                 </button>
