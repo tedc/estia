@@ -56,6 +56,13 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | [PERS-11](tasks/PERS-11.md) | Certificati di servizio e dichiarazioni del personale | media | — |
 | [PERS-12](tasks/PERS-12.md) | Decreti di assenza e conteggi per tipo di contratto | difficile | — |
 | [PERS-14](tasks/PERS-14.md) | Ore eccedenti e attività aggiuntive | media | — |
+| [INT-1](tasks/INT-1.md) | Interoperabilità con SIDI, NoiPA e PDND: cosa esiste davvero | umano | — (serve l'umano: credenziali e contatti) |
+| [ORG-1](tasks/ORG-1.md) | Organigramma: ruoli, incarichi e gruppi di lavoro dell'anno | difficile | — |
+| [COMP-1](tasks/COMP-1.md) | Budget del MOF: fondo d'istituto e voci, con la contrattazione | difficile | — |
+| [COMP-2](tasks/COMP-2.md) | Nomine: il DS le prepara, il docente le accetta dal registro | difficile | — |
+| [COMP-3](tasks/COMP-3.md) | Rendiconto delle attività e liquidazione dei compensi | difficile | — |
+| [TXT-1](tasks/TXT-1.md) | Formato dei libri e tetti di spesa per formato | difficile | — |
+| [TXT-2](tasks/TXT-2.md) | I libri dello studente e della classe, con i collegamenti digitali | media | — |
 | [DEL-1](tasks/DEL-1.md) | Votazione segreta | difficile | — |
 | [DEL-2](tasks/DEL-2.md) | Presenze per punto all'ordine del giorno | difficile | — |
 | [PROT-1](tasks/PROT-1.md) | Registro giornaliero inviato in conservazione | difficile | — |
@@ -77,6 +84,8 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 
 | ID | Scheda | Livello | Chi |
 |----|--------|---------|-----|
+| [TXT-3](tasks/TXT-3.md) | Comodato d'uso dei libri e contributi | difficile | — |
+| [TXT-4](tasks/TXT-4.md) | Pubblicazione delle adozioni ed esportazione per librerie ed editori | media | — |
 | [PERS-10](tasks/PERS-10.md) | Messe a disposizione (MAD) da un modulo pubblico | difficile | — |
 | [PERS-13](tasks/PERS-13.md) | Presenze del personale ATA: orario, timbrature, straordinari | difficile | — |
 | [NOT-3](tasks/NOT-3.md) | Worker: push (Web Push con VAPID) | facile | — |

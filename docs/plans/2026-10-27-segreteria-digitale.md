@@ -58,12 +58,21 @@ che c'è già. Ogni modulo è un'area nuova dell'API (`apps/api/src/<area>/`) e 
    presto e si costruisce dopo i primi due.
 4. **Inventario e magazzino** (`INV-*`). Registro dei beni, carico dalle fatture, discarico,
    ricognizione, materiale di consumo.
-5. **Compensi accessori** (`COMP-*`). Fondo d'istituto e incarichi, dalle ore registrate (supplenze,
-   progetti, corsi di recupero) alla liquidazione (il pagamento passa dal cedolino unico, fuori da
-   noi: da verificare il formato dei dati da preparare).
-6. **Flussi verso il Ministero** (`SIDI-*`). Frequenze ed esiti per l'Anagrafe nazionale studenti,
-   assenze del personale, organico. Il SIDI non ha un'API pubblica: si preparano i file da caricare
-   (formati da verificare).
+5. **Organigramma, nomine e compensi accessori** (`ORG-*`, `COMP-*`; richiesta dell'umano del
+   27/10). Organigramma dell'anno con figure e gruppi di lavoro (coordinatori, funzioni strumentali,
+   tutor di stage e PCTO, commissioni come l'accoglienza multiculturale); budget del MOF con la
+   contrattazione d'istituto; il DS prepara le nomine con il compenso previsto, il docente le accetta
+   dal registro, a fine anno la dichiarazione delle attività precompilata da ciò che il registro sa,
+   poi il prospetto per il cedolino unico. Oggi la segreteria ricarica le nomine a mano in un altro
+   gestionale: qui si scrivono una volta.
+6. **Integrazioni con il Ministero** (`INT-*`, `SIDI-*`). Anagrafe nazionale studenti, assenze e
+   contratti del personale, organico, compensi sul cedolino unico di NoiPA. Ogni integrazione è un
+   driver con un'implementazione finta per i test: prima il file da caricare, che funziona sempre,
+   poi l'API dove esiste (servizi della PDND o accordi con il Ministero per i fornitori). Cosa esiste
+   davvero lo stabilisce INT-1.
+
+A parte, nel registro: **libri di testo** (`TXT-*`): formato e tetti di spesa per formato, i libri
+dello studente con i collegamenti digitali, comodato d'uso, pubblicazione delle adozioni.
 
 ## Cosa serve dall'umano
 
