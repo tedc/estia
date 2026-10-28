@@ -29,7 +29,7 @@ db 109, api 469, web 6), 51 saltati come specifiche (`// TASK <ID>`). E2e della 
    di prova `../registro-merge` sul branch `integrate`, `git merge --ff-only main`, `pnpm build`)
    e aggiungere un e2e per `/organigramma` (axe compreso).
 2. **UI-2** (facile, richiesta dell'umano del 27/10): il selettore accanto al nome della classe è
-   fatto (`apps/web/src/components/class-switcher.tsx`); manca l'e2e con una seconda classe nella
+   fatto e provato a mano in sviluppo il 28/10 (`apps/web/src/components/class-switcher.tsx`); manca l'e2e con una seconda classe nella
    scuola di prova (dettagli nella scheda).
 3. **`~/Sites/teachers-table`** (fuori dal repository): probabilmente il progetto sulle supplenze che
    l'umano chiamava «teachers tabla»; leggerlo in sola lettura e confrontarlo con il cruscotto delle
@@ -45,7 +45,7 @@ db 109, api 469, web 6), 51 saltati come specifiche (`// TASK <ID>`). E2e della 
 
 - **Spazio su disco**: il 27/10 è sceso fino a 166 MB, Docker ha smesso di rispondere ai comandi
   (Postgres sulla 5433 rispondeva). Da liberare (con conferma): `.claude/worktrees` (~4,6 GB),
-  `../registro-oc-test` (~0,9 GB), cache `.turbo` di `registro` (**19 GB**) e `apps/web/.next` di
+  cache `.turbo` di `registro` (**19 GB**) e `apps/web/.next` di
   `registro` e `../registro-merge` (~5 GB). Il disco virtuale di Docker pesa 147 GB: l'umano ha
   lanciato `docker image prune -a` il 27/10 (lento, Docker poco reattivo).
 - Un DSGA che rilegga i flussi della segreteria digitale (ADM-1); credenziali e contatti per capire
@@ -56,6 +56,8 @@ db 109, api 469, web 6), 51 saltati come specifiche (`// TASK <ID>`). E2e della 
   (`docs/decisions.md`); ordine dei candidati nelle supplenze da confermare con un DS.
 - Far verificare le voci «Da verificare» di `docs/decisions.md` e «Da decidere» di `docs/security.md`.
 
-Servizi di prova (se accesi): API sulla 3101, web `next dev` sulla 3100 (fermato il 27/10 perché
-riempiva il disco). Account: `docente|segreteria|preside+1yv581@example.test`, password
+Si lavora **in dev, senza build** (richiesta dell'umano del 28/10): API `nest start --watch` sulla
+3101 (variabili da `.env`), web `next dev` sulla 3100. Il 28/10 liberati 38 GB (worktree vecchi,
+cache `.turbo` e `.next`, la copia di prova di OpenCode); nei dati di sviluppo c'è una 5ª A di prova.
+Rifiniture in coda: agenda della classe (griglia tagliata a destra, avviso «si può» senza colore). Account: `docente|segreteria|preside+1yv581@example.test`, password
 `password-di-sviluppo`.

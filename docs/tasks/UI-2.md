@@ -16,8 +16,8 @@
 Richiesta dell'umano del 27/10: dall'agenda di una classe non si passa all'agenda di un'altra
 senza tornare a «Le mie classi».
 
-Stato (27/10): codice fatto (`apps/web/src/components/class-switcher.tsx`, accanto al titolo nella
-testata della classe; la palette ⌘K aveva già «Agenda della 4ª B», «Voti della 4ª B»). **Manca la
-prova**: la scuola di prova degli e2e ha una sola classe, quindi il selettore non compare; aggiungere
+Stato (28/10): provato a mano in sviluppo (dall'agenda della 4ª B all'agenda della 5ª A, con una
+5ª A creata nei dati di prova). Codice fatto (`apps/web/src/components/class-switcher.tsx`, accanto al titolo nella
+testata della classe; la palette ⌘K aveva già «Agenda della 4ª B», «Voti della 4ª B»). **Manca l'e2e**: la scuola di prova degli e2e ha una sola classe, quindi il selettore non compare; aggiungere
 una seconda classe al docente in `apps/web/e2e/demo-school.ts` e un e2e che dall'agenda di una classe
 passi all'agenda dell'altra, con axe. Poi si chiude la scheda.
