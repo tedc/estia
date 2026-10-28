@@ -38,7 +38,8 @@ export function AgendaWeek({
         className="week"
         style={{
           ['--days' as string]: days.length,
-          gridTemplateColumns: `repeat(${days.length}, minmax(130px, 1fr))`,
+          gridTemplateColumns: `repeat(${days.length}, minmax(96px, 1fr))`,
+          minWidth: days.length * 96,
         }}
       >
         {days.map((d, i) => (
@@ -47,7 +48,7 @@ export function AgendaWeek({
           </div>
         ))}
         {days.map((d) => (
-          <div key={d} style={{ minHeight: 120 }}>
+          <div key={d} className={d === today ? 'today' : undefined} style={{ minHeight: 120 }}>
             {sources.flatMap((s) =>
               s.agenda.assessments
                 .filter((a) => a.date === d && !a.cancellation)

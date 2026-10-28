@@ -1603,7 +1603,8 @@ select:not([multiple]):not([size]):disabled,
   grid-template-columns: 56px repeat(var(--days, 5), minmax(120px, 1fr));
   border-top: 1px solid var(--line);
   border-left: 1px solid var(--line);
-  min-width: 680px;
+  border-radius: 8px;
+  overflow: hidden;
 }
 .week > * {
   border-bottom: 1px solid var(--line);
@@ -1623,6 +1624,9 @@ select:not([multiple]):not([size]):disabled,
 .week .wh.today {
   color: var(--accent);
   font-weight: 600;
+}
+.week > .today {
+  background: color-mix(in srgb, var(--accent-soft) 55%, transparent);
 }
 .week .slot-label {
   color: var(--muted);
@@ -2326,4 +2330,10 @@ select:not([multiple]):not([size]):disabled,
 .class-switcher-button[data-focus-visible] {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
+}
+
+/* The icon of a callout sits on the first line of its text. */
+.callout > svg {
+  flex: none;
+  margin-top: 2px;
 }

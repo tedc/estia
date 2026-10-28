@@ -55,6 +55,5 @@ db 109, api 469, web 6), 51 saltati come specifiche (`// TASK <ID>`). E2e della 
 
 Si lavora **in dev, senza build** (richiesta dell'umano del 28/10): API `nest start --watch` sulla
 3101 (variabili da `.env`), web `next dev` sulla 3100. Il 28/10 liberati 38 GB (worktree vecchi,
-cache `.turbo` e `.next`, la copia di prova di OpenCode); nei dati di sviluppo c'è una 5ª A di prova.
-Rifiniture in coda: agenda della classe (griglia tagliata a destra, avviso «si può» senza colore). Account: `docente|segreteria|preside+1yv581@example.test`, password
+cache `.turbo` e `.next`, la copia di prova di OpenCode); nei dati di sviluppo c'è una 5ª A di prova. Account: `docente|segreteria|preside+1yv581@example.test`, password
 `password-di-sviluppo`.

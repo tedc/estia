@@ -1,5 +1,6 @@
 'use client';
 
+import { CheckCircleIcon, WarningCircleIcon } from '@phosphor-icons/react';
 import { AgendaSchema, type AssessmentCheck, AssessmentCheckSchema } from '@registro/contracts';
 import { useParams } from 'next/navigation';
 import { type FormEvent, useEffect, useState } from 'react';
@@ -185,13 +186,17 @@ export default function ClassAgendaPage() {
               </label>
               {check ? (
                 check.ok ? (
-                  <p className="callout plain" role="status">
-                    {longDate(draft.date)}: si può. Il collegio ammette {check.limits.maxPerDay}{' '}
-                    verifiche al giorno
-                    {check.limits.maxPerWeek ? ` e ${check.limits.maxPerWeek} a settimana` : ''}.
+                  <p className="callout green" role="status">
+                    <CheckCircleIcon size={18} weight="fill" aria-hidden="true" />
+                    <span>
+                      {capital(longDate(draft.date))}: si può. Il collegio ammette{' '}
+                      {check.limits.maxPerDay} verifiche al giorno
+                      {check.limits.maxPerWeek ? ` e ${check.limits.maxPerWeek} a settimana` : ''}.
+                    </span>
                   </p>
                 ) : (
                   <div className="callout red" role="alert">
+                    <WarningCircleIcon size={18} weight="fill" aria-hidden="true" />
                     <div>
                       {check.conflicts.map((c) =>
                         c.rule === 'per_day' ? (
