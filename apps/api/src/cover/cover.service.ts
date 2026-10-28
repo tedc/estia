@@ -341,7 +341,8 @@ export class CoverService {
               sameSection: (plan.sections.get(t.id) ?? new Set()).has(
                 `${cls.schoolYearId}:${cls.section}`,
               ),
-              atSchool: present.some((l) => l.slot < entry.slot),
+              // At school before the hour, or teaching right after it (they come in an hour early).
+              atSchool: present.some((l) => l.slot < entry.slot || l.slot === entry.slot + 1),
               campusChange: present.some(
                 (l) =>
                   Math.abs(l.slot - entry.slot) === 1 &&

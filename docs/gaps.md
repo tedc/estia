@@ -50,6 +50,9 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | [PERS-1](tasks/PERS-1.md) | Sportello del personale: notifiche a richiedente e a chi decide | difficile | — |
 | [PERS-2](tasks/PERS-2.md) | Sportello del personale: allegati alla domanda | difficile | — |
 | [PERS-5](tasks/PERS-5.md) | Delega del DS al vicario | difficile | — |
+| [SUB-1](tasks/SUB-1.md) | Avviso al supplente, con presa visione | difficile | — |
+| [SUB-2](tasks/SUB-2.md) | Il foglio delle supplenze del giorno: copia e stampa | facile | — |
+| [SUB-3](tasks/SUB-3.md) | Cruscotto delle supplenze: ore già coperte, ore contese, nessuno disponibile | media | — |
 | [UI-2](tasks/UI-2.md) | Cambiare classe senza uscire dalla sezione del registro | facile | — (provato a mano il 28/10, manca l'e2e) |
 | [ADM-1](tasks/ADM-1.md) | Un DSGA rilegge i flussi della segreteria digitale | umano | — (serve l'umano: un DSGA) |
 | [PERS-8](tasks/PERS-8.md) | Fascicolo del dipendente e stato giuridico | difficile | — |
@@ -85,6 +88,7 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 
 | ID | Scheda | Livello | Chi |
 |----|--------|---------|-----|
+| [SUB-4](tasks/SUB-4.md) | Supplenze per plesso e disponibilità con il tipo | difficile | — |
 | [TXT-3](tasks/TXT-3.md) | Comodato d'uso dei libri e contributi | difficile | — |
 | [TXT-4](tasks/TXT-4.md) | Pubblicazione delle adozioni ed esportazione per librerie ed editori | media | — |
 | [PERS-10](tasks/PERS-10.md) | Messe a disposizione (MAD) da un modulo pubblico | difficile | — |

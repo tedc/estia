@@ -119,7 +119,7 @@ export const CoverDashboardSchema = z.object({
           freed: z.boolean(),
           /** Teaches in another class of the same section. */
           sameSection: z.boolean(),
-          /** Already at school that day before the hour: no need to call them in. */
+          /** At school before the hour, or teaching right after it. */
           atSchool: z.boolean(),
           /** The hour before or after is in another plesso. */
           campusChange: z.boolean(),

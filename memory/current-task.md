@@ -31,9 +31,8 @@ db 109, api 469, web 6), 51 saltati come specifiche (`// TASK <ID>`). E2e della 
 2. **UI-2** (facile, richiesta dell'umano del 27/10): il selettore accanto al nome della classe è
    fatto e provato a mano in sviluppo il 28/10 (`apps/web/src/components/class-switcher.tsx`); manca l'e2e con una seconda classe nella
    scuola di prova (dettagli nella scheda).
-3. **`~/Sites/teachers-table`** (fuori dal repository): probabilmente il progetto sulle supplenze che
-   l'umano chiamava «teachers tabla»; leggerlo in sola lettura e confrontarlo con il cruscotto delle
-   supplenze.
+3. **Supplenze** (confronto con `teachers-table` del 28/10 fatto): SUB-2 (facile, copia e stampa),
+   SUB-3 (media, ore coperte e contese), SUB-1 (avviso con presa visione), SUB-4.
 4. **Priorità dell'umano: la segreteria digitale**, fase 9
    (`docs/plans/2026-10-27-segreteria-digitale.md`): COMP-1 (budget del MOF) e COMP-2 (nomine del DS
    accettate dal docente nel registro), poi COMP-3; PERS-8 (fascicolo) sblocca PERS-9, 11, 12, 14;

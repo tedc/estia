@@ -19,6 +19,7 @@ quasi pieno), la pagina dell'organigramma non ha ancora un e2e; UI-2 (cambio di 
 dall'intestazione) fatto nel codice, senza e2e.
 
 - 2026-10-28 — fix(web): agenda della classe: la settimana non è più tagliata a destra (colonne da 96 px), la colonna di oggi in risalto, l'avviso del limite delle verifiche verde con la spunta (rosso con l'icona di avviso se si sfora); cambio di classe provato a mano in sviluppo.
+- 2026-10-28 — feat(cover): «già a scuola» conta anche chi ha lezione l'ora dopo; confronto con `teachers-table` (lo strumento della referente delle supplenze del Buontalenti, fuori dal repository) e schede SUB-1…4 (avviso al supplente con presa visione, foglio da copiare e stampare, ore coperte e contese nel cruscotto, plesso e tipo di disponibilità).
 
 - 2026-10-26 — fix(web): contrasto della palette Designers Italia: `--muted`, `--faint`, `--red` e `--green` un poco più scuri (4,7–4,9:1 sui fondi tenui di `.tag`, `.count` e righe evidenziate, prima 4,3–4,5). Gli e2e erano 21 rossi su 35 per axe `color-contrast`; ora verdi. `pnpm check` verde con il database attivo: 964 test.
 - 2026-10-26 — feat(web): SCR-W22 `/segreteria/moduli`: moduli e consensi della scuola con tipo, versione, scadenza (o «Ritirato») e risposte, e per ciascuno le classi e gli studenti con la risposta, da chi e quando. Voce «Moduli e consensi» nella segreteria. E2e: axe sulla pagina e, nell'uscita, la segreteria vede l'autorizzazione della famiglia.

@@ -50,7 +50,7 @@ export interface CoverCandidate {
   teachesClass?: boolean;
   /** They teach in another class of the same section (corso). */
   sameSection?: boolean;
-  /** Already at school that day before the hour: no need to call them in. */
+  /** At school before the hour, or teaching right after it: no need to call them in. */
   atSchool?: boolean;
   /** The hour before or after is in another plesso: they would have to move between sites. */
   campusChange?: boolean;
