@@ -43,11 +43,8 @@ db 109, api 469, web 6), 51 saltati come specifiche (`// TASK <ID>`). E2e della 
 
 ## In attesa dall'umano
 
-- **Spazio su disco**: il 27/10 è sceso fino a 166 MB, Docker ha smesso di rispondere ai comandi
-  (Postgres sulla 5433 rispondeva). Da liberare (con conferma): `.claude/worktrees` (~4,6 GB),
-  cache `.turbo` di `registro` (**19 GB**) e `apps/web/.next` di
-  `registro` e `../registro-merge` (~5 GB). Il disco virtuale di Docker pesa 147 GB: l'umano ha
-  lanciato `docker image prune -a` il 27/10 (lento, Docker poco reattivo).
+- Spazio su disco: risolto il 28/10 (38 GB liberi). Il disco virtuale di Docker pesava 147 GB;
+  l'umano ha lanciato `docker image prune -a`. Se torna a riempirsi: `docker system df`.
 - Un DSGA che rilegga i flussi della segreteria digitale (ADM-1); credenziali e contatti per capire
   cosa offrono davvero SIDI, NoiPA e PDND (INT-1).
 - Via libera per iam-proxy-italia (disco + `/etc/hosts`) per SPID e CIE dal vivo; nome del progetto;
