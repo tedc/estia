@@ -2,7 +2,7 @@
 
 > Stato vivo: si sovrascrive a fine sessione (`/handoff`). Solo lo stato attuale, la storia sta
 > in `docs/devlog.md`.
-> Aggiornato: 2026-10-27
+> Aggiornato: 2026-10-29
 
 ## Dove siamo
 
@@ -31,8 +31,10 @@ db 109, api 469, web 6), 51 saltati come specifiche (`// TASK <ID>`). E2e della 
 2. **UI-2** (facile, richiesta dell'umano del 27/10): il selettore accanto al nome della classe è
    fatto e provato a mano in sviluppo il 28/10 (`apps/web/src/components/class-switcher.tsx`); manca l'e2e con una seconda classe nella
    scuola di prova (dettagli nella scheda).
-3. **Supplenze** (confronto con `teachers-table` del 28/10 fatto): SUB-2 (facile, copia e stampa),
-   SUB-3 (media, ore coperte e contese), SUB-1 (avviso con presa visione), SUB-4.
+3. **Supplenze** (confronto con `teachers-table` del 28/10 fatto): SUB-3 fatta il 29/10 (ore
+   coperte con «Togli», contese, nessuno in cima); restano SUB-2 (facile, copia e stampa), SUB-5
+   (sostegno), SUB-1 (avviso con presa visione), SUB-4. L'e2e `admin.e2e.ts` delle supplenze è
+   cambiato (clic sul nome e conferma) e va rilanciato con gli altri.
 4. **Priorità dell'umano: la segreteria digitale**, fase 9
    (`docs/plans/2026-10-27-segreteria-digitale.md`): COMP-1 (budget del MOF) e COMP-2 (nomine del DS
    accettate dal docente nel registro), poi COMP-3; PERS-8 (fascicolo) sblocca PERS-9, 11, 12, 14;

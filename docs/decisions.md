@@ -1622,3 +1622,21 @@ descrive, non dà accessi. **Da verificare**: la sezione di Amministrazione tras
 versione pubblica (ORG-2) e se le figure della sicurezza vadano distinte per tipo (RSPP, preposto,
 addetti: D.Lgs. 81/2008).
 
+
+## 2026-10-29 — Cruscotto delle supplenze: ore coperte, ore contese, nessuno disponibile
+
+**Decisione.** `GET /cover/dashboard` (SUB-3) restituisce anche `covered`: le ore delle assenze già
+date a un supplente, con `substitutionId` e il nome, così l'ora resta nel cruscotto («✓ Supplenza a
+…») e si toglie annullando la supplenza con un motivo (`POST /substitutions/:id/cancel`). Annullare
+una supplenza annulla anche, con lo stesso motivo, la voce della banca ore che recuperava
+(`substitution_id`): i minuti tornano dovuti. `uncovered` resta com'era (solo le ore senza
+supplente: un client vecchio non vede cambiare il significato) con in più `contested`: nella stessa
+ora le ore ancora da coprire sono più dei docenti distinti proposti (`contestedHours` in
+`packages/domain/src/cover.ts`, come `oreDaCoprire` di `teachers-table`); un'ora senza candidati non
+è «contesa», è scoperta, e va in cima all'elenco. Nella web si assegna con un clic sul nome (i primi
+quattro come pulsanti, gli altri in un elenco) e una conferma, con «Recupera ore dovute» già spuntato
+per chi deve minuti.
+
+**Perché.** Richiesta dell'umano del 29/10, sul modello dello strumento che la scuola usa già: chi
+decide vede in un colpo solo cosa è fatto e cosa manca, e capisce quando una scelta toglie un docente
+a un'altra ora. Un'ora che sparisce dopo l'assegnazione faceva perdere il filo.

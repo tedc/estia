@@ -27,6 +27,7 @@ import {
 import {
   absenceCovers,
   checkStaffAbsence,
+  contestedHours,
   coverReasons,
   entriesOn,
   hourBankBalance,
@@ -252,7 +253,8 @@ export class CoverService {
       }[] = [...(await absencesOn(tx, date)), ...(await tripCompanionAbsences(tx, date))];
       const absentAt = (userId: string, slot: number) =>
         absences.some((a) => a.userId === userId && absenceCovers(a, date, slot));
-      const uncovered: CoverDashboard['uncovered'] = [];
+      const found: Omit<CoverDashboard['uncovered'][number], 'contested'>[] = [];
+      const covered: CoverDashboard['covered'] = [];
       const teachers = await this.teachers(tx, date);
       const bank = await this.balances(tx);
       const monthStart = `${date.slice(0, 8)}01`;
@@ -306,9 +308,30 @@ export class CoverService {
           if (trip && entry.slot >= trip.fromSlot && entry.slot <= trip.toSlot) continue;
           if (await this.coTeacherPresent(tx, cls.id, entry.teachingId, entry.slot, date, absentAt))
             continue;
-          const covered = await tx
-            .select({ id: substitutions.id })
+          const [subject] = await tx
+            .select({ name: subjects.name })
+            .from(subjects)
+            .where(eq(subjects.id, post.subjectId));
+          const hour = {
+            teachingId: entry.teachingId,
+            classGroupId: cls.id,
+            className: `${cls.level}ª ${cls.section}`,
+            subjectId: post.subjectId,
+            subjectName: subject?.name ?? '',
+            slot: entry.slot,
+            durationMinutes: entry.durationMinutes,
+            absentTeacherId: absentId,
+            absentTeacherName: teachers.find((t) => t.id === absentId)?.displayName ?? '',
+          };
+          // An hour already given stays on the dashboard with its substitute, to take back.
+          const [given] = await tx
+            .select({
+              id: substitutions.id,
+              substituteId: substitutions.substituteId,
+              substituteName: users.displayName,
+            })
             .from(substitutions)
+            .innerJoin(users, eq(users.id, substitutions.substituteId))
             .where(
               and(
                 eq(substitutions.teachingId, entry.teachingId),
@@ -318,7 +341,15 @@ export class CoverService {
               ),
             )
             .limit(1);
-          if (covered.length > 0) continue;
+          if (given) {
+            covered.push({
+              ...hour,
+              substitutionId: given.id,
+              substituteId: given.substituteId,
+              substituteName: given.substituteName,
+            });
+            continue;
+          }
           const candidates = [];
           for (const t of teachers) {
             if (t.id === absentId || absentAt(t.id, entry.slot)) continue;
@@ -353,26 +384,21 @@ export class CoverService {
             };
             candidates.push({ ...candidate, reasons: coverReasons(candidate) });
           }
-          const [subject] = await tx
-            .select({ name: subjects.name })
-            .from(subjects)
-            .where(eq(subjects.id, post.subjectId));
-          uncovered.push({
-            teachingId: entry.teachingId,
-            classGroupId: cls.id,
-            className: `${cls.level}ª ${cls.section}`,
-            subjectId: post.subjectId,
-            subjectName: subject?.name ?? '',
-            slot: entry.slot,
-            durationMinutes: entry.durationMinutes,
-            absentTeacherId: absentId,
-            absentTeacherName: teachers.find((t) => t.id === absentId)?.displayName ?? '',
-            candidates: rankCandidates(candidates),
-          });
+          found.push({ ...hour, candidates: rankCandidates(candidates) });
         }
       }
-      uncovered.sort((a, b) => a.slot - b.slot || a.className.localeCompare(b.className));
-      return { date, uncovered };
+      const byHour = (a: { slot: number; className: string }, b: typeof a) =>
+        a.slot - b.slot || a.className.localeCompare(b.className);
+      const contested = contestedHours(found);
+      const uncovered = found
+        .map((h, i) => ({ ...h, contested: contested[i] ?? false }))
+        // An hour nobody can take comes first: it needs a decision outside the list.
+        .sort(
+          (a, b) =>
+            Number(a.candidates.length > 0) - Number(b.candidates.length > 0) || byHour(a, b),
+        );
+      covered.sort(byHour);
+      return { date, covered, uncovered };
     });
   }
 

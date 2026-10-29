@@ -213,13 +213,16 @@ test('sportello: il docente chiede le ferie, il DS le accoglie e copre le ore', 
   await expect(page.getByRole('status').filter({ hasText: 'Domanda accolta' })).toBeVisible();
   await page.getByRole('link', { name: 'Vedi le ore scoperte' }).click();
   await expect(page.getByRole('heading', { name: 'Ore scoperte' })).toBeVisible();
-  const first = page.getByRole('button', { name: 'Copri' }).first();
+  // A click on a name and a confirmation: the hour stays, with its substitute, to take back.
+  const first = page.getByRole('group', { name: /^Chi copre la / }).first();
   await expect(first).toBeVisible();
   await expectAccessible(page);
-  const before = await page.getByRole('button', { name: 'Copri' }).count();
-  await first.click();
+  const given = page.getByRole('button', { name: /^Togli la supplenza / });
+  const before = await given.count();
+  await first.getByRole('button').first().click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Copri' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Ora coperta' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Copri' })).toHaveCount(before - 1);
+  await expect(given).toHaveCount(before + 1);
 });
 
 test('pagamenti: avviso per la classe, un pagamento, la famiglia vede il suo', async ({

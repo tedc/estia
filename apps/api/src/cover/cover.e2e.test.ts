@@ -148,7 +148,16 @@ describe.skipIf(!HAS_TEST_DATABASE)('staff absences and cover, end to end', () =
         recovers: true,
       }),
     );
-    expect((await vice.client.get(`/cover/dashboard?date=${DAY}`)).json().uncovered).toEqual([]);
+    const after = (await vice.client.get(`/cover/dashboard?date=${DAY}`)).json();
+    expect(after.uncovered).toEqual([]);
+    expect(after.covered).toMatchObject([
+      {
+        className: '4ª B',
+        slot: 2,
+        substituteName: 'Prof. Bianchi',
+        absentTeacherName: 'Prof. Rossi',
+      },
+    ]);
     const bank = (
       await s.otherTeacher.client.get(`/teachers/${s.otherTeacher.userId}/hour-bank`)
     ).json();
@@ -217,5 +226,128 @@ describe.skipIf(!HAS_TEST_DATABASE)('staff absences and cover, end to end', () =
       'role_required',
     ]);
     expect(error(await s.secretary.post('/cover/assign', assign))).toEqual([403, 'role_required']);
+  });
+});
+
+/** SUB-3: the hours already given stay on the dashboard; a contested hour; nobody free. */
+describe.skipIf(!HAS_TEST_DATABASE)('cover dashboard: given, contested, nobody free', () => {
+  let h: Harness;
+  let s: SchoolFixture;
+  let vice: { userId: string; client: Client };
+  let rossiPost: string;
+  const dashboard = async () => (await vice.client.get(`/cover/dashboard?date=${DAY}`)).json();
+
+  beforeAll(async () => {
+    h = await startHarness();
+    s = await setUpSchool(h);
+    vice = await addMember(s, 'vice_principal', 'Vicepreside');
+    const busy = await addMember(s, 'teacher', 'Prof. Occupato');
+    rossiPost = (await s.secretary.get(`/teachings?classGroupId=${s.classId}`)).json()[0].id;
+    const busyPost = await created(
+      s.secretary.post('/teachings', {
+        schoolYearId: s.yearId,
+        teacherId: busy.userId,
+        classGroupId: s.otherClassId,
+        subjectId: s.otherSubjectId,
+      }),
+    );
+    for (const teachingId of [rossiPost, busyPost])
+      await created(
+        s.secretary.post('/timetable-entries', {
+          teachingId,
+          weekday: 4,
+          slot: 2,
+          validFrom: '2026-09-01',
+        }),
+      );
+    // Both teachers of the 2nd hour are away: one colleague is free for both classes.
+    for (const userId of [s.teacher.userId, busy.userId])
+      await created(
+        s.secretary.post('/staff-absences', {
+          userId,
+          kind: 'illness',
+          startsOn: DAY,
+          endsOn: DAY,
+          fromSlot: 2,
+          toSlot: 2,
+        }),
+      );
+  });
+
+  afterAll(async () => {
+    await h?.close();
+  });
+
+  it('flags two hours with one free teacher as contested', async () => {
+    const { uncovered, covered } = await dashboard();
+    expect(covered).toEqual([]);
+    expect(
+      uncovered.map((u: { className: string; contested: boolean; candidates: unknown[] }) => [
+        u.className,
+        u.contested,
+        u.candidates.length,
+      ]),
+    ).toEqual([
+      ['4ª B', true, 1],
+      ['5ª A', true, 1],
+    ]);
+  });
+
+  it('keeps the given hour with its substitute; the other, with nobody left, goes first', async () => {
+    await created(
+      vice.client.post('/cover/assign', {
+        teachingId: rossiPost,
+        date: DAY,
+        slot: 2,
+        substituteId: s.otherTeacher.userId,
+      }),
+    );
+    const { uncovered, covered } = await dashboard();
+    expect(covered).toMatchObject([
+      { className: '4ª B', slot: 2, substituteId: s.otherTeacher.userId },
+    ]);
+    expect(uncovered).toMatchObject([{ className: '5ª A', contested: false, candidates: [] }]);
+  });
+
+  it('takes the hour back with a reason: uncovered again, the recovered minutes owed again', async () => {
+    const [given] = (await dashboard()).covered;
+    expect(
+      error(await vice.client.post(`/substitutions/${given.substitutionId}/cancel`, {})),
+    ).toEqual([400, 'validation_failed']);
+    await created(
+      vice.client.post(`/substitutions/${given.substitutionId}/cancel`, {
+        reason: 'Scelto un altro collega',
+      }),
+    );
+    const { uncovered, covered } = await dashboard();
+    expect(covered).toEqual([]);
+    expect(uncovered.map((u: { className: string }) => u.className)).toEqual(['4ª B', '5ª A']);
+
+    // A substitution that recovered owed minutes gives them back when taken back.
+    await created(
+      s.secretary.post('/hour-bank-entries', {
+        teacherId: s.otherTeacher.userId,
+        date: '2026-10-20',
+        kind: 'owed',
+        minutes: 60,
+        note: 'Permesso breve',
+      }),
+    );
+    const again = await created(
+      vice.client.post('/cover/assign', {
+        teachingId: rossiPost,
+        date: DAY,
+        slot: 2,
+        substituteId: s.otherTeacher.userId,
+        recovers: true,
+      }),
+    );
+    const balance = async () =>
+      (await s.secretary.get(`/teachers/${s.otherTeacher.userId}/hour-bank`)).json().balance;
+    expect(await balance()).toBe(0);
+    await created(
+      vice.client.post(`/substitutions/${again}/cancel`, { reason: 'Errore di assegnazione' }),
+    );
+    expect(await balance()).toBe(60);
   });
 });

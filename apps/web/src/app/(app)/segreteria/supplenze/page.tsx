@@ -1,7 +1,9 @@
 'use client';
 
+import { CheckCircleIcon, WarningCircleIcon } from '@phosphor-icons/react';
 import {
   ClassTimetableSchema,
+  type CoverDashboard,
   CoverDashboardSchema,
   SubstitutionSchema,
 } from '@registro/contracts';
@@ -11,7 +13,7 @@ import { Checkbox, DateField, SelectField } from '@/components/fields';
 import { CancelDialog } from '@/components/register/hours-table';
 import { useSession } from '@/components/session';
 import { useToast } from '@/components/toast';
-import { Block, Empty, ErrorNote, Loading, PageHead, Stepper } from '@/components/ui';
+import { Block, Dialog, Empty, ErrorNote, Loading, PageHead, Stepper } from '@/components/ui';
 import { useLoad } from '@/components/use-load';
 import {
   COVER_REASON_LABELS,
@@ -23,9 +25,24 @@ import {
   weekdayOf,
 } from '@/lib/format';
 
+type Uncovered = CoverDashboard['uncovered'][number];
+type Candidate = Uncovered['candidates'][number];
+
+/** Candidates shown as buttons; the others are in a list next to them. */
+const SHOWN = 4;
+
+/** Why this teacher, in ranking order (packages/domain/src/cover.ts). */
+function reasonText(c: Candidate): string {
+  return c.reasons
+    .map((r) => (r === 'owes_hours' ? `deve ${c.owedMinutes} min` : (COVER_REASON_LABELS[r] ?? r)))
+    .join(' · ');
+}
+
 /**
  * Supplenze: the presidenza covers the hours of an absent teacher. Choose the day and the absent
  * teacher, then a substitute for each of their hours; the substitute finds it in their cockpit.
+ * On the dashboard a click on a name and a confirmation give the hour; a given hour stays, with
+ * its substitute, and can be taken back with a reason.
  */
 export default function SubstitutionsPage() {
   const { call, directory, personName, subjectName, className } = useSession();
@@ -33,6 +50,7 @@ export default function SubstitutionsPage() {
   const [date, setDate] = useState(todayIso());
   const [absent, setAbsent] = useState('');
   const [cancelling, setCancelling] = useState<string | null>(null);
+  const [choosing, setChoosing] = useState<{ hour: Uncovered; candidate: Candidate } | null>(null);
   const teachers = (directory?.members ?? []).filter((m) => m.role === 'teacher');
 
   const { data, error, reload } = useLoad(async () => {
@@ -61,8 +79,9 @@ export default function SubstitutionsPage() {
     if (day && /^\d{4}-\d{2}-\d{2}$/.test(day)) setDate(day);
   }, []);
 
-  async function cover(e: FormEvent<HTMLFormElement>, teachingId: string, slot: number) {
+  async function cover(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (!choosing) return;
     const f = new FormData(e.currentTarget);
     if (
       await toast.run(
@@ -70,17 +89,19 @@ export default function SubstitutionsPage() {
           call('/cover/assign', {
             method: 'POST',
             body: {
-              teachingId,
+              teachingId: choosing.hour.teachingId,
               date,
-              slot,
-              substituteId: String(f.get('substituteId')),
+              slot: choosing.hour.slot,
+              substituteId: choosing.candidate.teacherId,
               recovers: f.get('recovers') === 'on',
             },
           }),
         'Ora coperta: il supplente la trova nel suo cruscotto',
       )
-    )
+    ) {
+      setChoosing(null);
       void reload();
+    }
   }
 
   async function assign(e: FormEvent<HTMLFormElement>, teachingId: string, slot: number) {
@@ -103,6 +124,20 @@ export default function SubstitutionsPage() {
     .filter((e) => e.teacherId === absent && e.weekday === weekdayOf(date))
     .sort((a, b) => a.slot - b.slot);
   const live = (data?.subs ?? []).filter((s) => !s.cancellation);
+  // The hours nobody can take first, then every hour of the absences by hour, given or not.
+  const rows = [
+    ...(data?.cover.uncovered ?? []).map((u) => ({ open: u, given: null })),
+    ...(data?.cover.covered ?? []).map((c) => ({ open: null, given: c })),
+  ]
+    .map((r) => ({ ...r, hour: r.open ?? r.given }))
+    .filter((r): r is typeof r & { hour: NonNullable<typeof r.hour> } => r.hour !== null)
+    .sort(
+      (a, b) =>
+        Number(!a.open || a.open.candidates.length > 0) -
+          Number(!b.open || b.open.candidates.length > 0) ||
+        a.hour.slot - b.hour.slot ||
+        a.hour.className.localeCompare(b.hour.className),
+    );
 
   return (
     <>
@@ -134,56 +169,122 @@ export default function SubstitutionsPage() {
         <Block
           title="Ore scoperte"
           hint={
-            data.cover.uncovered.length
-              ? `${data.cover.uncovered.length} da coprire, dalle assenze del personale`
+            data.cover.uncovered.length || data.cover.covered.length
+              ? `${data.cover.uncovered.length} da coprire, ${data.cover.covered.length} coperte`
               : undefined
           }
         >
-          {data.cover.uncovered.length === 0 ? (
+          {data.cover.uncovered.length + data.cover.covered.length === 0 ? (
             <Empty title="Nessuna ora scoperta.">
               Le assenze del personale (anche quelle accolte allo sportello) lasciano qui le ore da
               coprire.
             </Empty>
           ) : (
             <ul className="plain todo-list">
-              {data.cover.uncovered.map((u) => (
-                <li key={`${u.teachingId}-${u.slot}`} className="todo">
-                  <strong style={{ width: 36 }}>{ordinal(u.slot)}</strong>
-                  <div className="what">
-                    {u.className}, {u.subjectName}
-                    <small>Assente {u.absentTeacherName}</small>
-                  </div>
-                  <form className="actions" onSubmit={(e) => void cover(e, u.teachingId, u.slot)}>
-                    <SelectField
-                      name="substituteId"
-                      className="compact"
-                      required
-                      label={`Supplente della ${ordinal(u.slot)} ora in ${u.className}`}
-                      hideLabel
-                      options={u.candidates.map((c) => ({
-                        value: c.teacherId,
-                        label: c.displayName,
-                        // Why this teacher, in ranking order (packages/domain/src/cover.ts).
-                        hint: c.reasons
-                          .map((r) =>
-                            r === 'owes_hours'
-                              ? `deve ${c.owedMinutes} min`
-                              : (COVER_REASON_LABELS[r] ?? r),
-                          )
-                          .join(' · '),
-                      }))}
-                    />
-                    <Checkbox name="recovers">Recupera ore dovute</Checkbox>
-                    <button
-                      type="submit"
-                      className="btn small"
-                      disabled={u.candidates.length === 0}
-                    >
-                      Copri
-                    </button>
-                  </form>
-                </li>
-              ))}
+              {rows.map((r) => {
+                if (r.given) {
+                  const c = r.given;
+                  return (
+                    <li key={c.substitutionId} className="todo">
+                      <strong style={{ width: 36 }}>{ordinal(c.slot)}</strong>
+                      <div className="what">
+                        {c.className}, {c.subjectName}
+                        <small>Assente {c.absentTeacherName}</small>
+                      </div>
+                      <span className="tag green">
+                        <CheckCircleIcon size={14} weight="fill" aria-hidden="true" /> Supplenza a{' '}
+                        {c.substituteName}
+                      </span>
+                      <button
+                        type="button"
+                        className="btn small ghost"
+                        aria-label={`Togli la supplenza della ${ordinal(c.slot)} ora in ${c.className}`}
+                        onClick={() => setCancelling(c.substitutionId)}
+                      >
+                        Togli
+                      </button>
+                    </li>
+                  );
+                }
+                const u = r.open;
+                const where = `${ordinal(u.slot)} ora in ${u.className}`;
+                const others = u.candidates.slice(SHOWN);
+                return (
+                  <li
+                    key={`${u.teachingId}-${u.slot}`}
+                    className="todo"
+                    style={{ flexWrap: 'wrap' }}
+                  >
+                    <strong style={{ width: 36 }}>{ordinal(u.slot)}</strong>
+                    <div className="what">
+                      {u.className}, {u.subjectName}
+                      <small>Assente {u.absentTeacherName}</small>
+                    </div>
+                    {u.candidates.length === 0 ? (
+                      <span className="tag red">
+                        <WarningCircleIcon size={14} weight="fill" aria-hidden="true" /> Nessuno
+                        disponibile
+                      </span>
+                    ) : u.contested ? (
+                      <span
+                        className="tag amber"
+                        title="In quest’ora ci sono più ore da coprire che docenti liberi"
+                      >
+                        Contesa: più ore che docenti liberi
+                      </span>
+                    ) : null}
+                    {u.candidates.length === 0 ? (
+                      <p className="label" style={{ flexBasis: '100%', margin: 0 }}>
+                        Nessun docente libero in quest’ora: scegli un docente qui sotto, in «Docente
+                        assente senza assenza registrata», o dividi la classe.
+                      </p>
+                    ) : (
+                      <fieldset
+                        className="actions"
+                        style={{ border: 0, padding: 0, margin: 0, flexBasis: '100%' }}
+                      >
+                        <legend className="sr-only">{`Chi copre la ${where}`}</legend>
+                        {u.candidates.slice(0, SHOWN).map((c) => (
+                          <button
+                            key={c.teacherId}
+                            type="button"
+                            className="btn small line"
+                            style={{
+                              flexDirection: 'column',
+                              alignItems: 'flex-start',
+                              height: 'auto',
+                            }}
+                            onClick={() => setChoosing({ hour: u, candidate: c })}
+                          >
+                            {c.displayName}
+                            <small className="label" style={{ fontWeight: 400 }}>
+                              {reasonText(c)}
+                            </small>
+                          </button>
+                        ))}
+                        {others.length ? (
+                          <SelectField
+                            className="compact"
+                            label={`Altri docenti liberi per la ${where}`}
+                            hideLabel
+                            placeholder={`Altri (${others.length})`}
+                            value={null}
+                            onChange={(id) => {
+                              const c = others.find((o) => o.teacherId === id);
+                              if (c) setChoosing({ hour: u, candidate: c });
+                            }}
+                            options={others.map((c) => ({
+                              value: c.teacherId,
+                              label: c.displayName,
+                              hint: reasonText(c),
+                            }))}
+                          />
+                        ) : null}
+                      </fieldset>
+                    )}
+                  </li>
+                );
+              })}
             </ul>
           )}
         </Block>
@@ -274,6 +375,39 @@ export default function SubstitutionsPage() {
           )}
         </Block>
       </div>
+      {choosing ? (
+        <Dialog
+          title={`Copri la ${ordinal(choosing.hour.slot)} ora in ${choosing.hour.className}`}
+          onClose={() => setChoosing(null)}
+        >
+          <form className="form" onSubmit={(e) => void cover(e)}>
+            <p>
+              Supplenza a <strong>{choosing.candidate.displayName}</strong> al posto di{' '}
+              {choosing.hour.absentTeacherName}, {choosing.hour.subjectName}.
+            </p>
+            <p className="label">{reasonText(choosing.candidate)}</p>
+            {choosing.hour.contested ? (
+              <p className="callout">
+                In quest’ora ci sono più ore da coprire che docenti liberi: chi scegli qui non è più
+                proposto per le altre.
+              </p>
+            ) : null}
+            {choosing.candidate.owedMinutes > 0 ? (
+              <Checkbox name="recovers" defaultChecked>
+                Recupera ore dovute ({choosing.candidate.owedMinutes} min)
+              </Checkbox>
+            ) : null}
+            <div className="actions">
+              <button type="submit" className="btn accent">
+                Copri
+              </button>
+              <button type="button" className="btn ghost" onClick={() => setChoosing(null)}>
+                Lascia com’è
+              </button>
+            </div>
+          </form>
+        </Dialog>
+      ) : null}
       {cancelling ? (
         <CancelDialog
           title="Annulla la supplenza"

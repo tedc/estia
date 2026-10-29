@@ -92,20 +92,40 @@ export const HourBankSchema = z.object({
   ),
 });
 
-/** The vice-presidenza dashboard: hours left uncovered, and who can take each. */
+/** An hour an absence leaves to cover: which class, which post, who is away. */
+const CoverHourSchema = z.object({
+  teachingId: z.string(),
+  classGroupId: z.string(),
+  className: z.string(),
+  subjectId: z.string(),
+  subjectName: z.string(),
+  slot: z.number(),
+  durationMinutes: z.number(),
+  absentTeacherId: z.string(),
+  absentTeacherName: z.string(),
+});
+
+/**
+ * The vice-presidenza dashboard: hours left uncovered, and who can take each (hours with no
+ * candidate first, then by hour and class); and the hours of the same absences already covered.
+ */
 export const CoverDashboardSchema = z.object({
   date: z.string(),
+  /** Hours of the absences already given to a substitute, by hour and class. */
+  covered: z.array(
+    CoverHourSchema.extend({
+      substitutionId: z.string(),
+      substituteId: z.string(),
+      substituteName: z.string(),
+    }),
+  ),
   uncovered: z.array(
-    z.object({
-      teachingId: z.string(),
-      classGroupId: z.string(),
-      className: z.string(),
-      subjectId: z.string(),
-      subjectName: z.string(),
-      slot: z.number(),
-      durationMinutes: z.number(),
-      absentTeacherId: z.string(),
-      absentTeacherName: z.string(),
+    CoverHourSchema.extend({
+      /**
+       * In the same hour more hours are still to cover than distinct teachers proposed for them:
+       * not all can be covered, and choosing one takes a teacher from another.
+       */
+      contested: z.boolean(),
       candidates: z.array(
         z.object({
           teacherId: z.string(),

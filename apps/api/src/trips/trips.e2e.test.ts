@@ -213,13 +213,14 @@ describe.skipIf(!HAS_TEST_DATABASE)('field trips, end to end', () => {
     // (2) The companion's hours are uncovered, in the class and in the other one, and the
     // companion is not free for someone else's hour.
     const dashboard = (await vice.client.get(`/cover/dashboard?date=${DAY}`)).json();
-    const uncovered = dashboard.uncovered.map(
-      (u: { className: string; slot: number; absentTeacherName: string }) => [
+    // By hour here: the dashboard puts first the hours nobody can take (SUB-3).
+    const uncovered = [...dashboard.uncovered]
+      .sort((a: { slot: number }, b: { slot: number }) => a.slot - b.slot)
+      .map((u: { className: string; slot: number; absentTeacherName: string }) => [
         u.className,
         u.slot,
         u.absentTeacherName,
-      ],
-    );
+      ]);
     expect(uncovered).toEqual([
       ['4ª B', 3, 'Prof. Rossi'],
       ['5ª A', 5, 'Prof. Rossi'],
@@ -239,7 +240,7 @@ describe.skipIf(!HAS_TEST_DATABASE)('field trips, end to end', () => {
       [],
     );
     const after = (await vice.client.get(`/cover/dashboard?date=${DAY}`)).json();
-    expect(after.uncovered.map((u: { slot: number }) => u.slot)).toEqual([5, 6]);
+    expect(after.uncovered.map((u: { slot: number }) => u.slot).sort()).toEqual([5, 6]);
     await created(principal.client.post('/school/trip-settings', { classAwayPercent: 100 }));
   });
 

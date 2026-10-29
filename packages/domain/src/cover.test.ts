@@ -3,6 +3,7 @@ import {
   absenceCovers,
   addMonths,
   checkStaffAbsence,
+  contestedHours,
   coverReasons,
   hourBankBalance,
   openOwedMinutes,
@@ -77,6 +78,21 @@ describe('coverReasons', () => {
       'owes_hours',
       'campus_change',
     ]);
+  });
+});
+
+describe('contestedHours', () => {
+  it('flags the hours of a slot with fewer distinct teachers than hours to cover', () => {
+    const who = (...ids: string[]) => ids.map((teacherId) => ({ teacherId }));
+    expect(
+      contestedHours([
+        { slot: 2, candidates: who('a') },
+        { slot: 2, candidates: who('a') },
+        { slot: 2, candidates: who() },
+        { slot: 3, candidates: who('a', 'b') },
+        { slot: 3, candidates: who('b') },
+      ]),
+    ).toEqual([true, true, false, false, false]);
   });
 });
 

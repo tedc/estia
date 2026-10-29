@@ -6,6 +6,7 @@ import type {
   Substitution,
 } from '@registro/contracts';
 import {
+  hourBankEntries,
   lessonSignatures,
   memberships,
   schoolYears,
@@ -41,7 +42,10 @@ export class SubstitutionsService {
     return this.actions.write(ctx, (tx) => insertSubstitution(tx, ctx, input));
   }
 
-  /** A substitution not yet used: once the substitute has signed, the signature comes first. */
+  /**
+   * A substitution not yet used: once the substitute has signed, the signature comes first. The
+   * hour bank entry it recovered, if any, is annulled with it.
+   */
   cancel(
     ctx: SchoolContext,
     substitutionId: string,
@@ -73,6 +77,16 @@ export class SubstitutionsService {
         .update(substitutions)
         .set(cancellationBy(ctx, input.reason))
         .where(eq(substitutions.id, substitutionId));
+      // The owed minutes it recovered are owed again: their entry is annulled with it.
+      await tx
+        .update(hourBankEntries)
+        .set(cancellationBy(ctx, input.reason))
+        .where(
+          and(
+            eq(hourBankEntries.substitutionId, substitutionId),
+            isNull(hourBankEntries.cancelledAt),
+          ),
+        );
       return {
         result: { id: substitutionId },
         record: { action: 'substitution.cancel', targetId: substitutionId, details: input },

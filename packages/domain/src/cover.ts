@@ -108,6 +108,28 @@ export function coverReasons(c: CoverCandidate): CoverReason[] {
   return reasons;
 }
 
+/**
+ * For each hour still to cover, whether it is contested: in the same slot the hours still to
+ * cover outnumber the distinct teachers proposed for them, so not all of them can be covered and
+ * choosing one takes a teacher from another. An hour with no candidate at all is not contested:
+ * it is simply uncovered. Same order as `hours`.
+ */
+export function contestedHours(
+  hours: readonly { slot: number; candidates: readonly { teacherId: string }[] }[],
+): boolean[] {
+  const bySlot = new Map<number, { count: number; teachers: Set<string> }>();
+  for (const h of hours) {
+    const group = bySlot.get(h.slot) ?? { count: 0, teachers: new Set<string>() };
+    group.count += 1;
+    for (const c of h.candidates) group.teachers.add(c.teacherId);
+    bySlot.set(h.slot, group);
+  }
+  return hours.map((h) => {
+    const group = bySlot.get(h.slot);
+    return h.candidates.length > 0 && group !== undefined && group.count > group.teachers.size;
+  });
+}
+
 /** Balance of the hour bank: owed minutes minus recovered, corrections as signed. */
 export function hourBankBalance(
   entries: readonly { kind: 'owed' | 'recovered' | 'adjustment'; minutes: number }[],
