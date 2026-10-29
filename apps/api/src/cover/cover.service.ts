@@ -15,8 +15,10 @@ import {
   classGroups,
   hourBankEntries,
   memberships,
+  schoolYears,
   staffAbsences,
   staffAvailability,
+  studentPlans,
   subjects,
   substitutions,
   type TenantTransaction,
@@ -30,10 +32,12 @@ import {
   contestedHours,
   coverReasons,
   entriesOn,
+  followedStudentsAway,
   hourBankBalance,
   isoWeekday,
   newId,
   openOwedMinutes,
+  presenceAt,
   rankCandidates,
   rolesWith,
 } from '@registro/domain';
@@ -49,12 +53,20 @@ import {
 } from '../common/access';
 import { SchoolActions } from '../common/actions';
 import { badRequest, notFound } from '../common/api-errors';
+import { enrolledOn, presenceInputs } from '../presence/day-presence';
 import { cancellationBy, cancellationOf } from '../register/cancellation';
 import type { SchoolContext } from '../school-context/school-context';
 import { insertSubstitution, teacherBusy } from '../substitutions/substitutions.service';
 import { tripCompanionAbsences, tripHoursOfClasses } from '../trips/trip-days';
 
 type Absence = typeof staffAbsences.$inferSelect;
+type DayPlan = Awaited<ReturnType<CoverService['dayPlan']>>;
+/**
+ * What a teacher's own lessons leave of an hour: none (`free`), all with their class away
+ * (`freed`), support lessons whose followed students are all away (`followed`), a support lesson
+ * in the class to cover (`in_class`), or a lesson to keep (`busy`).
+ */
+type HourState = 'free' | 'freed' | 'followed' | 'in_class' | 'busy';
 
 /** Standing absences that include `date`. */
 export async function absencesOn(tx: TenantTransaction, date: string): Promise<Absence[]> {
@@ -280,6 +292,7 @@ export class CoverService {
           ),
         );
       const plan = await this.dayPlan(tx, date);
+      const followedAway = this.followedAway(tx, date);
       for (const absentId of [...new Set(absences.map((a) => a.userId))]) {
         const posts = await teachingsOn(tx, absentId, date);
         if (posts.length === 0) continue;
@@ -306,7 +319,14 @@ export class CoverService {
           if (!cls || !(await classDayStatus(tx, cls, date)).lessonDay) continue;
           const trip = (await tripHoursOfClasses(tx, [cls.id], date)).get(cls.id);
           if (trip && entry.slot >= trip.fromSlot && entry.slot <= trip.toSlot) continue;
-          if (await this.coTeacherPresent(tx, cls.id, entry.teachingId, entry.slot, date, absentAt))
+          const supportPost = post.kind === 'support';
+          // With every followed student away, an absent support teacher leaves nobody to support.
+          if (supportPost && (await followedAway(cls.id, entry.slot))) continue;
+          if (
+            await this.coTeacherPresent(tx, cls.id, entry.teachingId, entry.slot, date, absentAt, {
+              supportPost,
+            })
+          )
             continue;
           const [subject] = await tx
             .select({ name: subjects.name })
@@ -354,11 +374,9 @@ export class CoverService {
           for (const t of teachers) {
             if (t.id === absentId || absentAt(t.id, entry.slot)) continue;
             const own = plan.lessons.get(t.id) ?? [];
-            const here = own.filter((l) => l.slot === entry.slot);
-            // A teacher whose own class is away in that hour is free: the hour is «freed».
-            const freed = here.length > 0 && here.every((l) => l.away);
-            if (here.length > 0 && !freed) continue;
-            if (here.length === 0 && (await teacherBusy(tx, t.id, date, entry.slot))) continue;
+            const state = await this.hourState(plan, followedAway, t.id, entry.slot, cls.id);
+            if (state === 'busy') continue;
+            if (state === 'free' && (await teacherBusy(tx, t.id, date, entry.slot))) continue;
             if (plan.substituting.has(`${t.id}:${entry.slot}`)) continue;
             const present = own.filter((l) => !l.away);
             const candidate = {
@@ -368,7 +386,8 @@ export class CoverService {
               owedMinutes: bank.get(t.id) ?? 0,
               substitutionsThisMonth: monthly.filter((m) => m.substituteId === t.id).length,
               teachesClass: await teachesClass(tx, t.id, cls.id, date),
-              freed,
+              // A teacher whose own class is away in that hour is free: the hour is «freed».
+              freed: state === 'freed',
               sameSection: (plan.sections.get(t.id) ?? new Set()).has(
                 `${cls.schoolYearId}:${cls.section}`,
               ),
@@ -381,10 +400,20 @@ export class CoverService {
                   cls.campusId !== null &&
                   l.campusId !== cls.campusId,
               ),
+              supportTeacher: plan.supportTeachers.has(t.id),
+              supportInClass: state === 'in_class',
+              followedStudentAbsent: state === 'followed',
             };
-            candidates.push({ ...candidate, reasons: coverReasons(candidate) });
+            candidates.push({
+              ...candidate,
+              reasons: coverReasons(candidate, { absentIsSupport: supportPost }),
+            });
           }
-          found.push({ ...hour, candidates: rankCandidates(candidates) });
+          found.push({
+            ...hour,
+            supportPost,
+            candidates: rankCandidates(candidates, { absentIsSupport: supportPost }),
+          });
         }
       }
       const byHour = (a: { slot: number; className: string }, b: typeof a) =>
@@ -406,12 +435,35 @@ export class CoverService {
   assign(ctx: SchoolContext, input: AssignCover): Promise<CreatedResponse> {
     requireAnyRole(ctx, PRESIDENZA_ROLES);
     return this.actions.write(ctx, async (tx) => {
-      const done = await insertSubstitution(tx, ctx, {
-        teachingId: input.teachingId,
-        date: input.date,
-        slot: input.slot,
-        substituteId: input.substituteId,
-      });
+      // Who the dashboard proposes is free even with a lesson of their own in that hour: their
+      // class is away, their followed students are, or they support the class to cover.
+      const [target] = await tx
+        .select({ classGroupId: teachings.classGroupId })
+        .from(teachings)
+        .where(eq(teachings.id, input.teachingId));
+      const plan = await this.dayPlan(tx, input.date);
+      const state = target
+        ? await this.hourState(
+            plan,
+            this.followedAway(tx, input.date),
+            input.substituteId,
+            input.slot,
+            target.classGroupId,
+          )
+        : 'free';
+      const done = await insertSubstitution(
+        tx,
+        ctx,
+        {
+          teachingId: input.teachingId,
+          date: input.date,
+          slot: input.slot,
+          substituteId: input.substituteId,
+        },
+        state === 'free' || state === 'busy'
+          ? {}
+          : { substituteBusy: plan.substituting.has(`${input.substituteId}:${input.slot}`) },
+      );
       if (input.recovers) {
         const [entry] = entriesOn(
           await tx
@@ -438,7 +490,11 @@ export class CoverService {
     });
   }
 
-  /** In co-teaching the class is not left alone if the other teacher of the hour is there. */
+  /**
+   * In co-teaching the class is not left alone if the other teacher of the hour is there. A
+   * support teacher does not count for a curricular post: they are there for a student. For an
+   * absent support teacher only another support teacher in the class counts.
+   */
   private async coTeacherPresent(
     tx: TenantTransaction,
     classGroupId: string,
@@ -446,6 +502,7 @@ export class CoverService {
     slot: number,
     date: string,
     absentAt: (userId: string, slot: number) => boolean,
+    absent: { supportPost: boolean },
   ) {
     const others = entriesOn(
       await tx
@@ -457,6 +514,7 @@ export class CoverService {
           validTo: timetableEntries.validTo,
           teachingId: timetableEntries.teachingId,
           teacherId: teachings.teacherId,
+          kind: teachings.kind,
         })
         .from(timetableEntries)
         .innerJoin(teachings, eq(teachings.id, timetableEntries.teachingId))
@@ -465,7 +523,83 @@ export class CoverService {
         ),
       date,
     );
-    return others.some((o) => o.teachingId !== teachingId && !absentAt(o.teacherId, slot));
+    return others.some(
+      (o) =>
+        o.teachingId !== teachingId &&
+        !absentAt(o.teacherId, slot) &&
+        (o.kind === 'support') === absent.supportPost,
+    );
+  }
+
+  /** What `teacherId`'s own lessons leave of `slot` (see `HourState`). */
+  private async hourState(
+    plan: DayPlan,
+    followedAway: (classGroupId: string, slot: number) => Promise<boolean>,
+    teacherId: string,
+    slot: number,
+    classToCover: string,
+  ): Promise<HourState> {
+    const here = (plan.lessons.get(teacherId) ?? []).filter((l) => l.slot === slot);
+    if (here.length === 0) return 'free';
+    const states: HourState[] = [];
+    for (const l of here)
+      states.push(
+        l.away
+          ? 'freed'
+          : l.kind !== 'support'
+            ? 'busy'
+            : (await followedAway(l.classGroupId, slot))
+              ? 'followed'
+              : l.classGroupId === classToCover
+                ? 'in_class'
+                : 'busy',
+      );
+    if (states.includes('busy')) return 'busy';
+    if (states.every((s) => s === 'freed')) return 'freed';
+    if (states.every((s) => s === 'freed' || s === 'followed')) return 'followed';
+    return 'in_class';
+  }
+
+  /**
+   * Whether the followed students (with a PEI) of a class are all away in an hour, per class
+   * once. Only that: never who they are; their plans are not read, only that one exists.
+   */
+  private followedAway(tx: TenantTransaction, date: string) {
+    const byClass = new Map<string, Promise<(slot: number) => boolean>>();
+    const load = async (classGroupId: string) => {
+      const enrolled = await enrolledOn(tx, classGroupId, date);
+      if (enrolled.length === 0) return () => false;
+      const followed = (
+        await tx
+          .selectDistinct({ studentId: studentPlans.studentId })
+          .from(studentPlans)
+          .where(
+            and(
+              inArray(
+                studentPlans.studentId,
+                enrolled.map((e) => e.id),
+              ),
+              eq(studentPlans.kind, 'pei'),
+            ),
+          )
+      ).map((r) => r.studentId);
+      if (followed.length === 0) return () => false;
+      const inputs = await presenceInputs(tx, classGroupId, followed, date);
+      return (slot: number) =>
+        followedStudentsAway(
+          followed.map((id) =>
+            presenceAt(inputs.get(id) ?? { events: [], outOfClass: [] }, { slot, clock: null }),
+          ),
+        );
+    };
+    return async (classGroupId: string, slot: number) => {
+      let check = byClass.get(classGroupId);
+      if (!check) {
+        check = load(classGroupId);
+        byClass.set(classGroupId, check);
+      }
+      return (await check)(slot);
+    };
   }
 
   /**
@@ -479,6 +613,7 @@ export class CoverService {
         entry: timetableEntries,
         teacherId: teachings.teacherId,
         classGroupId: teachings.classGroupId,
+        kind: teachings.kind,
       })
       .from(timetableEntries)
       .innerJoin(teachings, eq(teachings.id, timetableEntries.teachingId));
@@ -523,7 +658,13 @@ export class CoverService {
     };
     const lessons = new Map<
       string,
-      { slot: number; classGroupId: string; campusId: string | null; away: boolean }[]
+      {
+        slot: number;
+        classGroupId: string;
+        campusId: string | null;
+        kind: (typeof teachings.$inferSelect)['kind'];
+        away: boolean;
+      }[]
     >();
     for (const e of today) {
       const owner = owners.get(e.id);
@@ -533,13 +674,34 @@ export class CoverService {
         slot: e.slot,
         classGroupId: owner.classGroupId,
         campusId: classOf.get(owner.classGroupId)?.campusId ?? null,
+        kind: owner.kind,
         away: awayAt(owner.classGroupId, e.slot),
       });
       lessons.set(owner.teacherId, list);
     }
     const posts = await tx
-      .select({ teacherId: teachings.teacherId, classGroupId: teachings.classGroupId })
+      .select({
+        teacherId: teachings.teacherId,
+        classGroupId: teachings.classGroupId,
+        kind: teachings.kind,
+      })
       .from(teachings);
+    const years = new Set(
+      (
+        await tx
+          .select({ id: schoolYears.id })
+          .from(schoolYears)
+          .where(and(lte(schoolYears.startsOn, date), gte(schoolYears.endsOn, date)))
+      ).map((y) => y.id),
+    );
+    // Who holds a support post this year.
+    const supportTeachers = new Set(
+      posts
+        .filter(
+          (p) => p.kind === 'support' && years.has(classOf.get(p.classGroupId)?.schoolYearId ?? ''),
+        )
+        .map((p) => p.teacherId),
+    );
     const sections = new Map<string, Set<string>>();
     for (const p of posts) {
       const cls = classOf.get(p.classGroupId);
@@ -556,7 +718,7 @@ export class CoverService {
           .where(and(eq(substitutions.date, date), isNull(substitutions.cancelledAt)))
       ).map((r) => `${r.substituteId}:${r.slot}`),
     );
-    return { lessons, sections, substituting };
+    return { lessons, sections, substituting, supportTeachers };
   }
 
   private async teachers(tx: TenantTransaction, date: string) {

@@ -522,4 +522,7 @@ export const COVER_REASON_LABELS: Record<string, string> = {
   same_section: 'insegna nella sezione',
   at_school: 'già a scuola',
   campus_change: 'cambio di plesso',
+  support_teacher: 'docente di sostegno',
+  support_in_class: 'sostegno in classe',
+  followed_student_absent: 'studente seguito assente',
 };

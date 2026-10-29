@@ -281,7 +281,10 @@ export default function SubstitutionsPage() {
                     <strong style={{ width: 36 }}>{ordinal(u.slot)}</strong>
                     <div className="what">
                       {u.className}, {u.subjectName}
-                      <small>Assente {u.absentTeacherName}</small>
+                      <small>
+                        Assente {u.absentTeacherName}
+                        {u.supportPost ? ', sostegno' : ''}
+                      </small>
                     </div>
                     {u.candidates.length === 0 ? (
                       <span className="tag red">

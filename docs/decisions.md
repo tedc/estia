@@ -1640,3 +1640,38 @@ per chi deve minuti.
 **Perché.** Richiesta dell'umano del 29/10, sul modello dello strumento che la scuola usa già: chi
 decide vede in un colpo solo cosa è fatto e cosa manca, e capisce quando una scelta toglie un docente
 a un'altra ora. Un'ora che sparisce dopo l'assegnazione faceva perdere il filo.
+
+## 2026-10-29 — Il sostegno nelle supplenze dell'ultimo minuto
+
+**Decisione.** (SUB-5, richiesta dell'umano del 29/10.) Nel cruscotto delle supplenze:
+1. un docente di sostegno (cattedra `support`) in compresenza **non** fa risultare coperta l'ora di
+   un collega curricolare assente: è in classe per lo studente. L'ora resta scoperta e lui è un
+   candidato marcato `supportInClass` («sostegno in classe»): non costa un'ora eccedente, ma tra chi
+   non costa viene per ultimo, perché lo studente resterebbe senza sostegno. Non è mai proposto per
+   un'altra classe (come in SUB-4: niente spostamenti del sostegno altrove);
+2. un docente di sostegno è **liberato** (`followedStudentAbsent`, «studente seguito assente») quando
+   gli studenti della classe con un PEI sono tutti fuori dalla scuola in quell'ora: assenti, sospesi,
+   non ancora entrati o già usciti (`followedStudentsAway` in `packages/domain/src/cover.ts`). Fuori
+   classe per un'attività o non avvalentisi in un'ora di religione restano a scuola: il docente non è
+   libero. Allora è candidato senza costo per qualsiasi classe, come chi è liberato dalla classe fuori;
+3. quando è assente un docente di sostegno, la sua ora è da coprire anche se il curricolare è in
+   classe (`supportPost` sull'ora), salvo che un altro sostegno sia in classe o che gli studenti seguiti
+   siano tutti assenti; tra i candidati vanno prima gli altri docenti di sostegno (motivo
+   `support_teacher`, «docente di sostegno»), poi gli altri nell'ordine solito;
+4. «Studente seguito» = studente iscritto alla classe con almeno una versione di PEI. Il cruscotto
+   legge solo che il PEI esiste, mai il contenuto, e non restituisce né il nome dello studente né la
+   disabilità: solo i booleani e il motivo. Il foglio firme non porta motivi. La lettura non finisce
+   in `audit_log` come una lettura del PEI, perché del PEI non si legge nulla.
+
+`POST /cover/assign` accetta un candidato con una lezione sua in quell'ora quando il cruscotto lo dà
+libero (classe fuori, studenti seguiti assenti, sostegno nella classe da coprire): prima lo rifiutava
+con `substitute_busy`, anche per i liberati del 27/10.
+
+**Perché.** Il docente di sostegno è assegnato alla classe per l'inclusione dello studente
+(D.Lgs. 66/2017); spostarlo toglie un sostegno, ma quando lo studente non c'è è la risorsa più
+naturale e non costa. **Da verificare** con un DS e con la normativa sull'uso del docente di sostegno
+per le supplenze: (a) se nel caso 1 la scuola preferisce escluderlo del tutto invece di proporlo per
+ultimo tra chi non costa; (b) se nel caso 2 vale anche per un'assenza di poche ore (oggi basta
+l'assenza in quell'ora, entrate e uscite comprese) e se un PEI di un anno precedente basti a dire che
+lo studente è seguito (oggi sì: il PEI dell'anno può non essere ancora approvato a inizio anno);
+(c) se, assente il docente di sostegno, l'ora vada coperta anche quando il curricolare è in classe.

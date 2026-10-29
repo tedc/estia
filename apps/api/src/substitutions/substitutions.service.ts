@@ -151,6 +151,9 @@ export async function insertSubstitution(
   tx: TenantTransaction,
   ctx: SchoolContext,
   input: CreateSubstitution,
+  // The cover dashboard knows when a lesson of the substitute's own leaves them free (class away,
+  // followed students away, support in the class to cover).
+  options: { substituteBusy?: boolean } = {},
 ): Promise<{ result: CreatedResponse; record: ActionRecord }> {
   const id = newId('substitution');
   const [post] = await tx
@@ -173,7 +176,8 @@ export async function insertSubstitution(
   const check = checkSubstitution({
     absentTeacherId: teaching.teacherId,
     substituteId: input.substituteId,
-    substituteBusy: await teacherBusy(tx, input.substituteId, input.date, input.slot),
+    substituteBusy:
+      options.substituteBusy ?? (await teacherBusy(tx, input.substituteId, input.date, input.slot)),
   });
   if (!check.ok) throw unprocessable(check.reason, REFUSALS[check.reason]);
 

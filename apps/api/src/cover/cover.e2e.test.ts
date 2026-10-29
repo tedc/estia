@@ -351,3 +351,159 @@ describe.skipIf(!HAS_TEST_DATABASE)('cover dashboard: given, contested, nobody f
     expect(await balance()).toBe(60);
   });
 });
+
+/** SUB-5: support teachers (sostegno) in the cover dashboard. */
+describe.skipIf(!HAS_TEST_DATABASE)('cover dashboard: support teachers', () => {
+  // A Thursday already gone: the roll call of the followed student can be recorded.
+  const PAST = '2026-10-22';
+  let h: Harness;
+  let s: SchoolFixture;
+  let vice: { userId: string; client: Client };
+  let support: { userId: string; client: Client };
+  let otherSupport: { userId: string; client: Client };
+  let busy: { userId: string; client: Client };
+  let busyPost: string;
+  type Hour = {
+    className: string;
+    slot: number;
+    supportPost: boolean;
+    candidates: {
+      teacherId: string;
+      supportInClass: boolean;
+      followedStudentAbsent: boolean;
+      reasons: string[];
+    }[];
+  };
+  const hours = async (date: string): Promise<Hour[]> =>
+    (await vice.client.get(`/cover/dashboard?date=${date}`)).json().uncovered;
+  const absent = (userId: string, date: string, slot: number) =>
+    created(
+      s.secretary.post('/staff-absences', {
+        userId,
+        kind: 'illness',
+        startsOn: date,
+        endsOn: date,
+        fromSlot: slot,
+        toSlot: slot,
+      }),
+    );
+
+  beforeAll(async () => {
+    h = await startHarness();
+    s = await setUpSchool(h);
+    vice = await addMember(s, 'vice_principal', 'Vicepreside');
+    support = await addMember(s, 'teacher', 'Prof. Sostegno');
+    otherSupport = await addMember(s, 'teacher', 'Prof. Sostegno Due');
+    busy = await addMember(s, 'teacher', 'Prof. Occupato');
+    const post = (teacherId: string, classGroupId: string, subjectId: string, kind?: string) =>
+      created(
+        s.secretary.post('/teachings', {
+          schoolYearId: s.yearId,
+          teacherId,
+          classGroupId,
+          subjectId,
+          ...(kind ? { kind } : {}),
+        }),
+      );
+    const hour = (teachingId: string, slot: number) =>
+      created(
+        s.secretary.post('/timetable-entries', {
+          teachingId,
+          weekday: 4,
+          slot,
+          validFrom: '2026-09-01',
+        }),
+      );
+    const rossiPost = (await s.secretary.get(`/teachings?classGroupId=${s.classId}`)).json()[0].id;
+    const supportPost = await post(support.userId, s.classId, s.subjectId, 'support');
+    await post(otherSupport.userId, s.otherClassId, s.otherSubjectId, 'support');
+    busyPost = await post(busy.userId, s.otherClassId, s.otherSubjectId);
+    // 4ª B: Rossi with the support teacher in the 2nd and 3rd hour; 5ª A: Occupato in the 2nd.
+    for (const slot of [2, 3]) {
+      await hour(rossiPost, slot);
+      await hour(supportPost, slot);
+    }
+    await hour(busyPost, 2);
+    await created(
+      s.secretary.post('/staff-availability', {
+        teacherId: s.otherTeacher.userId,
+        weekday: 4,
+        slot: 3,
+        validFrom: '2026-09-01',
+      }),
+    );
+    // Giulia Verdi, of 4ª B, has a PEI: the support teacher is there for her.
+    await created(
+      s.teacher.client.post(`/students/${s.studentId}/plans`, {
+        kind: 'pei',
+        schoolYearId: s.yearId,
+        sections: { quadro_informativo: { text: 'Testo di prova' } },
+      }),
+    );
+  });
+
+  afterAll(async () => {
+    await h?.close();
+  });
+
+  it('does not count the support teacher in co-presence as covering the hour', async () => {
+    await absent(s.teacher.userId, DAY, 2);
+    const [hour] = await hours(DAY);
+    expect(hour).toMatchObject({ className: '4ª B', slot: 2, supportPost: false });
+    const inClass = hour?.candidates.find((c) => c.teacherId === support.userId);
+    expect(inClass).toMatchObject({
+      supportInClass: true,
+      followedStudentAbsent: false,
+      reasons: expect.arrayContaining(['support_in_class']),
+    });
+    expect(inClass?.reasons).not.toContain('extra_hour');
+    // The support teacher in 4ª B is not free for another class.
+    await absent(busy.userId, DAY, 2);
+    const fifth = (await hours(DAY)).find((u) => u.className === '5ª A');
+    expect(fifth?.candidates.map((c) => c.teacherId)).not.toContain(support.userId);
+  });
+
+  it('frees the support teacher when the followed student is absent, for any class', async () => {
+    await absent(s.teacher.userId, PAST, 2);
+    await absent(busy.userId, PAST, 2);
+    await created(
+      s.teacher.client.post('/attendance-events', {
+        studentId: s.studentId,
+        date: PAST,
+        kind: 'absence',
+      }),
+    );
+    const list = await hours(PAST);
+    for (const className of ['4ª B', '5ª A']) {
+      const hour = list.find((u) => u.className === className);
+      const freed = hour?.candidates.find((c) => c.teacherId === support.userId);
+      expect(freed).toMatchObject({ supportInClass: false, followedStudentAbsent: true });
+      expect(freed?.reasons).toContain('followed_student_absent');
+    }
+    // The reasons say only that: never who the student is.
+    expect(JSON.stringify(list)).not.toContain('Verdi');
+    // The dashboard's choice is accepted although the hour is in their timetable.
+    await created(
+      vice.client.post('/cover/assign', {
+        teachingId: busyPost,
+        date: PAST,
+        slot: 2,
+        substituteId: support.userId,
+      }),
+    );
+  });
+
+  it('puts the other support teachers first when the support teacher is absent', async () => {
+    await absent(support.userId, DAY, 3);
+    const hour = (await hours(DAY)).find((u) => u.slot === 3);
+    // Rossi is in class, but the student is left without support: the hour is to cover.
+    expect(hour).toMatchObject({ className: '4ª B', supportPost: true });
+    expect(hour?.candidates[0]).toMatchObject({
+      teacherId: otherSupport.userId,
+      reasons: expect.arrayContaining(['support_teacher']),
+    });
+    // Ahead of a colleague at disposal.
+    const ids = hour?.candidates.map((c) => c.teacherId) ?? [];
+    expect(ids.indexOf(otherSupport.userId)).toBeLessThan(ids.indexOf(s.otherTeacher.userId));
+  });
+});

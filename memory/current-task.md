@@ -18,8 +18,8 @@ Titillium Web, colori del Ministero (`#0066CC`, `#003366`), icone Phosphor, cont
 su React Aria in tutte le schermate (`apps/web/src/components/fields.tsx`; negli e2e `pick`,
 `fillDate`, `fillTime` di `apps/web/e2e/fixtures.ts`). Dettagli: `docs/ui-design.md`.
 
-Migrazioni fino a 0124. `pnpm check` verde il 27/10 con il database attivo: 980 test (dominio 396,
-db 109, api 469, web 6), 51 saltati come specifiche (`// TASK <ID>`). E2e della webapp: 36/36 il
+Migrazioni fino a 0124. `pnpm check` verde il 29/10 con il database attivo: 991 test (dominio 400,
+db 109, api 475, web 7), 51 saltati come specifiche (`// TASK <ID>`). E2e della webapp: 36/36 il
 27/10 **prima** di ORG-1; dopo ORG-1 non rilanciati (disco quasi pieno), e la pagina
 `/organigramma` non ha ancora un e2e. Il commit rilancia `pnpm check` da solo.
 
@@ -31,10 +31,11 @@ db 109, api 469, web 6), 51 saltati come specifiche (`// TASK <ID>`). E2e della 
 2. **UI-2** (facile, richiesta dell'umano del 27/10): il selettore accanto al nome della classe è
    fatto e provato a mano in sviluppo il 28/10 (`apps/web/src/components/class-switcher.tsx`); manca l'e2e con una seconda classe nella
    scuola di prova (dettagli nella scheda).
-3. **Supplenze** (confronto con `teachers-table` del 28/10 fatto): SUB-3 fatta il 29/10 (ore
-   coperte con «Togli», contese, nessuno in cima) e SUB-2 (foglio firme e copia) fatte il 29/10;
-   restano SUB-5 (sostegno), SUB-1 (avviso con presa visione), SUB-4. L'e2e `admin.e2e.ts` delle supplenze è
-   cambiato (clic sul nome e conferma) e va rilanciato con gli altri.
+3. **Supplenze** (confronto con `teachers-table` del 28/10 fatto): il 29/10 fatte SUB-3 (ore
+   coperte con «Togli», contese, nessuno in cima), SUB-2 (foglio firme e copia) e SUB-5 (sostegno;
+   punti «Da verificare» con un DS in `docs/decisions.md`); restano SUB-1 (avviso con presa
+   visione) e SUB-4. L'e2e `admin.e2e.ts` delle supplenze è cambiato (clic sul nome e conferma) e va
+   rilanciato con gli altri.
 4. **Priorità dell'umano: la segreteria digitale**, fase 9
    (`docs/plans/2026-10-27-segreteria-digitale.md`): COMP-1 (budget del MOF) e COMP-2 (nomine del DS
    accettate dal docente nel registro), poi COMP-3; PERS-8 (fascicolo) sblocca PERS-9, 11, 12, 14;
@@ -51,7 +52,8 @@ db 109, api 469, web 6), 51 saltati come specifiche (`// TASK <ID>`). E2e della 
 - Via libera per iam-proxy-italia (disco + `/etc/hosts`) per SPID e CIE dal vivo; nome del progetto;
   repository remoto; contatti per sicurezza e codice di condotta.
 - Scelte: partner pagoPA (PAG-1), SMTP nell'UE (NOT-2), quota TRIP-3; licenza del logo CIE
-  (`docs/decisions.md`); ordine dei candidati nelle supplenze da confermare con un DS.
+  (`docs/decisions.md`); ordine dei candidati nelle supplenze e uso del sostegno da confermare
+  con un DS.
 - Far verificare le voci «Da verificare» di `docs/decisions.md` e «Da decidere» di `docs/security.md`.
 
 Si lavora **in dev, senza build** (richiesta dell'umano del 28/10): API `nest start --watch` sulla

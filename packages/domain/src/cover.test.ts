@@ -5,6 +5,7 @@ import {
   checkStaffAbsence,
   contestedHours,
   coverReasons,
+  followedStudentsAway,
   hourBankBalance,
   openOwedMinutes,
   rankCandidates,
@@ -78,6 +79,55 @@ describe('coverReasons', () => {
       'owes_hours',
       'campus_change',
     ]);
+  });
+});
+
+describe('support teachers (SUB-5)', () => {
+  const base = { available: false, owedMinutes: 0, substitutionsThisMonth: 0 };
+
+  it('keeps the support teacher in the class after every other choice that costs nothing', () => {
+    const ranked = rankCandidates([
+      { ...base, teacherId: 'extra' },
+      { ...base, teacherId: 'in-class', supportInClass: true, teachesClass: true },
+      { ...base, teacherId: 'available', available: true },
+      { ...base, teacherId: 'followed-away', followedStudentAbsent: true, supportTeacher: true },
+    ]);
+    expect(ranked.map((c) => c.teacherId)).toEqual([
+      'available',
+      'followed-away',
+      'in-class',
+      'extra',
+    ]);
+    expect(coverReasons(ranked[2] as (typeof ranked)[number])).toEqual(['support_in_class']);
+    expect(coverReasons(ranked[1] as (typeof ranked)[number])).toEqual(['followed_student_absent']);
+  });
+
+  it('puts the other support teachers first when a support teacher is absent', () => {
+    const candidates = [
+      { ...base, teacherId: 'available', available: true, teachesClass: true },
+      { ...base, teacherId: 'support-extra', supportTeacher: true },
+    ];
+    expect(rankCandidates(candidates).map((c) => c.teacherId)).toEqual([
+      'available',
+      'support-extra',
+    ]);
+    expect(rankCandidates(candidates, { absentIsSupport: true }).map((c) => c.teacherId)).toEqual([
+      'support-extra',
+      'available',
+    ]);
+    expect(
+      coverReasons(candidates[1] as (typeof candidates)[number], { absentIsSupport: true }),
+    ).toEqual(['support_teacher', 'extra_hour']);
+    expect(coverReasons(candidates[1] as (typeof candidates)[number])).toEqual(['extra_hour']);
+  });
+
+  it('frees the support teacher only when every followed student is away from school', () => {
+    expect(followedStudentsAway([{ status: 'absent' }, { status: 'exited' }])).toBe(true);
+    expect(followedStudentsAway([{ status: 'absent' }, { status: 'present' }])).toBe(false);
+    expect(
+      followedStudentsAway([{ status: 'out_of_class', activity: 'pcto' }, { status: 'absent' }]),
+    ).toBe(false);
+    expect(followedStudentsAway([])).toBe(false);
   });
 });
 

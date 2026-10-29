@@ -126,6 +126,8 @@ export const CoverDashboardSchema = z.object({
        * not all can be covered, and choosing one takes a teacher from another.
        */
       contested: z.boolean(),
+      /** The absent teacher's post is a support post (sostegno): support teachers come first. */
+      supportPost: z.boolean(),
       candidates: z.array(
         z.object({
           teacherId: z.string(),
@@ -143,9 +145,22 @@ export const CoverDashboardSchema = z.object({
           atSchool: z.boolean(),
           /** The hour before or after is in another plesso. */
           campusChange: z.boolean(),
+          /** Holds a support post (sostegno) this year. */
+          supportTeacher: z.boolean(),
           /**
-           * Why, in ranking order: available, freed, owes_hours, extra_hour, teaches_class,
-           * same_section, at_school, campus_change (new values may be added).
+           * A support teacher in co-presence in that class, there for a student: the presidenza
+           * decides whether to take them.
+           */
+          supportInClass: z.boolean(),
+          /**
+           * A support teacher whose followed students in the class they are in are all away that
+           * hour: free at no cost. Never who the student is.
+           */
+          followedStudentAbsent: z.boolean(),
+          /**
+           * Why, in ranking order: support_teacher, available, freed, followed_student_absent,
+           * owes_hours, support_in_class, extra_hour, teaches_class, same_section, at_school,
+           * campus_change (new values may be added).
            */
           reasons: z.array(z.string()),
         }),

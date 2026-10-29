@@ -1,3 +1,5 @@
+import type { Presence } from './presence';
+
 /**
  * Staff absences and cover (ore scoperte, supplenze): which hours of an absent teacher are left
  * without anyone, and who can take them, best first.
@@ -54,6 +56,24 @@ export interface CoverCandidate {
   atSchool?: boolean;
   /** The hour before or after is in another plesso: they would have to move between sites. */
   campusChange?: boolean;
+  /** Holds a support post (sostegno) this year. */
+  supportTeacher?: boolean;
+  /**
+   * A support teacher in co-presence in the class to cover, there for a student: taking them
+   * leaves the student without support, so they come after every other choice that costs nothing.
+   */
+  supportInClass?: boolean;
+  /**
+   * A support teacher whose followed students (with a PEI) in the class they are in that hour are
+   * all away: free, at no cost.
+   */
+  followedStudentAbsent?: boolean;
+}
+
+/** How the ranking reads the hour to cover. */
+export interface CoverContext {
+  /** The absent teacher holds a support post in that class: other support teachers come first. */
+  absentIsSupport?: boolean;
 }
 
 /** Why a candidate is proposed, in ranking order, for the person who chooses. */
@@ -65,28 +85,47 @@ export type CoverReason =
   | 'same_section'
   | 'at_school'
   | 'extra_hour'
-  | 'campus_change';
+  | 'campus_change'
+  | 'support_teacher'
+  | 'support_in_class'
+  | 'followed_student_absent';
 
-/** A substitution that costs no extra hour: at disposal, freed, or recovering owed minutes. */
-const noExtraCost = (c: CoverCandidate) => c.available || Boolean(c.freed) || c.owedMinutes > 0;
+/** Freed by their own class away, or by their followed students all away. */
+const freedHour = (c: CoverCandidate) => Boolean(c.freed) || Boolean(c.followedStudentAbsent);
 
 /**
- * Best first. A change of plesso next to the hour goes last. Then who costs no extra hour (at
- * disposal, freed by their own class away, owing minutes) before who would do an «ora eccedente».
- * Within each group: who teaches in that class, then in the same section, then who is at disposal,
- * freed or owes most, then who is already at school, then who covered least this month. Only
- * teachers free in that hour are passed in.
+ * A substitution that costs no extra hour: at disposal, freed, recovering owed minutes, or a
+ * support teacher already in that class.
  */
-export function rankCandidates<T extends CoverCandidate>(candidates: readonly T[]): T[] {
+const noExtraCost = (c: CoverCandidate) =>
+  c.available || freedHour(c) || c.owedMinutes > 0 || Boolean(c.supportInClass);
+
+/**
+ * Best first. When the absent teacher is a support teacher, the other support teachers come before
+ * everyone. A change of plesso next to the hour goes last. Then who costs no extra hour (at
+ * disposal, freed by their own class away or by their followed students away, owing minutes, a
+ * support teacher in that class) before who would do an «ora eccedente»; among them the support
+ * teacher in the class last, since the student would lose the support. Within each group: who
+ * teaches in that class, then in the same section, then who is at disposal, freed or owes most,
+ * then who is already at school, then who covered least this month. Only teachers free in that
+ * hour are passed in.
+ */
+export function rankCandidates<T extends CoverCandidate>(
+  candidates: readonly T[],
+  context: CoverContext = {},
+): T[] {
   const flag = (v: boolean | undefined) => Number(Boolean(v));
+  const support = (c: CoverCandidate) => context.absentIsSupport === true && c.supportTeacher;
   return [...candidates].sort(
     (a, b) =>
+      flag(support(b)) - flag(support(a)) ||
       flag(a.campusChange) - flag(b.campusChange) ||
       Number(noExtraCost(b)) - Number(noExtraCost(a)) ||
+      flag(a.supportInClass) - flag(b.supportInClass) ||
       flag(b.teachesClass) - flag(a.teachesClass) ||
       flag(b.sameSection) - flag(a.sameSection) ||
       Number(b.available) - Number(a.available) ||
-      flag(b.freed) - flag(a.freed) ||
+      Number(freedHour(b)) - Number(freedHour(a)) ||
       Math.max(0, b.owedMinutes) - Math.max(0, a.owedMinutes) ||
       flag(b.atSchool) - flag(a.atSchool) ||
       a.substitutionsThisMonth - b.substitutionsThisMonth ||
@@ -94,15 +133,23 @@ export function rankCandidates<T extends CoverCandidate>(candidates: readonly T[
   );
 }
 
-/** The reasons behind a candidate's place, to show next to the name. */
-export function coverReasons(c: CoverCandidate): CoverReason[] {
+/**
+ * The reasons behind a candidate's place, to show next to the name. Never who the followed student
+ * is, nor why: only that they are away.
+ */
+export function coverReasons(c: CoverCandidate, context: CoverContext = {}): CoverReason[] {
   const reasons: CoverReason[] = [];
+  if (context.absentIsSupport && c.supportTeacher && !c.supportInClass)
+    reasons.push('support_teacher');
   if (c.available) reasons.push('available');
   if (c.freed) reasons.push('freed');
+  else if (c.followedStudentAbsent) reasons.push('followed_student_absent');
   if (c.owedMinutes > 0) reasons.push('owes_hours');
+  if (c.supportInClass) reasons.push('support_in_class');
   if (!noExtraCost(c)) reasons.push('extra_hour');
-  if (c.teachesClass) reasons.push('teaches_class');
-  else if (c.sameSection) reasons.push('same_section');
+  // A support teacher in the class: «insegna nella classe» would say it twice.
+  if (c.teachesClass && !c.supportInClass) reasons.push('teaches_class');
+  else if (c.sameSection && !c.supportInClass) reasons.push('same_section');
   if (c.atSchool) reasons.push('at_school');
   if (c.campusChange) reasons.push('campus_change');
   return reasons;
@@ -128,6 +175,16 @@ export function contestedHours(
     const group = bySlot.get(h.slot);
     return h.candidates.length > 0 && group !== undefined && group.count > group.teachers.size;
   });
+}
+
+/**
+ * The followed students (with a PEI) of a class are all away in that hour: absent, suspended, not
+ * yet entered or already gone out. Out of class or away for religion they are still at school with
+ * the class's activities, so the support teacher is not free. No followed students: not free.
+ */
+export function followedStudentsAway(presences: readonly Presence[]): boolean {
+  const away = new Set<Presence['status']>(['absent', 'suspended', 'not_yet_entered', 'exited']);
+  return presences.length > 0 && presences.every((p) => away.has(p.status));
 }
 
 /** Balance of the hour bank: owed minutes minus recovered, corrections as signed. */
