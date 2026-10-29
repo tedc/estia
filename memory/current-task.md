@@ -32,8 +32,8 @@ db 109, api 469, web 6), 51 saltati come specifiche (`// TASK <ID>`). E2e della 
    fatto e provato a mano in sviluppo il 28/10 (`apps/web/src/components/class-switcher.tsx`); manca l'e2e con una seconda classe nella
    scuola di prova (dettagli nella scheda).
 3. **Supplenze** (confronto con `teachers-table` del 28/10 fatto): SUB-3 fatta il 29/10 (ore
-   coperte con «Togli», contese, nessuno in cima); restano SUB-2 (facile, copia e stampa), SUB-5
-   (sostegno), SUB-1 (avviso con presa visione), SUB-4. L'e2e `admin.e2e.ts` delle supplenze è
+   coperte con «Togli», contese, nessuno in cima) e SUB-2 (foglio firme e copia) fatte il 29/10;
+   restano SUB-5 (sostegno), SUB-1 (avviso con presa visione), SUB-4. L'e2e `admin.e2e.ts` delle supplenze è
    cambiato (clic sul nome e conferma) e va rilanciato con gli altri.
 4. **Priorità dell'umano: la segreteria digitale**, fase 9
    (`docs/plans/2026-10-27-segreteria-digitale.md`): COMP-1 (budget del MOF) e COMP-2 (nomine del DS

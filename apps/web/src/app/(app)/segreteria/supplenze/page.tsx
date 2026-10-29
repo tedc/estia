@@ -5,6 +5,7 @@ import {
   ClassTimetableSchema,
   type CoverDashboard,
   CoverDashboardSchema,
+  NamedSchema,
   SubstitutionSchema,
 } from '@registro/contracts';
 import { type FormEvent, useEffect, useState } from 'react';
@@ -24,6 +25,7 @@ import {
   todayIso,
   weekdayOf,
 } from '@/lib/format';
+import { type SheetRow, sheetText, sheetTitle, signatureSheets } from './signature-sheet';
 
 type Uncovered = CoverDashboard['uncovered'][number];
 type Candidate = Uncovered['candidates'][number];
@@ -69,8 +71,11 @@ export default function SubstitutionsPage() {
         ),
       ),
     ]);
-    const cover = await call(`/cover/dashboard?date=${date}`, { schema: CoverDashboardSchema });
-    return { subs: subs.flat(), entries: timetables.flatMap((t) => t.entries), cover };
+    const [cover, campuses] = await Promise.all([
+      call(`/cover/dashboard?date=${date}`, { schema: CoverDashboardSchema }),
+      call('/campuses', { schema: z.array(NamedSchema) }),
+    ]);
+    return { subs: subs.flat(), entries: timetables.flatMap((t) => t.entries), cover, campuses };
   }, [call, directory, date]);
 
   // «Vedi le ore scoperte» from the personnel desk opens the day of the absence.
@@ -120,10 +125,52 @@ export default function SubstitutionsPage() {
       void reload();
   }
 
+  /** Prints only the signature sheet, then the page is back as it was. */
+  function printSheet() {
+    document.body.classList.add('printing-sheet');
+    window.addEventListener('afterprint', () => document.body.classList.remove('printing-sheet'), {
+      once: true,
+    });
+    window.print();
+  }
+
+  async function copySheet(text: string) {
+    try {
+      await navigator.clipboard.writeText(text);
+      toast.ok('Foglio copiato negli appunti');
+    } catch {
+      toast.error(new Error('Il browser non permette di copiare: usa «Foglio firme» e stampa.'));
+    }
+  }
+
   const hours = (data?.entries ?? [])
     .filter((e) => e.teacherId === absent && e.weekday === weekdayOf(date))
     .sort((a, b) => a.slot - b.slot);
   const live = (data?.subs ?? []).filter((s) => !s.cancellation);
+  // The signature sheet: every substitution of the day, and the hours still to give (name empty).
+  const campusName = new Map((data?.campuses ?? []).map((c) => [c.id, c.name]));
+  const campusOf = (classGroupId: string) => {
+    const id = directory?.classes.find((c) => c.id === classGroupId)?.campusId;
+    return id ? (campusName.get(id) ?? null) : null;
+  };
+  const sheetRows: SheetRow[] = [
+    ...live.map((s) => ({
+      absent: personName(s.absentTeacherId),
+      className: className(s.classGroupId),
+      slot: s.slot,
+      substitute: s.substituteName,
+      campus: campusOf(s.classGroupId),
+    })),
+    ...(data?.cover.uncovered ?? []).map((u) => ({
+      absent: u.absentTeacherName,
+      className: u.className,
+      slot: u.slot,
+      substitute: '',
+      campus: campusOf(u.classGroupId),
+    })),
+  ];
+  const sheets = signatureSheets(sheetRows);
+  const sheetDay = `${longDate(date)} ${date.slice(0, 4)}`;
   // The hours nobody can take first, then every hour of the absences by hour, given or not.
   const rows = [
     ...(data?.cover.uncovered ?? []).map((u) => ({ open: u, given: null })),
@@ -146,6 +193,22 @@ export default function SubstitutionsPage() {
         subtitle={capitalize(longDate(date))}
         aside={
           <div className="actions">
+            <button
+              type="button"
+              className="btn small line"
+              disabled={sheetRows.length === 0}
+              onClick={() => void copySheet(sheetText(sheetDay, sheets))}
+            >
+              Copia
+            </button>
+            <button
+              type="button"
+              className="btn small line"
+              disabled={sheetRows.length === 0}
+              onClick={printSheet}
+            >
+              Foglio firme
+            </button>
             <Stepper
               unit="Giorno"
               masculine
@@ -374,6 +437,35 @@ export default function SubstitutionsPage() {
             </ul>
           )}
         </Block>
+      </div>
+      <div className="print-sheet">
+        {sheets.map((sheet) => (
+          <section key={sheet.campus ?? ''} className="print-page">
+            <h2>{sheetTitle(sheetDay, sheet.campus)}</h2>
+            <table className="table">
+              <thead>
+                <tr>
+                  <th scope="col">Assente</th>
+                  <th scope="col">Classe</th>
+                  <th scope="col">Ora</th>
+                  <th scope="col">In sostituzione</th>
+                  <th scope="col">Firma</th>
+                </tr>
+              </thead>
+              <tbody>
+                {sheet.rows.map((r) => (
+                  <tr key={`${r.absent}-${r.className}-${r.slot}`}>
+                    <td>{r.absent}</td>
+                    <td>{r.className}</td>
+                    <td>{ordinal(r.slot)}</td>
+                    <td>{r.substitute}</td>
+                    <td className="signature" />
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </section>
+        ))}
       </div>
       {choosing ? (
         <Dialog

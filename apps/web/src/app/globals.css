@@ -1915,6 +1915,34 @@ select:not([multiple]):not([size]):disabled,
   .table th {
     border-color: #999;
   }
+  /* «Foglio firme»: while `body.printing-sheet`, only the sheet is printed, a page per plesso. */
+  body.printing-sheet .main > :not(.print-sheet),
+  body.printing-sheet .scrim {
+    display: none !important;
+  }
+  body.printing-sheet .print-sheet {
+    display: block;
+  }
+  .print-page {
+    break-after: page;
+  }
+  .print-page:last-child {
+    break-after: auto;
+  }
+  .print-page h2 {
+    font-size: 15pt;
+    margin: 0 0 10pt;
+  }
+  .print-page .table td {
+    height: 26pt;
+  }
+  .print-page .signature {
+    width: 35%;
+  }
+}
+/* The sheet printed on its own (`body.printing-sheet`): never on screen. */
+.print-sheet {
+  display: none;
 }
 .tags .tag {
   white-space: normal;

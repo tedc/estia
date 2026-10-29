@@ -51,7 +51,6 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | [PERS-2](tasks/PERS-2.md) | Sportello del personale: allegati alla domanda | difficile | — |
 | [PERS-5](tasks/PERS-5.md) | Delega del DS al vicario | difficile | — |
 | [SUB-1](tasks/SUB-1.md) | Avviso al supplente, con presa visione | difficile | — |
-| [SUB-2](tasks/SUB-2.md) | Il foglio delle supplenze del giorno: copia e stampa | facile | — |
 | [SUB-5](tasks/SUB-5.md) | Il sostegno nelle supplenze | difficile | — |
 | [UI-2](tasks/UI-2.md) | Cambiare classe senza uscire dalla sezione del registro | facile | — (provato a mano il 28/10, manca l'e2e) |
 | [ADM-1](tasks/ADM-1.md) | Un DSGA rilegge i flussi della segreteria digitale | umano | — (serve l'umano: un DSGA) |
@@ -285,3 +284,4 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | WEBAPI-18: parametri della scuola in lettura | 2026-10-23 |
 | ORG-1: organigramma dell'anno (incarichi, coordinatori, dipartimenti e commissioni) | 2026-10-27 |
 | SUB-3: cruscotto delle supplenze con ore già coperte («Togli»), ore contese e nessuno disponibile in cima | 2026-10-29 |
+| SUB-2: foglio firme delle supplenze del giorno (stampa per plesso) e copia in testo | 2026-10-29 |
