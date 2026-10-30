@@ -17,3 +17,12 @@
 Da non copiare da `teachers-table`: il plesso ricavato dalla lettera della sezione (qui c'è `campusId`)
 e lo spostamento dei docenti in compresenza altrove, spesso di sostegno: resta escluso, salvo una
 scelta esplicita della scuola (da verificare con un DS).
+
+Dal 30/10, ancora da `teachers-table`:
+- l'ora «D» del docente di sostegno è a disposizione e va prima del potenziamento (tipo di
+  disponibilità `support_disposal`, ordine da confermare con un DS);
+- gli **anticipi**: chi quel giorno è a scuola ma in quell'ora non ha lezione (da noi: motivi
+  `extra_hour` + `at_school`), prima chi ha la stessa classe in un'altra ora (`teaches_class`); nel
+  cruscotto vanno in un gruppo a parte «Anticipi», sotto i disponibili, e non contano per «contesa»
+  e «nessuno disponibile».
+

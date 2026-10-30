@@ -43,6 +43,15 @@ db 109, api 475, web 7), 51 saltati come specifiche (`// TASK <ID>`). E2e della 
 5. Poi, dall'indice `docs/gaps.md`: medie OPS-1, STAT-1, MOB-1, CLI-1, PUB-1, TS-1; le difficili
    con le specifiche già scritte.
 
+## Da seguire sempre: lo strumento delle supplenze della scuola
+
+L'umano chiede di tenere d'occhio `teachers-table` (nella cartella Sites dell'umano, fuori dal
+repository: strumento della referente delle supplenze del Buontalenti, JS senza framework). A ogni
+sessione: `git -C ~/Sites/teachers-table log --oneline a19dd96..HEAD` (ultimo commit esaminato:
+**a19dd96** del 30/10); per ogni novità sulle supplenze aggiornare le schede `SUB-*` o il cruscotto
+(`packages/domain/src/cover.ts`, `apps/api/src/cover/cover.service.ts`), poi aggiornare qui l'hash.
+Solo lettura: non si modifica e non si copiano mai i suoi dati (orario vero, cifrato, fuori da git).
+
 ## In attesa dall'umano
 
 - Spazio su disco: risolto il 28/10 (38 GB liberi). Il disco virtuale di Docker pesava 147 GB;
@@ -51,6 +60,11 @@ db 109, api 475, web 7), 51 saltati come specifiche (`// TASK <ID>`). E2e della 
   cosa offrono davvero SIDI, NoiPA e PDND (INT-1).
 - Via libera per iam-proxy-italia (disco + `/etc/hosts`) per SPID e CIE dal vivo; nome del progetto;
   repository remoto; contatti per sicurezza e codice di condotta.
+- Repository remoto: GitHub privato (scelta del 30/10); l'umano crea la repo, poi `git remote add
+  origin` e il primo push con la sua conferma. `gh` non è installato; la storia è pulita (controllata
+  il 30/10: nessun `.env`, chiave o token).
+- Come portare dentro gli strumenti (supplenze, verifiche): «subrepo», da decidere sottomodulo o
+  subtree (vedi la proposta del 30/10 nel devlog).
 - Scelte: partner pagoPA (PAG-1), SMTP nell'UE (NOT-2), quota TRIP-3; licenza del logo CIE
   (`docs/decisions.md`); ordine dei candidati nelle supplenze e uso del sostegno da confermare
   con un DS.
