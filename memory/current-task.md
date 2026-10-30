@@ -63,8 +63,8 @@ Solo lettura: non si modifica e non si copiano mai i suoi dati (orario vero, cif
 - Repository remoto: GitHub privato (scelta del 30/10); l'umano crea la repo, poi `git remote add
   origin` e il primo push con la sua conferma. `gh` non è installato; la storia è pulita (controllata
   il 30/10: nessun `.env`, chiave o token).
-- Come portare dentro gli strumenti (supplenze, verifiche): «subrepo», da decidere sottomodulo o
-  subtree (vedi la proposta del 30/10 nel devlog).
+- Sottomoduli (scelta del 30/10): `tools/verifiche` aggiunto; `teachers-table` entra come
+  sottomodulo quando l'umano gli crea un repository su GitHub.
 - Scelte: partner pagoPA (PAG-1), SMTP nell'UE (NOT-2), quota TRIP-3; licenza del logo CIE
   (`docs/decisions.md`); ordine dei candidati nelle supplenze e uso del sostegno da confermare
   con un DS.

@@ -11,6 +11,7 @@
 ## Primo avvio
 
 ```sh
+git submodule update --init                  # strumenti in tools/ (o: git clone --recurse-submodules)
 pnpm install
 cp .env.example .env
 docker compose up -d                         # Postgres 18 sulla porta 5433
@@ -30,6 +31,20 @@ La porta è **5433**, non 5432, per non scontrarsi con altri Postgres locali (pe
 Supabase di un altro progetto). Al primo avvio Postgres esegue `docker/postgres-init/01-roles.sql`:
 crea i ruoli `registro_app` e `registro_auth` e il database `registro_test`. Se cambi quel file, ricrea il volume:
 `docker compose down -v && docker compose up -d` (**cancella i dati di sviluppo**).
+
+## Strumenti collegati (`tools/`)
+
+Sottomoduli git, fissati a un commit: progetti a sé che la scuola usa anche da soli e da cui il
+registro prende idee e regole. Si leggono, non si modificano da qui (si lavora nel loro repository).
+Per vedere le novità: `git submodule update --remote tools/<nome>`, poi `git diff --submodule=log`;
+se le novità servono al registro diventano schede, poi si committa il sottomodulo aggiornato.
+
+| Cartella          | Progetto                                  | Repository                           |
+|-------------------|-------------------------------------------|--------------------------------------|
+| `tools/verifiche` | strumento per comporre verifiche e giochi | test-composer-tool di tedc su GitHub |
+
+Lo strumento delle supplenze della referente (`teachers-table`) entrerà quando avrà il suo
+repository su GitHub; fino ad allora si segue dalla copia locale (`memory/current-task.md`).
 
 ## Comandi
 

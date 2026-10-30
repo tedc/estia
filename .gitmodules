@@ -1,0 +1,3 @@
+[submodule "tools/verifiche"]
+	path = tools/verifiche
+	url = git@github.com:tedc/test-composer-tool.git

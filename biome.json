@@ -14,7 +14,8 @@
       "!**/test-results",
       "!**/playwright-report",
       "!docs/design/mockup",
-      "!**/e2e/.demo-school.json"
+      "!**/e2e/.demo-school.json",
+      "!tools"
     ]
   },
   "formatter": {

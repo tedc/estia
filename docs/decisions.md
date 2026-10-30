@@ -1675,3 +1675,17 @@ ultimo tra chi non costa; (b) se nel caso 2 vale anche per un'assenza di poche o
 l'assenza in quell'ora, entrate e uscite comprese) e se un PEI di un anno precedente basti a dire che
 lo studente è seguito (oggi sì: il PEI dell'anno può non essere ancora approvato a inizio anno);
 (c) se, assente il docente di sostegno, l'ora vada coperta anche quando il curricolare è in classe.
+
+## 2026-10-30 — Gli strumenti a sé entrano come sottomoduli git
+
+**Decisione dell'umano.** Lo strumento delle verifiche e quello delle supplenze (`teachers-table`)
+restano progetti a sé e il registro li richiama come sottomoduli in `tools/`, fissati a un commit.
+
+**Perché.** La scuola li usa già da soli e continuano a cambiare: un sottomodulo lascia a ciascuno la
+sua storia e le sue regole e permette di vedere le novità con un aggiornamento e una differenza.
+`tools/` è fuori da Biome, dal controllo dei percorsi nei documenti, dai livelli e dal workspace pnpm.
+**Alternative scartate.** Subtree (le modifiche dell'originale andrebbero riportate a mano) e fusione
+nel monorepo (teachers-table va prima sostituito dalla pagina delle supplenze del registro).
+**Da fare.** `teachers-table` non ha ancora un repository remoto; la CI dovrà poter leggere i
+sottomoduli privati (chiave di deploy) quando il registro sarà su GitHub.
+

@@ -35,6 +35,8 @@ packages/
   db/           L1  Drizzle + Postgres: schema, migrazioni SQL, RLS, withTenant()
 docker/             inizializzazione di Postgres (ruoli)
 scripts/            controlli di repository (percorsi citati nei documenti)
+tools/              sottomoduli git di strumenti a sé (verifiche; supplenze in arrivo): solo lettura,
+                    hanno regole proprie e restano fuori da lint, livelli e controlli
 ```
 
 **I livelli sono controllati** da `pnpm layers` (dependency-cruiser, `.dependency-cruiser.cjs`):
