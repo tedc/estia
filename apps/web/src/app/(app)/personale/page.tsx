@@ -8,6 +8,7 @@ import {
 } from '@registro/contracts';
 import { useState } from 'react';
 import { z } from 'zod';
+import { MyAppointments } from '@/components/appointments';
 import { DateField, SelectField } from '@/components/fields';
 import { CancelDialog } from '@/components/register/hours-table';
 import { useSession } from '@/components/session';
@@ -56,6 +57,7 @@ export default function MyRequestsPage() {
           </div>
         }
       />
+      <MyAppointments />
       <div className="cols">
         <Block title="Nuova domanda">
           <form

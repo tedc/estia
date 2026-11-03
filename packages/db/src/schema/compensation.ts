@@ -1,7 +1,14 @@
 import { sql } from 'drizzle-orm';
-import { check, index, integer, pgTable, text } from 'drizzle-orm/pg-core';
+import { check, date, index, integer, pgTable, text, timestamp } from 'drizzle-orm/pg-core';
 import { cancellationColumns, sameSchool, tenantColumns, tenantKey } from './columns';
-import { compensationBasisEnum, mofFundKindEnum } from './enums';
+import {
+  appointmentStatusEnum,
+  compensationBasisEnum,
+  mofFundKindEnum,
+  staffAssignmentKindEnum,
+} from './enums';
+import { staffAssignments } from './organization';
+import { protocolEntries } from './protocol';
 import { schoolYears } from './structure';
 import { users } from './users';
 
@@ -97,6 +104,79 @@ export const compensationLines = pgTable(
       'compensation_lines_fund_fk',
       { schoolId: t.schoolId, column: t.fundId },
       compensationFunds,
+    ),
+  ],
+);
+
+/**
+ * An appointment (nomina) of the principal on a line of the bargaining: the duties, the period,
+ * the expected compensation and the deadline to answer, protocolled when issued. The person
+ * accepts it (which commits the budget and, with a kind, adds the assignment to the organigram)
+ * or declines it with a reason; the answer is given once.
+ */
+export const staffAppointments = pgTable(
+  'staff_appointments',
+  {
+    ...tenantColumns(),
+    schoolYearId: text('school_year_id').notNull(),
+    lineId: text('line_id').notNull(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id),
+    title: text('title').notNull(),
+    duties: text('duties').notNull(),
+    startsOn: date('starts_on').notNull(),
+    endsOn: date('ends_on').notNull(),
+    basis: compensationBasisEnum('basis').notNull(),
+    hours: integer('hours'),
+    hourlyRateCents: integer('hourly_rate_cents'),
+    amountCents: integer('amount_cents').notNull(),
+    respondBy: date('respond_by').notNull(),
+    // With a kind, the accepted appointment becomes an assignment of the organigram.
+    assignmentKind: staffAssignmentKindEnum('assignment_kind'),
+    protocolEntryId: text('protocol_entry_id').notNull(),
+    issuedBy: text('issued_by')
+      .notNull()
+      .references(() => users.id),
+    status: appointmentStatusEnum('status').notNull().default('issued'),
+    answeredAt: timestamp('answered_at', { withTimezone: true }),
+    declineReason: text('decline_reason'),
+    staffAssignmentId: text('staff_assignment_id'),
+    ...cancellationColumns(),
+  },
+  (t) => [
+    tenantKey('staff_appointments', t),
+    index('staff_appointments_user_idx').on(t.userId, t.status),
+    index('staff_appointments_line_idx').on(t.lineId),
+    check('staff_appointments_title_check', sql`btrim(${t.title}) <> ''`),
+    check('staff_appointments_dates_check', sql`${t.endsOn} >= ${t.startsOn}`),
+    check(
+      'staff_appointments_amount_check',
+      sql`(${t.basis} = 'hourly' and ${t.hours} > 0 and ${t.hourlyRateCents} > 0 and ${t.amountCents} = ${t.hours} * ${t.hourlyRateCents}) or (${t.basis} = 'lump_sum' and ${t.hours} is null and ${t.hourlyRateCents} is null and ${t.amountCents} > 0)`,
+    ),
+    check(
+      'staff_appointments_answer_check',
+      sql`(${t.status} = 'issued' and ${t.answeredAt} is null and ${t.declineReason} is null) or (${t.status} = 'accepted' and ${t.answeredAt} is not null and ${t.declineReason} is null) or (${t.status} = 'declined' and ${t.answeredAt} is not null and ${t.declineReason} is not null and btrim(${t.declineReason}) <> '' and ${t.staffAssignmentId} is null)`,
+    ),
+    sameSchool(
+      'staff_appointments_school_year_fk',
+      { schoolId: t.schoolId, column: t.schoolYearId },
+      schoolYears,
+    ),
+    sameSchool(
+      'staff_appointments_line_fk',
+      { schoolId: t.schoolId, column: t.lineId },
+      compensationLines,
+    ),
+    sameSchool(
+      'staff_appointments_protocol_entry_fk',
+      { schoolId: t.schoolId, column: t.protocolEntryId },
+      protocolEntries,
+    ),
+    sameSchool(
+      'staff_appointments_staff_assignment_fk',
+      { schoolId: t.schoolId, column: t.staffAssignmentId },
+      staffAssignments,
     ),
   ],
 );

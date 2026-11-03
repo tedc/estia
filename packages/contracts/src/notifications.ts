@@ -12,6 +12,7 @@ export const NOTIFICATION_KINDS = [
   'payment',
   /** The first access of a person added without a password: a link to choose it. */
   'invitation',
+  'appointment',
 ] as const;
 export const NOTIFICATION_CHANNELS = ['email', 'push'] as const;
 export const NOTIFICATION_MODES = ['immediate', 'digest', 'off'] as const;

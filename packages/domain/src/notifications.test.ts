@@ -10,7 +10,7 @@ describe('effectiveMode and preferenceMatrix', () => {
     expect(effectiveMode(prefs, 'absence', 'email')).toBe('digest');
     expect(effectiveMode(prefs, 'absence', 'push')).toBe('immediate');
     const matrix = preferenceMatrix(prefs);
-    expect(matrix).toHaveLength(16);
+    expect(matrix).toHaveLength(18);
     expect(matrix[0]).toEqual({ kind: 'grade', channel: 'email', mode: 'immediate' });
   });
 });

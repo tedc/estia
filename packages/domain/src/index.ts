@@ -1,4 +1,5 @@
 export * from './albo';
+export * from './appointments';
 export * from './assessments';
 export * from './attendance';
 export * from './bodies';

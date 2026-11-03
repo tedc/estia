@@ -12,9 +12,11 @@ import {
   compensationLines,
   compensationVariations,
   schoolYears,
+  staffAppointments,
   type TenantTransaction,
 } from '@registro/db';
 import {
+  appointmentWeight,
   CCNL_HOURLY_RATES_CENTS,
   fundBalance,
   grossStateCents,
@@ -31,6 +33,7 @@ import { SchoolActions } from '../common/actions';
 import { badRequest, forbidden, notFound, unprocessable } from '../common/api-errors';
 import { cancellationBy } from '../register/cancellation';
 import type { SchoolContext } from '../school-context/school-context';
+import { promisedOn } from './appointments.service';
 
 const LINE_PROBLEMS: Record<LineProblem, string> = {
   hours_required: 'Indica le ore.',
@@ -216,6 +219,11 @@ export class CompensationService {
       if (!line) throw notFound('line_not_found', 'Voce inesistente.');
       if (line.cancelledAt)
         throw unprocessable('already_cancelled', 'La voce è già stata annullata.');
+      if ((await promisedOn(tx, id)) > 0)
+        throw unprocessable(
+          'line_has_appointments',
+          'Sulla voce ci sono nomine in corso o accettate: revocale prima.',
+        );
       await tx
         .update(compensationLines)
         .set(cancellationBy(ctx, input.reason))
@@ -265,6 +273,28 @@ export class CompensationService {
               .where(inArray(compensationLines.fundId, ids))
               .orderBy(asc(compensationLines.createdAt));
 
+      const lineIds = lines.map((l) => l.id);
+      const appointments =
+        lineIds.length === 0
+          ? []
+          : await tx
+              .select({
+                lineId: staffAppointments.lineId,
+                amountCents: staffAppointments.amountCents,
+                status: staffAppointments.status,
+                cancelledAt: staffAppointments.cancelledAt,
+              })
+              .from(staffAppointments)
+              .where(inArray(staffAppointments.lineId, lineIds));
+      const held = (lineId: string, what: 'promised' | 'committed') =>
+        appointments
+          .filter(
+            (a) =>
+              a.lineId === lineId &&
+              appointmentWeight({ status: a.status, cancelled: a.cancelledAt !== null })[what],
+          )
+          .reduce((s, a) => s + a.amountCents, 0);
+
       const rows = funds.map((f) => {
         const vs = variations.filter((v) => v.fundId === f.id);
         const ls = lines.filter((l) => l.fundId === f.id);
@@ -281,6 +311,9 @@ export class CompensationService {
           amountCents: f.amountCents,
           ...balance,
           budgetStateCents: grossStateCents(balance.budgetCents),
+          committedCents: ls
+            .filter((l) => !l.cancelledAt)
+            .reduce((s, l) => s + held(l.id, 'committed'), 0),
           variations: vs.map((v) => ({
             id: v.id,
             deltaCents: v.deltaCents,
@@ -296,6 +329,8 @@ export class CompensationService {
             hourlyRateCents: l.hourlyRateCents,
             amountCents: l.amountCents,
             amountStateCents: grossStateCents(l.amountCents),
+            promisedCents: held(l.id, 'promised'),
+            committedCents: held(l.id, 'committed'),
             cancelled: l.cancelledAt !== null,
           })),
         };
@@ -316,6 +351,7 @@ export class CompensationService {
           budgetStateCents: grossStateCents(budgetCents),
           distributedCents: sum((r) => r.distributedCents),
           availableCents: sum((r) => r.availableCents),
+          committedCents: sum((r) => r.committedCents),
         },
         funds: rows,
       };

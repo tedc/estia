@@ -279,7 +279,7 @@ function validOn(date: string) {
 }
 
 /** A member of the staff of this school on `date` (RLS hides the memberships of other schools). */
-async function isStaffMember(tx: TenantTransaction, userId: string, date: string) {
+export async function isStaffMember(tx: TenantTransaction, userId: string, date: string) {
   const [row] = await tx
     .select({ id: memberships.id })
     .from(memberships)

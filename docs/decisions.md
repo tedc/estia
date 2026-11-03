@@ -1708,3 +1708,21 @@ accettate) e liquidato arrivano con COMP-2 e COMP-3, come campi aggiunti alla ri
 
 **Da verificare** con un DSGA: l'elenco delle voci del MOF, il coefficiente 1,327, le tariffe del
 CCNL in vigore, se servono ore non intere.
+
+## 2026-11-03 — Nomine: il DS firma, la persona risponde una volta, il budget si impegna all'accettazione
+
+COMP-2. Una nomina sta su una **voce** della contrattazione (`compensation_lines`): il compenso
+previsto non porta mai le nomine di una voce oltre il suo importo (`over_line`), contando quelle
+emesse e accettate, non le rifiutate né le revocate. **Impegnato** = nomine accettate, mostrato nel
+budget per voce, assegnazione e totale. La nomina si protocolla in uscita (titolario VII.6),
+riservata alla persona, una registrazione per persona anche quando il DS ne emette molte insieme;
+la notifica usa il tipo nuovo `appointment`. La persona accetta o rifiuta con motivo, una volta,
+entro la scadenza (un trigger lo garantisce anche nel database); accettando, se la nomina ha un tipo
+di incarico, l'incarico entra nell'organigramma con le date della nomina, e la revoca lo annulla.
+Gli incarichi che vogliono un plesso o una classe (responsabile di plesso, tutor PCTO) restano
+dall'organigramma. Nuova capacità `appointments.issue`, solo al dirigente, che firma; il DSGA vede
+le nomine. La firma digitale del documento della nomina arriva con DOC-* (gestione documentale): oggi
+il protocollo e l'autore registrato fanno da firma, come per le decisioni dello sportello.
+
+**Da verificare** con un DS: se la scadenza per rispondere serve, cosa succede a una nomina scaduta
+senza risposta (oggi resta «da accettare» e la segreteria la revoca), se il rifiuto va motivato.

@@ -373,6 +373,9 @@ function navigation(session: Session, todo: number | null): NavGroup[] {
     ...(any('compensation.manage')
       ? [{ href: '/segreteria/mof', label: 'Fondo d’istituto (MOF)' }]
       : []),
+    ...(any('appointments.issue', 'compensation.manage')
+      ? [{ href: '/segreteria/nomine', label: 'Nomine' }]
+      : []),
   ];
   if (admin.length > 0) groups.push({ title: 'Amministrazione', items: admin });
   if (can.member) {
@@ -489,6 +492,7 @@ const NAV_ICONS: [prefix: string, icon: PhosphorIcon][] = [
   ['/segreteria/trasparenza', EyeIcon],
   ['/segreteria/pagamenti', CreditCardIcon],
   ['/segreteria/mof', CoinsIcon],
+  ['/segreteria/nomine', SealCheckIcon],
   ['/segreteria', SquaresFourIcon],
 ];
 

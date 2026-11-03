@@ -65,6 +65,8 @@ export const CAPABILITIES = [
    * integrative bargaining: the DSGA, who runs the accounts, and the principal.
    */
   'compensation.manage',
+  /** Issue and revoke the appointments (nomine) on the MOF budget: the principal, who signs them. */
+  'appointments.issue',
 ] as const;
 export type Capability = (typeof CAPABILITIES)[number];
 
@@ -114,6 +116,7 @@ const GRANTS: Record<Capability, readonly Role[]> = {
   'students.special': [...PRESIDENZA, 'secretary', 'admin_assistant_students'],
   'pcto.overview': ['pcto_referent', ...PRESIDENZA],
   'compensation.manage': ['principal', 'dsga'],
+  'appointments.issue': ['principal'],
 };
 
 /** The roles holding a capability. */

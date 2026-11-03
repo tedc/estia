@@ -5,6 +5,7 @@ import {
   ADOPTION_STATUSES,
   ADULT_GUARDIAN_ACCESS,
   ANNUAL_MINUTES_BASES,
+  APPOINTMENT_STATUSES,
   ASSESSMENT_KINDS,
   ATTACHMENT_OWNER_KINDS,
   ATTENDANCE_AUTHORISATIONS,
@@ -137,4 +138,5 @@ export const staffRequestStatusEnum = pgEnum('staff_request_status', STAFF_REQUE
 export const paymentPurposeEnum = pgEnum('payment_purpose', PAYMENT_PURPOSES);
 export const staffAssignmentKindEnum = pgEnum('staff_assignment_kind', STAFF_ASSIGNMENT_KINDS);
 export const mofFundKindEnum = pgEnum('mof_fund_kind', MOF_FUND_KINDS);
+export const appointmentStatusEnum = pgEnum('appointment_status', APPOINTMENT_STATUSES);
 export const compensationBasisEnum = pgEnum('compensation_basis', COMPENSATION_BASES);

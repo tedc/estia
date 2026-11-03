@@ -12,3 +12,7 @@
   PCTO, ore eccedenti); il DS la verifica; il DSGA ottiene il prospetto di liquidazione per persona e
   voce, nei limiti del budget, e lo esporta per il cedolino unico (formato in INT-1); il pagamento,
   quando avviene, si registra e chiude la nomina
+
+Le nomine ci sono (COMP-2, `staff_appointments`, `apps/api/src/compensation/appointments.service.ts`):
+il rendiconto parte dalle nomine accettate e non revocate; il liquidato si aggiunge alla risposta di
+`GET compensation` come campo nuovo (`paidCents`).

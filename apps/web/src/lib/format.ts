@@ -471,6 +471,7 @@ export const NOTIFICATION_KIND_LABELS: Record<string, string> = {
   consent_request: 'Un modulo da firmare',
   message: 'Un messaggio',
   payment: 'Un avviso di pagamento',
+  appointment: 'Una nomina da accettare',
 };
 
 export const NOTIFICATION_CHANNEL_LABELS: Record<string, string> = {
@@ -544,4 +545,10 @@ export const MOF_FUND_KIND_LABELS: Record<string, string> = {
   risk_areas: 'Aree a rischio e a forte processo immigratorio',
   staff_valorisation: 'Valorizzazione del personale',
   other: 'Altro',
+};
+
+export const APPOINTMENT_STATUS_LABELS: Record<string, string> = {
+  issued: 'Da accettare',
+  accepted: 'Accettata',
+  declined: 'Rifiutata',
 };

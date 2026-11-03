@@ -13,6 +13,7 @@ const SUBJECTS: Record<NotificationKind, string> = {
   message: 'Un nuovo messaggio',
   payment: 'Un avviso di pagamento',
   invitation: 'Il tuo accesso al registro',
+  appointment: 'Una nomina da accettare',
 };
 
 /** The e-mail of one notification: a pointer to the registro, the details stay behind the login. */

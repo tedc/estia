@@ -315,6 +315,8 @@ export const NOTIFICATION_KINDS = [
   'payment',
   /** The first access of a person added without a password: a link to choose it. */
   'invitation',
+  /** An appointment (nomina) of the principal to accept or decline. */
+  'appointment',
 ] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 
@@ -571,3 +573,7 @@ export type MofFundKind = (typeof MOF_FUND_KINDS)[number];
 /** How a line of the bargaining is paid: hours at an hourly rate, or a lump sum (forfait). */
 export const COMPENSATION_BASES = ['hourly', 'lump_sum'] as const;
 export type CompensationBasis = (typeof COMPENSATION_BASES)[number];
+
+/** An appointment (nomina) of the principal: issued, then accepted or declined by the person. */
+export const APPOINTMENT_STATUSES = ['issued', 'accepted', 'declined'] as const;
+export type AppointmentStatus = (typeof APPOINTMENT_STATUSES)[number];

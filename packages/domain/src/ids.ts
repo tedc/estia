@@ -112,6 +112,7 @@ export const ID_PREFIXES = {
   compensationFund: 'cfd',
   compensationVariation: 'cvr',
   compensationLine: 'cln',
+  staffAppointment: 'apn',
   authSession: 'ses',
   authAccount: 'acc',
   authVerification: 'vrf',

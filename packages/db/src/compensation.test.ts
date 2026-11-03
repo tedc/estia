@@ -9,7 +9,14 @@ import {
   seedSchool,
   type TestDatabases,
 } from '../test/database';
-import { compensationFunds, compensationLines, compensationVariations } from './schema';
+import {
+  compensationFunds,
+  compensationLines,
+  compensationVariations,
+  protocolClasses,
+  protocolEntries,
+  staffAppointments,
+} from './schema';
 import { withTenant } from './tenant';
 
 describe.skipIf(!HAS_TEST_DATABASE)('the MOF budget', () => {
@@ -115,5 +122,98 @@ describe.skipIf(!HAS_TEST_DATABASE)('the MOF budget', () => {
         () => b,
       ),
     ).toMatch(/compensation_lines_fund_fk/);
+  });
+
+  it('answers an appointment once, never a cancelled one', async () => {
+    const f = fund();
+    const l = line(f.id);
+    const titleId = newId('protocolClass');
+    const classId = newId('protocolClass');
+    const entryId = newId('protocolEntry');
+    expect(
+      await run(async (tx) => {
+        await tx.insert(compensationFunds).values(f);
+        await tx.insert(compensationLines).values(l);
+        await tx.insert(protocolClasses).values([
+          {
+            id: titleId,
+            schoolId: a.school.id,
+            code: 'VII',
+            title: 'Personale',
+            createdBy: a.teacher.id,
+          },
+          {
+            id: classId,
+            schoolId: a.school.id,
+            code: 'VII.6',
+            title: 'Incarichi',
+            parentId: titleId,
+            createdBy: a.teacher.id,
+          },
+        ]);
+        await tx.insert(protocolEntries).values({
+          id: entryId,
+          schoolId: a.school.id,
+          year: 2026,
+          number: 1,
+          registeredAt: new Date('2026-11-03T08:00:00Z'),
+          registeredBy: a.teacher.id,
+          direction: 'outgoing',
+          correspondent: 'Docente',
+          subject: 'Nomina',
+          classId,
+        });
+      }),
+    ).toBe('no error');
+    const appointment = () => ({
+      id: newId('staffAppointment'),
+      schoolId: a.school.id,
+      schoolYearId: a.year.id,
+      lineId: l.id,
+      userId: a.teacher.id,
+      title: 'Coordinatore di classe',
+      duties: 'Coordina il consiglio di classe.',
+      startsOn: '2026-09-01',
+      endsOn: '2027-06-30',
+      basis: 'lump_sum' as const,
+      amountCents: 50_000,
+      respondBy: '2026-11-10',
+      protocolEntryId: entryId,
+      issuedBy: a.teacher.id,
+    });
+    const one = appointment();
+    const two = appointment();
+    expect(await run((tx) => tx.insert(staffAppointments).values([one, two]))).toBe('no error');
+    const answer = (id: string, status: 'accepted' | 'declined', declineReason: string | null) =>
+      run((tx) =>
+        tx
+          .update(staffAppointments)
+          .set({ status, answeredAt: new Date(), declineReason })
+          .where(eq(staffAppointments.id, id)),
+      );
+    expect(await answer(one.id, 'declined', null)).toMatch(/staff_appointments_answer_check/);
+    expect(await answer(one.id, 'accepted', null)).toBe('no error');
+    expect(await answer(one.id, 'declined', 'Ci ho ripensato')).toMatch(/already answered/);
+    expect(
+      await run((tx) =>
+        tx
+          .update(staffAppointments)
+          .set({
+            cancelledAt: new Date(),
+            cancelledBy: a.teacher.id,
+            cancellationReason: 'Revocata',
+          })
+          .where(eq(staffAppointments.id, two.id)),
+      ),
+    ).toBe('no error');
+    expect(await answer(two.id, 'accepted', null)).toMatch(/appointment cancelled/);
+    expect(
+      await run((tx) =>
+        tx
+          .update(staffAppointments)
+          .set({ title: 'Altro' })
+          .where(eq(staffAppointments.id, one.id)),
+      ),
+    ).toMatch(/permission denied/);
   });
 });

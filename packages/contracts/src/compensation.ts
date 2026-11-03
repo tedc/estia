@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { idOf } from './common';
+import { DateSchema, idOf } from './common';
+import { STAFF_ASSIGNMENT_KINDS } from './organization';
 
 // Kept in sync with packages/domain/src/vocabulary.ts (a test in apps/api checks it).
 export const MOF_FUND_KINDS = [
@@ -65,6 +66,7 @@ export const CompensationBudgetSchema = z.object({
     budgetStateCents: z.number(),
     distributedCents: z.number(),
     availableCents: z.number(),
+    committedCents: z.number(),
   }),
   funds: z.array(
     z.object({
@@ -78,6 +80,8 @@ export const CompensationBudgetSchema = z.object({
       budgetStateCents: z.number(),
       distributedCents: z.number(),
       availableCents: z.number(),
+      /** Of accepted appointments (nomine). */
+      committedCents: z.number(),
       variations: z.array(
         z.object({
           id: z.string(),
@@ -96,6 +100,10 @@ export const CompensationBudgetSchema = z.object({
           hourlyRateCents: z.number().nullable(),
           amountCents: z.number(),
           amountStateCents: z.number(),
+          /** Of appointments issued or accepted: never beyond the amount. */
+          promisedCents: z.number(),
+          /** Of accepted appointments. */
+          committedCents: z.number(),
           cancelled: Cancelled,
         }),
       ),
@@ -103,3 +111,66 @@ export const CompensationBudgetSchema = z.object({
   ),
 });
 export type CompensationBudget = z.infer<typeof CompensationBudgetSchema>;
+
+// Kept in sync with packages/domain/src/vocabulary.ts (a test in apps/api checks it).
+export const APPOINTMENT_STATUSES = ['issued', 'accepted', 'declined'] as const;
+
+/**
+ * Appointments (nomine) of the principal on a line of the bargaining, one per person, all alike
+ * (e.g. every class coordinator): protocolled, notified, to answer by `respondBy`.
+ */
+export const IssueAppointmentsSchema = z.object({
+  lineId: idOf('compensationLine'),
+  userIds: z.array(idOf('user')).min(1).max(200),
+  /** E.g. «Coordinatore di classe». */
+  title: z.string().trim().min(2).max(200),
+  /** The duties, as they will read them. */
+  duties: z.string().trim().min(3).max(5000),
+  startsOn: DateSchema,
+  endsOn: DateSchema,
+  basis: z.enum(COMPENSATION_BASES),
+  hours: z.number().int().min(1).max(100_000).optional(),
+  hourlyRateCents: z.number().int().min(1).max(100_000).optional(),
+  lumpSumCents: Cents.optional(),
+  respondBy: DateSchema,
+  /** With a kind, the accepted appointment becomes an assignment of the organigram. */
+  assignmentKind: z.enum(STAFF_ASSIGNMENT_KINDS).optional(),
+});
+export type IssueAppointments = z.infer<typeof IssueAppointmentsSchema>;
+
+export const DeclineAppointmentSchema = z.object({
+  reason: z.string().trim().min(3).max(1000),
+});
+export type DeclineAppointment = z.infer<typeof DeclineAppointmentSchema>;
+
+export const AppointmentSchema = z.object({
+  id: z.string(),
+  userId: z.string(),
+  displayName: z.string(),
+  title: z.string(),
+  duties: z.string(),
+  startsOn: z.string(),
+  endsOn: z.string(),
+  basis: z.enum(COMPENSATION_BASES),
+  hours: z.number().nullable(),
+  hourlyRateCents: z.number().nullable(),
+  amountCents: z.number(),
+  respondBy: z.string(),
+  status: z.enum(APPOINTMENT_STATUSES),
+  answeredAt: z.string().nullable(),
+  declineReason: z.string().nullable(),
+  /** E.g. «0000042/2026». */
+  protocolSignature: z.string(),
+  lineId: z.string(),
+  lineTitle: z.string(),
+  fundTitle: z.string(),
+  assignmentKind: z.enum(STAFF_ASSIGNMENT_KINDS).nullable(),
+  cancelled: z.boolean(),
+  cancellationReason: z.string().nullable(),
+});
+export type Appointment = z.infer<typeof AppointmentSchema>;
+
+export const IssuedAppointmentsSchema = z.object({
+  ids: z.array(z.string()),
+  protocolSignatures: z.array(z.string()),
+});
