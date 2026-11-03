@@ -69,6 +69,7 @@ export const CAPABILITIES = [
   'payments.manage',
   'students.special',
   'pcto.overview',
+  'compensation.manage',
 ] as const;
 
 /** What this session may do in the school, from its effective roles. */

@@ -102,6 +102,9 @@ export const ID_PREFIX = {
   disciplinaryAppeal: 'dap',
   extracurricularActivity: 'xca',
   staffAssignment: 'sas',
+  compensationFund: 'cfd',
+  compensationVariation: 'cvr',
+  compensationLine: 'cln',
 } as const;
 
 /** A public id of one entity, e.g. `idOf('student')` accepts `stu_…` only. */

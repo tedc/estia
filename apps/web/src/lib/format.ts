@@ -526,3 +526,22 @@ export const COVER_REASON_LABELS: Record<string, string> = {
   support_in_class: 'sostegno in classe',
   followed_student_absent: 'studente seguito assente',
 };
+
+/** Cents from an amount in euro written the Italian way («1.234,56», «1234.5», «€ 80»); null if not a number. */
+export function parseEuro(text: string): number | null {
+  let t = text.replace(/[€\s]/g, '');
+  if (t.includes(',')) t = t.replace(/\./g, '').replace(',', '.');
+  if (!/^-?\d+(\.\d{1,2})?$/.test(t)) return null;
+  return Math.round(Number(t) * 100);
+}
+
+export const MOF_FUND_KIND_LABELS: Record<string, string> = {
+  school_fund: 'Fondo dell’istituzione scolastica (FIS)',
+  strategic_functions: 'Funzioni strumentali',
+  ata_specific_tasks: 'Incarichi specifici ATA',
+  extra_hours: 'Ore eccedenti per la sostituzione dei colleghi',
+  sports: 'Attività complementari di educazione fisica',
+  risk_areas: 'Aree a rischio e a forte processo immigratorio',
+  staff_valorisation: 'Valorizzazione del personale',
+  other: 'Altro',
+};

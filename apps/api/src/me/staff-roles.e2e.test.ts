@@ -56,6 +56,7 @@ describe.skipIf(!HAS_TEST_DATABASE)('staff roles and permissions, end to end', (
       'albo.cancel',
       'staff_requests.decide_ata',
       'payments.manage',
+      'compensation.manage',
     ]);
     expect(await capabilities(collaborator.client)).toEqual([
       'register.admin',

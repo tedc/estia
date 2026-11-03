@@ -35,6 +35,8 @@ import { CircularsController } from './communications/circulars.controller';
 import { CircularsService } from './communications/circulars.service';
 import { CommunicationsController } from './communications/communications.controller';
 import { CommunicationsService } from './communications/communications.service';
+import { CompensationController } from './compensation/compensation.controller';
+import { CompensationService } from './compensation/compensation.service';
 import { CompetencesController } from './competences/competences.controller';
 import { CompetencesService } from './competences/competences.service';
 import type { AppConfig } from './config';
@@ -185,6 +187,7 @@ export class AppModule implements OnApplicationShutdown {
         SchoolSettingsController,
         OfficeController,
         OrganizationController,
+        CompensationController,
         PaymentCallbackController,
       ],
       providers: [
@@ -248,6 +251,7 @@ export class AppModule implements OnApplicationShutdown {
         SchoolSettingsService,
         OfficeService,
         OrganizationService,
+        CompensationService,
         ProtocolFilesService,
       ],
       exports: [AUTH],

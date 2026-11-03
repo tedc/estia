@@ -5,6 +5,16 @@ Breve: i dettagli stanno nei commit e nei documenti.
 
 
 
+## 2026-11-03: budget del MOF (COMP-1)
+
+Entrato: COMP-1, budget del fondo d'istituto: tabelle `compensation_funds`, `compensation_variations`,
+`compensation_lines` (migrazioni 0125 e 0126 con RLS), modulo `apps/api/src/compensation/`, regole in
+`packages/domain/src/compensation.ts`, pagina `/segreteria/mof` per DS e DSGA, capacità
+`compensation.manage`. Sottomodulo `tools/verifiche` aggiornato («Escludi dalla prova»).
+`pnpm check` verde: 1006 test (dominio 406, db 111, api 480, web 9), 51 saltati come specifiche.
+Provato in dev: 42.000 € di FIS, 300 ore × 17,50 €, un forfait oltre il disponibile rifiutato.
+Resta: COMP-2 (nomine, impegnato), COMP-3; e2e della webapp da rilanciare.
+
 ## 2026-10-26/27: chiuse le schede facili, stile istituzionale, supplenze, segreteria digitale
 
 Entrato: SCR-W18, W21, W22, PWA-2, AUTH-3; importazioni da Excel e Google Sheets; contrasto AA della

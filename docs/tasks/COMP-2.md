@@ -12,3 +12,7 @@
   nomina è protocollata, firmata dal DS e notificata; il docente la legge e la accetta (o la rifiuta
   con motivo) dal registro entro la scadenza; l'accettazione impegna il budget (COMP-1) e compare
   nell'organigramma (ORG-1); niente da ricaricare a mano in un altro gestionale
+
+Il budget c'è (COMP-1, `apps/api/src/compensation/`): la nomina sceglie una voce
+(`compensation_lines`) e, accettata, aggiunge `committedCents` alla risposta di `GET compensation`
+(campo nuovo, non si cambiano quelli che ci sono).

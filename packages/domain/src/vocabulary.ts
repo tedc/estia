@@ -548,3 +548,26 @@ export const STAFF_ASSIGNMENT_KINDS = [
   'other',
 ] as const;
 export type StaffAssignmentKind = (typeof STAFF_ASSIGNMENT_KINDS)[number];
+
+/**
+ * The allocations of the accessory compensation fund (MOF, Miglioramento dell'offerta formativa)
+ * of a school year, as notified by the Ministry: the school fund (FIS), the funzioni strumentali,
+ * the specific tasks of the ATA personnel, the hours beyond the timetable to cover absent
+ * colleagues, the complementary activities of physical education, the areas at risk, the
+ * valorisation of the personnel, something else (e.g. a residue of the previous year).
+ */
+export const MOF_FUND_KINDS = [
+  'school_fund',
+  'strategic_functions',
+  'ata_specific_tasks',
+  'extra_hours',
+  'sports',
+  'risk_areas',
+  'staff_valorisation',
+  'other',
+] as const;
+export type MofFundKind = (typeof MOF_FUND_KINDS)[number];
+
+/** How a line of the bargaining is paid: hours at an hourly rate, or a lump sum (forfait). */
+export const COMPENSATION_BASES = ['hourly', 'lump_sum'] as const;
+export type CompensationBasis = (typeof COMPENSATION_BASES)[number];

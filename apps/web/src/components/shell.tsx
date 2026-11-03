@@ -15,6 +15,7 @@ import {
   ChatsCircleIcon,
   ClipboardTextIcon,
   ClockIcon,
+  CoinsIcon,
   CreditCardIcon,
   DoorIcon,
   EyeIcon,
@@ -369,6 +370,9 @@ function navigation(session: Session, todo: number | null): NavGroup[] {
         ]
       : []),
     ...(any('payments.manage') ? [{ href: '/segreteria/pagamenti', label: 'Pagamenti' }] : []),
+    ...(any('compensation.manage')
+      ? [{ href: '/segreteria/mof', label: 'Fondo d’istituto (MOF)' }]
+      : []),
   ];
   if (admin.length > 0) groups.push({ title: 'Amministrazione', items: admin });
   if (can.member) {
@@ -484,6 +488,7 @@ const NAV_ICONS: [prefix: string, icon: PhosphorIcon][] = [
   ['/segreteria/moduli', SealCheckIcon],
   ['/segreteria/trasparenza', EyeIcon],
   ['/segreteria/pagamenti', CreditCardIcon],
+  ['/segreteria/mof', CoinsIcon],
   ['/segreteria', SquaresFourIcon],
 ];
 

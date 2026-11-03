@@ -60,6 +60,11 @@ export const CAPABILITIES = [
   'students.special',
   /** PCTO hours of every class and student (aggregates only): the PCTO referent and the presidenza. */
   'pcto.overview',
+  /**
+   * The budget of the accessory compensation (MOF) and the split agreed in the school's
+   * integrative bargaining: the DSGA, who runs the accounts, and the principal.
+   */
+  'compensation.manage',
 ] as const;
 export type Capability = (typeof CAPABILITIES)[number];
 
@@ -108,6 +113,7 @@ const GRANTS: Record<Capability, readonly Role[]> = {
   'payments.manage': ['principal', 'dsga', 'secretary', 'admin_assistant_students'],
   'students.special': [...PRESIDENZA, 'secretary', 'admin_assistant_students'],
   'pcto.overview': ['pcto_referent', ...PRESIDENZA],
+  'compensation.manage': ['principal', 'dsga'],
 };
 
 /** The roles holding a capability. */

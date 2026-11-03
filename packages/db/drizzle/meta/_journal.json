@@ -876,6 +876,20 @@
       "when": 1793096995629,
       "tag": "0124_staff_assignments_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 125,
+      "version": "7",
+      "when": 1793716246337,
+      "tag": "0125_compensation",
+      "breakpoints": true
+    },
+    {
+      "idx": 126,
+      "version": "7",
+      "when": 1793716262005,
+      "tag": "0126_compensation_rls",
+      "breakpoints": true
     }
   ]
 }

@@ -1689,3 +1689,22 @@ nel monorepo (teachers-table va prima sostituito dalla pagina delle supplenze de
 **Da fare.** `teachers-table` non ha ancora un repository remoto; la CI dovrà poter leggere i
 sottomoduli privati (chiave di deploy) quando il registro sarà su GitHub.
 
+
+## 2026-11-03 — Budget del MOF: importi fissi, variazioni motivate, mai oltre il budget
+
+COMP-1. Un'assegnazione del MOF si registra una volta con l'importo comunicato dal Ministero, in
+centesimi di **lordo dipendente**; non si modifica mai: cambia con **variazioni** motivate, in più o
+in meno, che si annullano come ogni atto. Le voci della contrattazione stanno su un'assegnazione, a
+ore (ore intere × tariffa, il prodotto è controllato anche dal database) o forfait. Una voce, una
+variazione in meno o l'annullamento di una variazione in più che porterebbero il ripartito sopra il
+budget sono rifiutati (`over_budget`): prima una variazione motivata. La riga dell'assegnazione si
+blocca (`FOR UPDATE`) perché due voci scritte insieme non superino il budget.
+
+Il lordo Stato si calcola, non si salva: lordo dipendente × 1,327 (24,20% di contributi e 8,50% di
+IRAP). Le tariffe orarie proposte sono quelle della tabella 5 del CCNL del 29/11/2007 (docente 35 €
+di insegnamento e 17,50 € funzionali; DSGA 18,50; assistenti 14,50; collaboratori 12,50) e si
+possono cambiare su ogni voce. Nuova capacità `compensation.manage`, a DS e DSGA. Impegnato (nomine
+accettate) e liquidato arrivano con COMP-2 e COMP-3, come campi aggiunti alla risposta.
+
+**Da verificare** con un DSGA: l'elenco delle voci del MOF, il coefficiente 1,327, le tariffe del
+CCNL in vigore, se servono ore non intere.

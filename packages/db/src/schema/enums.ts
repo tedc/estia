@@ -15,6 +15,7 @@ import {
   CLASS_EVENT_KINDS,
   COMMUNICATION_SCOPES,
   COMMUNICATION_STATUSES,
+  COMPENSATION_BASES,
   CONSENT_ANSWERS,
   CONSENT_FORM_KINDS,
   DEFERRED_OUTCOMES,
@@ -34,6 +35,7 @@ import {
   HEALTH_NOTE_KINDS,
   HOUR_BANK_KINDS,
   LESSON_TAGS,
+  MOF_FUND_KINDS,
   NOTE_KINDS,
   NOTIFICATION_CHANNELS,
   NOTIFICATION_KINDS,
@@ -134,3 +136,5 @@ export const staffRequestKindEnum = pgEnum('staff_request_kind', STAFF_REQUEST_K
 export const staffRequestStatusEnum = pgEnum('staff_request_status', STAFF_REQUEST_STATUSES);
 export const paymentPurposeEnum = pgEnum('payment_purpose', PAYMENT_PURPOSES);
 export const staffAssignmentKindEnum = pgEnum('staff_assignment_kind', STAFF_ASSIGNMENT_KINDS);
+export const mofFundKindEnum = pgEnum('mof_fund_kind', MOF_FUND_KINDS);
+export const compensationBasisEnum = pgEnum('compensation_basis', COMPENSATION_BASES);

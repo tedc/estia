@@ -60,7 +60,6 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | [PERS-14](tasks/PERS-14.md) | Ore eccedenti e attività aggiuntive | media | — |
 | [INT-1](tasks/INT-1.md) | Interoperabilità con SIDI, NoiPA e PDND: cosa esiste davvero | umano | — (serve l'umano: credenziali e contatti) |
 | [ORG-2](tasks/ORG-2.md) | Organigramma pubblico in Amministrazione trasparente | media | — |
-| [COMP-1](tasks/COMP-1.md) | Budget del MOF: fondo d'istituto e voci, con la contrattazione | difficile | — |
 | [COMP-2](tasks/COMP-2.md) | Nomine: il DS le prepara, il docente le accetta dal registro | difficile | — |
 | [COMP-3](tasks/COMP-3.md) | Rendiconto delle attività e liquidazione dei compensi | difficile | — |
 | [TXT-1](tasks/TXT-1.md) | Formato dei libri e tetti di spesa per formato | difficile | — |
@@ -282,6 +281,7 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | WEBAPI-17: moduli e consensi di uno studente per la segreteria | 2026-10-23 |
 | WEBAPI-18: parametri della scuola in lettura | 2026-10-23 |
 | ORG-1: organigramma dell'anno (incarichi, coordinatori, dipartimenti e commissioni) | 2026-10-27 |
+| COMP-1: budget del MOF (assegnazioni, variazioni motivate, voci della contrattazione) | 2026-11-03 |
 | SUB-3: cruscotto delle supplenze con ore già coperte («Togli»), ore contese e nessuno disponibile in cima | 2026-10-29 |
 | SUB-2: foglio firme delle supplenze del giorno (stampa per plesso) e copia in testo | 2026-10-29 |
 | SUB-5: il sostegno nelle supplenze (in classe non copre, liberato dallo studente seguito assente, prima i colleghi di sostegno) | 2026-10-29 |
