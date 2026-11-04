@@ -1769,3 +1769,16 @@ assistenti (amministrativo, tecnico, cuoco, guardarobiere, infermiere), funziona
 qualificazione (DSGA e funzionari). Aggiunti `school_operator` e `officer` (migrazione 0133);
 `farm_worker` resta come valore e si mostra «Operatore dei servizi agrari». Il fascicolo personale
 sta nel titolo VII «Personale» del titolario. Da rivedere a ogni CCNL nuovo.
+
+## 2026-11-04 — Generatore dell'orario: scheletro della classe e scambi dentro la classe
+
+ORA-1 (piano: `docs/plans/2026-11-04-generatore-orario.md`). Il motore fissa prima quante ore fa
+ogni classe ogni giorno (scheletro, sempre dalla prima ora, giornate lunghe sui pomeriggi) e poi
+cerca solo scambi fra due ore della stessa classe: le ore della classe e l'assenza di buchi per gli
+studenti valgono per costruzione, la ricerca lavora solo su docenti, aule e preferenze. Scelto
+contro un risolutore di vincoli esterno (ILP o CP-SAT): niente dipendenze né servizi, gira nel
+worker in pochi secondi, deterministico a parità di seme, spiegabile. Il profilo della scuola dà i
+pesi predefiniti (i tecnici, i professionali e gli artistici pesano molto i blocchi di laboratorio),
+la scuola li può cambiare; i desiderata pesano solo se la scuola li accoglie. Prima di generare il
+motore controlla ciò che è impossibile in partenza (ore che non entrano nella settimana, docenti
+oltre le ore disponibili, aule insufficienti per l'insieme di lezioni che le usano).

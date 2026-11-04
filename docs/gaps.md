@@ -53,11 +53,16 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | [SUB-1](tasks/SUB-1.md) | Avviso al supplente, con presa visione | difficile | — |
 | [UI-2](tasks/UI-2.md) | Cambiare classe senza uscire dalla sezione del registro | facile | — (provato a mano il 28/10, manca l'e2e) |
 | [ADM-1](tasks/ADM-1.md) | Un DSGA rilegge i flussi della segreteria digitale | umano | — (serve l'umano: un DSGA) |
+| [ORA-2](tasks/ORA-2.md) | Generatore dell'orario: ore delle cattedre, aule, settimana, desiderata | difficile | — |
+| [ORA-3](tasks/ORA-3.md) | Generatore dell'orario: bozza dall'API nel worker | difficile | — |
+| [ORA-4](tasks/ORA-4.md) | Generatore dell'orario: schermata, ritocchi, pubblicazione | difficile | — |
 | [PERS-9](tasks/PERS-9.md) | Graduatorie d'istituto e convocazioni dei supplenti | difficile | — |
 | [PERS-11](tasks/PERS-11.md) | Certificati di servizio e dichiarazioni del personale | media | — |
 | [PERS-12](tasks/PERS-12.md) | Decreti di assenza e conteggi per tipo di contratto | difficile | — |
 | [PERS-14](tasks/PERS-14.md) | Ore eccedenti e attività aggiuntive | media | — |
 | [INT-1](tasks/INT-1.md) | Interoperabilità con SIDI, NoiPA e PDND: cosa esiste davvero | umano | — (serve l'umano: credenziali e contatti) |
+| [ORA-5](tasks/ORA-5.md) | Desiderata dei docenti dal registro | media | — |
+| [ORA-6](tasks/ORA-6.md) | Lezioni contemporanee fra classi nel generatore | difficile | — |
 | [COMP-4](tasks/COMP-4.md) | Rendiconto precompilato con le ore che il registro conosce | media | — |
 | [ORG-2](tasks/ORG-2.md) | Organigramma pubblico in Amministrazione trasparente | media | — |
 | [TXT-1](tasks/TXT-1.md) | Formato dei libri e tetti di spesa per formato | difficile | — |
@@ -282,6 +287,7 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | COMP-1: budget del MOF (assegnazioni, variazioni motivate, voci della contrattazione) | 2026-11-03 |
 | COMP-2: nomine del DS sul budget, protocollate, accettate o rifiutate dal personale nel registro | 2026-11-03 |
 | PERS-8: fascicolo del personale (stato giuridico con la storia, titoli, fascicolo personale nel protocollo) | 2026-11-04 |
+| ORA-1: motore del generatore dell'orario (vincoli rigidi, profili per tipo di scuola, desiderata, settimana corta) | 2026-11-04 |
 | COMP-3: rendiconto delle nomine, verifica del DS, pagamento e prospetto CSV del DSGA (precompilazione dal registro: COMP-4) | 2026-11-04 |
 | SUB-3: cruscotto delle supplenze con ore già coperte («Togli»), ore contese e nessuno disponibile in cima | 2026-10-29 |
 | SUB-2: foglio firme delle supplenze del giorno (stampa per plesso) e copia in testo | 2026-10-29 |

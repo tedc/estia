@@ -16,7 +16,10 @@ Poi PERS-8, fascicolo del personale: colonne nuove di `staff_contracts`, tabella
 `protocol_files.staff_user_id` (0131 e 0132), modulo `apps/api/src/staff-records/`, pagine
 `/segreteria/personale/[id]` (dal nome in «Personale e famiglie») e `/personale/fascicolo`.
 Aggiornata SUB-4 con le regole nuove dell'anticipo di `teachers-table` (0cf25d4).
-Resta: COMP-4, PERS-9…14; e2e della webapp da rilanciare e da scrivere per MOF, nomine, liquidazione e fascicolo.
+Poi le voci «Da verificare» chiuse sulle fonti (tariffe del CCNL 2019-21 con il 10% in più dal
+2024, coefficiente 1,327, aree ATA; migrazione 0133) e ORA-1, il motore del generatore dell'orario
+(`packages/domain/src/timetable-solver.ts`): 20 classi e 56 docenti inventati, orario valido in 2-9 s.
+Resta: ORA-2…6, COMP-4, PERS-9…14; e2e della webapp da rilanciare e da scrivere per MOF, nomine, liquidazione e fascicolo.
 
 ## 2026-11-03: budget del MOF (COMP-1)
 
