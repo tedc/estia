@@ -47,8 +47,8 @@ db 112, api 486, web 9), 51 saltati come specifiche (`// TASK <ID>`). E2e della 
 
 L'umano chiede di tenere d'occhio `teachers-table` (nella cartella Sites dell'umano, fuori dal
 repository: strumento della referente delle supplenze del Buontalenti, JS senza framework). A ogni
-sessione: `git -C ~/Sites/teachers-table log --oneline a19dd96..HEAD` (ultimo commit esaminato:
-**a19dd96** del 30/10); per ogni novità sulle supplenze aggiornare le schede `SUB-*` o il cruscotto
+sessione: `git -C ~/Sites/teachers-table log --oneline 0cf25d4..HEAD` (ultimo commit esaminato:
+**0cf25d4** del 3/11); per ogni novità sulle supplenze aggiornare le schede `SUB-*` o il cruscotto
 (`packages/domain/src/cover.ts`, `apps/api/src/cover/cover.service.ts`), poi aggiornare qui l'hash.
 Solo lettura: non si modifica e non si copiano mai i suoi dati (orario vero, cifrato, fuori da git).
 
