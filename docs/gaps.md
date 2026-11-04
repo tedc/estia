@@ -59,8 +59,8 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | [PERS-12](tasks/PERS-12.md) | Decreti di assenza e conteggi per tipo di contratto | difficile | — |
 | [PERS-14](tasks/PERS-14.md) | Ore eccedenti e attività aggiuntive | media | — |
 | [INT-1](tasks/INT-1.md) | Interoperabilità con SIDI, NoiPA e PDND: cosa esiste davvero | umano | — (serve l'umano: credenziali e contatti) |
+| [COMP-4](tasks/COMP-4.md) | Rendiconto precompilato con le ore che il registro conosce | media | — |
 | [ORG-2](tasks/ORG-2.md) | Organigramma pubblico in Amministrazione trasparente | media | — |
-| [COMP-3](tasks/COMP-3.md) | Rendiconto delle attività e liquidazione dei compensi | difficile | — |
 | [TXT-1](tasks/TXT-1.md) | Formato dei libri e tetti di spesa per formato | difficile | — |
 | [TXT-2](tasks/TXT-2.md) | I libri dello studente e della classe, con i collegamenti digitali | media | — |
 | [DEL-1](tasks/DEL-1.md) | Votazione segreta | difficile | — |
@@ -282,6 +282,7 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | ORG-1: organigramma dell'anno (incarichi, coordinatori, dipartimenti e commissioni) | 2026-10-27 |
 | COMP-1: budget del MOF (assegnazioni, variazioni motivate, voci della contrattazione) | 2026-11-03 |
 | COMP-2: nomine del DS sul budget, protocollate, accettate o rifiutate dal personale nel registro | 2026-11-03 |
+| COMP-3: rendiconto delle nomine, verifica del DS, pagamento e prospetto CSV del DSGA (precompilazione dal registro: COMP-4) | 2026-11-04 |
 | SUB-3: cruscotto delle supplenze con ore già coperte («Togli»), ore contese e nessuno disponibile in cima | 2026-10-29 |
 | SUB-2: foglio firme delle supplenze del giorno (stampa per plesso) e copia in testo | 2026-10-29 |
 | SUB-5: il sostegno nelle supplenze (in classe non copre, liberato dallo studente seguito assente, prima i colleghi di sostegno) | 2026-10-29 |

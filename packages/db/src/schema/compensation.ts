@@ -1,5 +1,14 @@
 import { sql } from 'drizzle-orm';
-import { check, date, index, integer, pgTable, text, timestamp } from 'drizzle-orm/pg-core';
+import {
+  check,
+  date,
+  index,
+  integer,
+  pgTable,
+  text,
+  timestamp,
+  uniqueIndex,
+} from 'drizzle-orm/pg-core';
 import { cancellationColumns, sameSchool, tenantColumns, tenantKey } from './columns';
 import {
   appointmentStatusEnum,
@@ -177,6 +186,59 @@ export const staffAppointments = pgTable(
       'staff_appointments_staff_assignment_fk',
       { schoolId: t.schoolId, column: t.staffAssignmentId },
       staffAssignments,
+    ),
+  ],
+);
+
+/**
+ * The report of the activities done under an accepted appointment (rendiconto): the hours done
+ * (by the hour) and what was done, with the amount due; the principal approves an amount up to it
+ * or rejects it with a note (the person then reports again); the DSGA records the payment.
+ */
+export const appointmentReports = pgTable(
+  'appointment_reports',
+  {
+    ...tenantColumns(),
+    appointmentId: text('appointment_id').notNull(),
+    hoursDone: integer('hours_done'),
+    activities: text('activities').notNull(),
+    dueCents: integer('due_cents').notNull(),
+    submittedBy: text('submitted_by')
+      .notNull()
+      .references(() => users.id),
+    reviewedBy: text('reviewed_by').references(() => users.id),
+    reviewedAt: timestamp('reviewed_at', { withTimezone: true }),
+    approvedCents: integer('approved_cents'),
+    reviewNote: text('review_note'),
+    paidOn: date('paid_on'),
+    paidBy: text('paid_by').references(() => users.id),
+    // E.g. the number of the payroll run or of the payment order.
+    paymentReference: text('payment_reference'),
+    ...cancellationColumns(),
+  },
+  (t) => [
+    tenantKey('appointment_reports', t),
+    index('appointment_reports_appointment_idx').on(t.appointmentId),
+    // One live report per appointment: a rejected or cancelled one makes room for the next.
+    uniqueIndex('appointment_reports_live_idx')
+      .on(t.appointmentId)
+      .where(
+        sql`${t.cancelledAt} is null and not (${t.reviewedAt} is not null and ${t.approvedCents} is null)`,
+      ),
+    check('appointment_reports_activities_check', sql`btrim(${t.activities}) <> ''`),
+    check('appointment_reports_hours_check', sql`${t.hoursDone} is null or ${t.hoursDone} >= 0`),
+    check(
+      'appointment_reports_review_check',
+      sql`(${t.reviewedAt} is null and ${t.reviewedBy} is null and ${t.approvedCents} is null and ${t.reviewNote} is null) or (${t.reviewedAt} is not null and ${t.reviewedBy} is not null and ((${t.approvedCents} between 0 and ${t.dueCents}) or (${t.approvedCents} is null and ${t.reviewNote} is not null and btrim(${t.reviewNote}) <> '')))`,
+    ),
+    check(
+      'appointment_reports_payment_check',
+      sql`(${t.paidOn} is null and ${t.paidBy} is null and ${t.paymentReference} is null) or (${t.paidOn} is not null and ${t.paidBy} is not null and ${t.approvedCents} is not null)`,
+    ),
+    sameSchool(
+      'appointment_reports_appointment_fk',
+      { schoolId: t.schoolId, column: t.appointmentId },
+      staffAppointments,
     ),
   ],
 );

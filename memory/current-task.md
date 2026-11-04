@@ -2,7 +2,7 @@
 
 > Stato vivo: si sovrascrive a fine sessione (`/handoff`). Solo lo stato attuale, la storia sta
 > in `docs/devlog.md`.
-> Aggiornato: 2026-11-03
+> Aggiornato: 2026-11-04
 
 ## Dove siamo
 
@@ -10,7 +10,7 @@ Registro core completo nell'API e nella webapp (registro di classe, voti, presen
 comunicazioni, colloqui, orario, scrutini, PEI/PDP/PFI, famiglie, moduli, uscite, segreteria alunni,
 organi e delibere, protocollo con PEC finta, albo e trasparenza, pagoPA con driver finto, libri,
 competenze, notifiche). Personale: sportello, assenze, supplenze dell'ultimo minuto (ore liberate
-dalle classi fuori, evento `work_placement`, motivi nel cruscotto), organigramma dell'anno (ORG-1), budget del MOF con la contrattazione (COMP-1, `/segreteria/mof`), nomine del DS accettate dal personale (COMP-2, `/segreteria/nomine`).
+dalle classi fuori, evento `work_placement`, motivi nel cruscotto), organigramma dell'anno (ORG-1), budget del MOF con la contrattazione (COMP-1, `/segreteria/mof`), nomine del DS accettate dal personale, rendiconto e liquidazione (COMP-2 e COMP-3, `/segreteria/nomine`).
 SPID/CIE: lato OIDC provato con un provider finto; SAML e adesione da fare (AUTH-1, AUTH-4).
 
 Stile della web (scelte dell'umano 26-27/10): istituzionale e curato sullo stile di Linear,
@@ -18,8 +18,8 @@ Titillium Web, colori del Ministero (`#0066CC`, `#003366`), icone Phosphor, cont
 su React Aria in tutte le schermate (`apps/web/src/components/fields.tsx`; negli e2e `pick`,
 `fillDate`, `fillTime` di `apps/web/e2e/fixtures.ts`). Dettagli: `docs/ui-design.md`.
 
-Migrazioni fino a 0128. `pnpm check` verde il 3/11 con il database attivo: 1006 test (dominio 406,
-db 111, api 480, web 9), 51 saltati come specifiche (`// TASK <ID>`). E2e della webapp: 36/36 il
+Migrazioni fino a 0130. `pnpm check` verde il 4/11 con il database attivo: 1022 test (dominio 415,
+db 112, api 486, web 9), 51 saltati come specifiche (`// TASK <ID>`). E2e della webapp: 36/36 il
 27/10 **prima** di ORG-1; dopo ORG-1 non rilanciati (disco quasi pieno), e la pagina
 `/organigramma` non ha ancora un e2e. Il commit rilancia `pnpm check` da solo.
 
@@ -37,8 +37,8 @@ db 111, api 480, web 9), 51 saltati come specifiche (`// TASK <ID>`). E2e della 
    visione) e SUB-4. L'e2e `admin.e2e.ts` delle supplenze è cambiato (clic sul nome e conferma) e va
    rilanciato con gli altri.
 4. **Priorità dell'umano: la segreteria digitale**, fase 9
-   (`docs/plans/2026-10-27-segreteria-digitale.md`): COMP-1 e COMP-2 fatte il 3/11; ora COMP-3 (rendiconto
-   e liquidazione); PERS-8 (fascicolo) sblocca PERS-9, 11, 12, 14;
+   (`docs/plans/2026-10-27-segreteria-digitale.md`): COMP-1, 2 e 3 fatte il 3-4/11 (COMP-4, ore precompilate,
+   è media); PERS-8 (fascicolo) sblocca PERS-9, 11, 12, 14;
    ORG-2 (organigramma pubblico). Libri di testo: TXT-1…4. Una migrazione per volta.
 5. Poi, dall'indice `docs/gaps.md`: medie OPS-1, STAT-1, MOB-1, CLI-1, PUB-1, TS-1; le difficili
    con le specifiche già scritte.

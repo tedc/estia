@@ -5,6 +5,15 @@ Breve: i dettagli stanno nei commit e nei documenti.
 
 
 
+## 2026-11-04: rendiconto e liquidazione delle nomine (COMP-3)
+
+Entrato: COMP-3. Tabella `appointment_reports` (0129 e 0130 con il trigger della verifica e del
+pagamento una volta sola), `apps/api/src/compensation/reports.service.ts`, regole in
+`packages/domain/src/compensation-reports.ts`; nello sportello «Rendiconta», in `/segreteria/nomine`
+la verifica del DS e il blocco «Liquidazione» del DSGA con il prospetto CSV. Provato in dev dal
+rendiconto al pagamento. Nuova scheda COMP-4 (ore precompilate dal registro).
+Resta: COMP-4; e2e della webapp da rilanciare e da scrivere per MOF, nomine e liquidazione.
+
 ## 2026-11-03: budget del MOF (COMP-1)
 
 Entrato: COMP-1, budget del fondo d'istituto: tabelle `compensation_funds`, `compensation_variations`,

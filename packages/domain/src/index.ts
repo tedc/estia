@@ -10,6 +10,7 @@ export * from './class-events';
 export * from './clock';
 export * from './communications';
 export * from './compensation';
+export * from './compensation-reports';
 export * from './competences';
 export * from './consents';
 export * from './cover';

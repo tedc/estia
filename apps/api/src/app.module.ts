@@ -39,6 +39,7 @@ import { AppointmentsController } from './compensation/appointments.controller';
 import { AppointmentsService } from './compensation/appointments.service';
 import { CompensationController } from './compensation/compensation.controller';
 import { CompensationService } from './compensation/compensation.service';
+import { ReportsService } from './compensation/reports.service';
 import { CompetencesController } from './competences/competences.controller';
 import { CompetencesService } from './competences/competences.service';
 import type { AppConfig } from './config';
@@ -256,6 +257,7 @@ export class AppModule implements OnApplicationShutdown {
         OrganizationService,
         CompensationService,
         AppointmentsService,
+        ReportsService,
         ProtocolFilesService,
       ],
       exports: [AUTH],

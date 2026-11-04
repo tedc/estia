@@ -552,3 +552,10 @@ export const APPOINTMENT_STATUS_LABELS: Record<string, string> = {
   accepted: 'Accettata',
   declined: 'Rifiutata',
 };
+
+export const REPORT_STATE_LABELS: Record<string, string> = {
+  submitted: 'Rendiconto da verificare',
+  approved: 'Rendiconto approvato',
+  rejected: 'Rendiconto da rifare',
+  paid: 'Pagato',
+};

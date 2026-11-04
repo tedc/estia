@@ -3,7 +3,13 @@
 import { type Appointment, AppointmentSchema } from '@registro/contracts';
 import { useState } from 'react';
 import { z } from 'zod';
-import { APPOINTMENT_STATUS_LABELS, euro, formatDate, todayIso } from '@/lib/format';
+import {
+  APPOINTMENT_STATUS_LABELS,
+  euro,
+  formatDate,
+  REPORT_STATE_LABELS,
+  todayIso,
+} from '@/lib/format';
 import { useSession } from './session';
 import { useToast } from './toast';
 import { Block, Dialog, ErrorNote } from './ui';
@@ -14,6 +20,25 @@ export const APPOINTMENT_TONE: Record<string, string> = {
   accepted: 'green',
   declined: 'red',
 };
+
+export const REPORT_TONE: Record<string, string> = {
+  submitted: 'amber',
+  approved: 'green',
+  rejected: 'red',
+  paid: 'green',
+};
+
+/** The state of the report of an appointment, with the approved amount once reviewed. */
+export function ReportTag({ report }: { report: NonNullable<Appointment['report']> }) {
+  return (
+    <span className={`tag ${REPORT_TONE[report.state] ?? ''}`}>
+      {REPORT_STATE_LABELS[report.state]}
+      {report.approvedCents !== null && report.state !== 'rejected'
+        ? `: ${euro(report.approvedCents)}`
+        : ''}
+    </span>
+  );
+}
 
 /** «300,00 €, forfait» or «10 ore × 17,50 € = 175,00 €». */
 export function compensationOf(
@@ -32,6 +57,7 @@ export function MyAppointments() {
   const { call } = useSession();
   const toast = useToast();
   const [declining, setDeclining] = useState<Appointment | null>(null);
+  const [reporting, setReporting] = useState<Appointment | null>(null);
   const [reason, setReason] = useState('');
   const { data, error, reload } = useLoad(
     () => call('/appointments/mine', { schema: z.array(AppointmentSchema) }),
@@ -62,7 +88,21 @@ export function MyAppointments() {
                 <small>Rispondi entro il {formatDate(a.respondBy)}.</small>
               ) : null}
               {a.declineReason ? <small>Motivo: {a.declineReason}</small> : null}
+              {a.report ? (
+                <small>
+                  <ReportTag report={a.report} />
+                  {a.report.reviewNote ? ` ${a.report.reviewNote}` : ''}
+                  {a.report.paidOn ? ` · il ${formatDate(a.report.paidOn)}` : ''}
+                </small>
+              ) : null}
             </div>
+            {a.status === 'accepted' &&
+            a.startsOn <= today &&
+            (!a.report || a.report.state === 'rejected') ? (
+              <button type="button" className="btn small line" onClick={() => setReporting(a)}>
+                Rendiconta
+              </button>
+            ) : null}
             {a.status === 'issued' && a.respondBy >= today ? (
               <div className="actions">
                 <button
@@ -95,6 +135,16 @@ export function MyAppointments() {
           </li>
         ))}
       </ul>
+      {reporting ? (
+        <ReportDialog
+          appointment={reporting}
+          onClose={() => setReporting(null)}
+          onDone={() => {
+            setReporting(null);
+            void reload();
+          }}
+        />
+      ) : null}
       {declining ? (
         <Dialog title={`Rifiuta la nomina «${declining.title}»`} onClose={() => setDeclining(null)}>
           <form
@@ -134,5 +184,76 @@ export function MyAppointments() {
         </Dialog>
       ) : null}
     </Block>
+  );
+}
+
+/** The report of the activities done: the hours (by the hour) and what was done. */
+function ReportDialog({
+  appointment: a,
+  onClose,
+  onDone,
+}: {
+  appointment: Appointment;
+  onClose: () => void;
+  onDone: () => void;
+}) {
+  const { call } = useSession();
+  const toast = useToast();
+  const [hours, setHours] = useState(a.hours ? String(a.hours) : '');
+  const [activities, setActivities] = useState('');
+  const hourly = a.basis === 'hourly';
+  return (
+    <Dialog title={`Rendiconto: ${a.title}`} onClose={onClose}>
+      <form
+        className="form"
+        onSubmit={async (e) => {
+          e.preventDefault();
+          if (
+            await toast.run(
+              () =>
+                call(`/appointments/${a.id}/report`, {
+                  method: 'POST',
+                  body: { activities, ...(hourly ? { hoursDone: Number(hours) } : {}) },
+                }),
+              'Rendiconto inviato al dirigente',
+            )
+          )
+            onDone();
+        }}
+      >
+        {hourly ? (
+          <label className="field">
+            Ore svolte (nominate: {a.hours})
+            <input
+              required
+              inputMode="numeric"
+              pattern="[0-9]+"
+              value={hours}
+              onChange={(e) => setHours(e.target.value)}
+            />
+          </label>
+        ) : null}
+        <label className="field">
+          Attività svolte
+          <textarea
+            required
+            minLength={3}
+            maxLength={5000}
+            value={activities}
+            onChange={(e) => setActivities(e.target.value)}
+            placeholder="Cosa hai fatto e quando: incontri, date, prodotti"
+          />
+        </label>
+        {a.report?.state === 'rejected' && a.report.reviewNote ? (
+          <p className="callout amber">Il dirigente chiede: {a.report.reviewNote}</p>
+        ) : null}
+        <p className="label">
+          Si pagano al massimo le ore della nomina; il dirigente verifica, poi il DSGA liquida.
+        </p>
+        <button type="submit" className="btn accent">
+          Invia il rendiconto
+        </button>
+      </form>
+    </Dialog>
   );
 }

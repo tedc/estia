@@ -177,6 +177,7 @@
 | `compensation_variations` | `cvr` | variazione motivata di un'assegnazione, in più o in meno; mai sotto il già ripartito né sotto zero |
 | `compensation_lines`   | `cln`    | voce della contrattazione d'istituto su un'assegnazione: attività o figura, a ore (ore × tariffa, controllato dal database) o forfait; la somma non supera mai il budget |
 | `staff_appointments`   | `apn`    | nomina del dirigente su una voce della contrattazione: incarico, compiti, periodo, compenso previsto (a ore o forfait), scadenza per rispondere, protocollo in uscita riservato alla persona; `issued`, poi `accepted` o `declined` (con motivo) una volta sola; accettata impegna il budget e, con un tipo, crea l'incarico dell'organigramma; si revoca con motivo |
+| `appointment_reports`  | `apr`    | rendiconto di una nomina accettata: ore svolte (a ore) e attività, con quanto spetta (mai oltre le ore della nomina); il DS approva un importo fino a quello o lo rimanda con una nota (si rendiconta di nuovo); il DSGA registra il pagamento con data e riferimento; un solo rendiconto vivo per nomina; ritirabile prima della verifica |
 
 ## Regole di dominio già implementate
 

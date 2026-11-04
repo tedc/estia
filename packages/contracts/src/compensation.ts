@@ -67,6 +67,7 @@ export const CompensationBudgetSchema = z.object({
     distributedCents: z.number(),
     availableCents: z.number(),
     committedCents: z.number(),
+    paidCents: z.number(),
   }),
   funds: z.array(
     z.object({
@@ -82,6 +83,8 @@ export const CompensationBudgetSchema = z.object({
       availableCents: z.number(),
       /** Of accepted appointments (nomine). */
       committedCents: z.number(),
+      /** Of reports paid. */
+      paidCents: z.number(),
       variations: z.array(
         z.object({
           id: z.string(),
@@ -104,6 +107,7 @@ export const CompensationBudgetSchema = z.object({
           promisedCents: z.number(),
           /** Of accepted appointments. */
           committedCents: z.number(),
+          paidCents: z.number(),
           cancelled: Cancelled,
         }),
       ),
@@ -143,6 +147,48 @@ export const DeclineAppointmentSchema = z.object({
 });
 export type DeclineAppointment = z.infer<typeof DeclineAppointmentSchema>;
 
+export const REPORT_STATES = ['submitted', 'approved', 'rejected', 'paid'] as const;
+
+/** The report of the activities done (rendiconto): hours by the hour, what was done always. */
+export const SubmitReportSchema = z.object({
+  hoursDone: z.number().int().min(0).max(100_000).optional(),
+  activities: z.string().trim().min(3).max(5000),
+});
+export type SubmitReport = z.infer<typeof SubmitReportSchema>;
+
+/** The principal approves an amount up to what is due (all of it by default) or rejects with a note. */
+export const ReviewReportSchema = z.discriminatedUnion('decision', [
+  z.object({
+    decision: z.literal('approve'),
+    approvedCents: z.number().int().min(0).max(1_000_000_000).optional(),
+    note: z.string().trim().max(1000).optional(),
+  }),
+  z.object({ decision: z.literal('reject'), note: z.string().trim().min(3).max(1000) }),
+]);
+export type ReviewReport = z.infer<typeof ReviewReportSchema>;
+
+/** The DSGA records the payment of approved reports, e.g. with the payroll run. */
+export const PayReportsSchema = z.object({
+  reportIds: z.array(idOf('appointmentReport')).min(1).max(500),
+  paidOn: DateSchema,
+  paymentReference: z.string().trim().max(300).optional(),
+});
+export type PayReports = z.infer<typeof PayReportsSchema>;
+
+export const AppointmentReportSchema = z.object({
+  id: z.string(),
+  hoursDone: z.number().nullable(),
+  activities: z.string(),
+  dueCents: z.number(),
+  state: z.enum(REPORT_STATES),
+  submittedAt: z.string(),
+  approvedCents: z.number().nullable(),
+  reviewNote: z.string().nullable(),
+  paidOn: z.string().nullable(),
+  paymentReference: z.string().nullable(),
+});
+export type AppointmentReport = z.infer<typeof AppointmentReportSchema>;
+
 export const AppointmentSchema = z.object({
   id: z.string(),
   userId: z.string(),
@@ -167,6 +213,8 @@ export const AppointmentSchema = z.object({
   assignmentKind: z.enum(STAFF_ASSIGNMENT_KINDS).nullable(),
   cancelled: z.boolean(),
   cancellationReason: z.string().nullable(),
+  /** The latest report not withdrawn, if any. */
+  report: AppointmentReportSchema.nullable(),
 });
 export type Appointment = z.infer<typeof AppointmentSchema>;
 
@@ -174,3 +222,21 @@ export const IssuedAppointmentsSchema = z.object({
   ids: z.array(z.string()),
   protocolSignatures: z.array(z.string()),
 });
+
+/** The settlement of the year, by person and line: approved reports, paid or still to pay. */
+export const PayrollSchema = z.array(
+  z.object({
+    reportId: z.string(),
+    userId: z.string(),
+    displayName: z.string(),
+    appointmentTitle: z.string(),
+    lineTitle: z.string(),
+    fundTitle: z.string(),
+    fundKind: z.enum(MOF_FUND_KINDS),
+    approvedCents: z.number(),
+    approvedStateCents: z.number(),
+    paidOn: z.string().nullable(),
+    paymentReference: z.string().nullable(),
+  }),
+);
+export type Payroll = z.infer<typeof PayrollSchema>;

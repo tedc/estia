@@ -1726,3 +1726,15 @@ il protocollo e l'autore registrato fanno da firma, come per le decisioni dello 
 
 **Da verificare** con un DS: se la scadenza per rispondere serve, cosa succede a una nomina scaduta
 senza risposta (oggi resta «da accettare» e la segreteria la revoca), se il rifiuto va motivato.
+
+## 2026-11-04 — Rendiconto e liquidazione delle nomine
+
+COMP-3. Chi ha accettato una nomina la rendiconta quando l'incarico è cominciato: a ore dichiara le
+ore svolte, sempre scrive le attività; spetta al massimo il compenso della nomina (ore svolte oltre
+quelle nominate non si pagano). Il **dirigente** verifica: approva quanto spetta o meno, con una
+nota, oppure rimanda il rendiconto con una nota obbligatoria, e la persona ne scrive uno nuovo (il
+rimandato resta). Il **DSGA** registra il pagamento dei rendiconti approvati, anche molti insieme,
+con data e riferimento (per esempio il cedolino unico), e scarica il prospetto CSV per persona e voce
+con lordo dipendente e lordo Stato. Il budget mostra il **pagato** accanto all'impegnato. Il formato
+per caricare i compensi su NoiPA resta a INT-1; la precompilazione delle ore da ciò che il registro
+sa è COMP-4.

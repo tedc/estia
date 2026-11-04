@@ -37,6 +37,7 @@ import { registerProtocolEntry } from '../protocol/register';
 import { titolarioClass } from '../protocol/titolario';
 import { cancellationBy } from '../register/cancellation';
 import type { SchoolContext } from '../school-context/school-context';
+import { latestReports, reportView } from './reports.service';
 
 /** Titolario: VII.6 «Incarichi, valutazione e disciplina». */
 const APPOINTMENT_CLASS_CODE = 'VII.6';
@@ -318,6 +319,10 @@ export class AppointmentsService {
       .innerJoin(compensationFunds, eq(compensationFunds.id, compensationLines.fundId))
       .where(where)
       .orderBy(desc(staffAppointments.createdAt), staffAppointments.id);
+    const reports = await latestReports(
+      tx,
+      rows.map((r) => r.a.id),
+    );
     return rows.map(({ a, displayName, number, year, lineTitle, fundTitle }) => ({
       id: a.id,
       userId: a.userId,
@@ -341,6 +346,7 @@ export class AppointmentsService {
       assignmentKind: a.assignmentKind,
       cancelled: a.cancelledAt !== null,
       cancellationReason: a.cancellationReason,
+      report: viewOf(reports.get(a.id)),
     }));
   }
 
@@ -363,6 +369,8 @@ export class AppointmentsService {
     return row;
   }
 }
+
+const viewOf = (r: Parameters<typeof reportView>[0] | undefined) => (r ? reportView(r) : null);
 
 /** What a line already promises: appointments issued or accepted, not declined nor revoked. */
 export async function promisedOn(tx: TenantTransaction, lineId: string): Promise<number> {
