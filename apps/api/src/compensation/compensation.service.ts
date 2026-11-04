@@ -45,11 +45,12 @@ const LINE_PROBLEMS: Record<LineProblem, string> = {
 
 const RATE_LABELS: Record<keyof typeof CCNL_HOURLY_RATES_CENTS, string> = {
   teacher_teaching: 'Docente, ore di insegnamento',
-  teacher_other: 'Docente, attività funzionali',
-  dsga: 'DSGA',
-  admin_assistant: 'Assistente amministrativo',
-  technical_assistant: 'Assistente tecnico',
-  school_assistant: 'Collaboratore scolastico',
+  teacher_other: 'Docente, ore non di insegnamento',
+  teacher_recovery_course: 'Docente, corsi di recupero',
+  dsga: 'DSGA e funzionari, ore diurne',
+  admin_assistant: 'Assistente amministrativo, ore diurne',
+  technical_assistant: 'Assistente tecnico, ore diurne',
+  school_assistant: 'Collaboratore o operatore scolastico, ore diurne',
 };
 
 const euro = (cents: number) =>

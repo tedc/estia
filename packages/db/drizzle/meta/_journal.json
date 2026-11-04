@@ -932,6 +932,13 @@
       "when": 1793782067139,
       "tag": "0132_staff_records_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 133,
+      "version": "7",
+      "when": 1793784424789,
+      "tag": "0133_staff_qualification_areas",
+      "breakpoints": true
     }
   ]
 }

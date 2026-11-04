@@ -580,9 +580,10 @@ export type AppointmentStatus = (typeof APPOINTMENT_STATUSES)[number];
 
 /**
  * The legal position of a member of the personnel (qualifica): a teacher, a teacher of Catholic
- * religion, the principal, the DSGA, the ATA profiles of the CCNL (administrative, technical and
- * school assistants, cook, nurse, wardrobe keeper, farm worker), something else. **Da verificare**
- * with a DSGA against the profiles of the CCNL in force.
+ * religion, the principal, and the ATA profiles of the CCNL Istruzione e ricerca 2019-21 by area:
+ * collaboratori (school assistant), operatori (school operator, from 2027/28; agrarian services
+ * operator, the old farm worker), assistenti (administrative, technical, cook, nurse, wardrobe
+ * keeper), funzionari ed elevata qualificazione (DSGA, officer). Add values, never rename.
  */
 export const STAFF_QUALIFICATIONS = [
   'teacher',
@@ -597,6 +598,8 @@ export const STAFF_QUALIFICATIONS = [
   'wardrobe_keeper',
   'farm_worker',
   'other',
+  'school_operator',
+  'officer',
 ] as const;
 export type StaffQualification = (typeof STAFF_QUALIFICATIONS)[number];
 

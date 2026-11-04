@@ -122,7 +122,7 @@ describe.skipIf(!HAS_TEST_DATABASE)('MOF budget, end to end', () => {
     });
     expect(fis.lines.map((l: { cancelled: boolean }) => l.cancelled)).toEqual([true, false]);
     expect(budget.totals.budgetCents).toBe(210_000);
-    expect(budget.ccnlRates[0]).toMatchObject({ cents: 3500 });
+    expect(budget.ccnlRates[0]).toMatchObject({ cents: 3850 });
   });
 
   it('keeps another school out', async () => {

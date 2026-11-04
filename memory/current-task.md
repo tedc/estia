@@ -18,7 +18,7 @@ Titillium Web, colori del Ministero (`#0066CC`, `#003366`), icone Phosphor, cont
 su React Aria in tutte le schermate (`apps/web/src/components/fields.tsx`; negli e2e `pick`,
 `fillDate`, `fillTime` di `apps/web/e2e/fixtures.ts`). Dettagli: `docs/ui-design.md`.
 
-Migrazioni fino a 0132. `pnpm check` verde il 4/11 con il database attivo: 1027 test (dominio 415,
+Migrazioni fino a 0133. `pnpm check` verde il 4/11 con il database attivo: 1027 test (dominio 415,
 db 112, api 491, web 9), 51 saltati come specifiche (`// TASK <ID>`). E2e della webapp: 36/36 il
 27/10 **prima** di ORG-1; dopo ORG-1 non rilanciati (disco quasi pieno), e la pagina
 `/organigramma` non ha ancora un e2e. Il commit rilancia `pnpm check` da solo.

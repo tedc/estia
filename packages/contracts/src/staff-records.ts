@@ -14,6 +14,8 @@ export const STAFF_QUALIFICATIONS = [
   'wardrobe_keeper',
   'farm_worker',
   'other',
+  'school_operator',
+  'officer',
 ] as const;
 export const EMPLOYMENT_KINDS = [
   'permanent',

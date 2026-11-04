@@ -571,8 +571,10 @@ export const STAFF_QUALIFICATION_LABELS: Record<string, string> = {
   cook: 'Cuoco',
   nurse: 'Infermiere',
   wardrobe_keeper: 'Guardarobiere',
-  farm_worker: 'Addetto alle aziende agrarie',
+  farm_worker: 'Operatore dei servizi agrari',
   other: 'Altro',
+  school_operator: 'Operatore scolastico',
+  officer: 'Funzionario',
 };
 
 export const EMPLOYMENT_KIND_LABELS: Record<string, string> = {

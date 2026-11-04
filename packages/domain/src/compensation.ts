@@ -7,9 +7,9 @@
 import type { CompensationBasis } from './vocabulary';
 
 /**
- * Contributions and taxes borne by the State on the gross for the employee: pension (INPDAP,
- * 24.20%) and IRAP (8.50%), so lordo Stato = lordo dipendente × 1.327. **Da verificare** with a
- * DSGA, kept in thousandths to stay in integers.
+ * Contributions and taxes borne by the State on the gross for the employee: pension (INPS ex
+ * INPDAP, 24.20%) and IRAP (8.50%, D.Lgs. 446/1997 art. 16), so lordo Stato = lordo dipendente ×
+ * 1.327, as in the bargaining reports of the schools. Kept in thousandths to stay in integers.
  */
 export const STATE_GROSS_FACTOR_THOUSANDTHS = 1327;
 
@@ -19,16 +19,23 @@ export function grossStateCents(grossEmployeeCents: number): number {
 }
 
 /**
- * Hourly rates of the CCNL Scuola (table 5 of the CCNL of 29/11/2007), gross for the employee:
- * a starting point the DSGA may change on each line. **Da verificare** against the CCNL in force.
+ * Hourly rates for additional activities paid by the MOF, gross for the employee, by day (table
+ * E1.6 of the CCNL Istruzione e ricerca 2019-21, in force from 1 January 2024: the rates of 2007
+ * plus 10%): a starting point the DSGA may change on each line. Night or holiday hours of the ATA
+ * personnel are paid more (collaboratori 15,95 / 18,70; assistenti 18,15 / 20,90; funzionari
+ * 22,54 / 26,95): the line takes the rate typed in. A newer CCNL that changes them adds a table.
  */
 export const CCNL_HOURLY_RATES_CENTS = {
-  teacher_teaching: 3500,
-  teacher_other: 1750,
-  dsga: 1850,
-  admin_assistant: 1450,
-  technical_assistant: 1450,
-  school_assistant: 1250,
+  teacher_teaching: 3850,
+  teacher_other: 1925,
+  teacher_recovery_course: 5500,
+  /** Area dei funzionari e dell'elevata qualificazione, the DSGA included. */
+  dsga: 2035,
+  /** Area degli assistenti: administrative and technical assistants, cooks, nurses, wardrobe keepers. */
+  admin_assistant: 1595,
+  technical_assistant: 1595,
+  /** Areas of the collaboratori and of the operatori. */
+  school_assistant: 1375,
 } as const;
 export type CcnlRate = keyof typeof CCNL_HOURLY_RATES_CENTS;
 

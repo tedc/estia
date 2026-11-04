@@ -1701,13 +1701,25 @@ budget sono rifiutati (`over_budget`): prima una variazione motivata. La riga de
 blocca (`FOR UPDATE`) perché due voci scritte insieme non superino il budget.
 
 Il lordo Stato si calcola, non si salva: lordo dipendente × 1,327 (24,20% di contributi e 8,50% di
-IRAP). Le tariffe orarie proposte sono quelle della tabella 5 del CCNL del 29/11/2007 (docente 35 €
-di insegnamento e 17,50 € funzionali; DSGA 18,50; assistenti 14,50; collaboratori 12,50) e si
-possono cambiare su ogni voce. Nuova capacità `compensation.manage`, a DS e DSGA. Impegnato (nomine
-accettate) e liquidato arrivano con COMP-2 e COMP-3, come campi aggiunti alla risposta.
+IRAP). Le tariffe orarie proposte si possono cambiare su ogni voce. Nuova capacità
+`compensation.manage`, a DS e DSGA. Impegnato (nomine accettate) e liquidato arrivano con COMP-2 e
+COMP-3, come campi aggiunti alla risposta.
 
-**Da verificare** con un DSGA: l'elenco delle voci del MOF, il coefficiente 1,327, le tariffe del
-CCNL in vigore, se servono ore non intere.
+**Verificato il 4/11** (l'umano non ha un DSGA a disposizione: controllato sulle fonti):
+- coefficiente 1,327: è il rapporto tra le colonne «lordo Stato» e «lordo dipendente» nelle relazioni
+  tecnico-finanziarie dei contratti integrativi pubblicati dalle scuole (per esempio FIS 2024/25
+  44.823,62 / 33.778,16 = 1,327; ore eccedenti 2.698,48 / 2.033,52 = 1,327);
+- tariffe: quelle del CCNL 2007 (17,50 / 35 €) erano superate. Dal 1/1/2024 la tabella E1.6 del CCNL
+  Istruzione e ricerca 2019-21 le alza del 10%: docenti 38,50 € (insegnamento), 19,25 € (non di
+  insegnamento), 55 € (corsi di recupero); ATA, ore diurne, collaboratori e operatori 13,75 €,
+  assistenti 15,95 €, funzionari ed EQ (DSGA) 20,35 €; notturne o festive e notturne e festive più
+  alte, da scrivere sulla voce. Corrette in `CCNL_HOURLY_RATES_CENTS`;
+- voci del MOF: FIS, funzioni strumentali, incarichi specifici ATA, ore eccedenti per la
+  sostituzione dei colleghi, attività complementari di educazione fisica, aree a rischio e a forte
+  processo immigratorio, valorizzazione del personale (intesa MIM-sindacati annuale, CCNI FMOF).
+  L'indennità di direzione del DSGA e del sostituto si accantona dal FIS: si registra come voce del
+  FIS, non come assegnazione a parte;
+- restano interi: le ore della contrattazione sono ore intere nelle tabelle delle scuole.
 
 ## 2026-11-03 — Nomine: il DS firma, la persona risponde una volta, il budget si impegna all'accettazione
 
@@ -1724,8 +1736,10 @@ dall'organigramma. Nuova capacità `appointments.issue`, solo al dirigente, che 
 le nomine. La firma digitale del documento della nomina arriva con DOC-* (gestione documentale): oggi
 il protocollo e l'autore registrato fanno da firma, come per le decisioni dello sportello.
 
-**Da verificare** con un DS: se la scadenza per rispondere serve, cosa succede a una nomina scaduta
-senza risposta (oggi resta «da accettare» e la segreteria la revoca), se il rifiuto va motivato.
+**Deciso il 4/11** (senza un DS a disposizione, con il criterio più prudente): la scadenza resta,
+perché il budget non può restare promesso a lungo; una nomina scaduta senza risposta resta «da
+accettare» finché il DS non la revoca, così nessun atto cambia da solo; il rifiuto è motivato, perché
+il DS deve poter riassegnare l'incarico sapendo perché. Si rivede se una scuola chiede altro.
 
 ## 2026-11-04 — Rendiconto e liquidazione delle nomine
 
@@ -1748,5 +1762,10 @@ resta tutta. I **documenti** sono quelli del protocollo: il fascicolo personale 
 protocollo (titolario VII, «Personale») legato alla persona (`protocol_files.staff_user_id`, uno per
 persona); aperto quello, le domande dello sportello, le decisioni e le nomine vi entrano da sole, gli
 altri documenti si fascicolano dal protocollo. La persona legge il proprio fascicolo; gli atti
-riservati ad altri compaiono come «Riservato». **Da verificare** con un DSGA: profili ATA e tipi di
-rapporto, la classe del titolario per i fascicoli personali.
+riservati ad altri compaiono come «Riservato». **Verificato il 4/11** sulle fonti: il CCNL Istruzione e ricerca 2019-21 (firmato il 18/1/2024)
+riordina gli ATA in quattro aree: collaboratori (collaboratore scolastico), operatori (operatore
+scolastico, attivo dal 2027/28; operatore dei servizi agrari, l'ex addetto alle aziende agrarie),
+assistenti (amministrativo, tecnico, cuoco, guardarobiere, infermiere), funzionari ed elevata
+qualificazione (DSGA e funzionari). Aggiunti `school_operator` e `officer` (migrazione 0133);
+`farm_worker` resta come valore e si mostra «Operatore dei servizi agrari». Il fascicolo personale
+sta nel titolo VII «Personale» del titolario. Da rivedere a ogni CCNL nuovo.
