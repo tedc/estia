@@ -52,6 +52,7 @@ spezzato su 140, con il profilo liceo 33: i pesi fanno il loro lavoro.
 | ORA-4  | la schermata: impostazioni, bozza per classe, docente e aula, ritocchi, pubblicazione             |
 | ORA-5  | i desiderata dal registro: il docente li scrive entro una data, il DS vede quanti sono accolti   |
 | ORA-6  | lezioni contemporanee fra classi (religione e alternativa, lingue a classi aperte, articolazioni) |
+| ORA-7  | il generatore da solo per chi resta su Argo o Spaggiari: importa i loro fogli, esporta l'orario  |
 
 La pubblicazione scrive `timetable_entries` da una data e chiude le righe vecchie (`valid_to`):
 l'orario ha già la sua storia, il generatore non la riscrive.
@@ -60,3 +61,11 @@ l'orario ha già la sua storia, il generatore non la riscrive.
 
 Il sostegno non si genera: segue gli studenti e si mette dopo, sulle ore della classe. Gli orari su
 più scuole (docenti in due istituti) entrano come ore in cui il docente non c'è.
+
+## Per chi usa Argo o Spaggiari (ORA-7)
+
+Idea dell'umano del 4/11: il generatore usabile anche dalle scuole che restano sul loro registro. È
+la porta d'ingresso migliore: la scuola prova una parte del progetto senza cambiare tutto. Nessuno
+dei due registri ha un'API pubblica per l'orario (Spaggiari usa il suo ODIweb e strumenti di terzi
+con un codice di esportazione; Argo importa da Darwin): si passa dai **file** che già esportano e
+importano, e in parallelo si chiede un'integrazione da partner.

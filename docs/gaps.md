@@ -56,6 +56,7 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | [ORA-2](tasks/ORA-2.md) | Generatore dell'orario: ore delle cattedre, aule, settimana, desiderata | difficile | — |
 | [ORA-3](tasks/ORA-3.md) | Generatore dell'orario: bozza dall'API nel worker | difficile | — |
 | [ORA-4](tasks/ORA-4.md) | Generatore dell'orario: schermata, ritocchi, pubblicazione | difficile | — |
+| [ORA-7](tasks/ORA-7.md) | Generatore dell'orario per chi usa Argo o Spaggiari: importa ed esporta | difficile | — (all'umano: file di esempio e contatti con Argo e Spaggiari) |
 | [PERS-9](tasks/PERS-9.md) | Graduatorie d'istituto e convocazioni dei supplenti | difficile | — |
 | [PERS-11](tasks/PERS-11.md) | Certificati di servizio e dichiarazioni del personale | media | — |
 | [PERS-12](tasks/PERS-12.md) | Decreti di assenza e conteggi per tipo di contratto | difficile | — |
