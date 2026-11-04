@@ -577,3 +577,39 @@ export type CompensationBasis = (typeof COMPENSATION_BASES)[number];
 /** An appointment (nomina) of the principal: issued, then accepted or declined by the person. */
 export const APPOINTMENT_STATUSES = ['issued', 'accepted', 'declined'] as const;
 export type AppointmentStatus = (typeof APPOINTMENT_STATUSES)[number];
+
+/**
+ * The legal position of a member of the personnel (qualifica): a teacher, a teacher of Catholic
+ * religion, the principal, the DSGA, the ATA profiles of the CCNL (administrative, technical and
+ * school assistants, cook, nurse, wardrobe keeper, farm worker), something else. **Da verificare**
+ * with a DSGA against the profiles of the CCNL in force.
+ */
+export const STAFF_QUALIFICATIONS = [
+  'teacher',
+  'religion_teacher',
+  'principal',
+  'dsga',
+  'admin_assistant',
+  'technical_assistant',
+  'school_assistant',
+  'cook',
+  'nurse',
+  'wardrobe_keeper',
+  'farm_worker',
+  'other',
+] as const;
+export type StaffQualification = (typeof STAFF_QUALIFICATIONS)[number];
+
+/**
+ * The kind of employment: permanent (tempo indeterminato), fixed term to 31 August (supplenza
+ * annuale) or to 30 June (fino al termine delle attività didattiche), a short substitution
+ * (supplenza breve e saltuaria), something else.
+ */
+export const EMPLOYMENT_KINDS = [
+  'permanent',
+  'fixed_term_august',
+  'fixed_term_june',
+  'short_term',
+  'other',
+] as const;
+export type EmploymentKind = (typeof EMPLOYMENT_KINDS)[number];

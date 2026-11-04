@@ -107,6 +107,7 @@ export const ID_PREFIX = {
   compensationLine: 'cln',
   staffAppointment: 'apn',
   appointmentReport: 'apr',
+  staffDegree: 'sdg',
 } as const;
 
 /** A public id of one entity, e.g. `idOf('student')` accepts `stu_…` only. */

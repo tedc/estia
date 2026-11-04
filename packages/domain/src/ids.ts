@@ -114,6 +114,7 @@ export const ID_PREFIXES = {
   compensationLine: 'cln',
   staffAppointment: 'apn',
   appointmentReport: 'apr',
+  staffDegree: 'sdg',
   authSession: 'ses',
   authAccount: 'acc',
   authVerification: 'vrf',

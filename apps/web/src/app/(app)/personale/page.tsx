@@ -6,6 +6,7 @@ import {
   StaffRequestSchema,
   SubmittedStaffRequestSchema,
 } from '@registro/contracts';
+import Link from 'next/link';
 import { useState } from 'react';
 import { z } from 'zod';
 import { MyAppointments } from '@/components/appointments';
@@ -51,9 +52,14 @@ export default function MyRequestsPage() {
         title="Sportello del personale"
         subtitle="Ferie, permessi, congedi, malattia e scioperi: ogni domanda è protocollata e decisa dal dirigente o dal DSGA"
         aside={
-          <div className="stats">
-            <Stat label="In attesa" value={pending} tone={pending ? 'amber' : undefined} />
-            <Stat label="Domande" value={mine.length} />
+          <div className="actions">
+            <Link className="btn line" href="/personale/fascicolo">
+              Il mio fascicolo
+            </Link>
+            <div className="stats">
+              <Stat label="In attesa" value={pending} tone={pending ? 'amber' : undefined} />
+              <Stat label="Domande" value={mine.length} />
+            </div>
           </div>
         }
       />

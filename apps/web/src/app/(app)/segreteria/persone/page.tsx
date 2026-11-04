@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { type FormEvent, useState } from 'react';
 import { SelectField } from '@/components/fields';
 import { useSession } from '@/components/session';
@@ -11,7 +12,7 @@ const STAFF = ['principal', 'vice_principal', 'secretary', 'teacher', 'class_coo
 
 /** Staff and families of the school, with their roles; adding someone gives them a role. */
 export default function PeoplePage() {
-  const { call, directory, reload, subjectName, className } = useSession();
+  const { call, can, directory, reload, subjectName, className } = useSession();
   const toast = useToast();
   const [filter, setFilter] = useState<'staff' | 'families'>('staff');
   const [adding, setAdding] = useState(false);
@@ -108,7 +109,13 @@ export default function PeoplePage() {
                 const posts = (directory?.teachings ?? []).filter((t) => t.teacherId === userId);
                 return (
                   <tr key={userId}>
-                    <th scope="row">{p.name}</th>
+                    <th scope="row">
+                      {filter === 'staff' && can.has('staff.admin') ? (
+                        <Link href={`/segreteria/personale/${userId}`}>{p.name}</Link>
+                      ) : (
+                        p.name
+                      )}
+                    </th>
                     <td className="label">{p.email}</td>
                     <td>
                       <div className="tags">

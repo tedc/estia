@@ -1738,3 +1738,15 @@ con data e riferimento (per esempio il cedolino unico), e scarica il prospetto C
 con lordo dipendente e lordo Stato. Il budget mostra il **pagato** accanto all'impegnato. Il formato
 per caricare i compensi su NoiPA resta a INT-1; la precompilazione delle ore da ciò che il registro
 sa è COMP-4.
+
+## 2026-11-04 — Fascicolo del personale: righe con validità e fascicolo nel protocollo
+
+PERS-8. Lo stato giuridico (qualifica, rapporto, classe di concorso, ore, part time, plesso, presa di
+servizio, cessazione con motivo) sta nelle righe di `staff_contracts`, con colonne nuove e facoltative:
+una variazione è una riga nuova dalla sua data, una riga sbagliata si annulla con motivo, la storia
+resta tutta. I **documenti** sono quelli del protocollo: il fascicolo personale è un fascicolo del
+protocollo (titolario VII, «Personale») legato alla persona (`protocol_files.staff_user_id`, uno per
+persona); aperto quello, le domande dello sportello, le decisioni e le nomine vi entrano da sole, gli
+altri documenti si fascicolano dal protocollo. La persona legge il proprio fascicolo; gli atti
+riservati ad altri compaiono come «Riservato». **Da verificare** con un DSGA: profili ATA e tipi di
+rapporto, la classe del titolario per i fascicoli personali.

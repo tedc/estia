@@ -559,3 +559,26 @@ export const REPORT_STATE_LABELS: Record<string, string> = {
   rejected: 'Rendiconto da rifare',
   paid: 'Pagato',
 };
+
+export const STAFF_QUALIFICATION_LABELS: Record<string, string> = {
+  teacher: 'Docente',
+  religion_teacher: 'Docente di religione cattolica',
+  principal: 'Dirigente scolastico',
+  dsga: 'DSGA',
+  admin_assistant: 'Assistente amministrativo',
+  technical_assistant: 'Assistente tecnico',
+  school_assistant: 'Collaboratore scolastico',
+  cook: 'Cuoco',
+  nurse: 'Infermiere',
+  wardrobe_keeper: 'Guardarobiere',
+  farm_worker: 'Addetto alle aziende agrarie',
+  other: 'Altro',
+};
+
+export const EMPLOYMENT_KIND_LABELS: Record<string, string> = {
+  permanent: 'Tempo indeterminato',
+  fixed_term_august: 'Tempo determinato fino al 31 agosto',
+  fixed_term_june: 'Tempo determinato fino al 30 giugno',
+  short_term: 'Supplenza breve e saltuaria',
+  other: 'Altro',
+};

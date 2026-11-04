@@ -37,6 +37,7 @@ import { registerProtocolEntry } from '../protocol/register';
 import { titolarioClass } from '../protocol/titolario';
 import { cancellationBy } from '../register/cancellation';
 import type { SchoolContext } from '../school-context/school-context';
+import { fileForStaff } from '../staff-records/personal-file';
 import { latestReports, reportView } from './reports.service';
 
 /** Titolario: VII.6 «Incarichi, valutazione e disciplina». */
@@ -188,6 +189,7 @@ export class AppointmentsService {
           protocolEntryId: protocol.id,
           issuedBy: ctx.userId,
         });
+        await fileForStaff(tx, ctx, userId, protocol.id);
         ids.push(id);
         signatures.push(protocol.signature);
       }

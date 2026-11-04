@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { CancellationSchema, DateSchema, idOf } from './common';
+import { EMPLOYMENT_KINDS, STAFF_QUALIFICATIONS } from './staff-records';
 
 // Kept in sync with packages/domain/src/vocabulary.ts (a test in apps/api checks it).
 export const STAFF_REQUEST_KINDS = [
@@ -120,6 +121,20 @@ export const RecordStaffContractSchema = z.object({
   weeklyMinutes: z.number().int().min(60).max(3000).optional(),
   /** Part time: the share of a full time, in percent (ferie in proportion). */
   partTimePercent: z.number().int().min(1).max(100).default(100),
+  /** The legal position (PERS-8). */
+  qualification: z.enum(STAFF_QUALIFICATIONS).optional(),
+  employmentKind: z.enum(EMPLOYMENT_KINDS).optional(),
+  /** Classe di concorso, e.g. «A-12», «B-20», «ADSS». */
+  competitionClass: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .regex(/^[A-Z]{1,4}-?\d{0,3}$/, 'expected a classe di concorso like A-12')
+    .optional(),
+  campusId: idOf('campus').optional(),
+  /** Last day of service, with the reason (end of the fixed term, retirement, transfer…). */
+  serviceEndOn: DateSchema.optional(),
+  endReason: z.string().trim().min(3).max(300).optional(),
 });
 
 export const LeaveBalanceQuerySchema = z.object({

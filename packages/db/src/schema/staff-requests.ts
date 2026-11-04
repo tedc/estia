@@ -2,9 +2,16 @@ import { sql } from 'drizzle-orm';
 import { check, date, index, pgTable, smallint, text, timestamp } from 'drizzle-orm/pg-core';
 import { cancellationColumns, sameSchool, tenantColumns, tenantKey } from './columns';
 import { communications } from './communications';
-import { roleEnum, staffRequestKindEnum, staffRequestStatusEnum } from './enums';
+import {
+  employmentKindEnum,
+  roleEnum,
+  staffQualificationEnum,
+  staffRequestKindEnum,
+  staffRequestStatusEnum,
+} from './enums';
 import { protocolEntries } from './protocol';
 import { hourBankEntries, staffAbsences } from './staff';
+import { campuses } from './structure';
 import { users } from './users';
 
 /**
@@ -143,6 +150,14 @@ export const staffContracts = pgTable(
     serviceStartOn: date('service_start_on'),
     weeklyMinutes: smallint('weekly_minutes'),
     partTimePercent: smallint('part_time_percent').notNull().default(100),
+    // The legal position (PERS-8): all optional, the rows of PERS-4 do not have them.
+    qualification: staffQualificationEnum('qualification'),
+    employmentKind: employmentKindEnum('employment_kind'),
+    // Classe di concorso, e.g. «A-12», «B-20», «ADSS» for support.
+    competitionClass: text('competition_class'),
+    campusId: text('campus_id'),
+    serviceEndOn: date('service_end_on'),
+    endReason: text('end_reason'),
     recordedBy: text('recorded_by')
       .notNull()
       .references(() => users.id),
@@ -156,5 +171,35 @@ export const staffContracts = pgTable(
       sql`${t.weeklyMinutes} is null or ${t.weeklyMinutes} between 60 and 3000`,
     ),
     check('staff_contracts_part_time_check', sql`${t.partTimePercent} between 1 and 100`),
+    check(
+      'staff_contracts_service_end_check',
+      sql`${t.serviceEndOn} is null or ${t.serviceStartOn} is null or ${t.serviceEndOn} >= ${t.serviceStartOn}`,
+    ),
+    sameSchool('staff_contracts_campus_fk', { schoolId: t.schoolId, column: t.campusId }, campuses),
+  ],
+);
+
+/** A degree or title of a member of the personnel (titolo di studio), for the personal file. */
+export const staffDegrees = pgTable(
+  'staff_degrees',
+  {
+    ...tenantColumns(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id),
+    // E.g. «Laurea magistrale in Storia dell'arte», «Diploma di tecnico dei servizi di sala».
+    title: text('title').notNull(),
+    institution: text('institution'),
+    year: smallint('year'),
+    recordedBy: text('recorded_by')
+      .notNull()
+      .references(() => users.id),
+    ...cancellationColumns(),
+  },
+  (t) => [
+    tenantKey('staff_degrees', t),
+    index('staff_degrees_user_idx').on(t.userId),
+    check('staff_degrees_title_check', sql`btrim(${t.title}) <> ''`),
+    check('staff_degrees_year_check', sql`${t.year} is null or ${t.year} between 1940 and 2100`),
   ],
 );

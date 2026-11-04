@@ -141,9 +141,14 @@ export const protocolFiles = pgTable(
       .references(() => users.id),
     closedAt: timestamp('closed_at', { withTimezone: true }),
     closedBy: text('closed_by').references(() => users.id),
+    // The personal file of a member of the personnel (fascicolo personale): one per person.
+    staffUserId: text('staff_user_id').references(() => users.id),
   },
   (t) => [
     tenantKey('protocol_files', t),
+    uniqueIndex('protocol_files_staff_user_unique')
+      .on(t.schoolId, t.staffUserId)
+      .where(sql`${t.staffUserId} is not null`),
     uniqueIndex('protocol_files_number_unique').on(t.schoolId, t.classId, t.year, t.number),
     check('protocol_files_number_check', sql`${t.number} > 0`),
     check('protocol_files_subject_check', sql`btrim(${t.subject}) <> ''`),

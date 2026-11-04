@@ -12,6 +12,7 @@ import type {
   SubmittedStaffRequest,
 } from '@registro/contracts';
 import {
+  campuses,
   communicationRecipients,
   communications,
   hourBankEntries,
@@ -55,6 +56,7 @@ import { titolarioClass } from '../protocol/titolario';
 import { cancellationBy, cancellationOf } from '../register/cancellation';
 import type { SchoolContext } from '../school-context/school-context';
 import { staffLeaveRulesOf } from '../school-settings/criteria';
+import { fileForStaff } from '../staff-records/personal-file';
 
 const REFUSALS: Record<StaffRequestRefusal, string> = {
   dates_out_of_order: 'La fine non può precedere l’inizio.',
@@ -168,6 +170,7 @@ export class StaffRequestsService {
         reserved: true,
         reservedFor: [],
       });
+      await fileForStaff(tx, ctx, ctx.userId, protocol.id);
       const recorded = !needsApproval(input.kind);
       const staffAbsenceId = recorded
         ? await insertAbsence(tx, ctx, { ...draft, applicantId: ctx.userId })
@@ -223,6 +226,18 @@ export class StaffRequestsService {
         )
         .limit(1);
       if (!member) throw notFound('member_not_found', 'Persona non del personale della scuola.');
+      if (input.serviceEndOn && input.serviceStartOn && input.serviceEndOn < input.serviceStartOn)
+        throw badRequest(
+          'dates_out_of_order',
+          'La cessazione viene prima della presa di servizio.',
+        );
+      if (input.campusId) {
+        const [campus] = await tx
+          .select({ id: campuses.id })
+          .from(campuses)
+          .where(eq(campuses.id, input.campusId));
+        if (!campus) throw notFound('campus_not_found', 'Plesso inesistente.');
+      }
       await tx.insert(staffContracts).values({
         id,
         schoolId: ctx.schoolId,
@@ -231,6 +246,12 @@ export class StaffRequestsService {
         serviceStartOn: input.serviceStartOn ?? null,
         weeklyMinutes: input.weeklyMinutes ?? null,
         partTimePercent: input.partTimePercent,
+        qualification: input.qualification ?? null,
+        employmentKind: input.employmentKind ?? null,
+        competitionClass: input.competitionClass ?? null,
+        campusId: input.campusId ?? null,
+        serviceEndOn: input.serviceEndOn ?? null,
+        endReason: input.endReason ?? null,
         recordedBy: ctx.userId,
       });
       return {
@@ -320,6 +341,7 @@ export class StaffRequestsService {
         reserved: true,
         reservedFor: [row.applicantId],
       });
+      await fileForStaff(tx, ctx, row.applicantId, protocol.id);
       const staffAbsenceId = approved ? await insertAbsence(tx, ctx, row) : null;
       let hourBankEntryId: string | null = null;
       if (approved && row.kind === 'short_permit' && row.minutes !== null) {

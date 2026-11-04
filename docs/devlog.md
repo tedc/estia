@@ -12,7 +12,11 @@ pagamento una volta sola), `apps/api/src/compensation/reports.service.ts`, regol
 `packages/domain/src/compensation-reports.ts`; nello sportello «Rendiconta», in `/segreteria/nomine`
 la verifica del DS e il blocco «Liquidazione» del DSGA con il prospetto CSV. Provato in dev dal
 rendiconto al pagamento. Nuova scheda COMP-4 (ore precompilate dal registro).
-Resta: COMP-4; e2e della webapp da rilanciare e da scrivere per MOF, nomine e liquidazione.
+Poi PERS-8, fascicolo del personale: colonne nuove di `staff_contracts`, tabella `staff_degrees`,
+`protocol_files.staff_user_id` (0131 e 0132), modulo `apps/api/src/staff-records/`, pagine
+`/segreteria/personale/[id]` (dal nome in «Personale e famiglie») e `/personale/fascicolo`.
+Aggiornata SUB-4 con le regole nuove dell'anticipo di `teachers-table` (0cf25d4).
+Resta: COMP-4, PERS-9…14; e2e della webapp da rilanciare e da scrivere per MOF, nomine, liquidazione e fascicolo.
 
 ## 2026-11-03: budget del MOF (COMP-1)
 

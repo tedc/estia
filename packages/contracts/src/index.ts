@@ -33,6 +33,7 @@ export * from './school-settings';
 export * from './scrutiny';
 export * from './secretariat';
 export * from './staff';
+export * from './staff-records';
 export * from './staff-requests';
 export * from './statistics';
 export * from './structure';

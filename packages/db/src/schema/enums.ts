@@ -27,6 +27,7 @@ import {
   DOCUMENT_KINDS,
   DOCUMENT_STATUSES,
   ELECTORAL_CATEGORIES,
+  EMPLOYMENT_KINDS,
   ENROLLMENT_END_REASONS,
   EXEMPTION_KINDS,
   FIELD_TRIP_KINDS,
@@ -54,6 +55,7 @@ import {
   SIGNATURE_ROLES,
   STAFF_ABSENCE_KINDS,
   STAFF_ASSIGNMENT_KINDS,
+  STAFF_QUALIFICATIONS,
   STAFF_REQUEST_KINDS,
   STAFF_REQUEST_STATUSES,
   STANDING_PERMISSION_KINDS,
@@ -140,3 +142,5 @@ export const staffAssignmentKindEnum = pgEnum('staff_assignment_kind', STAFF_ASS
 export const mofFundKindEnum = pgEnum('mof_fund_kind', MOF_FUND_KINDS);
 export const appointmentStatusEnum = pgEnum('appointment_status', APPOINTMENT_STATUSES);
 export const compensationBasisEnum = pgEnum('compensation_basis', COMPENSATION_BASES);
+export const staffQualificationEnum = pgEnum('staff_qualification', STAFF_QUALIFICATIONS);
+export const employmentKindEnum = pgEnum('employment_kind', EMPLOYMENT_KINDS);

@@ -53,7 +53,6 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | [SUB-1](tasks/SUB-1.md) | Avviso al supplente, con presa visione | difficile | — |
 | [UI-2](tasks/UI-2.md) | Cambiare classe senza uscire dalla sezione del registro | facile | — (provato a mano il 28/10, manca l'e2e) |
 | [ADM-1](tasks/ADM-1.md) | Un DSGA rilegge i flussi della segreteria digitale | umano | — (serve l'umano: un DSGA) |
-| [PERS-8](tasks/PERS-8.md) | Fascicolo del dipendente e stato giuridico | difficile | — |
 | [PERS-9](tasks/PERS-9.md) | Graduatorie d'istituto e convocazioni dei supplenti | difficile | — |
 | [PERS-11](tasks/PERS-11.md) | Certificati di servizio e dichiarazioni del personale | media | — |
 | [PERS-12](tasks/PERS-12.md) | Decreti di assenza e conteggi per tipo di contratto | difficile | — |
@@ -282,6 +281,7 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | ORG-1: organigramma dell'anno (incarichi, coordinatori, dipartimenti e commissioni) | 2026-10-27 |
 | COMP-1: budget del MOF (assegnazioni, variazioni motivate, voci della contrattazione) | 2026-11-03 |
 | COMP-2: nomine del DS sul budget, protocollate, accettate o rifiutate dal personale nel registro | 2026-11-03 |
+| PERS-8: fascicolo del personale (stato giuridico con la storia, titoli, fascicolo personale nel protocollo) | 2026-11-04 |
 | COMP-3: rendiconto delle nomine, verifica del DS, pagamento e prospetto CSV del DSGA (precompilazione dal registro: COMP-4) | 2026-11-04 |
 | SUB-3: cruscotto delle supplenze con ore già coperte («Togli»), ore contese e nessuno disponibile in cima | 2026-10-29 |
 | SUB-2: foglio firme delle supplenze del giorno (stampa per plesso) e copia in testo | 2026-10-29 |
