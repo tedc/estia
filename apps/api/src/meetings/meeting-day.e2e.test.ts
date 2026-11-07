@@ -2,7 +2,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { HAS_TEST_DATABASE, type Harness, startHarness } from '../../test/harness';
 import { created, error, type SchoolFixture, setUpSchool } from '../../test/school';
 
-const DAY = '2026-11-05';
+// A day still ahead, inside the test school year: a meeting day in the past is refused.
+const DAY = '2027-03-04';
 
 /** Colloqui generali: an afternoon with every teacher of the class, one booking per teacher. */
 describe.skipIf(!HAS_TEST_DATABASE)('general meeting afternoon', () => {

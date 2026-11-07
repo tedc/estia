@@ -52,6 +52,7 @@ import {
   RELIGION_CHOICES,
   RESOURCE_KINDS,
   ROLES,
+  SCHOOL_PROFILES,
   SIGNATURE_ROLES,
   STAFF_ABSENCE_KINDS,
   STAFF_ASSIGNMENT_KINDS,
@@ -144,3 +145,4 @@ export const appointmentStatusEnum = pgEnum('appointment_status', APPOINTMENT_ST
 export const compensationBasisEnum = pgEnum('compensation_basis', COMPENSATION_BASES);
 export const staffQualificationEnum = pgEnum('staff_qualification', STAFF_QUALIFICATIONS);
 export const employmentKindEnum = pgEnum('employment_kind', EMPLOYMENT_KINDS);
+export const schoolProfileEnum = pgEnum('school_profile', SCHOOL_PROFILES);

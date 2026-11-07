@@ -1782,3 +1782,16 @@ pesi predefiniti (i tecnici, i professionali e gli artistici pesano molto i bloc
 la scuola li può cambiare; i desiderata pesano solo se la scuola li accoglie. Prima di generare il
 motore controlla ciò che è impossibile in partenza (ore che non entrano nella settimana, docenti
 oltre le ore disponibili, aule insufficienti per l'insieme di lezioni che le usano).
+
+## 2026-11-07 — Dati del generatore dell'orario: piani riscritti sul posto, fuori da `teachings`
+
+ORA-2. Settimana dell'anno (`timetable_settings`), ore delle cattedre (`teaching_loads`) e ore assenti
+e desiderata dei docenti (`teacher_timetable_terms`) stanno in tabelle loro, non in colonne nuove di
+`teachings`: sono dati per preparare l'orario, cambiano molte volte mentre la commissione lavora e
+non sono atti. Si riscrivono sul posto (grant UPDATE solo sulle colonne del piano, niente DELETE) e
+ogni salvataggio va in `audit_log` con i valori. L'orario in vigore resta in `timetable_entries`, con
+la sua storia: lo scrive solo la pubblicazione (ORA-4). Il sostegno non ha ore nel generatore
+(`support_not_generated`): segue gli studenti. Le aule ammesse sono un array di id di `resources`
+controllato dall'API (laboratorio, palestra, aula, non annullate): non serve una tabella di legame
+per un elenco che si legge sempre intero. Ore assenti e desiderata si scrivono solo dopo la
+settimana (`settings_required`), così si controllano sui giorni e sulle ore vere della scuola.

@@ -1,0 +1,158 @@
+import { newId } from '@registro/domain';
+import { eq } from 'drizzle-orm';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import {
+  connectTestDatabases,
+  databaseErrorOf,
+  HAS_TEST_DATABASE,
+  type SeededSchool,
+  seedSchool,
+  type TestDatabases,
+} from '../test/database';
+import { teacherTimetableTerms, teachingLoads, teachings, timetableSettings } from './schema';
+import { withTenant } from './tenant';
+
+describe.skipIf(!HAS_TEST_DATABASE)('the data of the timetable generator', () => {
+  let dbs: TestDatabases;
+  let a: SeededSchool;
+  let b: SeededSchool;
+  let teachingId: string;
+  const run = (work: Parameters<typeof withTenant>[2], school = () => a) =>
+    databaseErrorOf(withTenant(dbs.app.db, school().school.id, work));
+  const settings = (over: Partial<typeof timetableSettings.$inferInsert> = {}) => ({
+    id: newId('timetableSettings'),
+    schoolId: a.school.id,
+    schoolYearId: a.year.id,
+    days: [1, 2, 3, 4, 5],
+    morningSlots: 6,
+    afternoonDays: [2, 4],
+    afternoonSlots: 2,
+    profile: 'professionale' as const,
+    updatedBy: a.teacher.id,
+    ...over,
+  });
+
+  beforeAll(async () => {
+    dbs = connectTestDatabases();
+    a = await seedSchool(dbs.owner, 'Istituto A');
+    b = await seedSchool(dbs.owner, 'Istituto B');
+    teachingId = newId('teaching');
+    await withTenant(dbs.app.db, a.school.id, (tx) =>
+      tx.insert(teachings).values({
+        id: teachingId,
+        schoolId: a.school.id,
+        schoolYearId: a.year.id,
+        teacherId: a.teacher.id,
+        classGroupId: a.classGroup.id,
+        subjectId: a.subject.id,
+      }),
+    );
+  });
+
+  afterAll(async () => {
+    await dbs?.close();
+  });
+
+  it('keeps one school week per year, with afternoons only on school days', async () => {
+    const s = settings();
+    expect(await run((tx) => tx.insert(timetableSettings).values(s))).toBe('no error');
+    expect(await run((tx) => tx.insert(timetableSettings).values(settings()))).toMatch(
+      /timetable_settings_year_unique/,
+    );
+    expect(
+      await run((tx) =>
+        tx
+          .update(timetableSettings)
+          .set({ afternoonDays: [6] })
+          .where(eq(timetableSettings.id, s.id)),
+      ),
+    ).toMatch(/timetable_settings_days_check/);
+    expect(
+      await run((tx) =>
+        tx
+          .update(timetableSettings)
+          .set({ morningSlots: 8, afternoonSlots: 5 })
+          .where(eq(timetableSettings.id, s.id)),
+      ),
+    ).toMatch(/timetable_settings_slots_check/);
+    expect(
+      await run((tx) =>
+        tx
+          .update(timetableSettings)
+          .set({ acceptsWishes: true })
+          .where(eq(timetableSettings.id, s.id)),
+      ),
+    ).toBe('no error');
+    expect(
+      await run((tx) => tx.delete(timetableSettings).where(eq(timetableSettings.id, s.id))),
+    ).toMatch(/permission denied/);
+    expect(
+      await withTenant(dbs.app.db, b.school.id, (tx) => tx.select().from(timetableSettings)),
+    ).toEqual([]);
+  });
+
+  it('gives a teaching post its weekly load, inside its school', async () => {
+    const load = {
+      id: newId('teachingLoad'),
+      schoolId: a.school.id,
+      teachingId,
+      weeklyHours: 4,
+      blockSize: 2,
+      maxPerDay: 2,
+      updatedBy: a.teacher.id,
+    };
+    expect(await run((tx) => tx.insert(teachingLoads).values(load))).toBe('no error');
+    expect(
+      await run((tx) =>
+        tx.update(teachingLoads).set({ blockSize: 3 }).where(eq(teachingLoads.id, load.id)),
+      ),
+    ).toMatch(/teaching_loads_max_check/);
+    expect(
+      await run(
+        (tx) =>
+          tx.insert(teachingLoads).values({
+            ...load,
+            id: newId('teachingLoad'),
+            schoolId: b.school.id,
+            updatedBy: b.teacher.id,
+          }),
+        () => b,
+      ),
+    ).toMatch(/teaching_loads_teaching_fk/);
+  });
+
+  it('keeps the hours away and the wishes of a teacher, one row per year', async () => {
+    const terms = {
+      id: newId('teacherTimetableTerms'),
+      schoolId: a.school.id,
+      schoolYearId: a.year.id,
+      teacherId: a.teacher.id,
+      unavailable: [{ day: 1, slot: 1 }],
+      freeDayAmong: [5],
+      startFrom: 2,
+      updatedBy: a.teacher.id,
+    };
+    expect(await run((tx) => tx.insert(teacherTimetableTerms).values(terms))).toBe('no error');
+    expect(
+      await run((tx) =>
+        tx.insert(teacherTimetableTerms).values({ ...terms, id: newId('teacherTimetableTerms') }),
+      ),
+    ).toMatch(/teacher_timetable_terms_unique/);
+    expect(
+      await run((tx) =>
+        tx
+          .update(teacherTimetableTerms)
+          .set({ startFrom: 5, endBy: 3 })
+          .where(eq(teacherTimetableTerms.id, terms.id)),
+      ),
+    ).toMatch(/teacher_timetable_terms_wish_check/);
+    expect(
+      await run((tx) =>
+        tx
+          .update(teacherTimetableTerms)
+          .set({ teacherId: b.teacher.id })
+          .where(eq(teacherTimetableTerms.id, terms.id)),
+      ),
+    ).toMatch(/permission denied/);
+  });
+});

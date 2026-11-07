@@ -1,0 +1,153 @@
+import { sql } from 'drizzle-orm';
+import {
+  boolean,
+  check,
+  jsonb,
+  pgTable,
+  smallint,
+  text,
+  timestamp,
+  uniqueIndex,
+} from 'drizzle-orm/pg-core';
+import { sameSchool, tenantColumns, tenantKey } from './columns';
+import { schoolProfileEnum } from './enums';
+import { schoolYears, teachings } from './structure';
+import { users } from './users';
+
+/**
+ * The data of the timetable generator (ORA-2). These are plans, not acts: a row is changed in
+ * place while the timetable is being prepared, and every change is in `audit_log`. The timetable
+ * in force (`timetable_entries`) keeps its own history and is never touched from here.
+ */
+
+/** The school week of a year for the generator: days, morning and afternoon hours, kind of school. */
+export const timetableSettings = pgTable(
+  'timetable_settings',
+  {
+    ...tenantColumns(),
+    schoolYearId: text('school_year_id').notNull(),
+    // ISO weekdays: {1,2,3,4,5} for the short week.
+    days: smallint('days').array().notNull(),
+    morningSlots: smallint('morning_slots').notNull(),
+    afternoonDays: smallint('afternoon_days').array().notNull().default(sql`'{}'`),
+    afternoonSlots: smallint('afternoon_slots').notNull().default(0),
+    profile: schoolProfileEnum('profile').notNull(),
+    // Whether the school takes the teachers' wishes (desiderata) into account.
+    acceptsWishes: boolean('accepts_wishes').notNull().default(false),
+    // The school's own weights over those of the profile: {gap, block, repeat, wish, uneven}.
+    weights: jsonb('weights'),
+    updatedBy: text('updated_by')
+      .notNull()
+      .references(() => users.id),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    tenantKey('timetable_settings', t),
+    uniqueIndex('timetable_settings_year_unique').on(t.schoolId, t.schoolYearId),
+    check(
+      'timetable_settings_slots_check',
+      sql`${t.morningSlots} between 1 and 8 and ${t.afternoonSlots} between 0 and 6
+        and ${t.morningSlots} + ${t.afternoonSlots} <= 12`,
+    ),
+    check(
+      'timetable_settings_days_check',
+      sql`cardinality(${t.days}) between 1 and 6 and ${t.days} <@ '{1,2,3,4,5,6}'::smallint[]
+        and ${t.afternoonDays} <@ ${t.days}`,
+    ),
+    sameSchool(
+      'timetable_settings_school_year_fk',
+      { schoolId: t.schoolId, column: t.schoolYearId },
+      schoolYears,
+    ),
+  ],
+);
+
+/**
+ * The weekly load of a teaching post for the generator: hours a week, the preferred block and the
+ * rooms it may use (laboratories, gym). For a co-teaching post (`lab_codocent`) the hours are those
+ * spent together with the curricular teacher.
+ */
+export const teachingLoads = pgTable(
+  'teaching_loads',
+  {
+    ...tenantColumns(),
+    teachingId: text('teaching_id').notNull(),
+    weeklyHours: smallint('weekly_hours').notNull(),
+    // 1 single hours spread over the week; 2 or 3 consecutive hours for a laboratory.
+    blockSize: smallint('block_size'),
+    maxPerDay: smallint('max_per_day'),
+    // Resources of the school (`resources`), checked by the API: one per hour of the lesson.
+    roomIds: text('room_ids').array().notNull().default(sql`'{}'`),
+    updatedBy: text('updated_by')
+      .notNull()
+      .references(() => users.id),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    tenantKey('teaching_loads', t),
+    uniqueIndex('teaching_loads_teaching_unique').on(t.schoolId, t.teachingId),
+    check('teaching_loads_hours_check', sql`${t.weeklyHours} between 1 and 40`),
+    check(
+      'teaching_loads_block_check',
+      sql`${t.blockSize} is null or ${t.blockSize} between 1 and 3`,
+    ),
+    check(
+      'teaching_loads_max_check',
+      sql`${t.maxPerDay} is null or (${t.maxPerDay} between 1 and 8
+        and (${t.blockSize} is null or ${t.blockSize} <= ${t.maxPerDay}))`,
+    ),
+    sameSchool(
+      'teaching_loads_teaching_fk',
+      { schoolId: t.schoolId, column: t.teachingId },
+      teachings,
+    ),
+  ],
+);
+
+/**
+ * What a teacher brings to the timetable of a year: the hours they are not at this school (another
+ * school, part time: hard, recorded by the office), a daily maximum and the wishes (desiderata).
+ */
+export const teacherTimetableTerms = pgTable(
+  'teacher_timetable_terms',
+  {
+    ...tenantColumns(),
+    schoolYearId: text('school_year_id').notNull(),
+    teacherId: text('teacher_id')
+      .notNull()
+      .references(() => users.id),
+    // [{day, slot}], ISO weekday and slot of the school week.
+    unavailable: jsonb('unavailable').notNull().default(sql`'[]'`),
+    maxPerDay: smallint('max_per_day'),
+    // Wishes: a free day among these, entry from this hour, exit by this hour.
+    freeDayAmong: smallint('free_day_among').array().notNull().default(sql`'{}'`),
+    startFrom: smallint('start_from'),
+    endBy: smallint('end_by'),
+    // When the wishes were last sent; null = no wishes.
+    wishesSentAt: timestamp('wishes_sent_at', { withTimezone: true }),
+    updatedBy: text('updated_by')
+      .notNull()
+      .references(() => users.id),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    tenantKey('teacher_timetable_terms', t),
+    uniqueIndex('teacher_timetable_terms_unique').on(t.schoolId, t.schoolYearId, t.teacherId),
+    check(
+      'teacher_timetable_terms_max_check',
+      sql`${t.maxPerDay} is null or ${t.maxPerDay} between 1 and 8`,
+    ),
+    check(
+      'teacher_timetable_terms_wish_check',
+      sql`(${t.startFrom} is null or ${t.startFrom} between 1 and 12)
+        and (${t.endBy} is null or ${t.endBy} between 1 and 12)
+        and (${t.startFrom} is null or ${t.endBy} is null or ${t.startFrom} <= ${t.endBy})
+        and ${t.freeDayAmong} <@ '{1,2,3,4,5,6}'::smallint[]`,
+    ),
+    sameSchool(
+      'teacher_timetable_terms_school_year_fk',
+      { schoolId: t.schoolId, column: t.schoolYearId },
+      schoolYears,
+    ),
+  ],
+);

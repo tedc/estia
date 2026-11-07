@@ -108,6 +108,9 @@ export const ID_PREFIX = {
   staffAppointment: 'apn',
   appointmentReport: 'apr',
   staffDegree: 'sdg',
+  timetableSettings: 'tts',
+  teachingLoad: 'tld',
+  teacherTimetableTerms: 'ttt',
 } as const;
 
 /** A public id of one entity, e.g. `idOf('student')` accepts `stu_…` only. */

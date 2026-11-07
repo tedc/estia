@@ -179,6 +179,9 @@
 | `compensation_lines`   | `cln`    | voce della contrattazione d'istituto su un'assegnazione: attività o figura, a ore (ore × tariffa, controllato dal database) o forfait; la somma non supera mai il budget |
 | `staff_appointments`   | `apn`    | nomina del dirigente su una voce della contrattazione: incarico, compiti, periodo, compenso previsto (a ore o forfait), scadenza per rispondere, protocollo in uscita riservato alla persona; `issued`, poi `accepted` o `declined` (con motivo) una volta sola; accettata impegna il budget e, con un tipo, crea l'incarico dell'organigramma; si revoca con motivo |
 | `appointment_reports`  | `apr`    | rendiconto di una nomina accettata: ore svolte (a ore) e attività, con quanto spetta (mai oltre le ore della nomina); il DS approva un importo fino a quello o lo rimanda con una nota (si rendiconta di nuovo); il DSGA registra il pagamento con data e riferimento; un solo rendiconto vivo per nomina; ritirabile prima della verifica |
+| `timetable_settings`   | `tts`    | settimana dell'anno per il generatore dell'orario: giorni, ore del mattino, giorni e ore del pomeriggio, profilo (liceo, tecnico, professionale, artistico), se accoglie i desiderata, pesi della scuola; una per anno, si riscrive sul posto |
+| `teaching_loads`       | `tld`    | ore settimanali di una cattedra per il generatore, con il blocco preferito (1-3), il massimo al giorno e le aule ammesse (`resources` di tipo laboratorio, palestra o aula); per la compresenza `lab_codocent` le ore insieme al curricolare; mai per il sostegno |
+| `teacher_timetable_terms` | `ttt` | per anno e docente: ore in cui non c'è (rigide), massimo di ore al giorno, desiderata (giorno libero fra alcuni, ingresso dalla 2ª, uscita entro un'ora) e quando sono stati inviati |
 | `staff_degrees`        | `sdg`    | titolo di studio di una persona del personale (titolo, istituto, anno), per il fascicolo; si annulla con motivo |
 
 ## Regole di dominio già implementate

@@ -5,6 +5,14 @@ Breve: i dettagli stanno nei commit e nei documenti.
 
 
 
+## 2026-11-07: dati del generatore dell'orario (ORA-2)
+
+Entrato: ORA-2. Tabelle `timetable_settings`, `teaching_loads`, `teacher_timetable_terms` (0134 e
+0135), regole in `packages/domain/src/timetable-planning.ts` (settimana, carico della cattedra, ore
+assenti e desiderata), modulo `apps/api/src/timetable-planning/` sotto `/timetable-generator`.
+Corretto anche `meeting-day.e2e.test.ts`, che usava una data ormai passata. `pnpm check` verde: 1052
+test (dominio 431, db 115, api 497, web 9). Resta: ORA-3 (bozza dal worker), ORA-4 (schermata).
+
 ## 2026-11-04: rendiconto e liquidazione delle nomine (COMP-3)
 
 Entrato: COMP-3. Tabella `appointment_reports` (0129 e 0130 con il trigger della verifica e del

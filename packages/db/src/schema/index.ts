@@ -35,5 +35,6 @@ export * from './student-plans';
 export * from './support';
 export * from './textbooks';
 export * from './timetable';
+export * from './timetable-planning';
 export * from './trips';
 export * from './users';

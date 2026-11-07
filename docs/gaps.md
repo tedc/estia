@@ -53,7 +53,6 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | [SUB-1](tasks/SUB-1.md) | Avviso al supplente, con presa visione | difficile | — |
 | [UI-2](tasks/UI-2.md) | Cambiare classe senza uscire dalla sezione del registro | facile | — (provato a mano il 28/10, manca l'e2e) |
 | [ADM-1](tasks/ADM-1.md) | Un DSGA rilegge i flussi della segreteria digitale | umano | — (serve l'umano: un DSGA) |
-| [ORA-2](tasks/ORA-2.md) | Generatore dell'orario: ore delle cattedre, aule, settimana, desiderata | difficile | — |
 | [ORA-3](tasks/ORA-3.md) | Generatore dell'orario: bozza dall'API nel worker | difficile | — |
 | [ORA-4](tasks/ORA-4.md) | Generatore dell'orario: schermata, ritocchi, pubblicazione | difficile | — |
 | [ORA-7](tasks/ORA-7.md) | Generatore dell'orario per chi usa Argo o Spaggiari: importa ed esporta | difficile | — (all'umano: file di esempio e contatti con Argo e Spaggiari) |
@@ -288,6 +287,7 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | COMP-1: budget del MOF (assegnazioni, variazioni motivate, voci della contrattazione) | 2026-11-03 |
 | COMP-2: nomine del DS sul budget, protocollate, accettate o rifiutate dal personale nel registro | 2026-11-03 |
 | PERS-8: fascicolo del personale (stato giuridico con la storia, titoli, fascicolo personale nel protocollo) | 2026-11-04 |
+| ORA-2: dati del generatore dell'orario (settimana, ore delle cattedre con blocco e aule, ore assenti e desiderata dei docenti) | 2026-11-07 |
 | ORA-1: motore del generatore dell'orario (vincoli rigidi, profili per tipo di scuola, desiderata, settimana corta) | 2026-11-04 |
 | COMP-3: rendiconto delle nomine, verifica del DS, pagamento e prospetto CSV del DSGA (precompilazione dal registro: COMP-4) | 2026-11-04 |
 | SUB-3: cruscotto delle supplenze con ore già coperte («Togli»), ore contese e nessuno disponibile in cima | 2026-10-29 |

@@ -43,6 +43,7 @@ export * from './support';
 export * from './tax-code';
 export * from './textbooks';
 export * from './timetable';
+export * from './timetable-planning';
 export * from './timetable-solver';
 export * from './today';
 export * from './trips';

@@ -2,7 +2,7 @@
 
 > Stato vivo: si sovrascrive a fine sessione (`/handoff`). Solo lo stato attuale, la storia sta
 > in `docs/devlog.md`.
-> Aggiornato: 2026-11-04
+> Aggiornato: 2026-11-07
 
 ## Dove siamo
 
@@ -18,15 +18,17 @@ Titillium Web, colori del Ministero (`#0066CC`, `#003366`), icone Phosphor, cont
 su React Aria in tutte le schermate (`apps/web/src/components/fields.tsx`; negli e2e `pick`,
 `fillDate`, `fillTime` di `apps/web/e2e/fixtures.ts`). Dettagli: `docs/ui-design.md`.
 
-Migrazioni fino a 0133. `pnpm check` verde il 4/11 con il database attivo: 1037 test (dominio 425,
-db 112, api 491, web 9), 51 saltati come specifiche (`// TASK <ID>`). E2e della webapp: 36/36 il
+Migrazioni fino a 0135. `pnpm check` verde il 7/11 con il database attivo: 1052 test (dominio 431,
+db 115, api 497, web 9), 51 saltati come specifiche (`// TASK <ID>`). E2e della webapp: 36/36 il
 27/10 **prima** di ORG-1; dopo ORG-1 non rilanciati (disco quasi pieno), e la pagina
 `/organigramma` non ha ancora un e2e. Il commit rilancia `pnpm check` da solo.
 
 ## Prossima azione
 
 0. **Generatore dell'orario** (richiesta dell'umano del 4/11, `docs/plans/2026-11-04-generatore-orario.md`):
-   motore fatto (ORA-1); ora ORA-2 (dati), ORA-3 (API e worker), ORA-4 (schermata), poi ORA-5 e ORA-6.
+   motore (ORA-1) e dati (ORA-2, `/timetable-generator`) fatti; ora ORA-3 (bozza dal worker), ORA-4
+   (schermata), poi ORA-5 e ORA-6. Dopo: SUB-1 e SUB-4; scheda per collegare `tools/verifiche`
+   (compositore di prove) al calendario delle verifiche, e aggiornare il sottomodulo (ab83a76).
 
 1. **Rilanciare gli e2e** della webapp (`docs/development.md` › e2e, porte libere 3200/3201; copia
    di prova `../registro-merge` sul branch `integrate`, `git merge --ff-only main`, `pnpm build`)
