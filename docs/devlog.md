@@ -5,6 +5,13 @@ Breve: i dettagli stanno nei commit e nei documenti.
 
 
 
+## 2026-11-07: avviso al supplente con presa visione (SUB-1)
+
+Entrato: SUB-1. Notifica `substitution` (subito anche per email di default, `KIND_DEFAULT_MODES`),
+colonna `substitutions.seen_at` (0139), `POST substitutions/:id/seen`, «Le tue supplenze» in cima a
+«Oggi» (`apps/web/src/components/my-substitutions.tsx`), «Vista / Non ancora vista» nel cruscotto
+delle supplenze. Test: dominio (matrice delle preferenze 20 voci), e2e del cruscotto.
+
 ## 2026-11-07: dati del generatore dell'orario (ORA-2)
 
 Entrato: ORA-2. Tabelle `timetable_settings`, `teaching_loads`, `teacher_timetable_terms` (0134 e

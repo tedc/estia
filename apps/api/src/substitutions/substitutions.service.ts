@@ -21,6 +21,7 @@ import { and, asc, eq, gte, inArray, isNull, lte, or, type SQL } from 'drizzle-o
 import { PRESIDENZA_ROLES, requireAnyRole, requireClassRegisterAccess } from '../common/access';
 import { type ActionRecord, SchoolActions } from '../common/actions';
 import { badRequest, notFound, unprocessable } from '../common/api-errors';
+import { notify } from '../common/notify';
 import { cancellationBy, cancellationOf } from '../register/cancellation';
 import type { SchoolContext } from '../school-context/school-context';
 
@@ -106,6 +107,29 @@ export class SubstitutionsService {
     });
   }
 
+  /** The substitute acknowledges a substitution (presa visione), once. */
+  acknowledge(ctx: SchoolContext, substitutionId: string): Promise<CreatedResponse> {
+    return this.actions.write(ctx, async (tx) => {
+      const [row] = await tx
+        .select()
+        .from(substitutions)
+        .where(eq(substitutions.id, substitutionId));
+      if (!row || row.substituteId !== ctx.userId)
+        throw notFound('substitution_not_found', 'Supplenza inesistente.');
+      if (row.cancelledAt)
+        throw unprocessable('substitution_cancelled', 'La supplenza è stata annullata.');
+      if (!row.seenAt)
+        await tx
+          .update(substitutions)
+          .set({ seenAt: new Date() })
+          .where(and(eq(substitutions.id, substitutionId), isNull(substitutions.seenAt)));
+      return {
+        result: { id: substitutionId },
+        record: { action: 'substitution.acknowledge', targetId: substitutionId, details: {} },
+      };
+    });
+  }
+
   /** The hours the signed-in teacher covers. */
   mine(ctx: SchoolContext, from: string, to: string): Promise<Substitution[]> {
     return this.actions.read(ctx, (tx) =>
@@ -137,6 +161,7 @@ export class SubstitutionsService {
       substituteId: r.substitution.substituteId,
       substituteName: r.substituteName,
       authorisedBy: r.substitution.authorisedBy,
+      seenAt: r.substitution.seenAt?.toISOString() ?? null,
       cancellation: cancellationOf(r.substitution),
     }));
   }
@@ -191,6 +216,13 @@ export async function insertSubstitution(
     slot: input.slot,
     substituteId: input.substituteId,
     authorisedBy: ctx.userId,
+  });
+  // The substitute hears at once (email too, by default): day, hour and class are behind the
+  // login, never the reason of the absence.
+  await notify(tx, ctx.userId, ctx.schoolId, {
+    kind: 'substitution',
+    targetId: id,
+    userIds: [input.substituteId],
   });
   return {
     result: { id },

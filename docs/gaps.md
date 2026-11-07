@@ -50,7 +50,6 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | [PERS-1](tasks/PERS-1.md) | Sportello del personale: notifiche a richiedente e a chi decide | difficile | — |
 | [PERS-2](tasks/PERS-2.md) | Sportello del personale: allegati alla domanda | difficile | — |
 | [PERS-5](tasks/PERS-5.md) | Delega del DS al vicario | difficile | — |
-| [SUB-1](tasks/SUB-1.md) | Avviso al supplente, con presa visione | difficile | — |
 | [UI-2](tasks/UI-2.md) | Cambiare classe senza uscire dalla sezione del registro | facile | — (provato a mano il 28/10, manca l'e2e) |
 | [ADM-1](tasks/ADM-1.md) | Un DSGA rilegge i flussi della segreteria digitale | umano | — (serve l'umano: un DSGA) |
 | [ORA-4](tasks/ORA-4.md) | Generatore dell'orario: spostare un'ora a mano, ore bloccate, bozze ferme «in corso» | difficile | — |
@@ -286,6 +285,7 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | COMP-1: budget del MOF (assegnazioni, variazioni motivate, voci della contrattazione) | 2026-11-03 |
 | COMP-2: nomine del DS sul budget, protocollate, accettate o rifiutate dal personale nel registro | 2026-11-03 |
 | PERS-8: fascicolo del personale (stato giuridico con la storia, titoli, fascicolo personale nel protocollo) | 2026-11-04 |
+| SUB-1: avviso al supplente (subito, anche email) con presa visione, visibile nel cruscotto | 2026-11-07 |
 | ORA-4 (prima parte): schermata `/segreteria/orario/generatore` con dati, bozze per classe, docente e aula, pubblicazione | 2026-11-07 |
 | ORA-3: bozze dell'orario chieste dalla presidenza e generate dal worker, con il resoconto in italiano | 2026-11-07 |
 | ORA-2: dati del generatore dell'orario (settimana, ore delle cattedre con blocco e aule, ore assenti e desiderata dei docenti) | 2026-11-07 |

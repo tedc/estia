@@ -18,6 +18,7 @@ import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { z } from 'zod';
 import { Checkbox } from '@/components/fields';
+import { MySubstitutions } from '@/components/my-substitutions';
 import { type Command, useCommands } from '@/components/palette';
 import { useSession } from '@/components/session';
 import { type HourToSign, SignDialog } from '@/components/sign-dialog';
@@ -261,6 +262,7 @@ export default function TodayPage() {
     return (
       <>
         {head}
+        <MySubstitutions />
         <Empty title="Non hai ancora classi assegnate.">
           La segreteria assegna le cattedre in «Classi e cattedre»: quando lo fa, qui trovi la tua
           giornata, le ore da firmare e le classi.
@@ -282,6 +284,7 @@ export default function TodayPage() {
   return (
     <>
       {head}
+      <MySubstitutions />
       <section aria-label="La tua giornata" style={{ marginTop: 20 }}>
         {view.hours.length === 0 ? (
           <p className="callout plain">

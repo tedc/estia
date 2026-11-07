@@ -117,6 +117,8 @@ export const CoverDashboardSchema = z.object({
       substitutionId: z.string(),
       substituteId: z.string(),
       substituteName: z.string(),
+      /** When the substitute acknowledged it; null = call them. */
+      seenAt: z.string().nullable(),
     }),
   ),
   uncovered: z.array(

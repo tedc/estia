@@ -1,4 +1,6 @@
+import { notificationOutbox } from '@registro/db';
 import { addDays } from '@registro/domain';
+import { and, eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { HAS_TEST_DATABASE, type Harness, startHarness } from '../../test/harness';
 import {
@@ -169,6 +171,39 @@ describe.skipIf(!HAS_TEST_DATABASE)('staff absences and cover, end to end', () =
     expect(cockpit.unsignedHours).toMatchObject([
       { className: '4ª B', slot: 2, basis: 'substitution' },
     ]);
+  });
+
+  it('tells the substitute at once, by email too, and shows who has seen it (SUB-1)', async () => {
+    const queued = await h.owner.db
+      .select()
+      .from(notificationOutbox)
+      .where(
+        and(
+          eq(notificationOutbox.userId, s.otherTeacher.userId),
+          eq(notificationOutbox.kind, 'substitution'),
+        ),
+      );
+    expect(queued.map((n) => [n.channel, n.mode]).sort()).toEqual([
+      ['email', 'immediate'],
+      ['push', 'immediate'],
+    ]);
+    const [mine] = (
+      await s.otherTeacher.client.get(`/me/substitutions?from=${DAY}&to=${DAY}`)
+    ).json();
+    expect(mine).toMatchObject({ slot: 2, seenAt: null });
+    let board = (await vice.client.get(`/cover/dashboard?date=${DAY}`)).json();
+    expect(board.covered[0].seenAt).toBeNull();
+    expect(error(await busy.client.post(`/substitutions/${mine.id}/seen`))).toEqual([
+      404,
+      'substitution_not_found',
+    ]);
+    await created(s.otherTeacher.client.post(`/substitutions/${mine.id}/seen`));
+    board = (await vice.client.get(`/cover/dashboard?date=${DAY}`)).json();
+    expect(board.covered[0].seenAt).not.toBeNull();
+    const seenAt = board.covered[0].seenAt;
+    await created(s.otherTeacher.client.post(`/substitutions/${mine.id}/seen`));
+    board = (await vice.client.get(`/cover/dashboard?date=${DAY}`)).json();
+    expect(board.covered[0].seenAt).toBe(seenAt);
   });
 
   it('shows the owed minutes still open with their two-month deadline, expired when past', async () => {

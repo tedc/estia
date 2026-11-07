@@ -82,6 +82,8 @@ export const substitutions = pgTable(
     authorisedBy: text('authorised_by')
       .notNull()
       .references(() => users.id),
+    // When the substitute acknowledged it (presa visione): the presidenza knows whom to call.
+    seenAt: timestamp('seen_at', { withTimezone: true }),
     ...cancellationColumns(),
   },
   (t) => [

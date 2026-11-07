@@ -42,6 +42,15 @@ export class SubstitutionsController {
     return this.substitutions.cancel(ctx, id, body);
   }
 
+  /** The substitute has seen it (presa visione): the presidenza knows whom to call. */
+  @Post('substitutions/:id/seen')
+  acknowledge(
+    @CurrentSchool() ctx: SchoolContext,
+    @Param('id', new ZodValidationPipe(idOf('substitution'))) id: string,
+  ) {
+    return this.substitutions.acknowledge(ctx, id);
+  }
+
   /** Substitutions in a class; by default today. */
   @Get('classes/:id/substitutions')
   @ApiOkResponse({ schema: openApiSchema(z.array(SubstitutionSchema)) })

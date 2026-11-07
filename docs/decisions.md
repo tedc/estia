@@ -1820,3 +1820,15 @@ un orario che comincia da quella data o dopo (non si accorcia un orario futuro) 
 stessa ora ha lezione in una classe rimasta fuori dal generatore. **Limite:** `timetable_entries` non
 ha l'aula, quindi le aule della bozza non passano all'orario in vigore (una colonna da aggiungere
 quando servirà la vista per aula dell'orario pubblicato).
+
+## 2026-11-07 — Avviso al supplente: subito, anche per email, senza dettagli
+
+SUB-1. Quando la presidenza sceglie il supplente (dal cruscotto o con `POST substitutions`) parte la
+notifica `substitution`. È il primo tipo che di **default** arriva subito anche per email
+(`KIND_DEFAULT_MODES` in `packages/domain/src/notifications.ts`): una supplenza è spesso per la
+stessa mattina e il riepilogo serale arriverebbe tardi; la persona può cambiarlo nelle preferenze.
+Come per le altre notifiche il messaggio dice solo «Una supplenza da fare» e rimanda al registro:
+giorno, ora e classe stanno dietro l'accesso, il motivo dell'assenza non compare mai. Il supplente
+dà la **presa visione** (`POST substitutions/:id/seen`, una volta, solo lui) da «Oggi», dove le sue
+supplenze dei prossimi sette giorni stanno in cima; il cruscotto mostra «Vista» o «Non ancora vista».
+L'aula non c'è: l'orario non la registra ancora (decisione del 7/11 sul generatore).

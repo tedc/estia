@@ -94,6 +94,8 @@ export const SubstitutionSchema = z.object({
   substituteId: z.string(),
   substituteName: z.string(),
   authorisedBy: z.string(),
+  /** When the substitute acknowledged it (presa visione). */
+  seenAt: z.string().nullable(),
   cancellation: CancellationSchema,
 });
 

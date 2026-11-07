@@ -349,6 +349,7 @@ export class CoverService {
               id: substitutions.id,
               substituteId: substitutions.substituteId,
               substituteName: users.displayName,
+              seenAt: substitutions.seenAt,
             })
             .from(substitutions)
             .innerJoin(users, eq(users.id, substitutions.substituteId))
@@ -367,6 +368,7 @@ export class CoverService {
               substitutionId: given.id,
               substituteId: given.substituteId,
               substituteName: given.substituteName,
+              seenAt: given.seenAt?.toISOString() ?? null,
             });
             continue;
           }

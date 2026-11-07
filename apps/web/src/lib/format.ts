@@ -472,6 +472,7 @@ export const NOTIFICATION_KIND_LABELS: Record<string, string> = {
   message: 'Un messaggio',
   payment: 'Un avviso di pagamento',
   appointment: 'Una nomina da accettare',
+  substitution: 'Una supplenza da fare',
 };
 
 export const NOTIFICATION_CHANNEL_LABELS: Record<string, string> = {

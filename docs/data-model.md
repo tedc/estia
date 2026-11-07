@@ -75,7 +75,7 @@
 | Tabella                | Prefisso | Cosa rappresenta                                                  |
 |------------------------|----------|-------------------------------------------------------------------|
 | `lesson_signatures`    | —        | in più: `role` della firma (curricolare, ITP in compresenza, sostegno, religione, supplente) e, per il supplente, la supplenza che la autorizza |
-| `substitutions`        | `sub`    | supplenza: un'ora (data, ora) della cattedra di un docente assente coperta da un collega, autorizzata da dirigente o vicepreside; si annulla finché non è firmata |
+| `substitutions`        | `sub`    | supplenza: un'ora (data, ora) della cattedra di un docente assente coperta da un collega, autorizzata da dirigente o vicepreside; si annulla finché non è firmata; `seen_at` = presa visione del supplente (una volta) |
 | `homework_assignments` | `hwk`    | compito assegnato con una lezione, con data di consegna; si annulla, non si modifica |
 | `attendance_events`    | `abs`    | in più `standing_permission_id` (evento coperto da un permesso permanente) e, per ritardi e uscite: `clock_time` (ora effettiva) e chi ha autorizzato (`authorisation`: docente, presidenza, richiesta del genitore; `authorised_by`). Le righe di prima restano valide |
 | `out_of_class_activities` | `ooc` | studente fuori dall'aula per un'attività della scuola (PCTO, orientamento, sportello, gara, assemblea, altro) dalla ora alla ora: presente per il registro e per la validità, mostrato nell'appello dell'ora; si annulla |

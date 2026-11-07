@@ -317,6 +317,8 @@ export const NOTIFICATION_KINDS = [
   'invitation',
   /** An appointment (nomina) of the principal to accept or decline. */
   'appointment',
+  /** An hour to cover for an absent colleague (supplenza), usually the same day. */
+  'substitution',
 ] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 

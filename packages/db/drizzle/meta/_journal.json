@@ -974,6 +974,13 @@
       "when": 1794046912230,
       "tag": "0138_timetable_draft_publication",
       "breakpoints": true
+    },
+    {
+      "idx": 139,
+      "version": "7",
+      "when": 1794047519567,
+      "tag": "0139_substitution_seen",
+      "breakpoints": true
     }
   ]
 }

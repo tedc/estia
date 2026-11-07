@@ -10,8 +10,24 @@ describe('effectiveMode and preferenceMatrix', () => {
     expect(effectiveMode(prefs, 'absence', 'email')).toBe('digest');
     expect(effectiveMode(prefs, 'absence', 'push')).toBe('immediate');
     const matrix = preferenceMatrix(prefs);
-    expect(matrix).toHaveLength(18);
+    expect(matrix).toHaveLength(20);
     expect(matrix[0]).toEqual({ kind: 'grade', channel: 'email', mode: 'immediate' });
+  });
+
+  it('sends a substitution at once by email too, unless the person chose otherwise', () => {
+    expect(effectiveMode([], 'substitution', 'email')).toBe('immediate');
+    expect(
+      effectiveMode(
+        [{ kind: 'substitution', channel: 'email', mode: 'digest' }],
+        'substitution',
+        'email',
+      ),
+    ).toBe('digest');
+    expect(preferenceMatrix([]).find((p) => p.kind === 'substitution')).toEqual({
+      kind: 'substitution',
+      channel: 'email',
+      mode: 'immediate',
+    });
   });
 });
 

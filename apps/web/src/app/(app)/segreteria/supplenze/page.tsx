@@ -258,6 +258,11 @@ export default function SubstitutionsPage() {
                         <CheckCircleIcon size={14} weight="fill" aria-hidden="true" /> Supplenza a{' '}
                         {c.substituteName}
                       </span>
+                      {c.seenAt ? (
+                        <span className="tag">Vista</span>
+                      ) : (
+                        <span className="tag amber">Non ancora vista</span>
+                      )}
                       <button
                         type="button"
                         className="btn small ghost"

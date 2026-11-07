@@ -17,6 +17,16 @@ export const DEFAULT_NOTIFICATION_MODES: Record<NotificationChannel, Notificatio
   email: 'digest',
 };
 
+/**
+ * Kinds that cannot wait for the evening digest: a substitution is often for the same morning.
+ * The person can still change it.
+ */
+export const KIND_DEFAULT_MODES: Partial<
+  Record<NotificationKind, Record<NotificationChannel, NotificationMode>>
+> = {
+  substitution: { push: 'immediate', email: 'immediate' },
+};
+
 export interface NotificationPreference {
   kind: NotificationKind;
   channel: NotificationChannel;
@@ -27,17 +37,18 @@ export function effectiveMode(
   preferences: readonly NotificationPreference[],
   kind: NotificationKind,
   channel: NotificationChannel,
-  defaults: Record<NotificationChannel, NotificationMode> = DEFAULT_NOTIFICATION_MODES,
+  defaults?: Record<NotificationChannel, NotificationMode>,
 ): NotificationMode {
   return (
-    preferences.find((p) => p.kind === kind && p.channel === channel)?.mode ?? defaults[channel]
+    preferences.find((p) => p.kind === kind && p.channel === channel)?.mode ??
+    (defaults ?? KIND_DEFAULT_MODES[kind] ?? DEFAULT_NOTIFICATION_MODES)[channel]
   );
 }
 
 /** Every kind × channel with the mode that applies. */
 export function preferenceMatrix(
   preferences: readonly NotificationPreference[],
-  defaults: Record<NotificationChannel, NotificationMode> = DEFAULT_NOTIFICATION_MODES,
+  defaults?: Record<NotificationChannel, NotificationMode>,
 ): NotificationPreference[] {
   // An invitation is not a choice: it goes to whoever is invited, by email, at once.
   return NOTIFICATION_KINDS.filter((kind) => kind !== 'invitation').flatMap((kind) =>
