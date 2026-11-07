@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type {
   AssignCover,
+  AvailabilityList,
   CancelRequest,
   CoverDashboard,
   CreateAvailability,
@@ -175,12 +176,44 @@ export class CoverService {
         slot: input.slot,
         validFrom: input.validFrom,
         validTo: input.validTo ?? null,
+        kind: input.kind,
+        note: input.note || null,
         recordedBy: ctx.userId,
       });
       return {
         result: { id },
         record: { action: 'staff_availability.create', targetId: id, details: { ...input } },
       };
+    });
+  }
+
+  /** The hours at disposal in force on a date, every weekday. */
+  availability(ctx: SchoolContext, on: string): Promise<AvailabilityList> {
+    requireAnyRole(ctx, [...new Set([...STAFF_ADMIN_ROLES, ...PRESIDENZA_ROLES])]);
+    return this.actions.read(ctx, async (tx) => {
+      const rows = await tx
+        .select({ a: staffAvailability, teacherName: users.displayName })
+        .from(staffAvailability)
+        .innerJoin(users, eq(users.id, staffAvailability.teacherId))
+        .where(
+          and(
+            isNull(staffAvailability.cancelledAt),
+            lte(staffAvailability.validFrom, on),
+            or(isNull(staffAvailability.validTo), gte(staffAvailability.validTo, on)),
+          ),
+        )
+        .orderBy(asc(staffAvailability.weekday), asc(staffAvailability.slot));
+      return rows.map(({ a, teacherName }) => ({
+        id: a.id,
+        teacherId: a.teacherId,
+        teacherName,
+        weekday: a.weekday,
+        slot: a.slot,
+        kind: a.kind,
+        note: a.note,
+        validFrom: a.validFrom,
+        validTo: a.validTo,
+      }));
     });
   }
 
@@ -252,7 +285,7 @@ export class CoverService {
   }
 
   /** The hours absences leave uncovered on `date`, with the free teachers for each. */
-  dashboard(ctx: SchoolContext, date: string): Promise<CoverDashboard> {
+  dashboard(ctx: SchoolContext, date: string, campusId?: string): Promise<CoverDashboard> {
     requireAnyRole(ctx, PRESIDENZA_ROLES);
     return this.actions.read(ctx, async (tx) => {
       // Staff absences, and the companions of a trip in its hours (TRIP-3).
@@ -267,7 +300,14 @@ export class CoverService {
         absences.some((a) => a.userId === userId && absenceCovers(a, date, slot));
       const found: Omit<CoverDashboard['uncovered'][number], 'contested'>[] = [];
       const covered: CoverDashboard['covered'] = [];
-      const teachers = await this.teachers(tx, date);
+      // The plessi where each teacher has a class today (SUB-4): a dashboard of one plesso proposes
+      // its teachers and those with no class at all, as the school's own tool does.
+      const campusesOf = await this.teacherCampuses(tx, date);
+      const inCampus = (teacherId: string) => {
+        const mine = campusesOf.get(teacherId);
+        return !campusId || !mine || mine.size === 0 || mine.has(campusId);
+      };
+      const teachers = (await this.teachers(tx, date)).filter((t) => inCampus(t.id));
       const bank = await this.balances(tx);
       const monthStart = `${date.slice(0, 8)}01`;
       const monthly = await tx
@@ -317,6 +357,7 @@ export class CoverService {
             .from(classGroups)
             .where(eq(classGroups.id, post.classGroupId));
           if (!cls || !(await classDayStatus(tx, cls, date)).lessonDay) continue;
+          if (campusId && cls.campusId !== campusId) continue;
           const trip = (await tripHoursOfClasses(tx, [cls.id], date)).get(cls.id);
           if (trip && entry.slot >= trip.fromSlot && entry.slot <= trip.toSlot) continue;
           const supportPost = post.kind === 'support';
@@ -381,10 +422,14 @@ export class CoverService {
             if (state === 'free' && (await teacherBusy(tx, t.id, date, entry.slot))) continue;
             if (plan.substituting.has(`${t.id}:${entry.slot}`)) continue;
             const present = own.filter((l) => !l.away);
+            const slotAvailability = available.find(
+              (a) => a.teacherId === t.id && a.slot === entry.slot,
+            );
             const candidate = {
               teacherId: t.id,
               displayName: t.displayName,
-              available: available.some((a) => a.teacherId === t.id && a.slot === entry.slot),
+              available: Boolean(slotAvailability),
+              availableKind: slotAvailability?.kind ?? null,
               owedMinutes: bank.get(t.id) ?? 0,
               substitutionsThisMonth: monthly.filter((m) => m.substituteId === t.id).length,
               teachesClass: await teachesClass(tx, t.id, cls.id, date),
@@ -402,6 +447,10 @@ export class CoverService {
                   cls.campusId !== null &&
                   l.campusId !== cls.campusId,
               ),
+              // Teaches in more plessi and has no lesson next to the hour: they may be elsewhere.
+              checkCampus:
+                (campusesOf.get(t.id)?.size ?? 0) > 1 &&
+                !present.some((l) => Math.abs(l.slot - entry.slot) === 1),
               supportTeacher: plan.supportTeachers.has(t.id),
               supportInClass: state === 'in_class',
               followedStudentAbsent: state === 'followed',
@@ -721,6 +770,30 @@ export class CoverService {
       ).map((r) => `${r.substituteId}:${r.slot}`),
     );
     return { lessons, sections, substituting, supportTeachers };
+  }
+
+  /** For each teacher, the plessi of the classes they teach on a date. */
+  private async teacherCampuses(tx: TenantTransaction, date: string) {
+    const rows = await tx
+      .select({ teacherId: teachings.teacherId, campusId: classGroups.campusId })
+      .from(teachings)
+      .innerJoin(classGroups, eq(classGroups.id, teachings.classGroupId))
+      .innerJoin(schoolYears, eq(schoolYears.id, teachings.schoolYearId))
+      .where(
+        and(
+          lte(schoolYears.startsOn, date),
+          gte(schoolYears.endsOn, date),
+          or(isNull(teachings.startsOn), lte(teachings.startsOn, date)),
+          or(isNull(teachings.endsOn), gte(teachings.endsOn, date)),
+        ),
+      );
+    const result = new Map<string, Set<string>>();
+    for (const r of rows) {
+      const set = result.get(r.teacherId) ?? new Set<string>();
+      if (r.campusId) set.add(r.campusId);
+      result.set(r.teacherId, set);
+    }
+    return result;
   }
 
   private async teachers(tx: TenantTransaction, date: string) {

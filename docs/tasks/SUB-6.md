@@ -1,0 +1,26 @@
+# SUB-6 — Anticipi, entrate posticipate e uscite anticipate nel cruscotto delle supplenze
+
+- Priorità: P2
+- Area: Personale › Supplenze dell'ultimo minuto
+- Livello: difficile (scelte da confermare con un DS, avviso alle famiglie)
+- Chi: —
+- File: `dashboard` in `apps/api/src/cover/cover.service.ts`, `packages/domain/src/cover.ts`, il foglio firme `apps/web/src/app/(app)/segreteria/supplenze/signature-sheet.ts`
+- Esempio: le ore liberate dalle classi fuori (`freed`) e le uscite della classe (`class-events`)
+- Controllo: test del dominio e `apps/api/src/cover/sub-4.e2e.test.ts` come modello, poi `pnpm check`
+- Fatto quando, dalle regole di `teachers-table` del 30/10 e del 3/11:
+  - **anticipo**: serve solo a far uscire prima la classe. Lo fa chi ha l'**ultima ora di lezione**
+    della classe quel giorno ed è libero adesso (cella vuota, potenziamento, disposizione): fa ora
+    quell'ora e la classe esce un'ora prima; dopo un anticipo l'ultima ora cambia e il cruscotto
+    propone chi ha la nuova. Nel cruscotto gli anticipi stanno in un gruppo a parte sotto i
+    disponibili e non contano per «contesa» e «nessuno disponibile»;
+  - **entrata posticipata** (è la prima ora della classe, o le ore prima sono già posticipate) e
+    **uscita anticipata** (è l'ultima ora): l'ora si risolve senza supplente. Da noi diventano
+    entrate e uscite della classe (`class_events`); chi era in compresenza in quell'ora diventa
+    libero, chi ha anticipato non si propone nell'ora lasciata;
+  - nel **foglio firme** la colonna del sostituto dice anche «anticipo», «entrata posticipata»,
+    «uscita anticipata», e sotto c'è l'elenco delle classi che entrano dopo o escono prima con
+    l'ora, per la portineria.
+
+Da decidere con un DS prima di scrivere codice: l'avviso alle famiglie di un'entrata posticipata o
+di un'uscita anticipata decisa la mattina stessa (quanto prima, con quale presa visione) e se
+servono i permessi della classe già firmati.

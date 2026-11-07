@@ -39,13 +39,41 @@ export const StaffAbsenceSchema = z.object({
   cancellation: CancellationSchema,
 });
 
+// Kept in sync with packages/domain/src/vocabulary.ts (a test in apps/api checks it).
+export const AVAILABILITY_KINDS = [
+  'disposal',
+  'enhancement',
+  'project',
+  'support_disposal',
+] as const;
+
 export const CreateAvailabilitySchema = z.object({
   teacherId: idOf('user'),
   weekday: z.number().int().min(1).max(7),
   slot: SlotSchema,
   validFrom: DateSchema,
   validTo: DateSchema.optional(),
+  /** Plain disposal, potenziamento, a project, the «D» hour of a support teacher. */
+  kind: z.enum(AVAILABILITY_KINDS).default('disposal'),
+  /** E.g. the project: «Bar didattico». */
+  note: z.string().trim().max(200).optional(),
 });
+
+/** The hours at disposal in force on a date, for the office and the presidenza. */
+export const AvailabilityListSchema = z.array(
+  z.object({
+    id: z.string(),
+    teacherId: z.string(),
+    teacherName: z.string(),
+    weekday: z.number(),
+    slot: z.number(),
+    kind: z.enum(AVAILABILITY_KINDS),
+    note: z.string().nullable(),
+    validFrom: z.string(),
+    validTo: z.string().nullable(),
+  }),
+);
+export type AvailabilityList = z.infer<typeof AvailabilityListSchema>;
 
 export const CreateHourBankEntrySchema = z.object({
   teacherId: idOf('user'),
@@ -135,6 +163,8 @@ export const CoverDashboardSchema = z.object({
           teacherId: z.string(),
           displayName: z.string(),
           available: z.boolean(),
+          /** What the hour at disposal is for, when it is one. */
+          availableKind: z.enum(AVAILABILITY_KINDS).nullable(),
           owedMinutes: z.number(),
           substitutionsThisMonth: z.number(),
           /** Teaches in that class: knows the students. */
@@ -147,6 +177,8 @@ export const CoverDashboardSchema = z.object({
           atSchool: z.boolean(),
           /** The hour before or after is in another plesso. */
           campusChange: z.boolean(),
+          /** Teaches in more than one plesso with no lesson next to the hour: check where. */
+          checkCampus: z.boolean(),
           /** Holds a support post (sostegno) this year. */
           supportTeacher: z.boolean(),
           /**
@@ -162,7 +194,8 @@ export const CoverDashboardSchema = z.object({
           /**
            * Why, in ranking order: support_teacher, available, freed, followed_student_absent,
            * owes_hours, support_in_class, extra_hour, teaches_class, same_section, at_school,
-           * campus_change (new values may be added).
+           * campus_change, enhancement, project, support_disposal, check_campus (new values may
+           * be added).
            */
           reasons: z.array(z.string()),
         }),

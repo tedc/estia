@@ -88,7 +88,7 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 
 | ID | Scheda | Livello | Chi |
 |----|--------|---------|-----|
-| [SUB-4](tasks/SUB-4.md) | Supplenze per plesso e disponibilità con il tipo | difficile | — |
+| [SUB-6](tasks/SUB-6.md) | Anticipi, entrate posticipate e uscite anticipate nel cruscotto delle supplenze | difficile | — (da confermare con un DS: avviso alle famiglie) |
 | [TXT-3](tasks/TXT-3.md) | Comodato d'uso dei libri e contributi | difficile | — |
 | [TXT-4](tasks/TXT-4.md) | Pubblicazione delle adozioni ed esportazione per librerie ed editori | media | — |
 | [PERS-10](tasks/PERS-10.md) | Messe a disposizione (MAD) da un modulo pubblico | difficile | — |
@@ -287,6 +287,7 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | COMP-1: budget del MOF (assegnazioni, variazioni motivate, voci della contrattazione) | 2026-11-03 |
 | COMP-2: nomine del DS sul budget, protocollate, accettate o rifiutate dal personale nel registro | 2026-11-03 |
 | PERS-8: fascicolo del personale (stato giuridico con la storia, titoli, fascicolo personale nel protocollo) | 2026-11-04 |
+| SUB-4: cruscotto delle supplenze per plesso («verifica la sede») e ore a disposizione con il tipo (ora «D», potenziamento, progetto) | 2026-11-07 |
 | SUB-1: avviso al supplente (subito, anche email) con presa visione, visibile nel cruscotto | 2026-11-07 |
 | ORA-4 (prima parte): schermata `/segreteria/orario/generatore` con dati, bozze per classe, docente e aula, pubblicazione | 2026-11-07 |
 | ORA-3: bozze dell'orario chieste dalla presidenza e generate dal worker, con il resoconto in italiano | 2026-11-07 |

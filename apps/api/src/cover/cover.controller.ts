@@ -3,6 +3,7 @@ import { ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import {
   type AssignCover,
   AssignCoverSchema,
+  AvailabilityListSchema,
   type CancelRequest,
   CancelRequestSchema,
   CoverDashboardSchema,
@@ -110,8 +111,19 @@ export class CoverController {
   /** The vice-presidenza dashboard: uncovered hours of `date` (today) and who can take them. */
   @Get('cover/dashboard')
   @ApiOkResponse({ schema: openApiSchema(CoverDashboardSchema) })
-  dashboard(@CurrentSchool() ctx: SchoolContext, @Query('date', optionalDate) date?: string) {
-    return this.cover.dashboard(ctx, date ?? todayInItaly());
+  dashboard(
+    @CurrentSchool() ctx: SchoolContext,
+    @Query('date', optionalDate) date?: string,
+    @Query('campusId', new ZodValidationPipe(idOf('campus').optional())) campusId?: string,
+  ) {
+    return this.cover.dashboard(ctx, date ?? todayInItaly(), campusId);
+  }
+
+  /** The hours at disposal in force on a date (by default today), with what they are for. */
+  @Get('staff-availability')
+  @ApiOkResponse({ schema: openApiSchema(AvailabilityListSchema) })
+  availability(@CurrentSchool() ctx: SchoolContext, @Query('on', optionalDate) on?: string) {
+    return this.cover.availability(ctx, on ?? todayInItaly());
   }
 
   @Post('cover/assign')

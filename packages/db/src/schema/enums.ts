@@ -10,6 +10,7 @@ import {
   ATTACHMENT_OWNER_KINDS,
   ATTENDANCE_AUTHORISATIONS,
   ATTENDANCE_KINDS,
+  AVAILABILITY_KINDS,
   BODY_KINDS,
   BODY_MEMBER_ROLES,
   CALENDAR_CLOSURE_KINDS,
@@ -148,3 +149,4 @@ export const staffQualificationEnum = pgEnum('staff_qualification', STAFF_QUALIF
 export const employmentKindEnum = pgEnum('employment_kind', EMPLOYMENT_KINDS);
 export const schoolProfileEnum = pgEnum('school_profile', SCHOOL_PROFILES);
 export const timetableDraftStatusEnum = pgEnum('timetable_draft_status', TIMETABLE_DRAFT_STATUSES);
+export const availabilityKindEnum = pgEnum('availability_kind', AVAILABILITY_KINDS);

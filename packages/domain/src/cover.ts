@@ -1,4 +1,5 @@
 import type { Presence } from './presence';
+import type { AvailabilityKind } from './vocabulary';
 
 /**
  * Staff absences and cover (ore scoperte, supplenze): which hours of an absent teacher are left
@@ -42,6 +43,8 @@ export interface CoverCandidate {
   teacherId: string;
   /** The hour is one of their «ore a disposizione». */
   available: boolean;
+  /** What that hour at disposal is for; plain disposal when not given. */
+  availableKind?: AvailabilityKind | null;
   /** Minutes they owe in the hour bank (positive = to recover). */
   owedMinutes: number;
   /** Substitutions already done this month, to spread the load. */
@@ -56,6 +59,8 @@ export interface CoverCandidate {
   atSchool?: boolean;
   /** The hour before or after is in another plesso: they would have to move between sites. */
   campusChange?: boolean;
+  /** Teaches in more than one plesso and has no lesson next to the hour: where are they? */
+  checkCampus?: boolean;
   /** Holds a support post (sostegno) this year. */
   supportTeacher?: boolean;
   /**
@@ -88,7 +93,27 @@ export type CoverReason =
   | 'campus_change'
   | 'support_teacher'
   | 'support_in_class'
-  | 'followed_student_absent';
+  | 'followed_student_absent'
+  /** The hour at disposal is potenziamento, a project or the «D» of a support teacher. */
+  | 'enhancement'
+  | 'project'
+  | 'support_disposal'
+  /** Teaches in more than one plesso and has no lesson next to the hour: check where they are. */
+  | 'check_campus';
+
+/**
+ * Among hours at disposal, which to take first (SUB-4, from the school's own tool): the «D» of a
+ * support teacher, then a plain hour at disposal, then potenziamento, then a project hour, which
+ * stops an activity. To be confirmed with a principal.
+ */
+const AVAILABILITY_ORDER: Record<AvailabilityKind, number> = {
+  support_disposal: 0,
+  disposal: 1,
+  enhancement: 2,
+  project: 3,
+};
+const availabilityRank = (c: CoverCandidate) =>
+  c.available ? AVAILABILITY_ORDER[c.availableKind ?? 'disposal'] : 4;
 
 /** Freed by their own class away, or by their followed students all away. */
 const freedHour = (c: CoverCandidate) => Boolean(c.freed) || Boolean(c.followedStudentAbsent);
@@ -124,7 +149,7 @@ export function rankCandidates<T extends CoverCandidate>(
       flag(a.supportInClass) - flag(b.supportInClass) ||
       flag(b.teachesClass) - flag(a.teachesClass) ||
       flag(b.sameSection) - flag(a.sameSection) ||
-      Number(b.available) - Number(a.available) ||
+      availabilityRank(a) - availabilityRank(b) ||
       Number(freedHour(b)) - Number(freedHour(a)) ||
       Math.max(0, b.owedMinutes) - Math.max(0, a.owedMinutes) ||
       flag(b.atSchool) - flag(a.atSchool) ||
@@ -141,7 +166,10 @@ export function coverReasons(c: CoverCandidate, context: CoverContext = {}): Cov
   const reasons: CoverReason[] = [];
   if (context.absentIsSupport && c.supportTeacher && !c.supportInClass)
     reasons.push('support_teacher');
-  if (c.available) reasons.push('available');
+  if (c.available) {
+    reasons.push('available');
+    if (c.availableKind && c.availableKind !== 'disposal') reasons.push(c.availableKind);
+  }
   if (c.freed) reasons.push('freed');
   else if (c.followedStudentAbsent) reasons.push('followed_student_absent');
   if (c.owedMinutes > 0) reasons.push('owes_hours');
@@ -152,6 +180,7 @@ export function coverReasons(c: CoverCandidate, context: CoverContext = {}): Cov
   else if (c.sameSection && !c.supportInClass) reasons.push('same_section');
   if (c.atSchool) reasons.push('at_school');
   if (c.campusChange) reasons.push('campus_change');
+  if (c.checkCampus) reasons.push('check_campus');
   return reasons;
 }
 

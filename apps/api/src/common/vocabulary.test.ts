@@ -73,6 +73,7 @@ describe('contracts repeat the domain vocabularies of the modules', () => {
     ['COMPENSATION_BASES', contracts.COMPENSATION_BASES, domain.COMPENSATION_BASES],
     ['STAFF_QUALIFICATIONS', contracts.STAFF_QUALIFICATIONS, domain.STAFF_QUALIFICATIONS],
     ['SCHOOL_PROFILES', contracts.SCHOOL_PROFILES, domain.SCHOOL_PROFILES],
+    ['AVAILABILITY_KINDS', contracts.AVAILABILITY_KINDS, domain.AVAILABILITY_KINDS],
     [
       'TIMETABLE_DRAFT_STATUSES',
       contracts.TIMETABLE_DRAFT_STATUSES,

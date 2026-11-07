@@ -25,6 +25,7 @@ import {
   todayIso,
   weekdayOf,
 } from '@/lib/format';
+import { AvailabilityBlock } from './availability-block';
 import { type SheetRow, sheetText, sheetTitle, signatureSheets } from './signature-sheet';
 
 type Uncovered = CoverDashboard['uncovered'][number];
@@ -51,6 +52,8 @@ export default function SubstitutionsPage() {
   const toast = useToast();
   const [date, setDate] = useState(todayIso());
   const [absent, setAbsent] = useState('');
+  // One plesso at a time, for the referent of that plesso (SUB-4); empty = the whole school.
+  const [campus, setCampus] = useState('');
   const [cancelling, setCancelling] = useState<string | null>(null);
   const [choosing, setChoosing] = useState<{ hour: Uncovered; candidate: Candidate } | null>(null);
   const teachers = (directory?.members ?? []).filter((m) => m.role === 'teacher');
@@ -72,11 +75,13 @@ export default function SubstitutionsPage() {
       ),
     ]);
     const [cover, campuses] = await Promise.all([
-      call(`/cover/dashboard?date=${date}`, { schema: CoverDashboardSchema }),
+      call(`/cover/dashboard?date=${date}${campus ? `&campusId=${campus}` : ''}`, {
+        schema: CoverDashboardSchema,
+      }),
       call('/campuses', { schema: z.array(NamedSchema) }),
     ]);
     return { subs: subs.flat(), entries: timetables.flatMap((t) => t.entries), cover, campuses };
-  }, [call, directory, date]);
+  }, [call, directory, date, campus]);
 
   // «Vedi le ore scoperte» from the personnel desk opens the day of the absence.
   useEffect(() => {
@@ -224,6 +229,19 @@ export default function SubstitutionsPage() {
               value={date}
               onChange={(d) => d && setDate(d)}
             />
+            {(data?.campuses.length ?? 0) > 1 ? (
+              <SelectField
+                label="Plesso"
+                hideLabel
+                className="compact"
+                value={campus}
+                onChange={setCampus}
+                options={[
+                  ['', 'Tutti i plessi'] as const,
+                  ...(data?.campuses ?? []).map((c) => [c.id, c.name] as const),
+                ]}
+              />
+            ) : null}
           </div>
         }
       />
@@ -526,6 +544,7 @@ export default function SubstitutionsPage() {
           }}
         />
       ) : null}
+      <AvailabilityBlock onChanged={() => void reload()} />
     </>
   );
 }

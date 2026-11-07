@@ -82,6 +82,34 @@ describe('coverReasons', () => {
   });
 });
 
+describe('hours at disposal by kind and plessi (SUB-4)', () => {
+  const base = { owedMinutes: 0, substitutionsThisMonth: 0 };
+  it('takes the «D» of support first, then disposal, potenziamento, a project last', () => {
+    const ranked = rankCandidates([
+      { ...base, teacherId: 'p', available: true, availableKind: 'project' as const },
+      { ...base, teacherId: 'e', available: true, availableKind: 'enhancement' as const },
+      { ...base, teacherId: 'd', available: true },
+      { ...base, teacherId: 's', available: true, availableKind: 'support_disposal' as const },
+    ]);
+    expect(ranked.map((c) => c.teacherId)).toEqual(['s', 'd', 'e', 'p']);
+  });
+
+  it('says what the hour at disposal is for, and when to check the plesso', () => {
+    expect(
+      coverReasons({
+        ...base,
+        teacherId: 'e',
+        available: true,
+        availableKind: 'enhancement',
+        checkCampus: true,
+      }),
+    ).toEqual(['available', 'enhancement', 'check_campus']);
+    expect(
+      coverReasons({ ...base, teacherId: 'd', available: true, availableKind: 'disposal' }),
+    ).toEqual(['available']);
+  });
+});
+
 describe('support teachers (SUB-5)', () => {
   const base = { available: false, owedMinutes: 0, substitutionsThisMonth: 0 };
 

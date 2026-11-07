@@ -18,7 +18,7 @@ Titillium Web, colori del Ministero (`#0066CC`, `#003366`), icone Phosphor, cont
 su React Aria in tutte le schermate (`apps/web/src/components/fields.tsx`; negli e2e `pick`,
 `fillDate`, `fillTime` di `apps/web/e2e/fixtures.ts`). Dettagli: `docs/ui-design.md`.
 
-Migrazioni fino a 0139. `pnpm check` verde il 7/11 con il database attivo: 1052 test (dominio 431,
+Migrazioni fino a 0140. `pnpm check` verde il 7/11 con il database attivo: 1052 test (dominio 431,
 db 115, api 497, web 9), 51 saltati come specifiche (`// TASK <ID>`). E2e della webapp: 36/36 il
 27/10 **prima** di ORG-1; dopo ORG-1 non rilanciati (disco quasi pieno), e la pagina
 `/organigramma` non ha ancora un e2e. Il commit rilancia `pnpm check` da solo.
@@ -29,7 +29,7 @@ db 115, api 497, web 9), 51 saltati come specifiche (`// TASK <ID>`). E2e della 
    motore (ORA-1), dati (ORA-2), bozze dal worker (ORA-3), schermata e pubblicazione
    (`/segreteria/orario/generatore`, prima parte di ORA-4) fatti. Restano in ORA-4 ritocchi a mano,
    ore bloccate e bozze ferme; poi ORA-5 e ORA-6. In sviluppo serve il worker acceso
-   (`docs/development.md`). E2e nuovo in `admin.e2e.ts` da lanciare con gli altri. SUB-1 fatta il 7/11; dopo: SUB-4; prove: PRV-1 (allegato alla verifica) e PRV-2 (voti da «Correggi», scelta dell'umano); sottomodulo
+   (`docs/development.md`). E2e nuovo in `admin.e2e.ts` da lanciare con gli altri. SUB-1 e SUB-4 fatte il 7/11 (anticipi ed entrate/uscite in SUB-6, da confermare con un DS); prove: PRV-1 (allegato alla verifica) e PRV-2 (voti da «Correggi», scelta dell'umano); sottomodulo
    `tools/verifiche` aggiornato a ab83a76 il 7/11.
 
 1. **Rilanciare gli e2e** della webapp (`docs/development.md` › e2e, porte libere 3200/3201; copia

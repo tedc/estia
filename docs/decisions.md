@@ -1832,3 +1832,16 @@ giorno, ora e classe stanno dietro l'accesso, il motivo dell'assenza non compare
 dà la **presa visione** (`POST substitutions/:id/seen`, una volta, solo lui) da «Oggi», dove le sue
 supplenze dei prossimi sette giorni stanno in cima; il cruscotto mostra «Vista» o «Non ancora vista».
 L'aula non c'è: l'orario non la registra ancora (decisione del 7/11 sul generatore).
+
+## 2026-11-07 — Ore a disposizione con il tipo e cruscotto per plesso
+
+SUB-4. `staff_availability` ha il **tipo** (`disposal`, `enhancement` = potenziamento, `project` con
+una nota, `support_disposal` = l'ora «D» del sostegno). Fra i disponibili il cruscotto propone prima
+l'ora «D», poi la disposizione semplice, poi il potenziamento, per ultimo il progetto, che
+interrompe un'attività: è l'ordine di `teachers-table` (30/10) per la «D» e una nostra scelta per il
+resto. **Da verificare con un DS**, e se servirà diventerà una scelta della scuola. Il cruscotto si
+apre su un **plesso** (`campusId`): le ore delle sue classi e i docenti che ci hanno almeno una
+classe o non ne hanno nessuna, come `docentiDelPlesso` di `teachers-table`, ma dal `campusId` della
+classe e non dalla lettera della sezione. Chi insegna in più plessi e non ha lezione accanto
+all'ora ha il motivo «verifica la sede». Anticipi, entrate posticipate e uscite anticipate passano
+alla scheda SUB-6: toccano le uscite della classe e l'avviso alle famiglie.

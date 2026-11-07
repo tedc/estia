@@ -5,6 +5,16 @@ Breve: i dettagli stanno nei commit e nei documenti.
 
 
 
+## 2026-11-07: supplenze per plesso e ore a disposizione con il tipo (SUB-4)
+
+Entrato: SUB-4, parti su plesso e tipo. `staff_availability.kind` e `note` (0140), ordine fra i
+disponibili (ora «D», disposizione, potenziamento, progetto), motivi `enhancement`, `project`,
+`support_disposal`, `check_campus`; `GET cover/dashboard?campusId=`, `GET staff-availability`; nella
+web la scelta del plesso e il riquadro «Ore a disposizione» (prima non c'era una schermata per
+registrarle), provato a mano. Test nuovi: dominio e `apps/api/src/cover/sub-4.e2e.test.ts`.
+Anticipi, entrate posticipate e uscite anticipate nella scheda nuova SUB-6. Aggiornato anche il
+sottomodulo `tools/verifiche` (ab83a76) e scritte PRV-1 e PRV-2 per collegare il compositore.
+
 ## 2026-11-07: avviso al supplente con presa visione (SUB-1)
 
 Entrato: SUB-1. Notifica `substitution` (subito anche per email di default, `KIND_DEFAULT_MODES`),

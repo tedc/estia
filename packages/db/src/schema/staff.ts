@@ -1,7 +1,7 @@
 import { sql } from 'drizzle-orm';
 import { check, date, index, pgTable, smallint, text } from 'drizzle-orm/pg-core';
 import { cancellationColumns, sameSchool, tenantColumns, tenantKey } from './columns';
-import { hourBankKindEnum, staffAbsenceKindEnum } from './enums';
+import { availabilityKindEnum, hourBankKindEnum, staffAbsenceKindEnum } from './enums';
 import { substitutions } from './register';
 import { users } from './users';
 
@@ -50,6 +50,10 @@ export const staffAvailability = pgTable(
     slot: smallint('slot').notNull(),
     validFrom: date('valid_from').notNull(),
     validTo: date('valid_to'),
+    // What the hour is for (SUB-4): plain disposal, potenziamento, a project, the «D» of support.
+    kind: availabilityKindEnum('kind').notNull().default('disposal'),
+    // E.g. the project: «Bar didattico».
+    note: text('note'),
     recordedBy: text('recorded_by')
       .notNull()
       .references(() => users.id),

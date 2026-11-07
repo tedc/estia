@@ -527,6 +527,10 @@ export const COVER_REASON_LABELS: Record<string, string> = {
   support_teacher: 'docente di sostegno',
   support_in_class: 'sostegno in classe',
   followed_student_absent: 'studente seguito assente',
+  enhancement: 'potenziamento',
+  project: 'ora di progetto',
+  support_disposal: 'ora «D» del sostegno',
+  check_campus: 'verifica la sede',
 };
 
 /** Cents from an amount in euro written the Italian way («1.234,56», «1234.5», «€ 80»); null if not a number. */

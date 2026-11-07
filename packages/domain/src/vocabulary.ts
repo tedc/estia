@@ -285,6 +285,18 @@ export type FieldTripKind = (typeof FIELD_TRIP_KINDS)[number];
  * congedi), a short permit to be recovered (permesso breve), training, a strike, union
  * activities, other. Restricted to the administration.
  */
+/**
+ * What an hour at disposal is for (SUB-4): a plain hour at disposal, potenziamento, a project of
+ * the school (e.g. the didactic bar), the «D» hour of a support teacher.
+ */
+export const AVAILABILITY_KINDS = [
+  'disposal',
+  'enhancement',
+  'project',
+  'support_disposal',
+] as const;
+export type AvailabilityKind = (typeof AVAILABILITY_KINDS)[number];
+
 export const STAFF_ABSENCE_KINDS = [
   'illness',
   'leave',
