@@ -65,6 +65,7 @@ import {
   SUPPORT_COURSE_KINDS,
   SUPPORT_OUTCOMES,
   TEACHING_KINDS,
+  TIMETABLE_DRAFT_STATUSES,
   VOTE_CHOICES,
 } from '@registro/domain';
 import { pgEnum } from 'drizzle-orm/pg-core';
@@ -146,3 +147,4 @@ export const compensationBasisEnum = pgEnum('compensation_basis', COMPENSATION_B
 export const staffQualificationEnum = pgEnum('staff_qualification', STAFF_QUALIFICATIONS);
 export const employmentKindEnum = pgEnum('employment_kind', EMPLOYMENT_KINDS);
 export const schoolProfileEnum = pgEnum('school_profile', SCHOOL_PROFILES);
+export const timetableDraftStatusEnum = pgEnum('timetable_draft_status', TIMETABLE_DRAFT_STATUSES);

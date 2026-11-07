@@ -9,7 +9,13 @@ import {
   seedSchool,
   type TestDatabases,
 } from '../test/database';
-import { teacherTimetableTerms, teachingLoads, teachings, timetableSettings } from './schema';
+import {
+  teacherTimetableTerms,
+  teachingLoads,
+  teachings,
+  timetableDrafts,
+  timetableSettings,
+} from './schema';
 import { withTenant } from './tenant';
 
 describe.skipIf(!HAS_TEST_DATABASE)('the data of the timetable generator', () => {
@@ -154,5 +160,38 @@ describe.skipIf(!HAS_TEST_DATABASE)('the data of the timetable generator', () =>
           .where(eq(teacherTimetableTerms.id, terms.id)),
       ),
     ).toMatch(/permission denied/);
+  });
+
+  it('keeps a draft in its school; the worker changes its status, nothing else', async () => {
+    const draft = {
+      id: newId('timetableDraft'),
+      schoolId: a.school.id,
+      schoolYearId: a.year.id,
+      seed: 1,
+      iterations: 5000,
+      input: { lessons: [] },
+      lessonPosts: {},
+      requestedBy: a.teacher.id,
+    };
+    expect(await run((tx) => tx.insert(timetableDrafts).values(draft))).toBe('no error');
+    expect(
+      await run((tx) =>
+        tx
+          .update(timetableDrafts)
+          .set({ status: 'running' })
+          .where(eq(timetableDrafts.id, draft.id)),
+      ),
+    ).toBe('no error');
+    expect(
+      await run((tx) =>
+        tx.update(timetableDrafts).set({ seed: 2 }).where(eq(timetableDrafts.id, draft.id)),
+      ),
+    ).toMatch(/permission denied/);
+    expect(
+      await run((tx) => tx.delete(timetableDrafts).where(eq(timetableDrafts.id, draft.id))),
+    ).toMatch(/permission denied/);
+    expect(
+      await withTenant(dbs.app.db, b.school.id, (tx) => tx.select().from(timetableDrafts)),
+    ).toEqual([]);
   });
 });

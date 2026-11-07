@@ -111,6 +111,7 @@ export const ID_PREFIX = {
   timetableSettings: 'tts',
   teachingLoad: 'tld',
   teacherTimetableTerms: 'ttt',
+  timetableDraft: 'ttd',
 } as const;
 
 /** A public id of one entity, e.g. `idOf('student')` accepts `stu_…` only. */

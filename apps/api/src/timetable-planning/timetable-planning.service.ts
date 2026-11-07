@@ -35,6 +35,7 @@ import { ADMIN_ROLES, requireAnyRole } from '../common/access';
 import { SchoolActions } from '../common/actions';
 import { badRequest, notFound, unprocessable } from '../common/api-errors';
 import type { SchoolContext } from '../school-context/school-context';
+import { readiness } from './prepare';
 
 const WEEK_PROBLEMS: Record<WeekSettingsProblem, string> = {
   no_days: 'Indica almeno un giorno di scuola.',
@@ -81,114 +82,8 @@ export class TimetablePlanningService {
     requireAnyRole(ctx, ADMIN_ROLES);
     return this.actions.read(ctx, async (tx) => {
       await yearOf(tx, schoolYearId);
-      const [settings] = await tx
-        .select({ s: timetableSettings, by: users.displayName })
-        .from(timetableSettings)
-        .innerJoin(users, eq(users.id, timetableSettings.updatedBy))
-        .where(eq(timetableSettings.schoolYearId, schoolYearId));
-      const posts = await tx
-        .select({
-          teachingId: teachings.id,
-          kind: teachings.kind,
-          classGroupId: teachings.classGroupId,
-          level: classGroups.level,
-          section: classGroups.section,
-          subjectId: teachings.subjectId,
-          subjectName: subjects.name,
-          teacherId: teachings.teacherId,
-          teacherName: users.displayName,
-          load: teachingLoads,
-        })
-        .from(teachings)
-        .innerJoin(classGroups, eq(classGroups.id, teachings.classGroupId))
-        .innerJoin(subjects, eq(subjects.id, teachings.subjectId))
-        .innerJoin(users, eq(users.id, teachings.teacherId))
-        .leftJoin(teachingLoads, eq(teachingLoads.teachingId, teachings.id))
-        .where(and(eq(teachings.schoolYearId, schoolYearId), ne(teachings.kind, 'support')))
-        .orderBy(asc(classGroups.level), asc(classGroups.section), asc(subjects.name));
-      const terms = await tx
-        .select({ t: teacherTimetableTerms, name: users.displayName })
-        .from(teacherTimetableTerms)
-        .innerJoin(users, eq(users.id, teacherTimetableTerms.teacherId))
-        .where(eq(teacherTimetableTerms.schoolYearId, schoolYearId));
-      const rooms = await tx
-        .select({ id: resources.id, kind: resources.kind, name: resources.name })
-        .from(resources)
-        .where(and(isNull(resources.cancelledAt), inArray(resources.kind, [...ROOM_KINDS])))
-        .orderBy(asc(resources.name));
-
-      const teachers = new Map<string, string>();
-      for (const p of posts) teachers.set(p.teacherId, p.teacherName);
-      for (const t of terms) teachers.set(t.t.teacherId, t.name);
-      const termsOf = new Map(terms.map((t) => [t.t.teacherId, t.t]));
-      const classHours = new Map<
-        string,
-        { classGroupId: string; className: string; hours: number }
-      >();
-      const named = posts.map(({ level, section, ...p }) => ({
-        ...p,
-        className: `${level}ª ${section}`,
-      }));
-      for (const p of named) {
-        const c = classHours.get(p.classGroupId) ?? {
-          classGroupId: p.classGroupId,
-          className: p.className,
-          hours: 0,
-        };
-        // Co-teaching hours are inside those of the curricular post.
-        if (p.kind !== 'lab_codocent') c.hours += p.load?.weeklyHours ?? 0;
-        classHours.set(p.classGroupId, c);
-      }
-
-      return {
-        schoolYearId,
-        settings: settings
-          ? {
-              id: settings.s.id,
-              days: settings.s.days,
-              morningSlots: settings.s.morningSlots,
-              afternoonDays: settings.s.afternoonDays,
-              afternoonSlots: settings.s.afternoonSlots,
-              profile: settings.s.profile,
-              acceptsWishes: settings.s.acceptsWishes,
-              weights: (settings.s.weights as TimetableWeights | null) ?? null,
-              updatedAt: settings.s.updatedAt.toISOString(),
-              updatedByName: settings.by,
-            }
-          : null,
-        posts: named.map(({ load, ...p }) => ({
-          ...p,
-          load: load
-            ? {
-                weeklyHours: load.weeklyHours,
-                blockSize: load.blockSize,
-                maxPerDay: load.maxPerDay,
-                roomIds: load.roomIds,
-              }
-            : null,
-        })),
-        teachers: [...teachers]
-          .map(([teacherId, name]) => {
-            const t = termsOf.get(teacherId);
-            return {
-              teacherId,
-              name,
-              terms: t
-                ? {
-                    unavailable: t.unavailable as { day: number; slot: number }[],
-                    maxPerDay: t.maxPerDay,
-                    freeDayAmong: t.freeDayAmong,
-                    startFrom: t.startFrom,
-                    endBy: t.endBy,
-                    wishesSentAt: t.wishesSentAt?.toISOString() ?? null,
-                  }
-                : null,
-            };
-          })
-          .sort((a, b) => a.name.localeCompare(b.name, 'it')),
-        rooms,
-        classHours: [...classHours.values()],
-      };
+      const planning = await readPlanning(tx, schoolYearId);
+      return { ...planning, problems: readiness(planning) };
     });
   }
 
@@ -365,4 +260,116 @@ async function yearOf(tx: TenantTransaction, id: string) {
     .where(eq(schoolYears.id, id));
   if (!year) throw notFound('school_year_not_found', 'Anno scolastico inesistente.');
   return year;
+}
+
+/** The data of the generator for a year, as the API shows it. */
+export async function readPlanning(
+  tx: TenantTransaction,
+  schoolYearId: string,
+): Promise<Omit<TimetablePlanning, 'problems'>> {
+  const [settings] = await tx
+    .select({ s: timetableSettings, by: users.displayName })
+    .from(timetableSettings)
+    .innerJoin(users, eq(users.id, timetableSettings.updatedBy))
+    .where(eq(timetableSettings.schoolYearId, schoolYearId));
+  const posts = await tx
+    .select({
+      teachingId: teachings.id,
+      kind: teachings.kind,
+      classGroupId: teachings.classGroupId,
+      level: classGroups.level,
+      section: classGroups.section,
+      subjectId: teachings.subjectId,
+      subjectName: subjects.name,
+      teacherId: teachings.teacherId,
+      teacherName: users.displayName,
+      load: teachingLoads,
+    })
+    .from(teachings)
+    .innerJoin(classGroups, eq(classGroups.id, teachings.classGroupId))
+    .innerJoin(subjects, eq(subjects.id, teachings.subjectId))
+    .innerJoin(users, eq(users.id, teachings.teacherId))
+    .leftJoin(teachingLoads, eq(teachingLoads.teachingId, teachings.id))
+    .where(and(eq(teachings.schoolYearId, schoolYearId), ne(teachings.kind, 'support')))
+    .orderBy(asc(classGroups.level), asc(classGroups.section), asc(subjects.name));
+  const terms = await tx
+    .select({ t: teacherTimetableTerms, name: users.displayName })
+    .from(teacherTimetableTerms)
+    .innerJoin(users, eq(users.id, teacherTimetableTerms.teacherId))
+    .where(eq(teacherTimetableTerms.schoolYearId, schoolYearId));
+  const rooms = await tx
+    .select({ id: resources.id, kind: resources.kind, name: resources.name })
+    .from(resources)
+    .where(and(isNull(resources.cancelledAt), inArray(resources.kind, [...ROOM_KINDS])))
+    .orderBy(asc(resources.name));
+
+  const teachers = new Map<string, string>();
+  for (const p of posts) teachers.set(p.teacherId, p.teacherName);
+  for (const t of terms) teachers.set(t.t.teacherId, t.name);
+  const termsOf = new Map(terms.map((t) => [t.t.teacherId, t.t]));
+  const classHours = new Map<string, { classGroupId: string; className: string; hours: number }>();
+  const named = posts.map(({ level, section, ...p }) => ({
+    ...p,
+    className: `${level}ª ${section}`,
+  }));
+  for (const p of named) {
+    const c = classHours.get(p.classGroupId) ?? {
+      classGroupId: p.classGroupId,
+      className: p.className,
+      hours: 0,
+    };
+    // Co-teaching hours are inside those of the curricular post.
+    if (p.kind !== 'lab_codocent') c.hours += p.load?.weeklyHours ?? 0;
+    classHours.set(p.classGroupId, c);
+  }
+
+  return {
+    schoolYearId,
+    settings: settings
+      ? {
+          id: settings.s.id,
+          days: settings.s.days,
+          morningSlots: settings.s.morningSlots,
+          afternoonDays: settings.s.afternoonDays,
+          afternoonSlots: settings.s.afternoonSlots,
+          profile: settings.s.profile,
+          acceptsWishes: settings.s.acceptsWishes,
+          weights: (settings.s.weights as TimetableWeights | null) ?? null,
+          updatedAt: settings.s.updatedAt.toISOString(),
+          updatedByName: settings.by,
+        }
+      : null,
+    posts: named.map(({ load, ...p }) => ({
+      ...p,
+      load: load
+        ? {
+            weeklyHours: load.weeklyHours,
+            blockSize: load.blockSize,
+            maxPerDay: load.maxPerDay,
+            roomIds: load.roomIds,
+          }
+        : null,
+    })),
+    teachers: [...teachers]
+      .map(([teacherId, name]) => {
+        const t = termsOf.get(teacherId);
+        return {
+          teacherId,
+          name,
+          terms: t
+            ? {
+                unavailable: t.unavailable as { day: number; slot: number }[],
+                maxPerDay: t.maxPerDay,
+                freeDayAmong: t.freeDayAmong,
+                startFrom: t.startFrom,
+                endBy: t.endBy,
+                wishesSentAt: t.wishesSentAt?.toISOString() ?? null,
+              }
+            : null,
+        };
+      })
+      .sort((a, b) => a.name.localeCompare(b.name, 'it')),
+    rooms,
+    classHours: [...classHours.values()],
+  };
 }

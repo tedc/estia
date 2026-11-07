@@ -10,8 +10,13 @@ Breve: i dettagli stanno nei commit e nei documenti.
 Entrato: ORA-2. Tabelle `timetable_settings`, `teaching_loads`, `teacher_timetable_terms` (0134 e
 0135), regole in `packages/domain/src/timetable-planning.ts` (settimana, carico della cattedra, ore
 assenti e desiderata), modulo `apps/api/src/timetable-planning/` sotto `/timetable-generator`.
-Corretto anche `meeting-day.e2e.test.ts`, che usava una data ormai passata. `pnpm check` verde: 1052
-test (dominio 431, db 115, api 497, web 9). Resta: ORA-3 (bozza dal worker), ORA-4 (schermata).
+Corretto anche `meeting-day.e2e.test.ts`, che usava una data ormai passata.
+
+Poi ORA-3: tabella `timetable_drafts` (0136 e 0137, con la funzione che dice al worker quali scuole
+hanno bozze in coda), `prepareSolverInput` e il resoconto in italiano in
+`packages/domain/src/timetable-drafts.ts`, `apps/api/src/worker/timetable-drafts.ts`, rotte
+`/timetable-generator/drafts`; `GET /timetable-generator` dice cosa manca per generare. Resta:
+ORA-4 (schermata, ritocchi, pubblicazione), bozze rimaste «in corso».
 
 ## 2026-11-04: rendiconto e liquidazione delle nomine (COMP-3)
 

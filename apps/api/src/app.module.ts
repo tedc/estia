@@ -123,6 +123,7 @@ import { TextbooksController } from './textbooks/textbooks.controller';
 import { TextbooksService } from './textbooks/textbooks.service';
 import { TimetableController } from './timetable/timetable.controller';
 import { TimetableService } from './timetable/timetable.service';
+import { TimetableDraftsService } from './timetable-planning/drafts.service';
 import { TimetablePlanningController } from './timetable-planning/timetable-planning.controller';
 import { TimetablePlanningService } from './timetable-planning/timetable-planning.service';
 import { TodayController } from './today/today.controller';
@@ -263,6 +264,7 @@ export class AppModule implements OnApplicationShutdown {
         OrganizationService,
         CompensationService,
         TimetablePlanningService,
+        TimetableDraftsService,
         AppointmentsService,
         ReportsService,
         StaffRecordsService,

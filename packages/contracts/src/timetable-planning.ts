@@ -4,6 +4,8 @@ import { TEACHING_KINDS } from './structure';
 
 // Kept in sync with packages/domain/src/timetable-solver.ts (a test in apps/api checks it).
 export const SCHOOL_PROFILES = ['liceo', 'tecnico', 'professionale', 'artistico'] as const;
+// Kept in sync with packages/domain/src/timetable-drafts.ts.
+export const TIMETABLE_DRAFT_STATUSES = ['queued', 'running', 'done', 'failed'] as const;
 
 const Weekday = z.number().int().min(1).max(6);
 const Slot = z.number().int().min(1).max(12);
@@ -126,5 +128,64 @@ export const TimetablePlanningSchema = z.object({
   classHours: z.array(
     z.object({ classGroupId: z.string(), className: z.string(), hours: z.number() }),
   ),
+  /** What stops a draft today, in Italian: empty when the generator can start. */
+  problems: z.array(z.string()),
 });
 export type TimetablePlanning = z.infer<typeof TimetablePlanningSchema>;
+
+/** Asks the generator for a draft: same seed and data, same timetable. */
+export const CreateTimetableDraftSchema = z.object({
+  schoolYearId: idOf('schoolYear'),
+  seed: z.number().int().min(0).max(2_147_483_647).optional(),
+  /** Moves of the search: more is slower and better (300 000 ≈ 2 s for 20 classes). */
+  iterations: z.number().int().min(1000).max(3_000_000).default(300_000),
+});
+export type CreateTimetableDraft = z.infer<typeof CreateTimetableDraftSchema>;
+
+const DraftCostsSchema = z.object({
+  teacherGaps: z.number(),
+  blocksBroken: z.number(),
+  sameDayRepeats: z.number(),
+  wishesUnmet: z.number(),
+  unevenDays: z.number(),
+});
+
+export const TimetableDraftSummarySchema = z.object({
+  id: z.string(),
+  status: z.enum(TIMETABLE_DRAFT_STATUSES),
+  seed: z.number(),
+  iterations: z.number(),
+  requestedByName: z.string(),
+  createdAt: z.string(),
+  finishedAt: z.string().nullable(),
+  /** Null until generated; true when no hard rule is broken. */
+  ok: z.boolean().nullable(),
+  costs: DraftCostsSchema.nullable(),
+  violationCount: z.number(),
+});
+export type TimetableDraftSummary = z.infer<typeof TimetableDraftSummarySchema>;
+
+export const TimetableDraftListSchema = z.object({ drafts: z.array(TimetableDraftSummarySchema) });
+export type TimetableDraftList = z.infer<typeof TimetableDraftListSchema>;
+
+export const TimetableDraftSchema = TimetableDraftSummarySchema.extend({
+  /** Problems of the data found by the generator, in Italian. */
+  setup: z.array(z.string()),
+  /** Hard rules still broken, in Italian: empty for a valid timetable. */
+  violations: z.array(z.string()),
+  error: z.string().nullable(),
+  placements: z.array(
+    z.object({
+      day: z.number(),
+      slot: z.number(),
+      classGroupId: z.string(),
+      className: z.string(),
+      subjectName: z.string(),
+      teachingIds: z.array(z.string()),
+      teachers: z.array(z.object({ id: z.string(), name: z.string() })),
+      roomId: z.string().nullable(),
+      roomName: z.string().nullable(),
+    }),
+  ),
+});
+export type TimetableDraft = z.infer<typeof TimetableDraftSchema>;

@@ -48,7 +48,7 @@ spezzato su 140, con il profilo liceo 33: i pesi fanno il loro lavoro.
 | Scheda | Che cosa                                                                                         |
 |--------|--------------------------------------------------------------------------------------------------|
 | ORA-2  | fatto il 7/11 (`timetable-generator`), i dati: ore settimanali delle cattedre, blocco e aule, impostazioni della settimana, desiderata   |
-| ORA-3  | l'API: dalla base dati all'ingresso del motore, generazione nel worker, bozza con il resoconto   |
+| ORA-3  | fatto il 7/11 (`drafts`, worker), l'API: dalla base dati all'ingresso del motore, generazione nel worker, bozza con il resoconto   |
 | ORA-4  | la schermata: impostazioni, bozza per classe, docente e aula, ritocchi, pubblicazione             |
 | ORA-5  | i desiderata dal registro: il docente li scrive entro una data, il DS vede quanti sono accolti   |
 | ORA-6  | lezioni contemporanee fra classi (religione e alternativa, lingue a classi aperte, articolazioni) |

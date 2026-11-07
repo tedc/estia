@@ -182,6 +182,7 @@
 | `timetable_settings`   | `tts`    | settimana dell'anno per il generatore dell'orario: giorni, ore del mattino, giorni e ore del pomeriggio, profilo (liceo, tecnico, professionale, artistico), se accoglie i desiderata, pesi della scuola; una per anno, si riscrive sul posto |
 | `teaching_loads`       | `tld`    | ore settimanali di una cattedra per il generatore, con il blocco preferito (1-3), il massimo al giorno e le aule ammesse (`resources` di tipo laboratorio, palestra o aula); per la compresenza `lab_codocent` le ore insieme al curricolare; mai per il sostegno |
 | `teacher_timetable_terms` | `ttt` | per anno e docente: ore in cui non c'è (rigide), massimo di ore al giorno, desiderata (giorno libero fra alcuni, ingresso dalla 2ª, uscita entro un'ora) e quando sono stati inviati |
+| `timetable_drafts`     | `ttd`    | bozza dell'orario: ingresso del generatore preso dai dati al momento della richiesta (stesso seme, stesso orario), cattedre dietro ogni lezione, poi il risultato scritto dal worker (collocazioni, problemi, violazioni, costi); stato in coda, in corso, fatta, fallita; non tocca l'orario in vigore |
 | `staff_degrees`        | `sdg`    | titolo di studio di una persona del personale (titolo, istituto, anno), per il fascicolo; si annulla con motivo |
 
 ## Regole di dominio già implementate

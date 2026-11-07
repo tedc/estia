@@ -10,9 +10,11 @@ import {
 } from './worker/deliver';
 import { EmailTransport } from './worker/email';
 import { invitationIssuer } from './worker/invitations';
+import { generateQueuedDrafts } from './worker/timetable-drafts';
 
 /**
- * The notification worker: every few seconds it delivers what the outbox holds. Run beside the
+ * The worker: every few seconds it delivers what the outbox holds and generates the timetable
+ * drafts waiting in the queue. Run beside the
  * API (`pnpm --filter @registro/api worker`), as many copies as needed: rows are locked, never
  * delivered twice. Transport: a log in development, email by SMTP with `NOTIFY_TRANSPORT=email`
  * (NOT-2); push is still to come (NOT-3).
@@ -33,6 +35,8 @@ async function main(): Promise<void> {
     try {
       await deliverPending(db.db, transport, { invitations });
       await deliverDigests(db.db, transport);
+      // Timetable drafts (ORA-3): seconds of work each, a few per round.
+      await generateQueuedDrafts(db.db);
     } catch (error) {
       // A database hiccup: the rows stay pending, the next round tries again.
       log.write('error', 'worker_round_failed', errorFields(error));

@@ -2,6 +2,8 @@ import { sql } from 'drizzle-orm';
 import {
   boolean,
   check,
+  index,
+  integer,
   jsonb,
   pgTable,
   smallint,
@@ -10,7 +12,7 @@ import {
   uniqueIndex,
 } from 'drizzle-orm/pg-core';
 import { sameSchool, tenantColumns, tenantKey } from './columns';
-import { schoolProfileEnum } from './enums';
+import { schoolProfileEnum, timetableDraftStatusEnum } from './enums';
 import { schoolYears, teachings } from './structure';
 import { users } from './users';
 
@@ -146,6 +148,44 @@ export const teacherTimetableTerms = pgTable(
     ),
     sameSchool(
       'teacher_timetable_terms_school_year_fk',
+      { schoolId: t.schoolId, column: t.schoolYearId },
+      schoolYears,
+    ),
+  ],
+);
+
+/**
+ * A draft of the timetable: the input of the generator taken from the data when it was asked
+ * (so it can be generated again with the same seed), then the result written by the worker. Drafts
+ * are compared by their costs; none touches the timetable in force.
+ */
+export const timetableDrafts = pgTable(
+  'timetable_drafts',
+  {
+    ...tenantColumns(),
+    schoolYearId: text('school_year_id').notNull(),
+    status: timetableDraftStatusEnum('status').notNull().default('queued'),
+    seed: integer('seed').notNull(),
+    iterations: integer('iterations').notNull(),
+    // SolverInput of packages/domain, and the teaching posts behind each lesson.
+    input: jsonb('input').notNull(),
+    lessonPosts: jsonb('lesson_posts').notNull(),
+    // SolverResult: placements, setup problems, violations, costs.
+    result: jsonb('result'),
+    error: text('error'),
+    requestedBy: text('requested_by')
+      .notNull()
+      .references(() => users.id),
+    startedAt: timestamp('started_at', { withTimezone: true }),
+    finishedAt: timestamp('finished_at', { withTimezone: true }),
+  },
+  (t) => [
+    tenantKey('timetable_drafts', t),
+    index('timetable_drafts_year_idx').on(t.schoolYearId),
+    index('timetable_drafts_queued_idx').on(t.status).where(sql`${t.status} = 'queued'`),
+    check('timetable_drafts_iterations_check', sql`${t.iterations} between 1000 and 5000000`),
+    sameSchool(
+      'timetable_drafts_school_year_fk',
       { schoolId: t.schoolId, column: t.schoolYearId },
       schoolYears,
     ),

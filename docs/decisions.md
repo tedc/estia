@@ -1795,3 +1795,17 @@ la sua storia: lo scrive solo la pubblicazione (ORA-4). Il sostegno non ha ore n
 controllato dall'API (laboratorio, palestra, aula, non annullate): non serve una tabella di legame
 per un elenco che si legge sempre intero. Ore assenti e desiderata si scrivono solo dopo la
 settimana (`settings_required`), così si controllano sui giorni e sulle ore vere della scuola.
+
+## 2026-11-07 — Bozze dell'orario: ingresso fotografato, generate dal worker
+
+ORA-3. Una bozza salva l'**ingresso** del generatore costruito dai dati al momento della richiesta
+(`prepareSolverInput` in `packages/domain/src/timetable-drafts.ts`) con il seme: si rigenera uguale
+anche se nel frattempo i dati cambiano, e due bozze si confrontano per i costi. La compresenza
+`lab_codocent` diventa una lezione con i due docenti e il laboratorio, tolta dalle ore della
+cattedra curricolare della stessa classe e materia; le ore rimaste al curricolare sono in aula. La
+genera il **worker** (secondi di calcolo, fuori dalla richiesta HTTP): la prende con `FOR UPDATE
+SKIP LOCKED` e la segna «in corso» in una transazione breve, calcola senza tenere blocchi e scrive
+il risultato in un'altra. Chiede la bozza solo chi ha `presidenza`; la vedono anche gli uffici. Il
+resoconto (problemi dei dati, regole violate) è tradotto in italiano alla lettura, con i nomi di
+oggi. **Da fare:** una bozza rimasta «in corso» perché il worker si è fermato non torna in coda da
+sola (va aggiunto un tempo massimo, con ORA-4).

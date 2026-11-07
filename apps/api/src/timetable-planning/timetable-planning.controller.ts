@@ -1,6 +1,8 @@
 import { Body, Controller, Get, Param, Post, Query, UseGuards } from '@nestjs/common';
 import { ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import {
+  type CreateTimetableDraft,
+  CreateTimetableDraftSchema,
   idOf,
   type SaveTeacherTerms,
   SaveTeacherTermsSchema,
@@ -8,19 +10,25 @@ import {
   SaveTeachingLoadSchema,
   type SaveTimetableSettings,
   SaveTimetableSettingsSchema,
+  TimetableDraftListSchema,
+  TimetableDraftSchema,
   TimetablePlanningSchema,
 } from '@registro/contracts';
 import { openApiSchema } from '../common/openapi-schema';
 import { ZodValidationPipe } from '../common/zod-validation.pipe';
 import type { SchoolContext } from '../school-context/school-context';
 import { CurrentSchool, SchoolContextGuard } from '../school-context/school-context.guard';
+import { TimetableDraftsService } from './drafts.service';
 import { TimetablePlanningService } from './timetable-planning.service';
 
 @ApiTags('timetable-generator')
 @Controller('timetable-generator')
 @UseGuards(SchoolContextGuard)
 export class TimetablePlanningController {
-  constructor(private readonly planning: TimetablePlanningService) {}
+  constructor(
+    private readonly planning: TimetablePlanningService,
+    private readonly drafts: TimetableDraftsService,
+  ) {}
 
   /** Everything the generator needs for a year: week, loads of the posts, teachers, rooms. */
   @Get()
@@ -59,5 +67,34 @@ export class TimetablePlanningController {
     @Body(new ZodValidationPipe(SaveTeacherTermsSchema)) body: SaveTeacherTerms,
   ) {
     return this.planning.saveTeacherTerms(ctx, userId, body);
+  }
+
+  /** Asks the generator for a draft (presidenza): the worker generates it in a few seconds. */
+  @Post('drafts')
+  createDraft(
+    @CurrentSchool() ctx: SchoolContext,
+    @Body(new ZodValidationPipe(CreateTimetableDraftSchema)) body: CreateTimetableDraft,
+  ) {
+    return this.drafts.create(ctx, body);
+  }
+
+  /** The drafts of a year with their costs, the newest first. */
+  @Get('drafts')
+  @ApiOkResponse({ schema: openApiSchema(TimetableDraftListSchema) })
+  listDrafts(
+    @CurrentSchool() ctx: SchoolContext,
+    @Query('schoolYearId', new ZodValidationPipe(idOf('schoolYear'))) schoolYearId: string,
+  ) {
+    return this.drafts.list(ctx, schoolYearId);
+  }
+
+  /** A draft with its hours, the problems and the rules still broken, in Italian. */
+  @Get('drafts/:id')
+  @ApiOkResponse({ schema: openApiSchema(TimetableDraftSchema) })
+  getDraft(
+    @CurrentSchool() ctx: SchoolContext,
+    @Param('id', new ZodValidationPipe(idOf('timetableDraft'))) id: string,
+  ) {
+    return this.drafts.get(ctx, id);
   }
 }
