@@ -1845,3 +1845,10 @@ classe o non ne hanno nessuna, come `docentiDelPlesso` di `teachers-table`, ma d
 classe e non dalla lettera della sezione. Chi insegna in più plessi e non ha lezione accanto
 all'ora ha il motivo «verifica la sede». Anticipi, entrate posticipate e uscite anticipate passano
 alla scheda SUB-6: toccano le uscite della classe e l'avviso alle famiglie. Il 7/11 l'umano ha deciso: le famiglie si avvisano tramite il registro elettronico (notifica e presa visione).
+
+## 2026-11-07 — Il compositore delle verifiche si collega al registro (PRV-2)
+
+L'umano ha scelto il collegamento diretto fra «Correggi» e il registro, invece del file, a una
+condizione: allo studente e alla famiglia arriva solo il voto finale. Il compositore entra con
+l'accesso del docente (OAuth con PKCE, permessi stretti, revocabile) e manda proposte di voto, che
+diventano voti solo con la conferma del docente. Punti e correzioni restano al docente.

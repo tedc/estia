@@ -2,18 +2,35 @@
 
 - Priorità: P3
 - Area: Registro di classe › Voti, con lo strumento `tools/verifiche`
-- Livello: umano (scelte di privacy), poi difficile
+- Livello: difficile (accesso di un client esterno), poi media (proposte e conferma)
 - Chi: —
-- File: da decidere; nel compositore `Correggi.tsx` (in `tools/verifiche`, che non si modifica da qui)
-- Esempio: i voti per verifica di `apps/api/src/register/` e l'idea «l'AI propone, la persona decide»
-  di `docs/rules/privacy-ai.md`
-- Controllo: —
-- Fatto quando: l'umano ha deciso come i punteggi passano al registro e la scheda è stata riscritta
+- File: `apps/api/src/auth/` (accesso del client), un modulo nuovo `apps/api/src/grade-proposals/`,
+  i voti per verifica di `apps/api/src/register/`; nel compositore `Correggi.tsx` (in
+  `tools/verifiche`, che **non si modifica da qui**: la parte del compositore si fa nel suo repository)
+- Esempio: i voti per verifica di `apps/api/src/register/` e «l'AI propone, la persona decide» di
+  `docs/rules/privacy-ai.md` (qui propone uno strumento, decide il docente)
+- Controllo: e2e dell'API sul giro completo (accesso, elenco, proposte, conferma), poi `pnpm check`
+- Fatto quando: il docente, da «Correggi», collega il compositore al registro con il suo accesso,
+  sceglie la verifica, corregge e manda i voti proposti; nel registro li conferma uno per uno o tutti
+  insieme e solo allora diventano voti
 
-Oggi «Correggi» non salva nulla e non conosce i nomi degli studenti: è una scelta voluta. Per portare
-i voti nel registro serve deciderne una delle due: (a) il registro esporta l'elenco della classe e
-il compositore lo usa solo nel browser, poi restituisce un file `studente;punti;voto proposto` che il
-docente carica nella verifica e conferma voto per voto; (b) il compositore chiama l'API del registro
-con l'accesso del docente (OAuth). La (a) non fa uscire dati dal registro verso un servizio esterno
-ed è la candidata; la (b) richiede client registrati e consenso. In entrambi i casi il voto lo
-conferma il docente, uno per uno o tutti insieme, e resta un atto del registro.
+Deciso dall'umano il 7/11: **i due strumenti si collegano direttamente** (non con un file), purché
+**allo studente e alla famiglia arrivi solo il voto finale**. Quindi:
+
+1. **Accesso del compositore.** Il compositore è un'app nel browser: entra nel registro con
+   l'accesso del docente (OAuth 2 con codice e PKCE, client pubblico registrato dalla scuola), con
+   permessi stretti: leggere le verifiche del docente e l'elenco delle loro classi, mandare voti
+   proposti. Niente altro (non vede assenze, note, PEI, famiglie). Il docente può revocare
+   l'accesso dal registro; ogni chiamata finisce in `audit_log` con il client.
+2. **Proposte, non voti.** Quello che arriva è una proposta per studente (voto, e se il docente vuole
+   i punti); diventa voto solo con la conferma del docente nel registro, e da lì è un atto come gli
+   altri (si annulla, non si cancella).
+3. **Solo il voto finale esce.** Punti, risposte, correzioni domanda per domanda e il file della prova
+   restano al compositore o, se salvati, visibili **solo** al docente e alla presidenza: mai negli
+   endpoint di studenti e famiglie, e il test lo controlla. Al voto si può aggiungere il commento
+   del docente, come agli altri voti.
+4. Il compositore non conserva i nomi: li prende dal registro al momento e li tiene solo nella
+   pagina aperta.
+
+Da fare in due passi: prima l'accesso del client e le proposte nell'API (questo repository), poi
+nel repository del compositore il bottone «Manda al registro» in `Correggi.tsx`.
