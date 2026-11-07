@@ -1809,3 +1809,14 @@ il risultato in un'altra. Chiede la bozza solo chi ha `presidenza`; la vedono an
 resoconto (problemi dei dati, regole violate) è tradotto in italiano alla lettura, con i nomi di
 oggi. **Da fare:** una bozza rimasta «in corso» perché il worker si è fermato non torna in coda da
 sola (va aggiunto un tempo massimo, con ORA-4).
+
+## 2026-11-07 — Pubblicare una bozza: l'orario vecchio si chiude, non si riscrive
+
+ORA-4, parte API. `POST timetable-generator/drafts/:id/publish` con una data: per le classi della
+bozza le ore ancora aperte quel giorno finiscono il giorno prima (`valid_to`), le nuove partono da
+quel giorno fino alla fine dell'anno; la bozza ricorda da quando e chi l'ha pubblicata. Si rifiuta
+una bozza non generata o con regole rigide violate, una data fuori dall'anno, una classe che ha già
+un orario che comincia da quella data o dopo (non si accorcia un orario futuro) e un docente che alla
+stessa ora ha lezione in una classe rimasta fuori dal generatore. **Limite:** `timetable_entries` non
+ha l'aula, quindi le aule della bozza non passano all'orario in vigore (una colonna da aggiungere
+quando servirà la vista per aula dell'orario pubblicato).

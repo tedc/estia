@@ -4,6 +4,8 @@ import {
   type CreateTimetableDraft,
   CreateTimetableDraftSchema,
   idOf,
+  type PublishTimetableDraft,
+  PublishTimetableDraftSchema,
   type SaveTeacherTerms,
   SaveTeacherTermsSchema,
   type SaveTeachingLoad,
@@ -96,5 +98,15 @@ export class TimetablePlanningController {
     @Param('id', new ZodValidationPipe(idOf('timetableDraft'))) id: string,
   ) {
     return this.drafts.get(ctx, id);
+  }
+
+  /** Publishes a valid draft as the timetable in force of its classes from a date (presidenza). */
+  @Post('drafts/:id/publish')
+  publishDraft(
+    @CurrentSchool() ctx: SchoolContext,
+    @Param('id', new ZodValidationPipe(idOf('timetableDraft'))) id: string,
+    @Body(new ZodValidationPipe(PublishTimetableDraftSchema)) body: PublishTimetableDraft,
+  ) {
+    return this.drafts.publish(ctx, id, body);
   }
 }

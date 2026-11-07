@@ -111,4 +111,33 @@ describe.skipIf(!HAS_TEST_DATABASE)('timetable drafts, end to end', () => {
       'draft_not_found',
     ]);
   });
+
+  it('publishes a valid draft from a date, ending the timetable of the class the day before', async () => {
+    const [newest, older] = (
+      await s.secretary.get(`/timetable-generator/drafts?schoolYearId=${s.yearId}`)
+    ).json().drafts;
+    const publish = (id: string, validFrom: string, client = principal.client) =>
+      client.post(`/timetable-generator/drafts/${id}/publish`, { validFrom });
+    expect(error(await publish(older.id, '2026-10-01', s.secretary))).toEqual([
+      403,
+      'role_required',
+    ]);
+    expect(error(await publish(older.id, '2028-01-01'))).toEqual([400, 'outside_school_year']);
+    await created(publish(older.id, '2026-10-01'));
+    expect(error(await publish(older.id, '2026-10-05'))).toEqual([422, 'already_published']);
+    expect(error(await publish(newest.id, '2026-10-01'))).toEqual([422, 'timetable_starts_later']);
+    const timetable = async (on: string) =>
+      (await s.secretary.get(`/classes/${s.classId}/timetable?on=${on}`)).json().entries;
+    expect(await timetable('2026-10-02')).toHaveLength(10);
+    await created(publish(newest.id, '2026-11-09'));
+    expect(await timetable('2026-11-06')).toHaveLength(10);
+    expect(await timetable('2026-11-10')).toHaveLength(10);
+    const list = (
+      await s.secretary.get(`/timetable-generator/drafts?schoolYearId=${s.yearId}`)
+    ).json().drafts;
+    expect(list.map((d: { publishedFrom: string | null }) => d.publishedFrom)).toEqual([
+      '2026-11-09',
+      '2026-10-01',
+    ]);
+  });
 });

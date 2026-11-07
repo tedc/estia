@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { idOf } from './common';
+import { DateSchema, idOf } from './common';
 import { TEACHING_KINDS } from './structure';
 
 // Kept in sync with packages/domain/src/timetable-solver.ts (a test in apps/api checks it).
@@ -162,6 +162,8 @@ export const TimetableDraftSummarySchema = z.object({
   ok: z.boolean().nullable(),
   costs: DraftCostsSchema.nullable(),
   violationCount: z.number(),
+  /** The date it became the timetable in force, if published. */
+  publishedFrom: z.string().nullable(),
 });
 export type TimetableDraftSummary = z.infer<typeof TimetableDraftSummarySchema>;
 
@@ -189,3 +191,7 @@ export const TimetableDraftSchema = TimetableDraftSummarySchema.extend({
   ),
 });
 export type TimetableDraft = z.infer<typeof TimetableDraftSchema>;
+
+/** Publishes a valid draft as the timetable in force of its classes from a date. */
+export const PublishTimetableDraftSchema = z.object({ validFrom: DateSchema });
+export type PublishTimetableDraft = z.infer<typeof PublishTimetableDraftSchema>;

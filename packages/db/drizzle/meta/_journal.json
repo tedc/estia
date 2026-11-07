@@ -967,6 +967,13 @@
       "when": 1794046554324,
       "tag": "0137_timetable_drafts_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 138,
+      "version": "7",
+      "when": 1794046912230,
+      "tag": "0138_timetable_draft_publication",
+      "breakpoints": true
     }
   ]
 }

@@ -2,6 +2,7 @@ import { sql } from 'drizzle-orm';
 import {
   boolean,
   check,
+  date,
   index,
   integer,
   jsonb,
@@ -178,6 +179,9 @@ export const timetableDrafts = pgTable(
       .references(() => users.id),
     startedAt: timestamp('started_at', { withTimezone: true }),
     finishedAt: timestamp('finished_at', { withTimezone: true }),
+    // Published as the timetable in force from this date (ORA-4): its hours are in timetable_entries.
+    publishedFrom: date('published_from'),
+    publishedBy: text('published_by').references(() => users.id),
   },
   (t) => [
     tenantKey('timetable_drafts', t),
