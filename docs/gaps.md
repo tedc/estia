@@ -38,6 +38,8 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | [AUTH-7](tasks/AUTH-7.md) | Nomina del dirigente senza un dirigente uscente | umano | — (serve l'umano: amministrazione della piattaforma) |
 | [REG-3](tasks/REG-3.md) | Correzione tracciata degli argomenti di lezione | difficile | — |
 | [REG-6](tasks/REG-6.md) | Verifiche: tipi che contano e verifiche per gruppo | difficile | — |
+| [PRV-1](tasks/PRV-1.md) | La prova del compositore (`tools/verifiche`) allegata alla verifica in calendario | media | — |
+| [PRV-2](tasks/PRV-2.md) | I punteggi di «Correggi» come proposte di voto nel registro | umano | — (all'umano: scegliere fra file e OAuth) |
 | [REG-8](tasks/REG-8.md) | Provvedimenti: Statuto vigente dopo la L. 150/2024 | umano | — (serve un esperto: il testo vigente dello Statuto) |
 | [MEE-2](tasks/MEE-2.md) | Colloqui generali | difficile | — |
 | [MEE-3](tasks/MEE-3.md) | Colloqui online e promemoria | difficile | — |

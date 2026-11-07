@@ -29,8 +29,8 @@ db 115, api 497, web 9), 51 saltati come specifiche (`// TASK <ID>`). E2e della 
    motore (ORA-1), dati (ORA-2), bozze dal worker (ORA-3), schermata e pubblicazione
    (`/segreteria/orario/generatore`, prima parte di ORA-4) fatti. Restano in ORA-4 ritocchi a mano,
    ore bloccate e bozze ferme; poi ORA-5 e ORA-6. In sviluppo serve il worker acceso
-   (`docs/development.md`). E2e nuovo in `admin.e2e.ts` da lanciare con gli altri. SUB-1 fatta il 7/11; dopo: SUB-4; scheda per collegare `tools/verifiche`
-   (compositore di prove) al calendario delle verifiche, e aggiornare il sottomodulo (ab83a76).
+   (`docs/development.md`). E2e nuovo in `admin.e2e.ts` da lanciare con gli altri. SUB-1 fatta il 7/11; dopo: SUB-4; prove: PRV-1 (allegato alla verifica) e PRV-2 (voti da «Correggi», scelta dell'umano); sottomodulo
+   `tools/verifiche` aggiornato a ab83a76 il 7/11.
 
 1. **Rilanciare gli e2e** della webapp (`docs/development.md` › e2e, porte libere 3200/3201; copia
    di prova `../registro-merge` sul branch `integrate`, `git merge --ff-only main`, `pnpm build`)
