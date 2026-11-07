@@ -1844,4 +1844,4 @@ apre su un **plesso** (`campusId`): le ore delle sue classi e i docenti che ci h
 classe o non ne hanno nessuna, come `docentiDelPlesso` di `teachers-table`, ma dal `campusId` della
 classe e non dalla lettera della sezione. Chi insegna in più plessi e non ha lezione accanto
 all'ora ha il motivo «verifica la sede». Anticipi, entrate posticipate e uscite anticipate passano
-alla scheda SUB-6: toccano le uscite della classe e l'avviso alle famiglie.
+alla scheda SUB-6: toccano le uscite della classe e l'avviso alle famiglie. Il 7/11 l'umano ha deciso: le famiglie si avvisano tramite il registro elettronico (notifica e presa visione).

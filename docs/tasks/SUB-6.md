@@ -2,7 +2,7 @@
 
 - Priorità: P2
 - Area: Personale › Supplenze dell'ultimo minuto
-- Livello: difficile (scelte da confermare con un DS, avviso alle famiglie)
+- Livello: difficile
 - Chi: —
 - File: `dashboard` in `apps/api/src/cover/cover.service.ts`, `packages/domain/src/cover.ts`, il foglio firme `apps/web/src/app/(app)/segreteria/supplenze/signature-sheet.ts`
 - Esempio: le ore liberate dalle classi fuori (`freed`) e le uscite della classe (`class-events`)
@@ -21,6 +21,7 @@
     «uscita anticipata», e sotto c'è l'elenco delle classi che entrano dopo o escono prima con
     l'ora, per la portineria.
 
-Da decidere con un DS prima di scrivere codice: l'avviso alle famiglie di un'entrata posticipata o
-di un'uscita anticipata decisa la mattina stessa (quanto prima, con quale presa visione) e se
-servono i permessi della classe già firmati.
+Deciso dall'umano il 7/11: l'avviso alle famiglie di un'entrata posticipata o di un'uscita
+anticipata decisa la mattina stessa passa **tramite il registro elettronico**: notifica alla famiglia
+(e allo studente) appena la presidenza conferma, con la presa visione nel registro come per le
+comunicazioni. Resta da sentire un DS solo se servono i permessi della classe già firmati.
