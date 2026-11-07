@@ -15,8 +15,15 @@ Corretto anche `meeting-day.e2e.test.ts`, che usava una data ormai passata.
 Poi ORA-3: tabella `timetable_drafts` (0136 e 0137, con la funzione che dice al worker quali scuole
 hanno bozze in coda), `prepareSolverInput` e il resoconto in italiano in
 `packages/domain/src/timetable-drafts.ts`, `apps/api/src/worker/timetable-drafts.ts`, rotte
-`/timetable-generator/drafts`; `GET /timetable-generator` dice cosa manca per generare. Resta:
-ORA-4 (schermata, ritocchi, pubblicazione), bozze rimaste «in corso».
+`/timetable-generator/drafts`; `GET /timetable-generator` dice cosa manca per generare.
+
+Poi ORA-4, prima parte: pubblicazione (`POST …/drafts/:id/publish`, 0138 con `published_from`) e la
+schermata `/segreteria/orario/generatore` (settimana, cattedre, docenti con ore assenti e
+desiderata, bozze con i costi, griglia per classe, docente e aula, «Pubblica»), provata a mano in
+sviluppo con il worker acceso: bozza valida, 0 ore buche. Nuovo e2e in `admin.e2e.ts`, **non
+lanciato** (serve una build). In Playwright il clic forzato su una `Checkbox` controllata non
+cambia lo stato: si usa la tastiera (spazio). Resta in ORA-4: ritocchi a mano, ore bloccate, bozze
+ferme «in corso».
 
 ## 2026-11-04: rendiconto e liquidazione delle nomine (COMP-3)
 

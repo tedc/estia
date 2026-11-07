@@ -67,6 +67,11 @@ export default function OfficeTimetablePage() {
       <PageHead
         title="Orario e campanelle"
         subtitle="Le ore della giornata valgono per tutta la scuola."
+        aside={
+          <Link className="btn line" href="/segreteria/orario/generatore">
+            Generatore dell’orario
+          </Link>
+        }
       />
       <div className="cols">
         <Block title="Campanelle" hint={`Valide oggi, ${formatDate(today)}`}>

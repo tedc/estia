@@ -4,7 +4,7 @@
 - Area: Orario › Generatore (`docs/plans/2026-11-04-generatore-orario.md`)
 - Livello: difficile, con una parte per l'umano
 - Chi: —
-- File: un modulo `timetable-generator` in `apps/api/src` (con ORA-3); il lettore dei fogli
+- File: il modulo `apps/api/src/timetable-planning/` (rotte `/timetable-generator`); il lettore dei fogli
   `apps/web/src/lib/spreadsheet.ts`; i CSV in `packages/domain/src/csv.ts`
 - Esempio: l'importazione degli studenti da CSV ed Excel (`/segreteria/importa`)
 - Controllo: test di dominio sui file di esempio inventati, poi `pnpm check`

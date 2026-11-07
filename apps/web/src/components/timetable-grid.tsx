@@ -20,15 +20,18 @@ export function TimetableGrid({
   days = 5,
   caption,
   emptyCell,
+  slots,
 }: {
   items: GridItem[];
   bells: SlotClock[];
   days?: number;
   caption: string;
   emptyCell?: (weekday: number, slot: number) => ReactNode;
+  /** Hours of the longest day, when known (the generator's week); otherwise from the items. */
+  slots?: number;
 }) {
   const usedDays = Math.max(days, ...items.map((i) => i.weekday));
-  const lastSlot = Math.max(5, ...items.map((i) => i.slot), Math.min(bells.length, 8));
+  const lastSlot = slots ?? Math.max(5, ...items.map((i) => i.slot), Math.min(bells.length, 8));
   const today = weekdayOf(todayIso());
   return (
     <Scroll style={{ marginTop: 12 }}>

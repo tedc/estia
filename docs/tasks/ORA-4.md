@@ -1,14 +1,18 @@
-# ORA-4 — Schermata del generatore: bozza, ritocchi, pubblicazione
+# ORA-4 — Generatore dell'orario: ritocchi a mano e ore bloccate
 
 - Priorità: P1
 - Area: Orario › Generatore (`docs/plans/2026-11-04-generatore-orario.md`)
 - Livello: difficile
 - Chi: —
-- File: `apps/web/src/app/(app)/segreteria/orario/` e un componente della griglia
-- Esempio: `apps/web/src/components/timetable-grid.tsx`
-- Controllo: e2e con `expectAccessible`, poi `pnpm check`
-- Fatto quando: la presidenza imposta la settimana e il profilo, avvia la generazione, vede la bozza
-  per classe, per docente e per aula con i problemi spiegati («Il prof. X ha 20 ore ma il lunedì non
-  c'è: restano 18 ore utili»), sposta un'ora con il controllo dei vincoli, rigenera tenendo ferme le
-  ore bloccate, e **pubblica** dalla data scelta: l'orario vecchio si chiude, il nuovo si scrive in
-  `timetable_entries`
+- File: `apps/web/src/app/(app)/segreteria/orario/generatore/page.tsx` (`DraftView`), `apps/api/src/timetable-planning/drafts.service.ts`, il motore `packages/domain/src/timetable-solver.ts`
+- Esempio: la pubblicazione (`publish` in `drafts.service.ts`) e il resoconto in italiano di `packages/domain/src/timetable-drafts.ts`
+- Controllo: test del dominio e del modulo, e2e `admin.e2e.ts` con `expectAccessible`, poi `pnpm check`
+- Fatto quando: nella bozza aperta si **sposta un'ora** (scambio fra due ore della stessa classe) e
+  l'API la rifiuta se rompe una regola rigida, spiegandola come il resoconto; si **bloccano** alcune
+  ore e «Rigenera» crea una bozza nuova che le tiene ferme (il motore accetta collocazioni fisse);
+  una bozza rimasta «in corso» oltre qualche minuto (worker fermato) torna in coda da sola
+
+Già fatto il 7/11: la schermata con settimana, ore delle cattedre, ore assenti e desiderata dei
+docenti, bozze con i costi, vista per classe, docente e aula, pubblicazione da una data. Le aule
+non passano all'orario in vigore: `timetable_entries` non ha la colonna (vedi `docs/decisions.md`,
+7/11).

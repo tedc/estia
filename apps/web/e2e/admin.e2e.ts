@@ -679,3 +679,33 @@ test('statistiche, prenotazioni, libri e competenze', async ({ page }) => {
   await expect(page.getByText('Adottato', { exact: true })).toBeVisible();
   await expectAccessible(page);
 });
+
+test('generatore dell’orario: la presidenza imposta la settimana e le ore di una cattedra', async ({
+  page,
+}) => {
+  const school = demo();
+  await signInWithPassword(page, school.principalEmail);
+  await page.waitForURL(/\/(oggi|segreteria)$/);
+  await page.goto('/segreteria/orario/generatore');
+  await expect(page.getByText('Imposta la settimana della scuola')).toBeVisible();
+  await expectAccessible(page);
+  await page.getByLabel('Ore del mattino').fill('6');
+  await page.getByLabel('Ore del pomeriggio').fill('0');
+  await page.getByRole('button', { name: 'Salva la settimana' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Settimana salvata' })).toBeVisible();
+  await expect(page.getByText(/mancano le ore settimanali/).first()).toBeVisible();
+  await page
+    .getByRole('row')
+    .filter({ hasText: 'Da indicare' })
+    .first()
+    .getByRole('button', { name: 'Modifica' })
+    .click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Ore a settimana').fill('4');
+  await pick(dialog, 'Ore di fila', '2');
+  await expectAccessible(page);
+  await dialog.getByRole('button', { name: 'Salva' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Ore salvate' })).toBeVisible();
+  await expect(page.getByText('blocchi da 2').first()).toBeVisible();
+  await expectAccessible(page);
+});

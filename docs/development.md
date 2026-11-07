@@ -122,6 +122,11 @@ provider di identità, quindi lo script scrive la sessione come fanno i test del
 database e API non locali. Le porte 3100/3101 evitano di scontrarsi con un `pnpm dev` sulle
 3000/3001.
 
+Le notifiche e le **bozze del generatore dell'orario** (`/segreteria/orario/generatore`) le
+lavora il worker: senza, una bozza resta «In coda». Accanto all'API:
+`node --env-file=.env apps/api/dist/worker.js` (usa la stessa `dist` della build o di
+`nest start --watch`).
+
 ## Test end-to-end della webapp
 
 ```sh
