@@ -154,6 +154,16 @@ export const TripSettingsSchema = z.object({
 
 export type TripSettings = z.infer<typeof TripSettingsSchema>;
 export type TextbookCapsSettings = z.infer<typeof TextbookCapsSettingsSchema>;
+
+/**
+ * The book list of students and families (TXT-2): whether they see the recommended books too, and
+ * whether a student or the family may keep the activation codes of the books in the register.
+ */
+export const TextbookListSettingsSchema = z.object({
+  familiesSeeRecommended: z.boolean(),
+  activationCodes: z.boolean(),
+});
+export type TextbookListSettings = z.infer<typeof TextbookListSettingsSchema>;
 export type DeliberationSettings = z.infer<typeof DeliberationSettingsSchema>;
 export type StaffLeaveSettings = z.infer<typeof StaffLeaveSettingsSchema>;
 

@@ -2742,3 +2742,29 @@ Da verificare:
   versione digitale. Sono parametri della scuola, correggibili senza codice.
 - **Classe con libri misti e solo digitali insieme**: il registro applica la riduzione «misto» (la
   più prudente per le famiglie); verificare se la norma la prevede così.
+
+### 2026-11-08 — I libri dello studente: collegamento digitale e codici di attivazione (TXT-2)
+
+Studente e famiglia vedono i libri adottati della classe in `GET students/:id/textbooks`, con il
+totale degli obbligatori e quello dei consigliati, il formato e il collegamento alla versione
+digitale o alla piattaforma dell'editore. Il collegamento (`textbook_adoptions.digital_url`, solo
+`https://`) è l'unica colonna dell'adozione che cambia dopo la delibera: non fa parte di ciò che il
+collegio ha deciso (la guardia `registro_guard_adoption_decision` lo lascia passare); lo mettono chi
+ha proposto il libro, i docenti della materia o la segreteria, e ogni modifica va in `audit_log`. Il
+codice di attivazione (`textbook_activation_codes`) non è un atto: lo salvano, cambiano e tolgono lo
+studente o la famiglia, lo vedono solo loro (mai il personale come tale), e `audit_log` registra
+l'azione senza il codice. «Famiglia» si decide da sé, non dall'ordine di `relationToStudent`: un
+docente o un membro della segreteria che è anche genitore dello studente, entrato con SPID o CIE,
+salva e vede i codici del figlio. Se mostrare anche i libri consigliati e se tenere i codici nel
+registro sono scelte della scuola (`/school/textbook-list-settings`, entrambe vere all'inizio, come
+prima); i docenti vedono sempre l'elenco intero della classe. Con i codici spenti nessuno ne salva
+di nuovi, ma i codici già salvati restano nel database finché chi li ha salvati non li toglie
+(`{ code: null }` è sempre ammesso): spegnere l'opzione non cancella dati della famiglia senza che
+lo sappia.
+
+Da verificare:
+- **Chi decide** se mostrare i consigliati e se tenere i codici: collegio o consiglio d'istituto;
+  oggi la presidenza in Parametri › «Libri di testo per studenti e famiglie».
+- **Privacy dei codici**: conservati in chiaro come il resto dei dati dello studente; se il DPO
+  chiede cifratura a riposo, cancellazione quando la scuola spegne i codici o un tempo di
+  conservazione (fine dell'anno scolastico), è un lavoro a parte.

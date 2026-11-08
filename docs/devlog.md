@@ -5,6 +5,20 @@ Breve: i dettagli stanno nei commit e nei documenti.
 
 
 
+## 2026-11-08: i libri dello studente e della classe (TXT-2)
+
+Entrato: TXT-2. `GET students/:id/textbooks` con totali di obbligatori e consigliati, formato e
+collegamento digitale sull'adozione (`POST textbook-adoptions/:id/digital-link`, anche dopo la
+delibera: la guardia della decisione lascia cambiare solo `digital_url`); codici di attivazione solo
+per studente e famiglia (`textbook_activation_codes`, `tac`), anche per chi è personale e genitore
+entrato con SPID; con i codici spenti si possono ancora togliere; scelte della scuola in
+`/school/textbook-list-settings`. Webapp: pagine `famiglia/[sid]/libri` e `classi/[id]/libri`,
+aperta dall'ora di lezione; collegamento nella proposta e finestra «Collegamento» in Libri; blocco
+«Libri di testo per studenti e famiglie» in Parametri. Migrazioni 0219-0220. `pnpm check` verde con
+il database (dominio 664, db 189, api 743, web 16; `student-books.e2e.test.ts` 6). Aperto: nessun
+Playwright «la famiglia salva il codice»; chi decide le due scelte e privacy dei codici «Da
+verificare» in `docs/decisions.md`.
+
 ## 2026-11-08: formato dei libri e tetto di spesa per formato (TXT-1)
 
 Entrato: TXT-1. Formato di ogni adozione (`textbook_format`: `print_with_digital` all'inizio,

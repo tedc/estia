@@ -14,6 +14,7 @@ import {
 import { cancellationColumns, sameSchool, tenantColumns, tenantKey } from './columns';
 import { deliberations } from './deliberations';
 import { adoptionKindEnum, adoptionStatusEnum, textbookFormatEnum } from './enums';
+import { students } from './people';
 import { courses, schoolYears, subjects } from './structure';
 import { users } from './users';
 
@@ -41,6 +42,9 @@ export const textbookAdoptions = pgTable(
     publisher: text('publisher').notNull(),
     priceCents: integer('price_cents'),
     required: boolean('required').notNull().default(true),
+    // The digital version or the platform of the publisher (TXT-2): an https:// link, the only
+    // column that changes after the decision (it is not part of what the board decided).
+    digitalUrl: text('digital_url'),
     proposedBy: text('proposed_by')
       .notNull()
       .references(() => users.id),
@@ -62,6 +66,10 @@ export const textbookAdoptions = pgTable(
     check('textbook_adoptions_level_check', sql`${t.level} between 1 and 5`),
     check('textbook_adoptions_isbn_check', sql`${t.isbn} ~ '^97[89][0-9]{10}$'`),
     check('textbook_adoptions_price_check', sql`${t.priceCents} is null or ${t.priceCents} >= 0`),
+    check(
+      'textbook_adoptions_digital_url_check',
+      sql`${t.digitalUrl} is null or (${t.digitalUrl} ~ '^https://' and length(${t.digitalUrl}) <= 500)`,
+    ),
     check(
       'textbook_adoptions_decision_check',
       sql`(${t.status} = 'proposed' and ${t.decidedOn} is null) or (${t.status} <> 'proposed' and ${t.decidedOn} is not null and ${t.decisionReference} is not null and ${t.decidedBy} is not null)`,
@@ -129,6 +137,41 @@ export const textbookCapMotivations = pgTable(
       'textbook_cap_motivations_deliberation_fk',
       { schoolId: t.schoolId, column: t.deliberationId },
       deliberations,
+    ),
+  ],
+);
+
+/**
+ * The activation code of a book of the class (the digital part sold with the paper book), kept
+ * by the student or the family (TXT-2): one per student and book, seen only by the student and
+ * the family. Not an act of the register: it is changed and removed by who keeps it, and every
+ * change is in audit_log without the code.
+ */
+export const textbookActivationCodes = pgTable(
+  'textbook_activation_codes',
+  {
+    ...tenantColumns(),
+    studentId: text('student_id').notNull(),
+    adoptionId: text('adoption_id').notNull(),
+    code: text('code').notNull(),
+    savedBy: text('saved_by')
+      .notNull()
+      .references(() => users.id),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    tenantKey('textbook_activation_codes', t),
+    uniqueIndex('textbook_activation_codes_unique').on(t.studentId, t.adoptionId),
+    check('textbook_activation_codes_code_check', sql`length(trim(${t.code})) between 1 and 100`),
+    sameSchool(
+      'textbook_activation_codes_student_fk',
+      { schoolId: t.schoolId, column: t.studentId },
+      students,
+    ),
+    sameSchool(
+      'textbook_activation_codes_adoption_fk',
+      { schoolId: t.schoolId, column: t.adoptionId },
+      textbookAdoptions,
     ),
   ],
 );

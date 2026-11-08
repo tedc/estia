@@ -18,8 +18,8 @@ Titillium Web, colori del Ministero (`#0066CC`, `#003366`), icone Phosphor, cont
 su React Aria in tutte le schermate (`apps/web/src/components/fields.tsx`; negli e2e `pick`,
 `fillDate`, `fillTime` di `apps/web/e2e/fixtures.ts`). Dettagli: `docs/ui-design.md`.
 
-Migrazioni fino a 0218. `pnpm check` verde l'8/11 con il database attivo: dominio 660, db 188,
-api 737, web 16. E2e della webapp rilanciati l'8/11 **in dev**, contro API e web già accesi sulla
+Migrazioni fino a 0220. `pnpm check` verde l'8/11 con il database attivo: dominio 664, db 189,
+api 743, web 16. E2e della webapp rilanciati l'8/11 **in dev**, contro API e web già accesi sulla
 3101/3100 (`reuseExistingServer`: la build non serve): 60 su 60 con FAM-1 (il registro sul
 telefono di `phone.e2e.ts` a volte fallisce per lo scorrimento laterale con la macchina carica:
 si rilancia da solo). Il commit rilancia `pnpm check` da solo.
@@ -133,7 +133,11 @@ dipartimenti e commissioni non pubblicati; «Da verificare» in `docs/decisions.
 dei libri e tetto ridotto per formato con le riduzioni della scuola in Parametri; prospetto per anno
 di corso e indirizzo con esito e `costs.csv`; delibera motivata del collegio `textbook_cap_motivations`;
 migrazioni 0217-0218; aperti: tetti per indirizzo, allegato della delibera, prezzo facoltativo
-nell'API, formato non modificabile; «Da verificare» in `docs/decisions.md`). Gli e2e web
+nell'API, formato non modificabile; «Da verificare» in `docs/decisions.md`). TXT-2 fatta l'8/11
+(libri della classe per studente e famiglia in `famiglia/[sid]/libri` e per il docente in
+`classi/[id]/libri`, collegamento digitale anche dopo la delibera, codici di attivazione solo della
+famiglia; scelte della scuola in `/school/textbook-list-settings`; migrazioni 0219-0220; aperti:
+Playwright «la famiglia salva il codice», chi decide e privacy dei codici «Da verificare»). Gli e2e web
 di `admin.e2e.ts` e `teacher.e2e.ts` falliscono (10) solo perché l'API sulla 3101 serve un `dist`
 delle 19:54: riavviarla. Il worker acceso va riavviato dopo la build: chiama
 la funzione nuova della 0168 e `registro_schools_with_pending_convocations()` della 0205.
@@ -153,7 +157,7 @@ la funzione nuova della 0168 e `registro_schools_with_pending_convocations()` de
 2. **Priorità dell'umano: la segreteria digitale**, fase 9
    (`docs/plans/2026-10-27-segreteria-digitale.md`): COMP-1, 2 e 3 fatte il 3-4/11 (COMP-4, ore
    precompilate, l'8/11); PERS-8 fatta il 4/11 (fascicolo, `/segreteria/personale/[id]`): PERS-9, 11, 12 e 14 fatte l'8/11;
-   ORG-2 (organigramma pubblico). Libri di testo: TXT-1…4. Una migrazione per volta.
+   ORG-2 (organigramma pubblico). Libri di testo: TXT-1 e TXT-2 fatte, restano TXT-3 e TXT-4. Una migrazione per volta.
 3. Poi, dall'indice `docs/gaps.md`: medie OPS-1, STAT-1, MOB-1, CLI-1, PUB-1, TS-1; le difficili
    con le specifiche già scritte.
 

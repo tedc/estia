@@ -40,7 +40,6 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | [ADM-1](tasks/ADM-1.md) | Un DSGA rilegge i flussi della segreteria digitale | umano | — (serve l'umano: un DSGA) |
 | [ORA-7](tasks/ORA-7.md) | Generatore dell'orario per chi usa Argo o Spaggiari: importa ed esporta | difficile | — (all'umano: file di esempio e contatti con Argo e Spaggiari) |
 | [INT-1](tasks/INT-1.md) | Interoperabilità con SIDI, NoiPA e PDND: cosa esiste davvero | umano | — (serve l'umano: credenziali e contatti) |
-| [TXT-2](tasks/TXT-2.md) | I libri dello studente e della classe, con i collegamenti digitali | media | — |
 | [DEL-1](tasks/DEL-1.md) | Votazione segreta | difficile | — |
 | [DEL-2](tasks/DEL-2.md) | Presenze per punto all'ordine del giorno | difficile | — |
 | [PROT-1](tasks/PROT-1.md) | Registro giornaliero inviato in conservazione | difficile | — |
@@ -297,6 +296,7 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | PERS-9: graduatorie d'istituto importate con anteprima, posti e convocazioni in ordine con le regole della scuola, email dal worker; l'accettazione crea l'account con invito, contratto, protocollo VII.1 e cattedra | 2026-11-08 |
 | PERS-11: certificati di servizio e dichiarazioni dal fascicolo, protocollati in uscita e riservati, PDF informatico con impronta o su carta come sceglie la scuola; il tipo `certificate` dello sportello lo evade la segreteria | 2026-11-08 |
 | PERS-12: decreti di assenza (PDF protocollato in uscita, riservato, nel fascicolo, uno per domanda) e conteggi per tipo di contratto nel saldo (comporto, fasce di retribuzione, primi giorni trattenuti, ferie e anzianità perse) con le regole della scuola | 2026-11-08 |
+| TXT-2: libri della classe per studente e famiglia (obbligatori e consigliati, formato, prezzo, totali, versione digitale), dal registro e dalla lezione per il docente; codici di attivazione visti solo da studente e famiglia; la presidenza sceglie se mostrare i consigliati e tenere i codici | 2026-11-08 |
 | TXT-1: formato dei libri (cartaceo con digitale, misto, solo digitale) e tetto ridotto per formato con le riduzioni della scuola; prospetto per anno di corso e indirizzo con esito, in CSV; delibera motivata del collegio           | 2026-11-08 |
 | ORG-2: organigramma pubblico in Amministrazione trasparente (solo nomi e incarichi, nella sezione scelta); la presidenza sceglie se pubblicarlo (spento all'inizio), con o senza dirigenza, quali tipi di incarico e in quale sezione | 2026-11-08 |
 | COMP-4: rendiconto precompilato dal registro (corsi, sportelli, potenziamenti, PCTO da tutor, ore eccedenti) con le fonti scelte voce per voce e l'arrotondamento della scuola | 2026-11-08 |

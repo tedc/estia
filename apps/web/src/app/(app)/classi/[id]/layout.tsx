@@ -17,6 +17,7 @@ const TABS = [
   { path: '/studenti', label: 'Studenti' },
   { path: '/orario', label: 'Orario' },
   { path: '/scrutinio', label: 'Scrutinio' },
+  { path: '/libri', label: 'Libri' },
 ];
 
 /** The class register: one header, the sections as tabs, the emergency list always at hand. */

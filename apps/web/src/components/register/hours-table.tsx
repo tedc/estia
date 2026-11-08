@@ -1,7 +1,13 @@
 'use client';
 
-import { ClockCounterClockwiseIcon, PencilSimpleIcon, SignatureIcon } from '@phosphor-icons/react';
+import {
+  BooksIcon,
+  ClockCounterClockwiseIcon,
+  PencilSimpleIcon,
+  SignatureIcon,
+} from '@phosphor-icons/react';
 import { type Lesson, StudyGroupSchema } from '@registro/contracts';
+import Link from 'next/link';
 import { type FormEvent, useState } from 'react';
 import { z } from 'zod';
 import { DateField, SelectField } from '@/components/fields';
@@ -216,7 +222,17 @@ export function HoursTable({
                 <td>
                   {lesson ? (
                     <>
-                      {subjectName(lesson.subjectId)}
+                      {subjectName(lesson.subjectId)}{' '}
+                      <Link
+                        href={`/classi/${classId}/libri?materia=${lesson.subjectId}`}
+                        className="label"
+                        title="Libri di testo della materia"
+                      >
+                        <BooksIcon size={14} aria-hidden="true" />
+                        <span className="sr-only">
+                          Libri di testo di {subjectName(lesson.subjectId)}
+                        </span>
+                      </Link>
                       {lesson.studyGroupId ? (
                         <span className="tag" style={{ marginLeft: 6 }}>
                           Solo {groupName(lesson.studyGroupId)}

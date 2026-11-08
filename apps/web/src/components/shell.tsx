@@ -438,6 +438,7 @@ function navigation(session: Session, todo: number | null): NavGroup[] {
           ...(s.relation === 'guardian' ? [{ href: `${base}/pagamenti`, label: 'Pagamenti' }] : []),
           { href: `${base}/pagelle`, label: 'Pagelle' },
           { href: `${base}/corsi`, label: 'Corsi e sportelli' },
+          { href: `${base}/libri`, label: 'Libri di testo' },
           ...(s.relation === 'guardian'
             ? [{ href: `${base}/deleghe`, label: 'Deleghe al ritiro' }]
             : []),

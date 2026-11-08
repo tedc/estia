@@ -122,6 +122,12 @@ export const schools = pgTable(
     textbookDigitalReductionPercent: smallint('textbook_digital_reduction_percent')
       .notNull()
       .default(30),
+    // The book list of students and families (TXT-2): whether they see the recommended books
+    // too, and whether they may keep the activation codes of the books in the register.
+    textbookFamiliesSeeRecommended: boolean('textbook_families_see_recommended')
+      .notNull()
+      .default(true),
+    textbookActivationCodes: boolean('textbook_activation_codes').notNull().default(true),
     // The average below which a subject is flagged during the year (cockpit, family, class
     // figures): the school's criterion, 6 by default. The scrutinio keeps the legal 6.
     passMark: numeric('pass_mark', { precision: 4, scale: 2 }).notNull().default('6'),

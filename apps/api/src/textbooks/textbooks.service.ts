@@ -8,15 +8,20 @@ import type {
   DecideAdoption,
   ProposeAdoption,
   RecordCapMotivation,
+  SetActivationCode,
+  SetDigitalLink,
+  StudentBookList,
   TextbookCapsSettings,
   TextbookCosts,
 } from '@registro/contracts';
 import {
   classGroups,
   courses,
+  students,
   subjects,
   type TenantTransaction,
   teachings,
+  textbookActivationCodes,
   textbookAdoptions,
   textbookCapMotivations,
 } from '@registro/db';
@@ -28,13 +33,19 @@ import {
   checkAdoptionDecision,
   DEFAULT_FORMAT_REDUCTIONS,
   newId,
+  normalizeActivationCode,
+  normalizeDigitalLink,
   normalizeIsbn,
+  studentBookList,
   textbookCostsCsv,
 } from '@registro/domain';
 import { and, asc, eq, gte, isNull, lte, or } from 'drizzle-orm';
 import {
+  classOfStudent,
+  hasAnyRole,
   isAdmin,
   PRESIDENZA_ROLES,
+  relationToStudent,
   requireAnyRole,
   requireClassReadAccess,
   STAFF_ROLES,
@@ -42,10 +53,19 @@ import {
 } from '../common/access';
 import { SchoolActions } from '../common/actions';
 import { badRequest, forbidden, notFound, unprocessable } from '../common/api-errors';
+import { guardianMayAct } from '../common/guardians';
 import { linkDeliberation, requireAuthorisingDeliberation } from '../deliberations/authorising';
 import { cancellationBy, cancellationOf } from '../register/cancellation';
 import type { SchoolContext } from '../school-context/school-context';
-import { textbookCapsOf } from '../school-settings/criteria';
+import { bookListOptionsOf, textbookCapsOf } from '../school-settings/criteria';
+
+type ClassRow = typeof classGroups.$inferSelect;
+
+const invalidLink = () =>
+  badRequest(
+    'invalid_digital_link',
+    'Il collegamento deve essere un indirizzo https:// completo, per esempio https://editore.it/libro.',
+  );
 
 /**
  * Textbook adoptions: proposed by the teachers of the subject, decided by the teachers' board
@@ -61,6 +81,9 @@ export class TextbooksService {
     return this.actions.write(ctx, async (tx) => {
       const isbn = normalizeIsbn(input.isbn);
       if (!isbn) throw badRequest('invalid_isbn', 'ISBN non valido: controlla le cifre.');
+      const digitalUrl =
+        input.digitalUrl === undefined ? null : normalizeDigitalLink(input.digitalUrl);
+      if (input.digitalUrl !== undefined && !digitalUrl) throw invalidLink();
       if (!isAdmin(ctx) && !(await this.teachesSubject(tx, ctx.userId, input.subjectId)))
         throw forbidden(
           'not_your_subject',
@@ -82,6 +105,7 @@ export class TextbooksService {
         publisher: input.publisher,
         priceCents: input.priceCents ?? null,
         required: input.required,
+        digitalUrl,
         proposedBy: ctx.userId,
       });
       return {
@@ -160,23 +184,163 @@ export class TextbooksService {
     );
   }
 
+  /**
+   * The link to the digital version or the platform of the publisher: set by who proposed the
+   * book, a teacher of the subject or the office, also after the decision (TXT-2).
+   */
+  setDigitalLink(ctx: SchoolContext, id: string, input: SetDigitalLink): Promise<CreatedResponse> {
+    requireAnyRole(ctx, STAFF_ROLES);
+    return this.actions.write(ctx, async (tx) => {
+      const row = await this.adoption(tx, id);
+      if (
+        !isAdmin(ctx) &&
+        row.proposedBy !== ctx.userId &&
+        !(await this.teachesSubject(tx, ctx.userId, row.subjectId))
+      )
+        throw forbidden(
+          'not_your_subject',
+          'Il collegamento lo mette chi insegna la materia, o la segreteria.',
+        );
+      if (row.cancelledAt)
+        throw unprocessable('adoption_withdrawn', 'La proposta è stata ritirata.');
+      if (row.status === 'rejected')
+        throw unprocessable('adoption_rejected', 'Il libro non è stato adottato.');
+      const digitalUrl = input.digitalUrl === null ? null : normalizeDigitalLink(input.digitalUrl);
+      if (input.digitalUrl !== null && !digitalUrl) throw invalidLink();
+      await tx.update(textbookAdoptions).set({ digitalUrl }).where(eq(textbookAdoptions.id, id));
+      return {
+        result: { id },
+        record: { action: 'textbook.digital_link', targetId: id, details: { digitalUrl } },
+      };
+    });
+  }
+
+  /**
+   * The books of a student's class (TXT-2). The student and the family see them as the school
+   * shows them, with the activation codes they kept; the staff who may see the student see every
+   * book of the list and never the codes.
+   */
+  forStudent(ctx: SchoolContext, studentId: string): Promise<StudentBookList> {
+    return this.actions.read(ctx, async (tx) => {
+      const today = todayInItaly();
+      // Access first (staff who may see the student, the student, the family); then whether the
+      // person is the family, also when they hold a staff role too (a teacher who is a parent).
+      await relationToStudent(tx, ctx, studentId, today);
+      const family = await this.isFamilyOf(tx, ctx, studentId, today);
+      const options = await bookListOptionsOf(tx);
+      const cls = await this.classOf(tx, studentId, today);
+      const books = cls ? await this.approvedBooks(tx, cls) : [];
+      const codes = new Map<string, string>();
+      if (family && options.activationCodes && books.length > 0) {
+        const rows = await tx
+          .select({
+            adoptionId: textbookActivationCodes.adoptionId,
+            code: textbookActivationCodes.code,
+          })
+          .from(textbookActivationCodes)
+          .where(eq(textbookActivationCodes.studentId, studentId));
+        for (const r of rows) codes.set(r.adoptionId, r.code);
+      }
+      const list = studentBookList(
+        books,
+        codes,
+        family ? options : { familiesSeeRecommended: true, activationCodes: false },
+      );
+      return {
+        studentId,
+        classGroupId: cls?.id ?? null,
+        books: list.books,
+        totalCents: list.totalCents,
+        recommendedTotalCents: list.recommendedTotalCents,
+        unpricedBooks: list.unpriced,
+        canSaveCodes: family && options.activationCodes,
+      };
+    });
+  }
+
+  /**
+   * The activation code of a book of the student's class, kept by the student or the family:
+   * `null` removes it. Audit without the code: it is theirs.
+   */
+  setActivationCode(
+    ctx: SchoolContext,
+    studentId: string,
+    adoptionId: string,
+    input: SetActivationCode,
+  ): Promise<CreatedResponse> {
+    return this.actions.write(ctx, async (tx) => {
+      const today = todayInItaly();
+      if (!(await this.isFamilyOf(tx, ctx, studentId, today)))
+        throw forbidden(
+          'activation_code_family_only',
+          'Il codice di attivazione lo salvano lo studente o la famiglia.',
+        );
+      // With the codes turned off nobody saves a new one, but who kept one may still remove it.
+      const options = await bookListOptionsOf(tx);
+      if (!options.activationCodes && input.code !== null)
+        throw forbidden(
+          'activation_codes_off',
+          'La scuola non tiene i codici di attivazione nel registro.',
+        );
+      const cls = await this.classOf(tx, studentId, today);
+      const book = cls
+        ? (await this.approvedBooks(tx, cls)).find((b) => b.id === adoptionId)
+        : null;
+      if (!book) throw notFound('book_not_in_list', 'Il libro non è tra quelli della classe.');
+      const code = input.code === null ? null : normalizeActivationCode(input.code);
+      if (input.code !== null && !code)
+        throw badRequest(
+          'invalid_activation_code',
+          'Il codice di attivazione ha caratteri non validi o è troppo lungo.',
+        );
+      const where = and(
+        eq(textbookActivationCodes.studentId, studentId),
+        eq(textbookActivationCodes.adoptionId, adoptionId),
+      );
+      if (code === null) {
+        await tx.delete(textbookActivationCodes).where(where);
+      } else {
+        await tx
+          .insert(textbookActivationCodes)
+          .values({
+            id: newId('textbookActivationCode'),
+            schoolId: ctx.schoolId,
+            studentId,
+            adoptionId,
+            code,
+            savedBy: ctx.userId,
+          })
+          .onConflictDoUpdate({
+            target: [textbookActivationCodes.studentId, textbookActivationCodes.adoptionId],
+            set: { code, savedBy: ctx.userId, updatedAt: new Date() },
+          });
+      }
+      return {
+        result: { id: adoptionId },
+        record: {
+          action:
+            code === null ? 'textbook.activation_code_remove' : 'textbook.activation_code_save',
+          targetId: adoptionId,
+          details: { studentId },
+        },
+      };
+    });
+  }
+
   /** The approved book list of a class, for the class and its families, with the cost. */
   forClass(ctx: SchoolContext, classGroupId: string): Promise<ClassBookList> {
     return this.actions.read(ctx, async (tx) => {
       await requireClassReadAccess(tx, ctx, classGroupId, todayInItaly());
       const [cls] = await tx.select().from(classGroups).where(eq(classGroups.id, classGroupId));
       if (!cls) throw notFound('class_not_found', 'Classe inesistente.');
-      const books = (
-        await this.rows(
-          tx,
-          and(
-            eq(textbookAdoptions.schoolYearId, cls.schoolYearId),
-            eq(textbookAdoptions.level, cls.level),
-            eq(textbookAdoptions.section, cls.section),
-            eq(textbookAdoptions.status, 'approved'),
-          ),
-        )
-      ).filter((b) => b.courseId === null || b.courseId === cls.courseId);
+      const approved = await this.approvedBooks(tx, cls);
+      // Students and families see the list as the school shows it (TXT-2); the cost against the
+      // cap is always of the required books.
+      const options = await bookListOptionsOf(tx);
+      const books =
+        hasAnyRole(ctx, STAFF_ROLES) || options.familiesSeeRecommended
+          ? approved
+          : approved.filter((b) => b.required);
       const caps = await textbookCapsOf(tx);
       const { capCents } = capOfClass(caps, cls.level, books);
       const cost = booksCost(books, capCents, caps.tolerancePercent);
@@ -364,6 +528,56 @@ export class TextbooksService {
     }));
   }
 
+  /**
+   * Whether the person is the student or a guardian who may act for them, whatever other roles
+   * they hold: `relationToStudent` answers `admin` or `teacher` first, so it cannot tell.
+   */
+  private async isFamilyOf(
+    tx: TenantTransaction,
+    ctx: SchoolContext,
+    studentId: string,
+    today: string,
+  ): Promise<boolean> {
+    if (
+      hasAnyRole(ctx, ['guardian']) &&
+      (await guardianMayAct(tx, ctx.userId, studentId, 'record', today))
+    )
+      return true;
+    if (!hasAnyRole(ctx, ['student'])) return false;
+    const rows = await tx
+      .select({ id: students.id })
+      .from(students)
+      .where(and(eq(students.id, studentId), eq(students.userId, ctx.userId)))
+      .limit(1);
+    return rows.length > 0;
+  }
+
+  /** The approved books of a class: its year, level and section, for its course or every course. */
+  private async approvedBooks(tx: TenantTransaction, cls: ClassRow): Promise<Adoption[]> {
+    return (
+      await this.rows(
+        tx,
+        and(
+          eq(textbookAdoptions.schoolYearId, cls.schoolYearId),
+          eq(textbookAdoptions.level, cls.level),
+          eq(textbookAdoptions.section, cls.section),
+          eq(textbookAdoptions.status, 'approved'),
+        ),
+      )
+    ).filter((b) => b.courseId === null || b.courseId === cls.courseId);
+  }
+
+  private async classOf(
+    tx: TenantTransaction,
+    studentId: string,
+    today: string,
+  ): Promise<ClassRow | null> {
+    const classGroupId = await classOfStudent(tx, studentId, today);
+    if (!classGroupId) return null;
+    const [cls] = await tx.select().from(classGroups).where(eq(classGroups.id, classGroupId));
+    return cls ?? null;
+  }
+
   private async rows(tx: TenantTransaction, where: ReturnType<typeof and>): Promise<Adoption[]> {
     const rows = await tx
       .select({ a: textbookAdoptions, subjectName: subjects.name })
@@ -392,6 +606,7 @@ export class TextbooksService {
       decisionReference: a.decisionReference,
       decisionDeliberationId: a.decisionDeliberationId,
       cancellation: cancellationOf(a),
+      digitalUrl: a.digitalUrl,
     }));
   }
 

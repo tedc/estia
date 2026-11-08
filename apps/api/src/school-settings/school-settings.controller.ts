@@ -77,6 +77,8 @@ import {
   TabelloneSettingsSchema,
   type TextbookCapsSettings,
   TextbookCapsSettingsSchema,
+  type TextbookListSettings,
+  TextbookListSettingsSchema,
   type TripSettings,
   TripSettingsSchema,
 } from '@registro/contracts';
@@ -121,6 +123,7 @@ import {
   SUBSTITUTION_SIGNATURES,
   TABELLONE,
   TEXTBOOK_CAPS,
+  TEXTBOOK_LIST,
   TRIPS,
 } from './criteria';
 import { SchoolSettingsService } from './school-settings.service';
@@ -310,6 +313,21 @@ export class SchoolSettingsController {
     @Body(new ZodValidationPipe(TextbookCapsSettingsSchema)) body: TextbookCapsSettings,
   ) {
     return this.settings.updateCriteria(ctx, TEXTBOOK_CAPS, body);
+  }
+
+  /** The book list of students and families: recommended books, activation codes (TXT-2). */
+  @Get('textbook-list-settings')
+  @ApiOkResponse({ schema: openApiSchema(TextbookListSettingsSchema) })
+  textbookList(@CurrentSchool() ctx: SchoolContext) {
+    return this.settings.criteria(ctx, TEXTBOOK_LIST);
+  }
+
+  @Post('textbook-list-settings')
+  updateTextbookList(
+    @CurrentSchool() ctx: SchoolContext,
+    @Body(new ZodValidationPipe(TextbookListSettingsSchema)) body: TextbookListSettings,
+  ) {
+    return this.settings.updateCriteria(ctx, TEXTBOOK_LIST, body);
   }
 
   /** From what share of its students on a trip a class counts as away. */

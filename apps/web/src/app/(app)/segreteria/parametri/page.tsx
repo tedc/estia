@@ -39,6 +39,7 @@ import { StaffCertificatesSettingsBlock } from './staff-certificates-block';
 import { StaffDecidersBlock } from './staff-deciders-block';
 import { TabelloneSettingsBlock } from './tabellone-settings-block';
 import { TextbookCapsBlock } from './textbook-caps-block';
+import { TextbookListBlock } from './textbook-list-block';
 
 const DEADLINES = [
   ['peiInitial', 'PEI, approvazione iniziale'],
@@ -477,6 +478,7 @@ export default function SchoolSettingsPage() {
         <ScrutinySettingsBlock />
         <MinutesModelBlock />
         <RecoveryOptOutBlock />
+        <TextbookListBlock />
         <ClientAccessBlock />
         <ReligionJudgementsBlock />
         <TabelloneSettingsBlock />
