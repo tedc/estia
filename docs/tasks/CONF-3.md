@@ -10,3 +10,5 @@
 - Fatto quando: oggi sceglie solo la persona; la scuola non può decidere, per esempio, che assenze e ritardi arrivino subito alle famiglie per email. Tabella per scuola `school_notification_defaults(kind, channel, mode)` con RLS, che vale quando la persona non ha scelto; `effectiveMode` e `preferenceMatrix` la ricevono come parametro. Predefinito: le costanti di oggi. La presidenza la cambia da una schermata, ogni modifica finisce in `audit_log`.
 
 Trovata dalla revisione dell'8/11 delle scelte della scuola fisse nel codice (`docs/decisions.md`).
+
+Fatto il 8/11: tabella `school_notification_defaults` (RLS), `effectiveMode`/`preferenceMatrix` con la scelta della scuola, `GET/POST school/notification-defaults`, blocco «Notifiche alle persone» in Parametri; migrazione da generare (INTEGRATION-NOTES.md).

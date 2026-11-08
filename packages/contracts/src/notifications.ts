@@ -36,5 +36,31 @@ export const NotificationSchema = z.object({
   createdAt: z.string(),
 });
 
+/**
+ * The school's mode for one kind and channel, for whoever has not chosen (CONF-3), with the
+ * register's suggestion next to it. The invitation is not a choice and is never listed.
+ */
+export const SchoolNotificationDefaultSchema = NotificationPreferenceSchema.extend({
+  registerMode: z.enum(NOTIFICATION_MODES),
+});
+
+/** The presidenza sets one or more kinds and channels at once; the others stay as they are. */
+export const SaveSchoolNotificationDefaultsSchema = z.object({
+  defaults: z
+    .array(
+      NotificationPreferenceSchema.extend({
+        kind: z.enum(NOTIFICATION_KINDS).exclude(['invitation']),
+      }),
+    )
+    .min(1)
+    .max(NOTIFICATION_KINDS.length * NOTIFICATION_CHANNELS.length)
+    .refine(
+      (d) => new Set(d.map((p) => `${p.kind}:${p.channel}`)).size === d.length,
+      'each kind and channel once',
+    ),
+});
+
 export type NotificationPreference = z.infer<typeof NotificationPreferenceSchema>;
+export type SchoolNotificationDefault = z.infer<typeof SchoolNotificationDefaultSchema>;
+export type SaveSchoolNotificationDefaults = z.infer<typeof SaveSchoolNotificationDefaultsSchema>;
 export type Notification = z.infer<typeof NotificationSchema>;

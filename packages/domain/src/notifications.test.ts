@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { digestDate, effectiveMode, preferenceMatrix } from './notifications';
+import {
+  CHOOSABLE_NOTIFICATION_KINDS,
+  digestDate,
+  effectiveMode,
+  preferenceMatrix,
+  registerDefaultMode,
+} from './notifications';
 
 describe('effectiveMode and preferenceMatrix', () => {
   it('uses the choice of the person, else push at once and email in the digest', () => {
@@ -28,6 +34,38 @@ describe('effectiveMode and preferenceMatrix', () => {
       channel: 'email',
       mode: 'immediate',
     });
+  });
+
+  it("uses the school's choice when the person has none, the register's when the school has none", () => {
+    // A school that wants absences by email at once and grades never by push.
+    const school = [
+      { kind: 'absence' as const, channel: 'email' as const, mode: 'immediate' as const },
+      { kind: 'grade' as const, channel: 'push' as const, mode: 'off' as const },
+    ];
+    expect(effectiveMode([], 'absence', 'email', school)).toBe('immediate');
+    expect(effectiveMode([], 'grade', 'push', school)).toBe('off');
+    expect(effectiveMode([], 'grade', 'email', school)).toBe('digest');
+    expect(effectiveMode([], 'substitution', 'email', school)).toBe('immediate');
+    // The person's choice wins over the school's.
+    expect(
+      effectiveMode(
+        [{ kind: 'absence', channel: 'email', mode: 'digest' }],
+        'absence',
+        'email',
+        school,
+      ),
+    ).toBe('digest');
+    const matrix = preferenceMatrix([], school);
+    expect(matrix).toHaveLength(20);
+    expect(matrix).toContainEqual({ kind: 'absence', channel: 'email', mode: 'immediate' });
+    expect(matrix.some((p) => p.kind === 'invitation')).toBe(false);
+  });
+
+  it('suggests push at once, email in the digest, a substitution at once on both', () => {
+    expect(registerDefaultMode('grade', 'email')).toBe('digest');
+    expect(registerDefaultMode('grade', 'push')).toBe('immediate');
+    expect(registerDefaultMode('substitution', 'email')).toBe('immediate');
+    expect(CHOOSABLE_NOTIFICATION_KINDS).not.toContain('invitation');
   });
 });
 

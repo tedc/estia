@@ -70,3 +70,19 @@ export const notificationPreferences = pgTable(
   },
   (t) => [primaryKey({ columns: [t.schoolId, t.userId, t.kind, t.channel] })],
 );
+
+/**
+ * The school's choice for one kind on one channel (CONF-3), for whoever has not chosen: without a
+ * row the register's suggestion applies. Changed by the presidenza, every change in audit_log.
+ */
+export const schoolNotificationDefaults = pgTable(
+  'school_notification_defaults',
+  {
+    schoolId: tenantColumns().schoolId,
+    kind: notificationKindEnum('kind').notNull(),
+    channel: notificationChannelEnum('channel').notNull(),
+    mode: notificationModeEnum('mode').notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.schoolId, t.kind, t.channel] })],
+);

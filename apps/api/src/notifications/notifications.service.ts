@@ -4,6 +4,7 @@ import { notificationOutbox, notificationPreferences } from '@registro/db';
 import { preferenceMatrix } from '@registro/domain';
 import { desc, eq } from 'drizzle-orm';
 import { SchoolActions } from '../common/actions';
+import { schoolNotificationDefaultsOf } from '../common/notify';
 import type { SchoolContext } from '../school-context/school-context';
 
 /**
@@ -21,6 +22,7 @@ export class NotificationsService {
           .select()
           .from(notificationPreferences)
           .where(eq(notificationPreferences.userId, ctx.userId)),
+        await schoolNotificationDefaultsOf(tx),
       ),
     );
   }

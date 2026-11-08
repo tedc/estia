@@ -132,7 +132,8 @@
 | `message_reports`      | `mrp`    | messaggio segnalato alla presidenza, con l'esito della gestione (una volta) |
 | `schools`              | —        | in più `messaging_weekdays`, `messaging_from`, `messaging_to`: quando si può scrivere |
 | `notification_outbox`  | `ntf`    | notifica da consegnare a una persona su un canale (email, push), subito o nel riepilogo di un giorno; porta il tipo e l'id dell'atto, non il contenuto; si aggiorna solo lo stato di consegna, mai cancellata |
-| `notification_preferences` | —    | scelta di una persona per tipo e canale (subito, riepilogo, niente); senza riga vale il default |
+| `notification_preferences` | —    | scelta di una persona per tipo e canale (subito, riepilogo, niente); senza riga vale la scelta della scuola |
+| `school_notification_defaults` | — | scelta della scuola per tipo e canale, per chi non ha scelto (CONF-3); la cambia la presidenza, ogni modifica in `audit_log`; senza riga vale il suggerimento del registro (push subito, email nel riepilogo, supplenza subito su entrambi) |
 | `schools`              | —        | in più `digest_time` (ora del riepilogo giornaliero, default 18:00) |
 | `attachments`          | `att`    | file allegato a un atto (comunicazione, compito, modulo, PEI/PDP, verbale dello scrutinio): nome pulito, tipo letto dal contenuto, dimensione, SHA-256, chiave di storage fatta dal server; si ritira, mai cancellato |
 | `school_documents`     | `doc`    | documento di una cattedra (piano di lavoro, programma svolto, relazione finale) o di una classe quinta (documento del 15 maggio), con lo stato bozza → consegnato → approvato; approvato è definitivo |
@@ -216,7 +217,7 @@
 | Uscite e viaggi: ore solo per un'uscita di un giorno, date nell'anno, accompagnatori minimi (uno ogni N studenti, almeno uno), approvazione con partecipanti autorizzati, ore occupate in un giorno | `packages/domain/src/trips.ts` |
 | Ore scoperte: assenza per giorni o ore, ore coperte da un'assenza, ordine dei candidati (a disposizione, chi deve recuperare ore, chi ha fatto meno supplenze nel mese), saldo della banca delle ore | `packages/domain/src/cover.ts` |
 | Messaggi: finestra oraria della scuola, conversazione possibile solo se docente e famiglia riguardano lo studente | `packages/domain/src/messages.ts` |
-| Notifiche: modo per tipo e canale (default push subito, email nel riepilogo), matrice delle preferenze, giorno del riepilogo | `packages/domain/src/notifications.ts` |
+| Notifiche: modo per tipo e canale (la persona, poi la scuola, poi il suggerimento del registro: push subito, email nel riepilogo), matrice delle preferenze, giorno del riepilogo | `packages/domain/src/notifications.ts` |
 | Allegati: tipo dal contenuto (PDF, PNG, JPEG, WebP, documenti Office e OpenDocument dentro uno ZIP), dimensione massima, tipi ammessi, nome senza percorsi né caratteri di controllo | `packages/domain/src/files.ts` |
 | Documenti: passaggi di stato (bozza, consegnato, restituito, approvato), ambito per tipo, programma svolto dagli argomenti delle lezioni firmate, titoli del documento del 15 maggio | `packages/domain/src/documents.ts` |
 | Organi collegiali: preavviso e ordine del giorno della convocazione (urgenza motivata), chi presiede e chi verbalizza, eletti dai voti con sorteggio per la parità sull'ultimo seggio, bozza del verbale | `packages/domain/src/bodies.ts` |

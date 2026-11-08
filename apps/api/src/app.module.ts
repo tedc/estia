@@ -67,6 +67,8 @@ import { MessagesController } from './messages/messages.controller';
 import { MessagesService } from './messages/messages.service';
 import { NotificationsController } from './notifications/notifications.controller';
 import { NotificationsService } from './notifications/notifications.service';
+import { SchoolNotificationDefaultsController } from './notifications/school-notification-defaults.controller';
+import { SchoolNotificationDefaultsService } from './notifications/school-notification-defaults.service';
 import { OfficeController } from './office/office.controller';
 import { OfficeService } from './office/office.service';
 import { OrganizationController } from './organization/organization.controller';
@@ -178,6 +180,7 @@ export class AppModule implements OnApplicationShutdown {
         AvailabilityTypesController,
         MessagesController,
         NotificationsController,
+        SchoolNotificationDefaultsController,
         AttachmentsController,
         DocumentsController,
         BodiesController,
@@ -246,6 +249,7 @@ export class AppModule implements OnApplicationShutdown {
         AvailabilityTypesService,
         MessagesService,
         NotificationsService,
+        SchoolNotificationDefaultsService,
         AttachmentsService,
         DocumentsService,
         BodiesService,
