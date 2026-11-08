@@ -270,3 +270,16 @@ export const AssessmentSettingsSchema = z.object({
     .refine((k) => new Set(k).size === k.length, 'each kind once'),
 });
 export type AssessmentSettings = z.infer<typeof AssessmentSettingsSchema>;
+
+/**
+ * What else the cover dashboard offers for an hour besides a substitute (SUB-6), as the school
+ * decides: anticipations, late entries, early exits of the class; and whether the families and
+ * the students of the class are told through the register as soon as the presidenza confirms.
+ */
+export const CoverOptionsSettingsSchema = z.object({
+  anticipations: z.boolean(),
+  lateEntries: z.boolean(),
+  earlyExits: z.boolean(),
+  notifyFamilies: z.boolean(),
+});
+export type CoverOptionsSettings = z.infer<typeof CoverOptionsSettingsSchema>;

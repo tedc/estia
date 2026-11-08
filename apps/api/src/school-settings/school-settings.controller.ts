@@ -9,6 +9,8 @@ import {
   CommunicationSettingsSchema,
   type ConvocationSettings,
   ConvocationSettingsSchema,
+  type CoverOptionsSettings,
+  CoverOptionsSettingsSchema,
   type CoverSettings,
   CoverSettingsSchema,
   type DeliberationSettings,
@@ -50,6 +52,7 @@ import {
   COMMUNICATIONS,
   CONVOCATION,
   COVER,
+  COVER_OPTIONS,
   DEFAULT_SCRUTINY_MINUTES,
   DELIBERATIONS,
   GRADE_SCALE,
@@ -341,5 +344,20 @@ export class SchoolSettingsController {
     @Body(new ZodValidationPipe(AssessmentSettingsSchema)) body: AssessmentSettings,
   ) {
     return this.settings.updateCriteria(ctx, ASSESSMENTS, body);
+  }
+
+  /** What else the cover dashboard offers: anticipations, late entries, early exits (SUB-6). */
+  @Get('cover-options-settings')
+  @ApiOkResponse({ schema: openApiSchema(CoverOptionsSettingsSchema) })
+  coverOptions(@CurrentSchool() ctx: SchoolContext) {
+    return this.settings.criteria(ctx, COVER_OPTIONS);
+  }
+
+  @Post('cover-options-settings')
+  updateCoverOptions(
+    @CurrentSchool() ctx: SchoolContext,
+    @Body(new ZodValidationPipe(CoverOptionsSettingsSchema)) body: CoverOptionsSettings,
+  ) {
+    return this.settings.updateCriteria(ctx, COVER_OPTIONS, body);
   }
 }

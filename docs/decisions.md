@@ -2043,3 +2043,36 @@ quelle di gruppo solo sui membri del gruppo iscritti alla classe quel giorno; il
 riportato è quello dello studente più carico. Il gruppo deve avere studenti della classe
 (`study_group_not_in_class`, 422). Il gruppo di una verifica non si cambia: si annulla e si rifà
 (nessun `GRANT UPDATE` su `study_group_id`). Migrazioni 0163-0164.
+
+## 2026-11-08 — Anticipi, entrate posticipate e uscite anticipate (SUB-6)
+
+- **Un anticipo è una supplenza** (`substitutions.kind = 'anticipation'`, `moved_slot`): chi ha
+  l'ultima ora di lezione della classe quel giorno ed è libero adesso la fa nell'ora scoperta; la
+  classe esce prima di quell'ultima ora, con un'annotazione `early_exit` del registro di classe
+  (`class_event_id`). Annullare la supplenza annulla l'uscita e ritira l'avviso; l'uscita di un
+  anticipo non si annulla da sola (`class_event_of_anticipation`). Così il supplente firma l'ora
+  come ogni supplenza e il foglio firme lo dice («anticipo»). Si anticipa solo in un'ora in cui la
+  classe è a scuola (`class_away`).
+- **Entrata posticipata e uscita anticipata sono annotazioni della classe** (`class_events`
+  `late_entry`/`early_exit`, sempre con le ore), non supplenze: l'ora si risolve senza supplente,
+  chi era in compresenza diventa libero (l'ora vale «fuori» come un'uscita didattica), le ore non
+  sono da firmare. Si propongono solo per la prima ora della classe (o quella dopo le ore già
+  posticipate) e l'ultima (o quella prima delle ore già anticipate).
+- **Si annulla solo la più esterna** (revisione): entrate e uscite si costruiscono una sull'altra,
+  quindi si toglie solo l'entrata più tarda o l'uscita più presto della giornata
+  (`class_change_not_outermost`, 422), anche quando è l'uscita di un anticipo; altrimenti la classe
+  entrerebbe, uscirebbe e rientrerebbe. Se ne restano altre, le famiglie ricevono un nuovo avviso
+  con l'ora che ora vale (quella appena restituita) e il collegamento all'avviso passa
+  all'annotazione rimasta più esterna (`GRANT UPDATE (notice_id) ON class_events`: è un
+  collegamento all'avviso in vigore, non il contenuto dell'atto).
+- **Nel cruscotto gli anticipi sono un gruppo a parte** («Senza supplente»), sotto i disponibili: non
+  contano per «contesa» né per «nessuno disponibile». Chi ha anticipato non si propone nell'ora
+  lasciata, e nemmeno vi si può assegnare (`substitute_busy`) o anticipare.
+- **Avviso alle famiglie tramite il registro** (deciso dall'umano il 7/11): appena la presidenza
+  conferma, una comunicazione alla classe (famiglie e studenti) con presa visione, scritta dal
+  dominio (`classChangeNotice`: classe, giorno, ora; mai il docente né il motivo); un nuovo avviso
+  dello stesso tipo ritira il precedente della giornata.
+- **Niente di fisso**: la scuola sceglie se usare anticipi, entrate posticipate, uscite anticipate e
+  l'avviso alle famiglie (`schools.cover_*`, `GET/POST school/cover-options-settings`, blocco «Ore
+  senza supplente» in `/segreteria/supplenze`); in partenza tutto acceso, come lo strumento della
+  scuola. Migrazioni 0165-0166.

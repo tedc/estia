@@ -234,6 +234,135 @@ export function contestedHours(
 }
 
 /**
+ * What else, besides a substitute, the school lets the cover dashboard offer for an hour (SUB-6):
+ * an anticipation (the teacher of the class's last hour does it now, the class leaves an hour
+ * earlier), a late entry of the class or its early exit; and whether the families (and the
+ * students) of the class are told through the register, with a read receipt. Every school decides;
+ * `DEFAULT_COVER_OPTIONS` is the behaviour of the school's own tool this register started from.
+ */
+export interface CoverOptions {
+  anticipations: boolean;
+  lateEntries: boolean;
+  earlyExits: boolean;
+  notifyFamilies: boolean;
+}
+
+export const DEFAULT_COVER_OPTIONS: Readonly<CoverOptions> = {
+  anticipations: true,
+  lateEntries: true,
+  earlyExits: true,
+  notifyFamilies: true,
+};
+
+/** A lesson of a class on a day, as the cover dashboard reads it to move the class's hours. */
+export interface ClassDayLesson {
+  slot: number;
+  teacherId: string;
+  teachingId: string;
+  /** A support post (sostegno): it follows a student, it does not move the class's hours. */
+  support: boolean;
+  /** The class is not there in that hour: it enters later, left earlier, is on a trip, … */
+  away: boolean;
+}
+
+/**
+ * Whether an hour to cover can be solved without a substitute by moving the class: a late entry
+ * when no lesson of the class comes before it (the first hour, or the hours before already away),
+ * an early exit when none comes after it (the last hour). Each only if the school allows it.
+ */
+export function classDayChanges(
+  slot: number,
+  lessons: readonly ClassDayLesson[],
+  options: Pick<CoverOptions, 'lateEntries' | 'earlyExits'> = DEFAULT_COVER_OPTIONS,
+): { lateEntry: boolean; earlyExit: boolean } {
+  const present = lessons.filter((l) => !l.away);
+  return {
+    lateEntry: options.lateEntries && !present.some((l) => l.slot < slot),
+    earlyExit: options.earlyExits && !present.some((l) => l.slot > slot),
+  };
+}
+
+/** A teacher who can anticipate: does now, in the hour to cover, their lesson of `movedSlot`. */
+export interface Anticipation {
+  teacherId: string;
+  /** Their own teaching post in the class, in the hour that moves. */
+  teachingId: string;
+  /** The class's last hour of lesson that day: the class leaves before it. */
+  movedSlot: number;
+}
+
+/**
+ * Who can anticipate an hour to cover: who teaches the class's last hour of lesson that day
+ * (after `slot`; not a support post) and is free in `slot` (`freeIn`: no lesson of their own, an
+ * hour at disposal, …). After an anticipation that last hour is away, so the next call proposes
+ * who has the new last hour. Never when the school does not allow anticipations.
+ */
+export function anticipations(
+  slot: number,
+  lessons: readonly ClassDayLesson[],
+  freeIn: (teacherId: string) => boolean,
+  options: Pick<CoverOptions, 'anticipations'> = DEFAULT_COVER_OPTIONS,
+): Anticipation[] {
+  if (!options.anticipations) return [];
+  const present = lessons.filter((l) => !l.away);
+  if (present.length === 0) return [];
+  const last = Math.max(...present.map((l) => l.slot));
+  if (last <= slot) return [];
+  const seen = new Set<string>();
+  const result: Anticipation[] = [];
+  for (const l of present) {
+    if (l.slot !== last || l.support || seen.has(l.teacherId) || !freeIn(l.teacherId)) continue;
+    seen.add(l.teacherId);
+    result.push({ teacherId: l.teacherId, teachingId: l.teachingId, movedSlot: last });
+  }
+  return result.sort((a, b) => a.teacherId.localeCompare(b.teacherId));
+}
+
+/**
+ * The hour the class enters at after a late entry (the first lesson still there), or leaves after
+ * following an early exit (the last one still there; 0 when none is left). `lessons` already mark
+ * the moved hours as away.
+ */
+export function classChangeSlot(
+  kind: 'late_entry' | 'early_exit',
+  lessons: readonly Pick<ClassDayLesson, 'slot' | 'away'>[],
+): number {
+  const present = lessons.filter((l) => !l.away).map((l) => l.slot);
+  if (kind === 'late_entry') return present.length ? Math.min(...present) : 0;
+  return present.length ? Math.max(...present) : 0;
+}
+
+/**
+ * What the register tells the families and the students of a class when the presidenza decides
+ * that morning that the class enters later or leaves earlier (SUB-6). Never which teacher is
+ * absent, nor why: only the class, the day and the hour.
+ */
+export function classChangeNotice(change: {
+  kind: 'late_entry' | 'early_exit';
+  className: string;
+  date: string;
+  /** From `classChangeSlot`: the hour of entry, or the last hour before leaving. */
+  atSlot: number;
+}): { title: string; body: string } {
+  const day = `${change.date.slice(8, 10)}/${change.date.slice(5, 7)}/${change.date.slice(0, 4)}`;
+  if (change.kind === 'late_entry')
+    return {
+      title: `Entrata posticipata della ${change.className} il ${day}`,
+      body:
+        change.atSlot > 0
+          ? `Il ${day} la classe ${change.className} entra alla ${change.atSlot}ª ora, per l’assenza di un docente. Si chiede di prendere visione.`
+          : `Il ${day} la classe ${change.className} non ha lezione, per l’assenza di un docente. Si chiede di prendere visione.`,
+    };
+  return {
+    title: `Uscita anticipata della ${change.className} il ${day}`,
+    body:
+      change.atSlot > 0
+        ? `Il ${day} la classe ${change.className} esce al termine della ${change.atSlot}ª ora, per l’assenza di un docente. Si chiede di prendere visione.`
+        : `Il ${day} la classe ${change.className} non ha lezione, per l’assenza di un docente. Si chiede di prendere visione.`,
+  };
+}
+
+/**
  * The followed students (with a PEI) of a class are all away in that hour: absent, suspended, not
  * yet entered or already gone out. Out of class or away for religion they are still at school with
  * the class's activities, so the support teacher is not free. No followed students: not free.

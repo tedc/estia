@@ -5,14 +5,15 @@ import type {
   CreateClassEvent,
   CreatedResponse,
 } from '@registro/contracts';
-import { classEvents, classGroups, communications } from '@registro/db';
+import { classEvents, classGroups, communications, substitutions } from '@registro/db';
 import { checkClassEvent, newId, readableInClass } from '@registro/domain';
-import { and, asc, eq, gte, lte } from 'drizzle-orm';
+import { and, asc, eq, gte, isNull, lte } from 'drizzle-orm';
 import { isAdmin, requireClassReadAccess, requireClassRegisterAccess } from '../common/access';
 import { SchoolActions } from '../common/actions';
-import { badRequest, forbidden, notFound } from '../common/api-errors';
+import { badRequest, forbidden, notFound, unprocessable } from '../common/api-errors';
 import { cancellationBy, cancellationOf } from '../register/cancellation';
 import type { SchoolContext } from '../school-context/school-context';
+import { cancelClassChange } from './class-changes';
 
 const REFUSALS = {
   communication_required: 'Indica la comunicazione letta in classe.',
@@ -101,10 +102,24 @@ export class ClassEventsService {
           'not_your_record',
           'Può annullare l’annotazione solo chi l’ha scritta o la presidenza.',
         );
-      await tx
-        .update(classEvents)
-        .set(cancellationBy(ctx, input.reason))
-        .where(eq(classEvents.id, id));
+      // The early exit of an anticipation goes with it: the presidenza takes back the substitution.
+      const [anticipation] = await tx
+        .select({ id: substitutions.id })
+        .from(substitutions)
+        .where(and(eq(substitutions.classEventId, id), isNull(substitutions.cancelledAt)))
+        .limit(1);
+      if (anticipation)
+        throw unprocessable(
+          'class_event_of_anticipation',
+          'È l’uscita di un anticipo: annulla la supplenza e l’uscita si annulla con lei.',
+        );
+      // A late entry or an early exit decided that morning: its notice to the families goes too.
+      if (row.cancelledAt === null) await cancelClassChange(tx, ctx, id, input.reason);
+      else
+        await tx
+          .update(classEvents)
+          .set(cancellationBy(ctx, input.reason))
+          .where(eq(classEvents.id, id));
       return {
         result: { id },
         record: { action: 'class_event.cancel', targetId: id, details: input },

@@ -3,6 +3,7 @@ import type {
   AssessmentSettings,
   CommunicationSettings,
   ConvocationSettings,
+  CoverOptionsSettings,
   CoverSettings,
   DeliberationSettings,
   GradeScaleSettings,
@@ -27,11 +28,13 @@ import {
   CLASS_PUBLISH_RULES,
   type ConvocationNoticeRules,
   type CoverCriterion,
+  type CoverOptions,
   checkCoverCriteria,
   checkMinutesTemplate,
   DEFAULT_ATTENDANCE_OPTIONS,
   DEFAULT_CONVOCATION_NOTICE_RULES,
   DEFAULT_COVER_CRITERIA,
+  DEFAULT_COVER_OPTIONS,
   DEFAULT_DISABILITY_COMPANION_RATIO,
   DEFAULT_HOURS_REQUIREMENTS,
   DEFAULT_MINUTES_LABELS,
@@ -323,6 +326,32 @@ export const ASSESSMENTS: CriteriaGroup<AssessmentSettings> = {
 
 function inKindOrder(kinds: readonly string[]): AssessmentKind[] {
   return ASSESSMENT_KINDS.filter((k) => kinds.includes(k));
+}
+
+/**
+ * What else the cover dashboard offers besides a substitute (SUB-6): anticipations, late entries,
+ * early exits; and whether the families and the students are told through the register.
+ */
+export const COVER_OPTIONS: CriteriaGroup<CoverOptionsSettings> = {
+  action: 'school.cover_options_settings',
+  read: (s) => ({
+    anticipations: s.coverAnticipations,
+    lateEntries: s.coverLateEntries,
+    earlyExits: s.coverEarlyExits,
+    notifyFamilies: s.coverNotifyFamilies,
+  }),
+  write: (i) => ({
+    coverAnticipations: i.anticipations,
+    coverLateEntries: i.lateEntries,
+    coverEarlyExits: i.earlyExits,
+    coverNotifyFamilies: i.notifyFamilies,
+  }),
+};
+
+/** The cover options of the school of the transaction, for the dashboard. */
+export async function coverOptionsOf(tx: TenantTransaction): Promise<CoverOptions> {
+  const school = await schoolOf(tx);
+  return school ? COVER_OPTIONS.read(school) : { ...DEFAULT_COVER_OPTIONS };
 }
 
 function knownCriteria(stored: readonly string[]): CoverCriterion[] {

@@ -5,6 +5,21 @@ Breve: i dettagli stanno nei commit e nei documenti.
 
 
 
+## 2026-11-08: anticipi, entrate posticipate e uscite anticipate (SUB-6)
+
+Entrato: SUB-6. Anticipi (`POST cover/anticipate`, supplenza `kind: anticipation` con `movedSlot` e
+uscita della classe), entrate posticipate e uscite anticipate (`POST cover/resolve`, `class_events`
+`late_entry`/`early_exit`) nel cruscotto, in un gruppo a parte che non conta per «contesa»; avviso
+a famiglie e studenti con presa visione; foglio firme con «anticipo», «entrata posticipata»,
+«uscita anticipata» e l'elenco delle classi per la portineria; scelte della scuola in `GET/POST
+school/cover-options-settings`. Correzioni della revisione: niente anticipo in un'ora in cui la
+classe è fuori (`class_away`), chi ha anticipato non si assegna nell'ora lasciata, si annulla solo
+l'entrata o l'uscita più esterna (`class_change_not_outermost`) con nuovo avviso dell'ora che vale,
+la web prende l'ora d'uscita dall'API. Migrazioni 0165-0166. Test: dominio +9, foglio firme +1, e2e
+`sub-6.e2e.test.ts` (7) con il database; `pnpm check` verde con il database. Aperto: permessi
+d'uscita già firmati (da sentire un DS), presenze degli studenti, avviso di annullamento, lezione
+propria di chi anticipa, avviso da `POST class-events`; nessun e2e web.
+
 ## 2026-11-08: i tipi di verifica che contano e le verifiche di gruppo (REG-6)
 
 Entrato: REG-6. I tipi di verifica che contano nei limiti li sceglie la scuola

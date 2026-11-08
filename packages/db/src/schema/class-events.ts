@@ -23,6 +23,9 @@ export const classEvents = pgTable(
     toSlot: smallint('to_slot'),
     note: text('note'),
     communicationId: text('communication_id'),
+    // A late entry or an early exit decided that morning (SUB-6): the communication that told the
+    // families and the students of the class, with its read receipts.
+    noticeId: text('notice_id'),
     authorId: text('author_id')
       .notNull()
       .references(() => users.id),
@@ -53,6 +56,11 @@ export const classEvents = pgTable(
     sameSchool(
       'class_events_communication_fk',
       { schoolId: t.schoolId, column: t.communicationId },
+      communications,
+    ),
+    sameSchool(
+      'class_events_notice_fk',
+      { schoolId: t.schoolId, column: t.noticeId },
       communications,
     ),
   ],

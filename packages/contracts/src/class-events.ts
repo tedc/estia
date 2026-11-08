@@ -11,6 +11,10 @@ export const CLASS_EVENT_KINDS = [
   'other',
   /** The whole class is away on a work placement (stage, PCTO): its teachers are free. */
   'work_placement',
+  /** The class enters later, in these hours: decided that morning to cover an absence (SUB-6). */
+  'late_entry',
+  /** The class leaves earlier, in these hours (SUB-6). */
+  'early_exit',
 ] as const;
 
 const SlotSchema = z.number().int().min(1).max(12);

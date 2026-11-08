@@ -87,7 +87,6 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 
 | ID | Scheda | Livello | Chi |
 |----|--------|---------|-----|
-| [SUB-6](tasks/SUB-6.md) | Anticipi, entrate posticipate e uscite anticipate nel cruscotto delle supplenze | difficile | — |
 | [TXT-3](tasks/TXT-3.md) | Comodato d'uso dei libri e contributi | difficile | — |
 | [TXT-4](tasks/TXT-4.md) | Pubblicazione delle adozioni ed esportazione per librerie ed editori | media | — |
 | [PERS-10](tasks/PERS-10.md) | Messe a disposizione (MAD) da un modulo pubblico | difficile | — |
@@ -298,6 +297,7 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | CONF-10: il modello del verbale dello scrutinio e le parole degli esiti li sceglie la scuola (vuoto = il testo del registro) | 2026-11-08 |
 | CONF-9: il preavviso di convocazione si sceglie per tipo di organo (vuoto = quello della scuola) | 2026-11-08 |
 | SUB-4: cruscotto delle supplenze per plesso («verifica la sede») e ore a disposizione con il tipo (ora «D», potenziamento, progetto) | 2026-11-07 |
+| SUB-6: anticipi, entrate posticipate e uscite anticipate nel cruscotto delle supplenze, con avviso alle famiglie tramite il registro (tutto scelto dalla scuola) | 2026-11-08 |
 | SUB-1: avviso al supplente (subito, anche email) con presa visione, visibile nel cruscotto | 2026-11-07 |
 | ORA-4 (prima parte): schermata `/segreteria/orario/generatore` con dati, bozze per classe, docente e aula, pubblicazione | 2026-11-07 |
 | ORA-3: bozze dell'orario chieste dalla presidenza e generate dal worker, con il resoconto in italiano | 2026-11-07 |

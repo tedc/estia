@@ -18,6 +18,7 @@ import {
 } from '@registro/db';
 import { checkSubstitution, entriesOn, newId } from '@registro/domain';
 import { and, asc, eq, gte, inArray, isNull, lte, or, type SQL } from 'drizzle-orm';
+import { cancelClassChange } from '../class-events/class-changes';
 import { PRESIDENZA_ROLES, requireAnyRole, requireClassRegisterAccess } from '../common/access';
 import { type ActionRecord, SchoolActions } from '../common/actions';
 import { badRequest, notFound, unprocessable } from '../common/api-errors';
@@ -78,6 +79,8 @@ export class SubstitutionsService {
         .update(substitutions)
         .set(cancellationBy(ctx, input.reason))
         .where(eq(substitutions.id, substitutionId));
+      // An anticipation: the class no longer leaves early, and its families are told no more.
+      if (row.classEventId) await cancelClassChange(tx, ctx, row.classEventId, input.reason);
       // The owed minutes it recovered are owed again: their entry is annulled with it.
       await tx
         .update(hourBankEntries)
@@ -163,6 +166,8 @@ export class SubstitutionsService {
       authorisedBy: r.substitution.authorisedBy,
       seenAt: r.substitution.seenAt?.toISOString() ?? null,
       cancellation: cancellationOf(r.substitution),
+      kind: r.substitution.kind,
+      movedSlot: r.substitution.movedSlot,
     }));
   }
 }
@@ -178,7 +183,12 @@ export async function insertSubstitution(
   input: CreateSubstitution,
   // The cover dashboard knows when a lesson of the substitute's own leaves them free (class away,
   // followed students away, support in the class to cover).
-  options: { substituteBusy?: boolean } = {},
+  // An anticipation (SUB-6): the substitute's own lesson of `movedSlot` moves here, the class
+  // leaves before it (the early exit `classEventId`, written by the caller).
+  options: {
+    substituteBusy?: boolean;
+    anticipation?: { movedSlot: number; classEventId: string };
+  } = {},
 ): Promise<{ result: CreatedResponse; record: ActionRecord }> {
   const id = newId('substitution');
   const [post] = await tx
@@ -216,6 +226,13 @@ export async function insertSubstitution(
     slot: input.slot,
     substituteId: input.substituteId,
     authorisedBy: ctx.userId,
+    ...(options.anticipation
+      ? {
+          kind: 'anticipation' as const,
+          movedSlot: options.anticipation.movedSlot,
+          classEventId: options.anticipation.classEventId,
+        }
+      : {}),
   });
   // The substitute hears at once (email too, by default): day, hour and class are behind the
   // login, never the reason of the absence.

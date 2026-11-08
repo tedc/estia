@@ -63,6 +63,7 @@ import {
   STANDING_PERMISSION_KINDS,
   STUDENT_PLAN_KINDS,
   STUDY_GROUP_KINDS,
+  SUBSTITUTION_KINDS,
   SUPPORT_COURSE_KINDS,
   SUPPORT_OUTCOMES,
   TEACHING_KINDS,
@@ -115,6 +116,7 @@ export const consentAnswerEnum = pgEnum('consent_answer', CONSENT_ANSWERS);
 export const fieldTripKindEnum = pgEnum('field_trip_kind', FIELD_TRIP_KINDS);
 export const staffAbsenceKindEnum = pgEnum('staff_absence_kind', STAFF_ABSENCE_KINDS);
 export const hourBankKindEnum = pgEnum('hour_bank_kind', HOUR_BANK_KINDS);
+export const substitutionKindEnum = pgEnum('substitution_kind', SUBSTITUTION_KINDS);
 export const notificationKindEnum = pgEnum('notification_kind', NOTIFICATION_KINDS);
 export const notificationChannelEnum = pgEnum('notification_channel', NOTIFICATION_CHANNELS);
 export const notificationModeEnum = pgEnum('notification_mode', NOTIFICATION_MODES);

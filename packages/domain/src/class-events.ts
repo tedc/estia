@@ -22,7 +22,8 @@ export type ClassEventCheck =
 
 /**
  * A communication read in class names the communication, and only that kind does; `other` says
- * what happened; hours are both given or both absent (the whole day), in order, within 1–12.
+ * what happened; hours are both given or both absent (the whole day), in order, within 1–12; a
+ * late entry or an early exit always has its hours.
  */
 export function checkClassEvent(draft: ClassEventDraft): ClassEventCheck {
   if (draft.kind === 'communication_read' && !draft.hasCommunication)
@@ -32,6 +33,9 @@ export function checkClassEvent(draft: ClassEventDraft): ClassEventCheck {
   if (draft.kind === 'other' && !draft.note?.trim()) return { ok: false, reason: 'note_required' };
   const { fromSlot, toSlot } = draft;
   if ((fromSlot === null) !== (toSlot === null)) return { ok: false, reason: 'invalid_slots' };
+  // A late entry or an early exit is of some hours: a whole day away is an absence of the class.
+  if ((draft.kind === 'late_entry' || draft.kind === 'early_exit') && fromSlot === null)
+    return { ok: false, reason: 'invalid_slots' };
   if (
     fromSlot !== null &&
     toSlot !== null &&

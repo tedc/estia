@@ -4,6 +4,9 @@
 - Area: Personale › Supplenze dell'ultimo minuto
 - Livello: difficile
 - Chi: —
+- Fatto il 8/11: anticipi, entrate posticipate e uscite anticipate nel cruscotto (`POST cover/anticipate`,
+  `POST cover/resolve`), avviso a famiglie e studenti con presa visione, foglio firme con l'elenco per la
+  portineria; la scuola sceglie in `GET/POST school/cover-options-settings` (migrazioni 0165-0166).
 - File: `dashboard` in `apps/api/src/cover/cover.service.ts`, `packages/domain/src/cover.ts`, il foglio firme `apps/web/src/app/(app)/segreteria/supplenze/signature-sheet.ts`
 - Esempio: le ore liberate dalle classi fuori (`freed`) e le uscite della classe (`class-events`)
 - Controllo: test del dominio e `apps/api/src/cover/sub-4.e2e.test.ts` come modello, poi `pnpm check`
@@ -25,3 +28,16 @@ Deciso dall'umano il 7/11: l'avviso alle famiglie di un'entrata posticipata o di
 anticipata decisa la mattina stessa passa **tramite il registro elettronico**: notifica alla famiglia
 (e allo studente) appena la presidenza conferma, con la presa visione nel registro come per le
 comunicazioni. Resta da sentire un DS solo se servono i permessi della classe già firmati.
+
+## Resta aperto (8/11)
+
+- Permessi già firmati: sentire un DS se per un'uscita anticipata decisa la mattina servono le
+  autorizzazioni firmate dalle famiglie (oggi basta l'avviso con presa visione).
+- Presenze degli studenti: l'entrata posticipata e l'uscita anticipata della classe non creano
+  ritardi o uscite dei singoli studenti; da decidere se le presenze del giorno devono mostrarle.
+- Avviso di annullamento: quando l'ultima entrata o uscita del giorno si annulla, l'avviso si ritira
+  ma le famiglie non ricevono una notifica che lo dice.
+- Lezione dell'anticipo: chi anticipa firma l'ora come supplente; non c'è un modo per firmare la
+  propria materia nell'ora anticipata.
+- `late_entry`/`early_exit` scritti da `POST class-events` non mandano l'avviso alle famiglie.
+- Nessun e2e della webapp per «Senza supplente» e «Ore senza supplente».

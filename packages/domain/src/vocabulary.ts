@@ -177,6 +177,13 @@ export const CLASS_EVENT_KINDS = [
   'other',
   /** The whole class is away on a work placement (stage, PCTO): its teachers are free. */
   'work_placement',
+  /**
+   * The class enters later than its timetable, in these hours (decided that morning to cover an
+   * absence, SUB-6): its teachers of those hours are free, the hour needs no substitute.
+   */
+  'late_entry',
+  /** The class leaves earlier than its timetable, in these hours (SUB-6). */
+  'early_exit',
 ] as const;
 export type ClassEventKind = (typeof CLASS_EVENT_KINDS)[number];
 
@@ -345,6 +352,14 @@ export type StaffAbsenceKind = (typeof STAFF_ABSENCE_KINDS)[number];
  */
 export const HOUR_BANK_KINDS = ['owed', 'recovered', 'adjustment'] as const;
 export type HourBankKind = (typeof HOUR_BANK_KINDS)[number];
+
+/**
+ * How an hour of an absent teacher was given (SUB-6): a plain substitution (`cover`), or an
+ * anticipation (`anticipation`): the teacher of the class's last hour does it now and the class
+ * leaves an hour earlier. Add at the end, never rename.
+ */
+export const SUBSTITUTION_KINDS = ['cover', 'anticipation'] as const;
+export type SubstitutionKind = (typeof SUBSTITUTION_KINDS)[number];
 
 /** What the school notifies people about. Add at the end, never rename. */
 export const NOTIFICATION_KINDS = [

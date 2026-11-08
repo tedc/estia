@@ -136,7 +136,8 @@ export class TodayService {
               and(
                 inArray(classEvents.classGroupId, classIds),
                 eq(classEvents.date, date),
-                inArray(classEvents.kind, ['class_assembly', 'strike']),
+                // A late entry or an early exit (SUB-6): the class is not there, nothing to sign.
+                inArray(classEvents.kind, ['class_assembly', 'strike', 'late_entry', 'early_exit']),
                 isNull(classEvents.cancelledAt),
               ),
             )

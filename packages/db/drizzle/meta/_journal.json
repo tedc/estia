@@ -1156,6 +1156,20 @@
       "when": 1794143819999,
       "tag": "0164_assessment_kinds_groups_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 165,
+      "version": "7",
+      "when": 1794144550495,
+      "tag": "0165_cover_class_changes",
+      "breakpoints": true
+    },
+    {
+      "idx": 166,
+      "version": "7",
+      "when": 1794144568931,
+      "tag": "0166_cover_class_changes_rls",
+      "breakpoints": true
     }
   ]
 }

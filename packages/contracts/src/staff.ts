@@ -150,6 +150,41 @@ export const CoverDashboardSchema = z.object({
       substituteName: z.string(),
       /** When the substitute acknowledged it; null = call them. */
       seenAt: z.string().nullable(),
+      /**
+       * `cover`, or `anticipation`: the substitute does now their lesson of `movedSlot` and the
+       * class leaves before it (SUB-6). New values may be added.
+       */
+      kind: z.string(),
+      movedSlot: z.number().nullable(),
+    }),
+  ),
+  /**
+   * Hours of the absences solved without a substitute (SUB-6): the class enters later
+   * (`late_entry`) or leaves earlier (`early_exit`), by an annotation of the class register.
+   */
+  resolved: z.array(
+    CoverHourSchema.extend({
+      kind: z.enum(['late_entry', 'early_exit']),
+      classEventId: z.string(),
+      /** The communication that told the families and the students, with its read receipts. */
+      noticeId: z.string().nullable(),
+    }),
+  ),
+  /**
+   * Every class that enters later or leaves earlier that day, for the front desk (portineria):
+   * also the early exits of the anticipations. By hour and class.
+   */
+  classChanges: z.array(
+    z.object({
+      classEventId: z.string(),
+      classGroupId: z.string(),
+      className: z.string(),
+      campusId: z.string().nullable(),
+      kind: z.enum(['late_entry', 'early_exit']),
+      fromSlot: z.number(),
+      toSlot: z.number(),
+      /** The class enters at this hour (late entry) or leaves after it (early exit; 0: no lesson). */
+      atSlot: z.number(),
     }),
   ),
   uncovered: z.array(
@@ -203,6 +238,25 @@ export const CoverDashboardSchema = z.object({
           reasons: z.array(z.string()),
         }),
       ),
+      /**
+       * Who can anticipate (SUB-6): teaches the class's last hour of the day and is free now; does
+       * that lesson in this hour and the class leaves an hour earlier. A group apart: they do not
+       * count for `contested` nor for «nobody available». Empty when the school does not use them.
+       */
+      anticipations: z.array(
+        z.object({
+          teacherId: z.string(),
+          displayName: z.string(),
+          /** Their own teaching post in the class, in the hour that moves. */
+          teachingId: z.string(),
+          subjectName: z.string(),
+          movedSlot: z.number(),
+        }),
+      ),
+      /** The hour can be solved by a late entry of the class (its first hour of the day). */
+      lateEntry: z.boolean(),
+      /** The hour can be solved by an early exit of the class (its last hour of the day). */
+      earlyExit: z.boolean(),
     }),
   ),
 });
@@ -216,6 +270,24 @@ export const AssignCoverSchema = z.object({
   recovers: z.boolean().default(false),
 });
 
+/** The teacher of the class's last hour does it now; the class leaves an hour earlier (SUB-6). */
+export const AnticipateCoverSchema = z.object({
+  teachingId: idOf('teaching'),
+  date: DateSchema,
+  slot: SlotSchema,
+  substituteId: idOf('user'),
+});
+
+/** The hour is solved without a substitute: the class enters later or leaves earlier (SUB-6). */
+export const ResolveCoverSchema = z.object({
+  teachingId: idOf('teaching'),
+  date: DateSchema,
+  slot: SlotSchema,
+  kind: z.enum(['late_entry', 'early_exit']),
+});
+
+export type AnticipateCover = z.infer<typeof AnticipateCoverSchema>;
+export type ResolveCover = z.infer<typeof ResolveCoverSchema>;
 export type CreateStaffAbsence = z.infer<typeof CreateStaffAbsenceSchema>;
 export type StaffAbsence = z.infer<typeof StaffAbsenceSchema>;
 export type CreateAvailability = z.infer<typeof CreateAvailabilitySchema>;
