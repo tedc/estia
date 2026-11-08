@@ -86,6 +86,16 @@ describe.skipIf(!HAS_TEST_DATABASE)('school criteria, end to end', () => {
       { acknowledgement: 'both', lessonSignature: 'both' },
       { acknowledgement: 'paper', lessonSignature: 'register' },
     ],
+    [
+      'payment-settings',
+      { creditorName: null, creditorTaxCode: null, cbillCode: null, creditorInfo: null },
+      {
+        creditorName: 'IIS di Prova',
+        creditorTaxCode: '80012345678',
+        cbillCode: 'AB12C',
+        creditorInfo: null,
+      },
+    ],
   ] as const;
 
   it('reads the defaults of the law and the usual practice', async () => {

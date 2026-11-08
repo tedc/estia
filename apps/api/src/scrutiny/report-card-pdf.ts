@@ -1,5 +1,6 @@
 import type { ReportCard } from '@registro/contracts';
 import { PDFDocument, type PDFFont, rgb, StandardFonts } from 'pdf-lib';
+import { A4, encodable, italianDate } from '../common/pdf';
 
 const OUTCOME_LABELS: Record<string, string> = {
   admitted: 'Ammesso alla classe successiva',
@@ -7,22 +8,6 @@ const OUTCOME_LABELS: Record<string, string> = {
   suspended_judgement: 'Giudizio sospeso',
   year_not_valid: 'Anno scolastico non valido per le assenze',
 };
-
-const italianDate = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}`;
-
-/** The text in the font's encoding (WinAnsi): characters it lacks become «?», never an error. */
-function encodable(font: PDFFont, text: string): string {
-  let out = '';
-  for (const ch of text.normalize('NFC')) {
-    try {
-      font.encodeText(ch);
-      out += ch;
-    } catch {
-      out += '?';
-    }
-  }
-  return out;
-}
 
 /**
  * The pagella as a PDF of one A4 page: the school, the student, the grades of the period, the
@@ -34,7 +19,7 @@ export async function reportCardPdf(card: ReportCard): Promise<Uint8Array> {
   pdf.setTitle(`Pagella di ${card.student.givenName} ${card.student.familyName}`);
   pdf.setLanguage('it-IT');
   pdf.setProducer('Registro elettronico');
-  const page = pdf.addPage([595.28, 841.89]);
+  const page = pdf.addPage(A4);
   const regular = await pdf.embedFont(StandardFonts.Helvetica);
   const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
   let y = 790;

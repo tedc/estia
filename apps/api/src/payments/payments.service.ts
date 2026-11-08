@@ -8,6 +8,8 @@ import type {
   CreatePaymentNotices,
   PaymentCallbackBody,
   PaymentNotice,
+  PaymentNoticeDocument,
+  PaymentReceipt,
   Reconciliation,
   SimulatePayment,
   TripPayments,
@@ -24,13 +26,18 @@ import {
 import {
   checkDebtor,
   checkNoticeCancellation,
+  creditorOf,
   type Id,
   instalmentDescription,
   isAdult,
   newId,
   orphanPositions,
+  PAGOPA_QR,
+  pagoPaQrPayload,
   paymentStatus,
   paymentSummary,
+  qrEncode,
+  qrRows,
   studentPaymentState,
   verifyPaymentCallback,
 } from '@registro/domain';
@@ -45,6 +52,7 @@ import { FakePaymentGateway } from '../payment-gateway/fake';
 import type { PaymentGateway, PositionState } from '../payment-gateway/payment-gateway';
 import { cancellationBy, cancellationOf } from '../register/cancellation';
 import type { SchoolContext } from '../school-context/school-context';
+import { creditorSettingsOf, schoolOf } from '../school-settings/criteria';
 
 type Row = typeof paymentNotices.$inferSelect;
 
@@ -260,28 +268,125 @@ export class PaymentsService {
   forStudent(ctx: SchoolContext, studentId: string): Promise<PaymentNotice[]> {
     return this.actions.read(ctx, async (tx) => {
       const today = todayInItaly();
-      const relation = await relationToStudent(tx, ctx, studentId, today);
-      if (
-        relation === 'teacher' ||
-        (relation === 'admin' && !hasCapability(ctx, 'payments.manage'))
-      )
-        throw forbidden(
-          'payments_not_visible',
-          'Gli avvisi di pagamento li vedono la famiglia e chi segue i pagamenti.',
-        );
-      if (relation === 'self') {
-        const [student] = await tx
-          .select({ birthDate: students.birthDate })
-          .from(students)
-          .where(eq(students.id, studentId));
-        if (!student || !isAdult(student.birthDate, today))
-          throw forbidden(
-            'payments_not_visible',
-            'Gli avvisi di pagamento di uno studente minorenne li vede la famiglia.',
-          );
-      }
+      await this.requireVisible(tx, ctx, studentId, today);
       return this.notices(tx, eq(paymentNotices.studentId, studentId), today);
     });
+  }
+
+  /** Who sees a student's notices: their family, the student of age, the payments office. */
+  private async requireVisible(
+    tx: TenantTransaction,
+    ctx: SchoolContext,
+    studentId: string,
+    today: string,
+  ) {
+    const relation = await relationToStudent(tx, ctx, studentId, today);
+    if (relation === 'teacher' || (relation === 'admin' && !hasCapability(ctx, 'payments.manage')))
+      throw forbidden(
+        'payments_not_visible',
+        'Gli avvisi di pagamento li vedono la famiglia e chi segue i pagamenti.',
+      );
+    if (relation === 'self') {
+      const [student] = await tx
+        .select({ birthDate: students.birthDate })
+        .from(students)
+        .where(eq(students.id, studentId));
+      if (!student || !isAdult(student.birthDate, today))
+        throw forbidden(
+          'payments_not_visible',
+          'Gli avvisi di pagamento di uno studente minorenne li vede la famiglia.',
+        );
+    }
+  }
+
+  /**
+   * The printable notice (PAG-3): the school as creditor, the student as debtor, the codice
+   * avviso and the QR code of the pagoPA specifications. For whoever sees the notices of the
+   * student; an open notice only (a paid one has its receipt, a cancelled one is not paid).
+   */
+  document(ctx: SchoolContext, id: string): Promise<PaymentNoticeDocument> {
+    return this.actions.read(ctx, async (tx) => {
+      const row = await this.notice(tx, id);
+      await this.requireVisible(tx, ctx, row.studentId, todayInItaly());
+      if (row.cancelledAt)
+        throw unprocessable('notice_cancelled', 'L’avviso è annullato: non va pagato.');
+      if (row.paidAt)
+        throw unprocessable('notice_paid', 'L’avviso è già pagato: scarica la ricevuta.');
+      const school = await schoolOf(tx);
+      const creditor = creditorOf(await creditorSettingsOf(tx), school?.name ?? '');
+      if (!creditor.ok)
+        throw unprocessable(
+          'creditor_missing',
+          'Manca il codice fiscale della scuola: il DSGA o il dirigente lo inserisce in «Parametri», «Pagamenti».',
+        );
+      const debtor = await this.debtorOf(tx, row.studentId);
+      const qrPayload = pagoPaQrPayload({
+        noticeCode: row.noticeCode,
+        creditorTaxCode: creditor.creditor.taxCode,
+        amountCents: row.amountCents,
+      });
+      const qr = qrEncode(qrPayload, PAGOPA_QR);
+      if (!qr.ok) throw new Error(`QR code of notice ${row.id} not encoded: ${qr.reason}`);
+      return {
+        id: row.id,
+        creditor: creditor.creditor,
+        debtor,
+        description: row.description,
+        amountCents: row.amountCents,
+        dueOn: row.dueOn,
+        noticeCode: row.noticeCode,
+        iuv: row.iuv,
+        qrPayload,
+        qrRows: qrRows(qr.code),
+        issuedAt: row.createdAt.toISOString(),
+      };
+    });
+  }
+
+  /** The receipt of a paid notice, as recorded from the payment partner. */
+  receipt(ctx: SchoolContext, id: string): Promise<PaymentReceipt> {
+    return this.actions.read(ctx, async (tx) => {
+      const row = await this.notice(tx, id);
+      await this.requireVisible(tx, ctx, row.studentId, todayInItaly());
+      if (!row.paidAt)
+        throw unprocessable('notice_not_paid', 'L’avviso non risulta pagato: la ricevuta non c’è.');
+      const school = await schoolOf(tx);
+      const settings = await creditorSettingsOf(tx);
+      return {
+        id: row.id,
+        creditor: {
+          name: settings.creditorName ?? school?.name ?? '',
+          taxCode: settings.creditorTaxCode,
+          cbillCode: settings.cbillCode,
+          info: settings.creditorInfo,
+        },
+        debtor: await this.debtorOf(tx, row.studentId),
+        description: row.description,
+        amountCents: row.amountCents,
+        noticeCode: row.noticeCode,
+        iuv: row.iuv,
+        paidAt: row.paidAt.toISOString(),
+        paymentReference: row.paymentReference,
+        recordedAt: row.paymentRecordedAt?.toISOString() ?? null,
+      };
+    });
+  }
+
+  private async debtorOf(tx: TenantTransaction, studentId: string) {
+    const [student] = await tx
+      .select({
+        givenName: students.givenName,
+        familyName: students.familyName,
+        taxCode: students.taxCode,
+      })
+      .from(students)
+      .where(eq(students.id, studentId));
+    if (!student) throw notFound('student_not_found', 'Studente inesistente.');
+    const check = checkDebtor(student.taxCode);
+    return {
+      name: `${student.givenName} ${student.familyName}`,
+      taxCode: check.ok ? check.taxCode : (student.taxCode ?? ''),
+    };
   }
 
   /** The state of a class: every notice issued to its students, by status and amount. */

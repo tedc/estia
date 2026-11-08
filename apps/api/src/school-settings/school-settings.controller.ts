@@ -33,6 +33,8 @@ import {
   MeetingSettingsSchema,
   type OrganisationSettings,
   OrganisationSettingsSchema,
+  type PaymentSettings,
+  PaymentSettingsSchema,
   type RegisterSettings,
   RegisterSettingsSchema,
   type ReligionJudgementSettings,
@@ -84,6 +86,7 @@ import {
   MEETING_REMINDER,
   MEETINGS,
   ORGANISATION,
+  PAYMENTS,
   REGISTER,
   RELIGION_JUDGEMENTS,
   RISK,
@@ -528,5 +531,21 @@ export class SchoolSettingsController {
     body: SubstitutionSignatureSettings,
   ) {
     return this.settings.updateCriteria(ctx, SUBSTITUTION_SIGNATURES, body);
+  }
+
+  /** The school as creditor on its pagoPA notices: name, codice fiscale, CBILL, contacts. */
+  @Get('payment-settings')
+  @ApiOkResponse({ schema: openApiSchema(PaymentSettingsSchema) })
+  payments(@CurrentSchool() ctx: SchoolContext) {
+    return this.settings.criteria(ctx, PAYMENTS);
+  }
+
+  /** Changed by the DSGA or the dirigente. */
+  @Post('payment-settings')
+  updatePayments(
+    @CurrentSchool() ctx: SchoolContext,
+    @Body(new ZodValidationPipe(PaymentSettingsSchema)) body: PaymentSettings,
+  ) {
+    return this.settings.updateCriteria(ctx, PAYMENTS, body);
   }
 }

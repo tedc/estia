@@ -129,3 +129,58 @@ export const ReconciliationSchema = z.object({
   orphansCancelled: z.number(),
 });
 export type Reconciliation = z.infer<typeof ReconciliationSchema>;
+
+const CreditorSchema = z.object({
+  name: z.string(),
+  taxCode: z.string(),
+  cbillCode: z.string().nullable(),
+  info: z.string().nullable(),
+});
+
+const DebtorSchema = z.object({ name: z.string(), taxCode: z.string() });
+
+/**
+ * The printable pagoPA notice (PAG-3), as data: `GET /payment-notices/:id/document?format=json`;
+ * without `format` the same notice is a PDF to print or keep. `qrPayload` is what the payment
+ * apps read; `qrRows` is its QR code, one string of «1» (dark) and «0» per row, without margin.
+ */
+export const PaymentNoticeDocumentSchema = z.object({
+  id: z.string(),
+  creditor: CreditorSchema,
+  debtor: DebtorSchema,
+  description: z.string(),
+  amountCents: z.number(),
+  dueOn: z.string(),
+  noticeCode: z.string(),
+  iuv: z.string(),
+  qrPayload: z.string(),
+  qrRows: z.array(z.string()),
+  issuedAt: z.string(),
+});
+export type PaymentNoticeDocument = z.infer<typeof PaymentNoticeDocumentSchema>;
+
+/**
+ * The receipt of a paid notice (`GET /payment-notices/:id/receipt`, PDF or `?format=json`): what
+ * the school recorded from the payment partner. The ricevuta telematica of pagoPA stays the
+ * payer's proof at their payment channel. The creditor's codice fiscale is null if the school has
+ * not set it yet.
+ */
+export const PaymentReceiptSchema = z.object({
+  id: z.string(),
+  creditor: CreditorSchema.extend({ taxCode: z.string().nullable() }),
+  debtor: DebtorSchema,
+  description: z.string(),
+  amountCents: z.number(),
+  noticeCode: z.string(),
+  iuv: z.string(),
+  paidAt: z.string(),
+  paymentReference: z.string().nullable(),
+  recordedAt: z.string().nullable(),
+});
+export type PaymentReceipt = z.infer<typeof PaymentReceiptSchema>;
+
+/** `?format=json` gives the data of a printable document instead of its PDF. */
+export const PaymentDocumentQuerySchema = z.object({
+  format: z.enum(['pdf', 'json']).default('pdf'),
+});
+export type PaymentDocumentQuery = z.infer<typeof PaymentDocumentQuerySchema>;

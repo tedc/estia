@@ -11,6 +11,7 @@ import {
 import { useState } from 'react';
 import { z } from 'zod';
 import { DateField, SelectField } from '@/components/fields';
+import { NoticeDialog, ReceiptDialog } from '@/components/payment-documents';
 import { CancelDialog } from '@/components/register/hours-table';
 import { useSession } from '@/components/session';
 import { useToast } from '@/components/toast';
@@ -38,6 +39,7 @@ import {
   PAYMENT_TONE,
   todayIso,
 } from '@/lib/format';
+import { CreditorSettingsBlock } from './creditor-settings-block';
 
 /**
  * pagoPA notices: one position per student, for a student, a class or the participants of a
@@ -49,6 +51,7 @@ export default function PaymentsPage() {
   const [classId, setClassId] = useState(myClasses[0]?.id ?? '');
   const [creating, setCreating] = useState(false);
   const [cancelling, setCancelling] = useState<PaymentNotice | null>(null);
+  const [showing, setShowing] = useState<{ id: string; kind: 'notice' | 'receipt' } | null>(null);
   const [filter, setFilter] = useState<'all' | 'to_pay' | 'paid' | 'expired'>('all');
   const manages = can.has('payments.manage');
   const { data, error, reload } = useLoad(
@@ -195,8 +198,26 @@ export default function PaymentsPage() {
                           ) : null}
                         </td>
                         <td className="r" style={{ whiteSpace: 'nowrap' }}>
+                          {n.paidAt ? (
+                            <button
+                              type="button"
+                              className="btn small ghost"
+                              aria-label={`Ricevuta del pagamento di ${n.studentName}`}
+                              onClick={() => setShowing({ id: n.id, kind: 'receipt' })}
+                            >
+                              Ricevuta
+                            </button>
+                          ) : null}
                           {n.status === 'to_pay' || n.status === 'expired' ? (
                             <>
+                              <button
+                                type="button"
+                                className="btn small ghost"
+                                aria-label={`Avviso da stampare di ${n.studentName}`}
+                                onClick={() => setShowing({ id: n.id, kind: 'notice' })}
+                              >
+                                Avviso
+                              </button>
                               <button
                                 type="button"
                                 className="btn small ghost"
@@ -242,6 +263,13 @@ export default function PaymentsPage() {
           </Block>
         </>
       )}
+      <CreditorSettingsBlock />
+      {showing?.kind === 'notice' ? (
+        <NoticeDialog noticeId={showing.id} onClose={() => setShowing(null)} />
+      ) : null}
+      {showing?.kind === 'receipt' ? (
+        <ReceiptDialog noticeId={showing.id} onClose={() => setShowing(null)} />
+      ) : null}
       {creating && classId ? (
         <NewNotice
           classId={classId}
