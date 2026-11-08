@@ -164,6 +164,10 @@ export const TimetableDraftSummarySchema = z.object({
   violationCount: z.number(),
   /** The date it became the timetable in force, if published. */
   publishedFrom: z.string().nullable(),
+  /** The draft it was regenerated from, keeping its locked hours. */
+  basedOnId: z.string().nullable(),
+  /** When two of its hours were last swapped by hand. */
+  editedAt: z.string().nullable(),
 });
 export type TimetableDraftSummary = z.infer<typeof TimetableDraftSummarySchema>;
 
@@ -187,10 +191,40 @@ export const TimetableDraftSchema = TimetableDraftSummarySchema.extend({
       teachers: z.array(z.object({ id: z.string(), name: z.string() })),
       roomId: z.string().nullable(),
       roomName: z.string().nullable(),
+      /** Locked: «Rigenera» keeps it where it is, and it cannot be swapped. */
+      locked: z.boolean(),
     }),
   ),
+  /** The locked hours: cells of a class, whatever lesson is in them. */
+  locked: z.array(z.object({ classGroupId: z.string(), day: z.number(), slot: z.number() })),
 });
 export type TimetableDraft = z.infer<typeof TimetableDraftSchema>;
+
+const DraftHourSchema = z.object({ day: Weekday, slot: Slot });
+
+/** Two hours of the same class exchange their lessons (ORA-4). */
+export const SwapTimetableHoursSchema = z.object({
+  classGroupId: idOf('classGroup'),
+  from: DraftHourSchema,
+  to: DraftHourSchema,
+});
+export type SwapTimetableHours = z.infer<typeof SwapTimetableHoursSchema>;
+
+/** The locked hours of a draft, all of them: an empty list unlocks every hour. */
+export const LockTimetableHoursSchema = z.object({
+  hours: z
+    .array(z.object({ classGroupId: idOf('classGroup'), day: Weekday, slot: Slot }))
+    .max(2000),
+});
+export type LockTimetableHours = z.infer<typeof LockTimetableHoursSchema>;
+
+/** A new draft from today's data, with the locked hours of this one where they are. */
+export const RegenerateTimetableDraftSchema = z.object({
+  seed: z.number().int().min(0).max(2_147_483_647).optional(),
+  /** Moves of the search; the same as the draft it comes from when absent. */
+  iterations: z.number().int().min(1000).max(3_000_000).optional(),
+});
+export type RegenerateTimetableDraft = z.infer<typeof RegenerateTimetableDraftSchema>;
 
 /** Publishes a valid draft as the timetable in force of its classes from a date. */
 export const PublishTimetableDraftSchema = z.object({ validFrom: DateSchema });

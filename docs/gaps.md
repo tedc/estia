@@ -52,7 +52,6 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | [PERS-2](tasks/PERS-2.md) | Sportello del personale: allegati alla domanda | difficile | — |
 | [PERS-5](tasks/PERS-5.md) | Delega del DS al vicario | difficile | — |
 | [ADM-1](tasks/ADM-1.md) | Un DSGA rilegge i flussi della segreteria digitale | umano | — (serve l'umano: un DSGA) |
-| [ORA-4](tasks/ORA-4.md) | Generatore dell'orario: spostare un'ora a mano, ore bloccate, bozze ferme «in corso» | difficile | — |
 | [ORA-7](tasks/ORA-7.md) | Generatore dell'orario per chi usa Argo o Spaggiari: importa ed esporta | difficile | — (all'umano: file di esempio e contatti con Argo e Spaggiari) |
 | [PERS-9](tasks/PERS-9.md) | Graduatorie d'istituto e convocazioni dei supplenti | difficile | — |
 | [PERS-11](tasks/PERS-11.md) | Certificati di servizio e dichiarazioni del personale | media | — |
@@ -299,6 +298,7 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | SUB-6: anticipi, entrate posticipate e uscite anticipate nel cruscotto delle supplenze, con avviso alle famiglie tramite il registro (tutto scelto dalla scuola) | 2026-11-08 |
 | UI-2: cambiare classe senza uscire dalla sezione del registro (selettore e ⌘K «4B agenda», con e2e) | 2026-11-08 |
 | SUB-1: avviso al supplente (subito, anche email) con presa visione, visibile nel cruscotto | 2026-11-07 |
+| ORA-4: nella bozza dell'orario scambio a mano di due ore della stessa classe, ore bloccate, «Rigenera» che le tiene, bozze ferme «in corso» di nuovo in coda | 2026-11-08 |
 | ORA-4 (prima parte): schermata `/segreteria/orario/generatore` con dati, bozze per classe, docente e aula, pubblicazione | 2026-11-07 |
 | ORA-3: bozze dell'orario chieste dalla presidenza e generate dal worker, con il resoconto in italiano | 2026-11-07 |
 | ORA-2: dati del generatore dell'orario (settimana, ore delle cattedre con blocco e aule, ore assenti e desiderata dei docenti) | 2026-11-07 |

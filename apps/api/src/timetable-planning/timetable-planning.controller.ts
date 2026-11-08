@@ -4,14 +4,20 @@ import {
   type CreateTimetableDraft,
   CreateTimetableDraftSchema,
   idOf,
+  type LockTimetableHours,
+  LockTimetableHoursSchema,
   type PublishTimetableDraft,
   PublishTimetableDraftSchema,
+  type RegenerateTimetableDraft,
+  RegenerateTimetableDraftSchema,
   type SaveTeacherTerms,
   SaveTeacherTermsSchema,
   type SaveTeachingLoad,
   SaveTeachingLoadSchema,
   type SaveTimetableSettings,
   SaveTimetableSettingsSchema,
+  type SwapTimetableHours,
+  SwapTimetableHoursSchema,
   TimetableDraftListSchema,
   TimetableDraftSchema,
   TimetablePlanningSchema,
@@ -108,5 +114,35 @@ export class TimetablePlanningController {
     @Body(new ZodValidationPipe(PublishTimetableDraftSchema)) body: PublishTimetableDraft,
   ) {
     return this.drafts.publish(ctx, id, body);
+  }
+
+  /** Two hours of the same class exchange their lessons; refused if a hard rule breaks. */
+  @Post('drafts/:id/swap')
+  swapHours(
+    @CurrentSchool() ctx: SchoolContext,
+    @Param('id', new ZodValidationPipe(idOf('timetableDraft'))) id: string,
+    @Body(new ZodValidationPipe(SwapTimetableHoursSchema)) body: SwapTimetableHours,
+  ) {
+    return this.drafts.swap(ctx, id, body);
+  }
+
+  /** The locked hours of a draft, all of them (presidenza). */
+  @Post('drafts/:id/locks')
+  lockHours(
+    @CurrentSchool() ctx: SchoolContext,
+    @Param('id', new ZodValidationPipe(idOf('timetableDraft'))) id: string,
+    @Body(new ZodValidationPipe(LockTimetableHoursSchema)) body: LockTimetableHours,
+  ) {
+    return this.drafts.lock(ctx, id, body);
+  }
+
+  /** A new draft from today's data, with the locked hours of this one where they are. */
+  @Post('drafts/:id/regenerate')
+  regenerateDraft(
+    @CurrentSchool() ctx: SchoolContext,
+    @Param('id', new ZodValidationPipe(idOf('timetableDraft'))) id: string,
+    @Body(new ZodValidationPipe(RegenerateTimetableDraftSchema)) body: RegenerateTimetableDraft,
+  ) {
+    return this.drafts.regenerate(ctx, id, body);
   }
 }

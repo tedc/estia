@@ -6,14 +6,18 @@
  */
 
 import { hasWishes, solverWeekOf, type TimetableWeekSettings } from './timetable-planning';
-import type {
-  SchoolProfile,
-  SetupProblem,
-  SolverInput,
-  SolverLesson,
-  SolverTeacher,
-  SolverWeights,
-  Violation,
+import {
+  type FixedPlacement,
+  type Placement,
+  type SchoolProfile,
+  type SetupProblem,
+  type SolverInput,
+  type SolverLesson,
+  type SolverResult,
+  type SolverTeacher,
+  type SolverWeights,
+  solveTimetable,
+  type Violation,
 } from './timetable-solver';
 
 export interface PlanningPost {
@@ -207,6 +211,14 @@ export function describeSetup(p: SetupProblem, n: ReportNames): string {
       return `${n.teacherOf(p.teacherId)}: ${p.hours} ore, ma ne può fare al massimo ${p.capacity} con le ore in cui non c’è e il massimo al giorno.`;
     case 'rooms_insufficient':
       return `${p.roomIds.map((r) => n.roomOf(r)).join(', ')}: servono ${p.hours} ore, le aule ne hanno ${p.capacity} a settimana.`;
+    case 'fixed_unknown_lesson':
+      return 'Un’ora bloccata non corrisponde più a una lezione: sbloccala.';
+    case 'fixed_outside_day':
+      return `${n.lessonOf(p.lessonId)}: l’ora bloccata ${DAY_NAMES[p.day]} alla ${p.slot}ª ora è fuori dalla giornata della classe.`;
+    case 'fixed_twice':
+      return `${n.lessonOf(p.lessonId)}: due ore bloccate ${DAY_NAMES[p.day]} alla ${p.slot}ª ora nella stessa classe.`;
+    case 'fixed_over_hours':
+      return `${n.lessonOf(p.lessonId)}: ${p.fixed} ore bloccate, ma la lezione ne ha ${p.hours} a settimana.`;
   }
 }
 
@@ -228,3 +240,133 @@ export function describeViolation(v: Violation, n: ReportNames): string {
 /** A draft waits for the worker, is generated, and ends done or failed. */
 export const TIMETABLE_DRAFT_STATUSES = ['queued', 'running', 'done', 'failed'] as const;
 export type TimetableDraftStatus = (typeof TIMETABLE_DRAFT_STATUSES)[number];
+
+/** An hour of a class in a draft: the cell, whatever lesson is in it. */
+export interface DraftHour {
+  classId: string;
+  day: number;
+  slot: number;
+}
+
+const sameHour = (a: DraftHour, b: DraftHour) =>
+  a.classId === b.classId && a.day === b.day && a.slot === b.slot;
+
+/**
+ * The report of a timetable as it is, without moving anything: the same rules and costs as the
+ * generator, the rooms matched again hour by hour.
+ */
+export function evaluateTimetable(
+  input: SolverInput,
+  placements: readonly Placement[],
+): SolverResult {
+  return solveTimetable({
+    ...input,
+    fixed: placements.map((p) => ({ lessonId: p.lessonId, day: p.day, slot: p.slot })),
+    iterations: 0,
+  });
+}
+
+export type SwapOutcome =
+  | { ok: true; result: SolverResult }
+  | { ok: false; problem: 'hour_not_found' | 'same_lesson' | 'hour_locked' }
+  | { ok: false; problem: 'setup'; setup: SetupProblem[] }
+  /** Hard rules the swap would break, that the draft did not break already. */
+  | { ok: false; problem: 'breaks_rules'; broken: Violation[] };
+
+/** A rule broken in an hour, whatever lessons share a shortage of rooms. */
+const violationKey = (v: Violation) =>
+  v.kind === 'room_shortage' ? `${v.kind}|${v.day}|${v.slot}` : JSON.stringify(v);
+
+/**
+ * A change by hand in a draft (ORA-4): two hours of the same class exchange their lessons. Refused
+ * when an hour is locked, or when the swap breaks a hard rule the draft did not break already, so
+ * a valid draft stays valid; the preferences may get worse, the costs say by how much.
+ */
+export function swapHours(
+  input: SolverInput,
+  placements: readonly Placement[],
+  locked: readonly DraftHour[],
+  a: DraftHour,
+  b: { day: number; slot: number },
+): SwapOutcome {
+  const target = { classId: a.classId, day: b.day, slot: b.slot };
+  const classOf = new Map(input.lessons.map((l) => [l.id, l.classId]));
+  const at = (h: DraftHour) =>
+    placements.findIndex(
+      (p) => classOf.get(p.lessonId) === h.classId && p.day === h.day && p.slot === h.slot,
+    );
+  const ia = at(a);
+  const ib = at(target);
+  if (ia < 0 || ib < 0) return { ok: false, problem: 'hour_not_found' };
+  const pa = placements[ia] as Placement;
+  const pb = placements[ib] as Placement;
+  if (pa.lessonId === pb.lessonId) return { ok: false, problem: 'same_lesson' };
+  if (locked.some((h) => sameHour(h, a) || sameHour(h, target)))
+    return { ok: false, problem: 'hour_locked' };
+  const next = placements.map((p, i) =>
+    i === ia ? { ...p, lessonId: pb.lessonId } : i === ib ? { ...p, lessonId: pa.lessonId } : p,
+  );
+  const before = new Set(evaluateTimetable(input, placements).violations.map(violationKey));
+  const after = evaluateTimetable(input, next);
+  if (after.setup.length > 0) return { ok: false, problem: 'setup', setup: after.setup };
+  const broken = after.violations.filter((v) => !before.has(violationKey(v)));
+  if (broken.length > 0) return { ok: false, problem: 'breaks_rules', broken };
+  return { ok: true, result: after };
+}
+
+/** A draft to start again from: its input, its lessons' posts, its hours and the locked ones. */
+export interface LockedDraft {
+  input: SolverInput;
+  lessonPosts: Record<string, string[]>;
+  placements: readonly Placement[];
+  locked: readonly DraftHour[];
+}
+
+/**
+ * The locked hours of a draft as fixed hours of a new input built from today's data: a lesson is
+ * the same when it has the same teaching posts. Locked hours whose lesson is gone (a post removed,
+ * a co-teaching added) are returned apart, to be unlocked by the person.
+ */
+export function carryLocks(
+  from: LockedDraft,
+  lessonPosts: Record<string, string[]>,
+): { fixed: FixedPlacement[]; lost: DraftHour[] } {
+  const keyOf = (posts: readonly string[]) => [...posts].sort().join('|');
+  const nextByKey = new Map(Object.entries(lessonPosts).map(([id, posts]) => [keyOf(posts), id]));
+  const classOf = new Map(from.input.lessons.map((l) => [l.id, l.classId]));
+  const fixed: FixedPlacement[] = [];
+  const lost: DraftHour[] = [];
+  for (const h of from.locked) {
+    const p = from.placements.find(
+      (x) => classOf.get(x.lessonId) === h.classId && x.day === h.day && x.slot === h.slot,
+    );
+    const next = p ? nextByKey.get(keyOf(from.lessonPosts[p.lessonId] ?? [])) : undefined;
+    if (next) fixed.push({ lessonId: next, day: h.day, slot: h.slot });
+    else lost.push(h);
+  }
+  return { fixed, lost };
+}
+
+/** A locked hour that cannot be carried, in Italian. */
+export function describeLostLock(h: DraftHour, n: ReportNames): string {
+  return `${n.classOf(h.classId)}, ${DAY_NAMES[h.day]} alla ${h.slot}ª ora: la lezione bloccata non c’è più nei dati, sbloccala.`;
+}
+
+/** Why a swap was refused, in Italian, with the rules as in the report. */
+export function describeSwapRefusal(
+  outcome: Exclude<SwapOutcome, { ok: true }>,
+  n: ReportNames,
+): string {
+  switch (outcome.problem) {
+    case 'hour_not_found':
+      return 'Quell’ora non c’è nella giornata della classe.';
+    case 'same_lesson':
+      return 'Le due ore hanno la stessa lezione: non cambia nulla.';
+    case 'hour_locked':
+      return 'Un’ora è bloccata: sbloccala prima di spostarla.';
+    case 'setup':
+      return outcome.setup.map((p) => describeSetup(p, n)).join(' ');
+    case 'breaks_rules':
+      return `Lo scambio rompe una regola rigida: ${outcome.broken.map((v) => describeViolation(v, n)).join(' ')}`;
+  }
+}

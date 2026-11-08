@@ -5,6 +5,21 @@ Breve: i dettagli stanno nei commit e nei documenti.
 
 
 
+## 2026-11-08: ritocchi a mano, ore bloccate e «Rigenera» nella bozza dell'orario (ORA-4)
+
+Entrato: ORA-4. Nella bozza dell'orario «Sposta»/«Scambia» due ore della stessa classe (rifiutato
+con le regole rigide come nel resoconto: `swap_breaks_rules`), ore bloccate (`POST drafts/:id/locks`)
+e «Rigenera» (`POST drafts/:id/regenerate`) che le tiene ferme con le collocazioni fisse del motore
+(`fixed`); bozza «in corso» da oltre 10 minuti di nuovo in coda
+(`registro_schools_with_stale_timetable_drafts`). Dominio +8 test, e2e API nuovo
+(`ora-4.e2e.test.ts`), caso RLS. Correzioni dell'integrazione: la scelta di «Sposta» si azzera
+cambiando classe o vista e «Scambia» compare solo sulle ore della stessa classe (prima si potevano
+scambiare due ore della classe di prima); e2e web in `admin.e2e.ts` (scambio, blocco, axe), con un
+giro del worker a comando (`pnpm --filter @registro/api drafts:once <scuola>`). Migrazioni
+0167-0168. `pnpm check` verde con il database (dominio 498, db 131, api 566, web 12); e2e web in
+dev 49 su 50 al primo giro (`phone.e2e.ts`, scorrimento laterale del registro, verde rilanciato da
+solo con la macchina carica). Aperto: dopo uno scambio le aule di tutta la bozza si riabbinano.
+
 ## 2026-11-08: cambiare classe senza uscire dalla sezione, e2e del selettore e dell'organigramma (UI-2)
 
 Entrato: UI-2. Seconda classe (5ª A, senza studenti) del docente nella scuola di prova degli e2e;

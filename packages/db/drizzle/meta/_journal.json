@@ -1170,6 +1170,20 @@
       "when": 1794144568931,
       "tag": "0166_cover_class_changes_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 167,
+      "version": "7",
+      "when": 1794148808301,
+      "tag": "0167_timetable_draft_changes",
+      "breakpoints": true
+    },
+    {
+      "idx": 168,
+      "version": "7",
+      "when": 1794148816250,
+      "tag": "0168_timetable_draft_changes_rls",
+      "breakpoints": true
     }
   ]
 }

@@ -18,10 +18,11 @@ Titillium Web, colori del Ministero (`#0066CC`, `#003366`), icone Phosphor, cont
 su React Aria in tutte le schermate (`apps/web/src/components/fields.tsx`; negli e2e `pick`,
 `fillDate`, `fillTime` di `apps/web/e2e/fixtures.ts`). Dettagli: `docs/ui-design.md`.
 
-Migrazioni fino a 0166. `pnpm check` verde l'8/11 con il database attivo: dominio 452, db 125,
-api 522, web 9. E2e della webapp rilanciati l'8/11 **in dev**, contro API e web già accesi sulla
-3101/3100 (`reuseExistingServer`: la build non serve): tutti verdi (48), compresi selettore delle classi
-e `/organigramma` (UI-2). Il commit rilancia `pnpm check` da solo.
+Migrazioni fino a 0168. `pnpm check` verde l'8/11 con il database attivo: dominio 498, db 131,
+api 566, web 12. E2e della webapp rilanciati l'8/11 **in dev**, contro API e web già accesi sulla
+3101/3100 (`reuseExistingServer`: la build non serve): 49 su 50 al primo giro con ORA-4 (il
+registro sul telefono di `phone.e2e.ts` ha fallito per lo scorrimento laterale con la macchina
+carica, verde rilanciato da solo). Il commit rilancia `pnpm check` da solo.
 
 ## Prossima azione
 
@@ -42,11 +43,15 @@ gruppo contate per studente; migrazioni 0163-0164). SUB-6 fatta l'8/11 (anticipi
 posticipate e uscite anticipate nel cruscotto, avviso alle famiglie, si annulla solo la più esterna;
 migrazioni 0165-0166; aperti in `docs/tasks/SUB-6.md`). UI-2 fatta l'8/11 (cambio di classe
 nella sezione, ⌘K col nome corto «4B», e2e del selettore e dell'organigramma; nessuna migrazione).
+ORA-4 fatta l'8/11 (scambio a mano di due ore della stessa classe nella bozza, ore bloccate,
+«Rigenera» che le tiene, bozze ferme «in corso» di nuovo in coda; migrazioni 0167-0168; e2e web con
+`pnpm --filter @registro/api drafts:once <scuola>`). Il worker acceso va riavviato dopo la build: chiama
+la funzione nuova della 0168.
 
 0. **Generatore dell'orario** (richiesta dell'umano del 4/11, `docs/plans/2026-11-04-generatore-orario.md`):
    motore (ORA-1), dati (ORA-2), bozze dal worker (ORA-3), schermata e pubblicazione
-   (`/segreteria/orario/generatore`, prima parte di ORA-4) fatti. Restano in ORA-4 ritocchi a mano,
-   ore bloccate e bozze ferme; poi ORA-5 e ORA-6. In sviluppo serve il worker acceso
+   (`/segreteria/orario/generatore`) e ritocchi a mano con ore bloccate (ORA-4) fatti. Ora ORA-5 e
+   ORA-6. In sviluppo serve il worker acceso
    (`docs/development.md`). SUB-1 e SUB-4 fatte il 7/11 (anticipi ed entrate/uscite in SUB-6: famiglie avvisate tramite il registro); prove: PRV-1 (allegato alla verifica) e PRV-2 (collegamento diretto, scelto l'8/11); sottomodulo
    `tools/verifiche` aggiornato a ab83a76 il 7/11.
 

@@ -1,4 +1,7 @@
+import { execFileSync } from 'node:child_process';
+import { join } from 'node:path';
 import { expect, type Page, test } from '@playwright/test';
+import { API_URL, WEB_URL } from './demo-school';
 import {
   demo,
   expectAccessible,
@@ -908,5 +911,68 @@ test('generatore dell’orario: la presidenza imposta la settimana e le ore di u
   await dialog.getByRole('button', { name: 'Salva' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Ore salvate' })).toBeVisible();
   await expect(page.getByText('blocchi da 2').first()).toBeVisible();
+  await expectAccessible(page);
+});
+
+test('bozza dell’orario: la presidenza scambia due ore di una classe e ne blocca una', async ({
+  page,
+}) => {
+  const school = demo();
+  await signInWithPassword(page, school.principalEmail);
+  await page.waitForURL(/\/(oggi|segreteria)$/);
+  // The data of the generator through the API, as the presidenza would complete them: a week of
+  // 6 morning hours and one hour a week for every post, so the art and Italian hours of Prof.
+  // Rossi in 4ª B can always be swapped (same teacher, one hour of each subject a day at most).
+  const api = async <T>(method: 'GET' | 'POST', path: string, data?: unknown): Promise<T> => {
+    const response = await page.request.fetch(`${API_URL}${path}`, {
+      method,
+      headers: { origin: WEB_URL, 'x-school-id': school.schoolId },
+      ...(data === undefined ? {} : { data }),
+    });
+    expect(response.ok(), `${method} ${path}: ${await response.text()}`).toBe(true);
+    return (await response.json()) as T;
+  };
+  const [year] = await api<{ id: string }[]>('GET', '/school-years');
+  if (!year) throw new Error('No school year');
+  await api('POST', '/timetable-generator/settings', {
+    schoolYearId: year.id,
+    days: [1, 2, 3, 4, 5],
+    morningSlots: 6,
+    profile: 'liceo',
+  });
+  const planning = await api<{ posts: { teachingId: string }[] }>(
+    'GET',
+    `/timetable-generator?schoolYearId=${year.id}`,
+  );
+  for (const post of planning.posts)
+    await api('POST', `/timetable-generator/loads/${post.teachingId}`, { weeklyHours: 1 });
+  await api('POST', '/timetable-generator/drafts', {
+    schoolYearId: year.id,
+    seed: 7,
+    iterations: 20_000,
+  });
+  // No worker runs beside the tests: one round of it, for this school only.
+  execFileSync('pnpm', ['--filter', '@registro/api', 'drafts:once', school.schoolId], {
+    cwd: join(__dirname, '..', '..', '..'),
+    encoding: 'utf8',
+  });
+
+  await page.goto('/segreteria/orario/generatore');
+  await page.getByRole('button', { name: 'Apri' }).first().click();
+  // The first class in order is 4ª B, the class of the demo school.
+  await expect(
+    page.getByRole('table', { name: `Bozza dell’orario: ${school.className}` }),
+  ).toBeVisible();
+  await expectAccessible(page);
+  await page.getByRole('button', { name: /^Sposta .*, Storia dell’arte$/ }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Sposti' })).toBeVisible();
+  await expectAccessible(page);
+  await page.getByRole('button', { name: /^Scambia con .*, Italiano$/ }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Ore scambiate' })).toBeVisible();
+  await expect(page.getByText(/^Ritoccata a mano, l’ultima volta/)).toBeVisible();
+  await page.getByRole('button', { name: /^Blocca .*, Italiano$/ }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Ora bloccata' })).toBeVisible();
+  await expect(page.getByText('Bloccata', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Rigenera tenendo l’ora bloccata' })).toBeVisible();
   await expectAccessible(page);
 });

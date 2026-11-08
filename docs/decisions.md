@@ -2081,3 +2081,25 @@ riportato è quello dello studente più carico. Il gruppo deve avere studenti de
 
 - I comandi ⌘K di ogni classe hanno come parola chiave anno e sezione attaccati («4B»), perché è
   così che i docenti scrivono la classe; il nome mostrato resta «4ª B».
+
+## 2026-11-08 — Ritocchi a mano e ore bloccate nella bozza dell'orario (ORA-4)
+
+- La presidenza sposta un'ora scambiandola con un'altra della **stessa classe**: così le ore di
+  ogni classe non cambiano mai, come nella ricerca del motore. Lo scambio si rifiuta se rompe una
+  regola rigida che la bozza non rompeva già (docente in due classi, ore in cui non c'è, massimo al
+  giorno, aule, massimo della materia al giorno), con le regole scritte come nel resoconto; le
+  preferenze possono peggiorare e i costi si ricontano.
+- Il controllo è il motore stesso: `solveTimetable` con tutte le ore fisse e zero mosse
+  (`evaluateTimetable`), niente seconda copia delle regole. Le aule della bozza si riabbinano ora
+  per ora dopo ogni scambio.
+- Le ore bloccate sono celle di una classe (giorno, ora) salvate sulla bozza; «Rigenera» crea una
+  bozza nuova dai dati di oggi e passa al motore le lezioni di quelle celle come collocazioni fisse
+  (`fixed`), riconoscendo la lezione dalle stesse cattedre. Un'ora bloccata la cui lezione non c'è
+  più, o fuori dalla nuova settimana, si rifiuta prima di mettere in coda, con il motivo.
+- Una bozza pubblicata non si ritocca: si rigenera e si pubblica la nuova. La bozza ritoccata
+  riscrive il suo `result` (è un piano, non un atto): ogni scambio è in `audit_log`.
+- Una bozza «in corso» da oltre 10 minuti (una bozza da 5 000 000 di mosse ne chiede meno di uno)
+  torna in coda al giro dopo del worker: è un parametro tecnico del worker (`STALE_DRAFT_MS`), non
+  una scelta della scuola. Migrazioni 0167-0168.
+- Gli e2e della web non hanno un worker acceso: generano le bozze con un giro a comando
+  (`apps/api/src/scripts/generate-drafts.ts`, `drafts:once`, solo database locali).

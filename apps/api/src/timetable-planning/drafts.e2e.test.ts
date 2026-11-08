@@ -82,6 +82,7 @@ describe.skipIf(!HAS_TEST_DATABASE)('timetable drafts, end to end', () => {
     expect(await generateQueuedDrafts(app.db, { onlySchools: [s.schoolId] })).toEqual({
       done: 2,
       failed: 0,
+      requeued: 0,
     });
     list = (await s.secretary.get(`/timetable-generator/drafts?schoolYearId=${s.yearId}`)).json();
     expect(list.drafts[0]).toMatchObject({ status: 'done', ok: true, violationCount: 0, seed: 11 });

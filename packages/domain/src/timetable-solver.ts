@@ -87,6 +87,18 @@ export interface SolverInput {
   iterations?: number;
   /** The school's own weights, over the defaults of its profile. */
   weights?: Partial<SolverWeights>;
+  /**
+   * Hours placed beforehand that the search never moves (ORA-4): the hours locked in a draft, or
+   * every hour of a draft changed by hand, to check it again with no moves.
+   */
+  fixed?: FixedPlacement[];
+}
+
+/** An hour of a lesson put in a cell of its class beforehand. */
+export interface FixedPlacement {
+  lessonId: string;
+  day: number;
+  slot: number;
 }
 
 export interface SolverWeights {
@@ -124,7 +136,15 @@ export type SetupProblem =
   /** A teacher has more hours than the week can hold, minus the hours they are away. */
   | { kind: 'teacher_overloaded'; teacherId: string; hours: number; capacity: number }
   /** The lessons needing these rooms have more hours than the rooms have in a week. */
-  | { kind: 'rooms_insufficient'; roomIds: string[]; hours: number; capacity: number };
+  | { kind: 'rooms_insufficient'; roomIds: string[]; hours: number; capacity: number }
+  /** A fixed hour of a lesson that is not in the input. */
+  | { kind: 'fixed_unknown_lesson'; lessonId: string }
+  /** A fixed hour outside the days and hours of its class. */
+  | { kind: 'fixed_outside_day'; lessonId: string; day: number; slot: number }
+  /** Two fixed hours in the same cell of a class. */
+  | { kind: 'fixed_twice'; lessonId: string; day: number; slot: number }
+  /** More fixed hours than the weekly hours of the lesson. */
+  | { kind: 'fixed_over_hours'; lessonId: string; fixed: number; hours: number };
 
 export interface SolverResult {
   ok: boolean;
@@ -273,6 +293,45 @@ export function solveTimetable(input: SolverInput): SolverResult {
         cells.push({ classIdx: ci, day: d, slot: s });
       }
   });
+  // Fixed hours: each in a cell of its class, one per cell, no more than the lesson's hours.
+  const cellAt = new Map<string, number>();
+  cells.forEach((c, i) => {
+    cellAt.set(`${c.classIdx}|${c.day}|${c.slot}`, i);
+  });
+  const lessonIndex = new Map(input.lessons.map((l, i) => [l.id, i]));
+  const fixedCell = new Map<number, number>();
+  const fixedCount = new Map<number, number>();
+  for (const f of input.fixed ?? []) {
+    const li = lessonIndex.get(f.lessonId);
+    const lesson = li === undefined ? undefined : input.lessons[li];
+    if (li === undefined || !lesson) {
+      setup.push({ kind: 'fixed_unknown_lesson', lessonId: f.lessonId });
+      continue;
+    }
+    const cell = cellAt.get(`${classIndex.get(lesson.classId)}|${f.day}|${f.slot}`);
+    if (cell === undefined) {
+      if (lengthsByClass[lesson.classId])
+        setup.push({ kind: 'fixed_outside_day', lessonId: f.lessonId, day: f.day, slot: f.slot });
+      continue;
+    }
+    if (fixedCell.has(cell)) {
+      setup.push({ kind: 'fixed_twice', lessonId: f.lessonId, day: f.day, slot: f.slot });
+      continue;
+    }
+    fixedCell.set(cell, li);
+    fixedCount.set(li, (fixedCount.get(li) ?? 0) + 1);
+  }
+  for (const [li, count] of fixedCount) {
+    const lesson = input.lessons[li]!;
+    if (count > lesson.hours)
+      setup.push({
+        kind: 'fixed_over_hours',
+        lessonId: lesson.id,
+        fixed: count,
+        hours: lesson.hours,
+      });
+  }
+
   const empty = {
     teacherGaps: 0,
     blocksBroken: 0,
@@ -296,16 +355,22 @@ export function solveTimetable(input: SolverInput): SolverResult {
   const S = Math.max(...days.map((d) => slotsOfDay(input.week, d)));
   const T = input.teachers.length;
 
-  // 2. Initial fill: per class, lab and block lessons first, into consecutive cells.
+  // 2. Initial fill: the fixed hours, then per class lab and block lessons first, into
+  // consecutive cells.
   const cellLesson = new Int32Array(cells.length).fill(-1);
+  const isFixed = new Uint8Array(cells.length);
+  for (const [cell, lesson] of fixedCell) {
+    cellLesson[cell] = lesson;
+    isFixed[cell] = 1;
+  }
   input.classes.forEach((c, ci) => {
     const own = lessons
       .map((l, i) => ({ l, i }))
       .filter(({ l }) => l.classId === c.id)
       .sort((a, b) => blockOf[b.i]! - blockOf[a.i]! || b.l.hours - a.l.hours);
-    const free = [...(cellsOfClass[ci] ?? [])];
+    const free = (cellsOfClass[ci] ?? []).filter((cell) => !isFixed[cell]);
     for (const { l, i } of own) {
-      let left = l.hours;
+      let left = l.hours - (fixedCount.get(i) ?? 0);
       while (left > 0) {
         const size = Math.min(blockOf[i]!, left);
         // A run of `size` free consecutive cells on one day, else any free cell.
@@ -451,7 +516,10 @@ export function solveTimetable(input: SolverInput): SolverResult {
   const random = rng(input.seed ?? 1);
   const iterations = input.iterations ?? 200_000;
   const startTemp = 50;
-  const swappable = cellsOfClass.filter((list) => list.length > 1);
+  // Fixed hours never move.
+  const swappable = cellsOfClass
+    .map((list) => list.filter((cell) => !isFixed[cell]))
+    .filter((list) => list.length > 1);
   const recompute = (a: number, b: number) => {
     const ca = cells[a]!;
     const cb = cells[b]!;
