@@ -34,6 +34,7 @@ import {
 import { useLoad } from '@/components/use-load';
 import { useCurrentYear } from '@/components/use-year';
 import { formatDate, formatInstant, todayIso, WEEKDAYS } from '@/lib/format';
+import { ParallelSetsBlock } from './parallel-sets-block';
 
 type Post = TimetablePlanning['posts'][number];
 type Teacher = TimetablePlanning['teachers'][number];
@@ -152,6 +153,7 @@ export default function TimetableGeneratorPage() {
       <Readiness problems={planning.problems} />
       <WeekBlock planning={planning} onSaved={done} />
       <PostsBlock planning={planning} onEdit={setEditPost} />
+      <ParallelSetsBlock planning={planning} onSaved={done} />
       {planning.settings ? (
         <TeachersBlock planning={planning} settings={planning.settings} onEdit={setEditTeacher} />
       ) : null}
@@ -364,7 +366,10 @@ function PostsBlock({
               {planning.posts.map((p) => (
                 <tr key={p.teachingId}>
                   <th scope="row">{p.className}</th>
-                  <td>{p.subjectName}</td>
+                  <td>
+                    {p.subjectName}
+                    {p.studyGroupName ? <span className="label"> ({p.studyGroupName})</span> : null}
+                  </td>
                   <td>{p.teacherName}</td>
                   <td>{KIND_LABELS[p.kind]}</td>
                   <td className="r num">

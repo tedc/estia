@@ -110,7 +110,7 @@ export class TimetableDraftsService {
         },
         prepared.lessonPosts,
       );
-      const names = namesOf(planning, prepared.lessonPosts);
+      const names = namesOf(planning, prepared.lessonPosts, prepared.input);
       if (lost.length > 0)
         throw unprocessable(
           'locked_hours_lost',
@@ -173,7 +173,7 @@ export class TimetableDraftsService {
       );
       if (!outcome.ok) {
         const planning = await readPlanning(tx, draft.schoolYearId);
-        const names = namesOf(planning, draft.lessonPosts as Record<string, string[]>);
+        const names = namesOf(planning, draft.lessonPosts as Record<string, string[]>, solverInput);
         const code =
           outcome.problem === 'breaks_rules' || outcome.problem === 'setup'
             ? 'swap_breaks_rules'
@@ -253,11 +253,24 @@ export class TimetableDraftsService {
       if (!row) throw notFound('draft_not_found', 'Bozza inesistente.');
       const planning = await readPlanning(tx, row.d.schoolYearId);
       const lessonPosts = row.d.lessonPosts as Record<string, string[]>;
-      const names = namesOf(planning, lessonPosts);
       const input = row.d.input as SolverInput;
+      const names = namesOf(planning, lessonPosts, input);
       const result = row.d.result as SolverResult | null;
       const lessons = new Map(input.lessons.map((l) => [l.id, l]));
       const subjects = new Map(planning.posts.map((p) => [p.subjectId, p.subjectName]));
+      const postSubjects = new Map(planning.posts.map((p) => [p.teachingId, p.subjectName]));
+      // Posts at the same time in a class (religion and its alternative) name every subject.
+      const subjectOf = (lessonId: string, subjectId: string) => {
+        const names = [
+          ...new Set(
+            (lessonPosts[lessonId] ?? []).flatMap((t) => {
+              const name = postSubjects.get(t);
+              return name ? [name] : [];
+            }),
+          ),
+        ];
+        return names.length > 0 ? names.join(' / ') : (subjects.get(subjectId) ?? 'Materia');
+      };
       const rooms = new Map(planning.rooms.map((r) => [r.id, r.name]));
       const locked = row.d.locked as DraftHour[];
       const isLocked = new Set(locked.map((h) => `${h.classId}|${h.day}|${h.slot}`));
@@ -275,7 +288,7 @@ export class TimetableDraftsService {
               slot: p.slot,
               classGroupId: lesson.classId,
               className: names.classOf(lesson.classId),
-              subjectName: subjects.get(lesson.subjectId) ?? 'Materia',
+              subjectName: subjectOf(p.lessonId, lesson.subjectId),
               teachingIds: lessonPosts[p.lessonId] ?? [],
               teachers: lesson.teacherIds.map((t) => ({ id: t, name: names.teacherOf(t) })),
               roomId: p.roomId,

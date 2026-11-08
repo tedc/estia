@@ -1045,6 +1045,31 @@ test('generatore dell’orario: la presidenza imposta la settimana e le ore di u
   await expectAccessible(page);
 });
 
+test('lezioni contemporanee: la presidenza mette due cattedre alla stessa ora, poi archivia', async ({
+  page,
+}) => {
+  const school = demo();
+  await signInWithPassword(page, school.principalEmail);
+  await page.waitForURL(/\/(oggi|segreteria)$/);
+  await page.goto('/segreteria/orario/generatore');
+  await expect(page.getByText('Nessun gruppo di lezioni contemporanee.')).toBeVisible();
+  await page.getByRole('button', { name: 'Nuovo gruppo' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Nome del gruppo').fill('Religione e alternativa');
+  const boxes = dialog.getByRole('checkbox');
+  await boxes.nth(0).check({ force: true });
+  await boxes.nth(1).check({ force: true });
+  await expectAccessible(page);
+  await dialog.getByRole('button', { name: 'Salva' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Gruppo salvato' })).toBeVisible();
+  const row = page.getByRole('row').filter({ hasText: 'Religione e alternativa' });
+  await expect(row).toBeVisible();
+  await expectAccessible(page);
+  await row.getByRole('button', { name: 'Archivia' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Gruppo archiviato' })).toBeVisible();
+  await expect(page.getByText('Nessun gruppo di lezioni contemporanee.')).toBeVisible();
+});
+
 test('bozza dell’orario: la presidenza scambia due ore di una classe e ne blocca una', async ({
   page,
 }) => {

@@ -3,26 +3,33 @@ import type {
   CreatedResponse,
   SaveTeacherTerms,
   SaveTeachingLoad,
+  SaveTimetableParallelSet,
   SaveTimetableSettings,
   TimetablePlanning,
   TimetableWeights,
+  UpdateTimetableParallelSet,
 } from '@registro/contracts';
 import {
   classGroups,
   memberships,
   resources,
   schoolYears,
+  studyGroups,
   subjects,
   type TenantTransaction,
   teacherTimetableTerms,
   teachingLoads,
   teachings,
+  timetableParallelSets,
   timetableSettings,
   users,
 } from '@registro/db';
 import {
+  classHoursOf,
   hasWishes,
   newId,
+  type ParallelSetProblem,
+  parallelSetProblem,
   type TeacherTermsProblem,
   type TeachingLoadProblem,
   teacherTermsProblem,
@@ -64,6 +71,15 @@ const TERMS_PROBLEMS: Record<TeacherTermsProblem, string> = {
   bad_end: 'L’ora di uscita non c’è nella giornata della scuola.',
   start_after_end: 'L’ora di ingresso viene dopo quella di uscita.',
   no_hours_left: 'Il docente non avrebbe nessuna ora disponibile.',
+};
+
+const PARALLEL_PROBLEMS: Record<ParallelSetProblem, string> = {
+  too_few_posts: 'Scegli almeno due cattedre da tenere alla stessa ora.',
+  post_not_found: 'Una cattedra indicata non c’è nell’anno scolastico.',
+  support_post: 'Il sostegno segue gli studenti: non entra nelle lezioni contemporanee.',
+  codocent_post:
+    'Una compresenza segue la sua cattedra curricolare: scegli la cattedra curricolare.',
+  post_in_other_set: 'Una cattedra è già in un altro gruppo di lezioni contemporanee.',
 };
 
 /** Rooms a lesson may need: not devices nor other resources. */
@@ -251,6 +267,109 @@ export class TimetablePlanningService {
       };
     });
   }
+
+  /** A set of posts held at the same hours (ORA-6), for the presidenza. */
+  createParallelSet(ctx: SchoolContext, input: SaveTimetableParallelSet): Promise<CreatedResponse> {
+    requireAnyRole(ctx, ADMIN_ROLES);
+    return this.actions.write(ctx, async (tx) => {
+      await yearOf(tx, input.schoolYearId);
+      const teachingIds = await checkParallelPosts(tx, input.schoolYearId, input.teachingIds, null);
+      const id = newId('timetableParallelSet');
+      await tx.insert(timetableParallelSets).values({
+        id,
+        schoolId: ctx.schoolId,
+        schoolYearId: input.schoolYearId,
+        name: input.name,
+        teachingIds,
+        updatedBy: ctx.userId,
+      });
+      return {
+        result: { id },
+        record: { action: 'timetable_parallel_set.create', targetId: id, details: input },
+      };
+    });
+  }
+
+  updateParallelSet(
+    ctx: SchoolContext,
+    id: string,
+    input: UpdateTimetableParallelSet,
+  ): Promise<CreatedResponse> {
+    requireAnyRole(ctx, ADMIN_ROLES);
+    return this.actions.write(ctx, async (tx) => {
+      const set = await parallelSetOf(tx, id);
+      const teachingIds = await checkParallelPosts(tx, set.schoolYearId, input.teachingIds, id);
+      await tx
+        .update(timetableParallelSets)
+        .set({ name: input.name, teachingIds, updatedBy: ctx.userId, updatedAt: new Date() })
+        .where(eq(timetableParallelSets.id, id));
+      return {
+        result: { id },
+        record: {
+          action: 'timetable_parallel_set.update',
+          targetId: id,
+          details: { before: { name: set.name, teachingIds: set.teachingIds }, after: input },
+        },
+      };
+    });
+  }
+
+  /** The posts of the set go back to their own hours; the row stays, archived. */
+  archiveParallelSet(ctx: SchoolContext, id: string): Promise<CreatedResponse> {
+    requireAnyRole(ctx, ADMIN_ROLES);
+    return this.actions.write(ctx, async (tx) => {
+      await parallelSetOf(tx, id);
+      await tx
+        .update(timetableParallelSets)
+        .set({ archivedAt: new Date(), updatedBy: ctx.userId, updatedAt: new Date() })
+        .where(eq(timetableParallelSets.id, id));
+      return {
+        result: { id },
+        record: { action: 'timetable_parallel_set.archive', targetId: id },
+      };
+    });
+  }
+}
+
+async function parallelSetOf(tx: TenantTransaction, id: string) {
+  const [set] = await tx
+    .select()
+    .from(timetableParallelSets)
+    .where(and(eq(timetableParallelSets.id, id), isNull(timetableParallelSets.archivedAt)));
+  if (!set)
+    throw notFound('parallel_set_not_found', 'Gruppo di lezioni contemporanee inesistente.');
+  return set;
+}
+
+/** The posts of a set, without repeats, checked against the year and the other sets. */
+async function checkParallelPosts(
+  tx: TenantTransaction,
+  schoolYearId: string,
+  ids: readonly string[],
+  setId: string | null,
+): Promise<string[]> {
+  const teachingIds = [...new Set(ids)];
+  const posts = await tx
+    .select({ teachingId: teachings.id, kind: teachings.kind })
+    .from(teachings)
+    .where(and(inArray(teachings.id, teachingIds), eq(teachings.schoolYearId, schoolYearId)));
+  const others = await tx
+    .select({ teachingIds: timetableParallelSets.teachingIds })
+    .from(timetableParallelSets)
+    .where(
+      and(
+        eq(timetableParallelSets.schoolYearId, schoolYearId),
+        isNull(timetableParallelSets.archivedAt),
+        ...(setId ? [ne(timetableParallelSets.id, setId)] : []),
+      ),
+    );
+  const problem = parallelSetProblem(
+    teachingIds,
+    posts,
+    others.flatMap((o) => o.teachingIds),
+  );
+  if (problem) throw badRequest(problem, PARALLEL_PROBLEMS[problem]);
+  return teachingIds;
 }
 
 async function yearOf(tx: TenantTransaction, id: string) {
@@ -283,10 +402,13 @@ export async function readPlanning(
       subjectName: subjects.name,
       teacherId: teachings.teacherId,
       teacherName: users.displayName,
+      studyGroupId: teachings.studyGroupId,
+      studyGroupName: studyGroups.name,
       load: teachingLoads,
     })
     .from(teachings)
     .innerJoin(classGroups, eq(classGroups.id, teachings.classGroupId))
+    .leftJoin(studyGroups, eq(studyGroups.id, teachings.studyGroupId))
     .innerJoin(subjects, eq(subjects.id, teachings.subjectId))
     .innerJoin(users, eq(users.id, teachings.teacherId))
     .leftJoin(teachingLoads, eq(teachingLoads.teachingId, teachings.id))
@@ -302,6 +424,24 @@ export async function readPlanning(
     .from(resources)
     .where(and(isNull(resources.cancelledAt), inArray(resources.kind, [...ROOM_KINDS])))
     .orderBy(asc(resources.name));
+  const sets = await tx
+    .select({ s: timetableParallelSets, by: users.displayName })
+    .from(timetableParallelSets)
+    .innerJoin(users, eq(users.id, timetableParallelSets.updatedBy))
+    .where(
+      and(
+        eq(timetableParallelSets.schoolYearId, schoolYearId),
+        isNull(timetableParallelSets.archivedAt),
+      ),
+    )
+    .orderBy(asc(timetableParallelSets.name));
+  const parallelSets = sets.map(({ s, by }) => ({
+    id: s.id,
+    name: s.name,
+    teachingIds: s.teachingIds,
+    updatedAt: s.updatedAt.toISOString(),
+    updatedByName: by,
+  }));
 
   const teachers = new Map<string, string>();
   for (const p of posts) teachers.set(p.teacherId, p.teacherName);
@@ -312,16 +452,14 @@ export async function readPlanning(
     ...p,
     className: `${level}ª ${section}`,
   }));
-  for (const p of named) {
-    const c = classHours.get(p.classGroupId) ?? {
+  // Co-teaching hours are inside those of the curricular post; posts at the same time count once.
+  const hoursOf = classHoursOf(named, parallelSets);
+  for (const p of named)
+    classHours.set(p.classGroupId, {
       classGroupId: p.classGroupId,
       className: p.className,
-      hours: 0,
-    };
-    // Co-teaching hours are inside those of the curricular post.
-    if (p.kind !== 'lab_codocent') c.hours += p.load?.weeklyHours ?? 0;
-    classHours.set(p.classGroupId, c);
-  }
+      hours: hoursOf.get(p.classGroupId) ?? 0,
+    });
 
   return {
     schoolYearId,
@@ -370,6 +508,7 @@ export async function readPlanning(
       })
       .sort((a, b) => a.name.localeCompare(b.name, 'it')),
     rooms,
+    parallelSets,
     classHours: [...classHours.values()],
   };
 }
