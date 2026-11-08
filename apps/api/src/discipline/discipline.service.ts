@@ -17,7 +17,13 @@ import {
   students,
   type TenantTransaction,
 } from '@registro/db';
-import { checkAppeal, checkDisciplinaryMeasure, isAdult, newId } from '@registro/domain';
+import {
+  checkAppeal,
+  checkDisciplinaryMeasure,
+  checkRegisterStep,
+  isAdult,
+  newId,
+} from '@registro/domain';
 import { and, asc, eq, inArray, isNull } from 'drizzle-orm';
 import {
   ADMIN_ROLES,
@@ -38,6 +44,7 @@ import { familyOf, notify } from '../common/notify';
 import { categoriesById, noteCountsAsDisciplinary } from '../notes/note-categories.service';
 import { cancellationBy, cancellationOf } from '../register/cancellation';
 import type { SchoolContext } from '../school-context/school-context';
+import { disciplinePaperPolicyOf } from '../school-settings/criteria';
 
 const REFUSALS = {
   days_required: 'Una sospensione indica i giorni.',
@@ -238,6 +245,12 @@ export class DisciplineService {
         );
       if (measure.cancelledAt)
         throw unprocessable('measure_cancelled', 'Il provvedimento è stato annullato.');
+      // The school may take appeals only on paper or by PEC (HYB-8): the office records them.
+      if (!checkRegisterStep((await disciplinePaperPolicyOf(tx)).appeal).ok)
+        throw unprocessable(
+          'register_not_used',
+          'La scuola riceve i ricorsi su carta o via PEC: consegnalo in segreteria.',
+        );
       const check = checkAppeal(measure.decidedOn, today);
       if (!check.ok) throw unprocessable(check.reason, 'Il termine per il ricorso è scaduto.');
       await tx.insert(disciplinaryAppeals).values({
@@ -321,6 +334,8 @@ export class DisciplineService {
         measureId: r.measureId,
         filedOn: r.filedOn,
         filedBy: r.filedBy,
+        via: r.via,
+        signerName: r.signerName,
         grounds: r.grounds,
         outcome: r.outcome as Appeal['outcome'],
         decidedOn: r.decidedOn,

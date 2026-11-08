@@ -86,6 +86,21 @@ describe.skipIf(!HAS_TEST_DATABASE)('school criteria, end to end', () => {
       { acknowledgement: 'both', lessonSignature: 'both' },
       { acknowledgement: 'paper', lessonSignature: 'register' },
     ],
+    [
+      'discipline-paper-settings',
+      {
+        measureNotice: 'both',
+        appeal: 'both',
+        noteAcknowledgement: 'both',
+        noteAcknowledgementScope: 'disciplinary',
+      },
+      {
+        measureNotice: 'paper',
+        appeal: 'register',
+        noteAcknowledgement: 'paper',
+        noteAcknowledgementScope: 'all',
+      },
+    ],
   ] as const;
 
   it('reads the defaults of the law and the usual practice', async () => {

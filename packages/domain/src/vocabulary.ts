@@ -433,6 +433,10 @@ export const ATTACHMENT_OWNER_KINDS = [
   'staff_request',
   /** The signed signature sheet of a day's substitutions, scanned (SUB-7): for the office. */
   'substitution_sheet',
+  /** The receipt of a disciplinary measure, signed by the family on paper, scanned (HYB-8). */
+  'disciplinary_measure_delivery',
+  /** An appeal to the organo di garanzia that came on paper or by PEC, scanned (HYB-8). */
+  'disciplinary_appeal',
 ] as const;
 export type AttachmentOwnerKind = (typeof ATTACHMENT_OWNER_KINDS)[number];
 

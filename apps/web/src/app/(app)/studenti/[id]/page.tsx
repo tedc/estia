@@ -2,6 +2,7 @@
 
 import {
   DisciplinaryMeasureSchema,
+  DisciplineAcknowledgementsSchema,
   ExemptionSchema,
   type HealthNote,
   HealthNoteSchema,
@@ -49,6 +50,7 @@ import {
   todayIso,
   WEEKDAYS_SHORT,
 } from '@/lib/format';
+import { MeasureNotice, NoteVisto } from './discipline-paper';
 
 type Dialogs = 'measure' | 'exemption' | 'permission' | 'pcto' | 'health' | null;
 
@@ -65,22 +67,31 @@ export default function StudentPage() {
 
   const { data, error, reload } = useLoad(async () => {
     const soft = <T,>(p: Promise<T>) => p.catch(() => null);
-    const [overview, measures, exemptions, permissions, pcto, plans, years] = await Promise.all([
-      call(`/students/${id}/overview`, { schema: StudentOverviewSchema }),
-      soft(
-        call(`/students/${id}/disciplinary-measures`, {
-          schema: z.array(DisciplinaryMeasureSchema),
-        }),
-      ),
-      soft(call(`/students/${id}/exemptions`, { schema: z.array(ExemptionSchema) })),
-      soft(
-        call(`/students/${id}/standing-permissions`, { schema: z.array(StandingPermissionSchema) }),
-      ),
-      soft(call(`/students/${id}/pcto`, { schema: StudentPctoSchema })),
-      soft(call(`/students/${id}/plan-measures`, { schema: PlanMeasuresSchema })),
-      call('/school-years', { schema: z.array(SchoolYearSchema) }),
-    ]);
-    return { overview, measures, exemptions, permissions, pcto, plans, years };
+    const [overview, measures, exemptions, permissions, pcto, plans, years, acks] =
+      await Promise.all([
+        call(`/students/${id}/overview`, { schema: StudentOverviewSchema }),
+        soft(
+          call(`/students/${id}/disciplinary-measures`, {
+            schema: z.array(DisciplinaryMeasureSchema),
+          }),
+        ),
+        soft(call(`/students/${id}/exemptions`, { schema: z.array(ExemptionSchema) })),
+        soft(
+          call(`/students/${id}/standing-permissions`, {
+            schema: z.array(StandingPermissionSchema),
+          }),
+        ),
+        soft(call(`/students/${id}/pcto`, { schema: StudentPctoSchema })),
+        soft(call(`/students/${id}/plan-measures`, { schema: PlanMeasuresSchema })),
+        call('/school-years', { schema: z.array(SchoolYearSchema) }),
+        // Notices of measures and notes between paper and register (HYB-8).
+        soft(
+          call(`/students/${id}/discipline-acknowledgements`, {
+            schema: DisciplineAcknowledgementsSchema,
+          }),
+        ),
+      ]);
+    return { overview, measures, exemptions, permissions, pcto, plans, years, acks };
   }, [call, id]);
 
   async function showHealth() {
@@ -208,6 +219,11 @@ export default function StudentPage() {
                     <p className="label">
                       {noteLabel(n)}, {formatDate(n.date)}, {personName(n.authorId)}
                     </p>
+                    <NoteVisto
+                      ack={data.acks?.notes.find((a) => a.noteId === n.id)}
+                      studentId={id}
+                      onChanged={() => void reload()}
+                    />
                   </div>
                 ))}
               </div>
@@ -320,6 +336,16 @@ export default function StudentPage() {
                   {m.startsOn ? `, dal ${formatDate(m.startsOn)}` : ''}
                   {m.endsOn ? ` al ${formatDate(m.endsOn)}` : ''}. {m.description}
                 </p>
+                {data.acks ? (
+                  <MeasureNotice
+                    measure={m}
+                    ack={data.acks.measures.find((a) => a.measureId === m.id)}
+                    channels={data.acks.channels}
+                    studentName={name}
+                    className={overview.classGroupId ? className(overview.classGroupId) : null}
+                    onChanged={() => void reload()}
+                  />
+                ) : null}
                 {m.cancellation ? (
                   <p className="label">Annullato: {m.cancellation.reason}</p>
                 ) : can.office ? (

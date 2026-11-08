@@ -9,6 +9,7 @@ import type {
   CoverSettings,
   DelegationSettings,
   DeliberationSettings,
+  DisciplinePaperSettings,
   GradeScaleSettings,
   HoursSettings,
   MeetingReminderSettings,
@@ -33,6 +34,7 @@ import {
   type AssessmentPaperPolicy,
   ATA_ROLES,
   type AttendanceOptions,
+  actChannelOf,
   type BodyKind,
   CAMPUS_PUBLISH_RULES,
   CLASS_PUBLISH_RULES,
@@ -51,6 +53,7 @@ import {
   DEFAULT_COVER_OPTIONS,
   DEFAULT_DELEGATION_POLICY,
   DEFAULT_DISABILITY_COMPANION_RATIO,
+  DEFAULT_DISCIPLINE_PAPER_POLICY,
   DEFAULT_HOURS_REQUIREMENTS,
   DEFAULT_MEETING_DAY_BLOCKS_PER_TEACHER,
   DEFAULT_MEETING_REMINDER,
@@ -70,12 +73,14 @@ import {
   DEFAULT_TOPIC_CORRECTION_DAYS,
   DELEGATE_ROLES,
   type DelegationPolicy,
+  type DisciplinePaperPolicy,
   type HoursRequirement,
   knownAnticipationSignature,
   knownNoticeByKind,
   type MeetingReminderRule,
   MINUTES_PLACEHOLDERS,
   type MinutesLabels,
+  noteAcknowledgementScopeOf,
   PEOPLE_PUBLISH_RULES,
   type PublicNoticeKind,
   type PublishedOutcomeRules,
@@ -466,6 +471,35 @@ export const SUBSTITUTION_SIGNATURES: CriteriaGroup<SubstitutionSignatureSetting
     substitutionLessonSignature: i.lessonSignature,
   }),
 };
+
+/**
+ * Disciplinary measures and notes between paper and register (HYB-8): where the family takes
+ * notice of a measure, where an appeal is presented, where the «visto» of a note is given, and
+ * for which notes. A value the register no longer knows reads as both, never narrower.
+ */
+export const DISCIPLINE_PAPER: CriteriaGroup<DisciplinePaperSettings> = {
+  action: 'school.discipline_paper_settings',
+  read: (s) => ({
+    measureNotice: actChannelOf(s.disciplineMeasureNotice),
+    appeal: actChannelOf(s.disciplineAppeal),
+    noteAcknowledgement: actChannelOf(s.noteAcknowledgement),
+    noteAcknowledgementScope: noteAcknowledgementScopeOf(s.noteAcknowledgementScope),
+  }),
+  write: (i) => ({
+    disciplineMeasureNotice: i.measureNotice,
+    disciplineAppeal: i.appeal,
+    noteAcknowledgement: i.noteAcknowledgement,
+    noteAcknowledgementScope: i.noteAcknowledgementScope,
+  }),
+};
+
+/** The school's choice on paper and register for discipline and notes (HYB-8). */
+export async function disciplinePaperPolicyOf(
+  tx: TenantTransaction,
+): Promise<DisciplinePaperPolicy> {
+  const school = await schoolOf(tx);
+  return school ? DISCIPLINE_PAPER.read(school) : { ...DEFAULT_DISCIPLINE_PAPER_POLICY };
+}
 
 /** The school's choice on paper and register for substitutions, for `substitutionProgress`. */
 export async function substitutionSignaturePolicyOf(

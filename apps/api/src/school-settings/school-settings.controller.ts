@@ -21,6 +21,8 @@ import {
   DelegationSettingsSchema,
   type DeliberationSettings,
   DeliberationSettingsSchema,
+  type DisciplinePaperSettings,
+  DisciplinePaperSettingsSchema,
   type GradeScaleSettings,
   GradeScaleSettingsSchema,
   type GradeSettings,
@@ -79,6 +81,7 @@ import {
   DEFAULT_SCRUTINY_MINUTES,
   DELEGATIONS,
   DELIBERATIONS,
+  DISCIPLINE_PAPER,
   GRADE_SCALE,
   HOURS,
   MEETING_REMINDER,
@@ -528,5 +531,20 @@ export class SchoolSettingsController {
     body: SubstitutionSignatureSettings,
   ) {
     return this.settings.updateCriteria(ctx, SUBSTITUTION_SIGNATURES, body);
+  }
+
+  /** Discipline and notes: notice, appeal and «visto» in the register, on paper, or both (HYB-8). */
+  @Get('discipline-paper-settings')
+  @ApiOkResponse({ schema: openApiSchema(DisciplinePaperSettingsSchema) })
+  disciplinePaper(@CurrentSchool() ctx: SchoolContext) {
+    return this.settings.criteria(ctx, DISCIPLINE_PAPER);
+  }
+
+  @Post('discipline-paper-settings')
+  updateDisciplinePaper(
+    @CurrentSchool() ctx: SchoolContext,
+    @Body(new ZodValidationPipe(DisciplinePaperSettingsSchema)) body: DisciplinePaperSettings,
+  ) {
+    return this.settings.updateCriteria(ctx, DISCIPLINE_PAPER, body);
   }
 }

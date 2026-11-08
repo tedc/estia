@@ -24,6 +24,7 @@ import { ClientAccessBlock } from './client-access-block';
 import { CommunicationSettingsBlock } from './communication-settings-block';
 import { DelegationSettingsBlock } from './delegation-settings-block';
 import { DeliberationSettingsBlock } from './deliberation-settings-block';
+import { DisciplinePaperBlock } from './discipline-paper-block';
 import { MeetingReminderBlock } from './meeting-reminder-block';
 import { MinutesModelBlock } from './minutes-model-block';
 import { NoteCategoriesBlock } from './note-categories-block';
@@ -464,6 +465,7 @@ export default function SchoolSettingsPage() {
         <NotificationDefaultsBlock />
         <MeetingReminderBlock />
         <NoteCategoriesBlock />
+        <DisciplinePaperBlock />
         <DeliberationSettingsBlock />
         <ScrutinySettingsBlock />
         <MinutesModelBlock />

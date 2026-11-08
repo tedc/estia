@@ -25,6 +25,12 @@ describe('contracts repeat the domain vocabularies of the modules', () => {
       contracts.DISCIPLINARY_MEASURE_KINDS,
       domain.DISCIPLINARY_MEASURE_KINDS,
     ],
+    [
+      'NOTE_ACKNOWLEDGEMENT_SCOPES',
+      contracts.NOTE_ACKNOWLEDGEMENT_SCOPES,
+      domain.NOTE_ACKNOWLEDGEMENT_SCOPES,
+    ],
+    ['APPEAL_VIAS', contracts.APPEAL_VIAS, domain.APPEAL_VIAS],
     ['HEALTH_NOTE_KINDS', contracts.HEALTH_NOTE_KINDS, domain.HEALTH_NOTE_KINDS],
     ['PLAN_MEASURE_KINDS', contracts.PLAN_MEASURE_KINDS, domain.PLAN_MEASURE_KINDS],
     [

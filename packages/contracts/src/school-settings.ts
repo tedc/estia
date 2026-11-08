@@ -3,7 +3,9 @@ import { ASSESSMENT_KINDS, ASSESSMENT_PAPER_RELEASES } from './agenda';
 import { PUBLIC_NOTICE_KINDS } from './albo';
 import { BODY_KINDS } from './bodies';
 import { ClockSchema } from './common';
+import { NOTE_ACKNOWLEDGEMENT_SCOPES } from './discipline';
 import { RoleSchema } from './me';
+import { ActChannelSchema } from './paper-or-register';
 import { ANTICIPATION_SIGNATURES, SIGNATURE_CHANNELS } from './register';
 import { SUSPENSION_READINGS } from './scrutiny';
 import { DELEGATE_ROLES } from './staff-requests';
@@ -407,3 +409,18 @@ export const SubstitutionSignatureSettingsSchema = z.object({
   lessonSignature: z.enum(SIGNATURE_CHANNELS),
 });
 export type SubstitutionSignatureSettings = z.infer<typeof SubstitutionSignatureSettingsSchema>;
+
+/**
+ * Disciplinary measures and notes between paper and register (HYB-8), as the school decides for
+ * each step: `register`, `paper` or `both` (the starting value, either one counts). The notice of
+ * a measure (in the register, or the letter with the receipt signed); the appeal to the organo di
+ * garanzia (in the register, or on paper and by PEC recorded by the office); the «visto» of a note
+ * (in the register, or signed on the diary), for the notes `noteAcknowledgementScope` says.
+ */
+export const DisciplinePaperSettingsSchema = z.object({
+  measureNotice: ActChannelSchema,
+  appeal: ActChannelSchema,
+  noteAcknowledgement: ActChannelSchema,
+  noteAcknowledgementScope: z.enum(NOTE_ACKNOWLEDGEMENT_SCOPES),
+});
+export type DisciplinePaperSettings = z.infer<typeof DisciplinePaperSettingsSchema>;
