@@ -5,6 +5,18 @@ Breve: i dettagli stanno nei commit e nei documenti.
 
 
 
+## 2026-11-08: organigramma pubblico in Amministrazione trasparente (ORG-2)
+
+Entrato: ORG-2. `organigram` in `GET public/schools/:codice/transparency` (solo nomi e incarichi,
+mai id, recapiti o date), scelto dalla presidenza (`GET`/`POST school/public-organigram-settings`:
+pubblicato sì/no, dirigenza, tipi di incarico, sezione; spento all'inizio), blocco «Organigramma
+pubblico» in `/organigramma` e tabella nella sezione scelta della pagina pubblica; dominio
+`publicOrganigram`, `schoolYearOn` (+5 test). Quattro colonne su `schools`, migrazioni 0215-0216.
+`pnpm check` verde con il database (`org-2.e2e.test.ts`, `organization.e2e.test.ts`,
+`transparency-expiry.e2e.test.ts`, `public-access.e2e.test.ts` compresi). Aperto: Playwright
+«organigramma: la presidenza lo pubblica» da lanciare, coordinatori, dipartimenti e commissioni non
+pubblicati, collegamento alla nomina con COMP-2; «Da verificare» in `docs/decisions.md`.
+
 ## 2026-11-08: rendiconto precompilato dal registro (COMP-4)
 
 Entrato: COMP-4. `GET appointments/:id/suggested-report` (ore e date da corsi di recupero,

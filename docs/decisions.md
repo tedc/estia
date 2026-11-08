@@ -2696,3 +2696,28 @@ lunghe. È solo una proposta: la persona la corregge, il DS verifica come prima.
   stesse date due volte. Se capita, servirà un legame più stretto (un corso preciso sulla nomina).
 - Il CHECK su `report_sources` elenca i valori: aggiungendone uno, la migrazione sostituisce il
   vincolo (i valori si aggiungono in fondo a `REPORT_SOURCES`, mai rinominati).
+
+### 2026-11-08 — Organigramma pubblico: lo decide la scuola, spento all'inizio (ORG-2)
+
+La versione pubblica dell'organigramma esce in Amministrazione trasparente (D.Lgs. 33/2013,
+art. 13, «Organizzazione › Articolazione degli uffici») dentro la risposta di
+`GET public/schools/:codice/transparency` (`organigram`), senza accesso. Escono solo nome, tipo e
+titolo dell'incarico, classe e plesso: mai id, recapiti o date (minimizzazione, GDPR art. 5).
+Cosa pubblicare è una scelta della scuola (`schools.public_organigram*`, gruppo
+`PUBLIC_ORGANIGRAM`, `GET`/`POST school/public-organigram-settings`, blocco «Organigramma
+pubblico» in `/organigramma`): se pubblicarlo (spento all'inizio, come prima del 8/11), se con
+dirigente, vicario e DSGA (sì), quali tipi di incarico (collaboratori, responsabili di plesso,
+funzioni strumentali, referenti, animatore digitale, sicurezza; i tutor delle classi e «altro»
+restano interni) e in quale sezione («organizzazione/articolazione-uffici»). Se la sezione non è
+tra quelle della scuola, la pagina mostra l'organigramma in un blocco a sé. L'anno è quello in
+corso (o l'ultimo cominciato), con gli incarichi in vigore oggi, come per il personale.
+
+Da verificare:
+- **Sezione giusta**: «Organizzazione › Articolazione degli uffici» (D.Lgs. 33/2013, art. 13 e
+  allegato della delibera ANAC 430/2016 per le scuole). Il percorso è un parametro della scuola.
+- **Tipi pubblicati all'inizio**: proposta del registro. Le figure della sicurezza e i referenti
+  sono spesso pubblicati dalle scuole, ma ogni scuola può toglierli. I tutor PCTO e di stage
+  restano interni (legano una persona a una classe di studenti).
+- **Dirigenza**: si pubblica dai ruoli (`principal`, `vice_principal`, `dsga`); i recapiti
+  istituzionali (art. 13, c. 1, lett. d) restano un contenuto a mano della sezione «Telefono e
+  posta elettronica», non escono dall'organigramma.

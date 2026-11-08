@@ -24,13 +24,15 @@ import {
   ROLE_LABELS,
   STAFF_ASSIGNMENT_KIND_LABELS,
 } from '@/lib/format';
+import { PublicOrganigramBlock } from './public-organigram-block';
 
 type Kind = (typeof STAFF_ASSIGNMENT_KINDS)[number];
 
 /**
  * The organigram of the school year, for the whole staff: the leadership, the assignments
  * (incarichi) by kind, the coordinators of the classes, the departments and committees with
- * their members. The presidenza records and cancels the assignments.
+ * their members. The presidenza records and cancels the assignments, and chooses what of them
+ * Amministrazione trasparente shows (ORG-2).
  */
 export default function OrganigrammaPage() {
   const { call, can } = useSession();
@@ -216,6 +218,7 @@ export default function OrganigrammaPage() {
         </Block>
         <Groups groups={data.groups} />
       </div>
+      {can.presidenza ? <PublicOrganigramBlock /> : null}
 
       {adding ? (
         <AddDialog

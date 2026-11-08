@@ -18,6 +18,7 @@ import type {
   MeetingSettings,
   OrganisationSettings,
   PersonalMinutesSettings,
+  PublicOrganigramSettings,
   RecoveryOptOutSettings,
   RegisterSettings,
   ReligionJudgementSettings,
@@ -70,6 +71,7 @@ import {
   DEFAULT_MINUTES_LABELS,
   DEFAULT_MINUTES_TEMPLATE,
   DEFAULT_PERSONAL_MINUTES_POLICY,
+  DEFAULT_PUBLIC_ORGANIGRAM,
   DEFAULT_PUBLIC_REGISTER_KINDS,
   DEFAULT_PUBLICATION_DAYS,
   DEFAULT_PUBLISH_POLICY,
@@ -99,6 +101,7 @@ import {
   PEOPLE_PUBLISH_RULES,
   type PersonalMinutesPolicy,
   type PublicNoticeKind,
+  type PublicOrganigramChoice,
   type PublishedOutcomeRules,
   type PublishPolicy,
   publicationDaysByKind,
@@ -952,6 +955,32 @@ export async function staffCertificatePolicyOf(
 ): Promise<StaffCertificatePolicy> {
   const school = await schoolOf(tx);
   return staffCertificatePolicy(school?.staffCertificatePolicy ?? null);
+}
+
+/**
+ * The public organigram in Amministrazione trasparente (ORG-2): whether it is published, with the
+ * leadership or not, which kinds of assignment and in which section. Writing replaces the choice.
+ */
+export const PUBLIC_ORGANIGRAM: CriteriaGroup<PublicOrganigramSettings> = {
+  action: 'school.public_organigram_settings',
+  read: (s) => ({
+    published: s.publicOrganigram,
+    leadership: s.publicOrganigramLeadership,
+    kinds: [...s.publicOrganigramKinds],
+    sectionSlug: s.publicOrganigramSection,
+  }),
+  write: (i) => ({
+    publicOrganigram: i.published,
+    publicOrganigramLeadership: i.leadership,
+    publicOrganigramKinds: [...new Set(i.kinds)],
+    publicOrganigramSection: i.sectionSlug,
+  }),
+};
+
+/** What the school publishes of its organigram, for `publicOrganigram`. */
+export async function publicOrganigramOf(tx: TenantTransaction): Promise<PublicOrganigramChoice> {
+  const school = await schoolOf(tx);
+  return school ? PUBLIC_ORGANIGRAM.read(school) : DEFAULT_PUBLIC_ORGANIGRAM;
 }
 
 async function schoolOf(tx: TenantTransaction): Promise<School | undefined> {

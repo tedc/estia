@@ -201,6 +201,39 @@ test('trasparenza: il DS carica le sezioni e le aggiorna con la data', async ({ 
   await expectAccessible(page);
 });
 
+test('organigramma: la presidenza lo pubblica in Amministrazione trasparente (ORG-2)', async ({
+  page,
+}) => {
+  await signInWithPassword(page, demo().principalEmail);
+  await page.waitForURL(/\/(oggi|segreteria)$/);
+  await page.goto('/organigramma');
+  const block = page.locator('form').filter({ hasText: 'Incarichi da pubblicare' });
+  const published = block.getByRole('checkbox', { name: /Pubblica l’organigramma/ });
+  await expect(block.getByRole('checkbox', { name: 'Funzioni strumentali' })).toBeChecked();
+  await expect(block.getByRole('checkbox', { name: 'Tutor PCTO' })).not.toBeChecked();
+  await published.check({ force: true });
+  await block.getByRole('button', { name: 'Salva' }).click();
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Organigramma pubblico salvato' }),
+  ).toBeVisible();
+  await expectAccessible(page);
+
+  await signOut(page);
+  await page.goto(`/scuole/${ministryCode()}/trasparenza`);
+  await expect(page.getByRole('heading', { name: /^Organigramma/ }).first()).toBeVisible();
+  await expectAccessible(page);
+
+  // Back as it was, for the other tests.
+  await signInWithPassword(page, demo().principalEmail);
+  await page.waitForURL(/\/(oggi|segreteria)$/);
+  await page.goto('/organigramma');
+  await published.uncheck({ force: true });
+  await block.getByRole('button', { name: 'Salva' }).click();
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Organigramma pubblico salvato' }).last(),
+  ).toBeVisible();
+});
+
 /** The next Monday-to-Friday after today, in Italy. */
 function nextSchoolDay(): string {
   const d = new Date(

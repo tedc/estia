@@ -17,6 +17,7 @@ import {
   assessmentPaperReleaseEnum,
   bodyKindEnum,
   roleEnum,
+  staffAssignmentKindEnum,
 } from './enums';
 
 /** The tenant. Every tenant-scoped table references it and is protected by RLS on `school_id`. */
@@ -282,6 +283,18 @@ export const schools = pgTable(
     pdpInitialDueOn: text('pdp_initial_due_on'),
     pfiInitialDueOn: text('pfi_initial_due_on'),
     pfiFinalDueOn: text('pfi_final_due_on'),
+    // The public organigram in Amministrazione trasparente (ORG-2, PublicOrganigramChoice of the
+    // domain): off until the presidenza turns it on, with the leadership or not, the kinds of
+    // assignment it shows and the section where it stands (D.Lgs. 33/2013, art. 13).
+    publicOrganigram: boolean('public_organigram').notNull().default(false),
+    publicOrganigramLeadership: boolean('public_organigram_leadership').notNull().default(true),
+    publicOrganigramKinds: staffAssignmentKindEnum('public_organigram_kinds')
+      .array()
+      .notNull()
+      .default(sql`'{deputy,site_head,strategic_function,referent,digital_animator,safety}'`),
+    publicOrganigramSection: text('public_organigram_section')
+      .notNull()
+      .default('organizzazione/articolazione-uffici'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
@@ -300,6 +313,10 @@ export const schools = pgTable(
     ),
     check('schools_trip_class_away_check', sql`${t.tripClassAwayPercent} between 1 and 100`),
     check('schools_topic_correction_days_check', sql`${t.topicCorrectionDays} between 0 and 30`),
+    check(
+      'schools_public_organigram_section_check',
+      sql`${t.publicOrganigramSection} ~ '^[a-z0-9]+(-[a-z0-9]+)*(/[a-z0-9]+(-[a-z0-9]+)*){0,2}$'`,
+    ),
     check(
       'schools_meeting_day_blocks_check',
       sql`${t.meetingDayBlocksPerTeacher} between 1 and 10`,

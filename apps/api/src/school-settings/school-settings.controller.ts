@@ -41,6 +41,8 @@ import {
   OrganisationSettingsSchema,
   type PersonalMinutesSettings,
   PersonalMinutesSettingsSchema,
+  type PublicOrganigramSettings,
+  PublicOrganigramSettingsSchema,
   type RecoveryOptOutSettings,
   RecoveryOptOutSettingsSchema,
   type RegisterSettings,
@@ -105,6 +107,7 @@ import {
   MEETINGS,
   ORGANISATION,
   PERSONAL_MINUTES,
+  PUBLIC_ORGANIGRAM,
   RECOVERY_OPT_OUT,
   REGISTER,
   RELIGION_JUDGEMENTS,
@@ -536,6 +539,21 @@ export class SchoolSettingsController {
     @Body(new ZodValidationPipe(RegisterSettingsSchema)) body: RegisterSettings,
   ) {
     return this.settings.updateCriteria(ctx, REGISTER, body);
+  }
+
+  /** What of the organigram Amministrazione trasparente shows, and where (ORG-2). */
+  @Get('public-organigram-settings')
+  @ApiOkResponse({ schema: openApiSchema(PublicOrganigramSettingsSchema) })
+  publicOrganigram(@CurrentSchool() ctx: SchoolContext) {
+    return this.settings.criteria(ctx, PUBLIC_ORGANIGRAM);
+  }
+
+  @Post('public-organigram-settings')
+  updatePublicOrganigram(
+    @CurrentSchool() ctx: SchoolContext,
+    @Body(new ZodValidationPipe(PublicOrganigramSettingsSchema)) body: PublicOrganigramSettings,
+  ) {
+    return this.settings.updateCriteria(ctx, PUBLIC_ORGANIGRAM, body);
   }
 
   /** Colloqui generali: blocks with the same teacher a family may book for each child (MEE-2). */

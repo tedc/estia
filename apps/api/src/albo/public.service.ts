@@ -21,6 +21,7 @@ import { and, asc, desc, eq, gte, inArray, isNull, lt, lte, sql } from 'drizzle-
 import { todayInItaly } from '../common/access';
 import { notFound } from '../common/api-errors';
 import { DATABASE, STORAGE } from '../common/tokens';
+import { publicOrganigramIn } from '../organization/public-organigram';
 import type { FileStorage } from '../storage/storage';
 import { replacements } from './transparency.service';
 
@@ -43,7 +44,8 @@ const fileFields = {
  * The public pages of a school, read without signing in: the albo online and Amministrazione
  * trasparente. The school is found by its codice meccanografico through a narrow function
  * (`registro_public_school`), then everything is read under the tenant policies of that school,
- * and only what is published leaves: the fields of the act, never who published it.
+ * and only what is published leaves: the fields of the act, never who published it. The
+ * organigram, when the school publishes it, leaves with names and assignments only (ORG-2).
  */
 @Injectable()
 export class PublicPagesService {
@@ -104,7 +106,8 @@ export class PublicPagesService {
 
   async transparency(ministryCode: string): Promise<PublicTransparency> {
     const school = await this.school(ministryCode);
-    const sections = await withTenant(this.db, school.id, async (tx) => {
+    const today = todayInItaly();
+    const { sections, organigram } = await withTenant(this.db, school.id, async (tx) => {
       const rows = await tx
         .select()
         .from(transparencySections)
@@ -117,7 +120,7 @@ export class PublicPagesService {
         items.map((i) => i.id),
       );
       const slugOf = new Map(rows.map((r) => [r.id, r.slug]));
-      return rows.map((s) => ({
+      const sections = rows.map((s) => ({
         slug: s.slug,
         title: s.title,
         parentSlug: s.parentId ? (slugOf.get(s.parentId) ?? null) : null,
@@ -132,8 +135,13 @@ export class PublicPagesService {
             files: files.get(i.id) ?? [],
           })),
       }));
+      return { sections, organigram: await publicOrganigramIn(tx, today) };
     });
-    return { school: { name: school.name, ministryCode: school.ministryCode }, sections };
+    return {
+      school: { name: school.name, ministryCode: school.ministryCode },
+      organigram,
+      sections,
+    };
   }
 
   /**
