@@ -3,6 +3,8 @@
  * final average and the school credit (credito scolastico) of the last three years.
  */
 
+import type { ReligionChoice } from './vocabulary';
+
 /**
  * Proposal from a weighted average: the whole part, plus one when the decimals reach the
  * school's threshold (0.5 = usual rounding; 1 = always down). `null` without grades.
@@ -103,4 +105,59 @@ export function creditFor(request: CreditRequest): CreditDecision {
   if (request.upper && request.behaviourGrade < 9)
     return { ok: false, reason: 'upper_requires_behaviour_9' };
   return { ok: true, credit: request.upper ? band.max : band.min, band };
+}
+
+/**
+ * Catholic religion (IRC) and the alternative activity get a judgement, not a grade (DPR
+ * 122/2009, art. 2, c. 4-5 and art. 4, c. 1); individual study and leaving school get nothing.
+ */
+export const RELIGION_JUDGEMENT_KINDS = ['catholic_religion', 'alternative_activity'] as const;
+export type ReligionJudgementKind = (typeof RELIGION_JUDGEMENT_KINDS)[number];
+
+/**
+ * The register's suggested scale of judgements, from the lowest: the school chooses its own
+ * (a criterion of the collegio docenti, `schools.religion_judgement_scale`).
+ */
+export const DEFAULT_RELIGION_JUDGEMENT_SCALE: readonly string[] = [
+  'insufficiente',
+  'sufficiente',
+  'discreto',
+  'buono',
+  'distinto',
+  'ottimo',
+];
+
+/** Which judgement a student gets for the choice about IRC of the year, or `null` for none. */
+export function religionJudgementKind(
+  choice: ReligionChoice | null | undefined,
+): ReligionJudgementKind | null {
+  return choice === 'catholic_religion' || choice === 'alternative_activity' ? choice : null;
+}
+
+/**
+ * The judgement as the school's scale spells it, matched regardless of case and of spaces at the
+ * ends; `null` when it is not a voice of the scale.
+ */
+export function judgementInScale(scale: readonly string[], judgement: string): string | null {
+  const wanted = judgement.trim().toLocaleLowerCase('it');
+  if (!wanted) return null;
+  return scale.find((voice) => voice.trim().toLocaleLowerCase('it') === wanted) ?? null;
+}
+
+export type JudgementScaleCheck =
+  | { ok: true; scale: string[] }
+  | { ok: false; reason: 'too_few' }
+  | { ok: false; reason: 'duplicate'; voice: string };
+
+/** A scale has at least two voices, none repeated (case aside); voices are trimmed. */
+export function checkJudgementScale(scale: readonly string[]): JudgementScaleCheck {
+  const voices = scale.map((v) => v.trim()).filter((v) => v.length > 0);
+  if (voices.length < 2) return { ok: false, reason: 'too_few' };
+  const seen = new Set<string>();
+  for (const voice of voices) {
+    const key = voice.toLocaleLowerCase('it');
+    if (seen.has(key)) return { ok: false, reason: 'duplicate', voice };
+    seen.add(key);
+  }
+  return { ok: true, scale: voices };
 }

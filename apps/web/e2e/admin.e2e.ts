@@ -740,6 +740,27 @@ test('parametri: la presidenza cambia il modello del verbale dello scrutinio', a
   await expect(restore).toBeDisabled();
 });
 
+test('parametri: la presidenza sceglie la scala dei giudizi di religione', async ({ page }) => {
+  await signInWithPassword(page, demo().principalEmail);
+  await page.waitForURL(/\/(oggi|segreteria)$/);
+  await page.goto('/segreteria/parametri');
+  await expect(
+    page.getByRole('heading', { name: 'Giudizi di religione e attività alternativa' }),
+  ).toBeVisible();
+  const restore = page.getByRole('button', { name: 'Torna alla scala del registro' });
+  await expect(restore).toBeDisabled();
+  await page.getByLabel('Giudizio 1', { exact: true }).fill('non sufficiente');
+  await page.getByRole('button', { name: 'Salva la scala' }).click();
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Scala dei giudizi salvata' }),
+  ).toBeVisible();
+  await expect(restore).toBeEnabled();
+  await expectAccessible(page);
+  await restore.click();
+  await page.getByRole('button', { name: 'Salva la scala' }).click();
+  await expect(restore).toBeDisabled();
+});
+
 test('recupero: la segreteria crea uno sportello, il docente registra un incontro, la famiglia lo vede', async ({
   page,
   context,

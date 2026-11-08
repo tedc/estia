@@ -24,6 +24,7 @@ import { DeliberationSettingsBlock } from './deliberation-settings-block';
 import { MinutesModelBlock } from './minutes-model-block';
 import { NoteCategoriesBlock } from './note-categories-block';
 import { NotificationDefaultsBlock } from './notification-defaults-block';
+import { ReligionJudgementsBlock } from './religion-judgements-block';
 import { RiskSettingsBlock } from './risk-settings-block';
 import { StaffDecidersBlock } from './staff-deciders-block';
 
@@ -43,7 +44,8 @@ const DEADLINES = [
  * communications to whom, the deadlines of PEI, PDP and PFI, how the register notifies whoever
  * has not chosen, the categories of note, the regulations of the collegial bodies (who reads
  * which register of deliberations), the notice for convening the collegial bodies (one for the
- * school, another for a kind of body), the model of the minutes of a scrutinio.
+ * school, another for a kind of body), the model of the minutes of a scrutinio, the scale of the
+ * judgements of religion and of the alternative activity.
  * The calendar and the hours for messages have their own pages.
  */
 export default function SchoolSettingsPage() {
@@ -441,6 +443,7 @@ export default function SchoolSettingsPage() {
         <NoteCategoriesBlock />
         <DeliberationSettingsBlock />
         <MinutesModelBlock />
+        <ReligionJudgementsBlock />
       </div>
     </>
   );

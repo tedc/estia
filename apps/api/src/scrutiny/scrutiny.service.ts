@@ -6,6 +6,7 @@ import type {
   Scrutiny,
   ScrutinySummary,
   SetBehaviour,
+  SetReligionJudgement,
   SetScrutinyGrade,
 } from '@registro/contracts';
 import {
@@ -13,21 +14,40 @@ import {
   enrollments,
   grades,
   periods,
+  religionChoices,
   schools,
   scrutinies,
   scrutinyGrades,
   scrutinyStudents,
   students,
+  studyGroupMembers,
+  studyGroups,
   subjects,
   type TenantTransaction,
   teachings,
 } from '@registro/db';
-import { creditFor, newId, proposeGrade, scrutinyAverage, weightedAverage } from '@registro/domain';
+import {
+  creditFor,
+  judgementInScale,
+  newId,
+  proposeGrade,
+  type ReligionJudgementKind,
+  religionJudgementKind,
+  scrutinyAverage,
+  weightedAverage,
+} from '@registro/domain';
 import { and, asc, eq, gte, inArray, isNull, lte, notInArray, or } from 'drizzle-orm';
-import { requireClassRegisterAccess, requireCouncilChair, todayInItaly } from '../common/access';
+import {
+  hasAnyRole,
+  isAdmin,
+  requireClassRegisterAccess,
+  requireCouncilChair,
+  todayInItaly,
+} from '../common/access';
 import { SchoolActions } from '../common/actions';
-import { badRequest, notFound, unprocessable } from '../common/api-errors';
+import { badRequest, forbidden, notFound, unprocessable } from '../common/api-errors';
 import type { SchoolContext } from '../school-context/school-context';
+import { religionJudgementScaleOf } from '../school-settings/criteria';
 import { lateWithdrawals } from '../students/withdrawals';
 
 // Not graded with a number in the scrutinio (IRC) or not a subject of their own (sostegno).
@@ -76,6 +96,10 @@ export class ScrutinyService {
       const studentIds = [...new Set([...enrolled.map((e) => e.studentId), ...late])];
       if (studentIds.length === 0)
         throw unprocessable('no_students', 'Nessuno studente iscritto alla fine del periodo.');
+      const alternativeGroups = tx
+        .select({ id: studyGroups.id })
+        .from(studyGroups)
+        .where(eq(studyGroups.kind, 'religion_alternative'));
       const posts = await tx
         .select({ subjectId: teachings.subjectId })
         .from(teachings)
@@ -83,6 +107,11 @@ export class ScrutinyService {
           and(
             eq(teachings.classGroupId, classGroup.id),
             notInArray(teachings.kind, [...UNGRADED_TEACHINGS]),
+            // The alternative activity gets a judgement like IRC, not a grade (SCR-2).
+            or(
+              isNull(teachings.studyGroupId),
+              notInArray(teachings.studyGroupId, alternativeGroups),
+            ),
             or(isNull(teachings.startsOn), lte(teachings.startsOn, period.endsOn)),
             or(isNull(teachings.endsOn), gte(teachings.endsOn, period.startsOn)),
           ),
@@ -183,6 +212,11 @@ export class ScrutinyService {
         .select()
         .from(scrutinyGrades)
         .where(eq(scrutinyGrades.scrutinyId, id));
+      const choices = await this.religionKinds(
+        tx,
+        scrutiny.classGroupId,
+        people.map((p) => p.row.studentId),
+      );
       const subjectIds = [...new Set(proposals.map((p) => p.subjectId))];
       const subjectRows = subjectIds.length
         ? await tx
@@ -204,6 +238,7 @@ export class ScrutinyService {
           credit: row.credit,
           outcome: row.outcome,
           outcomeMotivation: row.outcomeMotivation,
+          religion: religionOf(row, choices.get(row.studentId) ?? null, Boolean(scrutiny.closedAt)),
           grades: proposals
             .filter((p) => p.studentId === row.studentId)
             .map((p) => ({
@@ -250,6 +285,67 @@ export class ScrutinyService {
           action: 'scrutiny.grade',
           targetId: id,
           details: { ...input, previous: current.proposedGrade },
+        },
+      };
+    });
+  }
+
+  /**
+   * The judgement of Catholic religion, by the religion teacher of the class, or of the alternative
+   * activity, by the teacher of the student's alternative group (DPR 122/2009, art. 2, c. 4-5): a
+   * voice of the school's scale, outside the grades and the average. Nobody else gets one.
+   */
+  setReligionJudgement(
+    ctx: SchoolContext,
+    id: string,
+    input: SetReligionJudgement,
+  ): Promise<CreatedResponse> {
+    return this.actions.write(ctx, async (tx) => {
+      const scrutiny = await this.openOne(tx, id);
+      const where = and(
+        eq(scrutinyStudents.scrutinyId, id),
+        eq(scrutinyStudents.studentId, input.studentId),
+      );
+      const [current] = await tx.select().from(scrutinyStudents).where(where);
+      if (!current)
+        throw notFound('scrutiny_student_not_found', 'Studente non presente nello scrutinio.');
+      const kind =
+        (await this.religionKinds(tx, scrutiny.classGroupId, [input.studentId])).get(
+          input.studentId,
+        ) ?? null;
+      if (!kind)
+        throw unprocessable(
+          'religion_judgement_not_applicable',
+          'Lo studente non si avvale né della religione cattolica né dell’attività alternativa: nessun giudizio.',
+        );
+      await this.requireReligionTeacher(tx, ctx, scrutiny.classGroupId, input.studentId, kind);
+      const scale = await religionJudgementScaleOf(tx);
+      const judgement = judgementInScale(scale, input.judgement);
+      if (!judgement)
+        throw badRequest(
+          'judgement_not_in_scale',
+          `Il giudizio è uno di questi: ${scale.join(', ')}.`,
+        );
+      await tx
+        .update(scrutinyStudents)
+        .set({
+          religionKind: kind,
+          religionJudgement: judgement,
+          updatedBy: ctx.userId,
+          updatedAt: new Date(),
+        })
+        .where(where);
+      return {
+        result: { id },
+        record: {
+          action: 'scrutiny.religion_judgement',
+          targetId: id,
+          details: {
+            studentId: input.studentId,
+            kind,
+            judgement,
+            previous: current.religionJudgement,
+          },
         },
       };
     });
@@ -384,6 +480,82 @@ export class ScrutinyService {
     });
   }
 
+  /** Which judgement each student gets, from the standing choice about IRC of the class's year. */
+  private async religionKinds(
+    tx: TenantTransaction,
+    classGroupId: string,
+    studentIds: readonly string[],
+  ): Promise<Map<string, ReligionJudgementKind>> {
+    const kinds = new Map<string, ReligionJudgementKind>();
+    if (studentIds.length === 0) return kinds;
+    const rows = await tx
+      .select({ studentId: religionChoices.studentId, choice: religionChoices.choice })
+      .from(religionChoices)
+      .innerJoin(classGroups, eq(classGroups.schoolYearId, religionChoices.schoolYearId))
+      .where(
+        and(
+          eq(classGroups.id, classGroupId),
+          inArray(religionChoices.studentId, [...studentIds]),
+          isNull(religionChoices.cancelledAt),
+        ),
+      );
+    for (const row of rows) {
+      const kind = religionJudgementKind(row.choice);
+      if (kind) kinds.set(row.studentId, kind);
+    }
+    return kinds;
+  }
+
+  /**
+   * IRC: a religion teaching post of the class. The alternative activity: a teaching post of the
+   * class on an alternative group the student belongs to. The administration may always write.
+   */
+  private async requireReligionTeacher(
+    tx: TenantTransaction,
+    ctx: SchoolContext,
+    classGroupId: string,
+    studentId: string,
+    kind: ReligionJudgementKind,
+  ): Promise<void> {
+    if (isAdmin(ctx)) return;
+    const date = todayInItaly();
+    const valid = and(
+      eq(teachings.teacherId, ctx.userId),
+      eq(teachings.classGroupId, classGroupId),
+      or(isNull(teachings.startsOn), lte(teachings.startsOn, date)),
+      or(isNull(teachings.endsOn), gte(teachings.endsOn, date)),
+    );
+    const posts = !hasAnyRole(ctx, ['teacher', 'class_coordinator'])
+      ? []
+      : kind === 'catholic_religion'
+        ? await tx
+            .select({ id: teachings.id })
+            .from(teachings)
+            .where(and(valid, eq(teachings.kind, 'religion')))
+            .limit(1)
+        : await tx
+            .select({ id: teachings.id })
+            .from(teachings)
+            .innerJoin(studyGroups, eq(studyGroups.id, teachings.studyGroupId))
+            .innerJoin(studyGroupMembers, eq(studyGroupMembers.studyGroupId, studyGroups.id))
+            .innerJoin(enrollments, eq(enrollments.id, studyGroupMembers.enrollmentId))
+            .where(
+              and(
+                valid,
+                eq(studyGroups.kind, 'religion_alternative'),
+                eq(enrollments.studentId, studentId),
+              ),
+            )
+            .limit(1);
+    if (posts.length > 0) return;
+    throw forbidden(
+      'not_your_class',
+      kind === 'catholic_religion'
+        ? 'Il giudizio di religione lo scrive il docente di religione della classe.'
+        : 'Il giudizio dell’attività alternativa lo scrive il docente del gruppo dello studente.',
+    );
+  }
+
   private async find(tx: TenantTransaction, id: string) {
     const [scrutiny] = await tx.select().from(scrutinies).where(eq(scrutinies.id, id));
     if (!scrutiny) throw notFound('scrutiny_not_found', 'Scrutinio inesistente.');
@@ -395,6 +567,21 @@ export class ScrutinyService {
     if (scrutiny.closedAt) throw unprocessable('scrutiny_closed', 'Lo scrutinio è chiuso.');
     return scrutiny;
   }
+}
+
+/**
+ * The judgement as written (frozen at closing), or what the student's choice of the year calls
+ * for while the scrutinio is open: a changed choice drops a judgement of the other kind.
+ */
+function religionOf(
+  row: typeof scrutinyStudents.$inferSelect,
+  current: ReligionJudgementKind | null,
+  closed: boolean,
+): Scrutiny['students'][number]['religion'] {
+  const written = row.religionKind as ReligionJudgementKind | null;
+  if (written && (closed || written === current))
+    return { kind: written, judgement: row.religionJudgement };
+  return current ? { kind: current, judgement: null } : null;
 }
 
 function toSummary(row: typeof scrutinies.$inferSelect): ScrutinySummary {

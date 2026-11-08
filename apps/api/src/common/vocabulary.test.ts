@@ -92,6 +92,11 @@ describe('contracts repeat the domain vocabularies of the modules', () => {
     ['APPOINTMENT_STATUSES', contracts.APPOINTMENT_STATUSES, domain.APPOINTMENT_STATUSES],
     ['ANNUAL_MINUTES_BASES', contracts.ANNUAL_MINUTES_BASES, domain.ANNUAL_MINUTES_BASES],
     ['RELIGION_CHOICES', contracts.RELIGION_CHOICES, domain.RELIGION_CHOICES],
+    [
+      'RELIGION_JUDGEMENT_KINDS',
+      contracts.RELIGION_JUDGEMENT_KINDS,
+      domain.RELIGION_JUDGEMENT_KINDS,
+    ],
     ['EXEMPTION_KINDS', contracts.EXEMPTION_KINDS, domain.EXEMPTION_KINDS],
     [
       'STANDING_PERMISSION_KINDS',
