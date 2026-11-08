@@ -255,6 +255,14 @@ export const schools = pgTable(
     // no reminder) and the local time it is sent.
     meetingReminderDays: smallint('meeting_reminder_days').default(1),
     meetingReminderTime: text('meeting_reminder_time').notNull().default('18:00'),
+    // What the register adds up as extra hours of the teachers (PERS-14): the kinds of support
+    // course whose meetings count (SUPPORT_COURSE_KINDS; one the register no longer knows is
+    // skipped), and a signed substitution as one hour ('lesson') or its minutes ('minutes').
+    extraHoursSupportKinds: text('extra_hours_support_kinds')
+      .array()
+      .notNull()
+      .default(sql`'{recovery_course,help_desk}'`),
+    extraHoursSubstitutionUnit: text('extra_hours_substitution_unit').notNull().default('lesson'),
     // Days of notice for convening a collegial body (school regulations).
     convocationNoticeDays: smallint('convocation_notice_days').notNull().default(5),
     // The notice by kind of body where the regulations set another ({"school_council": 7}); a
@@ -310,6 +318,10 @@ export const schools = pgTable(
     check(
       'schools_meeting_reminder_check',
       sql`(${t.meetingReminderDays} is null or ${t.meetingReminderDays} between 0 and 14) and ${t.meetingReminderTime} ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'`,
+    ),
+    check(
+      'schools_extra_hours_substitution_unit_check',
+      sql`${t.extraHoursSubstitutionUnit} in ('lesson', 'minutes')`,
     ),
     check('schools_convocation_notice_check', sql`${t.convocationNoticeDays} between 0 and 60`),
     check(

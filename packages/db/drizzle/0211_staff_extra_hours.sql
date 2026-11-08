@@ -1,0 +1,3 @@
+ALTER TABLE "schools" ADD COLUMN "extra_hours_support_kinds" text[] DEFAULT '{recovery_course,help_desk}' NOT NULL;--> statement-breakpoint
+ALTER TABLE "schools" ADD COLUMN "extra_hours_substitution_unit" text DEFAULT 'lesson' NOT NULL;--> statement-breakpoint
+ALTER TABLE "schools" ADD CONSTRAINT "schools_extra_hours_substitution_unit_check" CHECK ("schools"."extra_hours_substitution_unit" in ('lesson', 'minutes'));

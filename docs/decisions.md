@@ -2646,3 +2646,24 @@ patologie, infortunio) non sono distinte; se domande consecutive di malattia son
 quali tipi riducono ferie e anzianità (il tipo `leave` mescola congedi retribuiti e non: forse un
 tipo `unpaid_leave`); i riferimenti normativi per tipo (`STAFF_DECREE_KIND_RULES`) al CCNL in
 vigore.
+
+## 2026-11-08 — Ore eccedenti: il registro le somma dagli atti, con la regola della scuola (PERS-14)
+
+Le ore eccedenti e le attività aggiuntive non si ribattono: `GET staff-extra-hours` le somma per
+docente e mese dagli atti che il registro ha già. Una supplenza conta se il supplente l'ha firmata
+(firma e lezione non annullate), se non è annullata, se non ha recuperato minuti della banca delle
+ore (una voce `recovered` in vigore) e se non è un'anticipazione (il docente fa prima una sua ora,
+non un'ora in più). Gli incontri dei corsi contano se il corso e l'incontro non sono annullati e se
+il tipo di corso è tra quelli scelti dalla scuola. Cosa conta è una scelta della scuola
+(`schools.extra_hours_support_kinds`, all'inizio corsi di recupero e sportelli, e
+`schools.extra_hours_substitution_unit`, all'inizio un'ora per supplenza; in alternativa i minuti
+della lezione firmata), cambiata dalla presidenza in «Ore eccedenti». Il riepilogo si calcola a
+ogni lettura: una regola cambiata vale anche per i mesi passati, e la risposta dice con quale regola
+è stato contato. Niente tabella nuova: la liquidazione resta nei rendiconti delle nomine (COMP-3/4).
+
+- **Da verificare** con un DS o il DSGA: le ore eccedenti di supplenza si pagano a unità oraria
+  (un'ora per supplenza, scelta iniziale) o a minuti quando l'ora è ridotta (50 minuti)?
+- **Da verificare**: se i corsi di potenziamento si pagano a ore come attività aggiuntive o con
+  la loro nomina; all'inizio non contano.
+- Una supplenza che ha recuperato solo una parte dei minuti dovuti oggi non conta per niente; le
+  anticipazioni (SUB-6) non contano mai. Contarle sarebbe una scelta in più della scuola.

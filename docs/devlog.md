@@ -5,6 +5,17 @@ Breve: i dettagli stanno nei commit e nei documenti.
 
 
 
+## 2026-11-08: ore eccedenti e attività aggiuntive (PERS-14)
+
+Entrato: PERS-14. Ore eccedenti e attività aggiuntive per docente e mese dagli atti (supplenze
+firmate non a recupero né anticipazioni, incontri di corsi e sportelli; annullati esclusi),
+`GET staff-extra-hours` e `/csv`, regola della scuola `POST /school/extra-hours-settings` (tipi di
+corso, ora o minuti), schermata `/segreteria/personale/ore-eccedenti`. Due colonne su `schools`,
+migrazioni 0211-0212. `pnpm check` verde con il database (`extra-hours.e2e.test.ts` e
+`criteria.e2e.test.ts` compresi; dominio 644, db 184, api 723, web 14). Aperto: vista del docente
+in `/personale`, COMP-4 può usare lo stesso conteggio, recupero parziale e anticipazioni non
+contano, nessun e2e web.
+
 ## 2026-11-08: decreti di assenza e conteggi per tipo di contratto (PERS-12)
 
 Entrato: PERS-12. Decreti di assenza (`staff_decrees`, `dcr_`: PDF protocollato in uscita,

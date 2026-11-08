@@ -11,3 +11,5 @@
 - Fatto quando: per ogni docente e ogni mese il registro somma, senza che nessuno le ribatta, le ore
   eccedenti delle supplenze firmate (non quelle a recupero) e le ore dei corsi e degli sportelli; la
   segreteria le vede per persona e le esporta; le ore annullate non contano
+
+Fatto il 8/11: `extraHoursByMonth` nel dominio con la regola della scuola (`GET /school/extra-hours-settings`: tipi di corso, ora o minuti per supplenza), `GET staff-extra-hours` e `/csv` nel modulo `staff-records`, schermata `/segreteria/personale/ore-eccedenti`. Migrazione: due colonne su `schools` (vedi le note di integrazione).

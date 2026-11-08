@@ -77,6 +77,11 @@ describe.skipIf(!HAS_TEST_DATABASE)('school criteria, end to end', () => {
     ['register-settings', { topicCorrectionDays: 0 }, { topicCorrectionDays: 3 }],
     ['meeting-settings', { meetingDayBlocksPerTeacher: 1 }, { meetingDayBlocksPerTeacher: 2 }],
     [
+      'extra-hours-settings',
+      { supportKinds: ['recovery_course', 'help_desk'], substitutionUnit: 'lesson' },
+      { supportKinds: ['help_desk', 'enrichment'], substitutionUnit: 'minutes' },
+    ],
+    [
       'meeting-reminder-settings',
       { daysBefore: 1, time: '18:00' },
       { daysBefore: 2, time: '09:30' },

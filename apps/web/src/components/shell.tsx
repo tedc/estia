@@ -15,6 +15,7 @@ import {
   ChartBarIcon,
   ChatsCircleIcon,
   ClipboardTextIcon,
+  ClockCountdownIcon,
   ClockIcon,
   CoinsIcon,
   CreditCardIcon,
@@ -380,6 +381,9 @@ function navigation(session: Session, todo: number | null): NavGroup[] {
         ]
       : []),
     ...(any('payments.manage') ? [{ href: '/segreteria/pagamenti', label: 'Pagamenti' }] : []),
+    ...(any('staff.admin')
+      ? [{ href: '/segreteria/personale/ore-eccedenti', label: 'Ore eccedenti' }]
+      : []),
     ...(any('compensation.manage')
       ? [{ href: '/segreteria/mof', label: 'Fondo d’istituto (MOF)' }]
       : []),
@@ -506,6 +510,7 @@ const NAV_ICONS: [prefix: string, icon: PhosphorIcon][] = [
   ['/segreteria/calendario', CalendarDotsIcon],
   ['/segreteria/parametri', SlidersHorizontalIcon],
   ['/segreteria/supplenze', ArrowsLeftRightIcon],
+  ['/segreteria/personale/ore-eccedenti', ClockCountdownIcon],
   ['/segreteria/personale', BriefcaseIcon],
   ['/segreteria/circolari', NewspaperIcon],
   ['/segreteria/protocollo', StampIcon],

@@ -119,6 +119,8 @@ import { SecretariatController } from './secretariat/secretariat.controller';
 import { SecretariatService } from './secretariat/secretariat.service';
 import { StaffHiringController } from './staff-hiring/staff-hiring.controller';
 import { StaffHiringService } from './staff-hiring/staff-hiring.service';
+import { ExtraHoursController } from './staff-records/extra-hours.controller';
+import { ExtraHoursService } from './staff-records/extra-hours.service';
 import { StaffCertificatesController } from './staff-records/staff-certificates.controller';
 import { StaffCertificatesService } from './staff-records/staff-certificates.service';
 import { StaffRecordsController } from './staff-records/staff-records.controller';
@@ -238,6 +240,7 @@ export class AppModule implements OnApplicationShutdown {
         StaffHiringController,
         StaffRecordsController,
         StaffCertificatesController,
+        ExtraHoursController,
         PaymentCallbackController,
       ],
       providers: [
@@ -322,6 +325,7 @@ export class AppModule implements OnApplicationShutdown {
         StaffHiringService,
         StaffRecordsService,
         StaffCertificatesService,
+        ExtraHoursService,
         ProtocolFilesService,
       ],
       exports: [AUTH],
