@@ -27,4 +27,47 @@ describe('signatureSheets', () => {
       ].join('\n'),
     );
   });
+
+  it('says anticipations, late entries and early exits, and lists the classes for the desk', () => {
+    const sheets = signatureSheets(
+      [
+        {
+          absent: 'Ferri',
+          className: '4ª B',
+          slot: 3,
+          substitute: 'Rossi',
+          campus: null,
+          kind: 'anticipation',
+        },
+        {
+          absent: 'Ferri',
+          className: '4ª B',
+          slot: 1,
+          substitute: '',
+          campus: null,
+          kind: 'late_entry',
+        },
+      ],
+      [
+        { className: '4ª B', campus: null, kind: 'early_exit', atSlot: 3 },
+        { className: '4ª B', campus: null, kind: 'late_entry', atSlot: 2 },
+        { className: '1ª A', campus: 'Annesso', kind: 'early_exit', atSlot: 5 },
+      ],
+    );
+    expect(sheets.map((s) => s.campus)).toEqual(['Annesso', null]);
+    expect(sheetText('giovedì 5 novembre', sheets)).toBe(
+      [
+        'Supplenze · giovedì 5 novembre · Plesso Annesso',
+        'Entrate e uscite delle classi:',
+        '- 1ª A esce dopo la 5ª ora',
+        '',
+        'Supplenze · giovedì 5 novembre',
+        'Ferri · 4ª B · 1ª ora → entrata posticipata',
+        'Ferri · 4ª B · 3ª ora → Rossi (anticipo)',
+        'Entrate e uscite delle classi:',
+        '- 4ª B entra alla 2ª ora',
+        '- 4ª B esce dopo la 3ª ora',
+      ].join('\n'),
+    );
+  });
 });

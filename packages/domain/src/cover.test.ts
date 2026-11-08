@@ -2,11 +2,17 @@ import { describe, expect, it } from 'vitest';
 import {
   absenceCovers,
   addMonths,
+  anticipations,
+  type ClassDayLesson,
   checkCoverCriteria,
   checkStaffAbsence,
+  classChangeNotice,
+  classChangeSlot,
+  classDayChanges,
   contestedHours,
   coverReasons,
   DEFAULT_COVER_CRITERIA,
+  DEFAULT_COVER_OPTIONS,
   followedStudentsAway,
   hourBankBalance,
   openOwedMinutes,
@@ -254,5 +260,84 @@ describe('openOwedMinutes', () => {
       { date: '2026-09-10', remaining: 60, dueBy: '2026-11-10', expired: true },
     ]);
     expect(addMonths('2026-12-31', 2)).toBe('2027-02-28');
+  });
+});
+
+describe('classDayChanges and anticipations (SUB-6)', () => {
+  const lesson = (slot: number, teacherId: string, extra: Partial<ClassDayLesson> = {}) => ({
+    slot,
+    teacherId,
+    teachingId: `tch_${teacherId}_${slot}`,
+    support: false,
+    away: false,
+    ...extra,
+  });
+  const day: ClassDayLesson[] = [
+    lesson(1, 'usr_a'),
+    lesson(2, 'usr_b'),
+    lesson(3, 'usr_c'),
+    lesson(4, 'usr_d'),
+    lesson(4, 'usr_s', { support: true }),
+  ];
+
+  it('offers a late entry in the first hour and an early exit in the last', () => {
+    expect(classDayChanges(1, day)).toEqual({ lateEntry: true, earlyExit: false });
+    expect(classDayChanges(4, day)).toEqual({ lateEntry: false, earlyExit: true });
+    expect(classDayChanges(2, day)).toEqual({ lateEntry: false, earlyExit: false });
+  });
+
+  it('counts the hours already away: after a late entry in the 1st, the 2nd may enter later', () => {
+    const later = day.map((l) => (l.slot === 1 ? { ...l, away: true } : l));
+    expect(classDayChanges(2, later).lateEntry).toBe(true);
+    const earlier = day.map((l) => (l.slot === 4 ? { ...l, away: true } : l));
+    expect(classDayChanges(3, earlier).earlyExit).toBe(true);
+  });
+
+  it('offers neither when the school does not allow it', () => {
+    expect(classDayChanges(1, day, { lateEntries: false, earlyExits: true }).lateEntry).toBe(false);
+    expect(classDayChanges(4, day, { lateEntries: true, earlyExits: false }).earlyExit).toBe(false);
+  });
+
+  it('proposes who has the last hour and is free now, never the support post', () => {
+    expect(anticipations(2, day, () => true)).toEqual([
+      { teacherId: 'usr_d', teachingId: 'tch_usr_d_4', movedSlot: 4 },
+    ]);
+    expect(anticipations(2, day, (id) => id !== 'usr_d')).toEqual([]);
+  });
+
+  it('after an anticipation proposes who has the new last hour', () => {
+    const moved = day.map((l) => (l.slot === 4 ? { ...l, away: true } : l));
+    expect(anticipations(2, moved, () => true)).toEqual([
+      { teacherId: 'usr_c', teachingId: 'tch_usr_c_3', movedSlot: 3 },
+    ]);
+    // The last hour itself is not anticipated: it is an early exit.
+    expect(anticipations(3, moved, () => true)).toEqual([]);
+  });
+
+  it('tells the families the hour of entry or of exit, never who is absent', () => {
+    const later = day.map((l) => (l.slot === 1 ? { ...l, away: true } : l));
+    expect(classChangeSlot('late_entry', later)).toBe(2);
+    const earlier = day.map((l) => (l.slot === 4 ? { ...l, away: true } : l));
+    expect(classChangeSlot('early_exit', earlier)).toBe(3);
+    expect(
+      classChangeNotice({ kind: 'early_exit', className: '3ª A', date: '2026-11-05', atSlot: 3 }),
+    ).toEqual({
+      title: 'Uscita anticipata della 3ª A il 05/11/2026',
+      body: 'Il 05/11/2026 la classe 3ª A esce al termine della 3ª ora, per l’assenza di un docente. Si chiede di prendere visione.',
+    });
+    expect(
+      classChangeNotice({ kind: 'late_entry', className: '3ª A', date: '2026-11-05', atSlot: 2 })
+        .body,
+    ).toContain('entra alla 2ª ora');
+  });
+
+  it('proposes none when the school does not use anticipations', () => {
+    expect(anticipations(2, day, () => true, { anticipations: false })).toEqual([]);
+    expect(DEFAULT_COVER_OPTIONS).toEqual({
+      anticipations: true,
+      lateEntries: true,
+      earlyExits: true,
+      notifyFamilies: true,
+    });
   });
 });

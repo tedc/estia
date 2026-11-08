@@ -96,6 +96,12 @@ export const schools = pgTable(
       .default(
         sql`'{support_for_support,same_campus,no_extra_cost,support_stays_in_class,teaches_class,same_section,availability_type,freed,owes_hours,at_school,fewest_substitutions}'`,
       ),
+    // What else the cover dashboard offers besides a substitute (SUB-6): anticipations, late
+    // entries and early exits of the class; and whether the families are told through the register.
+    coverAnticipations: boolean('cover_anticipations').notNull().default(true),
+    coverLateEntries: boolean('cover_late_entries').notNull().default(true),
+    coverEarlyExits: boolean('cover_early_exits').notNull().default(true),
+    coverNotifyFamilies: boolean('cover_notify_families').notNull().default(true),
     // When families and staff may write messages (right to disconnect): weekdays and hours.
     messagingWeekdays: smallint('messaging_weekdays').array().notNull().default(sql`'{1,2,3,4,5}'`),
     messagingFrom: text('messaging_from').notNull().default('08:00'),

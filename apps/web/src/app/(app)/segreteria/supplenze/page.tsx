@@ -1,6 +1,12 @@
 'use client';
 
-import { CheckCircleIcon, WarningCircleIcon } from '@phosphor-icons/react';
+import {
+  ArrowLineLeftIcon,
+  ArrowLineRightIcon,
+  CheckCircleIcon,
+  ClockCounterClockwiseIcon,
+  WarningCircleIcon,
+} from '@phosphor-icons/react';
 import {
   ClassTimetableSchema,
   type CoverDashboard,
@@ -26,11 +32,30 @@ import {
   weekdayOf,
 } from '@/lib/format';
 import { AvailabilityBlock } from './availability-block';
+import { CoverOptionsBlock } from './cover-options-block';
 import { CoverSettingsBlock } from './cover-settings-block';
-import { type SheetRow, sheetText, sheetTitle, signatureSheets } from './signature-sheet';
+import {
+  type ClassChangeRow,
+  changeText,
+  type SheetRow,
+  sheetText,
+  sheetTitle,
+  signatureSheets,
+  substituteText,
+} from './signature-sheet';
 
 type Uncovered = CoverDashboard['uncovered'][number];
 type Candidate = Uncovered['candidates'][number];
+type Anticipation = Uncovered['anticipations'][number];
+/** What the presidenza is about to confirm, besides a plain substitution (SUB-6). */
+type Moving =
+  | { hour: Uncovered; kind: 'anticipation'; anticipation: Anticipation }
+  | { hour: Uncovered; kind: 'late_entry' | 'early_exit' };
+
+const CHANGE_LABELS = {
+  late_entry: 'Entrata posticipata',
+  early_exit: 'Uscita anticipata',
+} as const;
 
 /** Candidates shown as buttons; the others are in a list next to them. */
 const SHOWN = 4;
@@ -63,6 +88,8 @@ export default function SubstitutionsPage() {
   const [campus, setCampus] = useState('');
   const [cancelling, setCancelling] = useState<string | null>(null);
   const [choosing, setChoosing] = useState<{ hour: Uncovered; candidate: Candidate } | null>(null);
+  const [moving, setMoving] = useState<Moving | null>(null);
+  const [takingBack, setTakingBack] = useState<string | null>(null);
   const teachers = (directory?.members ?? []).filter((m) => m.role === 'teacher');
 
   const { data, error, reload } = useLoad(async () => {
@@ -121,6 +148,30 @@ export default function SubstitutionsPage() {
     }
   }
 
+  /** An anticipation, or a late entry or an early exit of the class (SUB-6). */
+  async function move() {
+    if (!moving) return;
+    const { hour } = moving;
+    const base = { teachingId: hour.teachingId, date, slot: hour.slot };
+    if (
+      await toast.run(
+        () =>
+          moving.kind === 'anticipation'
+            ? call('/cover/anticipate', {
+                method: 'POST',
+                body: { ...base, substituteId: moving.anticipation.teacherId },
+              })
+            : call('/cover/resolve', { method: 'POST', body: { ...base, kind: moving.kind } }),
+        moving.kind === 'anticipation'
+          ? 'Anticipo confermato: la classe esce un’ora prima'
+          : `${CHANGE_LABELS[moving.kind]} confermata`,
+      )
+    ) {
+      setMoving(null);
+      void reload();
+    }
+  }
+
   async function assign(e: FormEvent<HTMLFormElement>, teachingId: string, slot: number) {
     e.preventDefault();
     const substituteId = String(new FormData(e.currentTarget).get('substituteId'));
@@ -172,6 +223,15 @@ export default function SubstitutionsPage() {
       slot: s.slot,
       substitute: s.substituteName,
       campus: campusOf(s.classGroupId),
+      kind: s.kind === 'anticipation' ? ('anticipation' as const) : ('cover' as const),
+    })),
+    ...(data?.cover.resolved ?? []).map((r) => ({
+      absent: r.absentTeacherName,
+      className: r.className,
+      slot: r.slot,
+      substitute: '',
+      campus: campusOf(r.classGroupId),
+      kind: r.kind,
     })),
     ...(data?.cover.uncovered ?? []).map((u) => ({
       absent: u.absentTeacherName,
@@ -181,14 +241,21 @@ export default function SubstitutionsPage() {
       campus: campusOf(u.classGroupId),
     })),
   ];
-  const sheets = signatureSheets(sheetRows);
+  const sheetChanges: ClassChangeRow[] = (data?.cover.classChanges ?? []).map((c) => ({
+    className: c.className,
+    campus: campusOf(c.classGroupId),
+    kind: c.kind,
+    atSlot: c.atSlot,
+  }));
+  const sheets = signatureSheets(sheetRows, sheetChanges);
   const sheetDay = `${longDate(date)} ${date.slice(0, 4)}`;
   // The hours nobody can take first, then every hour of the absences by hour, given or not.
   const rows = [
-    ...(data?.cover.uncovered ?? []).map((u) => ({ open: u, given: null })),
-    ...(data?.cover.covered ?? []).map((c) => ({ open: null, given: c })),
+    ...(data?.cover.uncovered ?? []).map((u) => ({ open: u, given: null, solved: null })),
+    ...(data?.cover.covered ?? []).map((c) => ({ open: null, given: c, solved: null })),
+    ...(data?.cover.resolved ?? []).map((r) => ({ open: null, given: null, solved: r })),
   ]
-    .map((r) => ({ ...r, hour: r.open ?? r.given }))
+    .map((r) => ({ ...r, hour: r.open ?? r.given ?? r.solved }))
     .filter((r): r is typeof r & { hour: NonNullable<typeof r.hour> } => r.hour !== null)
     .sort(
       (a, b) =>
@@ -270,6 +337,31 @@ export default function SubstitutionsPage() {
           ) : (
             <ul className="plain todo-list">
               {rows.map((r) => {
+                if (r.solved) {
+                  const c = r.solved;
+                  return (
+                    <li key={c.classEventId} className="todo">
+                      <strong style={{ width: 36 }}>{ordinal(c.slot)}</strong>
+                      <div className="what">
+                        {c.className}, {c.subjectName}
+                        <small>Assente {c.absentTeacherName}</small>
+                      </div>
+                      <span className="tag green">
+                        <CheckCircleIcon size={14} weight="fill" aria-hidden="true" />{' '}
+                        {CHANGE_LABELS[c.kind]}
+                      </span>
+                      {c.noticeId ? <span className="tag">Famiglie avvisate</span> : null}
+                      <button
+                        type="button"
+                        className="btn small ghost"
+                        aria-label={`Togli la ${CHANGE_LABELS[c.kind].toLowerCase()} della ${ordinal(c.slot)} ora in ${c.className}`}
+                        onClick={() => setTakingBack(c.classEventId)}
+                      >
+                        Togli
+                      </button>
+                    </li>
+                  );
+                }
                 if (r.given) {
                   const c = r.given;
                   return (
@@ -280,8 +372,10 @@ export default function SubstitutionsPage() {
                         <small>Assente {c.absentTeacherName}</small>
                       </div>
                       <span className="tag green">
-                        <CheckCircleIcon size={14} weight="fill" aria-hidden="true" /> Supplenza a{' '}
-                        {c.substituteName}
+                        <CheckCircleIcon size={14} weight="fill" aria-hidden="true" />{' '}
+                        {c.kind === 'anticipation'
+                          ? `Anticipo di ${c.substituteName}${c.movedSlot ? `, esce dopo la ${ordinal(c.movedSlot - 1)} ora` : ''}`
+                          : `Supplenza a ${c.substituteName}`}
                       </span>
                       {c.seenAt ? (
                         <span className="tag">Vista</span>
@@ -328,6 +422,57 @@ export default function SubstitutionsPage() {
                       >
                         Contesa: più ore che docenti liberi
                       </span>
+                    ) : null}
+                    {u.anticipations.length || u.lateEntry || u.earlyExit ? (
+                      <fieldset
+                        className="actions"
+                        style={{ border: 0, padding: 0, margin: 0, flexBasis: '100%', order: 2 }}
+                      >
+                        <legend className="label" style={{ padding: 0 }}>
+                          Senza supplente
+                        </legend>
+                        {u.anticipations.map((a) => (
+                          <button
+                            key={a.teacherId}
+                            type="button"
+                            className="btn small ghost"
+                            style={{
+                              flexDirection: 'column',
+                              alignItems: 'flex-start',
+                              height: 'auto',
+                            }}
+                            onClick={() =>
+                              setMoving({ hour: u, kind: 'anticipation', anticipation: a })
+                            }
+                          >
+                            <span>
+                              <ClockCounterClockwiseIcon size={14} aria-hidden="true" /> Anticipo di{' '}
+                              {a.displayName}
+                            </span>
+                            <small className="label" style={{ fontWeight: 400 }}>
+                              fa ora la {ordinal(a.movedSlot)} ora, {a.subjectName}
+                            </small>
+                          </button>
+                        ))}
+                        {u.lateEntry ? (
+                          <button
+                            type="button"
+                            className="btn small ghost"
+                            onClick={() => setMoving({ hour: u, kind: 'late_entry' })}
+                          >
+                            <ArrowLineRightIcon size={14} aria-hidden="true" /> Entrata posticipata
+                          </button>
+                        ) : null}
+                        {u.earlyExit ? (
+                          <button
+                            type="button"
+                            className="btn small ghost"
+                            onClick={() => setMoving({ hour: u, kind: 'early_exit' })}
+                          >
+                            <ArrowLineLeftIcon size={14} aria-hidden="true" /> Uscita anticipata
+                          </button>
+                        ) : null}
+                      </fieldset>
                     ) : null}
                     {u.candidates.length === 0 ? (
                       <p className="label" style={{ flexBasis: '100%', margin: 0 }}>
@@ -491,12 +636,22 @@ export default function SubstitutionsPage() {
                     <td>{r.absent}</td>
                     <td>{r.className}</td>
                     <td>{ordinal(r.slot)}</td>
-                    <td>{r.substitute}</td>
+                    <td>{substituteText(r)}</td>
                     <td className="signature" />
                   </tr>
                 ))}
               </tbody>
             </table>
+            {sheet.changes.length ? (
+              <>
+                <h3>Entrate e uscite delle classi</h3>
+                <ul>
+                  {sheet.changes.map((c) => (
+                    <li key={`${c.className}-${c.kind}`}>{changeText(c)}</li>
+                  ))}
+                </ul>
+              </>
+            ) : null}
           </section>
         ))}
       </div>
@@ -533,6 +688,67 @@ export default function SubstitutionsPage() {
           </form>
         </Dialog>
       ) : null}
+      {moving ? (
+        <Dialog
+          title={
+            moving.kind === 'anticipation'
+              ? `Anticipo nella ${ordinal(moving.hour.slot)} ora in ${moving.hour.className}`
+              : `${CHANGE_LABELS[moving.kind]} della ${moving.hour.className}`
+          }
+          onClose={() => setMoving(null)}
+        >
+          <div className="form">
+            {moving.kind === 'anticipation' ? (
+              <p>
+                <strong>{moving.anticipation.displayName}</strong> fa adesso la sua{' '}
+                {ordinal(moving.anticipation.movedSlot)} ora ({moving.anticipation.subjectName}) al
+                posto di {moving.hour.absentTeacherName}: la classe esce dopo la{' '}
+                {ordinal(moving.anticipation.movedSlot - 1)} ora.
+              </p>
+            ) : moving.kind === 'late_entry' ? (
+              <p>
+                La {moving.hour.className} entra dopo la {ordinal(moving.hour.slot)} ora: l’ora
+                resta senza supplente.
+              </p>
+            ) : (
+              <p>
+                La {moving.hour.className} esce prima della {ordinal(moving.hour.slot)} ora: l’ora
+                resta senza supplente.
+              </p>
+            )}
+            <p className="label">
+              Se la scuola lo ha scelto nelle impostazioni, le famiglie e gli studenti della classe
+              ricevono subito l’avviso nel registro, con la presa visione.
+            </p>
+            <div className="actions">
+              <button type="button" className="btn accent" onClick={() => void move()}>
+                Conferma
+              </button>
+              <button type="button" className="btn ghost" onClick={() => setMoving(null)}>
+                Lascia com’è
+              </button>
+            </div>
+          </div>
+        </Dialog>
+      ) : null}
+      {takingBack ? (
+        <CancelDialog
+          title="Togli l’entrata o l’uscita della classe"
+          onClose={() => setTakingBack(null)}
+          onConfirm={async (reason) => {
+            if (
+              await toast.run(
+                () =>
+                  call(`/class-events/${takingBack}/cancel`, { method: 'POST', body: { reason } }),
+                'Annullata: l’avviso alle famiglie è ritirato',
+              )
+            ) {
+              setTakingBack(null);
+              void reload();
+            }
+          }}
+        />
+      ) : null}
       {cancelling ? (
         <CancelDialog
           title="Annulla la supplenza"
@@ -553,6 +769,7 @@ export default function SubstitutionsPage() {
       ) : null}
       <AvailabilityBlock onChanged={() => void reload()} />
       <CoverSettingsBlock onChanged={() => void reload()} />
+      <CoverOptionsBlock onChanged={() => void reload()} />
     </>
   );
 }

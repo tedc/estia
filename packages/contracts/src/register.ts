@@ -5,6 +5,9 @@ export const GRADE_KINDS = ['written', 'oral', 'practical', 'graphic'] as const;
 export const ATTENDANCE_KINDS = ['absence', 'late_entry', 'early_exit', 'hourly_absence'] as const;
 export const NOTE_KINDS = ['disciplinary', 'didactic'] as const;
 // Kept in sync with packages/domain/src/vocabulary.ts (a test in apps/api checks it).
+/** A plain substitution, or an anticipation: the class leaves an hour earlier (SUB-6). */
+export const SUBSTITUTION_KINDS = ['cover', 'anticipation'] as const;
+// Kept in sync with packages/domain/src/vocabulary.ts (a test in apps/api checks it).
 export const SIGNATURE_ROLES = [
   'curricular',
   'lab_codocent',
@@ -97,6 +100,12 @@ export const SubstitutionSchema = z.object({
   /** When the substitute acknowledged it (presa visione). */
   seenAt: z.string().nullable(),
   cancellation: CancellationSchema,
+  /**
+   * `anticipation`: the substitute does now their own lesson of `movedSlot`, the class's last hour,
+   * and the class leaves before it (SUB-6). New values may be added.
+   */
+  kind: z.string(),
+  movedSlot: z.number().nullable(),
 });
 
 export const CreateGradeSchema = z.object({

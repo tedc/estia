@@ -1,6 +1,8 @@
 import { Body, Controller, Get, Param, Post, Query, UseGuards } from '@nestjs/common';
 import { ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import {
+  type AnticipateCover,
+  AnticipateCoverSchema,
   type AssignCover,
   AssignCoverSchema,
   AvailabilityListSchema,
@@ -16,6 +18,8 @@ import {
   DateSchema,
   HourBankSchema,
   idOf,
+  type ResolveCover,
+  ResolveCoverSchema,
   StaffAbsenceSchema,
 } from '@registro/contracts';
 import { z } from 'zod';
@@ -132,5 +136,23 @@ export class CoverController {
     @Body(new ZodValidationPipe(AssignCoverSchema)) body: AssignCover,
   ) {
     return this.cover.assign(ctx, body);
+  }
+
+  /** The teacher of the class's last hour does it now; the class leaves earlier (SUB-6). */
+  @Post('cover/anticipate')
+  anticipate(
+    @CurrentSchool() ctx: SchoolContext,
+    @Body(new ZodValidationPipe(AnticipateCoverSchema)) body: AnticipateCover,
+  ) {
+    return this.cover.anticipate(ctx, body);
+  }
+
+  /** The hour without a substitute: the class enters later or leaves earlier (SUB-6). */
+  @Post('cover/resolve')
+  resolve(
+    @CurrentSchool() ctx: SchoolContext,
+    @Body(new ZodValidationPipe(ResolveCoverSchema)) body: ResolveCover,
+  ) {
+    return this.cover.resolve(ctx, body);
   }
 }

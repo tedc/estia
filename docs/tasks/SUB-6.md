@@ -4,6 +4,9 @@
 - Area: Personale › Supplenze dell'ultimo minuto
 - Livello: difficile
 - Chi: —
+- Fatto il 8/11: anticipi, entrate posticipate e uscite anticipate nel cruscotto (`POST cover/anticipate`,
+  `POST cover/resolve`), avviso a famiglie e studenti con presa visione, foglio firme con l'elenco per la
+  portineria; la scuola sceglie in `GET/POST school/cover-options-settings` (migrazione: `INTEGRATION-NOTES.md`).
 - File: `dashboard` in `apps/api/src/cover/cover.service.ts`, `packages/domain/src/cover.ts`, il foglio firme `apps/web/src/app/(app)/segreteria/supplenze/signature-sheet.ts`
 - Esempio: le ore liberate dalle classi fuori (`freed`) e le uscite della classe (`class-events`)
 - Controllo: test del dominio e `apps/api/src/cover/sub-4.e2e.test.ts` come modello, poi `pnpm check`

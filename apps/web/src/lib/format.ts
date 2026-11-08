@@ -94,6 +94,8 @@ export const CLASS_EVENT_LABELS: Record<string, string> = {
   communication_read: 'Comunicazione letta in classe',
   other: 'Annotazione',
   work_placement: 'Stage o PCTO della classe',
+  late_entry: 'Entrata posticipata della classe',
+  early_exit: 'Uscita anticipata della classe',
 };
 
 export const MEASURE_KIND_LABELS: Record<string, string> = {

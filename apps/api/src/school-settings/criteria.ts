@@ -1,4 +1,5 @@
 import type {
+  CoverOptionsSettings,
   CoverSettings,
   DeliberationSettings,
   GradeScaleSettings,
@@ -14,8 +15,10 @@ import { schools, type TenantTransaction } from '@registro/db';
 import {
   type BodyKind,
   type CoverCriterion,
+  type CoverOptions,
   checkCoverCriteria,
   DEFAULT_COVER_CRITERIA,
+  DEFAULT_COVER_OPTIONS,
   DEFAULT_HOURS_REQUIREMENTS,
   DEFAULT_QUORUM_RULES,
   DEFAULT_RISK_THRESHOLDS,
@@ -158,6 +161,32 @@ export const COVER: CriteriaGroup<CoverSettings> = {
   read: (s) => ({ criteria: knownCriteria(s.coverCriteria) }),
   write: (i) => ({ coverCriteria: [...i.criteria] }),
 };
+
+/**
+ * What else the cover dashboard offers besides a substitute (SUB-6): anticipations, late entries,
+ * early exits; and whether the families and the students are told through the register.
+ */
+export const COVER_OPTIONS: CriteriaGroup<CoverOptionsSettings> = {
+  action: 'school.cover_options_settings',
+  read: (s) => ({
+    anticipations: s.coverAnticipations,
+    lateEntries: s.coverLateEntries,
+    earlyExits: s.coverEarlyExits,
+    notifyFamilies: s.coverNotifyFamilies,
+  }),
+  write: (i) => ({
+    coverAnticipations: i.anticipations,
+    coverLateEntries: i.lateEntries,
+    coverEarlyExits: i.earlyExits,
+    coverNotifyFamilies: i.notifyFamilies,
+  }),
+};
+
+/** The cover options of the school of the transaction, for the dashboard. */
+export async function coverOptionsOf(tx: TenantTransaction): Promise<CoverOptions> {
+  const school = await schoolOf(tx);
+  return school ? COVER_OPTIONS.read(school) : { ...DEFAULT_COVER_OPTIONS };
+}
 
 function knownCriteria(stored: readonly string[]): CoverCriterion[] {
   const known = stored.filter((c) => checkCoverCriteria([c]).ok);

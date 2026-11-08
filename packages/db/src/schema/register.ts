@@ -14,6 +14,7 @@ import {
   timestamp,
   uniqueIndex,
 } from 'drizzle-orm/pg-core';
+import { classEvents } from './class-events';
 import { cancellationColumns, sameSchool, tenantColumns, tenantKey } from './columns';
 import {
   attendanceAuthorisationEnum,
@@ -22,6 +23,7 @@ import {
   lessonTagEnum,
   noteKindEnum,
   signatureRoleEnum,
+  substitutionKindEnum,
 } from './enums';
 import { pickupDelegations, students } from './people';
 import { standingPermissions } from './presence';
@@ -84,6 +86,11 @@ export const substitutions = pgTable(
       .references(() => users.id),
     // When the substitute acknowledged it (presa visione): the presidenza knows whom to call.
     seenAt: timestamp('seen_at', { withTimezone: true }),
+    // An anticipation (SUB-6): the substitute does now their own lesson of `moved_slot`, the
+    // class's last hour, and the class leaves before it (the early exit is `class_event_id`).
+    kind: substitutionKindEnum('kind').notNull().default('cover'),
+    movedSlot: smallint('moved_slot'),
+    classEventId: text('class_event_id'),
     ...cancellationColumns(),
   },
   (t) => [
@@ -95,6 +102,16 @@ export const substitutions = pgTable(
       .on(t.schoolId, t.teachingId, t.date, t.slot)
       .where(sql`${t.cancelledAt} is null`),
     check('substitutions_slot_check', sql`${t.slot} between 1 and 12`),
+    check(
+      'substitutions_anticipation_check',
+      // `is not null` matters: a CHECK that evaluates to NULL passes.
+      sql`(${t.kind} = 'anticipation') = (${t.movedSlot} is not null and ${t.classEventId} is not null) and (${t.movedSlot} is null or ${t.movedSlot} between ${t.slot} + 1 and 12)`,
+    ),
+    sameSchool(
+      'substitutions_class_event_fk',
+      { schoolId: t.schoolId, column: t.classEventId },
+      classEvents,
+    ),
     sameSchool(
       'substitutions_class_group_fk',
       { schoolId: t.schoolId, column: t.classGroupId },

@@ -40,6 +40,16 @@ describe('checkClassEvent', () => {
     expect(checkClassEvent({ ...draft, fromSlot: 4, toSlot: 3 }).ok).toBe(false);
     expect(checkClassEvent({ ...draft, fromSlot: 1, toSlot: 13 }).ok).toBe(false);
   });
+
+  it('gives a late entry or an early exit its hours, never the whole day', () => {
+    expect(checkClassEvent({ ...draft, kind: 'late_entry' })).toEqual({
+      ok: false,
+      reason: 'invalid_slots',
+    });
+    expect(checkClassEvent({ ...draft, kind: 'early_exit', fromSlot: 6, toSlot: 6 })).toEqual({
+      ok: true,
+    });
+  });
 });
 
 describe('readableInClass', () => {

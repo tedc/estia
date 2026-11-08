@@ -1,6 +1,8 @@
 import { Body, Controller, Get, Post, UseGuards } from '@nestjs/common';
 import { ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import {
+  type CoverOptionsSettings,
+  CoverOptionsSettingsSchema,
   type CoverSettings,
   CoverSettingsSchema,
   type DeliberationSettings,
@@ -32,6 +34,7 @@ import type { SchoolContext } from '../school-context/school-context';
 import { CurrentSchool, SchoolContextGuard } from '../school-context/school-context.guard';
 import {
   COVER,
+  COVER_OPTIONS,
   DELIBERATIONS,
   GRADE_SCALE,
   HOURS,
@@ -229,5 +232,20 @@ export class SchoolSettingsController {
     @Body(new ZodValidationPipe(CoverSettingsSchema)) body: CoverSettings,
   ) {
     return this.settings.updateCriteria(ctx, COVER, body);
+  }
+
+  /** What else the cover dashboard offers: anticipations, late entries, early exits (SUB-6). */
+  @Get('cover-options-settings')
+  @ApiOkResponse({ schema: openApiSchema(CoverOptionsSettingsSchema) })
+  coverOptions(@CurrentSchool() ctx: SchoolContext) {
+    return this.settings.criteria(ctx, COVER_OPTIONS);
+  }
+
+  @Post('cover-options-settings')
+  updateCoverOptions(
+    @CurrentSchool() ctx: SchoolContext,
+    @Body(new ZodValidationPipe(CoverOptionsSettingsSchema)) body: CoverOptionsSettings,
+  ) {
+    return this.settings.updateCriteria(ctx, COVER_OPTIONS, body);
   }
 }
