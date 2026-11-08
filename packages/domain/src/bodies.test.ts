@@ -2,11 +2,67 @@ import { describe, expect, it } from 'vitest';
 import {
   bodyRoleMay,
   checkConvocation,
+  DEFAULT_CONVOCATION_NOTICE_RULES,
   electionOutcome,
+  knownNoticeByKind,
   meetingMinutesDraft,
   minutesOfPoints,
+  noticeDaysFor,
   pointsOfMinutes,
 } from './bodies';
+
+describe('noticeDaysFor', () => {
+  const rules = { defaultDays: 5, byKind: { school_council: 7, class_council: 0 } } as const;
+
+  it('uses the notice the regulations set for the kind of body', () => {
+    expect(noticeDaysFor('school_council', rules)).toBe(7);
+    expect(noticeDaysFor('class_council', rules)).toBe(0);
+  });
+
+  it('falls back on the school notice for the other kinds', () => {
+    expect(noticeDaysFor('teachers_board', rules)).toBe(5);
+    expect(noticeDaysFor('glo', DEFAULT_CONVOCATION_NOTICE_RULES)).toBe(5);
+  });
+
+  it('decides the convocation with the notice of the kind', () => {
+    const now = new Date('2026-10-21T10:00:00Z');
+    const input = {
+      now,
+      scheduledAt: new Date('2026-10-27T15:00:00Z'),
+      urgent: false,
+      agendaItems: 1,
+    };
+    expect(
+      checkConvocation({ ...input, noticeDays: noticeDaysFor('teachers_board', rules) }).ok,
+    ).toBe(true);
+    expect(
+      checkConvocation({ ...input, noticeDays: noticeDaysFor('school_council', rules) }),
+    ).toEqual({
+      ok: false,
+      reason: 'notice_too_short',
+    });
+  });
+});
+
+describe('knownNoticeByKind', () => {
+  it('keeps the known kinds with a valid number of days', () => {
+    expect(
+      knownNoticeByKind({
+        school_council: 7,
+        glo: 0,
+        retired_kind: 3,
+        committee: 61,
+        department: 2.5,
+      }),
+    ).toEqual({ school_council: 7, glo: 0 });
+  });
+
+  it('reads anything else as no notice by kind', () => {
+    expect(knownNoticeByKind(null)).toEqual({});
+    expect(knownNoticeByKind([3])).toEqual({});
+    expect(knownNoticeByKind('x')).toEqual({});
+  });
+});
 
 describe('checkConvocation', () => {
   const now = new Date('2026-10-21T10:00:00Z');

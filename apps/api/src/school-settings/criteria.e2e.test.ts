@@ -1,4 +1,6 @@
+import { auditLog } from '@registro/db';
 import { addDays, isoWeekday } from '@registro/domain';
+import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { HAS_TEST_DATABASE, type Harness, startHarness } from '../../test/harness';
 import {
@@ -93,6 +95,59 @@ describe.skipIf(!HAS_TEST_DATABASE)('school criteria, end to end', () => {
         notify: false,
       }),
     );
+  });
+
+  it('applies the notice the regulations set for a kind of body', async () => {
+    expect((await s.teacher.client.get('/school/convocation-settings')).json()).toEqual({
+      noticeDaysByKind: {},
+    });
+    const byKind = { noticeDaysByKind: { school_council: 7 } };
+    expect(error(await s.secretary.post('/school/convocation-settings', byKind))).toEqual([
+      403,
+      'role_required',
+    ]);
+    expect(
+      error(
+        await principal.client.post('/school/convocation-settings', {
+          noticeDaysByKind: { school_council: 61 },
+        }),
+      ),
+    ).toEqual([400, 'validation_failed']);
+    await created(principal.client.post('/school/convocation-settings', byKind));
+    expect((await s.teacher.client.get('/school/convocation-settings')).json()).toEqual(byKind);
+    const audited = await h.owner.db
+      .select()
+      .from(auditLog)
+      .where(eq(auditLog.action, 'school.convocation_settings'));
+    expect(audited.map((r) => r.details)).toEqual([byKind]);
+
+    const council = await created(
+      s.secretary.post('/bodies', {
+        schoolYearId: s.yearId,
+        kind: 'school_council',
+        name: 'Consiglio d’istituto',
+      }),
+    );
+    const meeting = {
+      scheduledAt: inDays(2),
+      place: 'Aula magna',
+      agenda: ['Bilancio'],
+      notify: false,
+    };
+    // Seven days for the school council, the school's one day for the other bodies.
+    expect(error(await s.secretary.post(`/bodies/${council}/meetings`, meeting))).toEqual([
+      422,
+      'notice_too_short',
+    ]);
+    await created(
+      s.secretary.post(`/bodies/${council}/meetings`, { ...meeting, urgentReason: 'Scadenza' }),
+    );
+    await created(
+      s.secretary.post(`/bodies/${council}/meetings`, { ...meeting, scheduledAt: inDays(8) }),
+    );
+    // Left out again, the kind falls back on the school's notice.
+    await created(principal.client.post('/school/convocation-settings', { noticeDaysByKind: {} }));
+    await created(s.secretary.post(`/bodies/${council}/meetings`, meeting));
   });
 
   it('applies the new yearly hours to the class', async () => {

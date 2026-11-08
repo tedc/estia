@@ -38,6 +38,15 @@ export const OrganisationSettingsSchema = z.object({
   studentsPerCompanion: z.number().int().min(1).max(50),
 });
 
+/**
+ * The notice of the regulations by kind of body (CONF-9): a kind left out uses the school's
+ * notice (`convocationNoticeDays` of the organisation settings).
+ */
+export const ConvocationSettingsSchema = z.object({
+  noticeDaysByKind: z.partialRecord(z.enum(BODY_KINDS), z.number().int().min(0).max(60)),
+});
+export type ConvocationSettings = z.infer<typeof ConvocationSettingsSchema>;
+
 /** Thresholds of the dropout-risk signals of the statistics (CAL-4). */
 export const RiskSettingsSchema = z.object({
   /** Share of the monte ore missed (0.15 = 15%). */

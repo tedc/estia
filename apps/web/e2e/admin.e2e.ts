@@ -562,6 +562,12 @@ test('calendario e parametri: la presidenza aggiunge una chiusura e vede i param
   await page.goto('/segreteria/parametri');
   await expect(page.getByRole('heading', { name: 'Scadenze di PEI, PDP e PFI' })).toBeVisible();
   await expectAccessible(page);
+  await page.getByLabel('Consiglio d’istituto', { exact: true }).fill('7');
+  await page.getByRole('button', { name: 'Salva il preavviso' }).click();
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Preavviso delle convocazioni salvato' }),
+  ).toBeVisible();
+  await expect(page.getByLabel('Consiglio d’istituto', { exact: true })).toHaveValue('7');
 });
 
 test('recupero: la segreteria crea uno sportello, il docente registra un incontro, la famiglia lo vede', async ({

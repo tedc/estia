@@ -1,6 +1,8 @@
 import { Body, Controller, Get, Post, UseGuards } from '@nestjs/common';
 import { ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import {
+  type ConvocationSettings,
+  ConvocationSettingsSchema,
   type CoverSettings,
   CoverSettingsSchema,
   type DeliberationSettings,
@@ -31,6 +33,7 @@ import { ZodValidationPipe } from '../common/zod-validation.pipe';
 import type { SchoolContext } from '../school-context/school-context';
 import { CurrentSchool, SchoolContextGuard } from '../school-context/school-context.guard';
 import {
+  CONVOCATION,
   COVER,
   DELIBERATIONS,
   GRADE_SCALE,
@@ -109,6 +112,21 @@ export class SchoolSettingsController {
     @Body(new ZodValidationPipe(OrganisationSettingsSchema)) body: OrganisationSettings,
   ) {
     return this.settings.updateCriteria(ctx, ORGANISATION, body);
+  }
+
+  /** Notice of the regulations by kind of body; a kind left out uses the school's notice. */
+  @Get('convocation-settings')
+  @ApiOkResponse({ schema: openApiSchema(ConvocationSettingsSchema) })
+  convocation(@CurrentSchool() ctx: SchoolContext) {
+    return this.settings.criteria(ctx, CONVOCATION);
+  }
+
+  @Post('convocation-settings')
+  updateConvocation(
+    @CurrentSchool() ctx: SchoolContext,
+    @Body(new ZodValidationPipe(ConvocationSettingsSchema)) body: ConvocationSettings,
+  ) {
+    return this.settings.updateCriteria(ctx, CONVOCATION, body);
   }
 
   /** Thresholds of the dropout-risk signals. */

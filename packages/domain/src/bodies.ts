@@ -1,4 +1,4 @@
-import type { BodyMemberRole } from './vocabulary';
+import { BODY_KINDS, type BodyKind, type BodyMemberRole } from './vocabulary';
 
 /**
  * Collegial bodies: convocations with notice, attendance, minutes; the elected representatives
@@ -7,6 +7,40 @@ import type { BodyMemberRole } from './vocabulary';
 
 /** Days of notice for a convocation: a rule of the school's regulations, a parameter. */
 export const DEFAULT_CONVOCATION_NOTICE_DAYS = 5;
+
+/**
+ * The notice of the school's regulations: one for the whole school and, where the regulations
+ * set another for a kind of body (the school council, a class council…), that one.
+ */
+export interface ConvocationNoticeRules {
+  defaultDays: number;
+  byKind: Partial<Record<BodyKind, number>>;
+}
+
+export const DEFAULT_CONVOCATION_NOTICE_RULES: ConvocationNoticeRules = {
+  defaultDays: DEFAULT_CONVOCATION_NOTICE_DAYS,
+  byKind: {},
+};
+
+/** The days of notice for convening a body of `kind`: its own, else the school's. */
+export function noticeDaysFor(kind: BodyKind, rules: ConvocationNoticeRules): number {
+  return rules.byKind[kind] ?? rules.defaultDays;
+}
+
+/**
+ * The notices by kind as stored: kinds the register no longer knows and values out of range
+ * (0 to 60 days) are dropped, so they fall back on the school's notice.
+ */
+export function knownNoticeByKind(stored: unknown): Partial<Record<BodyKind, number>> {
+  if (!stored || typeof stored !== 'object' || Array.isArray(stored)) return {};
+  const result: Partial<Record<BodyKind, number>> = {};
+  for (const kind of BODY_KINDS) {
+    const days = (stored as Record<string, unknown>)[kind];
+    if (typeof days === 'number' && Number.isInteger(days) && days >= 0 && days <= 60)
+      result[kind] = days;
+  }
+  return result;
+}
 
 export type ConvocationCheck =
   | { ok: true }
