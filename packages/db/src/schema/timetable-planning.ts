@@ -37,6 +37,11 @@ export const timetableSettings = pgTable(
     profile: schoolProfileEnum('profile').notNull(),
     // Whether the school takes the teachers' wishes (desiderata) into account.
     acceptsWishes: boolean('accepts_wishes').notNull().default(false),
+    // The school's rules for the wishes (ORA-5): the last day teachers write them (null = no
+    // deadline), the kinds it takes, how many days at least a free day is chosen among.
+    wishesDeadline: date('wishes_deadline'),
+    wishKinds: text('wish_kinds').array().notNull().default(sql`'{free_day,start_from,end_by}'`),
+    wishesMinFreeDays: smallint('wishes_min_free_days').notNull().default(1),
     // The school's own weights over those of the profile: {gap, block, repeat, wish, uneven}.
     weights: jsonb('weights'),
     updatedBy: text('updated_by')
@@ -51,6 +56,11 @@ export const timetableSettings = pgTable(
       'timetable_settings_slots_check',
       sql`${t.morningSlots} between 1 and 8 and ${t.afternoonSlots} between 0 and 6
         and ${t.morningSlots} + ${t.afternoonSlots} <= 12`,
+    ),
+    check(
+      'timetable_settings_wishes_check',
+      sql`${t.wishesMinFreeDays} between 1 and 6
+        and ${t.wishKinds} <@ '{free_day,start_from,end_by}'::text[]`,
     ),
     check(
       'timetable_settings_days_check',

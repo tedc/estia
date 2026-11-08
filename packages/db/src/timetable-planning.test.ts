@@ -97,6 +97,32 @@ describe.skipIf(!HAS_TEST_DATABASE)('the data of the timetable generator', () =>
     ).toEqual([]);
   });
 
+  it('keeps the school’s rules for the wishes, with the current behaviour as default (ORA-5)', async () => {
+    const s = settings({ schoolYearId: b.year.id, schoolId: b.school.id, updatedBy: b.teacher.id });
+    expect(
+      await run(
+        (tx) => tx.insert(timetableSettings).values(s),
+        () => b,
+      ),
+    ).toBe('no error');
+    const [row] = await withTenant(dbs.app.db, b.school.id, (tx) =>
+      tx.select().from(timetableSettings).where(eq(timetableSettings.id, s.id)),
+    );
+    expect(row?.wishesDeadline).toBeNull();
+    expect(row?.wishKinds).toEqual(['free_day', 'start_from', 'end_by']);
+    expect(row?.wishesMinFreeDays).toBe(1);
+    const update = (set: Partial<typeof timetableSettings.$inferInsert>) =>
+      run(
+        (tx) => tx.update(timetableSettings).set(set).where(eq(timetableSettings.id, s.id)),
+        () => b,
+      );
+    expect(
+      await update({ wishesDeadline: '2026-11-20', wishKinds: ['free_day'], wishesMinFreeDays: 2 }),
+    ).toBe('no error');
+    expect(await update({ wishKinds: ['lunch'] })).toMatch(/timetable_settings_wishes_check/);
+    expect(await update({ wishesMinFreeDays: 7 })).toMatch(/timetable_settings_wishes_check/);
+  });
+
   it('gives a teaching post its weekly load, inside its school', async () => {
     const load = {
       id: newId('teachingLoad'),

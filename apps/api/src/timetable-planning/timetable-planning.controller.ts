@@ -6,10 +6,13 @@ import {
   idOf,
   type LockTimetableHours,
   LockTimetableHoursSchema,
+  MyTimetableWishesSchema,
   type PublishTimetableDraft,
   PublishTimetableDraftSchema,
   type RegenerateTimetableDraft,
   RegenerateTimetableDraftSchema,
+  type SaveMyTimetableWishes,
+  SaveMyTimetableWishesSchema,
   type SaveTeacherTerms,
   SaveTeacherTermsSchema,
   type SaveTeachingLoad,
@@ -28,6 +31,7 @@ import type { SchoolContext } from '../school-context/school-context';
 import { CurrentSchool, SchoolContextGuard } from '../school-context/school-context.guard';
 import { TimetableDraftsService } from './drafts.service';
 import { TimetablePlanningService } from './timetable-planning.service';
+import { TimetableWishesService } from './wishes.service';
 
 @ApiTags('timetable-generator')
 @Controller('timetable-generator')
@@ -36,6 +40,7 @@ export class TimetablePlanningController {
   constructor(
     private readonly planning: TimetablePlanningService,
     private readonly drafts: TimetableDraftsService,
+    private readonly wishes: TimetableWishesService,
   ) {}
 
   /** Everything the generator needs for a year: week, loads of the posts, teachers, rooms. */
@@ -75,6 +80,25 @@ export class TimetablePlanningController {
     @Body(new ZodValidationPipe(SaveTeacherTermsSchema)) body: SaveTeacherTerms,
   ) {
     return this.planning.saveTeacherTerms(ctx, userId, body);
+  }
+
+  /** The teacher's own wishes for the year, the school's rules and the published outcome (ORA-5). */
+  @Get('my-wishes')
+  @ApiOkResponse({ schema: openApiSchema(MyTimetableWishesSchema) })
+  myWishes(
+    @CurrentSchool() ctx: SchoolContext,
+    @Query('schoolYearId', new ZodValidationPipe(idOf('schoolYear'))) schoolYearId: string,
+  ) {
+    return this.wishes.mine(ctx, schoolYearId);
+  }
+
+  /** The teacher writes their wishes, while the school takes them and before the deadline. */
+  @Post('my-wishes')
+  saveMyWishes(
+    @CurrentSchool() ctx: SchoolContext,
+    @Body(new ZodValidationPipe(SaveMyTimetableWishesSchema)) body: SaveMyTimetableWishes,
+  ) {
+    return this.wishes.save(ctx, body);
   }
 
   /** Asks the generator for a draft (presidenza): the worker generates it in a few seconds. */

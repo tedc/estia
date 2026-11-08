@@ -19,6 +19,7 @@ import {
   solveTimetable,
   type Violation,
 } from './timetable-solver';
+import type { WishKind } from './timetable-wishes';
 
 export interface PlanningPost {
   teachingId: string;
@@ -46,6 +47,8 @@ export interface PlanningTerms {
 export interface PlanningSettings extends TimetableWeekSettings {
   profile: SchoolProfile;
   acceptsWishes: boolean;
+  /** The kinds of wish the school takes (ORA-5): the others are left out; all when absent. */
+  wishKinds?: readonly WishKind[];
   weights: Partial<SolverWeights> | null;
 }
 
@@ -143,16 +146,22 @@ export function prepareSolverInput(
   const teachers: SolverTeacher[] = [...teacherIds].map((id) => {
     const t = termsOf.get(id);
     if (!t) return { id };
+    const takes = (k: WishKind) => !settings.wishKinds || settings.wishKinds.includes(k);
+    const taken = {
+      freeDayAmong: takes('free_day') ? t.freeDayAmong : [],
+      startFrom: takes('start_from') ? t.startFrom : null,
+      endBy: takes('end_by') ? t.endBy : null,
+    };
     const wishes = {
-      ...(t.freeDayAmong.length > 0 ? { freeDayAmong: t.freeDayAmong } : {}),
-      ...(t.startFrom !== null ? { startFrom: t.startFrom } : {}),
-      ...(t.endBy !== null ? { endBy: t.endBy } : {}),
+      ...(taken.freeDayAmong.length > 0 ? { freeDayAmong: taken.freeDayAmong } : {}),
+      ...(taken.startFrom !== null ? { startFrom: taken.startFrom } : {}),
+      ...(taken.endBy !== null ? { endBy: taken.endBy } : {}),
     };
     return {
       id,
       ...(t.unavailable.length > 0 ? { unavailable: t.unavailable } : {}),
       ...(t.maxPerDay !== null ? { maxPerDay: t.maxPerDay } : {}),
-      ...(hasWishes(t) ? { wishes } : {}),
+      ...(hasWishes(taken) ? { wishes } : {}),
     };
   });
 

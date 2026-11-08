@@ -99,6 +99,7 @@ describe('contracts repeat the domain vocabularies of the modules', () => {
       domain.TIMETABLE_DRAFT_STATUSES,
     ],
     ['EMPLOYMENT_KINDS', contracts.EMPLOYMENT_KINDS, domain.EMPLOYMENT_KINDS],
+    ['WISH_KINDS', contracts.WISH_KINDS, domain.WISH_KINDS],
     ['REPORT_STATES', contracts.REPORT_STATES, domain.REPORT_STATES],
     ['APPOINTMENT_STATUSES', contracts.APPOINTMENT_STATUSES, domain.APPOINTMENT_STATUSES],
     ['ANNUAL_MINUTES_BASES', contracts.ANNUAL_MINUTES_BASES, domain.ANNUAL_MINUTES_BASES],
