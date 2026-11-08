@@ -17,12 +17,14 @@ import {
 import { and, eq, inArray, isNotNull, isNull } from 'drizzle-orm';
 import { calendarSettings, lessonCalendar } from '../calendar/school-calendar';
 import { todayInItaly } from '../common/access';
+import { attendanceOptionsOf } from '../school-settings/criteria';
 import { lateWithdrawals } from './withdrawals';
 
 /**
  * Year validity (DPR 122/2009, art. 14, c. 7) of some students of one class, in one pass.
  * Minutes missed: a full-day absence costs the lessons the class actually had that day (the
  * register is the timetable); other events carry their minutes. Unknown without a monte ore.
+ * «At risk» from the share of the allowed absences the school chose (`RISK` in `criteria.ts`).
  */
 export async function yearValidity(
   tx: TenantTransaction,
@@ -100,6 +102,8 @@ export async function yearValidity(
       ? dayLessons.filter((l) => l.date === e.date).reduce((sum, l) => sum + l.minutes, 0)
       : (e.minutes ?? 0);
   const annualMinutes = classGroup ? (await annualMinutesOf(tx, classGroup)).minutes : null;
+  // From which share of the allowed absences the school warns: its choice, 0.8 by default.
+  const options = await attendanceOptionsOf(tx);
   // Withdrawn after 15 March: the year is not valid, whatever was recorded before (SEG-3).
   const withdrawn = classGroupId
     ? await lateWithdrawals(tx, classGroupId, studentIds)
@@ -112,7 +116,7 @@ export async function yearValidity(
       .filter((e) => derogated.has(e.id))
       .reduce((sum, e) => sum + minutesOf(e), 0);
     const validity: AttendanceValidityResponse = annualMinutes
-      ? attendanceValidity({ annualMinutes, absentMinutes, derogatedMinutes })
+      ? attendanceValidity({ annualMinutes, absentMinutes, derogatedMinutes }, options)
       : {
           status: 'unknown',
           allowedAbsentMinutes: null,

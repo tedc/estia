@@ -42,8 +42,20 @@ describe.skipIf(!HAS_TEST_DATABASE)('school criteria, end to end', () => {
     ],
     [
       'risk-settings',
-      { absenceShare: 0.15, gradeDrop: 1, disciplinaryNotes: 3, insufficientSubjects: 3 },
-      { absenceShare: 0.05, gradeDrop: 0.5, disciplinaryNotes: 1, insufficientSubjects: 1 },
+      {
+        absenceShare: 0.15,
+        gradeDrop: 1,
+        disciplinaryNotes: 3,
+        insufficientSubjects: 3,
+        attendanceWarningShare: 0.8,
+      },
+      {
+        absenceShare: 0.05,
+        gradeDrop: 0.5,
+        disciplinaryNotes: 1,
+        insufficientSubjects: 1,
+        attendanceWarningShare: 0.7,
+      },
     ],
     [
       'hours-settings',

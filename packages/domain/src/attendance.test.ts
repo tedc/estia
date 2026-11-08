@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { attendanceValidity } from './attendance';
+import { attendanceValidity, DEFAULT_ATTENDANCE_OPTIONS } from './attendance';
 
 // 32 hours a week × 33 weeks: a common timetable for a professional institute.
 const ANNUAL_MINUTES = 32 * 33 * 60;
@@ -72,6 +72,35 @@ describe('attendanceValidity', () => {
         { warningShare: 0.9 },
       ).status,
     ).toBe('ok');
+  });
+
+  it('flags at the share the school chose', () => {
+    const allowed = ALLOWED;
+    const totals = (absentMinutes: number) => ({
+      annualMinutes: ANNUAL_MINUTES,
+      absentMinutes,
+      derogatedMinutes: 0,
+    });
+    // Half of the allowed absences: ok by default, at risk for a school that warns at 50%.
+    const half = Math.ceil(allowed / 2);
+    expect(attendanceValidity(totals(half)).status).toBe('ok');
+    expect(attendanceValidity(totals(half), { warningShare: 0.5 }).status).toBe('at_risk');
+    // At 1 the warning comes only on reaching the limit; over it is over the limit anyway.
+    expect(attendanceValidity(totals(allowed - 1), { warningShare: 1 }).status).toBe('ok');
+    expect(attendanceValidity(totals(allowed), { warningShare: 1 }).status).toBe('at_risk');
+    expect(attendanceValidity(totals(allowed + 1), { warningShare: 0.5 }).status).toBe(
+      'over_limit',
+    );
+    expect(DEFAULT_ATTENDANCE_OPTIONS.warningShare).toBe(0.8);
+  });
+
+  it.each([0, -0.1, 1.01, Number.NaN])('rejects a warning share of %s', (warningShare) => {
+    expect(() =>
+      attendanceValidity(
+        { annualMinutes: ANNUAL_MINUTES, absentMinutes: 0, derogatedMinutes: 0 },
+        { warningShare },
+      ),
+    ).toThrow(/warningShare/);
   });
 
   it.each([

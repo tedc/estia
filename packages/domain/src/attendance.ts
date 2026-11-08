@@ -13,8 +13,15 @@ export interface AttendanceTotals {
   derogatedMinutes: number;
 }
 
+/**
+ * Choices of the school (`schools.attendance_warning_share`), not of the law: the three quarters
+ * of attendance are of the law and stay a constant below.
+ */
 export interface AttendanceOptions {
-  /** Share of the limit at which the student is flagged, e.g. 0.8 = 80% of allowed absences. */
+  /**
+   * Share of the limit at which the student is flagged «at risk», e.g. 0.8 = 80% of the allowed
+   * absences. Greater than 0, at most 1 (1: flagged only on reaching the limit).
+   */
   warningShare: number;
 }
 
@@ -39,6 +46,7 @@ export function attendanceValidity(
   options: AttendanceOptions = DEFAULT_ATTENDANCE_OPTIONS,
 ): AttendanceValidity {
   assertNonNegative(totals);
+  assertWarningShare(options.warningShare);
   const allowedAbsentMinutes = Math.floor(totals.annualMinutes * (1 - REQUIRED_ATTENDANCE_SHARE));
   const countedAbsentMinutes = Math.max(0, totals.absentMinutes - totals.derogatedMinutes);
   const remainingMinutes = Math.max(0, allowedAbsentMinutes - countedAbsentMinutes);
@@ -48,6 +56,12 @@ export function attendanceValidity(
   else if (countedAbsentMinutes >= allowedAbsentMinutes * options.warningShare) status = 'at_risk';
 
   return { status, allowedAbsentMinutes, countedAbsentMinutes, remainingMinutes };
+}
+
+function assertWarningShare(share: number): void {
+  if (!Number.isFinite(share) || share <= 0 || share > 1) {
+    throw new RangeError(`warningShare must be greater than 0 and at most 1, got ${share}`);
+  }
 }
 
 function assertNonNegative(totals: AttendanceTotals): void {

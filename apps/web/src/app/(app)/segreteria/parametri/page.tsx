@@ -15,6 +15,7 @@ import { Block, ErrorNote, Loading, PageHead } from '@/components/ui';
 import { useLoad } from '@/components/use-load';
 import { useCurrentYear } from '@/components/use-year';
 import { formatDate } from '@/lib/format';
+import { RiskSettingsBlock } from './risk-settings-block';
 
 const DEADLINES = [
   ['peiInitial', 'PEI, approvazione iniziale'],
@@ -27,7 +28,8 @@ const DEADLINES = [
 
 /**
  * The parameters the presidenza decides: limits on assessments (with the deliberation of the
- * teachers' board), what guardians of an adult student see, the deadlines of PEI, PDP and PFI.
+ * teachers' board), what guardians of an adult student see, when absences and dropping out are
+ * flagged, the deadlines of PEI, PDP and PFI.
  * The calendar and the hours for messages have their own pages.
  */
 export default function SchoolSettingsPage() {
@@ -191,6 +193,7 @@ export default function SchoolSettingsPage() {
             </button>
           </form>
         </Block>
+        <RiskSettingsBlock />
         <Block title="Scadenze di PEI, PDP e PFI" hint="Giorno e mese, ogni anno">
           {data.deadlines ? (
             <form
