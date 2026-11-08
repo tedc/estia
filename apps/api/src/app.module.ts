@@ -65,6 +65,8 @@ import { MeetingsController } from './meetings/meetings.controller';
 import { MeetingsService } from './meetings/meetings.service';
 import { MessagesController } from './messages/messages.controller';
 import { MessagesService } from './messages/messages.service';
+import { NoteCategoriesController } from './notes/note-categories.controller';
+import { NoteCategoriesService } from './notes/note-categories.service';
 import { NotificationsController } from './notifications/notifications.controller';
 import { NotificationsService } from './notifications/notifications.service';
 import { OfficeController } from './office/office.controller';
@@ -176,6 +178,7 @@ export class AppModule implements OnApplicationShutdown {
         TripsController,
         CoverController,
         AvailabilityTypesController,
+        NoteCategoriesController,
         MessagesController,
         NotificationsController,
         AttachmentsController,
@@ -244,6 +247,7 @@ export class AppModule implements OnApplicationShutdown {
         TripsService,
         CoverService,
         AvailabilityTypesService,
+        NoteCategoriesService,
         MessagesService,
         NotificationsService,
         AttachmentsService,

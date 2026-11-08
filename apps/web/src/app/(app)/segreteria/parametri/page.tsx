@@ -15,6 +15,7 @@ import { Block, ErrorNote, Loading, PageHead } from '@/components/ui';
 import { useLoad } from '@/components/use-load';
 import { useCurrentYear } from '@/components/use-year';
 import { formatDate } from '@/lib/format';
+import { NoteCategoriesBlock } from './note-categories-block';
 
 const DEADLINES = [
   ['peiInitial', 'PEI, approvazione iniziale'],
@@ -27,7 +28,8 @@ const DEADLINES = [
 
 /**
  * The parameters the presidenza decides: limits on assessments (with the deliberation of the
- * teachers' board), what guardians of an adult student see, the deadlines of PEI, PDP and PFI.
+ * teachers' board), what guardians of an adult student see, the deadlines of PEI, PDP and PFI,
+ * the categories of note.
  * The calendar and the hours for messages have their own pages.
  */
 export default function SchoolSettingsPage() {
@@ -231,6 +233,7 @@ export default function SchoolSettingsPage() {
             </p>
           )}
         </Block>
+        <NoteCategoriesBlock />
       </div>
     </>
   );

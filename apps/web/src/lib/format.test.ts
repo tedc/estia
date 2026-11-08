@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { parseEuro } from './format';
+import { noteLabel, parseEuro } from './format';
+
+describe('noteLabel', () => {
+  it("names a note by the school's category, or by its kind without one", () => {
+    expect(noteLabel({ kind: 'didactic', category: { label: 'Nota di merito' } })).toBe(
+      'Nota di merito',
+    );
+    expect(noteLabel({ kind: 'disciplinary', category: null })).toBe('Disciplinare');
+    expect(noteLabel({ kind: 'unknown_kind', category: null })).toBe('unknown_kind');
+  });
+});
 
 describe('parseEuro', () => {
   it('reads amounts written the Italian way', () => {

@@ -5,7 +5,7 @@ import { useFamilyData } from '@/components/family';
 import { useSession } from '@/components/session';
 import { StudentGrades } from '@/components/student-grades';
 import { Block, ErrorNote, Loading } from '@/components/ui';
-import { formatDate } from '@/lib/format';
+import { formatDate, noteLabel } from '@/lib/format';
 
 /** Grades by subject with the trend, and the notes the school made visible. */
 export default function FamilyProgressPage() {
@@ -25,10 +25,10 @@ export default function FamilyProgressPage() {
         ) : (
           <div className="stack" style={{ marginTop: 12 }}>
             {notes.map((n) => (
-              <div key={n.id} className={`note${n.kind === 'disciplinary' ? ' red' : ''}`}>
+              <div key={n.id} className={`note${n.countsAsDisciplinary ? ' red' : ''}`}>
                 <p>{n.text}</p>
                 <p className="label">
-                  {n.kind === 'disciplinary' ? 'Disciplinare' : 'Didattica'}, {formatDate(n.date)},{' '}
+                  {noteLabel(n)}, {formatDate(n.date)},{' '}
                   {personName(n.authorId) === 'Docente' ? 'dal docente' : personName(n.authorId)}
                 </p>
               </div>

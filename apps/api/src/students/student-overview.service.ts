@@ -22,7 +22,7 @@ import { and, asc, eq, gte, inArray, isNull, lte, or } from 'drizzle-orm';
 import { classOfStudent, relationToStudent, todayInItaly } from '../common/access';
 import { SchoolActions } from '../common/actions';
 import { notFound } from '../common/api-errors';
-import { cancellationOf } from '../register/cancellation';
+import { categoriesById, toNote } from '../notes/note-categories.service';
 import { toAttendanceEvent, toGrade } from '../register/register.service';
 import type { SchoolContext } from '../school-context/school-context';
 import { gradeSettingsOf } from '../school-settings/school-settings.service';
@@ -113,23 +113,20 @@ export class StudentOverviewService {
               ),
             )
         : [];
+      const categories = await categoriesById(tx);
       const studentNotes = dedupe(noteRows.map((r) => r.note))
         .filter((n) => {
           const linked = links.filter((l) => l.noteId === n.id).map((l) => l.studentId);
           return linked.length === 0 || linked.includes(studentId);
         })
         .filter((n) => !family || (n.visibleToFamily && !n.cancelledAt))
-        .map((n) => ({
-          id: n.id,
-          classGroupId: n.classGroupId,
-          kind: n.kind,
-          date: n.date,
-          text: n.text,
-          authorId: n.authorId,
-          studentIds: links.filter((l) => l.noteId === n.id).map((l) => l.studentId),
-          visibleToFamily: n.visibleToFamily,
-          cancellation: cancellationOf(n),
-        }));
+        .map((n) =>
+          toNote(
+            n,
+            links.filter((l) => l.noteId === n.id).map((l) => l.studentId),
+            categories,
+          ),
+        );
 
       return {
         student: { id: student.id, givenName: student.givenName, familyName: student.familyName },

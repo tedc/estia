@@ -1,13 +1,18 @@
 'use client';
 
-import { type Communication, CommunicationSchema } from '@registro/contracts';
+import {
+  type Communication,
+  CommunicationSchema,
+  NoteCategoryListSchema,
+} from '@registro/contracts';
 import { type FormEvent, useEffect, useState } from 'react';
 import { z } from 'zod';
 import { Checkbox, SelectField } from '@/components/fields';
 import { useSession } from '@/components/session';
 import { useToast } from '@/components/toast';
-import { Block, Dialog, Empty, Meter } from '@/components/ui';
-import { CLASS_EVENT_LABELS, hours, ordinal, shortDate, TAG_LABELS } from '@/lib/format';
+import { Block, Dialog, Empty, Loading, Meter } from '@/components/ui';
+import { useLoad } from '@/components/use-load';
+import { CLASS_EVENT_LABELS, hours, noteLabel, ordinal, shortDate, TAG_LABELS } from '@/lib/format';
 import type { DayData } from './day-data';
 import { CancelDialog } from './hours-table';
 
@@ -233,10 +238,10 @@ export function DayNotes({
       ) : (
         <div className="stack" style={{ marginTop: 12 }}>
           {notes.map((n) => (
-            <div key={n.id} className={`note${n.kind === 'disciplinary' ? ' red' : ''}`}>
+            <div key={n.id} className={`note${n.countsAsDisciplinary ? ' red' : ''}`}>
               <p>{n.text}</p>
               <p className="label">
-                {n.kind === 'disciplinary' ? 'Disciplinare' : 'Didattica'},{' '}
+                {noteLabel(n)},{' '}
                 {n.studentIds.length ? n.studentIds.map(name).join(', ') : 'tutta la classe'},{' '}
                 {personName(n.authorId)}
                 {n.visibleToFamily ? '' : ', non visibile alle famiglie'}
@@ -279,6 +284,20 @@ export function NoteDialog({
 }) {
   const { call } = useSession();
   const toast = useToast();
+  // The school's categories in use; without any, the two kinds of the register.
+  const { data: categories } = useLoad(
+    () =>
+      call('/note-categories', { schema: NoteCategoryListSchema })
+        .then((list) => list.filter((c) => !c.archived))
+        .catch(() => []),
+    [call],
+  );
+  const [categoryId, setCategoryId] = useState<string | null>(null);
+  const [visible, setVisible] = useState(true);
+  const chosen = categories?.find((c) => c.id === categoryId) ?? categories?.[0] ?? null;
+  useEffect(() => {
+    if (chosen) setVisible(chosen.visibleToFamily);
+  }, [chosen]);
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = new FormData(e.currentTarget);
@@ -288,11 +307,11 @@ export function NoteDialog({
           method: 'POST',
           body: {
             classGroupId: classId,
-            kind: form.get('kind'),
+            ...(chosen ? { categoryId: chosen.id } : { kind: form.get('kind') }),
             date,
             text: String(form.get('text') ?? '').trim(),
             studentIds: form.getAll('studentIds').map(String),
-            visibleToFamily: form.get('visibleToFamily') === 'on',
+            visibleToFamily: visible,
           },
         }),
       'Nota registrata',
@@ -302,15 +321,27 @@ export function NoteDialog({
   return (
     <Dialog title="Nuova nota" onClose={onClose}>
       <form className="form" onSubmit={submit}>
-        <fieldset className="actions" style={{ border: 0, padding: 0, margin: 0 }}>
-          <legend className="label">Tipo</legend>
-          <label className="check">
-            <input type="radio" name="kind" value="didactic" defaultChecked /> Didattica
-          </label>
-          <label className="check">
-            <input type="radio" name="kind" value="disciplinary" /> Disciplinare
-          </label>
-        </fieldset>
+        {!categories ? (
+          <Loading rows={1} />
+        ) : chosen ? (
+          <SelectField
+            label="Categoria"
+            name="categoryId"
+            value={chosen.id}
+            onChange={(id) => setCategoryId(id)}
+            options={categories.map((c) => [c.id, c.label] as const)}
+          />
+        ) : (
+          <fieldset className="actions" style={{ border: 0, padding: 0, margin: 0 }}>
+            <legend className="label">Tipo</legend>
+            <label className="check">
+              <input type="radio" name="kind" value="didactic" defaultChecked /> Didattica
+            </label>
+            <label className="check">
+              <input type="radio" name="kind" value="disciplinary" /> Disciplinare
+            </label>
+          </fieldset>
+        )}
         <label className="field">
           Testo
           <textarea name="text" required minLength={3} maxLength={4000} />
@@ -327,7 +358,7 @@ export function NoteDialog({
             ))}
           </div>
         </fieldset>
-        <Checkbox name="visibleToFamily" defaultChecked>
+        <Checkbox name="visibleToFamily" checked={visible} onChange={setVisible}>
           Visibile alle famiglie
         </Checkbox>
         <div className="actions">

@@ -61,6 +61,7 @@ export const ID_PREFIX = {
   staffAbsence: 'sab',
   staffAvailability: 'avl',
   availabilityType: 'avt',
+  noteCategory: 'nct',
   hourBankEntry: 'hbk',
   conversation: 'cnv',
   message: 'msg',
