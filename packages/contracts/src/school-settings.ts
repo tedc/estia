@@ -172,7 +172,25 @@ export const TripSettingsSchema = z.object({
   classAwayPercent: z.number().int().min(1).max(100),
 });
 
+// Kept in sync with packages/domain/src/bookings.ts (a test in apps/api checks it).
+export const BOOKING_APPROVERS = ['office', 'presidenza'] as const;
+
+/** The school's rules for bookings of rooms and resources (RES-1). */
+export const BookingSettingsSchema = z.object({
+  /** The longest booking, in minutes. */
+  maxMinutes: z.number().int().min(15).max(1440),
+  /** The most weeks a weekly booking may span. */
+  maxRepeatWeeks: z.number().int().min(1).max(60),
+  /** A lesson of the timetable held in the resource makes it not bookable in that hour. */
+  timetableBlocks: z.boolean(),
+  /** Without a bell time for the lesson's hour, the lesson takes the whole day of the resource. */
+  unknownBellBlocksDay: z.boolean(),
+  /** Who approves the bookings of the resources that need it: the office or the presidenza. */
+  approvers: z.enum(BOOKING_APPROVERS),
+});
+
 export type TripSettings = z.infer<typeof TripSettingsSchema>;
+export type BookingSettings = z.infer<typeof BookingSettingsSchema>;
 export type TextbookCapsSettings = z.infer<typeof TextbookCapsSettingsSchema>;
 
 /**

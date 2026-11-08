@@ -7,6 +7,8 @@ import {
   AssessmentPaperSettingsSchema,
   type AssessmentSettings,
   AssessmentSettingsSchema,
+  type BookingSettings,
+  BookingSettingsSchema,
   type ClientAccessSettings,
   ClientAccessSettingsSchema,
   type CommunicationSettings,
@@ -97,6 +99,7 @@ import {
   ALBO,
   ASSESSMENT_PAPERS,
   ASSESSMENTS,
+  BOOKINGS,
   CLIENT_ACCESS,
   COMMUNICATIONS,
   COMPENSATION_REPORTS,
@@ -368,6 +371,21 @@ export class SchoolSettingsController {
     body: TextbookPublicationSettings,
   ) {
     return this.settings.updateCriteria(ctx, TEXTBOOK_PUBLICATION, body);
+  }
+
+  /** The rules of bookings of rooms and resources: lengths, weeks, timetable and approvers. */
+  @Get('booking-settings')
+  @ApiOkResponse({ schema: openApiSchema(BookingSettingsSchema) })
+  bookings(@CurrentSchool() ctx: SchoolContext) {
+    return this.settings.criteria(ctx, BOOKINGS);
+  }
+
+  @Post('booking-settings')
+  updateBookings(
+    @CurrentSchool() ctx: SchoolContext,
+    @Body(new ZodValidationPipe(BookingSettingsSchema)) body: BookingSettings,
+  ) {
+    return this.settings.updateCriteria(ctx, BOOKINGS, body);
   }
 
   /** From what share of its students on a trip a class counts as away. */

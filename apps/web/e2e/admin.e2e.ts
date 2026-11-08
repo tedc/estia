@@ -1271,6 +1271,13 @@ test('statistiche, prenotazioni, libri e competenze', async ({ page }) => {
   await res.getByLabel('Nome').fill('Laboratorio di chimica');
   await res.getByRole('button', { name: 'Aggiungi' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Risorsa aggiunta' })).toBeVisible();
+  // The school's rules for bookings: the presidenza changes them (RES-1).
+  await expect(page.getByRole('heading', { name: 'Regole delle prenotazioni' })).toBeVisible();
+  await page.getByLabel('Settimane al massimo di una prenotazione settimanale').fill('30');
+  await page.getByRole('button', { name: 'Salva le regole' }).click();
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Regole delle prenotazioni salvate' }),
+  ).toBeVisible();
 
   await page.goto('/competenze');
   await page.getByRole('button', { name: 'Crea il modello ministeriale' }).click();
@@ -1285,9 +1292,18 @@ test('statistiche, prenotazioni, libri e competenze', async ({ page }) => {
   await fillDate(page, 'Giorno', nextSchoolDay());
   await page.getByLabel('Per che cosa').fill('Esperienza sulle soluzioni');
   await expectAccessible(page);
-  await page.getByRole('button', { name: 'Prenota' }).click();
+  await page.getByRole('button', { name: 'Prenota', exact: true }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Prenotato' })).toBeVisible();
   await expect(page.getByText('Esperienza sulle soluzioni')).toBeVisible();
+  // Every week for three weeks from the week after, all or nothing.
+  const inWeeks = (weeks: number) =>
+    new Date(Date.parse(nextSchoolDay()) + weeks * 7 * 86_400_000).toISOString().slice(0, 10);
+  await fillDate(page, 'Giorno', inWeeks(1));
+  await page.getByText('Ogni settimana, stesso giorno e stessa ora').click();
+  await fillDate(page, 'Fino al', inWeeks(3));
+  await page.getByLabel('Per che cosa').fill('Laboratorio settimanale');
+  await page.getByRole('button', { name: 'Prenota', exact: true }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Prenotato' }).last()).toBeVisible();
 
   await page.goto('/libri');
   await page.getByRole('button', { name: 'Proponi un libro' }).click();
@@ -1301,7 +1317,7 @@ test('statistiche, prenotazioni, libri e competenze', async ({ page }) => {
   await pick(book, 'Materia', art ?? '');
   await book.getByLabel('Titolo').fill('Itinerario nell’arte');
   await book.getByLabel('Autori').fill('Cricco, Di Teodoro');
-  await book.getByLabel('Editore').fill('Zanichelli');
+  await book.getByLabel('Editore', { exact: true }).fill('Zanichelli');
   await book.getByLabel('Prezzo in euro').fill('32,50');
   await expectAccessible(page);
   await book.getByRole('button', { name: 'Proponi' }).click();

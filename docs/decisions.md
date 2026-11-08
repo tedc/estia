@@ -2863,3 +2863,27 @@ serve un'informativa specifica: l'endpoint passa per i server del fornitore del 
 Apple, Mozilla, Microsoft, anche fuori dall'UE) che vedono solo che arriva un messaggio cifrato;
 l'elenco dei servizi push (`DEFAULT_PUSH_SERVICE_HOSTS`) è scritto a memoria e va confermato con i
 browser reali; nessuna prova su Chrome, Firefox o iPhone (iOS 16.4+, con il registro sulla Home).
+
+### 2026-11-08 — Prenotazioni settimanali, approvazione e orario delle aule (RES-1)
+
+Una prenotazione «ogni settimana fino al» è una riga per settimana con lo stesso `series_id`,
+inserite in un'unica istruzione: se una settimana è occupata il vincolo di esclusione rifiuta
+tutto (409 `overlaps`), niente prenotazioni a metà. La settimana segue l'orologio italiano: col
+cambio dell'ora legale l'ora resta la stessa. Una risorsa può chiedere l'approvazione
+(`resources.needs_approval`): le sue prenotazioni nascono `pending` e tengono già l'orario
+(primo arrivato), finché chi approva le approva o le rifiuta; il rifiuto è un annullamento con
+il motivo, così l'atto resta. L'orario dice in quale aula si fa un'ora
+(`timetable_entries.resource_id`): in quell'ora la risorsa non si prenota (409
+`resource_in_timetable`), e l'ora della lezione si legge con le campanelle del plesso della
+classe, non di quello dell'aula (come nel resto del registro); due classi diverse nella stessa
+aula alla stessa ora sono rifiutate (422 `resource_double_booked`), la compresenza della stessa
+classe no. Nulla è fisso: la durata massima, le settimane massime, se l'orario blocca, se un'ora
+senza campanella occupa tutto il giorno e chi approva (segreteria o solo presidenza) sono scelte
+della scuola (`schools.booking_*`, `GET/POST school/booking-settings`), con i valori di prima come
+punto di partenza. Senza orario delle campanelle si preferisce rifiutare che sovrapporre: la
+lezione occupa la giornata, finché la scuola non inserisce le ore o non sceglie diversamente.
+Un'approvazione è un atto: un trigger (`registro_guard_booking_approval`) impedisce che una
+prenotazione approvata torni in attesa o che l'approvazione si riscriva.
+**Da verificare**: se per legge o regolamento in alcuni casi debba approvare la presidenza (per
+esempio l'aula magna per le assemblee); ora è una scelta della scuola, con la segreteria
+all'inizio.

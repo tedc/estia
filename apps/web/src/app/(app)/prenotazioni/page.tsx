@@ -1,7 +1,11 @@
 'use client';
 
+import { CheckIcon, HourglassIcon, RepeatIcon } from '@phosphor-icons/react';
 import {
+  BookedResourceSchema,
   NamedSchema,
+  type PendingBooking,
+  PendingBookingSchema,
   RESOURCE_KINDS,
   type ResourceBooking,
   ResourceBookingSchema,
@@ -9,7 +13,7 @@ import {
 } from '@registro/contracts';
 import { useEffect, useState } from 'react';
 import { z } from 'zod';
-import { DateField, SelectField, TimeField } from '@/components/fields';
+import { Checkbox, DateField, SelectField, TimeField } from '@/components/fields';
 import { CancelDialog } from '@/components/register/hours-table';
 import { useSession } from '@/components/session';
 import { useToast } from '@/components/toast';
@@ -26,10 +30,13 @@ import {
   romeOffset,
   todayIso,
 } from '@/lib/format';
+import { BookingSettingsBlock } from './booking-settings-block';
 
 /**
- * Rooms, labs, the gym and devices: the week of bookings of each, and a booking in two fields.
- * Two bookings that overlap are refused by the database, and the API says so.
+ * Rooms, labs, the gym and devices: the week of bookings of each, and a booking in two fields,
+ * also every week up to a date. Two bookings that overlap, or a lab used by a lesson of the
+ * timetable, are refused by the API. A resource may need approval: its bookings wait, and who the
+ * school chose approves them here. The rules are the school's (block for the presidenza).
  */
 export default function BookingsPage() {
   const { call, can, me, myClasses } = useSession();
@@ -38,6 +45,8 @@ export default function BookingsPage() {
   const [week, setWeek] = useState(mondayOf(todayIso()));
   const [creating, setCreating] = useState(false);
   const [cancelling, setCancelling] = useState<ResourceBooking | null>(null);
+  const [rejecting, setRejecting] = useState<PendingBooking | null>(null);
+  const [weekly, setWeekly] = useState(false);
   const resources = useLoad(() => call('/resources', { schema: z.array(ResourceSchema) }), [call]);
   const live = (resources.data ?? []).filter((r) => !r.cancellation);
   useEffect(() => {
@@ -53,6 +62,41 @@ export default function BookingsPage() {
       { schema: z.array(ResourceBookingSchema) },
     );
   }, [call, resourceId, week]);
+  // Who approves is the school's choice: a 403 here only means it is someone else.
+  const pending = useLoad(
+    async () =>
+      can.office
+        ? call('/resource-bookings/pending', { schema: z.array(PendingBookingSchema) }).catch(
+            () => null,
+          )
+        : null,
+    [call, can.office],
+  );
+  const reloadAll = () => {
+    void bookings.reload();
+    void pending.reload();
+  };
+
+  async function approve(b: PendingBooking) {
+    if (
+      await toast.run(
+        () => call(`/resource-bookings/${b.id}/approve`, { method: 'POST', body: {} }),
+        'Prenotazione approvata',
+      )
+    )
+      reloadAll();
+  }
+
+  async function setApproval(needsApproval: boolean) {
+    if (
+      await toast.run(
+        () =>
+          call(`/resources/${resourceId}/approval`, { method: 'POST', body: { needsApproval } }),
+        needsApproval ? 'Le prenotazioni ora vanno approvate' : 'Prenotazioni senza approvazione',
+      )
+    )
+      void resources.reload();
+  }
 
   if (resources.error) return <ErrorNote error={resources.error} retry={resources.reload} />;
   if (!resources.data) return <Loading />;
@@ -94,6 +138,20 @@ export default function BookingsPage() {
                     ] as const,
                 )}
               />
+              {resource && can.office ? (
+                <Checkbox
+                  key={`${resource.id}-${resource.needsApproval}`}
+                  defaultChecked={resource.needsApproval}
+                  onChange={(checked) => void setApproval(checked)}
+                >
+                  Le prenotazioni di questa risorsa vanno approvate
+                </Checkbox>
+              ) : resource?.needsApproval ? (
+                <p className="label">
+                  <HourglassIcon size={14} aria-hidden="true" /> Le prenotazioni di questa risorsa
+                  restano in attesa finché la scuola non le approva.
+                </p>
+              ) : null}
               <form
                 className="form"
                 onSubmit={async (e) => {
@@ -103,24 +161,27 @@ export default function BookingsPage() {
                   const date = String(f.get('date'));
                   const at = (t: string) => `${date}T${t}:00${romeOffset(date)}`;
                   const classGroupId = String(f.get('classGroupId') ?? '');
-                  if (
-                    await toast.run(
-                      () =>
-                        call(`/resources/${resourceId}/bookings`, {
-                          method: 'POST',
-                          body: {
-                            startsAt: at(String(f.get('from'))),
-                            endsAt: at(String(f.get('to'))),
-                            purpose: String(f.get('purpose')).trim(),
-                            ...(classGroupId ? { classGroupId } : {}),
-                          },
-                        }),
-                      'Prenotato',
-                    )
-                  ) {
+                  const until = String(f.get('until') ?? '');
+                  const result = await toast.run(
+                    () =>
+                      call(`/resources/${resourceId}/bookings`, {
+                        method: 'POST',
+                        schema: BookedResourceSchema,
+                        body: {
+                          startsAt: at(String(f.get('from'))),
+                          endsAt: at(String(f.get('to'))),
+                          purpose: String(f.get('purpose')).trim(),
+                          ...(classGroupId ? { classGroupId } : {}),
+                          ...(weekly && until ? { repeat: { every: 'week', until } } : {}),
+                        },
+                      }),
+                    resource?.needsApproval ? 'Prenotato: in attesa di approvazione' : 'Prenotato',
+                  );
+                  if (result) {
                     form.reset();
+                    setWeekly(false);
                     setWeek(mondayOf(date));
-                    void bookings.reload();
+                    reloadAll();
                   }
                 }}
               >
@@ -135,6 +196,18 @@ export default function BookingsPage() {
                   <TimeField label="Dalle" name="from" required defaultValue="10:10" />
                   <TimeField label="Alle" name="to" required defaultValue="11:10" />
                 </div>
+                <Checkbox checked={weekly} onChange={setWeekly}>
+                  Ogni settimana, stesso giorno e stessa ora
+                </Checkbox>
+                {weekly ? (
+                  <DateField
+                    label="Fino al"
+                    name="until"
+                    required
+                    min={todayIso()}
+                    hint="Si prenotano tutte le settimane o nessuna, se una è già occupata"
+                  />
+                ) : null}
                 <label className="field">
                   Per che cosa
                   <input
@@ -194,8 +267,17 @@ export default function BookingsPage() {
                               </strong>
                               <div className="what">
                                 {b.purpose}
-                                <small>{b.bookedByName}</small>
+                                <small>
+                                  {b.bookedByName}
+                                  {b.seriesId ? ', ogni settimana' : ''}
+                                </small>
                               </div>
+                              {b.seriesId ? (
+                                <RepeatIcon size={16} aria-label="Ogni settimana" />
+                              ) : null}
+                              {b.status === 'pending' ? (
+                                <span className="tag amber">In attesa di approvazione</span>
+                              ) : null}
                               {b.bookedBy === me.user.id || can.office ? (
                                 <button
                                   type="button"
@@ -218,6 +300,48 @@ export default function BookingsPage() {
               </ul>
             )}
           </Block>
+          {pending.data && pending.data.length > 0 ? (
+            <Block
+              className="wide"
+              title="Da approvare"
+              hint="Prenotazioni delle risorse che la scuola vuole approvare prima"
+            >
+              <ul className="plain todo-list">
+                {pending.data.map((b) => (
+                  <li key={b.id} className="todo">
+                    <HourglassIcon size={20} aria-hidden="true" />
+                    <div className="what">
+                      <strong>
+                        {b.resourceName}, {longDate(dateOfInstant(b.startsAt))}{' '}
+                        {clockOf(b.startsAt)}–{clockOf(b.endsAt)}
+                      </strong>
+                      <small>
+                        {b.purpose}, {b.bookedByName}
+                      </small>
+                    </div>
+                    <div className="actions">
+                      <button
+                        type="button"
+                        className="btn small accent"
+                        onClick={() => void approve(b)}
+                      >
+                        <CheckIcon size={14} aria-hidden="true" /> Approva
+                      </button>
+                      <button
+                        type="button"
+                        className="btn small ghost"
+                        aria-label={`Rifiuta la prenotazione di ${b.bookedByName}: ${b.resourceName}`}
+                        onClick={() => setRejecting(b)}
+                      >
+                        Rifiuta
+                      </button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </Block>
+          ) : null}
+          {can.office ? <BookingSettingsBlock /> : null}
         </div>
       )}
       {creating ? (
@@ -226,6 +350,29 @@ export default function BookingsPage() {
           onDone={() => {
             setCreating(false);
             void resources.reload();
+          }}
+        />
+      ) : null}
+      {rejecting ? (
+        <CancelDialog
+          title="Rifiuta la prenotazione"
+          hint="Chi ha prenotato vede il motivo; l’orario torna libero."
+          confirm="Rifiuta la prenotazione"
+          onClose={() => setRejecting(null)}
+          onConfirm={async (reason) => {
+            if (
+              await toast.run(
+                () =>
+                  call(`/resource-bookings/${rejecting.id}/reject`, {
+                    method: 'POST',
+                    body: { reason },
+                  }),
+                'Prenotazione rifiutata',
+              )
+            ) {
+              setRejecting(null);
+              reloadAll();
+            }
           }}
         />
       ) : null}
@@ -271,6 +418,7 @@ function NewResource({ onClose, onDone }: { onClose: () => void; onDone: () => v
           const f = new FormData(e.currentTarget);
           const campusId = String(f.get('campusId') ?? '');
           const capacity = String(f.get('capacity') ?? '');
+          const needsApproval = f.get('needsApproval') === 'on';
           if (
             await toast.run(
               () =>
@@ -281,6 +429,7 @@ function NewResource({ onClose, onDone }: { onClose: () => void; onDone: () => v
                     name: String(f.get('name')).trim(),
                     ...(campusId ? { campusId } : {}),
                     ...(capacity ? { capacity: Number(capacity) } : {}),
+                    needsApproval,
                   },
                 }),
               'Risorsa aggiunta',
@@ -319,6 +468,7 @@ function NewResource({ onClose, onDone }: { onClose: () => void; onDone: () => v
             <input type="number" name="capacity" min={1} max={1000} />
           </label>
         </div>
+        <Checkbox name="needsApproval">Le prenotazioni vanno approvate</Checkbox>
         <button type="submit" className="btn accent" style={{ width: 'fit-content' }}>
           Aggiungi
         </button>

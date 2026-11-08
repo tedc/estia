@@ -66,4 +66,48 @@ describe.skipIf(!HAS_TEST_DATABASE)('resource bookings', () => {
       await run((tx) => tx.insert(resourceBookings).values(booking('12:00', '11:00'))),
     ).toMatch(/resource_bookings_interval_check/);
   });
+
+  it('keeps a pending booking in the slot; only status and approval change, not the booking', async () => {
+    const hall = {
+      id: newId('resource'),
+      schoolId: a.school.id,
+      kind: 'room' as const,
+      name: 'Aula magna',
+      needsApproval: true,
+      createdBy: a.teacher.id,
+    };
+    await run((tx) => tx.insert(resources).values(hall));
+    const pending = {
+      id: newId('resourceBooking'),
+      schoolId: a.school.id,
+      resourceId: hall.id,
+      startsAt: new Date('2026-11-06T09:00:00Z'),
+      endsAt: new Date('2026-11-06T11:00:00Z'),
+      purpose: 'Assemblea',
+      bookedBy: a.teacher.id,
+      status: 'pending' as const,
+    };
+    expect(await run((tx) => tx.insert(resourceBookings).values(pending))).toBe('no error');
+    expect(
+      await run((tx) =>
+        tx.insert(resourceBookings).values({ ...pending, id: newId('resourceBooking') }),
+      ),
+    ).toMatch(/resource_bookings_no_overlap/);
+    expect(
+      await run((tx) =>
+        tx
+          .update(resourceBookings)
+          .set({ status: 'approved', approvedBy: a.teacher.id, approvedAt: new Date() })
+          .where(eq(resourceBookings.id, pending.id)),
+      ),
+    ).toBe('no error');
+    expect(
+      await run((tx) =>
+        tx
+          .update(resourceBookings)
+          .set({ purpose: 'Altro' })
+          .where(eq(resourceBookings.id, pending.id)),
+      ),
+    ).toMatch(/permission denied/);
+  });
 });

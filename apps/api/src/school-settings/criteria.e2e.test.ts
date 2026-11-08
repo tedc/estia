@@ -114,6 +114,23 @@ describe.skipIf(!HAS_TEST_DATABASE)('school criteria, end to end', () => {
       },
     ],
     ['push-settings', { detail: 'kind' }, { detail: 'generic' }],
+    [
+      'booking-settings',
+      {
+        maxMinutes: 480,
+        maxRepeatWeeks: 40,
+        timetableBlocks: true,
+        unknownBellBlocksDay: true,
+        approvers: 'office',
+      },
+      {
+        maxMinutes: 240,
+        maxRepeatWeeks: 20,
+        timetableBlocks: false,
+        unknownBellBlocksDay: false,
+        approvers: 'presidenza',
+      },
+    ],
   ] as const;
 
   it('reads the defaults of the law and the usual practice', async () => {

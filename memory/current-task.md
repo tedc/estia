@@ -18,8 +18,8 @@ Titillium Web, colori del Ministero (`#0066CC`, `#003366`), icone Phosphor, cont
 su React Aria in tutte le schermate (`apps/web/src/components/fields.tsx`; negli e2e `pick`,
 `fillDate`, `fillTime` di `apps/web/e2e/fixtures.ts`). Dettagli: `docs/ui-design.md`.
 
-Migrazioni fino a 0226. `pnpm check` verde l'8/11 con il database attivo: dominio 676, db 197,
-api 778, web 17. E2e della webapp rilanciati l'8/11 **in dev**, contro API e web già accesi sulla
+Migrazioni fino a 0228. `pnpm check` verde l'8/11 con il database attivo: dominio 681, db 198,
+api 788, web 17. E2e della webapp rilanciati l'8/11 **in dev**, contro API e web già accesi sulla
 3101/3100 (`reuseExistingServer`: la build non serve): 60 su 60 con FAM-1 (il registro sul
 telefono di `phone.e2e.ts` a volte fallisce per lo scorrimento laterale con la macchina carica:
 si rilancia da solo). Il commit rilancia `pnpm check` da solo.
@@ -149,9 +149,14 @@ in `docs/decisions.md`). NOT-3 fatta l'8/11 (notifiche push con Web Push, browse
 `push_subscriptions`, testo scelto dalla scuola in Parametri, `sw.js` e attivazione da Notifiche;
 migrazioni 0225-0226; aperti: Playwright del blocco push in Parametri da rilanciare, prova su
 telefoni veri, default `generic` e informativa «Da verificare» in `docs/decisions.md`;
-e2e web dell'8/11, domenica: falliscono «statistiche, prenotazioni, libri»
-(`getByLabel('Editore')` trova due campi dalla TXT-2) e tre prove legate al giorno: supplenze SUB-7,
-bozza dell'orario, giornata del docente). Gli e2e web
+e2e web dell'8/11, domenica: falliscono tre prove legate al giorno: supplenze SUB-7,
+bozza dell'orario, giornata del docente). RES-1 fatta l'8/11 (prenotazioni settimanali tutto o
+niente, risorse con approvazione e blocco «Da approvare», aule nell'orario che bloccano le
+prenotazioni con le campanelle del plesso della classe, regole della scuola in
+`/school/booking-settings`; migrazioni 0227-0228; corretto anche «statistiche, prenotazioni,
+libri» negli e2e web, che ora passa; aperti in `docs/tasks/RES-1.md` e nel diario: giorni di
+chiusura, notifiche, colonna dell'aula nell'import e nella schermata dell'orario, serie intera;
+«Da verificare» chi approva). Gli e2e web
 di `admin.e2e.ts` e `teacher.e2e.ts` falliscono (10) solo perché l'API sulla 3101 serve un `dist`
 delle 19:54: riavviarla. Il worker acceso va riavviato dopo la build: chiama
 la funzione nuova della 0168 e `registro_schools_with_pending_convocations()` della 0205.

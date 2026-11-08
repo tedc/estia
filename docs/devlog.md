@@ -5,6 +5,24 @@ Breve: i dettagli stanno nei commit e nei documenti.
 
 
 
+## 2026-11-08: prenotazioni settimanali, approvazione e aule nell'orario (RES-1)
+
+Entrato: RES-1. Prenotazioni settimanali tutto o niente (`repeat: { every: 'week', until }`, una
+riga per settimana con lo stesso `series_id`, stessa ora anche col cambio dell'ora legale), risorse
+con approvazione (`pending` → `approved`, rifiuto = annullamento con motivo, `GET
+resource-bookings/pending`), aule nell'orario (`timetable_entries.resource_id`) che bloccano le
+prenotazioni con le campanelle del plesso della classe, due classi nella stessa aula rifiutate
+(422 `resource_double_booked`), regole della scuola in `GET/POST school/booking-settings` con il
+blocco «Regole delle prenotazioni» in Prenotazioni. Migrazioni 0227 (colonne) e 0228 (grant e
+trigger dell'approvazione). `pnpm check` verde con il database: dominio 681, db 198, api 788
+(`res-1.e2e.test.ts` 8), web 17; Playwright «statistiche, prenotazioni, libri e competenze» verde
+in dev. Aperto: le settimane non saltano i giorni di chiusura, nessuna notifica di approvazione o
+rifiuto, l'ora dell'orario in un'aula non guarda le prenotazioni già fatte, nessuna colonna
+dell'aula nell'import CSV né nella schermata dell'orario, annullare una serie intera, «Da
+verificare» chi approva in `docs/decisions.md`. Fuori da RES-1, falliscono in dev (data di
+domenica e stato del database di sviluppo): Playwright SUB-7 «firmato sul foglio» (accessibilità),
+«bozza dell'orario», `teacher.e2e.ts` «trova la sua giornata».
+
 ## 2026-11-08: notifiche push con Web Push (NOT-3)
 
 Entrato: NOT-3. Notifiche push con Web Push senza dipendenze (RFC 8291 provata con l'esempio

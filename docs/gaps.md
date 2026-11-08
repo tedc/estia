@@ -64,7 +64,6 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | [PERS-10](tasks/PERS-10.md) | Messe a disposizione (MAD) da un modulo pubblico | difficile | — |
 | [PERS-13](tasks/PERS-13.md) | Presenze del personale ATA: orario, timbrature, straordinari | difficile | — |
 | [STO-1](tasks/STO-1.md) | Fornitore S3 in UE per gli allegati | umano | — (serve l'umano: la scelta del fornitore in UE) |
-| [RES-1](tasks/RES-1.md) | Prenotazioni ricorrenti, approvazione e orario | difficile | — |
 | [STAT-1](tasks/STAT-1.md) | Valutazione d'impatto del rischio di dispersione | media | — |
 | [MOB-1](tasks/MOB-1.md) | App Capacitor iOS/Android | media | — |
 | [CLI-1](tasks/CLI-1.md) | Client TypeScript generato dall'OpenAPI | media | — |
@@ -293,6 +292,7 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | PERS-9: graduatorie d'istituto importate con anteprima, posti e convocazioni in ordine con le regole della scuola, email dal worker; l'accettazione crea l'account con invito, contratto, protocollo VII.1 e cattedra | 2026-11-08 |
 | PERS-11: certificati di servizio e dichiarazioni dal fascicolo, protocollati in uscita e riservati, PDF informatico con impronta o su carta come sceglie la scuola; il tipo `certificate` dello sportello lo evade la segreteria | 2026-11-08 |
 | PERS-12: decreti di assenza (PDF protocollato in uscita, riservato, nel fascicolo, uno per domanda) e conteggi per tipo di contratto nel saldo (comporto, fasce di retribuzione, primi giorni trattenuti, ferie e anzianità perse) con le regole della scuola | 2026-11-08 |
+| RES-1: prenotazioni settimanali tutto o niente, risorse con approvazione (in attesa, approvata, rifiutata con motivo), aule nell'orario che bloccano le prenotazioni; durata, settimane, orario e chi approva scelti dalla scuola | 2026-11-08 |
 | NOT-3: notifiche push con Web Push (cifratura e VAPID senza dipendenze), browser per persona in `push_subscriptions` solo verso i servizi push noti; testo sul telefono bloccato (tipo di novità o solo «c'è una novità») scelto dalla scuola | 2026-11-08 |
 | TXT-4: libri adottati per classe sulla pagina pubblica della scuola (solo gli approvati, mai chi li ha proposti) e CSV delle adozioni per librerie ed editori; pubblicare, prezzi, consigliati e separatore scelti dalla scuola | 2026-11-08 |
 | TXT-3: comodato d'uso dei libri: copie con inventario e stato, domande delle famiglie in graduatoria con i criteri della scuola nel suo ordine, soglia ISEE e domanda senza ISEE (fuori o in fondo) scelte dalla scuola, consegne solo su domanda accolta, restituzioni con lo stato, contributi e buoni libri | 2026-11-08 |
