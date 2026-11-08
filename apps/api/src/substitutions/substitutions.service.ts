@@ -37,10 +37,15 @@ import {
 import { type ActionRecord, SchoolActions } from '../common/actions';
 import { badRequest, notFound, unprocessable } from '../common/api-errors';
 import { notify } from '../common/notify';
+import {
+  cancelStandingPaperRecord,
+  requirePaperRecord,
+  standingPaperRecord,
+} from '../common/paper-records';
 import { cancellationBy, cancellationOf } from '../register/cancellation';
 import type { SchoolContext } from '../school-context/school-context';
 import { substitutionSignaturePolicyOf } from '../school-settings/criteria';
-import { signatureTraces, withProgress } from './signature-traces';
+import { PAPER_SIGNATURES, signatureTraces, withProgress } from './signature-traces';
 
 const REFUSALS = {
   substitute_is_absent_teacher: 'Il supplente non può essere il docente assente.',
@@ -98,17 +103,7 @@ export class SubstitutionsService {
           'substitution_signed',
           'Il supplente ha già firmato: annulla prima la firma o la lezione.',
         );
-      const onPaper = await tx
-        .select({ id: substitutionPaperSignatures.id })
-        .from(substitutionPaperSignatures)
-        .where(
-          and(
-            eq(substitutionPaperSignatures.substitutionId, substitutionId),
-            isNull(substitutionPaperSignatures.cancelledAt),
-          ),
-        )
-        .limit(1);
-      if (onPaper.length > 0)
+      if (await standingPaperRecord(tx, PAPER_SIGNATURES, substitutionId))
         throw unprocessable(
           'substitution_signed',
           'Il supplente ha firmato sul foglio: annulla prima il segno «firmato sul foglio».',
@@ -190,21 +185,14 @@ export class SubstitutionsService {
         .from(substitutions)
         .where(eq(substitutions.id, substitutionId));
       if (!row) throw notFound('substitution_not_found', 'Supplenza inesistente.');
-      const standing = await tx
-        .select({ id: substitutionPaperSignatures.id })
-        .from(substitutionPaperSignatures)
-        .where(
-          and(
-            eq(substitutionPaperSignatures.substitutionId, substitutionId),
-            isNull(substitutionPaperSignatures.cancelledAt),
-          ),
-        )
-        .limit(1);
-      const check = checkPaperSignature(await substitutionSignaturePolicyOf(tx), {
-        cancelled: row.cancelledAt !== null,
-        marked: standing.length > 0,
-      });
-      if (!check.ok) throw unprocessable(check.reason, PAPER_REFUSALS[check.reason]);
+      const standing = await standingPaperRecord(tx, PAPER_SIGNATURES, substitutionId);
+      requirePaperRecord(
+        checkPaperSignature(await substitutionSignaturePolicyOf(tx), {
+          cancelled: row.cancelledAt !== null,
+          marked: standing !== null,
+        }),
+        PAPER_REFUSALS,
+      );
       const id = newId('substitutionPaperSignature');
       // A second standing mark is refused by a unique index too (409).
       await tx.insert(substitutionPaperSignatures).values({
@@ -232,27 +220,20 @@ export class SubstitutionsService {
   ): Promise<CreatedResponse> {
     requireAnyRole(ctx, ADMIN_ROLES);
     return this.actions.write(ctx, async (tx) => {
-      const [mark] = await tx
-        .select({ id: substitutionPaperSignatures.id })
-        .from(substitutionPaperSignatures)
-        .where(
-          and(
-            eq(substitutionPaperSignatures.substitutionId, substitutionId),
-            isNull(substitutionPaperSignatures.cancelledAt),
-          ),
-        );
-      if (!mark)
-        throw notFound('paper_signature_not_found', 'La supplenza non è segnata come firmata.');
-      await tx
-        .update(substitutionPaperSignatures)
-        .set(cancellationBy(ctx, input.reason))
-        .where(eq(substitutionPaperSignatures.id, mark.id));
+      const markId = await cancelStandingPaperRecord(
+        tx,
+        ctx,
+        PAPER_SIGNATURES,
+        substitutionId,
+        input.reason,
+        { code: 'paper_signature_not_found', message: 'La supplenza non è segnata come firmata.' },
+      );
       return {
-        result: { id: mark.id },
+        result: { id: markId },
         record: {
           action: 'substitution.paper_sign_cancel',
           targetId: substitutionId,
-          details: { paperSignatureId: mark.id, reason: input.reason },
+          details: { paperSignatureId: markId, reason: input.reason },
         },
       };
     });
