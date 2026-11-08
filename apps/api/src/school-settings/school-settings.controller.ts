@@ -21,6 +21,8 @@ import {
   DelegationSettingsSchema,
   type DeliberationSettings,
   DeliberationSettingsSchema,
+  type ExtraHoursSettings,
+  ExtraHoursSettingsSchema,
   type GradeScaleSettings,
   GradeScaleSettingsSchema,
   type GradeSettings,
@@ -70,6 +72,7 @@ import {
   DEFAULT_SCRUTINY_MINUTES,
   DELEGATIONS,
   DELIBERATIONS,
+  EXTRA_HOURS,
   GRADE_SCALE,
   HOURS,
   MEETING_REMINDER,
@@ -467,5 +470,20 @@ export class SchoolSettingsController {
     @Body(new ZodValidationPipe(MeetingReminderSettingsSchema)) body: MeetingReminderSettings,
   ) {
     return this.settings.updateCriteria(ctx, MEETING_REMINDER, body);
+  }
+
+  /** Extra hours of the teachers: which support courses count, a substitution as hour or minutes. */
+  @Get('extra-hours-settings')
+  @ApiOkResponse({ schema: openApiSchema(ExtraHoursSettingsSchema) })
+  extraHours(@CurrentSchool() ctx: SchoolContext) {
+    return this.settings.criteria(ctx, EXTRA_HOURS);
+  }
+
+  @Post('extra-hours-settings')
+  updateExtraHours(
+    @CurrentSchool() ctx: SchoolContext,
+    @Body(new ZodValidationPipe(ExtraHoursSettingsSchema)) body: ExtraHoursSettings,
+  ) {
+    return this.settings.updateCriteria(ctx, EXTRA_HOURS, body);
   }
 }

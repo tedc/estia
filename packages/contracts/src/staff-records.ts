@@ -1,5 +1,4 @@
 import { z } from 'zod';
-
 // Kept in sync with packages/domain/src/vocabulary.ts (a test in apps/api checks it).
 export const STAFF_QUALIFICATIONS = [
   'teacher',

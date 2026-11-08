@@ -9,6 +9,7 @@ import type {
   CoverSettings,
   DelegationSettings,
   DeliberationSettings,
+  ExtraHoursSettings,
   GradeScaleSettings,
   HoursSettings,
   MeetingReminderSettings,
@@ -47,6 +48,7 @@ import {
   DEFAULT_COVER_OPTIONS,
   DEFAULT_DELEGATION_POLICY,
   DEFAULT_DISABILITY_COMPANION_RATIO,
+  DEFAULT_EXTRA_HOURS_RULES,
   DEFAULT_HOURS_REQUIREMENTS,
   DEFAULT_MEETING_DAY_BLOCKS_PER_TEACHER,
   DEFAULT_MEETING_REMINDER,
@@ -63,6 +65,7 @@ import {
   DEFAULT_TOPIC_CORRECTION_DAYS,
   DELEGATE_ROLES,
   type DelegationPolicy,
+  type ExtraHoursRules,
   type HoursRequirement,
   knownNoticeByKind,
   type MeetingReminderRule,
@@ -78,6 +81,7 @@ import {
   SCHOOL_PUBLISH_RULES,
   type StaffDeciderPolicy,
   type StaffLeaveRules,
+  SUPPORT_COURSE_KINDS,
   type TieRule,
 } from '@registro/domain';
 import { badRequest } from '../common/api-errors';
@@ -630,6 +634,29 @@ export const MEETING_REMINDER: CriteriaGroup<MeetingReminderSettings> = {
 export async function meetingReminderOf(tx: TenantTransaction): Promise<MeetingReminderRule> {
   const school = await schoolOf(tx);
   return school ? MEETING_REMINDER.read(school) : DEFAULT_MEETING_REMINDER;
+}
+
+/**
+ * Extra hours of the teachers (PERS-14): the kinds of support course whose meetings count, and a
+ * signed substitution as one hour or its minutes. Stored in the order of the vocabulary; a kind
+ * the register no longer knows is skipped, an unknown unit reads as one hour.
+ */
+export const EXTRA_HOURS: CriteriaGroup<ExtraHoursSettings> = {
+  action: 'school.extra_hours_settings',
+  read: (s) => ({
+    supportKinds: SUPPORT_COURSE_KINDS.filter((k) => s.extraHoursSupportKinds.includes(k)),
+    substitutionUnit: s.extraHoursSubstitutionUnit === 'minutes' ? 'minutes' : 'lesson',
+  }),
+  write: (i) => ({
+    extraHoursSupportKinds: SUPPORT_COURSE_KINDS.filter((k) => i.supportKinds.includes(k)),
+    extraHoursSubstitutionUnit: i.substitutionUnit,
+  }),
+};
+
+/** The extra-hours rules of the school of the transaction, for `extraHoursByMonth`. */
+export async function extraHoursRulesOf(tx: TenantTransaction): Promise<ExtraHoursRules> {
+  const school = await schoolOf(tx);
+  return school ? EXTRA_HOURS.read(school) : DEFAULT_EXTRA_HOURS_RULES;
 }
 
 export { schoolOf };

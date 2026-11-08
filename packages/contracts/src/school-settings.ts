@@ -5,6 +5,7 @@ import { BODY_KINDS } from './bodies';
 import { ClockSchema } from './common';
 import { RoleSchema } from './me';
 import { DELEGATE_ROLES } from './staff-requests';
+import { SUPPORT_COURSE_KINDS } from './support';
 
 /**
  * Criteria of the school about grades, set by the presidenza after the collegio docenti decides.
@@ -363,3 +364,21 @@ export const MeetingReminderSettingsSchema = z.object({
   time: ClockSchema,
 });
 export type MeetingReminderSettings = z.infer<typeof MeetingReminderSettingsSchema>;
+
+// Kept in sync with packages/domain/src/extra-hours.ts (a test in apps/api checks it).
+export const EXTRA_HOURS_SUBSTITUTION_UNITS = ['lesson', 'minutes'] as const;
+
+/**
+ * What the register adds up as extra hours of the teachers (PERS-14): the kinds of support
+ * course whose meetings count, and whether a signed substitution counts one hour (`lesson`) or
+ * the minutes of the lesson (`minutes`). Recovery courses and help desks, one hour each, until
+ * the school chooses.
+ */
+export const ExtraHoursSettingsSchema = z.object({
+  supportKinds: z
+    .array(z.enum(SUPPORT_COURSE_KINDS))
+    .max(SUPPORT_COURSE_KINDS.length)
+    .refine((k) => new Set(k).size === k.length, 'each kind once'),
+  substitutionUnit: z.enum(EXTRA_HOURS_SUBSTITUTION_UNITS),
+});
+export type ExtraHoursSettings = z.infer<typeof ExtraHoursSettingsSchema>;

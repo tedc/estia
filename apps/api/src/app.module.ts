@@ -117,6 +117,8 @@ import { ScrutinyController } from './scrutiny/scrutiny.controller';
 import { ScrutinyService } from './scrutiny/scrutiny.service';
 import { SecretariatController } from './secretariat/secretariat.controller';
 import { SecretariatService } from './secretariat/secretariat.service';
+import { ExtraHoursController } from './staff-records/extra-hours.controller';
+import { ExtraHoursService } from './staff-records/extra-hours.service';
 import { StaffRecordsController } from './staff-records/staff-records.controller';
 import { StaffRecordsService } from './staff-records/staff-records.service';
 import { StaffRequestsController } from './staff-requests/staff-requests.controller';
@@ -225,6 +227,7 @@ export class AppModule implements OnApplicationShutdown {
         TimetablePlanningController,
         AppointmentsController,
         StaffRecordsController,
+        ExtraHoursController,
         PaymentCallbackController,
       ],
       providers: [
@@ -304,6 +307,7 @@ export class AppModule implements OnApplicationShutdown {
         AppointmentsService,
         ReportsService,
         StaffRecordsService,
+        ExtraHoursService,
         ProtocolFilesService,
       ],
       exports: [AUTH],
