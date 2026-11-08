@@ -17,7 +17,7 @@ const kindsOf = (form: FormData, name: string) =>
 
 /**
  * The school's regulations of the collegial bodies: which must meet with every member, what a
- * tie does, and which registers of deliberations the whole staff reads (CONF-8). The register
+ * tie does, how blank ballots count in a secret vote (DEL-1), and which registers of deliberations the whole staff reads (CONF-8). The register
  * suggests the boards and the councils; the presidenza decides.
  */
 export function DeliberationSettingsBlock() {
@@ -44,6 +44,7 @@ export function DeliberationSettingsBlock() {
             const body = {
               allMembersFor: kindsOf(f, 'allMembersFor'),
               tieRule: String(f.get('tieRule')),
+              blankBallotsRule: String(f.get('blankBallotsRule')),
               publicRegisterFor: kindsOf(f, 'publicRegisterFor'),
             };
             const ok = await toast.run(
@@ -102,6 +103,23 @@ export function DeliberationSettingsBlock() {
               ['rejected', 'La proposta è respinta'],
             ]}
           />
+          <p className="label">
+            Vale per il voto palese: nel voto segreto la parità respinge sempre.
+          </p>
+          <SelectField
+            label="Nel voto segreto, le schede bianche"
+            name="blankBallotsRule"
+            defaultValue={data.blankBallotsRule ?? 'not_counted'}
+            disabled={!edit}
+            options={[
+              ['not_counted', 'Non contano, come gli astenuti'],
+              ['counted', 'Contano tra i voti espressi'],
+            ]}
+          />
+          <p className="label">
+            Se contano, una proposta passa solo con più favorevoli che contrari e schede bianche
+            insieme. Le schede nulle non contano mai.
+          </p>
           <button
             type="submit"
             className="btn small"

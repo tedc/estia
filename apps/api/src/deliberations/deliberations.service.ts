@@ -37,7 +37,7 @@ import {
   todayInItaly,
 } from '../common/access';
 import { SchoolActions } from '../common/actions';
-import { forbidden, notFound, unprocessable } from '../common/api-errors';
+import { badRequest, forbidden, notFound, unprocessable } from '../common/api-errors';
 import { cancellationBy, cancellationOf } from '../register/cancellation';
 import type { SchoolContext } from '../school-context/school-context';
 import { deliberationRulesOf, publicRegisterKindsOf } from '../school-settings/criteria';
@@ -48,7 +48,16 @@ const REFUSALS = {
   votes_exceed_present: 'I votanti superano i presenti.',
   no_votes: 'Nessun voto espresso.',
   chair_vote_required: 'Parità: indica come ha votato il presidente, il cui voto prevale.',
+  chair_vote_not_allowed:
+    'Nel voto segreto il voto del presidente non è noto e non prevale: in parità la proposta è respinta.',
+  ballots_not_allowed: 'Schede bianche e nulle si contano solo nel voto segreto.',
 } as const;
+
+/** Refusals of a request that cannot be: 400, not 422 (the votes are fine, the shape is not). */
+const BAD_REQUESTS: ReadonlySet<keyof typeof REFUSALS> = new Set([
+  'chair_vote_not_allowed',
+  'ballots_not_allowed',
+]);
 
 /** Who deliberates the limits on assessments: the teachers' board or the school council. */
 const LIMITS_BODIES: readonly BodyKind[] = ['teachers_board', 'school_council'];
@@ -56,7 +65,7 @@ const LIMITS_BODIES: readonly BodyKind[] = ['teachers_board', 'school_council'];
 type Row = typeof deliberations.$inferSelect;
 
 /**
- * Deliberations: recorded on an item of a meeting's agenda with the quorum and an open vote,
+ * Deliberations: recorded on an item of a meeting's agenda with the quorum and an open or secret vote,
  * numbered per body without holes, annulled and never changed; the acts they authorise.
  */
 @Injectable()
@@ -95,7 +104,11 @@ export class DeliberationsService {
         .select({ present: meetingAttendance.present })
         .from(meetingAttendance)
         .where(eq(meetingAttendance.meetingId, meetingId));
+      const voting = input.voting ?? 'open';
       const vote = voteOutcome({
+        voting,
+        blankBallots: input.blankBallots ?? 0,
+        invalidBallots: input.invalidBallots ?? 0,
         members: attendance.length,
         present: attendance.filter((a) => a.present === true).length,
         votesFor: input.votesFor,
@@ -105,7 +118,11 @@ export class DeliberationsService {
         // The school's regulations (`/school/deliberation-settings`), the law's by default.
         ...(await deliberationRulesOf(tx, body.kind)),
       });
-      if (!vote.ok) throw unprocessable(vote.reason, REFUSALS[vote.reason]);
+      if (!vote.ok)
+        throw (BAD_REQUESTS.has(vote.reason) ? badRequest : unprocessable)(
+          vote.reason,
+          REFUSALS[vote.reason],
+        );
       const [last] = await tx
         .select({ number: max(deliberations.number) })
         .from(deliberations)
@@ -126,6 +143,9 @@ export class DeliberationsService {
         votesFor: input.votesFor,
         votesAgainst: input.votesAgainst,
         abstentions: input.abstentions,
+        voting,
+        blankBallots: input.blankBallots ?? 0,
+        invalidBallots: input.invalidBallots ?? 0,
         chairVote: input.chairVote ?? null,
         decidedByChair: vote.decidedByChair,
         outcome: vote.outcome,
@@ -145,6 +165,13 @@ export class DeliberationsService {
             votesFor: input.votesFor,
             votesAgainst: input.votesAgainst,
             abstentions: input.abstentions,
+            voting,
+            ...(voting === 'secret'
+              ? {
+                  blankBallots: input.blankBallots ?? 0,
+                  invalidBallots: input.invalidBallots ?? 0,
+                }
+              : {}),
             present: vote.quorum.present,
             members: vote.quorum.members,
           },
@@ -322,6 +349,9 @@ function deliberationOf(d: Row, at: Date, position: number): Deliberation {
     votesFor: d.votesFor,
     votesAgainst: d.votesAgainst,
     abstentions: d.abstentions,
+    voting: d.voting,
+    blankBallots: d.blankBallots,
+    invalidBallots: d.invalidBallots,
     chairVote: d.chairVote,
     decidedByChair: d.decidedByChair,
     outcome: d.outcome,

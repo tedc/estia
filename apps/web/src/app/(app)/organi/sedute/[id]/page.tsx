@@ -28,7 +28,7 @@ import {
 /**
  * A session of a collegial body, as it happens: who is present (the API counts the quorum on
  * each deliberation), the minutes written point by point of the agenda, a deliberation with the
- * open vote on a point. Saving the minutes makes a new version; approving it closes it.
+ * open or secret vote on a point. Saving the minutes makes a new version; approving it closes it.
  */
 export default function MeetingPage() {
   const { id } = useParams<{ id: string }>();
@@ -243,8 +243,12 @@ export default function MeetingPage() {
                               <strong>{d.reference}</strong>: {d.title}
                             </p>
                             <p className="label">
-                              Favorevoli {d.votesFor}, contrari {d.votesAgainst}, astenuti{' '}
-                              {d.abstentions}; presenti {d.presentCount} su {d.membersCount}.{' '}
+                              {d.voting === 'secret' ? 'A scrutinio segreto: f' : 'F'}avorevoli{' '}
+                              {d.votesFor}, contrari {d.votesAgainst}, astenuti {d.abstentions}
+                              {d.voting === 'secret'
+                                ? `, schede bianche ${d.blankBallots}, nulle ${d.invalidBallots}`
+                                : ''}
+                              ; presenti {d.presentCount} su {d.membersCount}.{' '}
                               {d.outcome === 'approved' ? 'Approvata' : 'Respinta'}
                               {d.decidedByChair ? ' con il voto del presidente' : ''}.
                             </p>
@@ -347,6 +351,8 @@ function DeliberationForm({
   const { call } = useSession();
   const toast = useToast();
   const [open, setOpen] = useState(false);
+  const [voting, setVoting] = useState<'open' | 'secret'>('open');
+  const secret = voting === 'secret';
   if (!open)
     return (
       <button
@@ -379,7 +385,12 @@ function DeliberationForm({
               votesFor: n('votesFor'),
               votesAgainst: n('votesAgainst'),
               abstentions: n('abstentions'),
-              ...(chairVote ? { chairVote } : {}),
+              voting,
+              ...(secret
+                ? { blankBallots: n('blankBallots'), invalidBallots: n('invalidBallots') }
+                : chairVote
+                  ? { chairVote }
+                  : {}),
             },
           });
           reference = `${r.reference}: ${r.outcome === 'approved' ? 'approvata' : 'respinta'}`;
@@ -399,9 +410,20 @@ function DeliberationForm({
         Testo
         <textarea name="text" required minLength={10} maxLength={100000} />
       </label>
+      <SelectField
+        label="Votazione"
+        name="voting"
+        value={voting}
+        onChange={(v) => setVoting(v)}
+        options={[
+          ['open', 'Palese'],
+          ['secret', 'A scrutinio segreto'],
+        ]}
+      />
       <fieldset className="form-row" style={{ border: 0, padding: 0, margin: 0 }}>
         <legend className="label">
-          Votazione palese{present !== null ? `, presenti ${present}` : ''}
+          {secret ? 'Esito dello spoglio' : 'Votazione palese'}
+          {present !== null ? `, presenti ${present}` : ''}
         </legend>
         <label className="field">
           Favorevoli
@@ -422,18 +444,52 @@ function DeliberationForm({
           Astenuti
           <input type="number" name="abstentions" min={0} max={1000} required defaultValue={0} />
         </label>
-        <SelectField
-          label="Voto del presidente (in caso di parità)"
-          name="chairVote"
-          defaultValue=""
-          options={[
-            ['', '–'],
-            ['for', 'Favorevole'],
-            ['against', 'Contrario'],
-            ['abstain', 'Astenuto'],
-          ]}
-        />
+        {secret ? (
+          <>
+            <label className="field">
+              Schede bianche
+              <input
+                type="number"
+                name="blankBallots"
+                min={0}
+                max={1000}
+                required
+                defaultValue={0}
+              />
+            </label>
+            <label className="field">
+              Schede nulle
+              <input
+                type="number"
+                name="invalidBallots"
+                min={0}
+                max={1000}
+                required
+                defaultValue={0}
+              />
+            </label>
+          </>
+        ) : (
+          <SelectField
+            label="Voto del presidente (in caso di parità)"
+            name="chairVote"
+            defaultValue=""
+            options={[
+              ['', '–'],
+              ['for', 'Favorevole'],
+              ['against', 'Contrario'],
+              ['abstain', 'Astenuto'],
+            ]}
+          />
+        )}
       </fieldset>
+      {secret ? (
+        <p className="label">
+          Si registrano solo i totali. Il voto del presidente non è noto e non prevale: in parità la
+          proposta è respinta. Le schede bianche contano come voti espressi solo se lo prevede il
+          regolamento della scuola (Parametri › Organi collegiali).
+        </p>
+      ) : null}
       <div className="actions">
         <button type="submit" className="btn accent">
           Registra la delibera

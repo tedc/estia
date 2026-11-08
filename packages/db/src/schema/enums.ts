@@ -70,6 +70,7 @@ import {
   TEACHING_KINDS,
   TIMETABLE_DRAFT_STATUSES,
   VOTE_CHOICES,
+  VOTING_MODES,
 } from '@registro/domain';
 import { pgEnum } from 'drizzle-orm/pg-core';
 
@@ -143,6 +144,7 @@ export const planSignatureKindEnum = pgEnum('plan_signature_kind', PLAN_SIGNATUR
 export const deliberationOutcomeEnum = pgEnum('deliberation_outcome', DELIBERATION_OUTCOMES);
 export const deliberationLinkKindEnum = pgEnum('deliberation_link_kind', DELIBERATION_LINK_KINDS);
 export const voteChoiceEnum = pgEnum('vote_choice', VOTE_CHOICES);
+export const votingModeEnum = pgEnum('voting_mode', VOTING_MODES);
 export const protocolDirectionEnum = pgEnum('protocol_direction', PROTOCOL_DIRECTIONS);
 export const publicNoticeKindEnum = pgEnum('public_notice_kind', PUBLIC_NOTICE_KINDS);
 export const staffRequestKindEnum = pgEnum('staff_request_kind', STAFF_REQUEST_KINDS);

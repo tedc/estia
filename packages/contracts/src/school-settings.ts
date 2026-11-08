@@ -103,6 +103,12 @@ export const DeliberationSettingsSchema = z.object({
   allMembersFor: z.array(z.enum(BODY_KINDS)).max(20),
   tieRule: z.enum(['chair_prevails', 'rejected']),
   /**
+   * In a secret vote (DEL-1), whether blank ballots count among the votes cast (`counted`: a
+   * motion needs more votes for than against and blank together) or are left aside like
+   * abstentions (`not_counted`, the default). Left out on a change, it stays as it is.
+   */
+  blankBallotsRule: z.enum(['not_counted', 'counted']).optional(),
+  /**
    * Bodies whose register of deliberations every member of the staff reads (CONF-8); the others
    * only their members and the administration. Left out on a change, it stays as it is. Never
    * `glo`: its acts carry the health data of one student (D.I. 182/2020, GDPR art. 9).

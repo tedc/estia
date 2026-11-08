@@ -32,6 +32,7 @@ import {
   type AssessmentPaperPolicy,
   ATA_ROLES,
   type AttendanceOptions,
+  type BlankBallotsRule,
   type BodyKind,
   CAMPUS_PUBLISH_RULES,
   CLASS_PUBLISH_RULES,
@@ -44,6 +45,7 @@ import {
   checkMinutesTemplate,
   DEFAULT_ASSESSMENT_PAPER_POLICY,
   DEFAULT_ATTENDANCE_OPTIONS,
+  DEFAULT_BLANK_BALLOTS_RULE,
   DEFAULT_CLIENT_ACCESS_OPTIONS,
   DEFAULT_CONVOCATION_NOTICE_RULES,
   DEFAULT_COVER_CRITERIA,
@@ -205,11 +207,13 @@ export const DELIBERATIONS: CriteriaGroup<DeliberationSettings> = {
   read: (s) => ({
     allMembersFor: [...s.quorumAllKinds].sort(),
     tieRule: s.tieRule as TieRule,
+    blankBallotsRule: s.blankBallotsRule as BlankBallotsRule,
     publicRegisterFor: [...s.publicRegisterBodyKinds].sort(),
   }),
   write: (i) => ({
     quorumAllKinds: [...new Set(i.allMembersFor)].sort(),
     tieRule: i.tieRule,
+    ...(i.blankBallotsRule ? { blankBallotsRule: i.blankBallotsRule } : {}),
     // Left out by a client that does not know it yet: the school's choice stays.
     ...(i.publicRegisterFor
       ? { publicRegisterBodyKinds: [...new Set(i.publicRegisterFor)].sort() }
@@ -593,16 +597,22 @@ export async function textbookCapsOf(tx: TenantTransaction): Promise<TextbookCap
     : { capsCents: [null, null, null, null, null], tolerancePercent: 10 };
 }
 
-/** The quorum and tie rules of a kind of body in the school of the transaction. */
+/** The quorum, tie and blank-ballot rules of a kind of body in the school of the transaction. */
 export async function deliberationRulesOf(
   tx: TenantTransaction,
   kind: BodyKind,
-): Promise<{ quorumRule: QuorumRule; tieRule: TieRule }> {
+): Promise<{ quorumRule: QuorumRule; tieRule: TieRule; blankBallotsRule: BlankBallotsRule }> {
   const school = await schoolOf(tx);
-  if (!school) return { quorumRule: DEFAULT_QUORUM_RULES[kind], tieRule: DEFAULT_TIE_RULE };
+  if (!school)
+    return {
+      quorumRule: DEFAULT_QUORUM_RULES[kind],
+      tieRule: DEFAULT_TIE_RULE,
+      blankBallotsRule: DEFAULT_BLANK_BALLOTS_RULE,
+    };
   return {
     quorumRule: school.quorumAllKinds.includes(kind) ? 'all' : DEFAULT_QUORUM_RULES[kind],
     tieRule: school.tieRule as TieRule,
+    blankBallotsRule: school.blankBallotsRule as BlankBallotsRule,
   };
 }
 
