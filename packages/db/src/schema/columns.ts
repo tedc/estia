@@ -1,5 +1,14 @@
-import { type AnyPgColumn, foreignKey, text, timestamp, unique } from 'drizzle-orm/pg-core';
+import { sql } from 'drizzle-orm';
+import {
+  type AnyPgColumn,
+  foreignKey,
+  text,
+  timestamp,
+  unique,
+  uniqueIndex,
+} from 'drizzle-orm/pg-core';
 import { schools } from './schools';
+import { users } from './users';
 
 /**
  * Columns every tenant-scoped table starts with. `schoolId` is what RLS filters on
@@ -48,4 +57,34 @@ export function sameSchool(
     columns: [from.schoolId, from.column],
     foreignColumns: [to.schoolId, to.id],
   });
+}
+
+/**
+ * A signed paper sheet recorded in the register (HYB-1, every flow is hybrid paper and register):
+ * the office records that the person signed the paper, `recordedBy` and `createdAt` say who and
+ * when; an act, cancelled with a reason and never deleted. A table of paper records starts with
+ * `tenantColumns()`, then the act it is about (for example `substitution_id`), then these; the flow
+ * adds what its sheet carries (the date written on the sheet, who signed it) when it needs them.
+ * Grants: SELECT, INSERT and UPDATE of the three cancellation columns only, with the trigger
+ * `registro_guard_cancellation` (model: packages/db/drizzle/0193_substitution_signatures_rls.sql).
+ */
+export function paperRecordColumns() {
+  return {
+    recordedBy: text('recorded_by')
+      .notNull()
+      .references(() => users.id),
+    ...cancellationColumns(),
+  };
+}
+
+/**
+ * At most one standing (not cancelled) record per act and school: a wrong record is cancelled
+ * first, then recorded again. Paired with `paperRecordColumns()` (HYB-1).
+ */
+export function standingRecordIndex(
+  name: string,
+  table: { schoolId: AnyPgColumn; cancelledAt: AnyPgColumn },
+  target: AnyPgColumn,
+) {
+  return uniqueIndex(name).on(table.schoolId, target).where(sql`${table.cancelledAt} is null`);
 }
