@@ -66,6 +66,16 @@ export default function MeetingPage() {
   const recorded = m.attendance.some((a) => a.present !== null);
   const approved = latest?.approvedAt ?? null;
   const date = dateOfInstant(m.scheduledAt);
+  const agendaInOrder = [...m.agenda].sort((a, b) => a.position - b.position);
+  // Who enters late or leaves early does so at an item after the first (the API checks it).
+  const movementOptions: [string, string][] = [
+    ['', 'Mai'],
+    ...agendaInOrder
+      .filter((item) => item.position > 1)
+      .map((item): [string, string] => [item.id, `Punto ${item.position}`]),
+  ];
+  const positionOf = (itemId: string | null) =>
+    m.agenda.find((item) => item.id === itemId)?.position ?? null;
 
   async function saveAttendance(form: HTMLFormElement) {
     const f = new FormData(form);
@@ -78,6 +88,8 @@ export default function MeetingPage() {
               attendanceId: a.id,
               present: f.get(`p-${a.id}`) === 'on',
               justified: f.get(`j-${a.id}`) === 'on',
+              arrivedAtAgendaItemId: String(f.get(`in-${a.id}`) ?? '') || null,
+              leftBeforeAgendaItemId: String(f.get(`out-${a.id}`) ?? '') || null,
             })),
           },
         }),
@@ -170,95 +182,93 @@ export default function MeetingPage() {
           hint="Il verbale si scrive punto per punto, durante la seduta"
         >
           <ol className="plain" style={{ marginTop: 8 }}>
-            {[...m.agenda]
-              .sort((a, b) => a.position - b.position)
-              .map((item) => {
-                const open = current === item.id;
-                const deliberations = data.deliberations.filter((d) => d.agendaItemId === item.id);
-                return (
-                  <li
-                    key={item.id}
-                    className={`point${open ? ' cur' : ''}`}
-                    style={{ padding: '12px 0', borderBottom: '1px solid var(--line)' }}
-                  >
-                    <div className="actions" style={{ justifyContent: 'space-between' }}>
-                      <button
-                        type="button"
-                        className="cellbtn"
-                        aria-expanded={open}
-                        onClick={() => setCurrent(open ? null : item.id)}
-                        style={{ fontWeight: 600, textAlign: 'left' }}
-                      >
-                        {item.position}. {item.title}
-                      </button>
-                      <span className="actions">
-                        {deliberations.map((d) => (
-                          <span
-                            key={d.id}
-                            className={`tag ${d.outcome === 'approved' ? 'green' : 'red'}`}
+            {agendaInOrder.map((item) => {
+              const open = current === item.id;
+              const deliberations = data.deliberations.filter((d) => d.agendaItemId === item.id);
+              return (
+                <li
+                  key={item.id}
+                  className={`point${open ? ' cur' : ''}`}
+                  style={{ padding: '12px 0', borderBottom: '1px solid var(--line)' }}
+                >
+                  <div className="actions" style={{ justifyContent: 'space-between' }}>
+                    <button
+                      type="button"
+                      className="cellbtn"
+                      aria-expanded={open}
+                      onClick={() => setCurrent(open ? null : item.id)}
+                      style={{ fontWeight: 600, textAlign: 'left' }}
+                    >
+                      {item.position}. {item.title}
+                    </button>
+                    <span className="actions">
+                      {deliberations.map((d) => (
+                        <span
+                          key={d.id}
+                          className={`tag ${d.outcome === 'approved' ? 'green' : 'red'}`}
+                        >
+                          {d.reference}: {d.outcome === 'approved' ? 'approvata' : 'respinta'}
+                        </span>
+                      ))}
+                      {notes[item.id]?.trim() ? (
+                        <span className="tag">Verbalizzato</span>
+                      ) : (
+                        <span className="label">Da fare</span>
+                      )}
+                    </span>
+                  </div>
+                  {open ? (
+                    <div className="stack" style={{ marginTop: 10 }}>
+                      <label className="field">
+                        Verbale del punto {item.position}
+                        <textarea
+                          value={notes[item.id] ?? ''}
+                          readOnly={Boolean(approved)}
+                          onChange={(e) => setNotes({ ...notes, [item.id]: e.target.value })}
+                          style={{ minHeight: 120, fontSize: 16 }}
+                        />
+                      </label>
+                      {!approved ? (
+                        <div className="actions">
+                          <button
+                            type="button"
+                            className="btn small"
+                            onClick={() => void saveMinutes()}
                           >
-                            {d.reference}: {d.outcome === 'approved' ? 'approvata' : 'respinta'}
-                          </span>
-                        ))}
-                        {notes[item.id]?.trim() ? (
-                          <span className="tag">Verbalizzato</span>
-                        ) : (
-                          <span className="label">Da fare</span>
-                        )}
-                      </span>
+                            Salva il verbale
+                          </button>
+                        </div>
+                      ) : null}
+                      {!approved ? (
+                        <DeliberationForm
+                          meetingId={id}
+                          agendaItemId={item.id}
+                          present={item.presentCount}
+                          onDone={() => void reload()}
+                        />
+                      ) : null}
+                      {deliberations.map((d) => (
+                        <div key={d.id} className="note">
+                          <p>
+                            <strong>{d.reference}</strong>: {d.title}
+                          </p>
+                          <p className="label">
+                            {d.voting === 'secret' ? 'A scrutinio segreto: f' : 'F'}avorevoli{' '}
+                            {d.votesFor}, contrari {d.votesAgainst}, astenuti {d.abstentions}
+                            {d.voting === 'secret'
+                              ? `, schede bianche ${d.blankBallots}, nulle ${d.invalidBallots}`
+                              : ''}
+                            ; presenti {d.presentCount} su {d.membersCount}.{' '}
+                            {d.outcome === 'approved' ? 'Approvata' : 'Respinta'}
+                            {d.decidedByChair ? ' con il voto del presidente' : ''}.
+                          </p>
+                        </div>
+                      ))}
                     </div>
-                    {open ? (
-                      <div className="stack" style={{ marginTop: 10 }}>
-                        <label className="field">
-                          Verbale del punto {item.position}
-                          <textarea
-                            value={notes[item.id] ?? ''}
-                            readOnly={Boolean(approved)}
-                            onChange={(e) => setNotes({ ...notes, [item.id]: e.target.value })}
-                            style={{ minHeight: 120, fontSize: 16 }}
-                          />
-                        </label>
-                        {!approved ? (
-                          <div className="actions">
-                            <button
-                              type="button"
-                              className="btn small"
-                              onClick={() => void saveMinutes()}
-                            >
-                              Salva il verbale
-                            </button>
-                          </div>
-                        ) : null}
-                        {!approved ? (
-                          <DeliberationForm
-                            meetingId={id}
-                            agendaItemId={item.id}
-                            present={recorded ? present : null}
-                            onDone={() => void reload()}
-                          />
-                        ) : null}
-                        {deliberations.map((d) => (
-                          <div key={d.id} className="note">
-                            <p>
-                              <strong>{d.reference}</strong>: {d.title}
-                            </p>
-                            <p className="label">
-                              {d.voting === 'secret' ? 'A scrutinio segreto: f' : 'F'}avorevoli{' '}
-                              {d.votesFor}, contrari {d.votesAgainst}, astenuti {d.abstentions}
-                              {d.voting === 'secret'
-                                ? `, schede bianche ${d.blankBallots}, nulle ${d.invalidBallots}`
-                                : ''}
-                              ; presenti {d.presentCount} su {d.membersCount}.{' '}
-                              {d.outcome === 'approved' ? 'Approvata' : 'Respinta'}
-                              {d.decidedByChair ? ' con il voto del presidente' : ''}.
-                            </p>
-                          </div>
-                        ))}
-                      </div>
-                    ) : null}
-                  </li>
-                );
-              })}
+                  ) : null}
+                </li>
+              );
+            })}
           </ol>
           {m.minutes.length > 0 ? (
             <p className="label" style={{ marginTop: 12 }}>
@@ -291,6 +301,12 @@ export default function MeetingPage() {
                     <th scope="col" className="c">
                       Assenza giustificata
                     </th>
+                    {movementOptions.length > 1 ? (
+                      <>
+                        <th scope="col">Entra al punto</th>
+                        <th scope="col">Esce prima del punto</th>
+                      </>
+                    ) : null}
                   </tr>
                 </thead>
                 <tbody>
@@ -298,7 +314,15 @@ export default function MeetingPage() {
                     <tr key={a.id}>
                       <th scope="row">
                         {a.displayName}
-                        <div className="label">{BODY_ROLE_LABELS[a.role]}</div>
+                        <div className="label">
+                          {BODY_ROLE_LABELS[a.role]}
+                          {a.arrivedAtAgendaItemId
+                            ? `, entra al punto ${positionOf(a.arrivedAtAgendaItemId)}`
+                            : ''}
+                          {a.leftBeforeAgendaItemId
+                            ? `, esce prima del punto ${positionOf(a.leftBeforeAgendaItemId)}`
+                            : ''}
+                        </div>
                       </th>
                       <td className="c">
                         {/* Not yet recorded: shown present, as members sign in on entering. */}
@@ -311,6 +335,28 @@ export default function MeetingPage() {
                           <span className="sr-only">{`${a.displayName} assente giustificato`}</span>
                         </Checkbox>
                       </td>
+                      {movementOptions.length > 1 ? (
+                        <>
+                          <td>
+                            <SelectField
+                              label={`${a.displayName}: entra al punto`}
+                              hideLabel
+                              name={`in-${a.id}`}
+                              defaultValue={a.arrivedAtAgendaItemId ?? ''}
+                              options={movementOptions}
+                            />
+                          </td>
+                          <td>
+                            <SelectField
+                              label={`${a.displayName}: esce prima del punto`}
+                              hideLabel
+                              name={`out-${a.id}`}
+                              defaultValue={a.leftBeforeAgendaItemId ?? ''}
+                              options={movementOptions}
+                            />
+                          </td>
+                        </>
+                      ) : null}
                     </tr>
                   ))}
                 </tbody>
@@ -328,8 +374,8 @@ export default function MeetingPage() {
             )}
           </form>
           <p className="label" style={{ marginTop: 12 }}>
-            {capitalize(longDate(date))}: chi entra o esce durante la seduta si registra di nuovo
-            prima della delibera.
+            {capitalize(longDate(date))}: chi entra in ritardo o esce prima della fine si segna al
+            punto in cui entra o prima del quale esce; le delibere contano i presenti a quel punto.
           </p>
         </Block>
       </div>

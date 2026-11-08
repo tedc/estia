@@ -2910,3 +2910,20 @@ Da verificare: quando il voto deve essere segreto (votazioni che riguardano pers
 valutazione, tutor, commissioni) secondo il D.Lgs. 297/1994 e i regolamenti degli organi; se le
 schede bianche contino tra i voti validamente espressi nella prassi prevalente; se serva impedire
 il voto segreto per certi tipi di organo (oggi è ammesso per tutti).
+
+## 2026-11-08 — Presenze per punto all'ordine del giorno (DEL-2)
+
+Chi esce durante una seduta o arriva in ritardo si segna sulla sua presenza con il punto prima del
+quale esce (`left_before_agenda_item_id`) o al quale entra (`arrived_at_agenda_item_id`), due
+colonne di `meeting_attendance` invece di una tabella di movimenti: una persona entra al più una
+volta e esce al più una volta, e la presenza resta una riga per convocato. La delibera calcola il
+numero legale e il tetto dei votanti con i presenti al suo punto (`presentCountAtItem` nel
+dominio); `presentCount` della delibera resta il dato fissato al voto. La bozza del verbale scrive
+«X esce prima del punto N» ed «entra al punto N» all'inizio del punto. Non è una scelta della
+scuola: il numero legale si verifica al momento del voto (quorum strutturale), quindi nessun
+parametro.
+
+Da verificare: chi entra ed esce più volte (esce al punto 2, rientra al 4) non è rappresentato,
+servirebbe una tabella di movimenti; se un regolamento d'istituto contasse la presenza all'appello
+iniziale per tutta la seduta (art. 37 d.lgs. 297/1994 e regolamenti), diventerebbe un gruppo di
+`criteria.ts`.

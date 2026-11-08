@@ -106,6 +106,69 @@ export function electionOutcome(
   return { ok: true, elected: [...sure, ...drawn] };
 }
 
+/**
+ * Whether a member was there for one item of the agenda: a member who leaves during the meeting
+ * is absent from the item they left before onwards, one who arrives late is present from the
+ * item they arrived at. The quorum and the votes of a deliberation count only them (DEL-2).
+ */
+export interface ItemAttendance {
+  present: boolean | null;
+  /** The position of the item the member left before, if they left. */
+  leftBeforePosition: number | null;
+  /** The position of the item the member arrived at, if they arrived late. */
+  arrivedAtPosition: number | null;
+}
+
+export function presentAtItem(a: ItemAttendance, position: number): boolean {
+  if (a.present !== true) return false;
+  if (a.leftBeforePosition !== null && position >= a.leftBeforePosition) return false;
+  if (a.arrivedAtPosition !== null && position < a.arrivedAtPosition) return false;
+  return true;
+}
+
+/** How many members were there for an item: the present count of its deliberations. */
+export function presentCountAtItem(attendance: readonly ItemAttendance[], position: number) {
+  return attendance.filter((a) => presentAtItem(a, position)).length;
+}
+
+export type AttendanceMovementProblem =
+  | 'movement_needs_present'
+  | 'left_before_first_item'
+  | 'arrived_at_first_item'
+  | 'left_before_arriving';
+
+/**
+ * Why a movement during the meeting does not hold, or null: only a present member enters or
+ * leaves; leaving before the first item is being absent, arriving at the first item is being
+ * present; one who arrives late and leaves early leaves after the item they arrived at.
+ */
+export function attendanceMovementProblem(a: ItemAttendance): AttendanceMovementProblem | null {
+  if (a.leftBeforePosition === null && a.arrivedAtPosition === null) return null;
+  if (a.present !== true) return 'movement_needs_present';
+  if (a.leftBeforePosition !== null && a.leftBeforePosition <= 1) return 'left_before_first_item';
+  if (a.arrivedAtPosition !== null && a.arrivedAtPosition <= 1) return 'arrived_at_first_item';
+  if (
+    a.leftBeforePosition !== null &&
+    a.arrivedAtPosition !== null &&
+    a.leftBeforePosition <= a.arrivedAtPosition
+  )
+    return 'left_before_arriving';
+  return null;
+}
+
+/** Who entered or left during the meeting, by item (1-based position), for the minutes. */
+export interface MinutesMovement {
+  name: string;
+  position: number;
+  kind: 'left' | 'arrived';
+}
+
+function movementLine(m: MinutesMovement): string {
+  return m.kind === 'left'
+    ? `${m.name} esce prima del punto ${m.position}.`
+    : `${m.name} entra al punto ${m.position}.`;
+}
+
 export interface MinutesInput {
   bodyName: string;
   scheduledAt: string;
@@ -115,6 +178,8 @@ export interface MinutesInput {
   agenda: readonly string[];
   /** The deliberations recorded on an item (1-based position), already worded. */
   deliberations?: readonly { position: number; line: string }[];
+  /** Who entered or left during the meeting, written at the start of the item. */
+  movements?: readonly MinutesMovement[];
 }
 
 /** A first draft of the minutes from the convocation and the attendance. */
@@ -132,6 +197,7 @@ export function meetingMinutesDraft(input: MinutesInput): string {
     ...input.agenda.flatMap((item, i) => [
       `Punto ${i + 1}: ${item}`,
       '',
+      ...(input.movements ?? []).filter((m) => m.position === i + 1).map(movementLine),
       ...(input.deliberations ?? []).filter((d) => d.position === i + 1).map((d) => d.line),
       '',
     ]),

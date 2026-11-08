@@ -5,6 +5,20 @@ Breve: i dettagli stanno nei commit e nei documenti.
 
 
 
+## 2026-11-08: presenze per punto all'ordine del giorno (DEL-2)
+
+Entrato: DEL-2. Due colonne su `meeting_attendance` (`left_before_agenda_item_id`,
+`arrived_at_agenda_item_id`, stessa scuola, solo per un presente); la delibera conta numero legale e
+votanti con i presenti al suo punto (`presentCountAtItem`); `agenda[].presentCount` in
+`GET body-meetings/:id`; la bozza del verbale dice «X esce prima del punto N» ed «entra al punto
+N»; colonne «Entra al punto»/«Esce prima del punto» nella seduta (con almeno due punti). Errori
+`movement_needs_present`, `left_before_first_item`, `arrived_at_first_item`,
+`left_before_arriving`, `agenda_item_not_in_meeting`. Migrazioni 0231 (colonne, chiavi, controllo)
+e 0232 (grant di UPDATE). `pnpm check` verde con il database; `del-2.e2e.test.ts` 5 casi, anche
+`agenda_item_not_in_meeting` con un punto di un'altra seduta. Aperto: Playwright `admin.e2e.ts`
+(colonna nuova) non rilanciato, API di sviluppo spenta; chi esce e rientra più volte non è
+rappresentato; «Da verificare» in `docs/decisions.md`.
+
 ## 2026-11-08: votazione segreta delle delibere (DEL-1)
 
 Entrato: DEL-1. `voting` `open`|`secret` sulla delibera con schede bianche e nulle, niente voto

@@ -1,0 +1,5 @@
+ALTER TABLE "meeting_attendance" ADD COLUMN "left_before_agenda_item_id" text;--> statement-breakpoint
+ALTER TABLE "meeting_attendance" ADD COLUMN "arrived_at_agenda_item_id" text;--> statement-breakpoint
+ALTER TABLE "meeting_attendance" ADD CONSTRAINT "meeting_attendance_left_item_fk" FOREIGN KEY ("school_id","left_before_agenda_item_id") REFERENCES "public"."agenda_items"("school_id","id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "meeting_attendance" ADD CONSTRAINT "meeting_attendance_arrived_item_fk" FOREIGN KEY ("school_id","arrived_at_agenda_item_id") REFERENCES "public"."agenda_items"("school_id","id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "meeting_attendance" ADD CONSTRAINT "meeting_attendance_movement_check" CHECK ("meeting_attendance"."present" or ("meeting_attendance"."left_before_agenda_item_id" is null and "meeting_attendance"."arrived_at_agenda_item_id" is null));

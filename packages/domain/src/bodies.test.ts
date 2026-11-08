@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  attendanceMovementProblem,
   bodyRoleMay,
   checkConvocation,
   DEFAULT_CONVOCATION_NOTICE_RULES,
@@ -9,6 +10,8 @@ import {
   minutesOfPoints,
   noticeDaysFor,
   pointsOfMinutes,
+  presentAtItem,
+  presentCountAtItem,
 } from './bodies';
 
 describe('noticeDaysFor', () => {
@@ -137,6 +140,56 @@ describe('meetingMinutesDraft', () => {
     });
     expect(text).toContain('Presenti: Prof. Rossi.');
     expect(text).toContain('2. Uscite');
+  });
+});
+
+describe('attendance by agenda item (DEL-2)', () => {
+  const at = (
+    present: boolean | null,
+    left: number | null = null,
+    arrived: number | null = null,
+  ) => ({
+    present,
+    leftBeforePosition: left,
+    arrivedAtPosition: arrived,
+  });
+
+  it('counts who was there for each item', () => {
+    const attendance = [at(true), at(true, 2), at(true, null, 3), at(false), at(null)];
+    expect(presentCountAtItem(attendance, 1)).toBe(2);
+    expect(presentCountAtItem(attendance, 2)).toBe(1);
+    expect(presentCountAtItem(attendance, 3)).toBe(2);
+    expect(presentAtItem(at(true, 3, 2), 2)).toBe(true);
+    expect(presentAtItem(at(true, 3, 2), 3)).toBe(false);
+  });
+
+  it('refuses movements that do not hold', () => {
+    expect(attendanceMovementProblem(at(true))).toBeNull();
+    expect(attendanceMovementProblem(at(false, 2))).toBe('movement_needs_present');
+    expect(attendanceMovementProblem(at(null, null, 2))).toBe('movement_needs_present');
+    expect(attendanceMovementProblem(at(true, 1))).toBe('left_before_first_item');
+    expect(attendanceMovementProblem(at(true, null, 1))).toBe('arrived_at_first_item');
+    expect(attendanceMovementProblem(at(true, 2, 2))).toBe('left_before_arriving');
+    expect(attendanceMovementProblem(at(true, 3, 2))).toBeNull();
+  });
+
+  it('writes in the draft who left and who arrived, at the start of the item', () => {
+    const text = meetingMinutesDraft({
+      bodyName: 'Collegio dei docenti',
+      scheduledAt: '2026-11-10 15:00',
+      place: 'Aula magna',
+      present: ['Prof. Rossi', 'Prof. Verdi'],
+      absent: [],
+      agenda: ['Piano annuale', 'Viaggi'],
+      movements: [
+        { name: 'Prof. Rossi', position: 2, kind: 'left' },
+        { name: 'Prof. Verdi', position: 2, kind: 'arrived' },
+      ],
+    });
+    expect(text).toContain(
+      'Punto 2: Viaggi\n\nProf. Rossi esce prima del punto 2.\nProf. Verdi entra al punto 2.',
+    );
+    expect(text.indexOf('esce prima')).toBeGreaterThan(text.indexOf('Punto 2'));
   });
 });
 
