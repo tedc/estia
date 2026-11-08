@@ -486,6 +486,68 @@ export const CLOSURE_KIND_LABELS: Record<string, string> = {
   suspension: 'Sospensione delle lezioni',
 };
 
+/** Presenze del personale (PERS-13): how the school records presence. */
+export const CLOCK_RECORDING_LABELS: Record<string, string> = {
+  paper: 'Solo il foglio firme',
+  digital: 'Solo le timbrature del rilevatore',
+  both: 'Foglio firme e rilevatore',
+};
+
+export const CLOCK_SOURCE_LABELS: Record<string, string> = {
+  sheet: 'Foglio firme',
+  device: 'Rilevatore (file)',
+  api: 'Rilevatore (API)',
+  manual: 'A mano',
+};
+
+export const CLOCK_DIRECTION_LABELS: Record<string, string> = {
+  in: 'Entrata',
+  out: 'Uscita',
+};
+
+export const SCHEDULE_KIND_LABELS: Record<string, string> = {
+  shift: 'Turno',
+  return: 'Rientro',
+};
+
+/** The day of a person; the last two are to correct before closing the month. */
+export const ATTENDANCE_DAY_LABELS: Record<string, string> = {
+  off: 'Libero',
+  absent: 'Assente',
+  worked: 'Presente',
+  closed: 'Scuola chiusa',
+  future: 'Da venire',
+  missing: 'Senza timbrature',
+  unpaired: 'Timbratura spaiata',
+};
+
+export const REST_REQUEST_STATUS_LABELS: Record<string, string> = {
+  pending: 'In attesa',
+  approved: 'Concesso',
+  rejected: 'Respinto',
+};
+
+/** «ottobre 2026» from `2026-10`. */
+export function monthLabel(month: string): string {
+  return new Intl.DateTimeFormat('it-IT', {
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(new Date(`${month}-15T12:00:00Z`));
+}
+
+/** The month before `YYYY-MM`. */
+export function previousMonth(month: string): string {
+  const [y, m] = month.split('-').map(Number) as [number, number];
+  return m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, '0')}`;
+}
+
+/** A balance of the hour bank: «+1 h» owed, «−30 min» of credit. */
+export function formatSignedMinutes(minutes: number): string {
+  if (minutes === 0) return '0 min';
+  return `${minutes > 0 ? '+' : '−'}${formatMinutes(Math.abs(minutes))}`;
+}
+
 export const SUPPORT_KIND_LABELS: Record<string, string> = {
   recovery_course: 'Corso di recupero',
   help_desk: 'Sportello',

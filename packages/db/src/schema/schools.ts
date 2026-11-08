@@ -201,6 +201,17 @@ export const schools = pgTable(
     // the hour is signed: 'register', 'paper' or 'both' (SignatureChannel of the domain).
     substitutionAcknowledgement: text('substitution_acknowledgement').notNull().default('both'),
     substitutionLessonSignature: text('substitution_lesson_signature').notNull().default('both'),
+    // Presenze del personale (PERS-13, StaffAttendancePolicy of the domain): the paper sign-in
+    // sheet, the clock-ins of a reader or both; the tolerance on a shortfall, the minimum and the
+    // blocks of overtime, and which kinds of school closure are a day off for the personnel.
+    staffClockRecording: text('staff_clock_recording').notNull().default('both'),
+    staffToleranceMinutes: smallint('staff_tolerance_minutes').notNull().default(0),
+    staffOvertimeMinimumMinutes: smallint('staff_overtime_minimum_minutes').notNull().default(0),
+    staffOvertimeBlockMinutes: smallint('staff_overtime_block_minutes').notNull().default(1),
+    staffOffClosureKinds: text('staff_off_closure_kinds')
+      .array()
+      .notNull()
+      .default(sql`'{local_holiday}'`),
     // External tools of the school (PRV-2): minutes an access token lasts, and whether the points
     // of a grade proposal are kept for the teacher and the presidenza (never for families).
     clientTokenMinutes: smallint('client_token_minutes').notNull().default(480),
@@ -308,6 +319,10 @@ export const schools = pgTable(
       sql`${t.attendanceWarningShare} > 0 and ${t.attendanceWarningShare} <= 1`,
     ),
     check('schools_tie_rule_check', sql`${t.tieRule} in ('chair_prevails', 'rejected')`),
+    check(
+      'schools_staff_attendance_check',
+      sql`${t.staffClockRecording} in ('paper', 'digital', 'both') and ${t.staffToleranceMinutes} between 0 and 120 and ${t.staffOvertimeMinimumMinutes} between 0 and 240 and ${t.staffOvertimeBlockMinutes} between 1 and 60`,
+    ),
     check('schools_staff_ata_decider_check', sql`${t.staffAtaDecider} in ('dsga', 'principal')`),
     check(
       'schools_staff_teacher_decider_check',
