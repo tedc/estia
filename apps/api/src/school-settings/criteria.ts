@@ -1,6 +1,7 @@
 import type {
   AlboSettings,
   AssessmentSettings,
+  ClientAccessSettings,
   CommunicationSettings,
   ConvocationSettings,
   CoverOptionsSettings,
@@ -26,12 +27,14 @@ import {
   type BodyKind,
   CAMPUS_PUBLISH_RULES,
   CLASS_PUBLISH_RULES,
+  type ClientAccessOptions,
   type ConvocationNoticeRules,
   type CoverCriterion,
   type CoverOptions,
   checkCoverCriteria,
   checkMinutesTemplate,
   DEFAULT_ATTENDANCE_OPTIONS,
+  DEFAULT_CLIENT_ACCESS_OPTIONS,
   DEFAULT_CONVOCATION_NOTICE_RULES,
   DEFAULT_COVER_CRITERIA,
   DEFAULT_COVER_OPTIONS,
@@ -385,6 +388,22 @@ export const SCRUTINY_MINUTES: CriteriaGroup<ScrutinyMinutesSettings> = {
     );
   },
 };
+
+/**
+ * External tools of the school (PRV-2): how long the access of a tool lasts, and whether the
+ * points of a grade proposal are kept for the teacher and the presidenza.
+ */
+export const CLIENT_ACCESS: CriteriaGroup<ClientAccessSettings> = {
+  action: 'school.client_access_settings',
+  read: (s) => ({ tokenMinutes: s.clientTokenMinutes, keepPoints: s.clientKeepPoints }),
+  write: (i) => ({ clientTokenMinutes: i.tokenMinutes, clientKeepPoints: i.keepPoints }),
+};
+
+/** The choices on external tools of the school of the transaction. */
+export async function clientAccessOf(tx: TenantTransaction): Promise<ClientAccessOptions> {
+  const school = await schoolOf(tx);
+  return school ? CLIENT_ACCESS.read(school) : DEFAULT_CLIENT_ACCESS_OPTIONS;
+}
 
 /** The register's suggested model, shown next to the school's one to go back to it. */
 export const DEFAULT_SCRUTINY_MINUTES: ScrutinyMinutesSettings = {

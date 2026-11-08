@@ -270,6 +270,53 @@ test('supplenze: la presidenza sceglie i criteri e i tipi di ora a disposizione'
   ).toBeVisible();
 });
 
+test('strumenti: la presidenza registra il compositore, il docente lo collega (PRV-2)', async ({
+  page,
+}) => {
+  const school = demo();
+  const redirect = 'https://verifiche.example.it/registro';
+  await signInWithPassword(page, school.principalEmail);
+  await page.waitForURL(/\/(oggi|segreteria)$/);
+  await page.goto('/segreteria/parametri');
+  await page.getByRole('button', { name: 'Registra uno strumento' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Nome').fill('Verifiche');
+  await dialog.getByLabel('Indirizzi di ritorno, uno per riga').fill(redirect);
+  await dialog.getByRole('button', { name: 'Salva' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Strumento registrato' })).toBeVisible();
+  const clientId = (
+    await page.locator('code').filter({ hasText: 'apc_' }).first().textContent()
+  )?.trim();
+  expect(clientId).toMatch(/^apc_/);
+  await expectAccessible(page);
+  await signOut(page);
+
+  await signInWithPassword(page, school.teacherEmail);
+  await page.waitForURL(/\/oggi$/);
+  // The tool is not reachable in the test: its page answers with the address it was sent to.
+  await page.route('https://verifiche.example.it/**', (route) =>
+    route.fulfill({ status: 200, contentType: 'text/html', body: '<p>Strumento</p>' }),
+  );
+  const query = new URLSearchParams({
+    response_type: 'code',
+    client_id: clientId ?? '',
+    redirect_uri: redirect,
+    scope: 'assessments.read grade_proposals.write',
+    state: 'xyz',
+    code_challenge: 'E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM',
+    code_challenge_method: 'S256',
+  });
+  await page.goto(`/collega?${query}`);
+  await expect(page.getByRole('heading', { name: 'Verifiche' })).toBeVisible();
+  await expect(page.getByText('Mandare voti proposti')).toBeVisible();
+  await expectAccessible(page);
+  await page.getByRole('button', { name: 'Consenti' }).click();
+  await page.waitForURL(/verifiche\.example\.it\/registro\?code=.+&state=xyz/);
+  await page.goto('/strumenti');
+  await expect(page.getByText('Nessun voto da confermare.')).toBeVisible();
+  await expectAccessible(page);
+});
+
 test('pagamenti: avviso per la classe, un pagamento, la famiglia vede il suo', async ({
   page,
   context,

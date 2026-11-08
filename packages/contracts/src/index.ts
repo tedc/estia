@@ -4,6 +4,7 @@ export * from './attachments';
 export * from './bodies';
 export * from './calendar';
 export * from './class-events';
+export * from './client-access';
 export * from './common';
 export * from './communications';
 export * from './compensation';

@@ -114,6 +114,9 @@ export const ID_PREFIX = {
   teachingLoad: 'tld',
   teacherTimetableTerms: 'ttt',
   timetableDraft: 'ttd',
+  apiClient: 'apc',
+  clientGrant: 'cgr',
+  gradeProposal: 'gpr',
 } as const;
 
 /** A public id of one entity, e.g. `idOf('student')` accepts `stu_…` only. */

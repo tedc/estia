@@ -34,8 +34,9 @@ export async function createApp(
     .getInstance()
     .addHook('onRequest', async (request, reply) => {
       reply.header('x-request-id', request.id);
-      // The public pages answer anyone: a limit per address keeps loops and crawlers off them.
-      if (!isPublic(request.url)) return;
+      // The public pages answer anyone: a limit per address keeps loops and crawlers off them;
+      // so does the token endpoint of external tools.
+      if (!isPublic(request.url) && !isTokenEndpoint(request.url)) return;
       const wait = publicLimiter.take(request.ip);
       if (wait === null) return;
       void reply
@@ -69,6 +70,23 @@ export async function createApp(
       { parseAs: 'buffer', bodyLimit: config.ATTACHMENT_MAX_BYTES },
       (_request, body, done) => done(null, body),
     );
+  // The token endpoint of external tools (RFC 6749 § 4.1.3) takes a form, as the standard asks;
+  // only there: elsewhere a form would let another site post with the session cookie.
+  app
+    .getHttpAdapter()
+    .getInstance()
+    .addContentTypeParser(
+      'application/x-www-form-urlencoded',
+      { parseAs: 'string' },
+      (request, body, done) => {
+        if (!isTokenEndpoint(request.url)) {
+          const refused = Object.assign(new Error('Unsupported Media Type'), { statusCode: 415 });
+          done(refused, undefined);
+          return;
+        }
+        done(null, Object.fromEntries(new URLSearchParams(String(body))));
+      },
+    );
   // The webapp calls with its session cookie, from its own origin only. The public pages (albo,
   // Amministrazione trasparente) are read by the school's website from any origin, without
   // cookies: the browser never sends a session there.
@@ -78,7 +96,16 @@ export async function createApp(
         null,
         isPublic(request.url ?? '')
           ? { origin: '*', methods: ['GET', 'HEAD'], credentials: false }
-          : { origin: config.WEB_ORIGIN, credentials: true },
+          : // External tools are browser apps of other origins with a Bearer token and no
+            // cookie (PRV-2): any origin, never credentials, so the session cannot be used.
+            isClientRoute(request.url ?? '')
+            ? {
+                origin: '*',
+                methods: ['GET', 'POST'],
+                allowedHeaders: ['authorization', 'content-type'],
+                credentials: false,
+              }
+            : { origin: config.WEB_ORIGIN, credentials: true },
       ),
   });
   registerAuthRoutes(
@@ -91,6 +118,7 @@ export async function createApp(
     .setTitle('Registro API')
     .setVersion(config.APP_VERSION)
     .addCookieAuth('better-auth.session_token')
+    .addBearerAuth()
     .addGlobalParameters({ name: 'x-school-id', in: 'header', required: false })
     .build();
   SwaggerModule.setup('docs', app, SwaggerModule.createDocument(app, openApi));
@@ -100,6 +128,16 @@ export async function createApp(
 /** The routes anyone may call without signing in: `src/albo/public.controller.ts`. */
 function isPublic(url: string): boolean {
   return url.startsWith('/public/');
+}
+
+/** The token endpoint of external tools (`src/client-access/oauth.controller.ts`). */
+function isTokenEndpoint(url: string): boolean {
+  return url === '/oauth/token' || url.startsWith('/oauth/token?');
+}
+
+/** The routes of external tools, with a Bearer token (`src/client-access/`). */
+function isClientRoute(url: string): boolean {
+  return isTokenEndpoint(url) || url.startsWith('/client/');
 }
 
 async function bootstrap(): Promise<void> {

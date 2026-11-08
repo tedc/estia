@@ -306,6 +306,7 @@ function navigation(session: Session, todo: number | null): NavGroup[] {
         { href: '/organi', label: 'Organi collegiali', prefix: true },
         { href: '/pfi', label: 'PFI dei tutorati' },
         { href: '/documenti', label: 'I miei documenti' },
+        { href: '/strumenti', label: 'Strumenti collegati' },
         { href: '/prenotazioni', label: 'Prenotazioni' },
         { href: '/libri', label: 'Libri di testo' },
         { href: '/competenze', label: 'Competenze' },

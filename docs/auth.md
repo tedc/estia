@@ -161,6 +161,20 @@ immagini e una riga in `/etc/hosts`, decisione dello sviluppatore sulla propria 
 Da verificare al primo avvio: quali claim arrivano (codice fiscale, `acr`), e come distinguere SPID
 da CIE quando entrambi passano dallo stesso proxy (la pagina di scelta è del proxy).
 
+## Strumenti esterni (PRV-2)
+
+Uno strumento della scuola che lavora nel browser (il compositore di `tools/verifiche`) entra con
+l'accesso del docente: **OAuth 2 con codice e PKCE** (RFC 6749, RFC 7636), client pubblico
+registrato dalla presidenza in «Parametri della scuola» (`api_clients`). Il docente apre
+`/collega?response_type=code&client_id=…&redirect_uri=…&scope=…&state=…&code_challenge=…&code_challenge_method=S256`,
+vede che cosa chiede lo strumento e consente; il registro torna all'indirizzo con un codice di un
+minuto, che lo strumento scambia in `POST /oauth/token` con il verificatore. Il token (Bearer,
+nessun cookie) apre solo le rotte `/client/…`; la sessione non le apre e il token non apre le
+altre. Vale finché lo decide la scuola (`client_token_minutes`), il docente lo revoca in
+`/strumenti`, e ogni chiamata è in `audit_log` con lo strumento. I ruoli sono letti di nuovo a
+ogni chiamata, con il metodo d'accesso del consenso: chi non è più docente chiude anche lo
+strumento.
+
 ## Non ancora fatto
 
 | Voce                                                                       | Perché conta                                     |

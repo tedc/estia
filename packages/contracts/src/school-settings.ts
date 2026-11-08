@@ -283,3 +283,14 @@ export const CoverOptionsSettingsSchema = z.object({
   notifyFamilies: z.boolean(),
 });
 export type CoverOptionsSettings = z.infer<typeof CoverOptionsSettingsSchema>;
+
+/**
+ * The school's choices on external tools (PRV-2): minutes an access lasts before the teacher
+ * connects the tool again, and whether the points of a grade proposal are kept (for the teacher
+ * and the presidenza only: never for students and families).
+ */
+export const ClientAccessSettingsSchema = z.object({
+  tokenMinutes: z.number().int().min(15).max(1440),
+  keepPoints: z.boolean(),
+});
+export type ClientAccessSettings = z.infer<typeof ClientAccessSettingsSchema>;

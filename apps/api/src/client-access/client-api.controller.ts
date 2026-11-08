@@ -1,0 +1,54 @@
+import { Body, Controller, Get, Param, Post, Query, UseGuards } from '@nestjs/common';
+import { ApiBearerAuth, ApiOkResponse, ApiTags } from '@nestjs/swagger';
+import {
+  ClientAssessmentListSchema,
+  ClientStudentListSchema,
+  type CreateGradeProposals,
+  CreateGradeProposalsSchema,
+  DateSchema,
+  idOf,
+} from '@registro/contracts';
+import { openApiSchema } from '../common/openapi-schema';
+import { ZodValidationPipe } from '../common/zod-validation.pipe';
+import { ClientApiService } from './client-api.service';
+import { type ClientContext, ClientTokenGuard, CurrentClient } from './client-token.guard';
+
+const assessmentId = new ZodValidationPipe(idOf('assessment'));
+const optionalDate = new ZodValidationPipe(DateSchema.optional());
+
+/**
+ * The routes of an external tool, with its Bearer token only (PRV-2): the teacher's assessments
+ * and their students, and proposed grades. Every call is in audit_log with the tool.
+ */
+@ApiTags('client-access')
+@ApiBearerAuth()
+@Controller('client')
+@UseGuards(ClientTokenGuard)
+export class ClientApiController {
+  constructor(private readonly api: ClientApiService) {}
+
+  @Get('assessments')
+  @ApiOkResponse({ schema: openApiSchema(ClientAssessmentListSchema) })
+  assessments(
+    @CurrentClient() ctx: ClientContext,
+    @Query('from', optionalDate) from?: string,
+    @Query('to', optionalDate) to?: string,
+  ) {
+    return this.api.listAssessments(ctx, from, to);
+  }
+
+  @Get('assessments/:id/students')
+  @ApiOkResponse({ schema: openApiSchema(ClientStudentListSchema) })
+  students(@CurrentClient() ctx: ClientContext, @Param('id', assessmentId) id: string) {
+    return this.api.listStudents(ctx, id);
+  }
+
+  @Post('assessments/:id/grade-proposals')
+  propose(
+    @CurrentClient() ctx: ClientContext,
+    @Param('id', assessmentId) id: string,
+    @Body(new ZodValidationPipe(CreateGradeProposalsSchema)) body: CreateGradeProposals,
+  ) {
+    return this.api.propose(ctx, id, body);
+  }
+}

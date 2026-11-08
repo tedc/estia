@@ -20,6 +20,25 @@ export const ROLE_LABELS: Record<string, string> = {
   pcto_referent: 'Referente PCTO',
 };
 
+/** What an external tool may do with the teacher's access (PRV-2), as the consent shows it. */
+export const CLIENT_SCOPE_LABELS: Record<string, { label: string; hint: string }> = {
+  'assessments.read': {
+    label: 'Leggere le tue verifiche e i loro studenti',
+    hint: 'Solo nome e cognome: niente assenze, note, piani o famiglie.',
+  },
+  'grade_proposals.write': {
+    label: 'Mandare voti proposti',
+    hint: 'Diventano voti solo quando li confermi nel registro.',
+  },
+};
+
+export const CLIENT_GRANT_STATE_LABELS: Record<string, string> = {
+  live: 'Attivo',
+  used: 'Usato',
+  expired: 'Scaduto',
+  revoked: 'Revocato',
+};
+
 export const ATTENDANCE_LABELS: Record<string, string> = {
   absence: 'Assenza',
   late_entry: 'Entrata posticipata',
