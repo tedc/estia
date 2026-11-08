@@ -512,6 +512,12 @@ export const NOTIFICATION_KIND_LABELS: Record<string, string> = {
   staff_request: 'Una domanda allo sportello del personale',
 };
 
+/** What a push says on the lock screen, as the school chooses (NOT-3). */
+export const PUSH_DETAIL_LABELS: Record<string, string> = {
+  kind: 'Il tipo di novità («Un nuovo voto sul registro»)',
+  generic: 'Solo che c’è una novità',
+};
+
 export const NOTIFICATION_CHANNEL_LABELS: Record<string, string> = {
   email: 'Email',
   push: 'Notifica sul telefono',

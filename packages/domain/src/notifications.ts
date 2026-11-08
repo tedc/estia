@@ -4,6 +4,7 @@ import {
   type NotificationChannel,
   type NotificationKind,
   type NotificationMode,
+  type PushDetail,
 } from './vocabulary';
 
 /**
@@ -88,4 +89,76 @@ export function preferenceMatrix(
 export function digestDate(localDate: string, localClock: string, digestTime: string): string {
   if (localClock < digestTime) return localDate;
   return new Date(Date.parse(`${localDate}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
+}
+
+/**
+ * One line for each kind of news: the subject of an email, the text of a push. It says the kind
+ * only, never the act (no grade, no name, no text).
+ */
+export const NOTIFICATION_HEADLINES: Record<NotificationKind, string> = {
+  grade: 'Un nuovo voto sul registro',
+  absence: 'Un’assenza o un ritardo sul registro',
+  note: 'Una nota sul registro',
+  communication: 'Una nuova comunicazione della scuola',
+  meeting: 'Un aggiornamento sui colloqui',
+  consent_request: 'Un modulo da compilare',
+  message: 'Un nuovo messaggio',
+  payment: 'Un avviso di pagamento',
+  invitation: 'Il tuo accesso al registro',
+  appointment: 'Una nomina da accettare',
+  substitution: 'Una supplenza da fare',
+  staff_request: 'Una domanda allo sportello del personale',
+};
+
+/** The line when the school wants nothing but «there is news» on the lock screen. */
+export const GENERIC_HEADLINE = 'C’è una novità per te sul registro';
+
+/** The register's starting point: a push says the kind of news, as the email subject does. */
+export const DEFAULT_PUSH_DETAIL: PushDetail = 'kind';
+
+/**
+ * What a push shows, with the school's `detail`: one notification, or the day's digest of `count`
+ * of them. A kind this code does not know reads as plain news.
+ */
+export function pushNotice(
+  detail: PushDetail,
+  news: { kind: string } | { count: number },
+): { title: string; body: string } {
+  if ('count' in news)
+    return {
+      title: 'Registro',
+      body:
+        news.count === 1
+          ? 'Oggi c’è una novità per te'
+          : `Oggi ci sono ${news.count} novità per te`,
+    };
+  const headline = NOTIFICATION_HEADLINES[news.kind as NotificationKind];
+  return { title: 'Registro', body: detail === 'kind' && headline ? headline : GENERIC_HEADLINE };
+}
+
+/**
+ * The push services of the browsers (Chrome and Edge, Firefox, Safari, old Edge): the
+ * deployment's starting list (`PUSH_SERVICE_HOSTS`). The worker posts only to these: whoever
+ * signs in could send any address as a subscription, and the worker must not call into a
+ * network for them.
+ */
+export const DEFAULT_PUSH_SERVICE_HOSTS: readonly string[] = [
+  'fcm.googleapis.com',
+  'push.services.mozilla.com',
+  'push.apple.com',
+  'notify.windows.com',
+];
+
+/** Whether an endpoint is `https://` on one of `hosts` (or a subdomain), port 443, no user. */
+export function isPushServiceEndpoint(endpoint: string, hosts: readonly string[]): boolean {
+  let url: URL;
+  try {
+    url = new URL(endpoint);
+  } catch {
+    return false;
+  }
+  if (url.protocol !== 'https:' || url.username || url.password) return false;
+  if (url.port !== '' && url.port !== '443') return false;
+  const host = url.hostname.toLowerCase();
+  return hosts.some((h) => host === h.toLowerCase() || host.endsWith(`.${h.toLowerCase()}`));
 }

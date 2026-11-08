@@ -81,6 +81,7 @@ describe.skipIf(!HAS_TEST_DATABASE)('school criteria, end to end', () => {
       { daysBefore: 1, time: '18:00' },
       { daysBefore: 2, time: '09:30' },
     ],
+    ['push-settings', { detail: 'kind' }, { detail: 'generic' }],
   ] as const;
 
   it('reads the defaults of the law and the usual practice', async () => {

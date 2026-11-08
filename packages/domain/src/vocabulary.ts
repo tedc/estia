@@ -400,6 +400,13 @@ export const NOTIFICATION_MODES = ['immediate', 'digest', 'off'] as const;
 export type NotificationMode = (typeof NOTIFICATION_MODES)[number];
 
 /**
+ * What a push notification says on the lock screen, as the school decides (NOT-3): the kind of
+ * news («Un nuovo voto sul registro») or only that there is one. Never the act itself.
+ */
+export const PUSH_DETAILS = ['kind', 'generic'] as const;
+export type PushDetail = (typeof PUSH_DETAILS)[number];
+
+/**
  * What a file can be attached to: its read permission is the one of that act. Add kinds at the
  * end as modules need them.
  */

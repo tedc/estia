@@ -849,6 +849,22 @@ test('parametri: la presidenza sceglie quanti giorni prima arriva il promemoria 
   await expectAccessible(page);
 });
 
+test('parametri: la presidenza sceglie che cosa dice una notifica push sul telefono bloccato', async ({
+  page,
+}) => {
+  await signInWithPassword(page, demo().principalEmail);
+  await page.waitForURL(/\/(oggi|segreteria)$/);
+  await page.goto('/segreteria/parametri');
+  const block = page.getByRole('region', { name: 'Testo delle notifiche push' });
+  for (const value of ['generic', 'kind']) {
+    await pick(block, 'La notifica dice', value);
+    await expect(
+      page.getByRole('status').filter({ hasText: 'Testo delle notifiche push salvato' }).last(),
+    ).toBeVisible();
+  }
+  await expectAccessible(page);
+});
+
 test('parametri: la presidenza sceglie gli accompagnatori in più per gli studenti con disabilità', async ({
   page,
 }) => {

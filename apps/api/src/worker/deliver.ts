@@ -23,16 +23,28 @@ export interface OutgoingNotification {
   link?: string;
 }
 
+/**
+ * What a transport may answer instead of sending: the person has nowhere to receive it on this
+ * channel (no browser subscribed to push). The row is `skipped` with the reason, not retried.
+ */
+export interface Undeliverable {
+  skipped: string;
+}
+
+/** Sent (nothing to say), or `Undeliverable`. `void` keeps the transports that return nothing. */
+// biome-ignore lint/suspicious/noConfusingVoidType: a transport that sends returns nothing.
+export type SendOutcome = void | Undeliverable;
+
 /** Where notifications go: email (NOT-2), push (NOT-3); a log in development. */
 export interface NotificationTransport {
-  send(notification: OutgoingNotification): Promise<void>;
+  send(notification: OutgoingNotification): Promise<SendOutcome>;
   /** One message with the day's notifications of a person on a channel (NOT-4). */
   sendDigest?(digest: {
     schoolId: string;
     userId: string;
     channel: string;
     items: OutgoingNotification[];
-  }): Promise<void>;
+  }): Promise<SendOutcome>;
 }
 
 /** Attempts before a notification is `failed` for good. */
@@ -99,7 +111,7 @@ export async function deliverPending(
         }
         if (row.kind === 'invitation' && !options.invitations) continue;
         try {
-          await transport.send({
+          const outcome = await transport.send({
             id: row.id,
             schoolId: row.schoolId,
             userId: row.userId,
@@ -110,6 +122,15 @@ export async function deliverPending(
               ? { link: await options.invitations(row.userId) }
               : {}),
           });
+          if (outcome) {
+            await mark(tx, row.id, {
+              status: 'skipped',
+              attempts: row.attempts + 1,
+              lastError: outcome.skipped,
+            });
+            report.skipped++;
+            continue;
+          }
           await mark(tx, row.id, {
             status: 'sent',
             sentAt: new Date(),
@@ -186,8 +207,9 @@ export async function deliverDigests(
       for (const group of groups.values()) {
         const [first] = group;
         if (!first || !transport.sendDigest) continue;
+        let outcome: SendOutcome;
         try {
-          await transport.sendDigest({
+          outcome = await transport.sendDigest({
             schoolId,
             userId: first.userId,
             channel: first.channel,
@@ -211,6 +233,16 @@ export async function deliverDigests(
             });
           }
           report.failed++;
+          continue;
+        }
+        if (outcome) {
+          for (const r of group)
+            await mark(tx, r.id, {
+              status: 'skipped',
+              attempts: r.attempts + 1,
+              lastError: outcome.skipped,
+            });
+          report.skipped += group.length;
           continue;
         }
         for (const r of group)

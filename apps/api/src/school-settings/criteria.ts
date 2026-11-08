@@ -14,6 +14,7 @@ import type {
   MeetingReminderSettings,
   MeetingSettings,
   OrganisationSettings,
+  PushSettings,
   RegisterSettings,
   ReligionJudgementSettings,
   RiskSettings,
@@ -59,6 +60,7 @@ import {
   DEFAULT_PUBLICATION_DAYS,
   DEFAULT_PUBLISH_POLICY,
   DEFAULT_PUBLISHED_OUTCOME_RULES,
+  DEFAULT_PUSH_DETAIL,
   DEFAULT_QUORUM_RULES,
   DEFAULT_RELIGION_JUDGEMENT_SCALE,
   DEFAULT_RISK_THRESHOLDS,
@@ -74,9 +76,11 @@ import {
   MINUTES_PLACEHOLDERS,
   type MinutesLabels,
   PEOPLE_PUBLISH_RULES,
+  PUSH_DETAILS,
   type PublicNoticeKind,
   type PublishedOutcomeRules,
   type PublishPolicy,
+  type PushDetail,
   publicationDaysByKind,
   type QuorumRule,
   type RiskThresholds,
@@ -688,6 +692,26 @@ export const MEETING_REMINDER: CriteriaGroup<MeetingReminderSettings> = {
 export async function meetingReminderOf(tx: TenantTransaction): Promise<MeetingReminderRule> {
   const school = await schoolOf(tx);
   return school ? MEETING_REMINDER.read(school) : DEFAULT_MEETING_REMINDER;
+}
+
+/**
+ * What a push says on the lock screen (NOT-3): the kind of news or only that there is news. Read
+ * by the worker at every push, so a change applies to the next one.
+ */
+export const PUSH: CriteriaGroup<PushSettings> = {
+  action: 'school.push_settings',
+  read: (s) => ({
+    detail: (PUSH_DETAILS as readonly string[]).includes(s.pushDetail)
+      ? (s.pushDetail as PushDetail)
+      : DEFAULT_PUSH_DETAIL,
+  }),
+  write: (i) => ({ pushDetail: i.detail }),
+};
+
+/** The push detail of the school of the transaction, for `pushNotice`. */
+export async function pushDetailOf(tx: TenantTransaction): Promise<PushDetail> {
+  const school = await schoolOf(tx);
+  return school ? PUSH.read(school).detail : DEFAULT_PUSH_DETAIL;
 }
 
 export { schoolOf };

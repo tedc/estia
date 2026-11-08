@@ -128,4 +128,7 @@ Le motivazioni sono in `docs/decisions.md`.
 
 `apps/api/src/worker.ts` è un secondo avvio dell'API: consegna `notification_outbox` scuola per scuola
 dentro `withTenant()`, con `FOR UPDATE SKIP LOCKED` (`apps/api/src/worker/deliver.ts`). Decisione in
-`docs/decisions.md` (21/10).
+`docs/decisions.md` (21/10). Il canale push (NOT-3) è Web Push senza dipendenze
+(`apps/api/src/worker/web-push.ts`: cifratura RFC 8291, VAPID RFC 8292) verso i browser di
+`push_subscriptions` (`apps/api/src/worker/push.ts`); la webapp registra `apps/web/public/sw.js`, che
+mostra solo il testo della notifica.

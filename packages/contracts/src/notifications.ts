@@ -18,6 +18,43 @@ export const NOTIFICATION_KINDS = [
 ] as const;
 export const NOTIFICATION_CHANNELS = ['email', 'push'] as const;
 export const NOTIFICATION_MODES = ['immediate', 'digest', 'off'] as const;
+/** What a push says on the lock screen: the kind of news, or only that there is news (NOT-3). */
+export const PUSH_DETAILS = ['kind', 'generic'] as const;
+
+const base64url = (min: number, max: number) =>
+  z
+    .string()
+    .min(min)
+    .max(max)
+    .regex(/^[A-Za-z0-9_-]+=*$/, 'base64url');
+
+/**
+ * A browser's subscription to the push notifications of the school, as
+ * `PushSubscription.toJSON()` gives it: the endpoint of the push service and the browser's keys.
+ */
+export const SavePushSubscriptionSchema = z.object({
+  endpoint: z.string().url().max(1024).startsWith('https://'),
+  keys: z.object({
+    /** The browser's P-256 public key, uncompressed (65 bytes). */
+    p256dh: base64url(80, 100),
+    /** The browser's authentication secret (16 bytes). */
+    auth: base64url(16, 32),
+  }),
+});
+
+/** The browser that no longer wants the school's push notifications. */
+export const RemovePushSubscriptionSchema = z.object({
+  endpoint: z.string().url().max(1024),
+});
+
+/**
+ * Push on this deployment: the server's VAPID public key the browser subscribes with (null when
+ * push is off) and my browsers still subscribed in this school, by endpoint.
+ */
+export const PushSubscriptionsSchema = z.object({
+  publicKey: z.string().nullable(),
+  subscriptions: z.array(z.object({ id: z.string(), endpoint: z.string(), createdAt: z.string() })),
+});
 
 export const NotificationPreferenceSchema = z.object({
   kind: z.enum(NOTIFICATION_KINDS),
@@ -67,3 +104,6 @@ export type NotificationPreference = z.infer<typeof NotificationPreferenceSchema
 export type SchoolNotificationDefault = z.infer<typeof SchoolNotificationDefaultSchema>;
 export type SaveSchoolNotificationDefaults = z.infer<typeof SaveSchoolNotificationDefaultsSchema>;
 export type Notification = z.infer<typeof NotificationSchema>;
+export type SavePushSubscription = z.infer<typeof SavePushSubscriptionSchema>;
+export type RemovePushSubscription = z.infer<typeof RemovePushSubscriptionSchema>;
+export type PushSubscriptions = z.infer<typeof PushSubscriptionsSchema>;

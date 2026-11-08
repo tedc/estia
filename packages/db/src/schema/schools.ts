@@ -214,6 +214,8 @@ export const schools = pgTable(
     // no reminder) and the local time it is sent.
     meetingReminderDays: smallint('meeting_reminder_days').default(1),
     meetingReminderTime: text('meeting_reminder_time').notNull().default('18:00'),
+    // What a push says on the lock screen (NOT-3): `kind` of news or only `generic` news.
+    pushDetail: text('push_detail').notNull().default('kind'),
     // Days of notice for convening a collegial body (school regulations).
     convocationNoticeDays: smallint('convocation_notice_days').notNull().default(5),
     // The notice by kind of body where the regulations set another ({"school_council": 7}); a
@@ -262,6 +264,7 @@ export const schools = pgTable(
       'schools_meeting_reminder_check',
       sql`(${t.meetingReminderDays} is null or ${t.meetingReminderDays} between 0 and 14) and ${t.meetingReminderTime} ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'`,
     ),
+    check('schools_push_detail_check', sql`${t.pushDetail} in ('kind', 'generic')`),
     check('schools_convocation_notice_check', sql`${t.convocationNoticeDays} between 0 and 60`),
     check(
       'schools_convocation_notice_by_kind_check',

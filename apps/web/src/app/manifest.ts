@@ -6,6 +6,10 @@ export default function manifest(): MetadataRoute.Manifest {
     short_name: 'Registro',
     description: 'Registro elettronico open source',
     lang: 'it',
+    // A stable identity and scope: on iPhone and iPad push arrives only to the app added to the
+    // Home screen, and the service worker (`public/sw.js`) covers the whole site (NOT-3).
+    id: '/',
+    scope: '/',
     start_url: '/',
     display: 'standalone',
     background_color: '#ffffff',
