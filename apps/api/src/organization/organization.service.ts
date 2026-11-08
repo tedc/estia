@@ -4,6 +4,7 @@ import type {
   CreatedResponse,
   CreateStaffAssignment,
   Organigram,
+  StaffAssignment,
 } from '@registro/contracts';
 import {
   bodyMembers,
@@ -18,6 +19,7 @@ import {
 } from '@registro/db';
 import {
   type AssignmentProblem,
+  type LeadershipRole,
   newId,
   rolesWith,
   STAFF_ASSIGNMENT_KINDS,
@@ -32,7 +34,7 @@ import type { SchoolContext } from '../school-context/school-context';
 
 /** Everyone who works at the school: the organigram is theirs, families and students excluded. */
 const STAFF_MEMBER_ROLES = rolesWith('staff.member');
-const LEADERSHIP = ['principal', 'vice_principal', 'dsga'] as const;
+const LEADERSHIP: readonly LeadershipRole[] = ['principal', 'vice_principal', 'dsga'];
 const GROUP_KINDS = ['department', 'committee'] as const;
 
 const PROBLEMS: Record<AssignmentProblem, string> = {
@@ -136,39 +138,10 @@ export class OrganizationService {
     requireAnyRole(ctx, STAFF_MEMBER_ROLES);
     return this.actions.read(ctx, async (tx) => {
       const year = await this.year(tx, schoolYearId);
-      const today = todayInItaly();
-      const on = today < year.startsOn ? year.startsOn : today > year.endsOn ? year.endsOn : today;
+      const on = organigramDate(year, todayInItaly());
 
-      const leadership = await tx
-        .select({ userId: users.id, displayName: users.displayName, role: memberships.role })
-        .from(memberships)
-        .innerJoin(users, eq(users.id, memberships.userId))
-        .where(and(inArray(memberships.role, [...LEADERSHIP]), validOn(on)))
-        .orderBy(asc(memberships.role), asc(users.displayName));
-
-      const assignments = await tx
-        .select({
-          a: staffAssignments,
-          displayName: users.displayName,
-          level: classGroups.level,
-          section: classGroups.section,
-          campusName: campuses.name,
-        })
-        .from(staffAssignments)
-        .innerJoin(users, eq(users.id, staffAssignments.userId))
-        .leftJoin(classGroups, eq(classGroups.id, staffAssignments.classGroupId))
-        .leftJoin(campuses, eq(campuses.id, staffAssignments.campusId))
-        .where(
-          and(
-            eq(staffAssignments.schoolYearId, schoolYearId),
-            isNull(staffAssignments.cancelledAt),
-            lte(staffAssignments.startsOn, on),
-            or(isNull(staffAssignments.endsOn), gte(staffAssignments.endsOn, on)),
-          ),
-        )
-        .orderBy(asc(staffAssignments.title), asc(users.displayName));
-      const kindOrder = (k: string) => STAFF_ASSIGNMENT_KINDS.indexOf(k as never);
-      assignments.sort((x, y) => kindOrder(x.a.kind) - kindOrder(y.a.kind));
+      const leadership = await leadershipOn(tx, on);
+      const assignments = await assignmentsOn(tx, schoolYearId, on);
 
       const classes = await tx
         .select({
@@ -220,24 +193,8 @@ export class OrganizationService {
 
       return {
         schoolYearId,
-        leadership: leadership.map((l) => ({
-          userId: l.userId,
-          displayName: l.displayName,
-          role: l.role as (typeof LEADERSHIP)[number],
-        })),
-        assignments: assignments.map(({ a, displayName, level, section, campusName }) => ({
-          id: a.id,
-          userId: a.userId,
-          displayName,
-          kind: a.kind,
-          title: a.title,
-          classGroupId: a.classGroupId,
-          className: level !== null && section !== null ? className({ level, section }) : null,
-          campusId: a.campusId,
-          campusName,
-          startsOn: a.startsOn,
-          endsOn: a.endsOn,
-        })),
+        leadership,
+        assignments,
         coordinators: classes.map((c) => ({
           classGroupId: c.id,
           className: className(c),
@@ -268,6 +225,70 @@ export class OrganizationService {
     if (!year) throw notFound('school_year_not_found', 'Anno scolastico inesistente.');
     return year;
   }
+}
+
+/** Today, or the first or last day of a year not begun or already over. */
+export function organigramDate(year: { startsOn: string; endsOn: string }, today: string): string {
+  return today < year.startsOn ? year.startsOn : today > year.endsOn ? year.endsOn : today;
+}
+
+/** The principal, the vicario and the DSGA on `date`, from their roles. */
+export async function leadershipOn(tx: TenantTransaction, on: string) {
+  const rows = await tx
+    .select({ userId: users.id, displayName: users.displayName, role: memberships.role })
+    .from(memberships)
+    .innerJoin(users, eq(users.id, memberships.userId))
+    .where(and(inArray(memberships.role, [...LEADERSHIP]), validOn(on)))
+    .orderBy(asc(memberships.role), asc(users.displayName));
+  return rows.map((l) => ({
+    userId: l.userId,
+    displayName: l.displayName,
+    role: l.role as LeadershipRole,
+  }));
+}
+
+/** The assignments of a school year standing on `date`, in the order of the kinds. */
+export async function assignmentsOn(
+  tx: TenantTransaction,
+  schoolYearId: string,
+  on: string,
+): Promise<StaffAssignment[]> {
+  const rows = await tx
+    .select({
+      a: staffAssignments,
+      displayName: users.displayName,
+      level: classGroups.level,
+      section: classGroups.section,
+      campusName: campuses.name,
+    })
+    .from(staffAssignments)
+    .innerJoin(users, eq(users.id, staffAssignments.userId))
+    .leftJoin(classGroups, eq(classGroups.id, staffAssignments.classGroupId))
+    .leftJoin(campuses, eq(campuses.id, staffAssignments.campusId))
+    .where(
+      and(
+        eq(staffAssignments.schoolYearId, schoolYearId),
+        isNull(staffAssignments.cancelledAt),
+        lte(staffAssignments.startsOn, on),
+        or(isNull(staffAssignments.endsOn), gte(staffAssignments.endsOn, on)),
+      ),
+    )
+    .orderBy(asc(staffAssignments.title), asc(users.displayName));
+  const kindOrder = (k: string) => STAFF_ASSIGNMENT_KINDS.indexOf(k as never);
+  rows.sort((x, y) => kindOrder(x.a.kind) - kindOrder(y.a.kind));
+  return rows.map(({ a, displayName, level, section, campusName }) => ({
+    id: a.id,
+    userId: a.userId,
+    displayName,
+    kind: a.kind,
+    title: a.title,
+    classGroupId: a.classGroupId,
+    className: level !== null && section !== null ? className({ level, section }) : null,
+    campusId: a.campusId,
+    campusName,
+    startsOn: a.startsOn,
+    endsOn: a.endsOn,
+  }));
 }
 
 /** Memberships valid on `date` (open dates count as valid). */

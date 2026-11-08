@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { assignmentStandsOn, staffAssignmentProblem } from './organization';
+import {
+  assignmentStandsOn,
+  DEFAULT_PUBLIC_ORGANIGRAM,
+  publicOrganigram,
+  schoolYearOn,
+  staffAssignmentProblem,
+} from './organization';
 
 const year = { startsOn: '2026-09-01', endsOn: '2027-08-31' };
 const base = {
@@ -55,5 +61,82 @@ describe('assignmentStandsOn', () => {
   });
   it('never stands once cancelled', () => {
     expect(assignmentStandsOn({ ...a, cancelled: true }, '2026-10-01')).toBe(false);
+  });
+});
+
+describe('publicOrganigram', () => {
+  const chart = {
+    leadership: [
+      { displayName: 'Dirigente Neri', role: 'principal' as const, userId: 'usr_1' },
+      { displayName: 'Dsga Gialli', role: 'dsga' as const },
+    ],
+    assignments: [
+      {
+        displayName: 'Prof. Bianchi',
+        kind: 'strategic_function' as const,
+        title: 'Area 2 – Inclusione',
+        className: null,
+        campusName: null,
+        startsOn: '2026-09-01',
+      },
+      {
+        displayName: 'Prof. Rossi',
+        kind: 'pcto_tutor' as const,
+        title: 'Tutor PCTO',
+        className: '4ª B',
+        campusName: null,
+      },
+    ],
+  };
+
+  it('publishes nothing until the school turns it on', () => {
+    expect(DEFAULT_PUBLIC_ORGANIGRAM.published).toBe(false);
+    expect(publicOrganigram(chart)).toBeNull();
+  });
+
+  it('keeps the chosen kinds, with names and titles only', () => {
+    const shown = publicOrganigram(chart, { ...DEFAULT_PUBLIC_ORGANIGRAM, published: true });
+    expect(shown).toEqual({
+      sectionSlug: 'organizzazione/articolazione-uffici',
+      leadership: [
+        { displayName: 'Dirigente Neri', role: 'principal' },
+        { displayName: 'Dsga Gialli', role: 'dsga' },
+      ],
+      assignments: [
+        {
+          displayName: 'Prof. Bianchi',
+          kind: 'strategic_function',
+          title: 'Area 2 – Inclusione',
+          className: null,
+          campusName: null,
+        },
+      ],
+    });
+  });
+
+  it('follows the choice of the school', () => {
+    const shown = publicOrganigram(chart, {
+      published: true,
+      leadership: false,
+      kinds: ['pcto_tutor'],
+      sectionSlug: 'organizzazione',
+    });
+    expect(shown?.sectionSlug).toBe('organizzazione');
+    expect(shown?.leadership).toEqual([]);
+    expect(shown?.assignments.map((a) => a.displayName)).toEqual(['Prof. Rossi']);
+  });
+});
+
+describe('schoolYearOn', () => {
+  const years = [
+    { id: 'a', startsOn: '2025-09-01', endsOn: '2026-08-31' },
+    { id: 'b', startsOn: '2026-09-01', endsOn: '2027-08-31' },
+  ];
+
+  it('takes the year running, else the latest begun, else the first to come', () => {
+    expect(schoolYearOn(years, '2026-11-08')?.id).toBe('b');
+    expect(schoolYearOn(years, '2028-01-10')?.id).toBe('b');
+    expect(schoolYearOn(years, '2020-01-10')?.id).toBe('a');
+    expect(schoolYearOn([], '2026-11-08')).toBeNull();
   });
 });

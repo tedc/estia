@@ -1,9 +1,10 @@
 import { z } from 'zod';
 import { ASSESSMENT_KINDS, ASSESSMENT_PAPER_RELEASES } from './agenda';
-import { PUBLIC_NOTICE_KINDS } from './albo';
+import { PUBLIC_NOTICE_KINDS, TransparencySlugSchema } from './albo';
 import { BODY_KINDS } from './bodies';
 import { ClockSchema } from './common';
 import { RoleSchema } from './me';
+import { STAFF_ASSIGNMENT_KINDS } from './organization';
 import { DELEGATE_ROLES } from './staff-requests';
 
 /**
@@ -363,3 +364,16 @@ export const MeetingReminderSettingsSchema = z.object({
   time: ClockSchema,
 });
 export type MeetingReminderSettings = z.infer<typeof MeetingReminderSettingsSchema>;
+
+/**
+ * The public organigram in Amministrazione trasparente (ORG-2), as the presidenza decides:
+ * whether it is published, with the leadership or not, which kinds of assignment, in which
+ * section (by default «Organizzazione › Articolazione degli uffici», D.Lgs. 33/2013, art. 13).
+ */
+export const PublicOrganigramSettingsSchema = z.object({
+  published: z.boolean(),
+  leadership: z.boolean(),
+  kinds: z.array(z.enum(STAFF_ASSIGNMENT_KINDS)).max(20),
+  sectionSlug: TransparencySlugSchema,
+});
+export type PublicOrganigramSettings = z.infer<typeof PublicOrganigramSettingsSchema>;

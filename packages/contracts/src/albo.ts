@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { CancellationSchema, DateSchema, idOf } from './common';
+import { STAFF_ASSIGNMENT_KINDS } from './organization';
 
 // Kept in sync with packages/domain/src/vocabulary.ts (a test in apps/api checks it).
 export const PUBLIC_NOTICE_KINDS = [
@@ -91,15 +92,18 @@ export const NoticeListQuerySchema = z.object({
 
 // ── Amministrazione trasparente ────────────────────────────────────────────
 
+/** The path of a section, like «bilanci/bilancio-preventivo»: up to three levels. */
+export const TransparencySlugSchema = z
+  .string()
+  .trim()
+  .regex(
+    /^[a-z0-9]+(-[a-z0-9]+)*(\/[a-z0-9]+(-[a-z0-9]+)*){0,2}$/,
+    'expected a path like bilanci/bilancio-preventivo',
+  );
+
 /** A section: a path like «bilanci/bilancio-preventivo» (its parent must exist) and a title. */
 export const AddTransparencySectionSchema = z.object({
-  slug: z
-    .string()
-    .trim()
-    .regex(
-      /^[a-z0-9]+(-[a-z0-9]+)*(\/[a-z0-9]+(-[a-z0-9]+)*){0,2}$/,
-      'expected a path like bilanci/bilancio-preventivo',
-    ),
+  slug: TransparencySlugSchema,
   title: z.string().trim().min(2).max(300),
 });
 
@@ -197,8 +201,37 @@ export const PublicAlboSchema = z.object({
   notices: z.array(PublicNoticeSchema),
 });
 
+/**
+ * The public organigram (ORG-2), in the section the school chose: names and assignments only,
+ * never contacts, ids or dates, and only the kinds the presidenza publishes.
+ */
+export const PublicOrganigramSchema = z.object({
+  /** The section of Amministrazione trasparente where it belongs. */
+  sectionSlug: z.string(),
+  /** The school year it describes, e.g. «2026/2027». */
+  schoolYearLabel: z.string(),
+  leadership: z.array(
+    z.object({
+      displayName: z.string(),
+      role: z.enum(['principal', 'vice_principal', 'dsga']),
+    }),
+  ),
+  assignments: z.array(
+    z.object({
+      displayName: z.string(),
+      kind: z.enum(STAFF_ASSIGNMENT_KINDS),
+      title: z.string(),
+      /** E.g. «4ª B», for a class tutor. */
+      className: z.string().nullable(),
+      campusName: z.string().nullable(),
+    }),
+  ),
+});
+
 export const PublicTransparencySchema = z.object({
   school: PublicSchoolSchema,
+  /** Null when the school does not publish its organigram, or has no school year yet. */
+  organigram: PublicOrganigramSchema.nullable(),
   sections: z.array(
     z.object({
       slug: z.string(),
@@ -228,6 +261,7 @@ export type LoadedSections = z.infer<typeof LoadedSectionsSchema>;
 export type PublishTransparencyItem = z.infer<typeof PublishTransparencyItemSchema>;
 export type TransparencyItem = z.infer<typeof TransparencyItemSchema>;
 export type TransparencyItemListQuery = z.infer<typeof TransparencyItemListQuerySchema>;
+export type PublicOrganigram = z.infer<typeof PublicOrganigramSchema>;
 export type PublicNoticesQuery = z.infer<typeof PublicNoticesQuerySchema>;
 export type PublicNotice = z.infer<typeof PublicNoticeSchema>;
 export type PublicAlbo = z.infer<typeof PublicAlboSchema>;
