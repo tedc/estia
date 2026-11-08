@@ -41,6 +41,7 @@ import {
   isAdult,
   missedMinutes,
   newId,
+  noteKindOf,
   parseClock,
   parseGrade,
   permissionAppliesOn,
@@ -70,6 +71,7 @@ import { badRequest, forbidden, notFound, unprocessable } from '../common/api-er
 import { guardianMayAct } from '../common/guardians';
 import { familyOf, notify } from '../common/notify';
 import { linkDeliberation, requireAuthorisingDeliberation } from '../deliberations/authorising';
+import { activeCategoryOf, categoriesById, toNote } from '../notes/note-categories.service';
 import type { SchoolContext } from '../school-context/school-context';
 import { classHoursOn } from '../timetable/day-hours';
 import { tripHoursOfStudents } from '../trips/trip-days';
@@ -742,6 +744,17 @@ export class RegisterService {
     const id = newId('note');
     return this.actions.write(ctx, async (tx) => {
       await requireClassRegisterAccess(tx, ctx, input.classGroupId, input.date);
+      // The school's category decides the kind and, if the author says nothing, the visibility.
+      const category = input.categoryId ? await activeCategoryOf(tx, input.categoryId) : null;
+      const kindOf = noteKindOf(input.kind, category);
+      if (!kindOf.ok)
+        throw unprocessable(
+          kindOf.reason === 'kind_mismatch' ? 'note_kind_mismatch' : 'note_kind_required',
+          kindOf.reason === 'kind_mismatch'
+            ? 'Il tipo della nota non è quello della sua categoria.'
+            : 'Scegli il tipo o la categoria della nota.',
+        );
+      const visibleToFamily = input.visibleToFamily ?? category?.visibleToFamily ?? true;
       const studentIds = [...new Set(input.studentIds)];
       if (studentIds.length > 0) {
         const enrolled = await tx
@@ -766,13 +779,14 @@ export class RegisterService {
         id,
         schoolId: ctx.schoolId,
         classGroupId: input.classGroupId,
-        kind: input.kind,
+        kind: kindOf.kind,
+        categoryId: category?.id ?? null,
         date: input.date,
         text: input.text,
         authorId: ctx.userId,
-        visibleToFamily: input.visibleToFamily,
+        visibleToFamily,
       });
-      if (input.visibleToFamily) {
+      if (visibleToFamily) {
         const about = studentIds.length
           ? studentIds
           : (
@@ -802,7 +816,11 @@ export class RegisterService {
       }
       return {
         result: { id },
-        record: { action: 'note.create', targetId: id, details: { kind: input.kind } },
+        record: {
+          action: 'note.create',
+          targetId: id,
+          details: { kind: kindOf.kind, categoryId: category?.id ?? null },
+        },
       };
     });
   }
@@ -1002,17 +1020,14 @@ export class RegisterService {
             ),
           )
       : [];
-    return rows.map((row) => ({
-      id: row.id,
-      classGroupId: row.classGroupId,
-      kind: row.kind,
-      date: row.date,
-      text: row.text,
-      authorId: row.authorId,
-      studentIds: links.filter((l) => l.noteId === row.id).map((l) => l.studentId),
-      visibleToFamily: row.visibleToFamily,
-      cancellation: cancellationOf(row),
-    }));
+    const categories = await categoriesById(tx);
+    return rows.map((row) =>
+      toNote(
+        row,
+        links.filter((l) => l.noteId === row.id).map((l) => l.studentId),
+        categories,
+      ),
+    );
   }
 }
 

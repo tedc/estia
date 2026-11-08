@@ -16,6 +16,7 @@ import { useLoad } from '@/components/use-load';
 import { useCurrentYear } from '@/components/use-year';
 import { formatDate } from '@/lib/format';
 import { CommunicationSettingsBlock } from './communication-settings-block';
+import { NoteCategoriesBlock } from './note-categories-block';
 import { NotificationDefaultsBlock } from './notification-defaults-block';
 import { RiskSettingsBlock } from './risk-settings-block';
 import { StaffDecidersBlock } from './staff-deciders-block';
@@ -33,7 +34,7 @@ const DEADLINES = [
  * The parameters the presidenza decides: limits on assessments (with the deliberation of the
  * teachers' board), what guardians of an adult student see, when absences and dropping out are
  * flagged, who decides ferie and permits, who publishes communications to whom, the deadlines of
- * PEI, PDP and PFI, how the register notifies whoever has not chosen.
+ * PEI, PDP and PFI, how the register notifies whoever has not chosen, the categories of note.
  * The calendar and the hours for messages have their own pages.
  */
 export default function SchoolSettingsPage() {
@@ -241,6 +242,7 @@ export default function SchoolSettingsPage() {
           )}
         </Block>
         <NotificationDefaultsBlock />
+        <NoteCategoriesBlock />
       </div>
     </>
   );

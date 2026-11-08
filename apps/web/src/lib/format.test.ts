@@ -5,7 +5,7 @@ import {
   SCHOOL_PUBLISH_RULES,
 } from '@registro/contracts';
 import { describe, expect, it } from 'vitest';
-import { PUBLISH_RULE_LABELS, parseEuro } from './format';
+import { noteLabel, PUBLISH_RULE_LABELS, parseEuro } from './format';
 
 describe('PUBLISH_RULE_LABELS', () => {
   it('names every rule the presidenza can choose for who publishes', () => {
@@ -16,6 +16,16 @@ describe('PUBLISH_RULE_LABELS', () => {
       ...PEOPLE_PUBLISH_RULES,
     ]);
     for (const rule of rules) expect(PUBLISH_RULE_LABELS[rule]).toBeTruthy();
+  });
+});
+
+describe('noteLabel', () => {
+  it("names a note by the school's category, or by its kind without one", () => {
+    expect(noteLabel({ kind: 'didactic', category: { label: 'Nota di merito' } })).toBe(
+      'Nota di merito',
+    );
+    expect(noteLabel({ kind: 'disciplinary', category: null })).toBe('Disciplinare');
+    expect(noteLabel({ kind: 'unknown_kind', category: null })).toBe('unknown_kind');
   });
 });
 

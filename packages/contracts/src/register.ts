@@ -191,19 +191,33 @@ export const AcceptJustificationSchema = z
     path: ['deliberationId'],
   });
 
-export const CreateNoteSchema = z.object({
-  classGroupId: idOf('classGroup'),
-  kind: z.enum(NOTE_KINDS),
-  date: DateSchema,
-  text: z.string().trim().min(3).max(4000),
-  /** Empty: the note concerns the whole class. */
-  studentIds: z.array(idOf('student')).default([]),
-  visibleToFamily: z.boolean().default(true),
-});
+export const CreateNoteSchema = z
+  .object({
+    classGroupId: idOf('classGroup'),
+    /** With a category it may be left out: the note takes the category's base kind. */
+    kind: z.enum(NOTE_KINDS).optional(),
+    /** One of the school's categories in use (`GET note-categories`). */
+    categoryId: idOf('noteCategory').optional(),
+    date: DateSchema,
+    text: z.string().trim().min(3).max(4000),
+    /** Empty: the note concerns the whole class. */
+    studentIds: z.array(idOf('student')).default([]),
+    /** Left out: what the category says, or visible without a category. */
+    visibleToFamily: z.boolean().optional(),
+  })
+  .refine((v) => v.kind !== undefined || v.categoryId !== undefined, {
+    message: 'a note needs a kind or a category',
+    path: ['kind'],
+  });
 export const NoteSchema = z.object({
   id: z.string(),
   classGroupId: z.string(),
+  /** The stable kind; with a category, its base kind. */
   kind: z.enum(NOTE_KINDS),
+  /** The school's category, when the note has one. */
+  category: z.object({ id: z.string(), label: z.string() }).nullable(),
+  /** What the school's category says, or the kind for a note without one. */
+  countsAsDisciplinary: z.boolean(),
   date: z.string(),
   text: z.string(),
   authorId: z.string(),
@@ -224,3 +238,43 @@ export type CreateJustification = z.infer<typeof CreateJustificationSchema>;
 export type AcceptJustification = z.infer<typeof AcceptJustificationSchema>;
 export type CreateNote = z.infer<typeof CreateNoteSchema>;
 export type Note = z.infer<typeof NoteSchema>;
+
+/**
+ * A category of note the school defines (merit, missing homework or materials, information
+ * only, …): its notes keep the base kind, count as disciplinary if the school says so, and are
+ * visible to families by default if the school says so.
+ */
+export const NoteCategorySchema = z.object({
+  id: z.string(),
+  label: z.string(),
+  baseKind: z.enum(NOTE_KINDS),
+  countsForRisk: z.boolean(),
+  visibleToFamily: z.boolean(),
+  /** 0 first. */
+  position: z.number(),
+  archived: z.boolean(),
+});
+export type NoteCategory = z.infer<typeof NoteCategorySchema>;
+export const NoteCategoryListSchema = z.array(NoteCategorySchema);
+
+export const CreateNoteCategorySchema = z.object({
+  label: z.string().trim().min(1).max(60),
+  baseKind: z.enum(NOTE_KINDS),
+  countsForRisk: z.boolean(),
+  visibleToFamily: z.boolean().default(true),
+});
+export type CreateNoteCategory = z.infer<typeof CreateNoteCategorySchema>;
+
+/** The base kind stays: the notes already written keep the kind they were given. */
+export const UpdateNoteCategorySchema = z.object({
+  label: z.string().trim().min(1).max(60),
+  countsForRisk: z.boolean(),
+  visibleToFamily: z.boolean(),
+});
+export type UpdateNoteCategory = z.infer<typeof UpdateNoteCategorySchema>;
+
+/** The categories still in use, first to last: every one of them, each once. */
+export const OrderNoteCategoriesSchema = z.object({
+  ids: z.array(idOf('noteCategory')).max(50),
+});
+export type OrderNoteCategories = z.infer<typeof OrderNoteCategoriesSchema>;

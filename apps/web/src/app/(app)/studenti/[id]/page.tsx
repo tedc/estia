@@ -43,6 +43,7 @@ import {
   hours,
   MEASURE_KIND_LABELS,
   MEASURE_LABELS,
+  noteLabel,
   PERMISSION_LABELS,
   PLAN_LABELS,
   todayIso,
@@ -200,13 +201,12 @@ export default function StudentPage() {
             ) : (
               <div className="stack" style={{ marginTop: 12 }}>
                 {overview.notes.map((n) => (
-                  <div key={n.id} className={`note${n.kind === 'disciplinary' ? ' red' : ''}`}>
+                  <div key={n.id} className={`note${n.countsAsDisciplinary ? ' red' : ''}`}>
                     <p style={n.cancellation ? { textDecoration: 'line-through' } : undefined}>
                       {n.text}
                     </p>
                     <p className="label">
-                      {n.kind === 'disciplinary' ? 'Disciplinare' : 'Didattica'},{' '}
-                      {formatDate(n.date)}, {personName(n.authorId)}
+                      {noteLabel(n)}, {formatDate(n.date)}, {personName(n.authorId)}
                     </p>
                   </div>
                 ))}
@@ -452,7 +452,7 @@ export default function StudentPage() {
           kind={dialog}
           studentId={id}
           schoolYearId={year?.id ?? ''}
-          notes={overview.notes.filter((n) => n.kind === 'disciplinary' && !n.cancellation)}
+          notes={overview.notes.filter((n) => n.countsAsDisciplinary && !n.cancellation)}
           onClose={() => setDialog(null)}
           onSaved={() => {
             setDialog(null);

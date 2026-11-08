@@ -312,6 +312,30 @@ export const justifications = pgTable(
   ],
 );
 
+/**
+ * A category of note the school defines (CONF-5, 8/11): disciplinary, didactic, merit, missing
+ * homework or materials, information only… `base_kind` is the stable kind the API gives its
+ * notes; `counts_for_risk` says whether they count as disciplinary (risk of dropping out, notes a
+ * disciplinary measure may cite); `visible_to_family` is the default of a new note. Changed in
+ * place (every change is in audit_log); archived, never deleted, since old notes point at it.
+ */
+export const noteCategories = pgTable(
+  'note_categories',
+  {
+    ...tenantColumns(),
+    label: text('label').notNull(),
+    baseKind: noteKindEnum('base_kind').notNull(),
+    countsForRisk: boolean('counts_for_risk').notNull().default(false),
+    visibleToFamily: boolean('visible_to_family').notNull().default(true),
+    position: smallint('position').notNull(),
+    archivedAt: timestamp('archived_at', { withTimezone: true }),
+  },
+  (t) => [
+    tenantKey('note_categories', t),
+    check('note_categories_label_check', sql`length(${t.label}) between 1 and 60`),
+  ],
+);
+
 /** Disciplinary or didactic note; with no student attached it concerns the whole class. */
 export const notes = pgTable(
   'notes',
@@ -319,6 +343,8 @@ export const notes = pgTable(
     ...tenantColumns(),
     classGroupId: text('class_group_id').notNull(),
     kind: noteKindEnum('kind').notNull(),
+    // The school's category (CONF-5); null = written before 8/11 or the school has none.
+    categoryId: text('category_id'),
     date: date('date').notNull(),
     text: text('text').notNull(),
     authorId: text('author_id')
@@ -333,6 +359,11 @@ export const notes = pgTable(
       'notes_class_group_fk',
       { schoolId: t.schoolId, column: t.classGroupId },
       classGroups,
+    ),
+    sameSchool(
+      'notes_category_fk',
+      { schoolId: t.schoolId, column: t.categoryId },
+      { schoolId: noteCategories.schoolId, id: noteCategories.id },
     ),
   ],
 );

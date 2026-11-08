@@ -51,7 +51,8 @@
 | `grades`            | `grd`    | voto come scritto («6+») e come numero (6,25 con la scala della scuola), tipo, peso, visibilità alle famiglie |
 | `attendance_events` | `abs`    | assenza, ritardo, uscita anticipata, assenza oraria (con minuti)    |
 | `justifications`    | `jst`    | giustificazione; accettata una volta; può rientrare nelle deroghe    |
-| `notes`             | `nte`    | nota disciplinare o didattica; senza studenti collegati vale per la classe |
+| `notes`             | `nte`    | nota disciplinare o didattica (`kind`), con la categoria della scuola (`category_id`, vuota per le note dell'8/11 e prima); senza studenti collegati vale per la classe |
+| `note_categories`   | `nct`    | categoria di nota decisa dalla scuola (merito, compiti o materiale mancanti, solo informativa, …): tipo di base, se conta come disciplinare, se è visibile alle famiglie in partenza, posto nell'ordine; si cambia, si riordina, si mette fuori uso, non si cancella |
 | `note_students`     | —        | studenti a cui si riferisce una nota                                 |
 | `audit_log`         | `aud`    | chi ha fatto cosa, persona, agente o sistema; solo in aggiunta      |
 

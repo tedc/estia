@@ -16,14 +16,21 @@ import { useSession } from '@/components/session';
 import { useToast } from '@/components/toast';
 import { Block, Empty, ErrorNote, Loading, Segmented } from '@/components/ui';
 import { useLoad } from '@/components/use-load';
-import { BODY_LABELS, byName, formatDate, MEASURE_KIND_LABELS, todayIso } from '@/lib/format';
+import {
+  BODY_LABELS,
+  byName,
+  formatDate,
+  MEASURE_KIND_LABELS,
+  noteLabel,
+  todayIso,
+} from '@/lib/format';
 
 /** Notes of the class and the disciplinary measures of its students. */
 export default function ClassNotesPage() {
   const { id: classId } = useParams<{ id: string }>();
   const { call, personName, me, can } = useSession();
   const toast = useToast();
-  const [filter, setFilter] = useState<'all' | 'disciplinary' | 'didactic'>('all');
+  const [filter, setFilter] = useState<'all' | 'disciplinary' | 'other'>('all');
   const [writing, setWriting] = useState(false);
   const [cancelling, setCancelling] = useState<Note | null>(null);
   const today = todayIso();
@@ -52,7 +59,7 @@ export default function ClassNotesPage() {
     return e ? `${e.student.familyName} ${e.student.givenName}` : 'Studente';
   };
   const notes = [...data.notes]
-    .filter((n) => filter === 'all' || n.kind === filter)
+    .filter((n) => filter === 'all' || n.countsAsDisciplinary === (filter === 'disciplinary'))
     .sort((a, b) => b.date.localeCompare(a.date));
   const students = data.enrollments
     .map((e) => ({
@@ -76,7 +83,7 @@ export default function ClassNotesPage() {
               options={[
                 ['all', 'Tutte'],
                 ['disciplinary', 'Disciplinari'],
-                ['didactic', 'Didattiche'],
+                ['other', 'Le altre'],
               ]}
             />
             <button type="button" className="btn small" onClick={() => setWriting(true)}>
@@ -90,12 +97,12 @@ export default function ClassNotesPage() {
         ) : (
           <div className="stack" style={{ marginTop: 12 }}>
             {notes.map((n) => (
-              <div key={n.id} className={`note${n.kind === 'disciplinary' ? ' red' : ''}`}>
+              <div key={n.id} className={`note${n.countsAsDisciplinary ? ' red' : ''}`}>
                 <p style={n.cancellation ? { textDecoration: 'line-through' } : undefined}>
                   {n.text}
                 </p>
                 <p className="label">
-                  {formatDate(n.date)}, {n.kind === 'disciplinary' ? 'disciplinare' : 'didattica'},{' '}
+                  {formatDate(n.date)}, {noteLabel(n)},{' '}
                   {n.studentIds.length ? n.studentIds.map(name).join(', ') : 'tutta la classe'},{' '}
                   {personName(n.authorId)}
                   {n.visibleToFamily ? '' : ', non visibile alle famiglie'}

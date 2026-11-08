@@ -1942,3 +1942,19 @@ che il registro non conosce più si legge come `admin`: la regola più stretta, 
 Nuovi codici di rifiuto, solo aggiunti: `site_head_required`, `class_coordinator_required`. La
 schermata «Nuova comunicazione» offre al personale gli ambiti la cui regola non è `admin`; chi sia
 il referente o il coordinatore lo decide l'API. Migrazioni 0149-0150.
+
+## 2026-11-08 — Le categorie di nota sono della scuola (CONF-5)
+
+Note di merito, compiti o materiale mancanti, annotazioni solo informative: ogni scuola usa
+categorie sue. Tabella per scuola `note_categories` (nome, tipo di base, «conta come
+disciplinare», «visibile alle famiglie» come valore iniziale, ordine), con RLS; si cambia, si
+riordina, si mette fuori uso, non si cancella, e ogni modifica finisce in `audit_log`. Il `kind`
+della nota resta il valore stabile dell'API, ricavato dalla categoria (un `kind` diverso da quello
+della categoria è rifiutato, `note_kind_mismatch`); il tipo di base di una categoria non si cambia,
+così le note già scritte conservano il loro. Statistiche (rischio di abbandono) e provvedimenti
+disciplinari guardano «la nota conta come disciplinare» (`countsAsDisciplinary` del dominio): la
+categoria se c'è, altrimenti il `kind`. Le note di prima restano senza categoria e contano come
+prima. Predefinito: nessuna categoria; le due di oggi solo se la presidenza le chiede
+(`POST note-categories/suggested`). I client che mandano solo `kind` continuano a funzionare. Se
+la nuova nota non riesce a leggere le categorie della scuola mostra l'errore e non registra: non
+ripiega sui due tipi, che salterebbero la scelta della scuola. Migrazioni 0151-0152.

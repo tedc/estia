@@ -640,3 +640,13 @@ export const PUBLISH_RULE_LABELS: Record<string, string> = {
   class_teachers: 'Anche ogni docente della classe',
   staff: 'Anche tutto il personale',
 };
+
+export const NOTE_KIND_LABELS: Record<string, string> = {
+  disciplinary: 'Disciplinare',
+  didactic: 'Didattica',
+};
+
+/** The name of a note: the school's category, or the kind for a note without one. */
+export function noteLabel(note: { kind: string; category: { label: string } | null }): string {
+  return note.category?.label ?? NOTE_KIND_LABELS[note.kind] ?? note.kind;
+}

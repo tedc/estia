@@ -41,6 +41,7 @@ import {
 } from '../common/access';
 import { SchoolActions } from '../common/actions';
 import { badRequest, notFound } from '../common/api-errors';
+import { categoriesById, noteCountsAsDisciplinary } from '../notes/note-categories.service';
 import type { SchoolContext } from '../school-context/school-context';
 import { riskThresholdsOf } from '../school-settings/criteria';
 import { gradeSettingsOf } from '../school-settings/school-settings.service';
@@ -293,18 +294,25 @@ export class StatisticsService {
           isNull(grades.cancelledAt),
         ),
       );
-    const noteRows = await tx
-      .select({ studentId: noteStudents.studentId })
-      .from(noteStudents)
-      .innerJoin(notes, eq(notes.id, noteStudents.noteId))
-      .where(
-        and(
-          inArray(noteStudents.studentId, ids),
-          eq(notes.kind, 'disciplinary'),
-          isNull(notes.cancelledAt),
-          gte(notes.date, year?.startsOn ?? today),
-        ),
-      );
+    // Notes that count as disciplinary by the school's category (or by kind, without one).
+    const categories = await categoriesById(tx);
+    const noteRows = (
+      await tx
+        .select({
+          studentId: noteStudents.studentId,
+          kind: notes.kind,
+          categoryId: notes.categoryId,
+        })
+        .from(noteStudents)
+        .innerJoin(notes, eq(notes.id, noteStudents.noteId))
+        .where(
+          and(
+            inArray(noteStudents.studentId, ids),
+            isNull(notes.cancelledAt),
+            gte(notes.date, year?.startsOn ?? today),
+          ),
+        )
+    ).filter((n) => noteCountsAsDisciplinary(n, categories));
     // The school's criteria (`/school/risk-settings`, `/school/grade-settings`).
     const thresholds = await riskThresholdsOf(tx);
     const { passMark } = await gradeSettingsOf(tx);

@@ -35,6 +35,7 @@ import {
 import { SchoolActions } from '../common/actions';
 import { badRequest, forbidden, notFound, unprocessable } from '../common/api-errors';
 import { familyOf, notify } from '../common/notify';
+import { categoriesById, noteCountsAsDisciplinary } from '../notes/note-categories.service';
 import { cancellationBy, cancellationOf } from '../register/cancellation';
 import type { SchoolContext } from '../school-context/school-context';
 
@@ -180,8 +181,9 @@ export class DisciplineService {
   }
 
   /**
-   * Linked notes are disciplinary notes of the student's class, not cancelled, written by the
-   * day of the decision, about this student or the whole class.
+   * Linked notes are notes counting as disciplinary (by the school's category, or by kind) of the
+   * student's class, not cancelled, written by the day of the decision, about this student or
+   * the whole class.
    */
   private async requireNotesOf(
     tx: TenantTransaction,
@@ -193,10 +195,11 @@ export class DisciplineService {
     if (noteIds.length === 0) return;
     const rows = await tx.select().from(notes).where(inArray(notes.id, noteIds));
     const links = await tx.select().from(noteStudents).where(inArray(noteStudents.noteId, noteIds));
+    const categories = await categoriesById(tx);
     const fits = (note: (typeof rows)[number]) => {
       const about = links.filter((l) => l.noteId === note.id).map((l) => l.studentId);
       return (
-        note.kind === 'disciplinary' &&
+        noteCountsAsDisciplinary(note, categories) &&
         note.classGroupId === classGroupId &&
         note.cancelledAt === null &&
         note.date <= decidedOn &&

@@ -5,6 +5,17 @@ Breve: i dettagli stanno nei commit e nei documenti.
 
 
 
+## 2026-11-08: le categorie di nota le sceglie la scuola (CONF-5)
+
+Entrato: CONF-5. Categorie di nota della scuola (`note_categories` con RLS, `notes.category_id`,
+migrazioni 0151-0152, `GET/POST note-categories`, suggerite solo a richiesta); `kind` ricavato
+dalla categoria; rischio di abbandono e provvedimenti contano le note «disciplinari» per la scelta
+della scuola; blocco «Categorie di nota» in `/segreteria/parametri`, scelta della categoria nella
+nuova nota (se le categorie non si leggono, errore con «Riprova» e niente invio). `pnpm check` con
+il database: dominio 462, db 127, api 536, web 11; e2e web verdi in dev (telefono rosso nel giro
+completo, verde da solo). Aperto: nessun e2e web con categorie (la scuola di prova non ne ha); la
+nota è rossa quando conta come disciplinare, non più per il tipo.
+
 ## 2026-11-08: chi pubblica le comunicazioni lo sceglie la scuola (CONF-4)
 
 Entrato: CONF-4. Chi pubblica le comunicazioni per ambito è una scelta della scuola (`PublishPolicy`
