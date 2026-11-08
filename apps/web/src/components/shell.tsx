@@ -422,6 +422,9 @@ function navigation(session: Session, todo: number | null): NavGroup[] {
             ? [{ href: `${base}/deleghe`, label: 'Deleghe al ritiro' }]
             : []),
           ...(s.relation === 'guardian' ? [{ href: `${base}/messaggi`, label: 'Messaggi' }] : []),
+          ...(s.relation === 'self' && s.isAdult
+            ? [{ href: `${base}/genitori`, label: 'Cosa vedono i genitori' }]
+            : []),
         ],
       });
     }

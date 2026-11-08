@@ -48,3 +48,22 @@ test.describe('genitore', () => {
     await teacher.close();
   });
 });
+
+test.describe('studente', () => {
+  test('da minorenne vede quando potrà scegliere che cosa vedono i genitori', async ({
+    page,
+    context,
+  }) => {
+    await signInWithSpid(context, demo().studentCookie);
+    await page.goto('/');
+    await expect(page).toHaveURL(/\/famiglia\/stu_/);
+    // Luca is a minor in the demo school: the page is not in the menu, but says when it comes.
+    await expect(page.getByRole('link', { name: 'Cosa vedono i genitori' })).toHaveCount(0);
+    await page.goto(`${new URL(page.url()).pathname}/genitori`);
+    await expect(
+      page.getByRole('heading', { name: 'Cosa vedono i tuoi genitori', level: 1 }),
+    ).toBeVisible();
+    await expect(page.getByText('Potrai scegliere da maggiorenne.')).toBeVisible();
+    await expectAccessible(page);
+  });
+});

@@ -165,3 +165,31 @@ export const pickupDelegations = pgTable(
     ),
   ],
 );
+
+/**
+ * The choice of a student of age about what their guardians still see, area by area (FAM-1). An
+ * act: a new choice is a new row, the latest one stands, none is ever changed or deleted.
+ */
+export const adultStudentConsents = pgTable(
+  'adult_student_consents',
+  {
+    ...tenantColumns(),
+    studentId: text('student_id').notNull(),
+    // Grades, attendance, notes, documents and meetings.
+    record: boolean('record').notNull(),
+    communications: boolean('communications').notNull(),
+    // The student's own account: nobody else chooses for them.
+    decidedBy: text('decided_by')
+      .notNull()
+      .references(() => users.id),
+  },
+  (t) => [
+    tenantKey('adult_student_consents', t),
+    index('adult_student_consents_student_idx').on(t.studentId, t.createdAt),
+    sameSchool(
+      'adult_student_consents_student_fk',
+      { schoolId: t.schoolId, column: t.studentId },
+      students,
+    ),
+  ],
+);

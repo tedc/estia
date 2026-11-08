@@ -34,7 +34,11 @@ describe('guardianMay', () => {
     expect(guardianMay('record', adult)).toBe(true);
     expect(guardianMay('justify', adult)).toBe(false);
     expect(guardianMay('delegate', adult)).toBe(false);
-    const policy = { adultAccess: 'communications_only' as const, adultGuardiansCanJustify: true };
+    const policy = {
+      adultAccess: 'communications_only' as const,
+      adultGuardiansCanJustify: true,
+      adultStudentsChoose: true,
+    };
     expect(guardianMay('record', adult, policy)).toBe(false);
     expect(guardianMay('communications', adult, policy)).toBe(true);
     expect(guardianMay('justify', adult, policy)).toBe(true);
@@ -42,8 +46,39 @@ describe('guardianMay', () => {
       guardianMay('communications', adult, {
         adultAccess: 'none',
         adultGuardiansCanJustify: false,
+        adultStudentsChoose: true,
       }),
     ).toBe(false);
+  });
+
+  it("follows the student's own choice once of age, area by area", () => {
+    const grades = { ...adult, studentConsent: { record: false, communications: true } };
+    expect(guardianMay('record', grades)).toBe(false);
+    expect(guardianMay('meetings', grades)).toBe(false);
+    expect(guardianMay('communications', grades)).toBe(true);
+    // The choice replaces the school's rule, in both directions.
+    const none = { adultAccess: 'none' as const, adultGuardiansCanJustify: true };
+    const all = { ...adult, studentConsent: { record: true, communications: true } };
+    expect(guardianMay('record', all, { ...none, adultStudentsChoose: true })).toBe(true);
+    expect(guardianMay('justify', all, { ...none, adultStudentsChoose: true })).toBe(true);
+    expect(guardianMay('justify', grades, { ...none, adultStudentsChoose: true })).toBe(false);
+    // A guardian who chose not to receive communications still does not.
+    expect(guardianMay('communications', { ...all, receivesCommunications: false })).toBe(false);
+    // Never a pickup delegation, and never for a court-excluded guardian.
+    expect(guardianMay('delegate', all)).toBe(false);
+    expect(guardianMay('record', { ...all, accessDenied: true })).toBe(false);
+  });
+
+  it('ignores the choice of a minor and the choice when the school does not ask for it', () => {
+    const consent = { record: false, communications: false };
+    expect(guardianMay('record', { ...minor, studentConsent: consent })).toBe(true);
+    const fixed = {
+      adultAccess: 'full' as const,
+      adultGuardiansCanJustify: false,
+      adultStudentsChoose: false,
+    };
+    expect(guardianMay('record', { ...adult, studentConsent: consent }, fixed)).toBe(true);
+    expect(guardianMay('communications', { ...adult, studentConsent: consent }, fixed)).toBe(true);
   });
 });
 

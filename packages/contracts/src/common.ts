@@ -51,6 +51,7 @@ export const ID_PREFIX = {
   supportEnrollment: 'spe',
   supportSession: 'sps',
   pickupDelegation: 'dlg',
+  adultStudentConsent: 'acs',
   consentForm: 'cnf',
   consentRequest: 'cnr',
   consentResponse: 'cns',

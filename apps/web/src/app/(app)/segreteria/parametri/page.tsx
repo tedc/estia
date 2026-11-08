@@ -251,6 +251,7 @@ export default function SchoolSettingsPage() {
                 {
                   adultGuardianAccess: String(f.get('adultGuardianAccess')),
                   adultGuardiansCanJustify: f.get('adultGuardiansCanJustify') === 'on',
+                  adultStudentsChoose: f.get('adultStudentsChoose') === 'on',
                 },
                 'Regole per i maggiorenni salvate',
               );
@@ -272,6 +273,16 @@ export default function SchoolSettingsPage() {
             >
               I genitori possono ancora giustificare
             </Checkbox>
+            <Checkbox
+              name="adultStudentsChoose"
+              defaultChecked={data.guardians.adultStudentsChoose ?? true}
+            >
+              Lo studente maggiorenne sceglie da sé che cosa vedono i suoi genitori
+            </Checkbox>
+            <p className="label">
+              La scelta dello studente, voce per voce (registro, comunicazioni), prende il posto
+              della regola della scuola per lui; ogni scelta resta registrata.
+            </p>
             <button
               type="submit"
               className="btn small"

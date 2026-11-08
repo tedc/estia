@@ -8,6 +8,38 @@ export const ADULT_GUARDIAN_ACCESS = ['full', 'communications_only', 'none'] as 
 export const GuardianSettingsSchema = z.object({
   adultGuardianAccess: z.enum(ADULT_GUARDIAN_ACCESS),
   adultGuardiansCanJustify: z.boolean(),
+  /**
+   * Whether the student of age chooses, area by area, what their guardians still see; their
+   * choice replaces `adultGuardianAccess` for them. Always in the answer; omitted in a request,
+   * it stays as it is (true by default).
+   */
+  adultStudentsChoose: z.boolean().optional(),
+});
+
+/** The choice of a student of age: `record` = grades, attendance, notes, documents, meetings. */
+export const GuardianConsentSchema = z.object({
+  record: z.boolean(),
+  communications: z.boolean(),
+});
+
+/** The choice in force, with when it was made; `null` = the school's rule applies. */
+export const StudentConsentSchema = GuardianConsentSchema.extend({
+  id: z.string(),
+  decidedAt: z.string(),
+}).nullable();
+
+/** What the student of age sees on their page: the school's rule and their own choice. */
+export const GuardianConsentStateSchema = z.object({
+  studentId: z.string(),
+  adulthoodDate: z.string(),
+  isAdult: z.boolean(),
+  /** Whether the school lets students of age choose. */
+  studentsChoose: z.boolean(),
+  /** The school's rule, which applies until the student chooses. */
+  schoolDefault: z.enum(ADULT_GUARDIAN_ACCESS),
+  studentConsent: StudentConsentSchema,
+  /** Earlier choices, latest first: they stay, as acts. */
+  history: z.array(GuardianConsentSchema.extend({ id: z.string(), decidedAt: z.string() })),
 });
 
 export const DenyGuardianAccessSchema = z.object({
@@ -19,6 +51,11 @@ export const StudentGuardiansSchema = z.object({
   studentId: z.string(),
   adulthoodDate: z.string(),
   isAdult: z.boolean(),
+  /**
+   * The student's own choice once of age, if the school lets them choose; `null` = the school's
+   * rule applies.
+   */
+  studentConsent: StudentConsentSchema,
   guardians: z.array(
     z.object({
       guardianshipId: z.string(),
@@ -58,6 +95,8 @@ export const PickupDelegationSchema = z.object({
 });
 
 export type GuardianSettings = z.infer<typeof GuardianSettingsSchema>;
+export type GuardianConsent = z.infer<typeof GuardianConsentSchema>;
+export type GuardianConsentState = z.infer<typeof GuardianConsentStateSchema>;
 export type DenyGuardianAccess = z.infer<typeof DenyGuardianAccessSchema>;
 export type StudentGuardians = z.infer<typeof StudentGuardiansSchema>;
 export type CreatePickupDelegation = z.infer<typeof CreatePickupDelegationSchema>;

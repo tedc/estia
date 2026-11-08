@@ -111,6 +111,9 @@ export const schools = pgTable(
     // What the guardians of a student of age still see, and whether they may justify.
     adultGuardianAccess: adultGuardianAccessEnum('adult_guardian_access').notNull().default('full'),
     adultGuardiansCanJustify: boolean('adult_guardians_can_justify').notNull().default(false),
+    // Whether the student of age chooses, area by area, what their guardians still see
+    // (adult_student_consents); their choice then replaces adult_guardian_access for them.
+    adultStudentsChoose: boolean('adult_students_choose').notNull().default(true),
     // Students per accompanying teacher on a field trip (C.M. 291/1992, to be verified).
     studentsPerCompanion: smallint('students_per_companion').notNull().default(15),
     // Participants with a disability (PEI) per extra companion on a trip; null = none added

@@ -8,6 +8,9 @@ import {
   DateSchema,
   type DenyGuardianAccess,
   DenyGuardianAccessSchema,
+  type GuardianConsent,
+  GuardianConsentSchema,
+  GuardianConsentStateSchema,
   type GuardianSettings,
   GuardianSettingsSchema,
   idOf,
@@ -50,6 +53,23 @@ export class FamiliesController {
   @ApiOkResponse({ schema: openApiSchema(StudentGuardiansSchema) })
   guardians(@CurrentSchool() ctx: SchoolContext, @Param('id', studentId) id: string) {
     return this.families.guardians(ctx, id);
+  }
+
+  /** The student of age: the school's rule, their choice in force and the earlier ones. */
+  @Get('students/:id/guardian-consent')
+  @ApiOkResponse({ schema: openApiSchema(GuardianConsentStateSchema) })
+  consent(@CurrentSchool() ctx: SchoolContext, @Param('id', studentId) id: string) {
+    return this.families.consentState(ctx, id);
+  }
+
+  /** The student of age chooses, area by area, what their guardians still see. */
+  @Post('students/:id/guardian-consent')
+  choose(
+    @CurrentSchool() ctx: SchoolContext,
+    @Param('id', studentId) id: string,
+    @Body(new ZodValidationPipe(GuardianConsentSchema)) body: GuardianConsent,
+  ) {
+    return this.families.chooseConsent(ctx, id, body);
   }
 
   /** A court decision: the guardian sees nothing and is not shown. */
