@@ -103,6 +103,11 @@ export const MyStudentSchema = z.object({
   isAdult: z.boolean().optional(),
   /** Whether this person may justify the student's absences, as `POST /justifications` decides. */
   mayJustify: z.boolean().optional(),
+  /**
+   * Where the school takes justifications (HYB-4): `register`, `paper` (the booklet or the printed
+   * form, brought to school: no «Giustifica» button) or `both`. Clients tolerate new values.
+   */
+  justificationChannel: z.string().optional(),
 });
 
 export type SignInMethodsResponse = z.infer<typeof SignInMethodsResponseSchema>;

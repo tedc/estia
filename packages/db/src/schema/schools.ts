@@ -54,6 +54,9 @@ export const schools = pgTable(
     // Days after a lesson in which who signed it may still correct its topic (REG-3): 0 = only
     // on the day of the lesson. Every correction keeps the previous text (lesson_topic_revisions).
     topicCorrectionDays: smallint('topic_correction_days').notNull().default(0),
+    // Where absences are justified (HYB-4): 'register' (the family from its account), 'paper' (the
+    // booklet or the printed form, recorded by a teacher or the office) or 'both' (ActChannel).
+    justificationChannel: text('justification_channel').notNull().default('both'),
     // Scrutinio proposals: decimals from which the average rounds up (0.5 = usual rounding).
     gradeProposalThreshold: numeric('grade_proposal_threshold', { precision: 3, scale: 2 })
       .notNull()

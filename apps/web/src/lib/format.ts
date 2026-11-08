@@ -1,5 +1,34 @@
 // Labels and Italian formatting. Only presentation: rules and numbers come from the API.
 
+/** Where the school takes justifications (HYB-4), for the choice in `/segreteria/parametri`. */
+export const JUSTIFICATION_CHANNEL_CHOICES: readonly {
+  value: 'register' | 'paper' | 'both';
+  label: string;
+  hint: string;
+}[] = [
+  {
+    value: 'both',
+    label: 'Nel registro e sul libretto',
+    hint: 'La famiglia giustifica dal suo accesso, oppure porta il libretto o il modulo firmato.',
+  },
+  {
+    value: 'register',
+    label: 'Solo nel registro',
+    hint: 'La famiglia giustifica dal suo accesso; il docente non registra giustificazioni di carta.',
+  },
+  {
+    value: 'paper',
+    label: 'Solo sul libretto',
+    hint: 'La famiglia vede le assenze ma firma il libretto o il modulo; li registra il docente.',
+  },
+];
+
+/** The paper a justification was written on (HYB-4). */
+export const PAPER_JUSTIFICATION_LABELS: Record<string, string> = {
+  booklet: 'Libretto',
+  form: 'Modulo stampato',
+};
+
 export const ROLE_LABELS: Record<string, string> = {
   principal: 'Dirigente',
   vice_principal: 'Vicepreside',

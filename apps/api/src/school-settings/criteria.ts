@@ -28,11 +28,13 @@ import type {
 } from '@registro/contracts';
 import { schools, type TenantTransaction } from '@registro/db';
 import {
+  type ActChannel,
   ASSESSMENT_KINDS,
   type AssessmentKind,
   type AssessmentPaperPolicy,
   ATA_ROLES,
   type AttendanceOptions,
+  actChannelOf,
   type BodyKind,
   CAMPUS_PUBLISH_RULES,
   CLASS_PUBLISH_RULES,
@@ -52,6 +54,7 @@ import {
   DEFAULT_DELEGATION_POLICY,
   DEFAULT_DISABILITY_COMPANION_RATIO,
   DEFAULT_HOURS_REQUIREMENTS,
+  DEFAULT_JUSTIFICATION_CHANNEL,
   DEFAULT_MEETING_DAY_BLOCKS_PER_TEACHER,
   DEFAULT_MEETING_REMINDER,
   DEFAULT_MINUTES_LABELS,
@@ -443,13 +446,29 @@ export const COVER_OPTIONS: CriteriaGroup<CoverOptionsSettings> = {
 
 /**
  * The register of the class (REG-3): the days after a lesson in which who signed it may still
- * correct its topic. 0, the starting value, is the day of the lesson only.
+ * correct its topic. 0, the starting value, is the day of the lesson only. Where absences are
+ * justified (HYB-4): register, paper (booklet, form) or both; a value the register no longer
+ * knows reads as both. Left out of a request (clients before HYB-4), the choice stays.
  */
 export const REGISTER: CriteriaGroup<RegisterSettings> = {
   action: 'school.register_settings',
-  read: (s) => ({ topicCorrectionDays: s.topicCorrectionDays }),
-  write: (i) => ({ topicCorrectionDays: i.topicCorrectionDays }),
+  read: (s) => ({
+    topicCorrectionDays: s.topicCorrectionDays,
+    justificationChannel: actChannelOf(s.justificationChannel, DEFAULT_JUSTIFICATION_CHANNEL),
+  }),
+  write: (i) => ({
+    topicCorrectionDays: i.topicCorrectionDays,
+    ...(i.justificationChannel ? { justificationChannel: i.justificationChannel } : {}),
+  }),
 };
+
+/** Where the school of the transaction takes justifications (HYB-4), for `checkJustification`. */
+export async function justificationChannelOf(tx: TenantTransaction): Promise<ActChannel> {
+  const school = await schoolOf(tx);
+  return school
+    ? actChannelOf(school.justificationChannel, DEFAULT_JUSTIFICATION_CHANNEL)
+    : DEFAULT_JUSTIFICATION_CHANNEL;
+}
 
 /**
  * Supplenze between paper and register (SUB-7): where the substitute takes notice and where the

@@ -25,6 +25,7 @@ export * from './files';
 export * from './grades';
 export * from './guardianship';
 export * from './ids';
+export * from './justifications';
 export * from './lessons';
 export * from './mandatory-hours';
 export * from './meetings';

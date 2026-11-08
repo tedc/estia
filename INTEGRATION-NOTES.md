@@ -1,3 +1,147 @@
+# INTEGRATION-NOTES — HYB-4 (giustificazioni: libretto di carta o registro)
+
+Ramo card/hyb-4, costruito sopra card/hyb-1 (unito con `git merge card/hyb-1`: le note di HYB-1
+sono più sotto, invariate). Scheda: `docs/tasks/HYB-4.md`.
+
+## SQL (migrazione da generare: `pnpm --filter @registro/db db:generate --name hyb_4_paper_justifications`)
+
+Solo colonne aggiunte e un valore aggiunto all'enum: nessuna tabella nuova, quindi nessuna RLS
+nuova (`justifications` e `schools` l'hanno già). Quello che `db:generate` dovrebbe scrivere,
+da confrontare:
+
+```sql
+ALTER TYPE "public"."attachment_owner_kind" ADD VALUE 'justification';--> statement-breakpoint
+ALTER TABLE "justifications" ADD COLUMN "channel" text DEFAULT 'register' NOT NULL;--> statement-breakpoint
+ALTER TABLE "justifications" ADD COLUMN "paper_document" text;--> statement-breakpoint
+ALTER TABLE "justifications" ADD COLUMN "signed_by_guardian_id" text;--> statement-breakpoint
+ALTER TABLE "justifications" ADD COLUMN "signed_by_student" boolean DEFAULT false NOT NULL;--> statement-breakpoint
+ALTER TABLE "justifications" ADD COLUMN "signed_on" date;--> statement-breakpoint
+ALTER TABLE "schools" ADD COLUMN "justification_channel" text DEFAULT 'both' NOT NULL;--> statement-breakpoint
+ALTER TABLE "justifications" ADD CONSTRAINT "justifications_signed_by_guardian_fk"
+  FOREIGN KEY ("school_id","signed_by_guardian_id") REFERENCES "public"."guardianships"("school_id","id")
+  ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "justifications" ADD CONSTRAINT "justifications_signer_check"
+  CHECK (not ("justifications"."signed_by_student" and "justifications"."signed_by_guardian_id" is not null));
+```
+
+Migrazione a mano subito dopo (`..._hyb_4_grants.sql`, come le `_rls.sql`):
+
+```sql
+-- The school's choice is changed by the presidenza through the API.
+GRANT UPDATE ("justification_channel") ON schools TO registro_app;
+```
+
+- `justifications` ha già `GRANT SELECT, INSERT` a livello di tabella (0003): valgono anche per
+  le colonne nuove. **Nessun** `GRANT UPDATE` sulle colonne nuove: canale, carta, firmatario e
+  data non si riscrivono; un errore si corregge annullando (colonne di annullamento, già concesse
+  in 0003, con il trigger `guard_cancellation`) e scrivendo di nuovo.
+- `ALTER TYPE … ADD VALUE` non può stare nella stessa transazione in cui il valore si usa: va
+  bene così perché nessuno lo usa nella migrazione (come 0192 per `substitution_sheet`).
+- Righe già esistenti: `channel` = `register` per tutte, anche per quelle scritte dai docenti
+  (che erano in realtà di carta). Non le ho ritoccate: è un atto, non si riscrive. Vedi «Da
+  verificare».
+- Test da far girare con il database: `packages/db/src/paper-justifications.test.ts` (la parte
+  senza database gira già), `apps/api/src/register/hyb-4.e2e.test.ts`; e quelli che ho dovuto
+  aggiornare perché la risposta di `GET school/register-settings` ora ha anche `justificationChannel`:
+  `apps/api/src/school-settings/criteria.e2e.test.ts`, `apps/api/src/register/reg-3.e2e.test.ts`.
+  Da riprovare anche `register.e2e.test.ts`, `families.e2e.test.ts`, `office.e2e.test.ts`,
+  `today.e2e.test.ts` (toccano le giustificazioni; non ho cambiato le loro attese).
+
+## Cosa è entrato
+
+- Dominio `packages/domain/src/justifications.ts`: `JUSTIFICATION_CHANNELS` (`register`, `paper`),
+  `PAPER_JUSTIFICATION_DOCUMENTS` (`booklet`, `form`), `PAPER_JUSTIFICATION_SIGNERS`,
+  `DEFAULT_JUSTIFICATION_CHANNEL` = `both`, `justificationForms(channel)`,
+  `checkJustification(channel, attempt, today)` (codici `paper_justification_disabled`,
+  `register_justification_disabled`, `signer_not_guardian`, `signer_not_adult`,
+  `signed_on_in_future`), `justificationChannelOf`. Usa `ActChannel`, `inRegister`, `onPaper` di
+  HYB-1. Nuovo valore `justification` in `ATTACHMENT_OWNER_KINDS`.
+- Contratti: `PaperJustificationSchema`, `CreateJustificationSchema.paper` (facoltativo),
+  `JustificationSummarySchema` e `AttendanceEvent.justification` (facoltativo, senza il motivo),
+  `RegisterSettingsSchema.justificationChannel` (facoltativo nella richiesta, sempre nella
+  risposta), `MyStudent.justificationChannel`.
+- Drizzle: colonne in `justifications` e `schools.justification_channel` (sopra).
+- API: `apps/api/src/register/justifications.ts` (controllo della scelta e del firmatario,
+  riassunto, giustificazioni in piedi in una query); `createJustification` usa il canale (famiglia
+  → `register`, personale → `paper`); nuovo `POST justifications/:id/cancel`; `GET me/students`
+  con `justificationChannel` e `mayJustify` falso con il solo libretto; `REGISTER` in
+  `criteria.ts` legge e scrive la scelta; allegato `justification` in `owner-access.ts` (docenti
+  della classe e segreteria; si allega solo a una giustificazione di carta). In `audit_log` la
+  riga `justification.create` ha canale, carta, firmatario e data, **mai il motivo** (può
+  parlare di salute); `justification.cancel` con il motivo dell'annullamento.
+- Web: blocco «Giustificazioni» in `/segreteria/parametri` (`justification-settings-block.tsx`,
+  `SelectField`); `apps/web/src/components/justifications.tsx` con `PaperJustificationsDialog` (bottone
+  «Libretto» per ogni studente in `classi/[id]/studenti`: registra dal libretto o dal modulo con
+  chi ha firmato e la data, annulla con motivo, stampa il modulo) e `JustificationFormSheet` (il
+  modulo A4 sopra `PrintPage` di HYB-1, con le assenze ancora da giustificare già scritte); in
+  `famiglia/[sid]/assenze` niente «Giustifica» con il solo libretto, un avviso e «Stampa il
+  modulo»; nello storico «Giustificata · Libretto, firmata da …». CSS: il foglio si stampa anche
+  dentro `.family` (`globals.css`).
+- Test: dominio +9 (`justifications.test.ts`), db +1 senza database (+4 con),
+  web +3 (`justifications.test.tsx`), e2e API 7 casi in `hyb-4.e2e.test.ts`.
+- Documenti: `docs/api.md` (rotte e codici), `docs/data-model.md` (`justifications`).
+
+## Voce per `docs/decisions.md`
+
+```md
+### 2026-11-08 — Giustificazioni: libretto o registro, la scuola sceglie (HYB-4)
+
+La scuola sceglie dove si giustificano le assenze (`schools.justification_channel`, un
+`ActChannel` di HYB-1 nel gruppo `REGISTER`): nel registro, sul libretto (o sul modulo stampato),
+o tutti e due, che è il valore iniziale perché è il comportamento di prima. Una giustificazione
+scritta dalla famiglia con il suo accesso è `channel = register`; una scritta da un docente della
+classe o dalla segreteria è sempre di carta (`paper`): il docente non firma per la famiglia, la
+registra. Per questo una richiesta del personale senza i dati della carta (client di prima) resta
+valida, di carta, con il firmatario non noto; con il solo registro è rifiutata
+(`paper_justification_disabled`). Il firmatario è una tutela della stessa scuola che può
+giustificare (stessa regola di `guardianMayAct`, quindi anche le scelte del maggiorenne di
+FAM-1) oppure lo studente, solo se maggiorenne il giorno dell'assenza; la data scritta non può
+essere dopo oggi. Le colonne nuove stanno in `justifications` e non in una tabella di carta a
+parte (diversamente da SUB-7) perché qui l'atto di carta è la giustificazione stessa, non la
+firma di un atto fatto altrove. Canale, carta e firmatario non si riscrivono: si annulla con
+motivo (`POST justifications/:id/cancel`) e si scrive di nuovo. Il motivo resta fuori da
+`audit_log`, perché può dire di salute.
+```
+
+## Riga per `docs/devlog.md`
+
+```md
+- 2026-11-08 — HYB-4: giustificazioni dal libretto o dal registro, la scuola sceglie
+  (`justificationChannel` in `REGISTER`, blocco in `/segreteria/parametri`); il docente registra
+  il libretto o il modulo con chi ha firmato e la data (`channel`, `paper_document`,
+  `signed_by_guardian_id`, `signed_by_student`, `signed_on`), annulla con motivo
+  (`POST justifications/:id/cancel`), allega la scansione; modulo stampabile con le assenze già
+  scritte; con il solo libretto la famiglia non ha «Giustifica», con il solo registro
+  `paper_justification_disabled`. Migrazione: colonne e un valore di enum. Test: dominio +9, db +1
+  (+4 con database), web +3, e2e API 7. Aperto: vedi INTEGRATION-NOTES.
+```
+
+## Da verificare / aperto
+
+- **Da verificare** (scelta della scuola o norma): una giustificazione di carta registrata dal
+  docente resta «da accettare» come quelle della famiglia (in `/oggi`). Se le scuole considerano
+  già accettata quella che il docente ha visto sul libretto, serve una scelta in più nel gruppo
+  `REGISTER` (per esempio `paperJustificationAccepted`, iniziale falso); non l'ho aggiunta per non
+  allargare la scheda.
+- **Da verificare**: lo studente maggiorenne firma da sé il libretto (lo ammette il dominio, come
+  per il registro). Alcuni regolamenti chiedono comunque la firma del genitore anche dopo i 18
+  anni: già coperto da `adultGuardiansCanJustify` (FAM-1) per il genitore, ma non c'è una scelta
+  «il maggiorenne non firma da sé». Se serve, va nel gruppo delle famiglie.
+- **Da verificare**: le giustificazioni già scritte dai docenti prima di HYB-4 risultano
+  `register`. Se l'umano le vuole `paper`, si può fare con una migrazione di dati riconoscibile
+  (`justified_by` non è un genitore né lo studente), ma è riscrivere un atto: non l'ho fatto.
+- `/oggi` (`PendingJustification`) non dice ancora se una giustificazione da accettare viene dal
+  libretto: si può aggiungere `channel` facoltativo a `PendingJustificationSchema`.
+- I motivi offerti (`Salute`, `Motivi di famiglia`, `Trasporti`, `Altro`) sono ancora fissi nella
+  web (`REASONS` di `family.tsx`, di prima): candidati a una scelta della scuola (scheda CONF).
+- Il modulo stampato riporta le date senza l'anno (usa `describeEvent`, «Lunedì 19 ottobre»);
+  l'intestazione ha la data di stampa.
+- Nessun e2e Playwright nuovo: da aggiungere in `apps/web/e2e/` (scelta in parametri, finestra
+  «Libretto», famiglia con il solo libretto).
+- `docs/gaps.md`: la riga di HYB-4 va aggiunta o segnata fatta.
+
+---
+
 # INTEGRATION-NOTES — HYB-1 (mattoni comuni dei flussi ibridi)
 
 Ramo card/hyb-1. Scheda: `docs/tasks/HYB-1.md`.

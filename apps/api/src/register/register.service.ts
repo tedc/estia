@@ -11,6 +11,7 @@ import type {
   CreateLesson,
   CreateNote,
   Grade,
+  JustificationSummary,
   Lesson,
   Note,
 } from '@registro/contracts';
@@ -82,6 +83,7 @@ import { coverOptionsOf, topicCorrectionDaysOf } from '../school-settings/criter
 import { classHoursOn } from '../timetable/day-hours';
 import { tripHoursOfStudents } from '../trips/trip-days';
 import { cancellationBy, cancellationOf, type Tx } from './cancellation';
+import { justificationSource, standingJustifications } from './justifications';
 
 const GRADE_PARSE_MESSAGES = {
   empty: 'Scrivi un voto.',
@@ -706,7 +708,8 @@ export class RegisterService {
 
   /**
    * A guardian allowed to justify, the student when of age, or staff of the class (a paper
-   * justification brought to school) may justify.
+   * justification brought to school) may justify. The school's choice decides where (HYB-4): with
+   * the booklet only the family has no button; with the register only no paper is recorded.
    */
   createJustification(ctx: SchoolContext, input: CreateJustification): Promise<CreatedResponse> {
     const id = newId('justification');
@@ -722,7 +725,8 @@ export class RegisterService {
           'justification_not_required',
           'L’evento rientra in un permesso permanente: non serve giustificarlo.',
         );
-      await this.requireMayJustify(tx, ctx, event.studentId, event.date);
+      const by = await this.requireMayJustify(tx, ctx, event.studentId, event.date);
+      const source = await justificationSource(tx, by, event, input.paper);
       const existing = await tx
         .select({ id: justifications.id })
         .from(justifications)
@@ -737,8 +741,55 @@ export class RegisterService {
         attendanceEventId: event.id,
         justifiedBy: ctx.userId,
         reason: input.reason,
+        ...source,
       });
-      return { result: { id }, record: { action: 'justification.create', targetId: id } };
+      // The reason stays out of the audit log: it may speak of health.
+      const { signedByGuardianId, ...paper } = source;
+      return {
+        result: { id },
+        record: {
+          action: 'justification.create',
+          targetId: id,
+          details: { ...paper, signedByGuardianId },
+        },
+      };
+    });
+  }
+
+  /**
+   * Cancels a justification with a reason (HYB-4: a paper one recorded by mistake, a booklet page
+   * not signed): staff of the class register, or who wrote it while not yet accepted. Never
+   * deleted; the absence is to justify again.
+   */
+  cancelJustification(
+    ctx: SchoolContext,
+    justificationId: string,
+    input: CancelRequest,
+  ): Promise<CreatedResponse> {
+    return this.actions.write(ctx, async (tx) => {
+      const [row] = await tx
+        .select({ justification: justifications, event: attendanceEvents })
+        .from(justifications)
+        .innerJoin(attendanceEvents, eq(attendanceEvents.id, justifications.attendanceEventId))
+        .where(eq(justifications.id, justificationId));
+      if (!row || row.justification.cancelledAt)
+        throw notFound('justification_not_found', 'Giustificazione inesistente o già annullata.');
+      const ownPending =
+        row.justification.justifiedBy === ctx.userId && !row.justification.acceptedAt;
+      if (!ownPending) {
+        const classGroupId = await classOfStudent(tx, row.event.studentId, row.event.date);
+        if (!classGroupId)
+          throw badRequest('student_not_enrolled', 'Lo studente non era iscritto in quella data.');
+        await requireClassRegisterAccess(tx, ctx, classGroupId, row.event.date);
+      }
+      await tx
+        .update(justifications)
+        .set(cancellationBy(ctx, input.reason))
+        .where(eq(justifications.id, justificationId));
+      return {
+        result: { id: justificationId },
+        record: { action: 'justification.cancel', targetId: justificationId, details: input },
+      };
     });
   }
 
@@ -1034,27 +1085,27 @@ export class RegisterService {
     ctx: SchoolContext,
     studentId: string,
     date: string,
-  ): Promise<void> {
+  ): Promise<'staff' | 'family'> {
     if (hasAnyRole(ctx, STAFF_ROLES)) {
       const classGroupId = await classOfStudent(tx, studentId, date);
       if (
         isAdmin(ctx) ||
         (classGroupId && (await teachesClass(tx, ctx.userId, classGroupId, date)))
       )
-        return;
+        return 'staff';
     }
     const relation = await relationToStudent(tx, ctx, studentId, todayInItaly());
     if (
       relation === 'guardian' &&
       (await guardianMayAct(tx, ctx.userId, studentId, 'justify', todayInItaly()))
     )
-      return;
+      return 'family';
     if (relation === 'self') {
       const [student] = await tx
         .select({ birthDate: students.birthDate })
         .from(students)
         .where(eq(students.id, studentId));
-      if (student && isAdult(student.birthDate, date)) return;
+      if (student && isAdult(student.birthDate, date)) return 'family';
     }
     throw forbidden('may_not_justify', 'Non puoi giustificare per questo studente.');
   }
@@ -1063,22 +1114,11 @@ export class RegisterService {
     tx: Tx,
     rows: (typeof attendanceEvents.$inferSelect)[],
   ): Promise<AttendanceEvent[]> {
-    const accepted = rows.length
-      ? await tx
-          .select({ eventId: justifications.attendanceEventId })
-          .from(justifications)
-          .where(
-            and(
-              inArray(
-                justifications.attendanceEventId,
-                rows.map((r) => r.id),
-              ),
-              isNull(justifications.cancelledAt),
-            ),
-          )
-      : [];
-    const justified = new Set(accepted.map((a) => a.eventId));
-    return rows.map((row) => toAttendanceEvent(row, justified.has(row.id)));
+    const standing = await standingJustifications(
+      tx,
+      rows.map((r) => r.id),
+    );
+    return rows.map((row) => toAttendanceEvent(row, standing.get(row.id) ?? null));
   }
 
   private async withNoteStudents(tx: Tx, rows: (typeof notes.$inferSelect)[]): Promise<Note[]> {
@@ -1121,9 +1161,10 @@ export function toGrade(row: typeof grades.$inferSelect): Grade {
   };
 }
 
+/** An attendance event with its standing justification, if any (HYB-4: where it came from). */
 export function toAttendanceEvent(
   row: typeof attendanceEvents.$inferSelect,
-  justified: boolean,
+  justification: JustificationSummary | null,
 ): AttendanceEvent {
   return {
     id: row.id,
@@ -1140,7 +1181,8 @@ export function toAttendanceEvent(
     standingPermissionId: row.standingPermissionId,
     pickupDelegationId: row.pickupDelegationId,
     requiresJustification: row.standingPermissionId === null,
-    justified,
+    justified: justification !== null,
+    justification,
     cancellation: cancellationOf(row),
   };
 }

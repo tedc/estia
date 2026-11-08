@@ -1923,6 +1923,13 @@ select:not([multiple]):not([size]):disabled,
   body.printing-sheet .print-sheet {
     display: block;
   }
+  /* A sheet inside a page wrapper (the family area, HYB-4): the wrapper stays, only the sheet. */
+  body.printing-sheet .main > .family:has(> .print-sheet) {
+    display: block !important;
+  }
+  body.printing-sheet .main > .family > :not(.print-sheet) {
+    display: none !important;
+  }
   .print-page {
     break-after: page;
   }

@@ -9,7 +9,6 @@ import {
   enrollments,
   grades,
   homeworkAssignments,
-  justifications,
   lessons,
   noteStudents,
   notes,
@@ -23,6 +22,7 @@ import { classOfStudent, relationToStudent, todayInItaly } from '../common/acces
 import { SchoolActions } from '../common/actions';
 import { notFound } from '../common/api-errors';
 import { categoriesById, toNote } from '../notes/note-categories.service';
+import { standingJustifications } from '../register/justifications';
 import { toAttendanceEvent, toGrade } from '../register/register.service';
 import type { SchoolContext } from '../school-context/school-context';
 import { gradeSettingsOf } from '../school-settings/school-settings.service';
@@ -80,21 +80,10 @@ export class StudentOverviewService {
         .from(attendanceEvents)
         .where(eq(attendanceEvents.studentId, studentId));
       const visibleEvents = events.filter((e) => !family || !e.cancelledAt);
-      const accepted = events.length
-        ? await tx
-            .select()
-            .from(justifications)
-            .where(
-              and(
-                inArray(
-                  justifications.attendanceEventId,
-                  events.map((e) => e.id),
-                ),
-                isNull(justifications.cancelledAt),
-              ),
-            )
-        : [];
-      const justifiedIds = new Set(accepted.map((j) => j.attendanceEventId));
+      const standing = await standingJustifications(
+        tx,
+        events.map((e) => e.id),
+      );
 
       const noteRows = await tx
         .select({ note: notes })
@@ -133,7 +122,7 @@ export class StudentOverviewService {
         classGroupId,
         grades: gradeRows,
         averages,
-        attendance: visibleEvents.map((e) => toAttendanceEvent(e, justifiedIds.has(e.id))),
+        attendance: visibleEvents.map((e) => toAttendanceEvent(e, standing.get(e.id) ?? null)),
         validity: (await yearValidity(tx, classGroupId, [studentId])).get(studentId) ?? UNKNOWN,
         notes: studentNotes,
         passMark: (await gradeSettingsOf(tx)).passMark,

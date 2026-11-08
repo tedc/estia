@@ -1,20 +1,28 @@
 'use client';
 
+import { PrinterIcon } from '@phosphor-icons/react';
 import { useParams } from 'next/navigation';
 import { useState } from 'react';
 import { describeEvent, JustifyForm, useFamilyData } from '@/components/family';
+import { JustificationFormSheet, justificationOrigin } from '@/components/justifications';
+import { printSheet } from '@/components/print-sheet';
 import { useSession } from '@/components/session';
 import { Block, ErrorNote, Loading, Meter } from '@/components/ui';
 import { formatMinutes } from '@/lib/format';
 
-/** Absences, late entries and exits; those to justify first, with the form one tap away. */
+/**
+ * Absences, late entries and exits; those to justify first, with the form one tap away. Where the
+ * school takes only the booklet (HYB-4), no button: the family signs the booklet or prints the form.
+ */
 export default function FamilyAbsencesPage() {
   const { sid } = useParams<{ sid: string }>();
-  const { myStudents } = useSession();
+  const { myStudents, school } = useSession();
   const me = myStudents.find((s) => s.id === sid);
   const isSelf = me?.relation === 'self';
-  // The API says who may justify: a student of age, a guardian the school allows.
+  // The API says who may justify: a student of age, a guardian the school allows, in the register.
   const mayJustify = me?.mayJustify ?? true;
+  const bookletOnly = me?.justificationChannel === 'paper';
+  const paperTaken = me?.justificationChannel !== 'register';
   const [open, setOpen] = useState<string | null>(null);
   const { data, error, reload } = useFamilyData(sid, 1);
   if (error) return <ErrorNote error={error} retry={reload} />;
@@ -38,7 +46,24 @@ export default function FamilyAbsencesPage() {
           />
         </div>
       ) : null}
-      <Block title="Da giustificare" hint={pending.length ? `${pending.length}` : undefined}>
+      <Block
+        title="Da giustificare"
+        hint={pending.length ? `${pending.length}` : undefined}
+        action={
+          paperTaken && pending.length > 0 ? (
+            <button type="button" className="btn small line" onClick={printSheet}>
+              <PrinterIcon size={16} weight="bold" aria-hidden="true" />
+              Stampa il modulo
+            </button>
+          ) : null
+        }
+      >
+        {bookletOnly && pending.length > 0 ? (
+          <p className="callout" style={{ marginTop: 10 }}>
+            La scuola raccoglie le giustificazioni sul libretto: firmalo e consegnalo a scuola. Se
+            non hai il libretto, stampa il modulo con le assenze già scritte.
+          </p>
+        ) : null}
         {pending.length === 0 ? (
           <p className="empty">Niente da giustificare.</p>
         ) : (
@@ -64,7 +89,7 @@ export default function FamilyAbsencesPage() {
                     Giustifica
                   </button>
                 </div>
-              ) : (
+              ) : bookletOnly ? null : (
                 <p className="label" style={{ color: 'inherit', marginTop: 6 }}>
                   {isSelf
                     ? 'Fino ai 18 anni giustifica un genitore; da maggiorenne lo fai tu da qui.'
@@ -84,7 +109,10 @@ export default function FamilyAbsencesPage() {
               <li key={a.id} className="todo">
                 <div className="what">{describeEvent(a)}</div>
                 {a.requiresJustification ? (
-                  <span className="tag green">Giustificata</span>
+                  <span className="tag green">
+                    Giustificata
+                    {a.justification?.channel === 'paper' ? ` · ${justificationOrigin(a)}` : ''}
+                  </span>
                 ) : (
                   <span className="tag">Con permesso</span>
                 )}
@@ -93,6 +121,14 @@ export default function FamilyAbsencesPage() {
           </ul>
         )}
       </Block>
+      {paperTaken && data.overview.student ? (
+        <JustificationFormSheet
+          school={school.schoolName}
+          student={`${data.overview.student.givenName} ${data.overview.student.familyName}`}
+          className={me?.className}
+          events={pending}
+        />
+      ) : null}
     </>
   );
 }

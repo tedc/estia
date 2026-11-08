@@ -153,6 +153,16 @@ export class RegisterController {
     return this.register.createJustification(ctx, body);
   }
 
+  /** A justification cancelled with a reason (HYB-4): a paper one recorded by mistake. */
+  @Post('justifications/:id/cancel')
+  cancelJustification(
+    @CurrentSchool() ctx: SchoolContext,
+    @Param('id', new ZodValidationPipe(idOf('justification'))) id: string,
+    @Body(cancelPipe) body: CancelRequest,
+  ) {
+    return this.register.cancelJustification(ctx, id, body);
+  }
+
   @Post('justifications/:id/accept')
   acceptJustification(
     @CurrentSchool() ctx: SchoolContext,

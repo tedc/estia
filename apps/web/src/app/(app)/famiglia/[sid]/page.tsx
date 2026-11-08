@@ -217,6 +217,11 @@ export default function FamilyTodayPage() {
                 >
                   Giustifica
                 </button>
+              ) : me.justificationChannel === 'paper' ? (
+                <p className="label" style={{ color: 'inherit', marginTop: 6 }}>
+                  La scuola raccoglie le giustificazioni sul libretto: firmalo e consegnalo a
+                  scuola.
+                </p>
               ) : (
                 <p className="label" style={{ color: 'inherit', marginTop: 6 }}>
                   {isSelf

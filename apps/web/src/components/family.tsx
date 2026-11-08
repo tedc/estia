@@ -50,7 +50,7 @@ async function loadFamily(call: Session['call'], sid: string, days: number) {
 
 export type FamilyData = Awaited<ReturnType<typeof loadFamily>>;
 
-const REASONS = ['Salute', 'Motivi di famiglia', 'Trasporti', 'Altro'];
+export const REASONS = ['Salute', 'Motivi di famiglia', 'Trasporti', 'Altro'];
 
 /** Justifies an absence, late entry or exit: the signature is the person's SPID or CIE access. */
 export function JustifyForm({ event, onDone }: { event: AttendanceEvent; onDone: () => void }) {
