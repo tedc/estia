@@ -1,6 +1,8 @@
 import { Body, Controller, Get, Post, UseGuards } from '@nestjs/common';
 import { ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import {
+  type CoverSettings,
+  CoverSettingsSchema,
   type DeliberationSettings,
   DeliberationSettingsSchema,
   type GradeScaleSettings,
@@ -29,6 +31,7 @@ import { ZodValidationPipe } from '../common/zod-validation.pipe';
 import type { SchoolContext } from '../school-context/school-context';
 import { CurrentSchool, SchoolContextGuard } from '../school-context/school-context.guard';
 import {
+  COVER,
   DELIBERATIONS,
   GRADE_SCALE,
   HOURS,
@@ -211,5 +214,20 @@ export class SchoolSettingsController {
     @Body(new ZodValidationPipe(TripSettingsSchema)) body: TripSettings,
   ) {
     return this.settings.updateCriteria(ctx, TRIPS, body);
+  }
+
+  /** How the cover dashboard ranks who can take an hour: the school's criteria, in order. */
+  @Get('cover-settings')
+  @ApiOkResponse({ schema: openApiSchema(CoverSettingsSchema) })
+  cover(@CurrentSchool() ctx: SchoolContext) {
+    return this.settings.criteria(ctx, COVER);
+  }
+
+  @Post('cover-settings')
+  updateCover(
+    @CurrentSchool() ctx: SchoolContext,
+    @Body(new ZodValidationPipe(CoverSettingsSchema)) body: CoverSettings,
+  ) {
+    return this.settings.updateCriteria(ctx, COVER, body);
   }
 }

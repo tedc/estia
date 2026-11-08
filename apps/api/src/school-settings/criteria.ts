@@ -1,4 +1,5 @@
 import type {
+  CoverSettings,
   DeliberationSettings,
   GradeScaleSettings,
   HoursSettings,
@@ -12,6 +13,9 @@ import type {
 import { schools, type TenantTransaction } from '@registro/db';
 import {
   type BodyKind,
+  type CoverCriterion,
+  checkCoverCriteria,
+  DEFAULT_COVER_CRITERIA,
   DEFAULT_HOURS_REQUIREMENTS,
   DEFAULT_QUORUM_RULES,
   DEFAULT_RISK_THRESHOLDS,
@@ -144,6 +148,27 @@ export const TRIPS: CriteriaGroup<TripSettings> = {
   read: (s) => ({ classAwayPercent: s.tripClassAwayPercent }),
   write: (i) => ({ tripClassAwayPercent: i.classAwayPercent }),
 };
+
+/**
+ * How the cover dashboard ranks candidates: the school's criteria, first to last. A value the
+ * register no longer knows is skipped rather than breaking the dashboard.
+ */
+export const COVER: CriteriaGroup<CoverSettings> = {
+  action: 'school.cover_settings',
+  read: (s) => ({ criteria: knownCriteria(s.coverCriteria) }),
+  write: (i) => ({ coverCriteria: [...i.criteria] }),
+};
+
+function knownCriteria(stored: readonly string[]): CoverCriterion[] {
+  const known = stored.filter((c) => checkCoverCriteria([c]).ok);
+  return [...new Set(known)] as CoverCriterion[];
+}
+
+/** The cover criteria of the school of the transaction, for `rankCandidates`. */
+export async function coverCriteriaOf(tx: TenantTransaction): Promise<readonly CoverCriterion[]> {
+  const school = await schoolOf(tx);
+  return school ? COVER.read(school).criteria : DEFAULT_COVER_CRITERIA;
+}
 
 /** The spending caps of the books in the school of the transaction. */
 export async function textbookCapsOf(tx: TenantTransaction): Promise<TextbookCapsSettings> {

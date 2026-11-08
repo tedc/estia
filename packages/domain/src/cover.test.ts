@@ -2,9 +2,11 @@ import { describe, expect, it } from 'vitest';
 import {
   absenceCovers,
   addMonths,
+  checkCoverCriteria,
   checkStaffAbsence,
   contestedHours,
   coverReasons,
+  DEFAULT_COVER_CRITERIA,
   followedStudentsAway,
   hourBankBalance,
   openOwedMinutes,
@@ -82,31 +84,83 @@ describe('coverReasons', () => {
   });
 });
 
-describe('hours at disposal by kind and plessi (SUB-4)', () => {
+describe("hours at disposal by the school's types and plessi (SUB-4)", () => {
   const base = { owedMinutes: 0, substitutionsThisMonth: 0 };
-  it('takes the «D» of support first, then disposal, potenziamento, a project last', () => {
+  it("takes the hours at disposal in the order of the school's types, untyped ones after", () => {
     const ranked = rankCandidates([
-      { ...base, teacherId: 'p', available: true, availableKind: 'project' as const },
-      { ...base, teacherId: 'e', available: true, availableKind: 'enhancement' as const },
-      { ...base, teacherId: 'd', available: true },
-      { ...base, teacherId: 's', available: true, availableKind: 'support_disposal' as const },
+      { ...base, teacherId: 'third', available: true, availableRank: 2 },
+      { ...base, teacherId: 'untyped', available: true, availableRank: null },
+      { ...base, teacherId: 'first', available: true, availableRank: 0 },
+      { ...base, teacherId: 'none', available: false },
+      { ...base, teacherId: 'second', available: true, availableRank: 1 },
     ]);
-    expect(ranked.map((c) => c.teacherId)).toEqual(['s', 'd', 'e', 'p']);
+    expect(ranked.map((c) => c.teacherId)).toEqual(['first', 'second', 'third', 'untyped', 'none']);
   });
 
-  it('says what the hour at disposal is for, and when to check the plesso', () => {
+  it('says the hour is at disposal, and when to check the plesso', () => {
     expect(
       coverReasons({
         ...base,
         teacherId: 'e',
         available: true,
-        availableKind: 'enhancement',
+        availableRank: 1,
         checkCampus: true,
       }),
-    ).toEqual(['available', 'enhancement', 'check_campus']);
+    ).toEqual(['available', 'check_campus']);
+  });
+});
+
+describe("the school's own criteria", () => {
+  const base = { available: false, owedMinutes: 0, substitutionsThisMonth: 0 };
+  const people = [
+    { ...base, teacherId: 'busy-month', teachesClass: true, substitutionsThisMonth: 5 },
+    { ...base, teacherId: 'stranger' },
+    { ...base, teacherId: 'at-disposal', available: true, substitutionsThisMonth: 2 },
+  ];
+
+  it('ranks by the criteria in the order the school chose', () => {
+    expect(rankCandidates(people).map((c) => c.teacherId)).toEqual([
+      'at-disposal',
+      'busy-month',
+      'stranger',
+    ]);
     expect(
-      coverReasons({ ...base, teacherId: 'd', available: true, availableKind: 'disposal' }),
-    ).toEqual(['available']);
+      rankCandidates(people, {}, ['teaches_class', 'no_extra_cost']).map((c) => c.teacherId),
+    ).toEqual(['busy-month', 'at-disposal', 'stranger']);
+    expect(rankCandidates(people, {}, ['fewest_substitutions']).map((c) => c.teacherId)).toEqual([
+      'stranger',
+      'at-disposal',
+      'busy-month',
+    ]);
+  });
+
+  it('ignores a criterion left out, and orders by id when nothing is left', () => {
+    expect(rankCandidates(people, {}, []).map((c) => c.teacherId)).toEqual([
+      'at-disposal',
+      'busy-month',
+      'stranger',
+    ]);
+    const support = [
+      { ...base, teacherId: 'a' },
+      { ...base, teacherId: 'b', supportTeacher: true },
+    ];
+    expect(
+      rankCandidates(support, { absentIsSupport: true }, ['support_for_support'])[0]?.teacherId,
+    ).toBe('b');
+    expect(rankCandidates(support, { absentIsSupport: true }, [])[0]?.teacherId).toBe('a');
+  });
+
+  it('accepts only known criteria, each once', () => {
+    expect(checkCoverCriteria(['owes_hours', 'freed'])).toEqual({
+      ok: true,
+      criteria: ['owes_hours', 'freed'],
+    });
+    expect(checkCoverCriteria(['owes_hours', 'owes_hours'])).toEqual({
+      ok: false,
+      reason: 'repeated_criterion',
+    });
+    expect(checkCoverCriteria(['seniority'])).toEqual({ ok: false, reason: 'unknown_criterion' });
+    expect(checkCoverCriteria([...DEFAULT_COVER_CRITERIA]).ok).toBe(true);
   });
 });
 

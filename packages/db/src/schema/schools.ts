@@ -88,6 +88,14 @@ export const schools = pgTable(
     // From what share of its students on a trip a class counts as away (its hours not taught):
     // 100 = all of them; below that, who stays at school keeps the lesson (TRIP-3, to be verified).
     tripClassAwayPercent: smallint('trip_class_away_percent').notNull().default(100),
+    // How the cover dashboard ranks candidates: the school's criteria, first to last (COVER_CRITERIA
+    // of the domain; one left out does not count). The default is only the suggested order.
+    coverCriteria: text('cover_criteria')
+      .array()
+      .notNull()
+      .default(
+        sql`'{support_for_support,same_campus,no_extra_cost,support_stays_in_class,teaches_class,same_section,availability_type,freed,owes_hours,at_school,fewest_substitutions}'`,
+      ),
     // When families and staff may write messages (right to disconnect): weekdays and hours.
     messagingWeekdays: smallint('messaging_weekdays').array().notNull().default(sql`'{1,2,3,4,5}'`),
     messagingFrom: text('messaging_from').notNull().default('08:00'),

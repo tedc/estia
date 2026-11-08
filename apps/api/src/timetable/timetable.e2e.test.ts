@@ -94,7 +94,8 @@ describe.skipIf(!HAS_TEST_DATABASE)('weekly timetable, end to end', () => {
     expect(overview.validity).toMatchObject({ status: 'ok', allowedAbsentMinutes: (180 * 33) / 4 });
   });
 
-  it('tells the teacher the exact hours still to sign today', async () => {
+  // `/me/today` reads the real date: on a Sunday there is no lesson day to sign.
+  it.skipIf(WEEKDAY === 7)('tells the teacher the exact hours still to sign today', async () => {
     const before = (await s.teacher.client.get('/me/today')).json().unsignedHours;
     expect(before.map((u: { slot: number; basis: string }) => [u.slot, u.basis])).toEqual([
       [1, 'timetable'],

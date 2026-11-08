@@ -39,7 +39,8 @@ export const StaffAbsenceSchema = z.object({
   cancellation: CancellationSchema,
 });
 
-// Kept in sync with packages/domain/src/vocabulary.ts (a test in apps/api checks it).
+// Kept in sync with packages/domain/src/vocabulary.ts (a test in apps/api checks it). Only for
+// the column of old rows: since 8/11 the school names and orders its own types (AvailabilityType).
 export const AVAILABILITY_KINDS = [
   'disposal',
   'enhancement',
@@ -53,8 +54,8 @@ export const CreateAvailabilitySchema = z.object({
   slot: SlotSchema,
   validFrom: DateSchema,
   validTo: DateSchema.optional(),
-  /** Plain disposal, potenziamento, a project, the «D» hour of a support teacher. */
-  kind: z.enum(AVAILABILITY_KINDS).default('disposal'),
+  /** One of the school's own types of hour at disposal; none = a plain hour at disposal. */
+  typeId: idOf('availabilityType').optional(),
   /** E.g. the project: «Bar didattico». */
   note: z.string().trim().max(200).optional(),
 });
@@ -67,7 +68,9 @@ export const AvailabilityListSchema = z.array(
     teacherName: z.string(),
     weekday: z.number(),
     slot: z.number(),
-    kind: z.enum(AVAILABILITY_KINDS),
+    typeId: z.string().nullable(),
+    /** The name the school gave the type, e.g. «Potenziamento». */
+    typeName: z.string().nullable(),
     note: z.string().nullable(),
     validFrom: z.string(),
     validTo: z.string().nullable(),
@@ -163,8 +166,8 @@ export const CoverDashboardSchema = z.object({
           teacherId: z.string(),
           displayName: z.string(),
           available: z.boolean(),
-          /** What the hour at disposal is for, when it is one. */
-          availableKind: z.enum(AVAILABILITY_KINDS).nullable(),
+          /** The school's type of the hour at disposal, when it is one with a type. */
+          availableType: z.object({ id: z.string(), name: z.string() }).nullable(),
           owedMinutes: z.number(),
           substitutionsThisMonth: z.number(),
           /** Teaches in that class: knows the students. */
@@ -220,3 +223,26 @@ export type CreateHourBankEntry = z.infer<typeof CreateHourBankEntrySchema>;
 export type HourBank = z.infer<typeof HourBankSchema>;
 export type CoverDashboard = z.infer<typeof CoverDashboardSchema>;
 export type AssignCover = z.infer<typeof AssignCoverSchema>;
+
+/**
+ * A type of hour at disposal the school defines (potenziamento, progetto, «D» del sostegno, …):
+ * the cover dashboard proposes typed hours in the order of the types.
+ */
+export const AvailabilityTypeSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  /** 0 first. */
+  position: z.number(),
+  archived: z.boolean(),
+});
+export type AvailabilityType = z.infer<typeof AvailabilityTypeSchema>;
+export const AvailabilityTypeListSchema = z.array(AvailabilityTypeSchema);
+
+export const SaveAvailabilityTypeSchema = z.object({ name: z.string().trim().min(1).max(60) });
+export type SaveAvailabilityType = z.infer<typeof SaveAvailabilityTypeSchema>;
+
+/** The types still in use, first to last: every one of them, each once. */
+export const OrderAvailabilityTypesSchema = z.object({
+  ids: z.array(idOf('availabilityType')).max(50),
+});
+export type OrderAvailabilityTypes = z.infer<typeof OrderAvailabilityTypesSchema>;

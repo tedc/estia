@@ -114,6 +114,10 @@ cui il prossimo agente riprende. Tieni il progetto compilabile a ogni passo.
 - Commit convenzionali: `feat(api): …`, `fix(db): …`, `docs: …`, `test(domain): …`.
 - Due spazi, apici singoli, Biome (`pnpm format`). Dettagli: `docs/rules/code-style.md`.
 - Tabelle Markdown allineate con spazi: si leggono nel terminale e nei diff.
+- **Niente scelte della scuola fisse nel codice**: ordini, priorità, categorie, soglie che un'altra
+  scuola potrebbe decidere diversamente sono parametri della scuola (un gruppo di
+  `apps/api/src/school-settings/criteria.ts` o una tabella per scuola), con un valore iniziale e una
+  schermata per cambiarli. Il repository deve servire a chiunque scriva codice per la scuola.
 - Mai committare `.env`, chiavi o dati reali di studenti. Dati di esempio sempre inventati.
 - Mai `git push`, `git reset --hard`, `rm -rf` o operazioni sul database di produzione senza
   conferma esplicita dell'umano. L'umano è l'architetto: non ridisegnare l'applicazione.

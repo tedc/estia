@@ -1,6 +1,6 @@
 'use client';
 
-import { AVAILABILITY_KINDS, AvailabilityListSchema } from '@registro/contracts';
+import { AvailabilityListSchema, AvailabilityTypeListSchema } from '@registro/contracts';
 import { type FormEvent, useState } from 'react';
 import { DateField, SelectField } from '@/components/fields';
 import { CancelDialog } from '@/components/register/hours-table';
@@ -10,18 +10,9 @@ import { Block, Dialog, Empty, ErrorNote, Loading, Scroll } from '@/components/u
 import { useLoad } from '@/components/use-load';
 import { formatDate, ordinal, todayIso, WEEKDAYS } from '@/lib/format';
 
-type Kind = (typeof AVAILABILITY_KINDS)[number];
-
-export const AVAILABILITY_KIND_LABELS: Record<Kind, string> = {
-  disposal: 'A disposizione',
-  enhancement: 'Potenziamento',
-  project: 'Progetto',
-  support_disposal: 'Ora «D» del sostegno',
-};
-
 /**
- * The hours at disposal of the teachers (SUB-4), with what they are for: the cover dashboard
- * proposes them first, the «D» of support before plain disposal, potenziamento and projects.
+ * The hours at disposal of the teachers (SUB-4), with the school's own type: the cover dashboard
+ * proposes them in the order of the types the school chose (`cover-settings-block.tsx`).
  */
 export function AvailabilityBlock({ onChanged }: { onChanged: () => void }) {
   const { call, directory } = useSession();
@@ -33,6 +24,11 @@ export function AvailabilityBlock({ onChanged }: { onChanged: () => void }) {
     () => call(`/staff-availability?on=${today}`, { schema: AvailabilityListSchema }),
     [call, today],
   );
+  const types = useLoad(
+    () => call('/availability-types', { schema: AvailabilityTypeListSchema }),
+    [call, adding],
+  ).data;
+  const inUse = (types ?? []).filter((t) => !t.archived);
   const teachers = (directory?.members ?? []).filter((m) => m.role === 'teacher');
   const changed = () => {
     setAdding(false);
@@ -53,7 +49,7 @@ export function AvailabilityBlock({ onChanged }: { onChanged: () => void }) {
             teacherId: f.get('teacherId'),
             weekday: Number(f.get('weekday')),
             slot: Number(f.get('slot')),
-            kind: f.get('kind'),
+            ...(f.get('typeId') !== 'none' ? { typeId: f.get('typeId') } : {}),
             validFrom: f.get('validFrom'),
             ...(note ? { note } : {}),
           },
@@ -66,7 +62,7 @@ export function AvailabilityBlock({ onChanged }: { onChanged: () => void }) {
   return (
     <Block
       title="Ore a disposizione"
-      hint="In vigore oggi; il cruscotto le propone per prime"
+      hint="In vigore oggi; il cruscotto le usa con i criteri della scuola"
       action={
         <button type="button" className="btn small line" onClick={() => setAdding(true)}>
           Aggiungi
@@ -103,7 +99,7 @@ export function AvailabilityBlock({ onChanged }: { onChanged: () => void }) {
                     {WEEKDAYS[a.weekday]}, {ordinal(a.slot)}
                   </td>
                   <td>
-                    {AVAILABILITY_KIND_LABELS[a.kind]}
+                    {a.typeName ?? 'A disposizione'}
                     {a.note ? <span className="label"> ({a.note})</span> : null}
                   </td>
                   <td className="num">{formatDate(a.validFrom)}</td>
@@ -146,9 +142,12 @@ export function AvailabilityBlock({ onChanged }: { onChanged: () => void }) {
             </div>
             <SelectField
               label="Tipo"
-              name="kind"
-              defaultValue="disposal"
-              options={AVAILABILITY_KINDS.map((k) => [k, AVAILABILITY_KIND_LABELS[k]] as const)}
+              name="typeId"
+              defaultValue="none"
+              options={[
+                ['none', 'Nessun tipo'] as const,
+                ...inUse.map((t) => [t.id, t.name] as const),
+              ]}
             />
             <label className="field">
               Nota (per esempio il progetto)

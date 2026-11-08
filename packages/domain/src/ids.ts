@@ -67,6 +67,7 @@ export const ID_PREFIXES = {
   tripCompanion: 'tpc',
   staffAbsence: 'sab',
   staffAvailability: 'avl',
+  availabilityType: 'avt',
   hourBankEntry: 'hbk',
   conversation: 'cnv',
   message: 'msg',

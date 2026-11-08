@@ -2,7 +2,7 @@
 
 > Stato vivo: si sovrascrive a fine sessione (`/handoff`). Solo lo stato attuale, la storia sta
 > in `docs/devlog.md`.
-> Aggiornato: 2026-11-07
+> Aggiornato: 2026-11-08
 
 ## Dove siamo
 
@@ -18,23 +18,26 @@ Titillium Web, colori del Ministero (`#0066CC`, `#003366`), icone Phosphor, cont
 su React Aria in tutte le schermate (`apps/web/src/components/fields.tsx`; negli e2e `pick`,
 `fillDate`, `fillTime` di `apps/web/e2e/fixtures.ts`). Dettagli: `docs/ui-design.md`.
 
-Migrazioni fino a 0140. `pnpm check` verde il 7/11 con il database attivo: 1052 test (dominio 431,
-db 115, api 497, web 9), 51 saltati come specifiche (`// TASK <ID>`). E2e della webapp: 36/36 il
-27/10 **prima** di ORG-1; dopo ORG-1 non rilanciati (disco quasi pieno), e la pagina
-`/organigramma` non ha ancora un e2e. Il commit rilancia `pnpm check` da solo.
+Migrazioni fino a 0142. `pnpm check` verde l'8/11 con il database attivo: dominio 441, db 119,
+api 508, web 9. E2e della webapp rilanciati l'8/11 **in dev**, contro API e web già accesi sulla
+3101/3100 (`reuseExistingServer`: la build non serve): tutti verdi; `/organigramma` non ha ancora
+un e2e. Il commit rilancia `pnpm check` da solo.
 
 ## Prossima azione
+
+**Regola dell'umano (8/11): niente scelte della scuola fisse nel codice** (`AGENTS.md` §7). Il
+cruscotto delle supplenze ora si configura (tipi di ora e criteri in ordine). Prossimo: le schede
+`CONF-1`…`CONF-10` (scelte fisse trovate dalla revisione), una alla volta, poi SUB-6.
 
 0. **Generatore dell'orario** (richiesta dell'umano del 4/11, `docs/plans/2026-11-04-generatore-orario.md`):
    motore (ORA-1), dati (ORA-2), bozze dal worker (ORA-3), schermata e pubblicazione
    (`/segreteria/orario/generatore`, prima parte di ORA-4) fatti. Restano in ORA-4 ritocchi a mano,
    ore bloccate e bozze ferme; poi ORA-5 e ORA-6. In sviluppo serve il worker acceso
-   (`docs/development.md`). E2e nuovo in `admin.e2e.ts` da lanciare con gli altri. SUB-1 e SUB-4 fatte il 7/11 (anticipi ed entrate/uscite in SUB-6, da confermare con un DS); prove: PRV-1 (allegato alla verifica) e PRV-2 (voti da «Correggi», scelta dell'umano); sottomodulo
+   (`docs/development.md`). SUB-1 e SUB-4 fatte il 7/11 (anticipi ed entrate/uscite in SUB-6: famiglie avvisate tramite il registro); prove: PRV-1 (allegato alla verifica) e PRV-2 (collegamento diretto, scelto l'8/11); sottomodulo
    `tools/verifiche` aggiornato a ab83a76 il 7/11.
 
-1. **Rilanciare gli e2e** della webapp (`docs/development.md` › e2e, porte libere 3200/3201; copia
-   di prova `../registro-merge` sul branch `integrate`, `git merge --ff-only main`, `pnpm build`)
-   e aggiungere un e2e per `/organigramma` (axe compreso).
+1. Aggiungere un e2e per `/organigramma` (axe compreso); gli e2e si lanciano in dev:
+   `pnpm --filter @registro/web e2e` con API e web accesi.
 2. **UI-2** (facile, richiesta dell'umano del 27/10): il selettore accanto al nome della classe è
    fatto e provato a mano in sviluppo il 28/10 (`apps/web/src/components/class-switcher.tsx`); manca l'e2e con una seconda classe nella
    scuola di prova (dettagli nella scheda).
@@ -73,8 +76,7 @@ Solo lettura: non si modifica e non si copiano mai i suoi dati (orario vero, cif
 - Sottomoduli (scelta del 30/10): `tools/verifiche` aggiunto; `teachers-table` entra come
   sottomodulo quando l'umano gli crea un repository su GitHub.
 - Scelte: partner pagoPA (PAG-1), SMTP nell'UE (NOT-2), quota TRIP-3; licenza del logo CIE
-  (`docs/decisions.md`); ordine dei candidati nelle supplenze e uso del sostegno da confermare
-  con un DS.
+  (`docs/decisions.md`).
 - Far verificare le voci «Da verificare» di `docs/decisions.md` e «Da decidere» di `docs/security.md`.
 
 Si lavora **in dev, senza build** (richiesta dell'umano del 28/10): API `nest start --watch` sulla

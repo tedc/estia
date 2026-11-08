@@ -63,7 +63,10 @@ test('il docente di religione firma la lezione solo per il suo gruppo', async ({
   await signInWithPassword(page, school.teacherEmail.replace('docente+', 'galli+'));
   await expect(page).toHaveURL(/\/oggi$/);
   await page.goto(`/classi/${school.classId}?ora=7`);
-  await expect(page.getByText('Per il gruppo Religione cattolica 4ª B')).toBeVisible();
+  // The 7th hour: on a day with no timetable (a weekend) every hour offers the group.
+  await expect(
+    page.locator('#sign-7').getByText('Per il gruppo Religione cattolica 4ª B'),
+  ).toBeVisible();
   const topic = page.getByLabel('Argomento della 7ª ora');
   await topic.fill('Le parabole');
   await topic.press('Enter');

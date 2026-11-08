@@ -533,6 +533,45 @@ export const COVER_REASON_LABELS: Record<string, string> = {
   check_campus: 'verifica la sede',
 };
 
+/**
+ * The criteria the cover dashboard can rank by (`COVER_CRITERIA`): what each one means, for the
+ * presidenza that chooses which to use and in which order.
+ */
+export const COVER_CRITERION_LABELS: Record<string, { label: string; hint: string }> = {
+  support_for_support: {
+    label: 'Sostegno per il sostegno',
+    hint: 'Se manca un docente di sostegno, prima gli altri docenti di sostegno',
+  },
+  same_campus: {
+    label: 'Stesso plesso',
+    hint: 'Ultimo chi dovrebbe spostarsi di plesso tra un’ora e l’altra',
+  },
+  no_extra_cost: {
+    label: 'Senza ore eccedenti',
+    hint: 'Prima chi non costa un’ora in più: a disposizione, classe fuori, ore da recuperare',
+  },
+  support_stays_in_class: {
+    label: 'Il sostegno resta in classe',
+    hint: 'Ultimo il docente di sostegno già in classe con il suo studente',
+  },
+  teaches_class: { label: 'Insegna nella classe', hint: 'Prima chi conosce già la classe' },
+  same_section: { label: 'Insegna nella sezione', hint: 'Prima chi insegna nello stesso corso' },
+  availability_type: {
+    label: 'Ore a disposizione',
+    hint: 'Prima le ore a disposizione, nell’ordine dei tipi qui sotto',
+  },
+  freed: {
+    label: 'Ora liberata',
+    hint: 'Prima chi è libero perché la sua classe è fuori o i suoi studenti sono assenti',
+  },
+  owes_hours: { label: 'Ore da recuperare', hint: 'Prima chi deve recuperare più minuti' },
+  at_school: { label: 'Già a scuola', hint: 'Prima chi è a scuola prima o subito dopo l’ora' },
+  fewest_substitutions: {
+    label: 'Meno supplenze nel mese',
+    hint: 'Prima chi ne ha fatte meno questo mese, per dividere il carico',
+  },
+};
+
 /** Cents from an amount in euro written the Italian way («1.234,56», «1234.5», «€ 80»); null if not a number. */
 export function parseEuro(text: string): number | null {
   let t = text.replace(/[€\s]/g, '');

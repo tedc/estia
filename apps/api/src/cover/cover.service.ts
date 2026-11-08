@@ -12,6 +12,7 @@ import type {
   StaffAbsence,
 } from '@registro/contracts';
 import {
+  availabilityTypes,
   classEvents,
   classGroups,
   hourBankEntries,
@@ -57,8 +58,10 @@ import { badRequest, notFound } from '../common/api-errors';
 import { enrolledOn, presenceInputs } from '../presence/day-presence';
 import { cancellationBy, cancellationOf } from '../register/cancellation';
 import type { SchoolContext } from '../school-context/school-context';
+import { coverCriteriaOf } from '../school-settings/criteria';
 import { insertSubstitution, teacherBusy } from '../substitutions/substitutions.service';
 import { tripCompanionAbsences, tripHoursOfClasses } from '../trips/trip-days';
+import { activeTypeOf, rowsOf } from './availability-types.service';
 
 type Absence = typeof staffAbsences.$inferSelect;
 type DayPlan = Awaited<ReturnType<CoverService['dayPlan']>>;
@@ -176,7 +179,7 @@ export class CoverService {
         slot: input.slot,
         validFrom: input.validFrom,
         validTo: input.validTo ?? null,
-        kind: input.kind,
+        typeId: input.typeId ? (await activeTypeOf(tx, input.typeId)).id : null,
         note: input.note || null,
         recordedBy: ctx.userId,
       });
@@ -192,9 +195,14 @@ export class CoverService {
     requireAnyRole(ctx, [...new Set([...STAFF_ADMIN_ROLES, ...PRESIDENZA_ROLES])]);
     return this.actions.read(ctx, async (tx) => {
       const rows = await tx
-        .select({ a: staffAvailability, teacherName: users.displayName })
+        .select({
+          a: staffAvailability,
+          teacherName: users.displayName,
+          typeName: availabilityTypes.name,
+        })
         .from(staffAvailability)
         .innerJoin(users, eq(users.id, staffAvailability.teacherId))
+        .leftJoin(availabilityTypes, eq(availabilityTypes.id, staffAvailability.typeId))
         .where(
           and(
             isNull(staffAvailability.cancelledAt),
@@ -203,13 +211,14 @@ export class CoverService {
           ),
         )
         .orderBy(asc(staffAvailability.weekday), asc(staffAvailability.slot));
-      return rows.map(({ a, teacherName }) => ({
+      return rows.map(({ a, teacherName, typeName }) => ({
         id: a.id,
         teacherId: a.teacherId,
         teacherName,
         weekday: a.weekday,
         slot: a.slot,
-        kind: a.kind,
+        typeId: a.typeId,
+        typeName,
         note: a.note,
         validFrom: a.validFrom,
         validTo: a.validTo,
@@ -331,6 +340,11 @@ export class CoverService {
             or(isNull(staffAvailability.validTo), gte(staffAvailability.validTo, date)),
           ),
         );
+      // The school's types in order (archived ones count as untyped) and its ranking criteria.
+      const types = new Map(
+        (await rowsOf(tx)).filter((t) => t.archivedAt === null).map((t) => [t.id, t]),
+      );
+      const criteria = await coverCriteriaOf(tx);
       const plan = await this.dayPlan(tx, date);
       const followedAway = this.followedAway(tx, date);
       for (const absentId of [...new Set(absences.map((a) => a.userId))]) {
@@ -425,11 +439,13 @@ export class CoverService {
             const slotAvailability = available.find(
               (a) => a.teacherId === t.id && a.slot === entry.slot,
             );
+            const type = slotAvailability?.typeId ? types.get(slotAvailability.typeId) : undefined;
             const candidate = {
               teacherId: t.id,
               displayName: t.displayName,
               available: Boolean(slotAvailability),
-              availableKind: slotAvailability?.kind ?? null,
+              availableRank: type ? type.position : null,
+              availableType: type ? { id: type.id, name: type.name } : null,
               owedMinutes: bank.get(t.id) ?? 0,
               substitutionsThisMonth: monthly.filter((m) => m.substituteId === t.id).length,
               teachesClass: await teachesClass(tx, t.id, cls.id, date),
@@ -463,7 +479,7 @@ export class CoverService {
           found.push({
             ...hour,
             supportPost,
-            candidates: rankCandidates(candidates, { absentIsSupport: supportPost }),
+            candidates: rankCandidates(candidates, { absentIsSupport: supportPost }, criteria),
           });
         }
       }

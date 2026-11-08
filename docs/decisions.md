@@ -1839,7 +1839,7 @@ SUB-4. `staff_availability` ha il **tipo** (`disposal`, `enhancement` = potenzia
 una nota, `support_disposal` = l'ora «D» del sostegno). Fra i disponibili il cruscotto propone prima
 l'ora «D», poi la disposizione semplice, poi il potenziamento, per ultimo il progetto, che
 interrompe un'attività: è l'ordine di `teachers-table` (30/10) per la «D» e una nostra scelta per il
-resto. **Da verificare con un DS**, e se servirà diventerà una scelta della scuola. Il cruscotto si
+resto. Superata l'8/11: tipi e ordine li sceglie la scuola (voce dell'8/11). Il cruscotto si
 apre su un **plesso** (`campusId`): le ore delle sue classi e i docenti che ci hanno almeno una
 classe o non ne hanno nessuna, come `docentiDelPlesso` di `teachers-table`, ma dal `campusId` della
 classe e non dalla lettera della sezione. Chi insegna in più plessi e non ha lezione accanto
@@ -1852,3 +1852,24 @@ L'umano ha scelto il collegamento diretto fra «Correggi» e il registro, invece
 condizione: allo studente e alla famiglia arriva solo il voto finale. Il compositore entra con
 l'accesso del docente (OAuth con PKCE, permessi stretti, revocabile) e manda proposte di voto, che
 diventano voti solo con la conferma del docente. Punti e correzioni restano al docente.
+
+## 2026-11-08 — Niente scelte della scuola fisse nel codice: il cruscotto delle supplenze si configura
+
+L'umano, l'8/11: «non devi fare niente di hardcodato, questa deve essere una repo utilizzabile da
+chiunque vuole codare per la scuola». Supera la voce del 7/11 sulle ore a disposizione con il tipo.
+
+- **Tipi di ora a disposizione della scuola** (`availability_types`, `avt_`): la presidenza li
+  nomina, li mette in ordine, li rinomina, li mette fuori uso. Il registro suggerisce quattro tipi
+  («Ora «D» del sostegno», «A disposizione», «Potenziamento», «Progetto») solo se la scuola li
+  chiede (`POST availability-types/suggested`). Un'ora senza tipo, o con un tipo fuori uso, vale
+  dopo tutte quelle con tipo. La colonna `kind` del 7/11 resta per le righe vecchie e non conta
+  più; i campi `kind` e `availableKind` dell'API escono (mai pubblicati) e i motivi `enhancement`,
+  `project`, `support_disposal` non si danno più.
+- **Criteri del cruscotto della scuola** (`schools.cover_criteria`, `GET/POST school/cover-settings`):
+  `COVER_CRITERIA` del dominio dice solo cosa il registro sa confrontare; quali criteri contano e in
+  che ordine li sceglie la presidenza. `rankCandidates` li riceve come parametro; a parità su tutto
+  decide l'id, così l'elenco non cambia da solo. L'ordine predefinito è quello di `teachers-table`,
+  da cui siamo partiti.
+- Regola per chi scrive codice: prima di fissare un ordine, una categoria o una soglia, chiedersi
+  se un'altra scuola potrebbe sceglierla diversamente; se sì, è un parametro della scuola con un
+  valore iniziale. La revisione dell'8/11 ha trovato altre 11 scelte fisse: schede `CONF-1`…`CONF-10`, più REG-6 (i tipi di verifica che contano), che c'era già.

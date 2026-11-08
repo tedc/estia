@@ -4,7 +4,7 @@
 - Area: Registro di classe › Voti, con lo strumento `tools/verifiche`
 - Livello: difficile (accesso di un client esterno), poi media (proposte e conferma)
 - Chi: —
-- File: `apps/api/src/auth/` (accesso del client), un modulo nuovo `apps/api/src/grade-proposals/`,
+- File: `apps/api/src/auth/` (accesso del client), un modulo nuovo (per esempio grade-proposals in `apps/api/src/`),
   i voti per verifica di `apps/api/src/register/`; nel compositore `Correggi.tsx` (in
   `tools/verifiche`, che **non si modifica da qui**: la parte del compositore si fa nel suo repository)
 - Esempio: i voti per verifica di `apps/api/src/register/` e «l'AI propone, la persona decide» di

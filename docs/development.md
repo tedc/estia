@@ -134,6 +134,8 @@ pnpm --filter @registro/api build                # l'API compilata serve ai test
 pnpm --filter @registro/web e2e                  # Playwright, Chromium
 ```
 
+**In sviluppo non serve la build**: con API (`nest start --watch`) e web (`next dev`) già accesi
+sulla 3101 e 3100 gli e2e li riusano (`reuseExistingServer`).
 `apps/web/playwright.config.ts` avvia API (:3101) e web (:3100) se non sono già accesi, poi
 `apps/web/e2e/global-setup.ts` crea una scuola nuova con `demo:school`: ogni esecuzione parte pulita e non
 dipende dalle precedenti. I test usano il database di **sviluppo** `registro` (mai quello di

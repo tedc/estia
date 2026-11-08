@@ -38,6 +38,7 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | [AUTH-7](tasks/AUTH-7.md) | Nomina del dirigente senza un dirigente uscente | umano | — (serve l'umano: amministrazione della piattaforma) |
 | [REG-3](tasks/REG-3.md) | Correzione tracciata degli argomenti di lezione | difficile | — |
 | [REG-6](tasks/REG-6.md) | Verifiche: tipi che contano e verifiche per gruppo | difficile | — |
+| [CONF-1](tasks/CONF-1.md) | Chi decide le richieste del personale | media | — |
 | [PRV-1](tasks/PRV-1.md) | La prova del compositore (`tools/verifiche`) allegata alla verifica in calendario | media | — |
 | [PRV-2](tasks/PRV-2.md) | I punteggi di «Correggi» come proposte di voto nel registro | difficile | — |
 | [REG-8](tasks/REG-8.md) | Provvedimenti: Statuto vigente dopo la L. 150/2024 | umano | — (serve un esperto: il testo vigente dello Statuto) |
@@ -89,6 +90,15 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | ID | Scheda | Livello | Chi |
 |----|--------|---------|-----|
 | [SUB-6](tasks/SUB-6.md) | Anticipi, entrate posticipate e uscite anticipate nel cruscotto delle supplenze | difficile | — |
+| [CONF-2](tasks/CONF-2.md) | Soglia di allerta per le assenze | facile | — |
+| [CONF-3](tasks/CONF-3.md) | Modalità di notifica predefinite della scuola | media | — |
+| [CONF-4](tasks/CONF-4.md) | Chi può pubblicare comunicazioni e a chi | media | — |
+| [CONF-5](tasks/CONF-5.md) | Categorie di nota della scuola | difficile | — |
+| [CONF-6](tasks/CONF-6.md) | Accompagnatori in più per gli studenti con disabilità nelle uscite | facile | — |
+| [CONF-7](tasks/CONF-7.md) | Giorni di pubblicazione all'albo per tipo di atto | facile | — |
+| [CONF-8](tasks/CONF-8.md) | Quali registri delle delibere legge tutto il personale | facile | — |
+| [CONF-9](tasks/CONF-9.md) | Preavviso di convocazione per tipo di organo | facile | — |
+| [CONF-10](tasks/CONF-10.md) | Modello del verbale di scrutinio ed etichette degli esiti | media | — |
 | [TXT-3](tasks/TXT-3.md) | Comodato d'uso dei libri e contributi | difficile | — |
 | [TXT-4](tasks/TXT-4.md) | Pubblicazione delle adozioni ed esportazione per librerie ed editori | media | — |
 | [PERS-10](tasks/PERS-10.md) | Messe a disposizione (MAD) da un modulo pubblico | difficile | — |

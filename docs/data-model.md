@@ -123,7 +123,8 @@
 | `trip_companion_hours` | `tcm`  | ore di un accompagnatore fuori orario in un giorno dell'uscita approvata (il compenso resta fuori): le registra il docente o la presidenza; si annullano (dal 21/10, TRIP-2) |
 | `schools`              | —        | in più `students_per_companion` (default 15) |
 | `staff_absences`       | `sab`    | assenza del personale per giorni o per alcune ore di un giorno, con il tipo (ristretto all'amministrazione, può rivelare la salute); si annulla |
-| `staff_availability`   | `avl`    | «ora a disposizione» settimanale di un docente, con validità e tipo (`disposal`, `enhancement` = potenziamento, `project` con la nota, `support_disposal` = ora «D» del sostegno); si annulla |
+| `staff_availability`   | `avl`    | «ora a disposizione» settimanale di un docente, con validità, nota e il tipo della scuola (`type_id`, vuoto = senza tipo; la colonna `kind` resta solo per le righe del 7/11); si annulla |
+| `availability_types`   | `avt`    | tipo di ora a disposizione deciso dalla scuola (potenziamento, progetto, «D» del sostegno, …) con il suo posto nell'ordine; si rinomina, si riordina, si mette fuori uso, non si cancella |
 | `hour_bank_entries`    | `hbk`    | movimento della banca delle ore: minuti dovuti (permesso breve), recuperati (con la supplenza collegata), rettifica; si annulla |
 | `conversations`        | `cnv`    | conversazione tra un membro del personale e la famiglia di uno studente (o lo studente maggiorenne), con l'oggetto |
 | `messages`             | `msg`    | messaggio: scritto una volta, mai modificato né cancellato |

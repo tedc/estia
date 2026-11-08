@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { check, date, index, pgTable, smallint, text } from 'drizzle-orm/pg-core';
+import { check, date, index, pgTable, smallint, text, timestamp } from 'drizzle-orm/pg-core';
 import { cancellationColumns, sameSchool, tenantColumns, tenantKey } from './columns';
 import { availabilityKindEnum, hourBankKindEnum, staffAbsenceKindEnum } from './enums';
 import { substitutions } from './register';
@@ -38,6 +38,25 @@ export const staffAbsences = pgTable(
   ],
 );
 
+/**
+ * A type of hour at disposal, named by the school (potenziamento, progetto, «D» del sostegno, …):
+ * the cover dashboard proposes typed hours in the order of `position`. Changed in place (every
+ * change is in audit_log); archived, never deleted, since old hours point at it.
+ */
+export const availabilityTypes = pgTable(
+  'availability_types',
+  {
+    ...tenantColumns(),
+    name: text('name').notNull(),
+    position: smallint('position').notNull(),
+    archivedAt: timestamp('archived_at', { withTimezone: true }),
+  },
+  (t) => [
+    tenantKey('availability_types', t),
+    check('availability_types_name_check', sql`length(${t.name}) between 1 and 60`),
+  ],
+);
+
 /** An «ora a disposizione»: a weekly hour the teacher is at school for cover. */
 export const staffAvailability = pgTable(
   'staff_availability',
@@ -50,8 +69,10 @@ export const staffAvailability = pgTable(
     slot: smallint('slot').notNull(),
     validFrom: date('valid_from').notNull(),
     validTo: date('valid_to'),
-    // What the hour is for (SUB-4): plain disposal, potenziamento, a project, the «D» of support.
+    // The first fixed kinds (SUB-4, 7/11), only for old rows: superseded by `typeId`.
     kind: availabilityKindEnum('kind').notNull().default('disposal'),
+    // What the hour is for, as the school names it; null = a plain hour at disposal.
+    typeId: text('type_id'),
     // E.g. the project: «Bar didattico».
     note: text('note'),
     recordedBy: text('recorded_by')
@@ -61,6 +82,11 @@ export const staffAvailability = pgTable(
   },
   (t) => [
     tenantKey('staff_availability', t),
+    sameSchool(
+      'staff_availability_type_fk',
+      { schoolId: t.schoolId, column: t.typeId },
+      { schoolId: availabilityTypes.schoolId, id: availabilityTypes.id },
+    ),
     check('staff_availability_weekday_check', sql`${t.weekday} between 1 and 7`),
     check('staff_availability_slot_check', sql`${t.slot} between 1 and 12`),
     check(

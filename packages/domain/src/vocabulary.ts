@@ -286,8 +286,8 @@ export type FieldTripKind = (typeof FIELD_TRIP_KINDS)[number];
  * activities, other. Restricted to the administration.
  */
 /**
- * What an hour at disposal is for (SUB-4): a plain hour at disposal, potenziamento, a project of
- * the school (e.g. the didactic bar), the «D» hour of a support teacher.
+ * The first fixed kinds of hour at disposal (SUB-4, 7/11), kept only for the column of the old
+ * rows: since 8/11 every school names and orders its own types (`availability_types`).
  */
 export const AVAILABILITY_KINDS = [
   'disposal',
@@ -296,6 +296,26 @@ export const AVAILABILITY_KINDS = [
   'support_disposal',
 ] as const;
 export type AvailabilityKind = (typeof AVAILABILITY_KINDS)[number];
+
+/**
+ * The criteria the cover dashboard can rank candidates by (`rankCandidates` in `cover.ts`). They
+ * are what the register knows how to compare; which ones count, and in which order, the school
+ * decides. This order is only the suggested default.
+ */
+export const COVER_CRITERIA = [
+  'support_for_support',
+  'same_campus',
+  'no_extra_cost',
+  'support_stays_in_class',
+  'teaches_class',
+  'same_section',
+  'availability_type',
+  'freed',
+  'owes_hours',
+  'at_school',
+  'fewest_substitutions',
+] as const;
+export type CoverCriterion = (typeof COVER_CRITERIA)[number];
 
 export const STAFF_ABSENCE_KINDS = [
   'illness',

@@ -5,6 +5,19 @@ Breve: i dettagli stanno nei commit e nei documenti.
 
 
 
+## 2026-11-08: il cruscotto delle supplenze lo configura la scuola; revisione delle scelte fisse
+
+Entrato: tipi di ora a disposizione della scuola (`availability_types`, 0141-0142: nome, ordine,
+fuori uso; quattro suggeriti solo su richiesta) e criteri del cruscotto in ordine
+(`schools.cover_criteria`, `GET/POST school/cover-settings`); `rankCandidates` riceve i criteri,
+niente più ordine fisso; riquadri «Criteri delle supplenze» e «Tipi di ora a disposizione» in
+`/segreteria/supplenze`. Regola in `AGENTS.md` §7: niente scelte della scuola fisse nel codice.
+Revisione di tutta la repo (6 cercatori + verifica): 11 scelte fisse, schede `CONF-1`…`CONF-10` più
+REG-6. E2e della webapp rilanciati **in dev** contro i server accesi (la build non serve): 36/37,
+l'unico rosso dipendeva dalla domenica ed è corretto; nuovo e2e dei criteri verde. Test dell'API del
+«da firmare oggi» saltato la domenica. `pnpm check` verde: dominio 441, db 119, api 508, web 9.
+Aperto: CONF-1…10, SUB-6, il resto di ORA-4, PRV-1, PRV-2.
+
 ## 2026-11-07: supplenze per plesso e ore a disposizione con il tipo (SUB-4)
 
 Entrato: SUB-4, parti su plesso e tipo. `staff_availability.kind` e `note` (0140), ordine fra i

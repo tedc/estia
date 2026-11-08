@@ -225,6 +225,31 @@ test('sportello: il docente chiede le ferie, il DS le accoglie e copre le ore', 
   await expect(given).toHaveCount(before + 1);
 });
 
+test('supplenze: la presidenza sceglie i criteri e i tipi di ora a disposizione', async ({
+  page,
+}) => {
+  await signInWithPassword(page, demo().principalEmail);
+  await page.waitForURL(/\/(oggi|segreteria)$/);
+  await page.goto('/segreteria/supplenze');
+  await page.getByRole('button', { name: 'Usa i tipi suggeriti' }).click();
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Tipi suggeriti aggiunti' }),
+  ).toBeVisible();
+  await page.getByRole('button', { name: 'Sposta giù: Ora «D» del sostegno' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Ordine salvato' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Sposta su: Ora «D» del sostegno' })).toBeEnabled();
+  await page.getByRole('button', { name: 'Non usare: Meno supplenze nel mese' }).click();
+  await page.getByRole('button', { name: 'Salva i criteri' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Criteri salvati' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Usa: Meno supplenze nel mese' })).toBeVisible();
+  await expectAccessible(page);
+  await page.getByRole('button', { name: 'Usa: Meno supplenze nel mese' }).click();
+  await page.getByRole('button', { name: 'Salva i criteri' }).click();
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Criteri salvati' }).last(),
+  ).toBeVisible();
+});
+
 test('pagamenti: avviso per la classe, un pagamento, la famiglia vede il suo', async ({
   page,
   context,

@@ -1,5 +1,5 @@
 import type { Presence } from './presence';
-import type { AvailabilityKind } from './vocabulary';
+import { COVER_CRITERIA, type CoverCriterion } from './vocabulary';
 
 /**
  * Staff absences and cover (ore scoperte, supplenze): which hours of an absent teacher are left
@@ -43,8 +43,12 @@ export interface CoverCandidate {
   teacherId: string;
   /** The hour is one of their «ore a disposizione». */
   available: boolean;
-  /** What that hour at disposal is for; plain disposal when not given. */
-  availableKind?: AvailabilityKind | null;
+  /**
+   * Where the type of that hour at disposal stands in the school's own order of types (0 first):
+   * the school names its types (potenziamento, progetto, «D» del sostegno, …) and orders them.
+   * `null`: an hour at disposal with no type, after every typed one.
+   */
+  availableRank?: number | null;
   /** Minutes they owe in the hour bank (positive = to recover). */
   owedMinutes: number;
   /** Substitutions already done this month, to spread the load. */
@@ -94,26 +98,15 @@ export type CoverReason =
   | 'support_teacher'
   | 'support_in_class'
   | 'followed_student_absent'
-  /** The hour at disposal is potenziamento, a project or the «D» of a support teacher. */
+  /**
+   * No longer given (8/11): what the hour at disposal is for is now the school's own type, by
+   * name. Kept so that clients reading old answers do not break.
+   */
   | 'enhancement'
   | 'project'
   | 'support_disposal'
   /** Teaches in more than one plesso and has no lesson next to the hour: check where they are. */
   | 'check_campus';
-
-/**
- * Among hours at disposal, which to take first (SUB-4, from the school's own tool): the «D» of a
- * support teacher, then a plain hour at disposal, then potenziamento, then a project hour, which
- * stops an activity. To be confirmed with a principal.
- */
-const AVAILABILITY_ORDER: Record<AvailabilityKind, number> = {
-  support_disposal: 0,
-  disposal: 1,
-  enhancement: 2,
-  project: 3,
-};
-const availabilityRank = (c: CoverCandidate) =>
-  c.available ? AVAILABILITY_ORDER[c.availableKind ?? 'disposal'] : 4;
 
 /** Freed by their own class away, or by their followed students all away. */
 const freedHour = (c: CoverCandidate) => Boolean(c.freed) || Boolean(c.followedStudentAbsent);
@@ -125,37 +118,73 @@ const freedHour = (c: CoverCandidate) => Boolean(c.freed) || Boolean(c.followedS
 const noExtraCost = (c: CoverCandidate) =>
   c.available || freedHour(c) || c.owedMinutes > 0 || Boolean(c.supportInClass);
 
+const flag = (v: boolean | undefined) => Number(Boolean(v));
+/** Typed hours at disposal by the school's order, then untyped ones, then who is not at disposal. */
+const availabilityRank = (c: CoverCandidate) =>
+  c.available ? (c.availableRank ?? Number.MAX_SAFE_INTEGER - 1) : Number.MAX_SAFE_INTEGER;
+
+type Compare = (a: CoverCandidate, b: CoverCandidate, context: CoverContext) => number;
+
 /**
- * Best first. When the absent teacher is a support teacher, the other support teachers come before
- * everyone. A change of plesso next to the hour goes last. Then who costs no extra hour (at
- * disposal, freed by their own class away or by their followed students away, owing minutes, a
- * support teacher in that class) before who would do an «ora eccedente»; among them the support
- * teacher in the class last, since the student would lose the support. Within each group: who
- * teaches in that class, then in the same section, then who is at disposal, freed or owes most,
- * then who is already at school, then who covered least this month. Only teachers free in that
- * hour are passed in.
+ * What each criterion of the ranking compares; negative = `a` first. The school chooses which
+ * criteria to use and in which order (`DEFAULT_COVER_CRITERIA` is only a suggestion).
+ */
+const COMPARE: Record<CoverCriterion, Compare> = {
+  support_for_support: (a, b, ctx) =>
+    ctx.absentIsSupport === true ? flag(b.supportTeacher) - flag(a.supportTeacher) : 0,
+  same_campus: (a, b) => flag(a.campusChange) - flag(b.campusChange),
+  no_extra_cost: (a, b) => Number(noExtraCost(b)) - Number(noExtraCost(a)),
+  support_stays_in_class: (a, b) => flag(a.supportInClass) - flag(b.supportInClass),
+  teaches_class: (a, b) => flag(b.teachesClass) - flag(a.teachesClass),
+  same_section: (a, b) => flag(b.sameSection) - flag(a.sameSection),
+  availability_type: (a, b) => availabilityRank(a) - availabilityRank(b),
+  freed: (a, b) => Number(freedHour(b)) - Number(freedHour(a)),
+  owes_hours: (a, b) => Math.max(0, b.owedMinutes) - Math.max(0, a.owedMinutes),
+  at_school: (a, b) => flag(b.atSchool) - flag(a.atSchool),
+  fewest_substitutions: (a, b) => a.substitutionsThisMonth - b.substitutionsThisMonth,
+};
+
+/**
+ * A suggested order, the one of the school's own tool this register started from: when the absent
+ * teacher is a support teacher the other support teachers first; a change of plesso next to the
+ * hour last; then who costs no extra hour before who would do an «ora eccedente», the support
+ * teacher in the class last among them; then who teaches in that class, in the same section, the
+ * hours at disposal by the school's order of types, the freed hours, who owes most, who is already
+ * at school, who covered least this month. Every school changes it in its cover settings.
+ */
+export const DEFAULT_COVER_CRITERIA: readonly CoverCriterion[] = COVER_CRITERIA;
+
+export type CoverCriteriaCheck =
+  | { ok: true; criteria: CoverCriterion[] }
+  | { ok: false; reason: 'unknown_criterion' | 'repeated_criterion' };
+
+/** A school's order of criteria: known ones, each once. Leaving one out turns it off. */
+export function checkCoverCriteria(criteria: readonly string[]): CoverCriteriaCheck {
+  const known = new Set<string>(COVER_CRITERIA);
+  if (criteria.some((c) => !known.has(c))) return { ok: false, reason: 'unknown_criterion' };
+  if (new Set(criteria).size !== criteria.length)
+    return { ok: false, reason: 'repeated_criterion' };
+  return { ok: true, criteria: criteria as CoverCriterion[] };
+}
+
+/**
+ * Best first, by the school's criteria in the school's order; the first criterion that tells two
+ * candidates apart decides. A criterion left out does not count. Equal on everything: by id, so
+ * the list never shuffles. Only teachers free in that hour are passed in.
  */
 export function rankCandidates<T extends CoverCandidate>(
   candidates: readonly T[],
   context: CoverContext = {},
+  criteria: readonly CoverCriterion[] = DEFAULT_COVER_CRITERIA,
 ): T[] {
-  const flag = (v: boolean | undefined) => Number(Boolean(v));
-  const support = (c: CoverCandidate) => context.absentIsSupport === true && c.supportTeacher;
-  return [...candidates].sort(
-    (a, b) =>
-      flag(support(b)) - flag(support(a)) ||
-      flag(a.campusChange) - flag(b.campusChange) ||
-      Number(noExtraCost(b)) - Number(noExtraCost(a)) ||
-      flag(a.supportInClass) - flag(b.supportInClass) ||
-      flag(b.teachesClass) - flag(a.teachesClass) ||
-      flag(b.sameSection) - flag(a.sameSection) ||
-      availabilityRank(a) - availabilityRank(b) ||
-      Number(freedHour(b)) - Number(freedHour(a)) ||
-      Math.max(0, b.owedMinutes) - Math.max(0, a.owedMinutes) ||
-      flag(b.atSchool) - flag(a.atSchool) ||
-      a.substitutionsThisMonth - b.substitutionsThisMonth ||
-      a.teacherId.localeCompare(b.teacherId),
-  );
+  const compares = criteria.map((c) => COMPARE[c]);
+  return [...candidates].sort((a, b) => {
+    for (const compare of compares) {
+      const d = compare(a, b, context);
+      if (d !== 0) return d;
+    }
+    return a.teacherId.localeCompare(b.teacherId);
+  });
 }
 
 /**
@@ -166,10 +195,8 @@ export function coverReasons(c: CoverCandidate, context: CoverContext = {}): Cov
   const reasons: CoverReason[] = [];
   if (context.absentIsSupport && c.supportTeacher && !c.supportInClass)
     reasons.push('support_teacher');
-  if (c.available) {
-    reasons.push('available');
-    if (c.availableKind && c.availableKind !== 'disposal') reasons.push(c.availableKind);
-  }
+  // What the hour at disposal is for is the school's own type, shown by name next to this.
+  if (c.available) reasons.push('available');
   if (c.freed) reasons.push('freed');
   else if (c.followedStudentAbsent) reasons.push('followed_student_absent');
   if (c.owedMinutes > 0) reasons.push('owes_hours');

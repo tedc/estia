@@ -102,3 +102,30 @@ export type TripSettings = z.infer<typeof TripSettingsSchema>;
 export type TextbookCapsSettings = z.infer<typeof TextbookCapsSettingsSchema>;
 export type DeliberationSettings = z.infer<typeof DeliberationSettingsSchema>;
 export type StaffLeaveSettings = z.infer<typeof StaffLeaveSettingsSchema>;
+
+// Kept in sync with packages/domain/src/vocabulary.ts (a test in apps/api checks it).
+export const COVER_CRITERIA = [
+  'support_for_support',
+  'same_campus',
+  'no_extra_cost',
+  'support_stays_in_class',
+  'teaches_class',
+  'same_section',
+  'availability_type',
+  'freed',
+  'owes_hours',
+  'at_school',
+  'fewest_substitutions',
+] as const;
+
+/**
+ * How the cover dashboard ranks who can take an hour: the criteria the school uses, first to
+ * last. A criterion left out does not count; the register suggests an order, the school decides.
+ */
+export const CoverSettingsSchema = z.object({
+  criteria: z
+    .array(z.enum(COVER_CRITERIA))
+    .max(COVER_CRITERIA.length)
+    .refine((c) => new Set(c).size === c.length, 'each criterion once'),
+});
+export type CoverSettings = z.infer<typeof CoverSettingsSchema>;

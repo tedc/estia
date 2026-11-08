@@ -45,6 +45,8 @@ import { CompetencesService } from './competences/competences.service';
 import type { AppConfig } from './config';
 import { ConsentsController } from './consents/consents.controller';
 import { ConsentsService } from './consents/consents.service';
+import { AvailabilityTypesController } from './cover/availability-types.controller';
+import { AvailabilityTypesService } from './cover/availability-types.service';
 import { CoverController } from './cover/cover.controller';
 import { CoverService } from './cover/cover.service';
 import { DeliberationsController } from './deliberations/deliberations.controller';
@@ -173,6 +175,7 @@ export class AppModule implements OnApplicationShutdown {
         ConsentsController,
         TripsController,
         CoverController,
+        AvailabilityTypesController,
         MessagesController,
         NotificationsController,
         AttachmentsController,
@@ -240,6 +243,7 @@ export class AppModule implements OnApplicationShutdown {
         ConsentsService,
         TripsService,
         CoverService,
+        AvailabilityTypesService,
         MessagesService,
         NotificationsService,
         AttachmentsService,

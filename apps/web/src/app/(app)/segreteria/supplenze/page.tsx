@@ -26,6 +26,7 @@ import {
   weekdayOf,
 } from '@/lib/format';
 import { AvailabilityBlock } from './availability-block';
+import { CoverSettingsBlock } from './cover-settings-block';
 import { type SheetRow, sheetText, sheetTitle, signatureSheets } from './signature-sheet';
 
 type Uncovered = CoverDashboard['uncovered'][number];
@@ -37,7 +38,13 @@ const SHOWN = 4;
 /** Why this teacher, in ranking order (packages/domain/src/cover.ts). */
 function reasonText(c: Candidate): string {
   return c.reasons
-    .map((r) => (r === 'owes_hours' ? `deve ${c.owedMinutes} min` : (COVER_REASON_LABELS[r] ?? r)))
+    .map((r) =>
+      r === 'owes_hours'
+        ? `deve ${c.owedMinutes} min`
+        : r === 'available' && c.availableType
+          ? `a disposizione (${c.availableType.name})`
+          : (COVER_REASON_LABELS[r] ?? r),
+    )
     .join(' · ');
 }
 
@@ -545,6 +552,7 @@ export default function SubstitutionsPage() {
         />
       ) : null}
       <AvailabilityBlock onChanged={() => void reload()} />
+      <CoverSettingsBlock onChanged={() => void reload()} />
     </>
   );
 }
