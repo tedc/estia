@@ -271,3 +271,131 @@ describe('solveTimetable with fixed hours (ORA-4)', () => {
     ]);
   });
 });
+
+describe('solveTimetable with lessons at the same time (ORA-6)', () => {
+  /** Hours of a lesson as «day|slot». */
+  const hoursOf = (r: ReturnType<typeof solveTimetable>, lessonId: string) =>
+    r.placements
+      .filter((p) => p.lessonId === lessonId)
+      .map((p) => `${p.day}|${p.slot}`)
+      .sort();
+
+  /**
+   * Open classes: French in 1A and German in 1B at the same hours, two teachers; religion of the
+   * three classes at the same hour with one teacher, who counts once.
+   */
+  function openClasses(overrides: Partial<SolverInput> = {}): SolverInput {
+    const base = school();
+    const lessons = base.lessons.map((l) =>
+      l.id === '1B_fra' ? { ...l, subjectId: 'ted', teacherIds: ['t_ted'] } : l,
+    );
+    return {
+      ...base,
+      lessons,
+      teachers: [...base.teachers, { id: 't_ted' }],
+      parallel: [
+        { id: 'lingue', lessonIds: ['1A_fra', '1B_fra'] },
+        { id: 'religione', lessonIds: ['1A_rel', '1B_rel', '1C_rel'] },
+      ],
+      iterations: 60_000,
+      ...overrides,
+    };
+  }
+
+  it('puts the lessons of a set at the same hours in every class, as a hard rule', () => {
+    const r = solveTimetable(openClasses());
+    expect(r.setup).toEqual([]);
+    expect(r.ok).toBe(true);
+    expect(hoursOf(r, '1A_fra')).toHaveLength(2);
+    expect(hoursOf(r, '1A_fra')).toEqual(hoursOf(r, '1B_fra'));
+    expect(hoursOf(r, '1A_rel')).toEqual(hoursOf(r, '1B_rel'));
+    expect(hoursOf(r, '1A_rel')).toEqual(hoursOf(r, '1C_rel'));
+    // The French teacher of 1C is the one of 1A: never two classes at once.
+    expect(r.violations).toEqual([]);
+  });
+
+  it('keeps a set together with hours fixed beforehand in every class', () => {
+    const fixed = ['1A_rel', '1B_rel', '1C_rel'].map((lessonId) => ({ lessonId, day: 3, slot: 6 }));
+    const r = solveTimetable(openClasses({ fixed }));
+    expect(r.ok).toBe(true);
+    expect(hoursOf(r, '1B_rel')).toEqual(['3|6']);
+    expect(hoursOf(r, '1A_fra')).toEqual(hoursOf(r, '1B_fra'));
+  });
+
+  it('counts a teacher in more lessons of a set once, also before generating', () => {
+    // t_rel has three classes at the same hour: 1 hour a week, not 3.
+    const r = solveTimetable(
+      openClasses({
+        teachers: [
+          ...school().teachers.filter((t) => t.id !== 't_rel'),
+          { id: 't_ted' },
+          {
+            id: 't_rel',
+            unavailable: [1, 2, 3, 4, 5].flatMap((day) =>
+              [1, 2, 3, 4, 5, 6, 7, 8].map((slot) => ({ day, slot })),
+            ),
+          },
+        ],
+        iterations: 0,
+      }),
+    );
+    expect(r.setup).toContainEqual({
+      kind: 'teacher_overloaded',
+      teacherId: 't_rel',
+      hours: 1,
+      capacity: expect.any(Number),
+    });
+  });
+
+  it('says when the hours of a set apart break the rule', () => {
+    const first = solveTimetable(openClasses());
+    const moved = first.placements.map((p) => ({ lessonId: p.lessonId, day: p.day, slot: p.slot }));
+    // 1B: religion takes the place of another lesson of the class, on another day.
+    const rel = moved.find((p) => p.lessonId === '1B_rel');
+    const other = moved.find(
+      (p) => p.lessonId.startsWith('1B_') && p.lessonId !== '1B_rel' && p.day !== rel?.day,
+    );
+    if (!rel || !other) throw new Error('No hours to move');
+    const swapped = moved.map((p) =>
+      p === rel
+        ? { ...p, lessonId: other.lessonId }
+        : p === other
+          ? { ...p, lessonId: '1B_rel' }
+          : p,
+    );
+    const r = solveTimetable(openClasses({ fixed: swapped, iterations: 0 }));
+    expect(r.ok).toBe(false);
+    expect(r.violations).toContainEqual({
+      kind: 'parallel_apart',
+      setId: 'religione',
+      day: rel.day,
+      slot: rel.slot,
+    });
+    expect(r.violations).toContainEqual({
+      kind: 'parallel_apart',
+      setId: 'religione',
+      day: other.day,
+      slot: other.slot,
+    });
+  });
+
+  it('says before generating when a set cannot be held together', () => {
+    const r = solveTimetable(
+      openClasses({
+        parallel: [
+          { id: 'a', lessonIds: ['1A_fra', '1B_mat'] },
+          { id: 'b', lessonIds: ['1A_ita', '1A_mat', 'nope'] },
+          { id: 'c', lessonIds: ['1A_fra'] },
+        ],
+      }),
+    );
+    expect(r.ok).toBe(false);
+    expect(r.setup).toEqual([
+      { kind: 'parallel_hours_mismatch', setId: 'a', lessonIds: ['1A_fra', '1B_mat'] },
+      { kind: 'parallel_same_class', setId: 'b', classId: '1A' },
+      { kind: 'parallel_unknown_lesson', setId: 'b', lessonId: 'nope' },
+      { kind: 'parallel_hours_mismatch', setId: 'b', lessonIds: ['1A_ita', '1A_mat'] },
+      { kind: 'parallel_twice', lessonId: '1A_fra' },
+    ]);
+  });
+});

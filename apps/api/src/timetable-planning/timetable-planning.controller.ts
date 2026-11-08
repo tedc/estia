@@ -17,6 +17,8 @@ import {
   SaveTeacherTermsSchema,
   type SaveTeachingLoad,
   SaveTeachingLoadSchema,
+  type SaveTimetableParallelSet,
+  SaveTimetableParallelSetSchema,
   type SaveTimetableSettings,
   SaveTimetableSettingsSchema,
   type SwapTimetableHours,
@@ -24,6 +26,8 @@ import {
   TimetableDraftListSchema,
   TimetableDraftSchema,
   TimetablePlanningSchema,
+  type UpdateTimetableParallelSet,
+  UpdateTimetableParallelSetSchema,
 } from '@registro/contracts';
 import { openApiSchema } from '../common/openapi-schema';
 import { ZodValidationPipe } from '../common/zod-validation.pipe';
@@ -99,6 +103,35 @@ export class TimetablePlanningController {
     @Body(new ZodValidationPipe(SaveMyTimetableWishesSchema)) body: SaveMyTimetableWishes,
   ) {
     return this.wishes.save(ctx, body);
+  }
+
+  /** Teaching posts held at the same hours in their classes (ORA-6). */
+  @Post('parallel-sets')
+  createParallelSet(
+    @CurrentSchool() ctx: SchoolContext,
+    @Body(new ZodValidationPipe(SaveTimetableParallelSetSchema)) body: SaveTimetableParallelSet,
+  ) {
+    return this.planning.createParallelSet(ctx, body);
+  }
+
+  /** Renames a set of posts at the same hours or changes its posts. */
+  @Post('parallel-sets/:id')
+  updateParallelSet(
+    @CurrentSchool() ctx: SchoolContext,
+    @Param('id', new ZodValidationPipe(idOf('timetableParallelSet'))) id: string,
+    @Body(new ZodValidationPipe(UpdateTimetableParallelSetSchema))
+    body: UpdateTimetableParallelSet,
+  ) {
+    return this.planning.updateParallelSet(ctx, id, body);
+  }
+
+  /** The posts of the set go back to their own hours; the set stays, archived. */
+  @Post('parallel-sets/:id/archive')
+  archiveParallelSet(
+    @CurrentSchool() ctx: SchoolContext,
+    @Param('id', new ZodValidationPipe(idOf('timetableParallelSet'))) id: string,
+  ) {
+    return this.planning.archiveParallelSet(ctx, id);
   }
 
   /** Asks the generator for a draft (presidenza): the worker generates it in a few seconds. */

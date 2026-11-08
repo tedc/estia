@@ -18,8 +18,8 @@ Titillium Web, colori del Ministero (`#0066CC`, `#003366`), icone Phosphor, cont
 su React Aria in tutte le schermate (`apps/web/src/components/fields.tsx`; negli e2e `pick`,
 `fillDate`, `fillTime` di `apps/web/e2e/fixtures.ts`). Dettagli: `docs/ui-design.md`.
 
-Migrazioni fino a 0197. `pnpm check` verde l'8/11 con il database attivo: dominio 556, db 160,
-api 649, web 12. E2e della webapp rilanciati l'8/11 **in dev**, contro API e web già accesi sulla
+Migrazioni fino a 0199. `pnpm check` verde l'8/11 con il database attivo: dominio 593, db 166,
+api 674, web 14. E2e della webapp rilanciati l'8/11 **in dev**, contro API e web già accesi sulla
 3101/3100 (`reuseExistingServer`: la build non serve): 60 su 60 con FAM-1 (il registro sul
 telefono di `phone.e2e.ts` a volte fallisce per lo scorrimento laterale con la macchina carica:
 si rilancia da solo). Il commit rilancia `pnpm check` da solo.
@@ -89,13 +89,17 @@ che serviva un `dist` vecchio; «Da verificare» in `docs/decisions.md`). ORA-5 
 dei docenti dal registro, `/personale/desiderata`, con le regole della scuola nella «Settimana» del
 generatore; migrazioni 0196-0197; aperti: e2e web di `teacher.e2e.ts` «desiderata» da lanciare dopo aver riavviato l'API di
 sviluppo, nessuna notifica della finestra dei desiderata; «Da
-verificare» in `docs/decisions.md`). Il worker acceso va riavviato dopo la build: chiama
+verificare» in `docs/decisions.md`). ORA-6 fatta l'8/11 (lezioni contemporanee fra
+classi nel generatore, gruppi della scuola in `timetable_parallel_sets` nel blocco «Lezioni
+contemporanee»; migrazioni 0198-0199; aperti: e2e web «lezioni contemporanee» di `admin.e2e.ts` da
+lanciare dopo aver riavviato l'API di sviluppo, che sulla 3101 serve un `dist` vecchio; cattedre con
+compresenza nei gruppi e articolazioni con ore diverse in `docs/tasks/ORA-6.md`). Il worker acceso va riavviato dopo la build: chiama
 la funzione nuova della 0168.
 
 0. **Generatore dell'orario** (richiesta dell'umano del 4/11, `docs/plans/2026-11-04-generatore-orario.md`):
    motore (ORA-1), dati (ORA-2), bozze dal worker (ORA-3), schermata e pubblicazione
-   (`/segreteria/orario/generatore`) e ritocchi a mano con ore bloccate (ORA-4) fatti. Ora ORA-5 e
-   ORA-6. In sviluppo serve il worker acceso
+   (`/segreteria/orario/generatore`), ritocchi a mano con ore bloccate (ORA-4), desiderata (ORA-5) e
+   lezioni contemporanee (ORA-6) fatti; resta ORA-7 (Argo e Spaggiari). In sviluppo serve il worker acceso
    (`docs/development.md`). SUB-1 e SUB-4 fatte il 7/11 (anticipi ed entrate/uscite in SUB-6: famiglie avvisate tramite il registro); prove: PRV-1 fatta (allegato alla verifica) e PRV-2 fatta lato registro (manca il secondo passo in `tools/verifiche`); sottomodulo
    `tools/verifiche` aggiornato a ab83a76 il 7/11.
 

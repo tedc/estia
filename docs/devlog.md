@@ -5,6 +5,23 @@ Breve: i dettagli stanno nei commit e nei documenti.
 
 
 
+## 2026-11-08: lezioni contemporanee fra classi nel generatore (ORA-6)
+
+Entrato: ORA-6. Motore: insiemi `parallel` di lezioni di classi diverse, riempiti nelle ore comuni,
+mossa che sposta il gruppo intero, regola rigida `parallel_apart`, docente condiviso contato una
+volta; `prepareSolverInput` unisce le cattedre dello stesso gruppo di studio e materia e i gruppi
+della scuola (`timetable_parallel_sets`, API `POST timetable-generator/parallel-sets`, `…/:id`,
+`…/:id/archive`; blocco «Lezioni contemporanee»); lo scambio a mano sposta il gruppo.
+All'integrazione: una compresenza salvata senza il gruppo di studio della sua cattedra curricolare
+(o il contrario) la ritrova ancora, se nella classe c'è una sola cattedra curricolare di quella
+materia (prima di ORA-6 bastavano classe e materia; nuovo test del dominio). Migrazioni 0198-0199.
+`pnpm check` verde con il database (dominio 593, db 166, api 674); `ora-6.e2e.test.ts` (4) e
+`packages/db/src/timetable-planning.test.ts` (7) verdi.
+Aperto: e2e web «lezioni contemporanee» di `admin.e2e.ts` non verificato: l'API di sviluppo sulla
+3101 serve un `dist` vecchio (anche `my-wishes` di ORA-5 risponde 404; falliscono 8 e2e, tutti su
+rotte nuove), va riavviata e rilanciata la suite. Cattedre con compresenza nei gruppi,
+articolazioni con ore diverse, un'aula per lezione unita: in `docs/tasks/ORA-6.md`.
+
 ## 2026-11-08: desiderata dei docenti dal registro (ORA-5)
 
 Entrato: ORA-5. Il docente scrive i desiderata da `/personale/desiderata` (`GET`/`POST

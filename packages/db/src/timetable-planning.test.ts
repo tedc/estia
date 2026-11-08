@@ -14,6 +14,7 @@ import {
   teachingLoads,
   teachings,
   timetableDrafts,
+  timetableParallelSets,
   timetableSettings,
 } from './schema';
 import { withTenant } from './tenant';
@@ -186,6 +187,61 @@ describe.skipIf(!HAS_TEST_DATABASE)('the data of the timetable generator', () =>
           .where(eq(teacherTimetableTerms.id, terms.id)),
       ),
     ).toMatch(/permission denied/);
+  });
+
+  it('keeps the lessons at the same time of a year in its school, archived not deleted', async () => {
+    const set = {
+      id: newId('timetableParallelSet'),
+      schoolId: a.school.id,
+      schoolYearId: a.year.id,
+      name: 'Religione e alternativa, classi prime',
+      teachingIds: [teachingId, newId('teaching')],
+      updatedBy: a.teacher.id,
+    };
+    expect(await run((tx) => tx.insert(timetableParallelSets).values(set))).toBe('no error');
+    expect(
+      await run((tx) =>
+        tx
+          .insert(timetableParallelSets)
+          .values({ ...set, id: newId('timetableParallelSet'), teachingIds: [teachingId] }),
+      ),
+    ).toMatch(/timetable_parallel_sets_name_check/);
+    expect(
+      await run((tx) =>
+        tx
+          .update(timetableParallelSets)
+          .set({ name: 'Religione e alternativa', archivedAt: new Date() })
+          .where(eq(timetableParallelSets.id, set.id)),
+      ),
+    ).toBe('no error');
+    expect(
+      await run((tx) =>
+        tx
+          .update(timetableParallelSets)
+          .set({ schoolYearId: b.year.id })
+          .where(eq(timetableParallelSets.id, set.id)),
+      ),
+    ).toMatch(/permission denied/);
+    expect(
+      await run((tx) =>
+        tx.delete(timetableParallelSets).where(eq(timetableParallelSets.id, set.id)),
+      ),
+    ).toMatch(/permission denied/);
+    expect(
+      await run(
+        (tx) =>
+          tx.insert(timetableParallelSets).values({
+            ...set,
+            id: newId('timetableParallelSet'),
+            schoolId: b.school.id,
+            updatedBy: b.teacher.id,
+          }),
+        () => b,
+      ),
+    ).toMatch(/timetable_parallel_sets_school_year_fk/);
+    expect(
+      await withTenant(dbs.app.db, b.school.id, (tx) => tx.select().from(timetableParallelSets)),
+    ).toEqual([]);
   });
 
   it('keeps a draft in its school; the worker changes its status, nothing else', async () => {

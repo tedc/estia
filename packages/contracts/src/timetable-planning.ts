@@ -97,6 +97,24 @@ export const WishOutcomeSchema = z.object({
 });
 export type WishOutcome = z.infer<typeof WishOutcomeSchema>;
 
+/**
+ * Teaching posts held at the same hours (ORA-6): religion and its alternative, languages of open
+ * classes, the subjects of an articulation. Posts of the same study group and subject are always
+ * together and need no set.
+ */
+export const SaveTimetableParallelSetSchema = z.object({
+  schoolYearId: idOf('schoolYear'),
+  name: z.string().trim().min(1).max(120),
+  teachingIds: z.array(idOf('teaching')).min(2).max(60),
+});
+export type SaveTimetableParallelSet = z.infer<typeof SaveTimetableParallelSetSchema>;
+
+/** Renames a set or changes its posts: the year stays. */
+export const UpdateTimetableParallelSetSchema = SaveTimetableParallelSetSchema.omit({
+  schoolYearId: true,
+});
+export type UpdateTimetableParallelSet = z.infer<typeof UpdateTimetableParallelSetSchema>;
+
 const Updated = { updatedAt: z.string(), updatedByName: z.string() };
 
 export const TimetableSettingsSchema = z.object({
@@ -130,6 +148,9 @@ export const TimetablePlanningSchema = z.object({
       subjectName: z.string(),
       teacherId: z.string(),
       teacherName: z.string(),
+      /** The study group of the post (religion, a language, an articulation), if any. */
+      studyGroupId: z.string().nullable(),
+      studyGroupName: z.string().nullable(),
       load: z
         .object({
           weeklyHours: z.number(),
@@ -158,7 +179,19 @@ export const TimetablePlanningSchema = z.object({
   ),
   /** Laboratories, gyms and rooms the posts may use. */
   rooms: z.array(z.object({ id: z.string(), kind: z.string(), name: z.string() })),
-  /** Weekly hours of each class, from the loads, to compare with the week. */
+  /** The school's sets of posts at the same hours (ORA-6), archived ones left out. */
+  parallelSets: z.array(
+    z.object({
+      id: z.string(),
+      name: z.string(),
+      teachingIds: z.array(z.string()),
+      ...Updated,
+    }),
+  ),
+  /**
+   * Weekly hours of each class, from the loads, to compare with the week: posts at the same time
+   * in a class count once.
+   */
   classHours: z.array(
     z.object({ classGroupId: z.string(), className: z.string(), hours: z.number() }),
   ),

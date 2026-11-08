@@ -46,7 +46,6 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | [PERS-12](tasks/PERS-12.md) | Decreti di assenza e conteggi per tipo di contratto | difficile | — |
 | [PERS-14](tasks/PERS-14.md) | Ore eccedenti e attività aggiuntive | media | — |
 | [INT-1](tasks/INT-1.md) | Interoperabilità con SIDI, NoiPA e PDND: cosa esiste davvero | umano | — (serve l'umano: credenziali e contatti) |
-| [ORA-6](tasks/ORA-6.md) | Lezioni contemporanee fra classi nel generatore | difficile | — |
 | [COMP-4](tasks/COMP-4.md) | Rendiconto precompilato con le ore che il registro conosce | media | — |
 | [ORG-2](tasks/ORG-2.md) | Organigramma pubblico in Amministrazione trasparente | media | — |
 | [TXT-1](tasks/TXT-1.md) | Formato dei libri e tetti di spesa per formato | difficile | — |
@@ -286,6 +285,7 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | SUB-7: supplenze ibride, la scuola sceglie registro, foglio o tutti e due per presa visione e firma dell'ora; «firmato sul foglio» segnato dalla segreteria, foglio che segna le firme già fatte, scansione del giorno | 2026-11-08 |
 | ORA-5: desiderata dei docenti dal registro (`/personale/desiderata`), con scadenza, tipi accolti e giorni minimi del giorno libero scelti dalla scuola; esito con il motivo sull'orario pubblicato e in ogni bozza | 2026-11-08 |
 | SUB-8: avviso alle famiglie quando l'ultima entrata o uscita della classe si annulla, avviso anche dalle annotazioni (`POST class-events`), chi anticipa firma la propria materia o come supplente (scelta della scuola) | 2026-11-08 |
+| ORA-6: lezioni contemporanee fra classi nel generatore (religione e alternativa, lingue a classi aperte, articolazioni): gruppi della scuola in `timetable_parallel_sets`, stessa ora in tutte le classi, docente condiviso contato una volta | 2026-11-08 |
 | UI-2: cambiare classe senza uscire dalla sezione del registro (selettore e ⌘K «4B agenda», con e2e) | 2026-11-08 |
 | SUB-1: avviso al supplente (subito, anche email) con presa visione, visibile nel cruscotto | 2026-11-07 |
 | ORA-4: nella bozza dell'orario scambio a mano di due ore della stessa classe, ore bloccate, «Rigenera» che le tiene, bozze ferme «in corso» di nuovo in coda | 2026-11-08 |

@@ -2462,3 +2462,35 @@ colonna `timestamptz`); un desiderata per tipo, senza «al massimo due fra i tre
 desiderata; nessuna precedenza fra docenti (legge 104, figli piccoli, più scuole), da decidere con
 l'umano; il motivo «le regole delle classi non hanno lasciato posto» elenca le ore fuori dal
 desiderata, non prova che fosse impossibile.
+
+## 2026-11-08 — Lezioni contemporanee fra classi nel generatore dell'orario (ORA-6)
+
+Religione e attività alternativa, lingue a classi aperte e materie delle articolazioni stanno alla
+stessa ora in tutte le classi del gruppo. Quali cattedre stanno insieme lo sceglie la scuola: una
+tabella per anno, `timetable_parallel_sets` (nome e cattedre), che la presidenza o la segreteria
+crea, cambia e archivia nel blocco «Lezioni contemporanee» del generatore. Senza gruppi il
+comportamento è quello di prima. Le cattedre dello stesso gruppo di studio (`study_groups`) e della
+stessa materia stanno insieme sempre, senza scelta: sono gli stessi studenti.
+
+Nel motore un gruppo è un insieme di lezioni di classi diverse (`parallel` di `SolverInput`) con
+le stesse ore settimanali: il riempimento iniziale le mette nelle ore che le classi hanno in comune,
+e una mossa che tocca un'ora del gruppo scambia le stesse due ore in tutte le classi del gruppo (e
+dei gruppi che incontra), quindi il gruppo si sposta intero. Ore del gruppo separate sono una regola
+rigida (`parallel_apart`). Un docente in più lezioni del gruppo (un solo docente di alternativa per
+due classi) conta una volta in ogni ora, anche nel controllo dei carichi prima di generare.
+Le cattedre del gruppo nella stessa classe (religione e alternativa della 3ª A) diventano una
+lezione sola con tutti i docenti e tutte le cattedre, come la compresenza: la pubblicazione scrive
+una riga di `timetable_entries` per cattedra, la bozza mostra «Religione / Attività alternativa».
+Lo scambio a mano (ORA-4) sposta il gruppo intero, o si rifiuta (`parallel_hour_missing`).
+
+Una compresenza (`lab_codocent`) cerca la sua cattedra curricolare per classe, materia e gruppo di
+studio (due lingue della stessa classe restano distinte); se non la trova e nella classe c'è una
+sola cattedra curricolare di quella materia, prende quella, come prima di ORA-6: l'API non obbliga
+la compresenza ad avere il gruppo di studio della sua cattedra.
+
+Alternativa scartata: gruppi fatti di gruppi di studio interi. Un gruppo di articolazione ha più
+materie con ore diverse e non tutte vanno alla stessa ora: si scelgono le cattedre.
+
+Da verificare: se una scuola vuole poter spegnere la regola fissa «stesso gruppo di studio e stessa
+materia = sempre insieme» (gruppi di studio «di comodo»); se l'ora di religione va messa in prima o
+ultima ora per chi esce da scuola (sarebbe una preferenza del motore, non fatta).

@@ -119,6 +119,7 @@ export const ID_PREFIX = {
   teachingLoad: 'tld',
   teacherTimetableTerms: 'ttt',
   timetableDraft: 'ttd',
+  timetableParallelSet: 'tps',
   apiClient: 'apc',
   clientGrant: 'cgr',
   gradeProposal: 'gpr',

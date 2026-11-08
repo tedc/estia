@@ -127,6 +127,7 @@ export const ID_PREFIXES = {
   teacherTimetableTerms: 'ttt',
   timetableDraft: 'ttd',
   adultStudentConsent: 'acs',
+  timetableParallelSet: 'tps',
   authSession: 'ses',
   authAccount: 'acc',
   authVerification: 'vrf',

@@ -166,6 +166,41 @@ export const teacherTimetableTerms = pgTable(
 );
 
 /**
+ * Teaching posts the school holds at the same hours in a year (ORA-6): religion and its
+ * alternative, two languages of open classes, the subjects of an articulation. Posts of the same
+ * study group and subject are always together and need no set. Renamed and changed in place
+ * (every change is in `audit_log`), archived, never deleted.
+ */
+export const timetableParallelSets = pgTable(
+  'timetable_parallel_sets',
+  {
+    ...tenantColumns(),
+    schoolYearId: text('school_year_id').notNull(),
+    name: text('name').notNull(),
+    // Teaching posts (`teachings`) of the year, checked by the API: two or more.
+    teachingIds: text('teaching_ids').array().notNull(),
+    archivedAt: timestamp('archived_at', { withTimezone: true }),
+    updatedBy: text('updated_by')
+      .notNull()
+      .references(() => users.id),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    tenantKey('timetable_parallel_sets', t),
+    index('timetable_parallel_sets_year_idx').on(t.schoolYearId),
+    check(
+      'timetable_parallel_sets_name_check',
+      sql`length(${t.name}) between 1 and 120 and cardinality(${t.teachingIds}) between 2 and 60`,
+    ),
+    sameSchool(
+      'timetable_parallel_sets_school_year_fk',
+      { schoolId: t.schoolId, column: t.schoolYearId },
+      schoolYears,
+    ),
+  ],
+);
+
+/**
  * A draft of the timetable: the input of the generator taken from the data when it was asked
  * (so it can be generated again with the same seed), then the result written by the worker. Drafts
  * are compared by their costs; none touches the timetable in force.

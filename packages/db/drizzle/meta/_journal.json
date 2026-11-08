@@ -1387,6 +1387,20 @@
       "when": 1794166126613,
       "tag": "0197_timetable_wish_rules_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 198,
+      "version": "7",
+      "when": 1794167196946,
+      "tag": "0198_timetable_parallel_sets",
+      "breakpoints": true
+    },
+    {
+      "idx": 199,
+      "version": "7",
+      "when": 1794167207332,
+      "tag": "0199_timetable_parallel_sets_rls",
+      "breakpoints": true
     }
   ]
 }
