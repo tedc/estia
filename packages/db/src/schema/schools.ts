@@ -109,6 +109,13 @@ export const schools = pgTable(
       .default(sql`'{0,0,0,0,0}'::integer[]`),
     // How far above the cap a list may go with a motivated deliberation (10% by default).
     textbookCapTolerancePercent: smallint('textbook_cap_tolerance_percent').notNull().default(10),
+    // The adopted books on the public page of the school (TXT-4): the lists by class, with the
+    // prices and the recommended books; the separator of the CSV of the adoptions (`semicolon`,
+    // `comma`, `tab`). packages/domain/src/textbooks.ts › DEFAULT_TEXTBOOK_PUBLICATION.
+    textbookPublicLists: boolean('textbook_public_lists').notNull().default(true),
+    textbookPublicPrices: boolean('textbook_public_prices').notNull().default(true),
+    textbookPublicRecommended: boolean('textbook_public_recommended').notNull().default(true),
+    textbookExportSeparator: text('textbook_export_separator').notNull().default('semicolon'),
     // The average below which a subject is flagged during the year (cockpit, family, class
     // figures): the school's criterion, 6 by default. The scrutinio keeps the legal 6.
     passMark: numeric('pass_mark', { precision: 4, scale: 2 }).notNull().default('6'),
@@ -293,6 +300,10 @@ export const schools = pgTable(
     check(
       'schools_textbook_caps_check',
       sql`cardinality(${t.textbookCapsCents}) = 5 and 0 <= all(${t.textbookCapsCents}) and ${t.textbookCapTolerancePercent} between 0 and 100`,
+    ),
+    check(
+      'schools_textbook_export_separator_check',
+      sql`${t.textbookExportSeparator} in ('semicolon', 'comma', 'tab')`,
     ),
     check('schools_pass_mark_check', sql`${t.passMark} between 1 and 10`),
     check(

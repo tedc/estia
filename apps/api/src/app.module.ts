@@ -137,6 +137,8 @@ import { SubstitutionsController } from './substitutions/substitutions.controlle
 import { SubstitutionsService } from './substitutions/substitutions.service';
 import { SupportController } from './support/support.controller';
 import { SupportService } from './support/support.service';
+import { PublicTextbooksController } from './textbooks/public-textbooks.controller';
+import { PublicTextbooksService } from './textbooks/public-textbooks.service';
 import { TextbooksController } from './textbooks/textbooks.controller';
 import { TextbooksService } from './textbooks/textbooks.service';
 import { TimetableController } from './timetable/timetable.controller';
@@ -207,6 +209,7 @@ export class AppModule implements OnApplicationShutdown {
         StatisticsController,
         ResourcesController,
         TextbooksController,
+        PublicTextbooksController,
         CompetencesController,
         CircularsController,
         PlanCycleController,
@@ -284,6 +287,7 @@ export class AppModule implements OnApplicationShutdown {
         StatisticsService,
         ResourcesService,
         TextbooksService,
+        PublicTextbooksService,
         CompetencesService,
         CircularsService,
         PlanCycleService,

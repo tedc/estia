@@ -10,12 +10,15 @@ import type {
 } from '@registro/contracts';
 import {
   classGroups,
+  schools,
+  schoolYears,
   subjects,
   type TenantTransaction,
   teachings,
   textbookAdoptions,
 } from '@registro/db';
 import {
+  adoptionsCsv,
   booksCost,
   capOfLevel,
   checkAdoptionDecision,
@@ -36,7 +39,8 @@ import { badRequest, forbidden, notFound, unprocessable } from '../common/api-er
 import { linkDeliberation, requireAuthorisingDeliberation } from '../deliberations/authorising';
 import { cancellationBy, cancellationOf } from '../register/cancellation';
 import type { SchoolContext } from '../school-context/school-context';
-import { textbookCapsOf } from '../school-settings/criteria';
+import { textbookCapsOf, textbookPublicationOf } from '../school-settings/criteria';
+import { publishableAdoptions } from './publication';
 
 /**
  * Textbook adoptions: proposed by the teachers of the subject, decided by the teachers' board
@@ -220,6 +224,31 @@ export class TextbooksService {
           unpricedBooks: cost.unpriced,
         };
       });
+    });
+  }
+
+  /**
+   * The adopted books of a year as CSV (TXT-4): one row per approved book and class, with the
+   * school's codice meccanografico and the separator the school chose.
+   */
+  exportCsv(ctx: SchoolContext, schoolYearId: string): Promise<{ csv: string; filename: string }> {
+    requireAnyRole(ctx, STAFF_ROLES);
+    return this.actions.read(ctx, async (tx) => {
+      const [school] = await tx.select({ ministryCode: schools.ministryCode }).from(schools);
+      const [year] = await tx
+        .select({ label: schoolYears.label })
+        .from(schoolYears)
+        .where(eq(schoolYears.id, schoolYearId));
+      if (!year) throw notFound('school_year_not_found', 'Anno scolastico inesistente.');
+      const rules = await textbookPublicationOf(tx);
+      const code = school?.ministryCode ?? '';
+      const csv = adoptionsCsv(
+        code,
+        await publishableAdoptions(tx, schoolYearId),
+        rules.exportSeparator,
+      );
+      const slug = `${code || 'scuola'}-${year.label}`.replace(/[^A-Za-z0-9-]+/g, '-');
+      return { csv, filename: `adozioni-${slug}.csv` };
     });
   }
 

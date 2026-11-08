@@ -960,6 +960,32 @@ test('parametri: la presidenza sceglie come il tabellone mostra il giudizio sosp
   await save('shown', '');
 });
 
+test('libri di testo: la presidenza sceglie cosa pubblicare, la pagina pubblica li mostra', async ({
+  page,
+}) => {
+  await signInWithPassword(page, demo().principalEmail);
+  await page.waitForURL(/\/(oggi|segreteria)$/);
+  await page.goto('/segreteria/parametri');
+  const block = page.getByRole('region', { name: 'Libri di testo sul sito' });
+  await expect(block).toBeVisible();
+  await pick(block, 'Separatore del file delle adozioni', 'Tabulazione');
+  await block.getByRole('button', { name: 'Salva' }).click();
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Scelte sui libri di testo salvate' }),
+  ).toBeVisible();
+  await expectAccessible(page);
+  await pick(block, 'Separatore del file delle adozioni', 'Punto e virgola (Excel in italiano)');
+  await block.getByRole('button', { name: 'Salva' }).click();
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Scelte sui libri di testo salvate' }),
+  ).toBeVisible();
+
+  await signOut(page);
+  await page.goto(`/scuole/${ministryCode()}/libri`);
+  await expect(page.getByRole('heading', { name: 'Libri di testo', level: 1 })).toBeVisible();
+  await expectAccessible(page);
+});
+
 test('recupero: la segreteria crea uno sportello, il docente registra un incontro, la famiglia lo vede', async ({
   page,
   context,

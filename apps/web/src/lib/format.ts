@@ -543,6 +543,13 @@ export const ADOPTION_KIND_LABELS: Record<string, string> = {
   confirmation: 'Conferma',
 };
 
+/** The separator of the CSV of the adoptions (TXT-4). */
+export const TEXTBOOK_EXPORT_SEPARATOR_LABELS: Record<string, string> = {
+  semicolon: 'Punto e virgola (Excel in italiano)',
+  comma: 'Virgola',
+  tab: 'Tabulazione',
+};
+
 export const STUDY_GROUP_LABELS: Record<string, string> = {
   religion: 'Religione cattolica',
   religion_alternative: 'Attività alternativa',

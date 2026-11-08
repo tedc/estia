@@ -57,6 +57,11 @@ describe('contracts repeat the domain vocabularies of the modules', () => {
     ['RESOURCE_KINDS', contracts.RESOURCE_KINDS, domain.RESOURCE_KINDS],
     ['ADOPTION_KINDS', contracts.ADOPTION_KINDS, domain.ADOPTION_KINDS],
     ['ADOPTION_STATUSES', contracts.ADOPTION_STATUSES, domain.ADOPTION_STATUSES],
+    [
+      'TEXTBOOK_EXPORT_SEPARATORS',
+      contracts.TEXTBOOK_EXPORT_SEPARATORS,
+      domain.TEXTBOOK_EXPORT_SEPARATORS,
+    ],
     ['CAPABILITIES', contracts.CAPABILITIES, domain.CAPABILITIES],
     ['COMMUNICATION_STATUSES', contracts.COMMUNICATION_STATUSES, domain.COMMUNICATION_STATUSES],
     ['ADHESION_KINDS', contracts.ADHESION_KINDS, domain.ADHESION_KINDS],

@@ -34,6 +34,7 @@ import { RiskSettingsBlock } from './risk-settings-block';
 import { ScrutinySettingsBlock } from './scrutiny-settings-block';
 import { StaffDecidersBlock } from './staff-deciders-block';
 import { TabelloneSettingsBlock } from './tabellone-settings-block';
+import { TextbookPublicationBlock } from './textbook-publication-block';
 
 const DEADLINES = [
   ['peiInitial', 'PEI, approvazione iniziale'],
@@ -53,7 +54,8 @@ const DEADLINES = [
  * which register of deliberations), the notice for convening the collegial bodies (one for the
  * school, another for a kind of body), the model of the minutes of a scrutinio, for how many days
  * the topic of a lesson may be corrected, the scale of the judgements of religion and of the
- * alternative activity, how the tabellone published to the families reads.
+ * alternative activity, how the tabellone published to the families reads, how the adopted books
+ * are published and exported.
  * The calendar and the hours for messages have their own pages.
  */
 export default function SchoolSettingsPage() {
@@ -470,6 +472,7 @@ export default function SchoolSettingsPage() {
         <ClientAccessBlock />
         <ReligionJudgementsBlock />
         <TabelloneSettingsBlock />
+        <TextbookPublicationBlock />
       </div>
     </>
   );

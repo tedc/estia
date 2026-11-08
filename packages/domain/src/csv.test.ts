@@ -31,6 +31,11 @@ describe('toCsv', () => {
     expect(toCsv([['\t=1+1', '\r@SUM(A1)', -3]])).toBe('﻿"\'\t=1+1";"\'\r@SUM(A1)";-3\r\n');
   });
 
+  it('writes with the separator asked for, quoting it inside a cell', () => {
+    expect(toCsv([['a,b', 'c;d', 1]], ',')).toBe('﻿"a,b",c;d,1\r\n');
+    expect(toCsv([['a', 'b c']], '\t')).toBe('﻿a\tb c\r\n');
+  });
+
   it('quotes where needed and defuses formulas', () => {
     expect(
       toCsv([

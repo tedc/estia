@@ -40,16 +40,23 @@ export function parseCsv(text: string): string[][] {
   return rows.filter((r) => r.some((f) => f.trim() !== ''));
 }
 
-/** CSV for Italian spreadsheets: `;`, quotes where needed, a BOM so Excel reads UTF-8. */
-export function toCsv(rows: readonly (readonly (string | number | null)[])[]): string {
+/**
+ * CSV for Italian spreadsheets: `;` (or the separator asked for), quotes where needed, a BOM so
+ * Excel reads UTF-8.
+ */
+export function toCsv(
+  rows: readonly (readonly (string | number | null)[])[],
+  separator: ';' | ',' | '\t' = ';',
+): string {
   const cell = (v: string | number | null) => {
     const s = v === null ? '' : String(v);
     // A leading = + - @ (or a tab or carriage return before one) would be a formula in a
     // spreadsheet (CSV injection): quote and prefix. A number is a number, never a formula.
     const safe = typeof v === 'string' && /^[=+\-@\t\r]/.test(s) ? `'${s}` : s;
-    return /[";\n\r]/.test(safe) || safe !== s ? `"${safe.replace(/"/g, '""')}"` : safe;
+    const special = /["\n\r]/.test(safe) || safe.includes(separator);
+    return special || safe !== s ? `"${safe.replace(/"/g, '""')}"` : safe;
   };
-  return `﻿${rows.map((r) => r.map(cell).join(';')).join('\r\n')}\r\n`;
+  return `﻿${rows.map((r) => r.map(cell).join(separator)).join('\r\n')}\r\n`;
 }
 
 /** Rows as records by header (lowercased, trimmed); the header is the first row. */

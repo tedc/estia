@@ -10,3 +10,9 @@
 - Fatto quando: gli elenchi dei libri adottati per classe sono pubblici sul sito della scuola senza
   accesso, e si esportano nel formato chiesto per la comunicazione delle adozioni (da verificare il
   tracciato in uso)
+
+Fatto il 8/11: `GET /public/schools/:codice/textbooks` e la pagina `/scuole/[codice]/libri` con i
+libri approvati per classe; `GET textbook-adoptions/export` (CSV); la scuola sceglie in Parametri
+se pubblicare, prezzi, consigliati e separatore (`/school/textbook-publication-settings`).
+**Da verificare**: il tracciato in uso per la comunicazione delle adozioni (AIE) rispetto alle
+colonne del CSV.

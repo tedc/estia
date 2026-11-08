@@ -23,6 +23,7 @@ import type {
   StaffLeaveSettings,
   TabelloneSettings,
   TextbookCapsSettings,
+  TextbookPublicationSettings,
   TripSettings,
 } from '@registro/contracts';
 import { schools, type TenantTransaction } from '@registro/db';
@@ -64,6 +65,7 @@ import {
   DEFAULT_RISK_THRESHOLDS,
   DEFAULT_STAFF_DECIDER_POLICY,
   DEFAULT_STAFF_LEAVE_RULES,
+  DEFAULT_TEXTBOOK_PUBLICATION,
   DEFAULT_TIE_RULE,
   DEFAULT_TOPIC_CORRECTION_DAYS,
   DELEGATE_ROLES,
@@ -86,6 +88,8 @@ import {
   type StaffLeaveRules,
   SUSPENSION_READINGS,
   type SuspensionReading,
+  TEXTBOOK_EXPORT_SEPARATORS,
+  type TextbookExportSeparator,
   type TieRule,
 } from '@registro/domain';
 import { badRequest } from '../common/api-errors';
@@ -246,6 +250,30 @@ export const TEXTBOOK_CAPS: CriteriaGroup<TextbookCapsSettings> = {
   write: (i) => ({
     textbookCapsCents: i.capsCents.map((c) => c ?? 0),
     textbookCapTolerancePercent: i.tolerancePercent,
+  }),
+};
+
+/**
+ * The adopted books on the school's public page and in the CSV of the adoptions (TXT-4). A
+ * separator the register does not know (written by a newer version) reads as its suggestion.
+ */
+export const TEXTBOOK_PUBLICATION: CriteriaGroup<TextbookPublicationSettings> = {
+  action: 'school.textbook_publication_settings',
+  read: (s) => ({
+    published: s.textbookPublicLists,
+    showPrices: s.textbookPublicPrices,
+    showRecommended: s.textbookPublicRecommended,
+    exportSeparator: (TEXTBOOK_EXPORT_SEPARATORS as readonly string[]).includes(
+      s.textbookExportSeparator,
+    )
+      ? (s.textbookExportSeparator as TextbookExportSeparator)
+      : DEFAULT_TEXTBOOK_PUBLICATION.exportSeparator,
+  }),
+  write: (i) => ({
+    textbookPublicLists: i.published,
+    textbookPublicPrices: i.showPrices,
+    textbookPublicRecommended: i.showRecommended,
+    textbookExportSeparator: i.exportSeparator,
   }),
 };
 
@@ -591,6 +619,14 @@ export async function textbookCapsOf(tx: TenantTransaction): Promise<TextbookCap
   return school
     ? TEXTBOOK_CAPS.read(school)
     : { capsCents: [null, null, null, null, null], tolerancePercent: 10 };
+}
+
+/** How the school of the transaction publishes and exports its adopted books. */
+export async function textbookPublicationOf(
+  tx: TenantTransaction,
+): Promise<TextbookPublicationSettings> {
+  const school = await schoolOf(tx);
+  return school ? TEXTBOOK_PUBLICATION.read(school) : DEFAULT_TEXTBOOK_PUBLICATION;
 }
 
 /** The quorum and tie rules of a kind of body in the school of the transaction. */

@@ -1,5 +1,5 @@
-import { Body, Controller, Get, Param, Post, Query, UseGuards } from '@nestjs/common';
-import { ApiOkResponse, ApiTags } from '@nestjs/swagger';
+import { Body, Controller, Get, Param, Post, Query, Res, UseGuards } from '@nestjs/common';
+import { ApiOkResponse, ApiProduces, ApiTags } from '@nestjs/swagger';
 import {
   AdoptionSchema,
   type CancelRequest,
@@ -12,6 +12,7 @@ import {
   ProposeAdoptionSchema,
   TextbookCostsSchema,
 } from '@registro/contracts';
+import type { FastifyReply } from 'fastify';
 import { z } from 'zod';
 import { openApiSchema } from '../common/openapi-schema';
 import { ZodValidationPipe } from '../common/zod-validation.pipe';
@@ -52,6 +53,25 @@ export class TextbooksController {
     @Query('schoolYearId', new ZodValidationPipe(idOf('schoolYear'))) schoolYearId: string,
   ) {
     return this.textbooks.costs(ctx, schoolYearId);
+  }
+
+  /**
+   * The adopted books of a year as CSV for booksellers, publishers and the communication of the
+   * adoptions, with the separator the school chose (`/school/textbook-publication-settings`).
+   */
+  @Get('textbook-adoptions/export')
+  @ApiProduces('text/csv')
+  async export(
+    @CurrentSchool() ctx: SchoolContext,
+    @Query('schoolYearId', new ZodValidationPipe(idOf('schoolYear'))) schoolYearId: string,
+    @Res() reply: FastifyReply,
+  ) {
+    const { csv, filename } = await this.textbooks.exportCsv(ctx, schoolYearId);
+    await reply
+      .header('content-type', 'text/csv; charset=utf-8')
+      .header('cache-control', 'private, no-store')
+      .header('content-disposition', `attachment; filename="${filename}"`)
+      .send(csv);
   }
 
   /** The decision of the teachers' board, recorded by the presidenza. */

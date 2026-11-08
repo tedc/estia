@@ -43,7 +43,7 @@ browser con il cookie di sessione. Leggi questo file, poi solo i file della sche
 | `src/app/(app)/statistiche`, `prenotazioni`, `libri`, `competenze`, `notifiche` | statistiche, aule, libri di testo, certificazione, preferenze                                                                  |
 | `src/app/(app)/famiglia/[sid]/*`                                                | area di genitori e studenti, prima il telefono                                                                                 |
 | `src/app/(app)/collega`, `strumenti`                                            | consenso OAuth a uno strumento della scuola; voti proposti da confermare e accessi (PRV-2)                                     |
-| `src/app/scuole/[codice]/albo`, `trasparenza`                                   | pagine pubbliche, senza accesso                                                                                                |
+| `src/app/scuole/[codice]/albo`, `trasparenza`, `libri`                          | pagine pubbliche, senza accesso                                                                                                |
 | `src/app/accedi`                                                                | accesso; `sviluppo` = SPID simulato, solo in `next dev`                                                                        |
 | `src/app/scegli-password`                                                       | scelta della password dal link dell’invito (`?token=`)                                                                         |
 | `e2e/`                                                                          | Playwright, scuola di prova (`demo-school.ts`), un file per area                                                               |
@@ -85,7 +85,7 @@ volta; dopo una modifica di questi elenchi chiama `reload()` della sessione.
 | `src/components/report-card.tsx`       | pagella stampabile                                                  |
 | `src/components/scrutiny-outcomes.tsx` | esiti, carenze, recupero e verbale dello scrutinio                  |
 | `src/components/use-year.ts`           | `useCurrentYear()`: l'anno scolastico in corso                      |
-| `src/components/public-link.tsx`       | collegamento alla pagina pubblica della scuola (albo, trasparenza)  |
+| `src/components/public-link.tsx`       | collegamento alla pagina pubblica (albo, trasparenza, libri)        |
 | `src/lib/format.ts`                    | date e numeri all'italiana, etichette dei valori enumerati          |
 
 ## Stile
