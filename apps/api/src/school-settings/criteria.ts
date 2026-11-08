@@ -3,6 +3,7 @@ import type {
   AssessmentPaperSettings,
   AssessmentSettings,
   ClientAccessSettings,
+  CollegialSignatureSettings,
   CommunicationSettings,
   ConvocationSettings,
   CoverOptionsSettings,
@@ -37,15 +38,18 @@ import {
   CAMPUS_PUBLISH_RULES,
   CLASS_PUBLISH_RULES,
   type ClientAccessOptions,
+  type CollegialSignaturePolicy,
   type ConvocationNoticeRules,
   type CoverCriterion,
   type CoverOptions,
   checkCoverCriteria,
   checkJudgementScale,
   checkMinutesTemplate,
+  collegialSignaturePolicyOf,
   DEFAULT_ASSESSMENT_PAPER_POLICY,
   DEFAULT_ATTENDANCE_OPTIONS,
   DEFAULT_CLIENT_ACCESS_OPTIONS,
+  DEFAULT_COLLEGIAL_SIGNATURE_POLICY,
   DEFAULT_CONVOCATION_NOTICE_RULES,
   DEFAULT_COVER_CRITERIA,
   DEFAULT_COVER_OPTIONS,
@@ -475,6 +479,36 @@ export async function substitutionSignaturePolicyOf(
   return school
     ? SUBSTITUTION_SIGNATURES.read(school)
     : { ...DEFAULT_SUBSTITUTION_SIGNATURE_POLICY };
+}
+
+/**
+ * Collegial bodies and scrutini between paper and register (HYB-7): where the attendance of a
+ * meeting is taken, where the minutes and the tabellone are signed, and whether every teacher of
+ * the council signs the tabellone. A value the register no longer knows reads as both.
+ */
+export const COLLEGIAL_SIGNATURES: CriteriaGroup<CollegialSignatureSettings> = {
+  action: 'school.collegial_signature_settings',
+  read: (s) =>
+    collegialSignaturePolicyOf({
+      attendance: s.bodyAttendanceChannel,
+      minutes: s.bodyMinutesChannel,
+      board: s.scrutinyBoardChannel,
+      boardTeachersSign: s.scrutinyBoardTeachersSign,
+    }),
+  write: (i) => ({
+    bodyAttendanceChannel: i.attendance,
+    bodyMinutesChannel: i.minutes,
+    scrutinyBoardChannel: i.board,
+    scrutinyBoardTeachersSign: i.boardTeachersSign,
+  }),
+};
+
+/** The school's choice on paper and register for collegial acts (HYB-7). */
+export async function collegialSignaturePolicyOfSchool(
+  tx: TenantTransaction,
+): Promise<CollegialSignaturePolicy> {
+  const school = await schoolOf(tx);
+  return school ? COLLEGIAL_SIGNATURES.read(school) : { ...DEFAULT_COLLEGIAL_SIGNATURE_POLICY };
 }
 
 /** The window for correcting topics in the school of the transaction, for `checkTopicCorrection`. */

@@ -25,6 +25,8 @@ import { ClientApiService } from './client-access/client-api.service';
 import { ClientTokenGuard } from './client-access/client-token.guard';
 import { OAuthController } from './client-access/oauth.controller';
 import { OAuthService } from './client-access/oauth.service';
+import { CollegialSignaturesController } from './collegial-signatures/collegial-signatures.controller';
+import { CollegialSignaturesService } from './collegial-signatures/collegial-signatures.service';
 import { SchoolActions } from './common/actions';
 import { ApiExceptionFilter } from './common/api-exception.filter';
 import { JsonLogger } from './common/logger';
@@ -204,6 +206,7 @@ export class AppModule implements OnApplicationShutdown {
         AttachmentsController,
         DocumentsController,
         BodiesController,
+        CollegialSignaturesController,
         SecretariatController,
         StatisticsController,
         ResourcesController,
@@ -281,6 +284,7 @@ export class AppModule implements OnApplicationShutdown {
         AttachmentsService,
         DocumentsService,
         BodiesService,
+        CollegialSignaturesService,
         SecretariatService,
         StatisticsService,
         ResourcesService,

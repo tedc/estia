@@ -1,8 +1,10 @@
 'use client';
 
 import {
+  AttendanceSheetSchema,
   BodyMeetingSchema,
   BodySchema,
+  CollegialSignatureSettingsSchema,
   DeliberationSchema,
   RecordedDeliberationSchema,
 } from '@registro/contracts';
@@ -10,6 +12,7 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { z } from 'zod';
+import { CollegialSignaturesPanel } from '@/components/collegial-signatures';
 import { Checkbox, SelectField } from '@/components/fields';
 import { useSession } from '@/components/session';
 import { useToast } from '@/components/toast';
@@ -24,6 +27,7 @@ import {
   formatInstant,
   longDate,
 } from '@/lib/format';
+import { AttendanceSheetActions, attendanceSourceText } from './attendance-sheet';
 
 /**
  * A session of a collegial body, as it happens: who is present (the API counts the quorum on
@@ -32,20 +36,27 @@ import {
  */
 export default function MeetingPage() {
   const { id } = useParams<{ id: string }>();
-  const { call } = useSession();
+  const { call, school } = useSession();
   const toast = useToast();
   const [notes, setNotes] = useState<Record<string, string>>({});
   const [current, setCurrent] = useState<string | null>(null);
   const { data, error, reload } = useLoad(async () => {
     const meeting = await call(`/body-meetings/${id}`, { schema: BodyMeetingSchema });
-    const [bodies, deliberations] = await Promise.all([
+    const [bodies, deliberations, sheet, settings] = await Promise.all([
       call('/bodies', { schema: z.array(BodySchema) }),
       call(`/bodies/${meeting.bodyId}/deliberations`, {
         schema: z.array(DeliberationSchema),
       }).catch(() => []),
+      call(`/body-meetings/${id}/attendance-sheet`, { schema: AttendanceSheetSchema }),
+      // The school's choice (HYB-7): the staff reads it; a representative sees the meeting as is.
+      call('/school/collegial-signature-settings', {
+        schema: CollegialSignatureSettingsSchema,
+      }).catch(() => null),
     ]);
     return {
       meeting,
+      sheet,
+      settings,
       body: bodies.find((b) => b.id === meeting.bodyId) ?? null,
       deliberations: deliberations.filter((d) => d.meetingId === id),
     };
@@ -67,8 +78,16 @@ export default function MeetingPage() {
   const approved = latest?.approvedAt ?? null;
   const date = dateOfInstant(m.scheduledAt);
 
+  // With paper only, the secretary records from the signed sheet; with both, they say so.
+  const sheetOnly = data.sheet.channel === 'paper';
+  const sheetUsed = data.sheet.channel !== 'register';
+  // Signing closes the minutes (HYB-7); approving without signatures stays for paper only.
+  const approvable = !data.settings || data.settings.minutes === 'paper';
+  const sourceOf = new Map(data.sheet.rows.map((r) => [r.attendanceId, attendanceSourceText(r)]));
+
   async function saveAttendance(form: HTMLFormElement) {
     const f = new FormData(form);
+    const fromSheet = sheetOnly || f.get('fromSheet') === 'on';
     const ok = await toast.run(
       () =>
         call(`/body-meetings/${id}/attendance`, {
@@ -79,6 +98,7 @@ export default function MeetingPage() {
               present: f.get(`p-${a.id}`) === 'on',
               justified: f.get(`j-${a.id}`) === 'on',
             })),
+            fromSheet,
           },
         }),
       'Presenze registrate',
@@ -113,7 +133,7 @@ export default function MeetingPage() {
               <Stat label="Presenti" value={recorded ? present : '–'} of={m.attendance.length} />
               <Stat label="Delibere" value={data.deliberations.length} />
             </div>
-            {latest && !approved ? (
+            {latest && !approved && approvable ? (
               <button
                 type="button"
                 className="btn accent"
@@ -146,6 +166,21 @@ export default function MeetingPage() {
         <p className="callout accent" style={{ marginTop: 16 }}>
           Verbale approvato il {formatInstant(approved)}: non si modifica più.
         </p>
+      ) : null}
+      {latest ? (
+        <CollegialSignaturesPanel
+          key={`${latest.version}-${approved ?? ''}`}
+          path={`/body-meetings/${id}/minutes/${latest.version}`}
+          paperKind="meeting_minutes_paper"
+          title={`Firme del verbale, versione ${latest.version}`}
+          printed={{
+            school: school.schoolName,
+            title: `Verbale: ${data.body?.name ?? 'seduta'}`,
+            subtitle: `${capitalize(longDate(date))} alle ${clockOf(m.scheduledAt)}, ${m.place}`,
+            body: latest.body,
+          }}
+          onChanged={() => void reload()}
+        />
       ) : null}
       {latest && !latest.points ? (
         <Block
@@ -294,7 +329,10 @@ export default function MeetingPage() {
                     <tr key={a.id}>
                       <th scope="row">
                         {a.displayName}
-                        <div className="label">{BODY_ROLE_LABELS[a.role]}</div>
+                        <div className="label">
+                          {BODY_ROLE_LABELS[a.role]}
+                          {sourceOf.get(a.id) ? `, ${sourceOf.get(a.id)}` : ''}
+                        </div>
                       </th>
                       <td className="c">
                         {/* Not yet recorded: shown present, as members sign in on entering. */}
@@ -318,11 +356,23 @@ export default function MeetingPage() {
                 fanno parte di diritto).
               </p>
             ) : (
-              <button type="submit" className="btn small" style={{ marginTop: 10 }}>
-                Registra le presenze
-              </button>
+              <div className="actions" style={{ marginTop: 10 }}>
+                {sheetUsed && !sheetOnly ? (
+                  <Checkbox name="fromSheet">Dal foglio presenze firmato</Checkbox>
+                ) : null}
+                <button type="submit" className="btn small">
+                  {sheetOnly ? 'Registra le presenze dal foglio firmato' : 'Registra le presenze'}
+                </button>
+              </div>
             )}
           </form>
+          <AttendanceSheetActions
+            meetingId={id}
+            sheet={data.sheet}
+            title={data.body?.name ?? 'Seduta'}
+            date={date}
+            onChanged={() => void reload()}
+          />
           <p className="label" style={{ marginTop: 12 }}>
             {capitalize(longDate(date))}: chi entra o esce durante la seduta si registra di nuovo
             prima della delibera.

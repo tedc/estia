@@ -9,6 +9,8 @@ import {
   AssessmentSettingsSchema,
   type ClientAccessSettings,
   ClientAccessSettingsSchema,
+  type CollegialSignatureSettings,
+  CollegialSignatureSettingsSchema,
   type CommunicationSettings,
   CommunicationSettingsSchema,
   type ConvocationSettings,
@@ -72,6 +74,7 @@ import {
   ASSESSMENT_PAPERS,
   ASSESSMENTS,
   CLIENT_ACCESS,
+  COLLEGIAL_SIGNATURES,
   COMMUNICATIONS,
   CONVOCATION,
   COVER,
@@ -528,5 +531,21 @@ export class SchoolSettingsController {
     body: SubstitutionSignatureSettings,
   ) {
     return this.settings.updateCriteria(ctx, SUBSTITUTION_SIGNATURES, body);
+  }
+
+  /** Organi collegiali e scrutini: presenze, verbale e tabellone su carta, nel registro o entrambi (HYB-7). */
+  @Get('collegial-signature-settings')
+  @ApiOkResponse({ schema: openApiSchema(CollegialSignatureSettingsSchema) })
+  collegialSignatures(@CurrentSchool() ctx: SchoolContext) {
+    return this.settings.criteria(ctx, COLLEGIAL_SIGNATURES);
+  }
+
+  @Post('collegial-signature-settings')
+  updateCollegialSignatures(
+    @CurrentSchool() ctx: SchoolContext,
+    @Body(new ZodValidationPipe(CollegialSignatureSettingsSchema))
+    body: CollegialSignatureSettings,
+  ) {
+    return this.settings.updateCriteria(ctx, COLLEGIAL_SIGNATURES, body);
   }
 }

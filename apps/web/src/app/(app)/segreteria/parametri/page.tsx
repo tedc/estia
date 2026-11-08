@@ -21,6 +21,7 @@ import { useCurrentYear } from '@/components/use-year';
 import { ASSESSMENT_KIND_LABELS, BODY_KIND_LABELS, formatDate } from '@/lib/format';
 import { AssessmentPaperBlock } from './assessment-paper-block';
 import { ClientAccessBlock } from './client-access-block';
+import { CollegialSignaturesBlock } from './collegial-signatures-block';
 import { CommunicationSettingsBlock } from './communication-settings-block';
 import { DelegationSettingsBlock } from './delegation-settings-block';
 import { DeliberationSettingsBlock } from './deliberation-settings-block';
@@ -465,6 +466,7 @@ export default function SchoolSettingsPage() {
         <MeetingReminderBlock />
         <NoteCategoriesBlock />
         <DeliberationSettingsBlock />
+        <CollegialSignaturesBlock />
         <ScrutinySettingsBlock />
         <MinutesModelBlock />
         <ClientAccessBlock />

@@ -165,8 +165,15 @@ su carta (solo dove la scuola usa la carta) o non ancora.
 | `body_members`         | `bmb`    | componente nominato (presidente, segretario, membri di un dipartimento o del consiglio d'istituto) con date; i docenti della classe, i rappresentanti eletti e, per il collegio, tutti i docenti sono componenti di diritto senza riga |
 | `body_meetings`        | `bmt`    | convocazione: data e ora, luogo, motivo dell'urgenza se il preavviso è breve; si annulla |
 | `agenda_items`         | `agi`    | punto dell'ordine del giorno, in ordine |
-| `meeting_attendance`   | `mat`    | convocato (fissato alla convocazione) e presenza, con assenza giustificata; bloccata quando il verbale è approvato |
-| `meeting_minutes`      | `mmn`    | verbale della riunione in versioni, approvato una volta, poi niente più versioni |
+| `meeting_attendance`   | `mat`    | convocato (fissato alla convocazione) e presenza, con assenza giustificata; bloccata quando il verbale è approvato; `source` (HYB-7): `register` (il segretario nel registro), `self` (il componente con un tocco, il giorno della riunione), `sheet` (il segretario dal foglio presenze firmato) |
+| `meeting_minutes`      | `mmn`    | verbale della riunione in versioni, approvato una volta, poi niente più versioni; la prima firma (nel registro o su carta) lo approva (HYB-7) |
+| `meeting_minutes_signatures` | `mns` | firma nel registro del verbale di una riunione (HYB-7): presidente e segretario (`role`), una per ruolo e una per persona, quando (`created_at`); solo aggiunta |
+| `meeting_minutes_paper_signatures` | `mnp` | «firmato su carta» del verbale di una riunione (HYB-7): la data scritta sul foglio (`signed_on`), chi l'ha registrato e quando; una sola valida per verbale, si annulla con motivo; la scansione è un allegato `meeting_minutes_paper` |
+| `scrutiny_minutes_signatures` | `smg` | firma nel registro del verbale di uno scrutinio (HYB-7): presidente e segretario, come per le riunioni |
+| `scrutiny_minutes_paper_signatures` | `smp` | «firmato su carta» del verbale di uno scrutinio (HYB-7); allegati `scrutiny_minutes_paper` |
+| `scrutiny_board_signatures` | `tbs` | firma nel registro del tabellone di uno scrutinio chiuso (HYB-7): presidente, segretario e, se la scuola lo chiede, ogni docente del consiglio per sé; una per persona |
+| `scrutiny_board_paper_signatures` | `tbp` | «firmato su carta» del tabellone (HYB-7); allegati `scrutiny_board_paper` |
+| `schools`              | —        | in più (HYB-7) `body_attendance_channel`, `body_minutes_channel`, `scrutiny_board_channel` (`register`, `paper` o `both`, all'inizio `both`: dove si prendono le presenze delle riunioni e dove si firmano verbali e tabellone) e `scrutiny_board_teachers_sign` (vero all'inizio: il tabellone lo firmano tutti i docenti del consiglio) |
 | `elections`            | `elc`    | risultati di un'elezione di rappresentanti (organo, classe, componente, seggi, data); niente voto online; si annulla |
 | `election_candidates`  | `ecd`    | candidato con i voti e se eletto (deciso dal dominio, sorteggio in caso di parità) |
 | `schools`              | —        | in più `convocation_notice_days` (giorni di preavviso, default 5) e `convocation_notice_by_kind` (preavviso per tipo di organo, `{"school_council": 7}`; un tipo assente usa quello della scuola) |
@@ -221,6 +228,7 @@ su carta (solo dove la scuola usa la carta) o non ancora.
 | Incarichi dell'organigramma: plesso del responsabile, classe del tutor PCTO, date nell'anno | `packages/domain/src/organization.ts` |
 | Media ponderata; `null` se nessun voto conta                 | `packages/domain/src/grades.ts`       |
 | Flussi ibridi: dove si fa un passo (registro, carta, entrambi), a che punto è un atto, quando la segreteria può registrare la carta firmata (HYB-1) | `packages/domain/src/paper-or-register.ts` |
+| Organi collegiali e scrutini tra carta e registro: firme che verbale e tabellone vogliono, quando sono complete, chi firma una volta per ruolo, presenza con un tocco il giorno della riunione, presenze dal foglio solo dove la scuola usa la carta (HYB-7) | `packages/domain/src/collegial-signatures.ts` |
 | Strumenti esterni: indirizzi di ritorno ammessi (https, http solo su localhost) e uguali a quelli registrati, permessi chiesti fra quelli dati dalla scuola, PKCE S256 (RFC 7636), codice di un minuto usato una volta, token che scade dopo i minuti della scuola, punti tenuti solo se la scuola li conserva | `packages/domain/src/client-access.ts` |
 | Validità dell'anno: almeno ¾ del monte ore personalizzato, deroghe escluse, soglia di attenzione configurabile (DPR 122/2009, art. 14, c. 7) | `packages/domain/src/attendance.ts` |
 | Cruscotto del docente: ore non firmate, motivi di rischio di uno studente (frequenza, media sotto la sufficienza) | `packages/domain/src/today.ts` |

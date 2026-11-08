@@ -38,6 +38,7 @@ import {
 import {
   type BodyMemberRole,
   bodyRoleMay,
+  checkAttendanceRecording,
   checkConvocation,
   deliberationMinutesLine,
   electionOutcome,
@@ -64,7 +65,7 @@ import { lockAct } from '../common/locks';
 import { notify } from '../common/notify';
 import { cancellationBy, cancellationOf } from '../register/cancellation';
 import type { SchoolContext } from '../school-context/school-context';
-import { convocationNoticeOf } from '../school-settings/criteria';
+import { collegialSignaturePolicyOfSchool, convocationNoticeOf } from '../school-settings/criteria';
 
 type BodyRow = typeof collegialBodies.$inferSelect;
 
@@ -552,6 +553,18 @@ export class BodiesService {
       const { body, meeting } = await meetingOf(tx, id);
       await requireBodyRole(tx, ctx, body, 'attendance');
       refuseCancelled(meeting);
+      // From the signed sheet or directly in the register, as the school takes them (HYB-7).
+      const how = checkAttendanceRecording(
+        (await collegialSignaturePolicyOfSchool(tx)).attendance,
+        input.fromSheet,
+      );
+      if (!how.ok)
+        throw unprocessable(
+          how.reason,
+          how.reason === 'paper_not_used'
+            ? 'La scuola non usa il foglio presenze: segna le presenze nel registro.'
+            : 'La scuola prende le presenze dal foglio firmato: registrale dal foglio.',
+        );
       const rows = await tx
         .select()
         .from(meetingAttendance)
@@ -564,6 +577,7 @@ export class BodiesService {
           .set({
             present: entry.present,
             justified: entry.present ? false : entry.justified,
+            source: how.source,
             recordedBy: ctx.userId,
             recordedAt: new Date(),
           })
@@ -574,7 +588,7 @@ export class BodiesService {
         record: {
           action: 'body.attendance',
           targetId: id,
-          details: { entries: input.entries.length },
+          details: { entries: input.entries.length, source: how.source },
         },
       };
     });

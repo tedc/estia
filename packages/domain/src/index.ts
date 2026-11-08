@@ -10,6 +10,7 @@ export * from './circulars';
 export * from './class-events';
 export * from './client-access';
 export * from './clock';
+export * from './collegial-signatures';
 export * from './communications';
 export * from './compensation';
 export * from './compensation-reports';

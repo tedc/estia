@@ -8,11 +8,14 @@ import {
   homeworkAssignments,
   lessons,
   meetingMinutes,
+  meetingMinutesPaperSignatures,
   protocolEntries,
   publicNotices,
   schoolDocuments,
   scrutinies,
+  scrutinyBoardPaperSignatures,
   scrutinyMinutes,
+  scrutinyMinutesPaperSignatures,
   staffRequests,
   studentPlans,
   substitutionSheets,
@@ -51,6 +54,12 @@ const approvedAct = () =>
   unprocessable(
     'act_approved',
     'L’atto è approvato: i suoi allegati non si aggiungono né si ritirano.',
+  );
+
+const paperCancelled = () =>
+  unprocessable(
+    'paper_signature_cancelled',
+    'La firma su carta è stata annullata: registra di nuovo il foglio firmato, poi allegalo.',
   );
 
 /**
@@ -300,6 +309,56 @@ export async function requireOwnerAccess(
       // is absent. For the office and the presidenza, who mark it in the register (SUB-7).
       if (isAdmin(ctx)) return;
       throw denied();
+    }
+    case 'meeting_attendance_sheet':
+      // The signed attendance sheet of a meeting (HYB-7): read like the meeting, attached by who
+      // keeps the attendance and the minutes. The owner is the meeting.
+      return requireMeetingAccess(tx, ctx, ownerId, mode);
+    case 'meeting_minutes_paper': {
+      // The minutes signed on paper, scanned (HYB-7): the owner is the paper record.
+      const [row] = await tx
+        .select({
+          meetingId: meetingMinutes.meetingId,
+          cancelledAt: meetingMinutesPaperSignatures.cancelledAt,
+        })
+        .from(meetingMinutesPaperSignatures)
+        .innerJoin(meetingMinutes, eq(meetingMinutes.id, meetingMinutesPaperSignatures.minutesId))
+        .where(eq(meetingMinutesPaperSignatures.id, ownerId));
+      if (!row) throw missing();
+      await requireMeetingAccess(tx, ctx, row.meetingId, mode);
+      if (mode === 'write' && upload && row.cancelledAt) throw paperCancelled();
+      return;
+    }
+    case 'scrutiny_minutes_paper':
+    case 'scrutiny_board_paper': {
+      const [row] =
+        kind === 'scrutiny_minutes_paper'
+          ? await tx
+              .select({
+                classGroupId: scrutinies.classGroupId,
+                cancelledAt: scrutinyMinutesPaperSignatures.cancelledAt,
+              })
+              .from(scrutinyMinutesPaperSignatures)
+              .innerJoin(
+                scrutinyMinutes,
+                eq(scrutinyMinutes.id, scrutinyMinutesPaperSignatures.minutesId),
+              )
+              .innerJoin(scrutinies, eq(scrutinies.id, scrutinyMinutes.scrutinyId))
+              .where(eq(scrutinyMinutesPaperSignatures.id, ownerId))
+          : await tx
+              .select({
+                classGroupId: scrutinies.classGroupId,
+                cancelledAt: scrutinyBoardPaperSignatures.cancelledAt,
+              })
+              .from(scrutinyBoardPaperSignatures)
+              .innerJoin(scrutinies, eq(scrutinies.id, scrutinyBoardPaperSignatures.scrutinyId))
+              .where(eq(scrutinyBoardPaperSignatures.id, ownerId));
+      if (!row) throw missing();
+      // Signed on paper, scanned (HYB-7): read by the council, attached by who records it.
+      if (mode === 'read') return requireClassTeacherAccess(tx, ctx, row.classGroupId, today);
+      await requireCouncilChair(tx, ctx, row.classGroupId);
+      if (upload && row.cancelledAt) throw paperCancelled();
+      return;
     }
     case 'transparency_item': {
       const [row] = await tx

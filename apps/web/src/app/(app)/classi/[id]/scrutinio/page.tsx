@@ -13,6 +13,7 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { type KeyboardEvent, useState } from 'react';
 import { z } from 'zod';
+import { CollegialSignaturesPanel } from '@/components/collegial-signatures';
 import { Checkbox, SelectField } from '@/components/fields';
 import { ReportCardDialog } from '@/components/report-card';
 import { ScrutinyMinutes, ScrutinyOutcomes } from '@/components/scrutiny-outcomes';
@@ -113,7 +114,22 @@ export default function ScrutinyPage() {
             key={`${data.board.id}-${data.board.closedAt ?? ''}`}
             scrutinyId={data.board.id}
           />
-          <ScrutinyMinutes scrutinyId={data.board.id} />
+          {data.board.closedAt ? (
+            <CollegialSignaturesPanel
+              key={`${data.board.id}-board`}
+              path={`/scrutinies/${data.board.id}/board`}
+              paperKind="scrutiny_board_paper"
+              title="Firme del tabellone"
+            />
+          ) : (
+            <p className="label no-print" style={{ marginTop: 12 }}>
+              Il tabellone si firma, nel registro o su carta, dopo la chiusura dello scrutinio.
+            </p>
+          )}
+          <ScrutinyMinutes
+            scrutinyId={data.board.id}
+            title={`Verbale dello scrutinio, ${periodName(data.board.periodId).toLowerCase()}`}
+          />
         </>
       )}
       {closing && data.board ? (

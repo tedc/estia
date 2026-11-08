@@ -433,6 +433,14 @@ export const ATTACHMENT_OWNER_KINDS = [
   'staff_request',
   /** The signed signature sheet of a day's substitutions, scanned (SUB-7): for the office. */
   'substitution_sheet',
+  /** The signed attendance sheet of a meeting, scanned (HYB-7): read like the meeting. */
+  'meeting_attendance_sheet',
+  /** The minutes of a meeting signed on paper, scanned (HYB-7): read like the minutes. */
+  'meeting_minutes_paper',
+  /** The minutes of a scrutinio signed on paper, scanned (HYB-7): read like the minutes. */
+  'scrutiny_minutes_paper',
+  /** The tabellone of a scrutinio signed on paper, scanned (HYB-7): for the council. */
+  'scrutiny_board_paper',
 ] as const;
 export type AttachmentOwnerKind = (typeof ATTACHMENT_OWNER_KINDS)[number];
 
