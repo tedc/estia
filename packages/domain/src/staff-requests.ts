@@ -1,4 +1,5 @@
 import { addDays } from './calendar';
+import { rolesWith } from './permissions';
 import type { Role, StaffAbsenceKind, StaffRequestKind } from './vocabulary';
 
 /**
@@ -69,6 +70,11 @@ export interface StaffDeciderPolicy {
   teachers: 'principal' | 'deputy';
   /** The ATA roles whose requests pass through the DSGA, when `ata` is `dsga`. */
   dsgaRoles: readonly Role[];
+  /**
+   * Whether the principal is told too of a request delegated to the vicario (PERS-1): he can
+   * still decide it, but many schools want the delegation to spare him the notice.
+   */
+  principalToldOfDelegated: boolean;
 }
 
 /** The register's starting point: the DSGA for every ATA role, the principal for the teachers. */
@@ -76,6 +82,7 @@ export const DEFAULT_STAFF_DECIDER_POLICY: StaffDeciderPolicy = {
   ata: 'dsga',
   teachers: 'principal',
   dsgaRoles: ATA_ROLES,
+  principalToldOfDelegated: false,
 };
 
 export type StaffDeciderPolicyRefusal = 'not_an_ata_role';
@@ -110,6 +117,22 @@ export function staffRequestDecider(
   return policy.teachers === 'deputy' && !roles.includes('vice_principal')
     ? 'vice_principal'
     : 'principal';
+}
+
+/**
+ * The roles whose holders are told a request is waiting for `deciderRole` (PERS-1): the DSGA, the
+ * principal, or the vicario (and the principal too, if the school wants him told of the delegated
+ * ones). The same people who may decide it, never the whole presidenza.
+ */
+export function staffRequestNotifiedRoles(
+  deciderRole: StaffRequestDeciderRole,
+  policy: Pick<StaffDeciderPolicy, 'principalToldOfDelegated'>,
+): readonly Role[] {
+  if (deciderRole === 'dsga') return rolesWith('staff_requests.decide_ata');
+  if (deciderRole === 'principal') return rolesWith('staff_requests.decide_teachers');
+  return policy.principalToldOfDelegated
+    ? ['vice_principal', ...rolesWith('staff_requests.decide_teachers')]
+    : ['vice_principal'];
 }
 
 /** An illness notice and a strike are communicated, not asked for: nobody approves them. */

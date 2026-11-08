@@ -673,6 +673,23 @@ test('parametri: il dirigente sceglie chi decide ferie e permessi del personale'
   await pick(block, 'Domande del personale ATA', 'dsga');
   await block.getByRole('button', { name: 'Salva' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Scelta salvata' }).last()).toBeVisible();
+  // PERS-1: the principal may be told too of the requests delegated to the vicario.
+  const told = block.getByRole('checkbox', { name: /Avvisa anche il dirigente/ });
+  await expect(told).toBeDisabled();
+  await pick(block, 'Domande dei docenti', 'deputy');
+  await told.check({ force: true });
+  await block.getByRole('button', { name: 'Salva' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Scelta salvata' }).last()).toBeVisible();
+  await page.reload();
+  await expect(
+    page
+      .getByRole('region', { name: 'Chi decide ferie e permessi' })
+      .getByRole('checkbox', { name: /Avvisa anche il dirigente/ }),
+  ).toBeChecked();
+  await block.getByRole('checkbox', { name: /Avvisa anche il dirigente/ }).uncheck({ force: true });
+  await pick(block, 'Domande dei docenti', 'principal');
+  await block.getByRole('button', { name: 'Salva' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Scelta salvata' }).last()).toBeVisible();
 });
 
 test('parametri: la presidenza sceglie da quando uno studente è vicino al limite di assenze', async ({

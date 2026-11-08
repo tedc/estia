@@ -205,6 +205,18 @@ describe.skipIf(!HAS_TEST_DATABASE)('staff requests', () => {
     );
   });
 
+  it('lets the school choose whether the principal hears of the delegated requests (PERS-1)', async () => {
+    const choose = (staffPrincipalToldOfDelegated: boolean) =>
+      run((tx) =>
+        tx
+          .update(schools)
+          .set({ staffPrincipalToldOfDelegated })
+          .where(eq(schools.id, a.school.id)),
+      );
+    expect(await choose(true)).toBe('no error');
+    expect(await choose(false)).toBe('no error');
+  });
+
   it('stays inside its school', async () => {
     const rows = await withTenant(dbs.app.db, b.school.id, (tx) => tx.select().from(staffRequests));
     expect(rows).toEqual([]);

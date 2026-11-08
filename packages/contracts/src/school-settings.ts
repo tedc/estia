@@ -187,6 +187,11 @@ export const StaffDeciderSettingsSchema = z.object({
     .array(z.enum(ATA_ROLES))
     .max(ATA_ROLES.length)
     .refine((r) => new Set(r).size === r.length, 'each role once'),
+  /**
+   * Whether the principal is notified too of a request delegated to the vicario (PERS-1). Left out
+   * by an older client: it stays as it is.
+   */
+  principalToldOfDelegated: z.boolean().optional(),
 });
 export type StaffDeciderSettings = z.infer<typeof StaffDeciderSettingsSchema>;
 // Kept in sync with packages/domain/src/vocabulary.ts (a test in apps/api checks it).

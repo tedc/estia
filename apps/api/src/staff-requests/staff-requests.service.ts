@@ -36,6 +36,7 @@ import {
   newId,
   parentTitolarioCode,
   personalLeaveRules,
+  type Role,
   rolesWith,
   STAFF_REQUEST_CLASS_CODE,
   type StaffContract,
@@ -44,14 +45,16 @@ import {
   schoolYearBounds,
   staffDecisionSubject,
   staffRequestDecider,
+  staffRequestNotifiedRoles,
   staffRequestSubject,
 } from '@registro/domain';
-import { and, desc, eq, gte, inArray, isNull, lte, type SQL, sql } from 'drizzle-orm';
+import { and, desc, eq, gte, inArray, isNull, lte, or, type SQL, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { lessonCalendar } from '../calendar/school-calendar';
 import { hasAnyRole, hasCapability, todayInItaly } from '../common/access';
 import { SchoolActions } from '../common/actions';
 import { badRequest, forbidden, notFound, unprocessable } from '../common/api-errors';
+import { notify } from '../common/notify';
 import { registerProtocolEntry } from '../protocol/register';
 import { titolarioClass } from '../protocol/titolario';
 import { cancellationBy, cancellationOf } from '../register/cancellation';
@@ -102,7 +105,8 @@ export class StaffRequestsService {
     const id = newId('staffRequest');
     return this.actions.write(ctx, async (tx) => {
       // Who decides is the school's choice, fixed on the request when it is submitted (CONF-1).
-      const deciderRole = staffRequestDecider(ctx.roles, await staffDeciderPolicyOf(tx));
+      const policy = await staffDeciderPolicyOf(tx);
+      const deciderRole = staffRequestDecider(ctx.roles, policy);
       if (!deciderRole)
         throw unprocessable(
           'principal_request',
@@ -189,6 +193,13 @@ export class StaffRequestsService {
         status: recorded ? 'recorded' : 'pending',
         protocolEntryId: protocol.id,
         staffAbsenceId,
+      });
+      // Who decides hears of it (an illness or a strike too, for the cover): the id only, never
+      // the kind, which can reveal health or a strike (PERS-1).
+      await notify(tx, ctx.userId, ctx.schoolId, {
+        kind: 'staff_request',
+        targetId: id,
+        userIds: await holdersOf(tx, staffRequestNotifiedRoles(deciderRole, policy)),
       });
       // The kind can reveal health or a strike: it stays out of the audit log.
       return {
@@ -366,6 +377,12 @@ export class StaffRequestsService {
           hourBankEntryId,
         })
         .where(eq(staffRequests.id, id));
+      // The applicant hears it was decided: the id only, the outcome is behind the login.
+      await notify(tx, ctx.userId, ctx.schoolId, {
+        kind: 'staff_request',
+        targetId: id,
+        userIds: [row.applicantId],
+      });
       return {
         result: {
           id,
@@ -524,6 +541,22 @@ function mayDecide(ctx: SchoolContext, deciderRole: string): boolean {
       hasAnyRole(ctx, ['vice_principal']) || hasCapability(ctx, 'staff_requests.decide_teachers')
     );
   return hasCapability(ctx, 'staff_requests.decide_teachers');
+}
+
+/** The people holding one of these roles in the school today. */
+async function holdersOf(tx: TenantTransaction, roles: readonly Role[]): Promise<string[]> {
+  if (roles.length === 0) return [];
+  const rows = await tx
+    .selectDistinct({ userId: memberships.userId })
+    .from(memberships)
+    .where(
+      and(
+        inArray(memberships.role, [...roles]),
+        or(isNull(memberships.startsOn), lte(memberships.startsOn, sql`current_date`)),
+        or(isNull(memberships.endsOn), gte(memberships.endsOn, sql`current_date`)),
+      ),
+    );
+  return rows.map((r) => r.userId);
 }
 
 async function displayName(tx: TenantTransaction, userId: string): Promise<string> {
