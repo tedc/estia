@@ -389,6 +389,11 @@ export const NOTIFICATION_KINDS = [
    * decided. Never its kind, which can reveal health or a strike.
    */
   'staff_request',
+  /**
+   * An approved version of a PEI, PDP or PFI that waits for the family's signature (PLAN-4):
+   * only the plan's id, never its kind nor content, which reveal health.
+   */
+  'plan_to_sign',
 ] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 

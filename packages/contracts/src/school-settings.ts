@@ -7,6 +7,7 @@ import { RoleSchema } from './me';
 import { SIGNATURE_CHANNELS } from './register';
 import { SUSPENSION_READINGS } from './scrutiny';
 import { DELEGATE_ROLES } from './staff-requests';
+import { STUDENT_PLAN_KINDS } from './student-plans';
 
 /**
  * Criteria of the school about grades, set by the presidenza after the collegio docenti decides.
@@ -403,3 +404,16 @@ export const SubstitutionSignatureSettingsSchema = z.object({
   lessonSignature: z.enum(SIGNATURE_CHANNELS),
 });
 export type SubstitutionSignatureSettings = z.infer<typeof SubstitutionSignatureSettingsSchema>;
+
+/**
+ * Who is told of an approved version of a plan to sign (PLAN-4): the kinds of plan (PEI, PDP,
+ * PFI) whose approval notifies the guardians who may act, and the student for their own PFI.
+ * All three at first; a kind left out is signed without a notice (on paper at the meeting).
+ */
+export const PlanSignNoticeSettingsSchema = z.object({
+  kinds: z
+    .array(z.enum(STUDENT_PLAN_KINDS))
+    .max(STUDENT_PLAN_KINDS.length)
+    .refine((k) => new Set(k).size === k.length, 'each kind once'),
+});
+export type PlanSignNoticeSettings = z.infer<typeof PlanSignNoticeSettingsSchema>;

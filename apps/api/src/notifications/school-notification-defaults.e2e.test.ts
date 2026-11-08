@@ -33,7 +33,7 @@ describe.skipIf(!HAS_TEST_DATABASE)("the school's notification defaults, end to 
 
   it("starts from the register's suggestion and is read by the staff only", async () => {
     const matrix = (await s.teacher.client.get('/school/notification-defaults')).json();
-    expect(matrix).toHaveLength(22);
+    expect(matrix).toHaveLength(24);
     expect(matrix).toContainEqual({
       kind: 'absence',
       channel: 'email',

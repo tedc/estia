@@ -3,8 +3,10 @@ import {
   checkPlanMeasures,
   checkPlanSections,
   DEFAULT_PLAN_DEADLINES,
+  DEFAULT_PLAN_SIGN_NOTICE_POLICY,
   dueDateInYear,
   isMonthDay,
+  knownPlanKinds,
   measuresInForce,
   milestoneStatus,
   nextPlanVersion,
@@ -13,6 +15,8 @@ import {
   planAccess,
   planDeadlines,
   planMilestones,
+  planSigners,
+  planSignNotified,
 } from './student-plans';
 
 describe('PLAN_SECTIONS', () => {
@@ -202,5 +206,25 @@ describe('plan deadlines', () => {
     expect(milestoneStatus('2026-10-31', '2026-11-03', '2026-12-01')).toBe('done_late');
     expect(milestoneStatus('2026-10-31', null, '2026-10-31')).toBe('pending');
     expect(milestoneStatus('2026-10-31', null, '2026-11-01')).toBe('overdue');
+  });
+});
+
+describe('plan sign notice (PLAN-4)', () => {
+  it('tells the guardians, and the student for their own PFI', () => {
+    expect(planSigners('pei')).toEqual(['guardian']);
+    expect(planSigners('pdp')).toEqual(['guardian']);
+    expect(planSigners('pfi')).toEqual(['guardian', 'student']);
+    expect(planSignNotified('pdp')).toEqual(['guardian']);
+    expect(DEFAULT_PLAN_SIGN_NOTICE_POLICY.kinds).toEqual(['pei', 'pdp', 'pfi']);
+  });
+
+  it('tells nobody for a kind the school left out', () => {
+    expect(planSignNotified('pei', { kinds: ['pdp', 'pfi'] })).toEqual([]);
+    expect(planSignNotified('pfi', { kinds: ['pfi'] })).toEqual(['guardian', 'student']);
+    expect(planSignNotified('pdp', { kinds: [] })).toEqual([]);
+  });
+
+  it('keeps only the known kinds, once, in the register order', () => {
+    expect(knownPlanKinds(['pfi', 'xyz', 'pei', 'pfi'])).toEqual(['pei', 'pfi']);
   });
 });

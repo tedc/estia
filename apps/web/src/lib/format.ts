@@ -510,6 +510,7 @@ export const NOTIFICATION_KIND_LABELS: Record<string, string> = {
   appointment: 'Una nomina da accettare',
   substitution: 'Una supplenza da fare',
   staff_request: 'Una domanda allo sportello del personale',
+  plan_to_sign: 'Un documento da firmare',
 };
 
 export const NOTIFICATION_CHANNEL_LABELS: Record<string, string> = {

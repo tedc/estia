@@ -14,6 +14,7 @@ import type {
   MeetingReminderSettings,
   MeetingSettings,
   OrganisationSettings,
+  PlanSignNoticeSettings,
   RegisterSettings,
   ReligionJudgementSettings,
   RiskSettings,
@@ -56,6 +57,7 @@ import {
   DEFAULT_MEETING_REMINDER,
   DEFAULT_MINUTES_LABELS,
   DEFAULT_MINUTES_TEMPLATE,
+  DEFAULT_PLAN_SIGN_NOTICE_POLICY,
   DEFAULT_PUBLIC_REGISTER_KINDS,
   DEFAULT_PUBLICATION_DAYS,
   DEFAULT_PUBLISH_POLICY,
@@ -72,10 +74,12 @@ import {
   type DelegationPolicy,
   type HoursRequirement,
   knownNoticeByKind,
+  knownPlanKinds,
   type MeetingReminderRule,
   MINUTES_PLACEHOLDERS,
   type MinutesLabels,
   PEOPLE_PUBLISH_RULES,
+  type PlanSignNoticePolicy,
   type PublicNoticeKind,
   type PublishedOutcomeRules,
   type PublishPolicy,
@@ -718,6 +722,24 @@ export const MEETING_REMINDER: CriteriaGroup<MeetingReminderSettings> = {
 export async function meetingReminderOf(tx: TenantTransaction): Promise<MeetingReminderRule> {
   const school = await schoolOf(tx);
   return school ? MEETING_REMINDER.read(school) : DEFAULT_MEETING_REMINDER;
+}
+
+/**
+ * The kinds of plan whose approved version is notified to who signs it (PLAN-4). A kind the
+ * register no longer knows is dropped; the order is the register's.
+ */
+export const PLAN_SIGN_NOTICE: CriteriaGroup<PlanSignNoticeSettings> = {
+  action: 'school.plan_sign_notice_settings',
+  read: (s) => ({ kinds: knownPlanKinds(s.planSignNoticeKinds) }),
+  write: (i) => ({ planSignNoticeKinds: knownPlanKinds(i.kinds) }),
+};
+
+/** The school's choice of the transaction, for `planSignNotified`. */
+export async function planSignNoticeOf(tx: TenantTransaction): Promise<PlanSignNoticePolicy> {
+  const school = await schoolOf(tx);
+  return school
+    ? PLAN_SIGN_NOTICE.read(school)
+    : { kinds: [...DEFAULT_PLAN_SIGN_NOTICE_POLICY.kinds] };
 }
 
 export { schoolOf };

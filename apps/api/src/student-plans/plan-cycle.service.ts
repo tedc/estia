@@ -18,6 +18,7 @@ import {
   collegialBodies,
   courses,
   enrollments,
+  guardianships,
   pfiTutors,
   schools,
   schoolYears,
@@ -37,6 +38,7 @@ import {
   PLAN_APPROVING_BODY,
   planDeadlines,
   planMilestones,
+  planSignNotified,
   type StudentPlanKind,
 } from '@registro/domain';
 import { and, asc, desc, eq, inArray, isNull, lte } from 'drizzle-orm';
@@ -56,8 +58,11 @@ import {
 } from '../common/access';
 import { SchoolActions } from '../common/actions';
 import { badRequest, forbidden, notFound, unprocessable } from '../common/api-errors';
+import { guardianMayAct } from '../common/guardians';
+import { notify } from '../common/notify';
 import { cancellationBy, cancellationOf } from '../register/cancellation';
 import type { SchoolContext } from '../school-context/school-context';
+import { planSignNoticeOf } from '../school-settings/criteria';
 import { enrollmentInYear } from './plan-queries';
 
 const DEADLINE_COLUMNS = {
@@ -115,6 +120,13 @@ export class PlanCycleService {
         decidedOn: input.decidedOn,
         meetingId: input.meetingId ?? null,
         approvedBy: ctx.userId,
+      });
+      // Who signs hears of it (PLAN-4), as the school chose: the plan's id only, never its kind.
+      await notify(tx, ctx.userId, ctx.schoolId, {
+        kind: 'plan_to_sign',
+        targetId: planId,
+        studentId: plan.studentId,
+        userIds: await signersToTell(tx, plan.studentId, plan.kind),
       });
       return {
         result: { id },
@@ -614,6 +626,38 @@ export class PlanCycleService {
       throw unprocessable('not_enrolled', 'Lo studente non ha una classe nell’anno.');
     return requireCouncilChair(tx, ctx, enrollment.classGroupId);
   }
+}
+
+/**
+ * Who is told of an approved version to sign (PLAN-4): the guardians who may act on the record
+ * (never one excluded by a court, those of a student of age as the school decided), and the
+ * student for their own PFI; nobody for a kind the school left out.
+ */
+async function signersToTell(
+  tx: TenantTransaction,
+  studentId: string,
+  kind: StudentPlanKind,
+): Promise<string[]> {
+  const who = planSignNotified(kind, await planSignNoticeOf(tx));
+  if (who.length === 0) return [];
+  const today = todayInItaly();
+  const result: string[] = [];
+  if (who.includes('guardian')) {
+    const links = await tx
+      .select({ userId: guardianships.userId })
+      .from(guardianships)
+      .where(eq(guardianships.studentId, studentId));
+    for (const { userId } of links)
+      if (await guardianMayAct(tx, userId, studentId, 'record', today)) result.push(userId);
+  }
+  if (who.includes('student')) {
+    const [student] = await tx
+      .select({ userId: students.userId })
+      .from(students)
+      .where(eq(students.id, studentId));
+    if (student?.userId) result.push(student.userId);
+  }
+  return result;
 }
 
 async function planOf(tx: TenantTransaction, planId: string) {

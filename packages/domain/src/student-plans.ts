@@ -1,9 +1,10 @@
-import type {
-  BodyKind,
-  PlanApprovalStage,
-  PlanDeadlineStatus,
-  PlanMeasureKind,
-  StudentPlanKind,
+import {
+  type BodyKind,
+  type PlanApprovalStage,
+  type PlanDeadlineStatus,
+  type PlanMeasureKind,
+  STUDENT_PLAN_KINDS,
+  type StudentPlanKind,
 } from './vocabulary';
 
 /**
@@ -368,3 +369,37 @@ export const COMMON_PLAN_MEASURES = [
 
 export const COMMON_PLAN_MEASURE_CODES = COMMON_PLAN_MEASURES.map((m) => m.code);
 export type CommonPlanMeasureCode = (typeof COMMON_PLAN_MEASURES)[number]['code'];
+
+/**
+ * Who is told that an approved version waits for their signature (PLAN-4): the school chooses
+ * the kinds of plan, because some sign on paper at the meeting (a PEI signed at the GLO) and do
+ * not want the family to look for it in the register. All three at first.
+ */
+export interface PlanSignNoticePolicy {
+  kinds: readonly StudentPlanKind[];
+}
+
+export const DEFAULT_PLAN_SIGN_NOTICE_POLICY: Readonly<PlanSignNoticePolicy> = {
+  kinds: STUDENT_PLAN_KINDS,
+};
+
+/** Who signs a version of a plan: the guardians, and the student for their own PFI. */
+export function planSigners(kind: StudentPlanKind): readonly ('guardian' | 'student')[] {
+  return kind === 'pfi' ? ['guardian', 'student'] : ['guardian'];
+}
+
+/**
+ * Who hears of an approved version to sign, as the school chose: nobody when it left the kind
+ * out, else whoever signs it (`planSigners`).
+ */
+export function planSignNotified(
+  kind: StudentPlanKind,
+  policy: PlanSignNoticePolicy = DEFAULT_PLAN_SIGN_NOTICE_POLICY,
+): readonly ('guardian' | 'student')[] {
+  return policy.kinds.includes(kind) ? planSigners(kind) : [];
+}
+
+/** The kinds the register knows, once each, in its order: an unknown or repeated one is dropped. */
+export function knownPlanKinds(kinds: readonly string[]): StudentPlanKind[] {
+  return STUDENT_PLAN_KINDS.filter((k) => kinds.includes(k));
+}

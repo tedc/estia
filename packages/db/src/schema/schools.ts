@@ -17,6 +17,7 @@ import {
   assessmentPaperReleaseEnum,
   bodyKindEnum,
   roleEnum,
+  studentPlanKindEnum,
 } from './enums';
 
 /** The tenant. Every tenant-scoped table references it and is protected by RLS on `school_id`. */
@@ -234,6 +235,13 @@ export const schools = pgTable(
     pdpInitialDueOn: text('pdp_initial_due_on'),
     pfiInitialDueOn: text('pfi_initial_due_on'),
     pfiFinalDueOn: text('pfi_final_due_on'),
+    // The kinds of plan whose approved version is notified to who signs it (PLAN-4,
+    // `PlanSignNoticePolicy` of the domain): all three at first; a school that signs the PEI on
+    // paper at the GLO leaves it out.
+    planSignNoticeKinds: studentPlanKindEnum('plan_sign_notice_kinds')
+      .array()
+      .notNull()
+      .default(sql`'{pei,pdp,pfi}'`),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [

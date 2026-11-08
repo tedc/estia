@@ -33,6 +33,8 @@ import {
   MeetingSettingsSchema,
   type OrganisationSettings,
   OrganisationSettingsSchema,
+  type PlanSignNoticeSettings,
+  PlanSignNoticeSettingsSchema,
   type RegisterSettings,
   RegisterSettingsSchema,
   type ReligionJudgementSettings,
@@ -84,6 +86,7 @@ import {
   MEETING_REMINDER,
   MEETINGS,
   ORGANISATION,
+  PLAN_SIGN_NOTICE,
   REGISTER,
   RELIGION_JUDGEMENTS,
   RISK,
@@ -528,5 +531,20 @@ export class SchoolSettingsController {
     body: SubstitutionSignatureSettings,
   ) {
     return this.settings.updateCriteria(ctx, SUBSTITUTION_SIGNATURES, body);
+  }
+
+  /** Which approved plans (PEI, PDP, PFI) are notified to who signs them (PLAN-4). */
+  @Get('plan-sign-notice-settings')
+  @ApiOkResponse({ schema: openApiSchema(PlanSignNoticeSettingsSchema) })
+  planSignNotice(@CurrentSchool() ctx: SchoolContext) {
+    return this.settings.criteria(ctx, PLAN_SIGN_NOTICE);
+  }
+
+  @Post('plan-sign-notice-settings')
+  updatePlanSignNotice(
+    @CurrentSchool() ctx: SchoolContext,
+    @Body(new ZodValidationPipe(PlanSignNoticeSettingsSchema)) body: PlanSignNoticeSettings,
+  ) {
+    return this.settings.updateCriteria(ctx, PLAN_SIGN_NOTICE, body);
   }
 }
