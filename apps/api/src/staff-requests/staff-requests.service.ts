@@ -49,7 +49,7 @@ import {
 import { and, desc, eq, gte, inArray, isNull, lte, type SQL, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { lessonCalendar } from '../calendar/school-calendar';
-import { hasAnyRole, hasCapability, todayInItaly } from '../common/access';
+import { hasCapability, todayInItaly } from '../common/access';
 import { SchoolActions } from '../common/actions';
 import { badRequest, forbidden, notFound, unprocessable } from '../common/api-errors';
 import { registerProtocolEntry } from '../protocol/register';
@@ -58,6 +58,7 @@ import { cancellationBy, cancellationOf } from '../register/cancellation';
 import type { SchoolContext } from '../school-context/school-context';
 import { staffDeciderPolicyOf, staffLeaveRulesOf } from '../school-settings/criteria';
 import { fileForStaff } from '../staff-records/personal-file';
+import { mayDecide } from './decider';
 
 const REFUSALS: Record<StaffRequestRefusal, string> = {
   dates_out_of_order: 'La fine non può precedere l’inizio.',
@@ -510,21 +511,6 @@ const NOT_YOUR_DECISION: Partial<Record<string, string>> = {
   principal: 'Questa domanda la decide il dirigente scolastico.',
   vice_principal: 'Le domande dei docenti le decide il vicario, su delega del dirigente.',
 };
-
-/**
- * Who may decide a request waiting for `deciderRole`: the DSGA his own, the principal his own and
- * those he delegated to the vicario (the delegation does not take the power away from him), the
- * vicario (by his effective role, not a capability: the delegation is personal, PERS-5 may make
- * it dated) the delegated ones.
- */
-function mayDecide(ctx: SchoolContext, deciderRole: string): boolean {
-  if (deciderRole === 'dsga') return hasCapability(ctx, 'staff_requests.decide_ata');
-  if (deciderRole === 'vice_principal')
-    return (
-      hasAnyRole(ctx, ['vice_principal']) || hasCapability(ctx, 'staff_requests.decide_teachers')
-    );
-  return hasCapability(ctx, 'staff_requests.decide_teachers');
-}
 
 async function displayName(tx: TenantTransaction, userId: string): Promise<string> {
   const [user] = await tx

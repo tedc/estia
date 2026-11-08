@@ -15,6 +15,8 @@ export const ATTACHMENT_OWNER_KINDS = [
   'transparency_item',
   /** The unredacted original of an act of the albo: for the office, never public. */
   'public_notice_original',
+  /** A request of the personnel desk: for the applicant and who decides it, reserved. */
+  'staff_request',
 ] as const;
 
 /** Query of an upload: the bytes are the body (`application/octet-stream`). */

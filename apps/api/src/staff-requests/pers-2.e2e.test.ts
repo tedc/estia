@@ -1,6 +1,6 @@
 import { addDays, isoWeekday } from '@registro/domain';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { type Harness, startHarness } from '../../test/harness';
+import { HAS_TEST_DATABASE, type Harness, startHarness } from '../../test/harness';
 import {
   addMember,
   type Client,
@@ -15,7 +15,6 @@ const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome' }).form
 let DAY = addDays(today, 7);
 while (isoWeekday(DAY) !== 4) DAY = addDays(DAY, 1);
 
-// TASK PERS-2: togli lo skip e fallo passare.
 // A request of the personnel desk takes attachments (a self-certification, a certificate number
 // is not enough): a new owner kind `staff_request` at the end of ATTACHMENT_OWNER_KINDS, with the
 // access of the request in apps/api/src/attachments/owner-access.ts: the applicant attaches while
@@ -24,7 +23,7 @@ while (isoWeekday(DAY) !== 4) DAY = addDays(DAY, 1);
 // Permission tests that must stay green: apps/api/src/attachments/attachments.e2e.test.ts
 // (`attachment_access_denied`), apps/api/src/staff-requests/staff-requests.e2e.test.ts
 // (`role_required`, `not_your_decision`, `own_request`).
-describe.skip('personnel desk: attachments to a request (PERS-2)', () => {
+describe.skipIf(!HAS_TEST_DATABASE)('personnel desk: attachments to a request (PERS-2)', () => {
   let h: Harness;
   let s: SchoolFixture;
   let principal: { userId: string; client: Client };
@@ -72,5 +71,46 @@ describe.skip('personnel desk: attachments to a request (PERS-2)', () => {
       await principal.client.get(`/attachments?ownerKind=staff_request&ownerId=${ids.request}`)
     ).json();
     expect(listed).toMatchObject([{ id: ids.attachment, filename: 'autocertificazione.pdf' }]);
+  });
+
+  it('is no longer attached once the request is decided, nor withdrawn by who decides', async () => {
+    expect(
+      error(
+        await principal.client.post(`/attachments/${ids.attachment}/withdraw`, {
+          reason: 'Non serve',
+        }),
+      ),
+    ).toEqual([403, 'attachment_access_denied']);
+    expect(
+      (await principal.client.post(`/staff-requests/${ids.request}/decide`, { status: 'approved' }))
+        .statusCode,
+    ).toBe(201);
+    expect(error(await s.teacher.client.postBytes(`/attachments?${query()}`, PDF))).toEqual([
+      422,
+      'already_decided',
+    ]);
+    // The decided request keeps its file, still read by the applicant.
+    expect((await s.teacher.client.get(`/attachments/${ids.attachment}/content`)).statusCode).toBe(
+      200,
+    );
+  });
+
+  it('is not attached to a withdrawn request', async () => {
+    const id = await created(
+      s.teacher.client.post('/staff-requests', {
+        kind: 'personal_permit',
+        startsOn: addDays(DAY, 7),
+        endsOn: addDays(DAY, 7),
+      }),
+    );
+    expect(
+      (await s.teacher.client.post(`/staff-requests/${id}/withdraw`, { reason: 'Non serve più' }))
+        .statusCode,
+    ).toBe(201);
+    const q = `ownerKind=staff_request&ownerId=${id}&filename=autocertificazione.pdf`;
+    expect(error(await s.teacher.client.postBytes(`/attachments?${q}`, PDF))).toEqual([
+      422,
+      'staff_request_withdrawn',
+    ]);
   });
 });
