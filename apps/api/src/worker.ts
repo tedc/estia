@@ -1,5 +1,6 @@
 import { createDatabase, users } from '@registro/db';
 import { eq } from 'drizzle-orm';
+import { todayInItaly } from './common/access';
 import { errorFields, JsonLogger } from './common/logger';
 import { type AppConfig, loadConfig } from './config';
 import {
@@ -10,6 +11,7 @@ import {
 } from './worker/deliver';
 import { EmailTransport } from './worker/email';
 import { invitationIssuer } from './worker/invitations';
+import { sendPlanDeadlineReminders } from './worker/plan-reminders';
 import { generateQueuedDrafts } from './worker/timetable-drafts';
 
 /**
@@ -27,6 +29,9 @@ async function main(): Promise<void> {
   const transport = transportOf(config, authDb.db);
   const log = new JsonLogger(config.LOG_LEVEL);
   const every = Number(process.env.WORKER_INTERVAL_MS ?? 5000);
+  // The day of the last round of the daily jobs (Italian date): they run once a day per worker,
+  // and are idempotent when several workers run.
+  let dailyDoneOn: string | null = null;
   let stopping = false;
   process.on('SIGTERM', () => {
     stopping = true;
@@ -37,6 +42,13 @@ async function main(): Promise<void> {
       await deliverDigests(db.db, transport);
       // Timetable drafts (ORA-3): seconds of work each, a few per round.
       await generateQueuedDrafts(db.db);
+      // Reminders of the plan deadlines (PLAN-6): once a day, each deadline once.
+      const today = todayInItaly();
+      if (dailyDoneOn !== today) {
+        const report = await sendPlanDeadlineReminders(db.db);
+        log.write('info', 'plan_deadline_reminders', { ...report });
+        dailyDoneOn = today;
+      }
     } catch (error) {
       // A database hiccup: the rows stay pending, the next round tries again.
       log.write('error', 'worker_round_failed', errorFields(error));

@@ -15,8 +15,11 @@ import {
   type PlanDeadlinesSettings,
   PlanDeadlinesSettingsSchema,
   PlanNeedSchema,
+  PlanRemindersResultSchema,
   type RecordPlanNeed,
   RecordPlanNeedSchema,
+  type SendPlanReminders,
+  SendPlanRemindersSchema,
   type SignStudentPlan,
   SignStudentPlanSchema,
 } from '@registro/contracts';
@@ -161,5 +164,15 @@ export class PlanCycleController {
     @Query('schoolYearId', new ZodValidationPipe(idOf('schoolYear'))) schoolYearId: string,
   ) {
     return this.cycle.deadlineStatus(ctx, schoolYearId);
+  }
+
+  /** The reminders of the deadlines coming, now: what the worker does every day (PLAN-6). */
+  @Post('plan-deadlines/reminders')
+  @ApiOkResponse({ schema: openApiSchema(PlanRemindersResultSchema) })
+  sendReminders(
+    @CurrentSchool() ctx: SchoolContext,
+    @Body(new ZodValidationPipe(SendPlanRemindersSchema)) body: SendPlanReminders,
+  ) {
+    return this.cycle.sendReminders(ctx, body);
   }
 }

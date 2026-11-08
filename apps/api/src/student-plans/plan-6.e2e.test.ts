@@ -1,14 +1,15 @@
+import { createDatabase } from '@registro/db';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { type Harness, startHarness } from '../../test/harness';
+import { APP_URL, HAS_TEST_DATABASE, type Harness, startHarness } from '../../test/harness';
 import { addMember, created, error, type SchoolFixture, setUpSchool } from '../../test/school';
+import { sendPlanDeadlineReminders } from '../worker/plan-reminders';
 
-// TASK PLAN-6: togli lo skip e fallo passare.
 // A reminder N days before a legal deadline of a plan still open (`GET /plan-deadlines`): queued
 // for the inclusion referent and for the coordinator of the class, with a NEW notification kind
 // `plan_deadline` (added at the end of NOTIFICATION_KINDS), once per deadline. N is a setting of the
 // school beside the deadlines (`reminderDays`). The worker calls the same use case every day;
 // `POST /plan-deadlines/reminders` runs it on demand for the presidenza.
-describe.skip('reminders of the deadlines of the plans (PLAN-6)', () => {
+describe.skipIf(!HAS_TEST_DATABASE)('reminders of the deadlines of the plans (PLAN-6)', () => {
   let h: Harness;
   let s: SchoolFixture;
   let principal: Awaited<ReturnType<typeof addMember>>;
@@ -69,6 +70,52 @@ describe.skip('reminders of the deadlines of the plans (PLAN-6)', () => {
     const family = (await s.parent.client.get('/me/notifications')).json();
     expect(family.some((n: { kind: string }) => n.kind === 'plan_deadline')).toBe(false);
     expect((await principal.client.post('/plan-deadlines/reminders', {})).json()).toMatchObject({
+      queued: 0,
+    });
+    // The worker runs the same use case: nothing more for a deadline already recalled.
+    const app = createDatabase(APP_URL as string);
+    try {
+      expect(await sendPlanDeadlineReminders(app.db, { onlySchools: [s.schoolId] })).toMatchObject({
+        queued: 0,
+      });
+    } finally {
+      await app.close();
+    }
+  });
+
+  it('lets the presidenza choose the days and the recipients, or no reminders', async () => {
+    const settings = (await principal.client.get('/school/plan-deadlines')).json();
+    expect(settings.reminderTo).toEqual(['inclusion_referent', 'coordinator']);
+    expect(
+      error(
+        await principal.client.post('/school/plan-deadlines', {
+          ...settings,
+          reminderTo: ['family'],
+        }),
+      )[0],
+    ).toBe(400);
+    expect(
+      error(await referent.client.post('/school/plan-deadlines', { ...settings, reminderDays: 3 })),
+    ).toEqual([403, 'role_required']);
+    await created(
+      principal.client.post('/school/plan-deadlines', {
+        ...settings,
+        reminderDays: null,
+        reminderTo: ['coordinator', 'principal'],
+      }),
+    );
+    expect((await principal.client.get('/school/plan-deadlines')).json()).toMatchObject({
+      reminderDays: null,
+      reminderTo: ['coordinator', 'principal'],
+    });
+    // Saving the deadlines alone keeps the reminder as it is.
+    const { reminderDays: _d, reminderTo: _t, ...deadlines } = settings;
+    await created(principal.client.post('/school/plan-deadlines', deadlines));
+    expect((await principal.client.get('/school/plan-deadlines')).json()).toMatchObject({
+      reminderDays: null,
+    });
+    expect((await principal.client.post('/plan-deadlines/reminders', {})).json()).toEqual({
+      deadlines: 0,
       queued: 0,
     });
   });

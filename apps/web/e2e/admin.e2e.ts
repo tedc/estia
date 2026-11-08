@@ -899,6 +899,29 @@ test('parametri: la presidenza sceglie quanti giorni prima arriva il promemoria 
   await expectAccessible(page);
 });
 
+test('parametri: la presidenza sceglie quando e a chi arriva il promemoria delle scadenze dei piani', async ({
+  page,
+}) => {
+  await signInWithPassword(page, demo().principalEmail);
+  await page.waitForURL(/\/(oggi|segreteria)$/);
+  await page.goto('/segreteria/parametri');
+  const days = page.getByLabel('Giorni prima della scadenza');
+  const form = page.locator('form').filter({ has: days });
+  const saved = page
+    .getByRole('status')
+    .filter({ hasText: 'Promemoria delle scadenze salvato' })
+    .last();
+  for (const value of ['10', '14']) {
+    await days.fill(value);
+    await form.getByRole('button', { name: 'Salva' }).click();
+    await expect(saved).toBeVisible();
+    await expect(page.getByLabel('Giorni prima della scadenza')).toHaveValue(value);
+  }
+  await form.getByRole('button', { name: /Manda ora i promemoria/ }).click();
+  await expect(form.getByRole('status')).toBeVisible();
+  await expectAccessible(page);
+});
+
 test('parametri: la presidenza sceglie gli accompagnatori in più per gli studenti con disabilità', async ({
   page,
 }) => {

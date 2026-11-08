@@ -190,3 +190,42 @@ export const studentPlanNeeds = pgTable(
     ),
   ],
 );
+
+/**
+ * That the reminder of one deadline went out (PLAN-6): one row per student, year, kind, stage and
+ * due date, so the worker and the presidenza never send it twice. A deadline the school moves
+ * is a new date and gets its own reminder. Written once, never changed: who was told is in the
+ * notification outbox (`target_id` = this row), never the plan's content.
+ */
+export const planDeadlineReminders = pgTable(
+  'plan_deadline_reminders',
+  {
+    ...tenantColumns(),
+    studentId: text('student_id').notNull(),
+    schoolYearId: text('school_year_id').notNull(),
+    kind: studentPlanKindEnum('kind').notNull(),
+    stage: planApprovalStageEnum('stage').notNull(),
+    dueOn: date('due_on').notNull(),
+  },
+  (t) => [
+    tenantKey('plan_deadline_reminders', t),
+    unique('plan_deadline_reminders_unique').on(
+      t.schoolId,
+      t.studentId,
+      t.schoolYearId,
+      t.kind,
+      t.stage,
+      t.dueOn,
+    ),
+    sameSchool(
+      'plan_deadline_reminders_student_fk',
+      { schoolId: t.schoolId, column: t.studentId },
+      students,
+    ),
+    sameSchool(
+      'plan_deadline_reminders_school_year_fk',
+      { schoolId: t.schoolId, column: t.schoolYearId },
+      schoolYears,
+    ),
+  ],
+);

@@ -1,3 +1,4 @@
+import { addDays } from './calendar';
 import type {
   BodyKind,
   PlanApprovalStage,
@@ -311,6 +312,53 @@ export function milestoneStatus(
 ): PlanDeadlineStatus {
   if (doneOn) return doneOn <= dueOn ? 'done' : 'done_late';
   return today > dueOn ? 'overdue' : 'pending';
+}
+
+/**
+ * Who hears of a deadline coming (PLAN-6): the inclusion referent (PEI and PDP only: the PFI is
+ * not theirs), the coordinator of the student's class, the PFI tutor (PFI only), the principal.
+ * The school chooses among them (`schools.plan_reminder_to`). Add at the end, never rename.
+ */
+export const PLAN_REMINDER_RECIPIENTS = [
+  'inclusion_referent',
+  'coordinator',
+  'pfi_tutor',
+  'principal',
+] as const;
+export type PlanReminderRecipient = (typeof PLAN_REMINDER_RECIPIENTS)[number];
+
+/**
+ * The register's proposal: a reminder two weeks before the deadline, to the referent and the
+ * coordinator. Each school sets its own days (null = no reminders) and recipients.
+ */
+export const DEFAULT_PLAN_REMINDER_DAYS = 14;
+export const DEFAULT_PLAN_REMINDER_TO: readonly PlanReminderRecipient[] = [
+  'inclusion_referent',
+  'coordinator',
+];
+
+/**
+ * Whether a deadline is to be recalled today: nothing approved yet, not passed, and at most
+ * `reminderDays` days ahead (0 = on the day only). Never when the school chose no reminders (null).
+ */
+export function reminderDue(
+  dueOn: string,
+  doneOn: string | null,
+  today: string,
+  reminderDays: number | null,
+): boolean {
+  if (reminderDays === null || doneOn) return false;
+  return today <= dueOn && addDays(dueOn, -reminderDays) <= today;
+}
+
+/** The recipients the school chose who concern a kind of plan, in the school's order. */
+export function reminderRecipientsFor(
+  kind: StudentPlanKind,
+  chosen: readonly PlanReminderRecipient[],
+): PlanReminderRecipient[] {
+  return chosen.filter((r) =>
+    r === 'inclusion_referent' ? kind !== 'pfi' : r === 'pfi_tutor' ? kind === 'pfi' : true,
+  );
 }
 
 /**

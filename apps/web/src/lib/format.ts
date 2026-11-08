@@ -510,6 +510,15 @@ export const NOTIFICATION_KIND_LABELS: Record<string, string> = {
   appointment: 'Una nomina da accettare',
   substitution: 'Una supplenza da fare',
   staff_request: 'Una domanda allo sportello del personale',
+  plan_deadline: 'Una scadenza di PEI, PDP o PFI in arrivo',
+};
+
+/** Who gets the reminder of a plan deadline (PLAN-6). */
+export const PLAN_REMINDER_RECIPIENT_LABELS: Record<string, string> = {
+  inclusion_referent: 'Il referente per l’inclusione (PEI e PDP)',
+  coordinator: 'Il coordinatore della classe',
+  pfi_tutor: 'Il tutor del PFI (solo PFI)',
+  principal: 'Il dirigente',
 };
 
 export const NOTIFICATION_CHANNEL_LABELS: Record<string, string> = {

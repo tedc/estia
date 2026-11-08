@@ -16,6 +16,7 @@ const SUBJECTS: Record<NotificationKind, string> = {
   appointment: 'Una nomina da accettare',
   substitution: 'Una supplenza da fare',
   staff_request: 'Una domanda allo sportello del personale',
+  plan_deadline: 'Una scadenza di un piano in arrivo',
 };
 
 /** The e-mail of one notification: a pointer to the registro, the details stay behind the login. */

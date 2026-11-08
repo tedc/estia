@@ -10,14 +10,13 @@ import type {
   PlanDeadlines,
   PlanDeadlinesSettings,
   PlanNeed,
+  PlanRemindersResult,
   RecordPlanNeed,
+  SendPlanReminders,
   SignStudentPlan,
 } from '@registro/contracts';
 import {
-  classGroups,
   collegialBodies,
-  courses,
-  enrollments,
   pfiTutors,
   schools,
   schoolYears,
@@ -30,16 +29,8 @@ import {
   teachings,
   users,
 } from '@registro/db';
-import {
-  type PlanDeadlines as DomainPlanDeadlines,
-  milestoneStatus,
-  newId,
-  PLAN_APPROVING_BODY,
-  planDeadlines,
-  planMilestones,
-  type StudentPlanKind,
-} from '@registro/domain';
-import { and, asc, desc, eq, inArray, isNull, lte } from 'drizzle-orm';
+import { newId, PLAN_APPROVING_BODY, type StudentPlanKind } from '@registro/domain';
+import { and, asc, desc, eq, isNull } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { meetingOf, requireBodyRole } from '../bodies/bodies.service';
 import {
@@ -58,16 +49,14 @@ import { SchoolActions } from '../common/actions';
 import { badRequest, forbidden, notFound, unprocessable } from '../common/api-errors';
 import { cancellationBy, cancellationOf } from '../register/cancellation';
 import type { SchoolContext } from '../school-context/school-context';
+import {
+  DEADLINE_COLUMNS,
+  deadlineRows,
+  queuePlanReminders,
+  schoolDeadlines,
+  schoolReminder,
+} from './plan-deadlines';
 import { enrollmentInYear } from './plan-queries';
-
-const DEADLINE_COLUMNS = {
-  peiInitial: 'peiInitialDueOn',
-  peiInterim: 'peiInterimDueOn',
-  peiFinal: 'peiFinalDueOn',
-  pdpInitial: 'pdpInitialDueOn',
-  pfiInitial: 'pfiInitialDueOn',
-  pfiFinal: 'pfiFinalDueOn',
-} as const satisfies Record<keyof DomainPlanDeadlines, keyof typeof schools.$inferSelect>;
 
 /**
  * The cycle of a plan around its versions: approval (GLO for the PEI, class council for the PDP
@@ -345,7 +334,6 @@ export class PlanCycleService {
     });
   }
 
-  /** The deadlines in use: the school's own, the defaults of the domain elsewhere. */
   /**
    * Records that a student needs a PEI or a PDP (certification, diagnosis): from then on the
    * deadlines count them, even before a first version. Who keeps special-category data.
@@ -416,20 +404,27 @@ export class PlanCycleService {
     });
   }
 
+  /** The deadlines in use (the school's own, the defaults elsewhere) and their reminder. */
   deadlines(ctx: SchoolContext): Promise<PlanDeadlines> {
     if (!hasCapability(ctx, 'plans.deadlines')) requireAnyRole(ctx, STAFF_ROLES);
-    return this.actions.read(ctx, (tx) => schoolDeadlines(tx));
+    return this.actions.read(ctx, async (tx) => ({
+      ...(await schoolDeadlines(tx)),
+      ...(await schoolReminder(tx)),
+    }));
   }
 
+  /** The deadlines (null = the default) and their reminder; a reminder field left out stays. */
   updateDeadlines(ctx: SchoolContext, input: PlanDeadlinesSettings): Promise<CreatedResponse> {
     requireAnyRole(ctx, PRESIDENZA_ROLES);
     return this.actions.write(ctx, async (tx) => {
-      const values = Object.fromEntries(
+      const values: Partial<typeof schools.$inferInsert> = Object.fromEntries(
         Object.entries(DEADLINE_COLUMNS).map(([key, column]) => [
           column,
-          input[key as keyof PlanDeadlinesSettings],
+          input[key as keyof typeof DEADLINE_COLUMNS],
         ]),
       );
+      if (input.reminderDays !== undefined) values.planReminderDays = input.reminderDays;
+      if (input.reminderTo !== undefined) values.planReminderTo = input.reminderTo;
       await tx.update(schools).set(values).where(eq(schools.id, ctx.schoolId));
       return {
         result: { id: ctx.schoolId },
@@ -454,115 +449,26 @@ export class PlanCycleService {
     return this.actions.write(ctx, async (tx) => {
       const [year] = await tx.select().from(schoolYears).where(eq(schoolYears.id, schoolYearId));
       if (!year) throw notFound('school_year_not_found', 'Anno scolastico inesistente.');
-      const deadlines = await schoolDeadlines(tx);
-      const today = todayInItaly();
-      // The latest enrollment of each student in the year, still in the school.
-      const enrolled = await tx
-        .select({
-          studentId: students.id,
-          givenName: students.givenName,
-          familyName: students.familyName,
-          classGroupId: classGroups.id,
-          level: classGroups.level,
-          section: classGroups.section,
-          vocational: courses.vocational,
-          endReason: enrollments.endReason,
-        })
-        .from(enrollments)
-        .innerJoin(classGroups, eq(classGroups.id, enrollments.classGroupId))
-        .innerJoin(students, eq(students.id, enrollments.studentId))
-        .leftJoin(courses, eq(courses.id, classGroups.courseId))
-        .where(eq(classGroups.schoolYearId, schoolYearId))
-        .orderBy(asc(enrollments.startsOn));
-      const byStudent = new Map(enrolled.map((e) => [e.studentId, e]));
-      for (const [studentId, e] of byStudent)
-        if (e.endReason === 'transferred' || e.endReason === 'withdrawn')
-          byStudent.delete(studentId);
-      const studentIds = [...byStudent.keys()];
-      if (studentIds.length === 0)
-        return { result: [], record: auditRecord(schoolYearId, kinds, 0) };
-      // A PEI or PDP is owed by who has one (this year or before) or, for the PEI, a GLO.
-      const versions = await tx
-        .select({ studentId: studentPlans.studentId, kind: studentPlans.kind })
-        .from(studentPlans)
-        .innerJoin(schoolYears, eq(schoolYears.id, studentPlans.schoolYearId))
-        .where(
-          and(
-            inArray(studentPlans.studentId, studentIds),
-            lte(schoolYears.startsOn, year.startsOn),
-          ),
-        );
-      const glos = await tx
-        .select({ studentId: collegialBodies.studentId })
-        .from(collegialBodies)
-        .where(
-          and(
-            eq(collegialBodies.schoolYearId, schoolYearId),
-            inArray(collegialBodies.studentId, studentIds),
-            isNull(collegialBodies.cancelledAt),
-          ),
-        );
-      // A student owes a plan from a version, a GLO, or the need the office recorded (PLAN-3).
-      const needs = await tx
-        .select({ studentId: studentPlanNeeds.studentId, kind: studentPlanNeeds.kind })
-        .from(studentPlanNeeds)
-        .where(isNull(studentPlanNeeds.cancelledAt));
-      const has = (studentId: string, kind: StudentPlanKind) =>
-        versions.some((v) => v.studentId === studentId && v.kind === kind) ||
-        needs.some((n) => n.studentId === studentId && n.kind === kind);
-      const approvals = await tx
-        .select({
-          studentId: studentPlans.studentId,
-          kind: studentPlans.kind,
-          stage: studentPlanApprovals.stage,
-          decidedOn: studentPlanApprovals.decidedOn,
-        })
-        .from(studentPlanApprovals)
-        .innerJoin(studentPlans, eq(studentPlans.id, studentPlanApprovals.planId))
-        .where(
-          and(
-            eq(studentPlans.schoolYearId, schoolYearId),
-            isNull(studentPlanApprovals.cancelledAt),
-          ),
-        );
-      const rows: PlanDeadlineRow[] = [];
-      for (const e of byStudent.values()) {
-        const milestones = planMilestones({
-          yearStartsOn: year.startsOn,
-          deadlines,
-          pei: has(e.studentId, 'pei') || glos.some((g) => g.studentId === e.studentId),
-          pdp: has(e.studentId, 'pdp'),
-          vocationalLevel: e.vocational ? e.level : null,
-        });
-        for (const m of milestones) {
-          if (!kinds.includes(m.kind)) continue;
-          const doneOn =
-            approvals
-              .filter(
-                (a) => a.studentId === e.studentId && a.kind === m.kind && a.stage === m.stage,
-              )
-              .map((a) => a.decidedOn)
-              .sort()[0] ?? null;
-          rows.push({
-            studentId: e.studentId,
-            studentName: `${e.familyName} ${e.givenName}`,
-            classGroupId: e.classGroupId,
-            className: `${e.level}ª ${e.section}`,
-            kind: m.kind,
-            stage: m.stage,
-            dueOn: m.dueOn,
-            status: milestoneStatus(m.dueOn, doneOn, today),
-            doneOn,
-          });
-        }
-      }
-      rows.sort(
-        (a, b) =>
-          a.dueOn.localeCompare(b.dueOn) ||
-          a.className.localeCompare(b.className) ||
-          a.studentName.localeCompare(b.studentName),
-      );
+      const rows = await deadlineRows(tx, year, kinds, todayInItaly());
       return { result: rows, record: auditRecord(schoolYearId, kinds, rows.length) };
+    });
+  }
+
+  /**
+   * The reminders of the deadlines coming, now (PLAN-6): the presidenza runs on demand what the
+   * worker does every day. Each deadline is recalled once, whoever runs it first.
+   */
+  sendReminders(ctx: SchoolContext, input: SendPlanReminders): Promise<PlanRemindersResult> {
+    requireAnyRole(ctx, PRESIDENZA_ROLES);
+    return this.actions.write(ctx, async (tx) => {
+      if (input.schoolYearId) {
+        const [year] = await tx
+          .select({ id: schoolYears.id })
+          .from(schoolYears)
+          .where(eq(schoolYears.id, input.schoolYearId));
+        if (!year) throw notFound('school_year_not_found', 'Anno scolastico inesistente.');
+      }
+      return queuePlanReminders(tx, ctx.schoolId, todayInItaly(), input.schoolYearId);
     });
   }
 
@@ -620,15 +526,6 @@ async function planOf(tx: TenantTransaction, planId: string) {
   const [plan] = await tx.select().from(studentPlans).where(eq(studentPlans.id, planId));
   if (!plan) throw notFound('student_plan_not_found', 'Documento inesistente.');
   return plan;
-}
-
-async function schoolDeadlines(tx: TenantTransaction): Promise<DomainPlanDeadlines> {
-  const [school] = await tx.select().from(schools);
-  return planDeadlines(
-    Object.fromEntries(
-      Object.entries(DEADLINE_COLUMNS).map(([key, column]) => [key, school?.[column] ?? null]),
-    ),
-  );
 }
 
 function auditRecord(schoolYearId: string, kinds: StudentPlanKind[], rows: number) {

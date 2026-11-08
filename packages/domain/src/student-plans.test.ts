@@ -3,16 +3,21 @@ import {
   checkPlanMeasures,
   checkPlanSections,
   DEFAULT_PLAN_DEADLINES,
+  DEFAULT_PLAN_REMINDER_DAYS,
+  DEFAULT_PLAN_REMINDER_TO,
   dueDateInYear,
   isMonthDay,
   measuresInForce,
   milestoneStatus,
   nextPlanVersion,
+  PLAN_REMINDER_RECIPIENTS,
   PLAN_SECTIONS,
   type PlanVersionRef,
   planAccess,
   planDeadlines,
   planMilestones,
+  reminderDue,
+  reminderRecipientsFor,
 } from './student-plans';
 
 describe('PLAN_SECTIONS', () => {
@@ -202,5 +207,36 @@ describe('plan deadlines', () => {
     expect(milestoneStatus('2026-10-31', '2026-11-03', '2026-12-01')).toBe('done_late');
     expect(milestoneStatus('2026-10-31', null, '2026-10-31')).toBe('pending');
     expect(milestoneStatus('2026-10-31', null, '2026-11-01')).toBe('overdue');
+  });
+});
+
+describe('reminders of the deadlines (PLAN-6)', () => {
+  it('recalls an open deadline within the days the school chose', () => {
+    expect(reminderDue('2026-11-30', null, '2026-11-16', 14)).toBe(true);
+    expect(reminderDue('2026-11-30', null, '2026-11-15', 14)).toBe(false);
+    expect(reminderDue('2026-11-30', null, '2026-11-30', 14)).toBe(true);
+    expect(reminderDue('2026-11-30', null, '2026-11-30', 0)).toBe(true);
+    expect(reminderDue('2026-11-30', null, '2026-11-29', 0)).toBe(false);
+  });
+
+  it('never for a deadline met, passed, or when the school wants none', () => {
+    expect(reminderDue('2026-11-30', '2026-11-10', '2026-11-20', 14)).toBe(false);
+    expect(reminderDue('2026-11-30', null, '2026-12-01', 14)).toBe(false);
+    expect(reminderDue('2026-11-30', null, '2026-11-20', null)).toBe(false);
+  });
+
+  it('sends each kind of plan only to whom it concerns, as the school chose', () => {
+    expect(reminderRecipientsFor('pdp', DEFAULT_PLAN_REMINDER_TO)).toEqual([
+      'inclusion_referent',
+      'coordinator',
+    ]);
+    expect(reminderRecipientsFor('pfi', DEFAULT_PLAN_REMINDER_TO)).toEqual(['coordinator']);
+    expect(reminderRecipientsFor('pfi', PLAN_REMINDER_RECIPIENTS)).toEqual([
+      'coordinator',
+      'pfi_tutor',
+      'principal',
+    ]);
+    expect(reminderRecipientsFor('pei', ['principal', 'pfi_tutor'])).toEqual(['principal']);
+    expect(DEFAULT_PLAN_REMINDER_DAYS).toBe(14);
   });
 });
