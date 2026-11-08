@@ -38,6 +38,7 @@ import { StaffAbsencesBlock } from './staff-absences-block';
 import { StaffCertificatesSettingsBlock } from './staff-certificates-block';
 import { StaffDecidersBlock } from './staff-deciders-block';
 import { TabelloneSettingsBlock } from './tabellone-settings-block';
+import { TextbookCapsBlock } from './textbook-caps-block';
 
 const DEADLINES = [
   ['peiInitial', 'PEI, approvazione iniziale'],
@@ -426,6 +427,7 @@ export default function SchoolSettingsPage() {
         <StaffDecidersBlock />
         <StaffCertificatesSettingsBlock />
         <StaffAbsencesBlock />
+        <TextbookCapsBlock />
         <DelegationSettingsBlock />
         <CommunicationSettingsBlock />
         <Block title="Scadenze di PEI, PDP e PFI" hint="Giorno e mese, ogni anno">

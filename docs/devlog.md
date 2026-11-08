@@ -5,6 +5,20 @@ Breve: i dettagli stanno nei commit e nei documenti.
 
 
 
+## 2026-11-08: formato dei libri e tetto di spesa per formato (TXT-1)
+
+Entrato: TXT-1. Formato di ogni adozione (`textbook_format`: `print_with_digital` all'inizio,
+`mixed`, `digital`); tetto ridotto per formato con le riduzioni della scuola (10% e 30% all'inizio,
+gruppo `TEXTBOOK_CAPS`); `GET textbook-adoptions/costs` con indirizzo, tetto di base e applicato,
+sforamento ed esito, e `costs.csv` da allegare alla delibera; delibera motivata del collegio per
+anno di corso e indirizzo (`textbook_cap_motivations`, `tbm`, annullabile con motivo), collegata
+alla delibera. Webapp: formato nella proposta (prezzo obbligatorio), prospetto per anno e indirizzo
+in Libri, blocco «Libri di testo: tetti di spesa» in Parametri. Migrazioni 0217-0218. `pnpm check`
+verde con il database (`textbooks.test.ts` del db e `textbooks.e2e.test.ts` compresi; dominio 660,
+db 188, api 737, web 16). Aperto: tetti per indirizzo, nessun allegato della delibera, prezzo
+ancora facoltativo nell'API, formato non modificabile dopo la proposta; «Da verificare» in
+`docs/decisions.md`.
+
 ## 2026-11-08: organigramma pubblico in Amministrazione trasparente (ORG-2)
 
 Entrato: ORG-2. `organigram` in `GET public/schools/:codice/transparency` (solo nomi e incarichi,

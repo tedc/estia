@@ -18,8 +18,8 @@ Titillium Web, colori del Ministero (`#0066CC`, `#003366`), icone Phosphor, cont
 su React Aria in tutte le schermate (`apps/web/src/components/fields.tsx`; negli e2e `pick`,
 `fillDate`, `fillTime` di `apps/web/e2e/fixtures.ts`). Dettagli: `docs/ui-design.md`.
 
-Migrazioni fino a 0216. `pnpm check` verde l'8/11 con il database attivo: dominio 652, db 186,
-api 729, web 15. E2e della webapp rilanciati l'8/11 **in dev**, contro API e web già accesi sulla
+Migrazioni fino a 0218. `pnpm check` verde l'8/11 con il database attivo: dominio 660, db 188,
+api 737, web 16. E2e della webapp rilanciati l'8/11 **in dev**, contro API e web già accesi sulla
 3101/3100 (`reuseExistingServer`: la build non serve): 60 su 60 con FAM-1 (il registro sul
 telefono di `phone.e2e.ts` a volte fallisce per lo scorrimento laterale con la macchina carica:
 si rilancia da solo). Il commit rilancia `pnpm check` da solo.
@@ -129,7 +129,11 @@ Amministrazione trasparente, `organigram` di `GET public/schools/:codice/transpa
 incarichi; la presidenza sceglie se, con la dirigenza, quali tipi e in quale sezione in
 `/school/public-organigram-settings`, spento all'inizio; migrazioni 0215-0216; aperti: Playwright
 «organigramma: la presidenza lo pubblica» di `admin.e2e.ts` da lanciare, coordinatori,
-dipartimenti e commissioni non pubblicati; «Da verificare» in `docs/decisions.md`). Gli e2e web
+dipartimenti e commissioni non pubblicati; «Da verificare» in `docs/decisions.md`). TXT-1 fatta l'8/11 (formato
+dei libri e tetto ridotto per formato con le riduzioni della scuola in Parametri; prospetto per anno
+di corso e indirizzo con esito e `costs.csv`; delibera motivata del collegio `textbook_cap_motivations`;
+migrazioni 0217-0218; aperti: tetti per indirizzo, allegato della delibera, prezzo facoltativo
+nell'API, formato non modificabile; «Da verificare» in `docs/decisions.md`). Gli e2e web
 di `admin.e2e.ts` e `teacher.e2e.ts` falliscono (10) solo perché l'API sulla 3101 serve un `dist`
 delle 19:54: riavviarla. Il worker acceso va riavviato dopo la build: chiama
 la funzione nuova della 0168 e `registro_schools_with_pending_convocations()` della 0205.

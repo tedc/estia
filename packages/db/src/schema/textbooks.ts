@@ -13,7 +13,7 @@ import {
 } from 'drizzle-orm/pg-core';
 import { cancellationColumns, sameSchool, tenantColumns, tenantKey } from './columns';
 import { deliberations } from './deliberations';
-import { adoptionKindEnum, adoptionStatusEnum } from './enums';
+import { adoptionKindEnum, adoptionStatusEnum, textbookFormatEnum } from './enums';
 import { courses, schoolYears, subjects } from './structure';
 import { users } from './users';
 
@@ -33,6 +33,8 @@ export const textbookAdoptions = pgTable(
     courseId: text('course_id'),
     subjectId: text('subject_id').notNull(),
     kind: adoptionKindEnum('kind').notNull(),
+    // Printed with digital content (tipo a), mixed (b) or digital only (c): it moves the cap.
+    format: textbookFormatEnum('format').notNull().default('print_with_digital'),
     isbn: text('isbn').notNull(),
     title: text('title').notNull(),
     authors: text('authors').notNull(),
@@ -83,6 +85,50 @@ export const textbookAdoptions = pgTable(
       'textbook_adoptions_subject_fk',
       { schoolId: t.schoolId, column: t.subjectId },
       subjects,
+    ),
+  ],
+);
+
+/**
+ * The motivated deliberation of the teachers' board that lets the books of a year of course
+ * (and course of study, or every one when `course_id` is null) go over the spending cap, within
+ * the tolerance the school set (DM 781/2013). Recorded by the presidenza, annulled with a reason.
+ */
+export const textbookCapMotivations = pgTable(
+  'textbook_cap_motivations',
+  {
+    ...tenantColumns(),
+    schoolYearId: text('school_year_id').notNull(),
+    level: smallint('level').notNull(),
+    courseId: text('course_id'),
+    motivation: text('motivation').notNull(),
+    reference: text('reference').notNull(),
+    deliberationId: text('deliberation_id'),
+    recordedBy: text('recorded_by')
+      .notNull()
+      .references(() => users.id),
+    ...cancellationColumns(),
+  },
+  (t) => [
+    tenantKey('textbook_cap_motivations', t),
+    uniqueIndex('textbook_cap_motivations_unique')
+      .on(t.schoolId, t.schoolYearId, t.level, sql`coalesce(${t.courseId}, '')`)
+      .where(sql`${t.cancelledAt} is null`),
+    check('textbook_cap_motivations_level_check', sql`${t.level} between 1 and 5`),
+    sameSchool(
+      'textbook_cap_motivations_school_year_fk',
+      { schoolId: t.schoolId, column: t.schoolYearId },
+      schoolYears,
+    ),
+    sameSchool(
+      'textbook_cap_motivations_course_fk',
+      { schoolId: t.schoolId, column: t.courseId },
+      courses,
+    ),
+    sameSchool(
+      'textbook_cap_motivations_deliberation_fk',
+      { schoolId: t.schoolId, column: t.deliberationId },
+      deliberations,
     ),
   ],
 );

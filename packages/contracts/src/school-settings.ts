@@ -139,6 +139,12 @@ export const StaffLeaveSettingsSchema = z.object({
 export const TextbookCapsSettingsSchema = z.object({
   capsCents: z.array(z.number().int().min(1).max(200_000).nullable()).length(5),
   tolerancePercent: z.number().int().min(0).max(100),
+  /**
+   * How much lower the cap is when every required book of a class is mixed or digital (10%),
+   * and when every one is digital only (30%), as DM 781/2013. Left out, they stay as they are.
+   */
+  mixedReductionPercent: z.number().int().min(0).max(100).optional(),
+  digitalReductionPercent: z.number().int().min(0).max(100).optional(),
 });
 
 /** From what share of its students on a trip a class counts as away (TRIP-3), in percent. */

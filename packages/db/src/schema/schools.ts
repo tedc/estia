@@ -114,6 +114,14 @@ export const schools = pgTable(
       .default(sql`'{0,0,0,0,0}'::integer[]`),
     // How far above the cap a list may go with a motivated deliberation (10% by default).
     textbookCapTolerancePercent: smallint('textbook_cap_tolerance_percent').notNull().default(10),
+    // How much lower the cap is when every required book of a class is mixed or digital, and
+    // when every one is digital only (DM 781/2013: 10% and 30%; the school's to check).
+    textbookMixedReductionPercent: smallint('textbook_mixed_reduction_percent')
+      .notNull()
+      .default(10),
+    textbookDigitalReductionPercent: smallint('textbook_digital_reduction_percent')
+      .notNull()
+      .default(30),
     // The average below which a subject is flagged during the year (cockpit, family, class
     // figures): the school's criterion, 6 by default. The scrutinio keeps the legal 6.
     passMark: numeric('pass_mark', { precision: 4, scale: 2 }).notNull().default('6'),
@@ -378,6 +386,10 @@ export const schools = pgTable(
     check(
       'schools_textbook_caps_check',
       sql`cardinality(${t.textbookCapsCents}) = 5 and 0 <= all(${t.textbookCapsCents}) and ${t.textbookCapTolerancePercent} between 0 and 100`,
+    ),
+    check(
+      'schools_textbook_reductions_check',
+      sql`${t.textbookMixedReductionPercent} between 0 and 100 and ${t.textbookDigitalReductionPercent} between 0 and 100`,
     ),
     check('schools_pass_mark_check', sql`${t.passMark} between 1 and 10`),
     check(

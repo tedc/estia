@@ -3,6 +3,9 @@
  * proposed by the teachers and decided by the teachers' board.
  */
 
+import { toCsv } from './csv';
+import type { TextbookFormat } from './vocabulary';
+
 /** The ISBN-13 of a code written with or without hyphens; `null` if the check digit is wrong. */
 export function normalizeIsbn(value: string): string | null {
   const raw = value.replace(/[\s-]/g, '').toUpperCase();
@@ -61,4 +64,129 @@ export function booksCost(
 export function capOfLevel(capsCents: readonly number[], level: number): number | null {
   const cap = capsCents[level - 1];
   return cap ? cap : null;
+}
+
+/** How much lower the cap of a class is when its books are mixed or digital, in percent. */
+export interface FormatReductions {
+  /** Every required book mixed (tipo b) or digital: DM 781/2013 says 10%. */
+  mixedPercent: number;
+  /** Every required book digital only (tipo c): DM 781/2013 says 30%. */
+  digitalPercent: number;
+}
+
+/** The reductions of DM 781/2013, the starting value of every school. */
+export const DEFAULT_FORMAT_REDUCTIONS: FormatReductions = { mixedPercent: 10, digitalPercent: 30 };
+
+/**
+ * The cap of a class given the format of its required books: lowered by the digital reduction
+ * when every required book is digital only, by the mixed one when every one is mixed or digital
+ * (one printed book among them keeps the full cap). No required book keeps the cap as it is.
+ */
+export function capForFormats(
+  capCents: number | null,
+  books: readonly { format: TextbookFormat; required: boolean }[],
+  reductions: FormatReductions,
+): { capCents: number | null; reductionPercent: number } {
+  const required = books.filter((b) => b.required);
+  let reductionPercent = 0;
+  if (required.length > 0 && required.every((b) => b.format === 'digital'))
+    reductionPercent = reductions.digitalPercent;
+  else if (required.length > 0 && required.every((b) => b.format !== 'print_with_digital'))
+    reductionPercent = reductions.mixedPercent;
+  if (capCents === null) return { capCents: null, reductionPercent };
+  return { capCents: Math.floor((capCents * (100 - reductionPercent)) / 100), reductionPercent };
+}
+
+/**
+ * Where the books of a class stand against its cap: no cap set, within it, over it and covered
+ * by the motivated deliberation of the teachers' board (only within the tolerance), over it and
+ * waiting for that deliberation, or over the tolerance (the list must change whatever the board
+ * says).
+ */
+export const CAP_VERDICTS = [
+  'no_cap',
+  'within',
+  'covered',
+  'needs_motivation',
+  'over_tolerance',
+] as const;
+export type CapVerdict = (typeof CAP_VERDICTS)[number];
+
+export function capVerdict(input: {
+  totalCents: number;
+  capCents: number | null;
+  tolerancePercent: number;
+  motivated: boolean;
+}): { verdict: CapVerdict; excessCents: number } {
+  if (input.capCents === null) return { verdict: 'no_cap', excessCents: 0 };
+  const excessCents = Math.max(0, input.totalCents - input.capCents);
+  if (excessCents === 0) return { verdict: 'within', excessCents };
+  const limit = Math.floor((input.capCents * (100 + input.tolerancePercent)) / 100);
+  if (input.totalCents > limit) return { verdict: 'over_tolerance', excessCents };
+  return { verdict: input.motivated ? 'covered' : 'needs_motivation', excessCents };
+}
+
+const VERDICT_LABELS: Record<CapVerdict, string> = {
+  no_cap: 'Tetto non impostato',
+  within: 'Entro il tetto',
+  covered: 'Coperto dalla delibera motivata',
+  needs_motivation: 'Serve la delibera motivata',
+  over_tolerance: 'Oltre lo sforamento ammesso',
+};
+
+const euros = (cents: number | null) => (cents === null ? null : (cents / 100).toFixed(2));
+
+/**
+ * The prospect of the books' cost by year of course and course of study, one row per class: to
+ * attach to the deliberation of the teachers' board. Amounts in euro with a dot.
+ */
+export function textbookCostsCsv(
+  rows: readonly {
+    level: number;
+    courseName: string | null;
+    section: string;
+    totalCents: number;
+    baseCapCents: number | null;
+    reductionPercent: number;
+    capCents: number | null;
+    excessCents: number;
+    verdict: CapVerdict;
+    motivationReference: string | null;
+    unpricedBooks: number;
+  }[],
+): string {
+  const header = [
+    'Anno di corso',
+    'Indirizzo',
+    'Classe',
+    'Spesa (€)',
+    'Tetto (€)',
+    'Riduzione per formato (%)',
+    'Tetto applicato (€)',
+    'Sforamento (€)',
+    'Esito',
+    'Delibera motivata',
+    'Libri senza prezzo',
+  ];
+  const body = [...rows]
+    .sort(
+      (a, b) =>
+        a.level - b.level ||
+        (a.courseName ?? '').localeCompare(b.courseName ?? '') ||
+        a.section.localeCompare(b.section),
+    )
+    .map((r) => [
+      r.level,
+      r.courseName,
+      `${r.level}${r.section}`,
+      euros(r.totalCents),
+      euros(r.baseCapCents),
+      r.reductionPercent,
+      euros(r.capCents),
+      euros(r.excessCents),
+      VERDICT_LABELS[r.verdict],
+      r.motivationReference,
+      r.unpricedBooks,
+    ]);
+  return toCsv([header, ...body]);
 }

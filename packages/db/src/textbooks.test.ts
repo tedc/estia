@@ -9,7 +9,7 @@ import {
   seedSchool,
   type TestDatabases,
 } from '../test/database';
-import { textbookAdoptions } from './schema';
+import { schools, textbookAdoptions, textbookCapMotivations } from './schema';
 import { withTenant } from './tenant';
 
 describe.skipIf(!HAS_TEST_DATABASE)('textbook adoptions', () => {
@@ -69,5 +69,101 @@ describe.skipIf(!HAS_TEST_DATABASE)('textbook adoptions', () => {
       );
     expect(await decide('approved')).toBe('no error');
     expect(await decide('rejected')).toMatch(/adoption already decided/);
+  });
+
+  it('keeps the format of a book, printed with digital content unless said otherwise', async () => {
+    const id = newId('textbookAdoption');
+    await run((tx) =>
+      tx.insert(textbookAdoptions).values({
+        id,
+        schoolId: a.school.id,
+        schoolYearId: a.year.id,
+        level: 2,
+        section: 'A',
+        subjectId: a.subject.id,
+        kind: 'new_adoption',
+        isbn: '9780131103627',
+        title: 'Digitale',
+        authors: 'Autori Vari',
+        publisher: 'Editore',
+        proposedBy: a.teacher.id,
+      }),
+    );
+    const [row] = await withTenant(dbs.app.db, a.school.id, (tx) =>
+      tx.select().from(textbookAdoptions).where(eq(textbookAdoptions.id, id)),
+    );
+    expect(row?.format).toBe('print_with_digital');
+    expect(
+      await run((tx) =>
+        tx
+          .update(schools)
+          .set({ textbookMixedReductionPercent: 5, textbookDigitalReductionPercent: 25 })
+          .where(eq(schools.id, a.school.id)),
+      ),
+    ).toBe('no error');
+    expect(
+      await run((tx) =>
+        tx
+          .update(schools)
+          .set({ textbookDigitalReductionPercent: 101 })
+          .where(eq(schools.id, a.school.id)),
+      ),
+    ).toMatch(/schools_textbook_reductions_check/);
+  });
+
+  it('keeps one motivated deliberation per year of course and course, annulled not deleted', async () => {
+    const b = await seedSchool(dbs.owner, 'Istituto B');
+    const motivation = (school: SeededSchool) => ({
+      id: newId('textbookCapMotivation'),
+      schoolId: school.school.id,
+      schoolYearId: school.year.id,
+      level: 1,
+      motivation: 'Nuovo testo di laboratorio per tutte le prime.',
+      reference: 'Delibera n. 4 del 15/05/2027',
+      recordedBy: school.teacher.id,
+    });
+    const first = motivation(a);
+    expect(await run((tx) => tx.insert(textbookCapMotivations).values(first))).toBe('no error');
+    expect(await run((tx) => tx.insert(textbookCapMotivations).values(motivation(a)))).toMatch(
+      /textbook_cap_motivations_unique/,
+    );
+    expect(
+      await run((tx) => tx.insert(textbookCapMotivations).values({ ...motivation(a), level: 6 })),
+    ).toMatch(/textbook_cap_motivations_level_check/);
+    // Another school's year cannot be named.
+    expect(
+      await run((tx) =>
+        tx.insert(textbookCapMotivations).values({ ...motivation(a), schoolYearId: b.year.id }),
+      ),
+    ).toMatch(/textbook_cap_motivations_school_year_fk/);
+    expect(
+      await run((tx) =>
+        tx
+          .update(textbookCapMotivations)
+          .set({ motivation: 'Riscritta' })
+          .where(eq(textbookCapMotivations.id, first.id)),
+      ),
+    ).toMatch(/permission denied/);
+    expect(
+      await run((tx) =>
+        tx
+          .update(textbookCapMotivations)
+          .set({ cancelledAt: new Date(), cancelledBy: a.teacher.id, cancellationReason: 'Errore' })
+          .where(eq(textbookCapMotivations.id, first.id)),
+      ),
+    ).toBe('no error');
+    expect(
+      await run((tx) =>
+        tx.delete(textbookCapMotivations).where(eq(textbookCapMotivations.id, first.id)),
+      ),
+    ).toMatch(/permission denied/);
+    // Annulled, a new one can be recorded; the other school sees none of them.
+    expect(await run((tx) => tx.insert(textbookCapMotivations).values(motivation(a)))).toBe(
+      'no error',
+    );
+    const seen = await withTenant(dbs.app.db, b.school.id, (tx) =>
+      tx.select().from(textbookCapMotivations),
+    );
+    expect(seen).toEqual([]);
   });
 });

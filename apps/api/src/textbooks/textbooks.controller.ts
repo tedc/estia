@@ -1,17 +1,21 @@
-import { Body, Controller, Get, Param, Post, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, Query, Res, UseGuards } from '@nestjs/common';
 import { ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import {
   AdoptionSchema,
   type CancelRequest,
   CancelRequestSchema,
+  CapMotivationSchema,
   ClassBookListSchema,
   type DecideAdoption,
   DecideAdoptionSchema,
   idOf,
   type ProposeAdoption,
   ProposeAdoptionSchema,
+  type RecordCapMotivation,
+  RecordCapMotivationSchema,
   TextbookCostsSchema,
 } from '@registro/contracts';
+import type { FastifyReply } from 'fastify';
 import { z } from 'zod';
 import { openApiSchema } from '../common/openapi-schema';
 import { ZodValidationPipe } from '../common/zod-validation.pipe';
@@ -52,6 +56,48 @@ export class TextbooksController {
     @Query('schoolYearId', new ZodValidationPipe(idOf('schoolYear'))) schoolYearId: string,
   ) {
     return this.textbooks.costs(ctx, schoolYearId);
+  }
+
+  /** The same prospect as CSV, by year of course and course of study: for the deliberation. */
+  @Get('textbook-adoptions/costs.csv')
+  async costsCsv(
+    @CurrentSchool() ctx: SchoolContext,
+    @Query('schoolYearId', new ZodValidationPipe(idOf('schoolYear'))) schoolYearId: string,
+    @Res() reply: FastifyReply,
+  ) {
+    const csv = await this.textbooks.costsCsv(ctx, schoolYearId);
+    await reply
+      .header('content-type', 'text/csv; charset=utf-8')
+      .header('content-disposition', 'attachment; filename="prospetto-libri.csv"')
+      .header('cache-control', 'private, no-store')
+      .send(csv);
+  }
+
+  /** The motivated deliberations that let a year of course go over the cap. */
+  @Get('textbook-cap-motivations')
+  @ApiOkResponse({ schema: openApiSchema(z.array(CapMotivationSchema)) })
+  capMotivations(
+    @CurrentSchool() ctx: SchoolContext,
+    @Query('schoolYearId', new ZodValidationPipe(idOf('schoolYear'))) schoolYearId: string,
+  ) {
+    return this.textbooks.capMotivations(ctx, schoolYearId);
+  }
+
+  @Post('textbook-cap-motivations')
+  recordCapMotivation(
+    @CurrentSchool() ctx: SchoolContext,
+    @Body(new ZodValidationPipe(RecordCapMotivationSchema)) body: RecordCapMotivation,
+  ) {
+    return this.textbooks.recordCapMotivation(ctx, body);
+  }
+
+  @Post('textbook-cap-motivations/:id/cancel')
+  cancelCapMotivation(
+    @CurrentSchool() ctx: SchoolContext,
+    @Param('id', new ZodValidationPipe(idOf('textbookCapMotivation'))) id: string,
+    @Body(new ZodValidationPipe(CancelRequestSchema)) body: CancelRequest,
+  ) {
+    return this.textbooks.cancelCapMotivation(ctx, id, body);
   }
 
   /** The decision of the teachers' board, recorded by the presidenza. */

@@ -14,3 +14,5 @@
 
 **Da verificare**: le riduzioni del tetto per formato (DM 781/2013 e note successive) e se valgono
 ancora per l'anno in corso.
+
+Fatto il 8/11: formato per adozione, tetto ridotto per formato (riduzioni della scuola), prospetto per anno e indirizzo con esito e CSV, delibera motivata del collegio (`textbook_cap_motivations`).

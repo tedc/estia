@@ -1,11 +1,19 @@
 import {
   CAMPUS_PUBLISH_RULES,
+  CAP_VERDICTS,
   CLASS_PUBLISH_RULES,
   PEOPLE_PUBLISH_RULES,
   SCHOOL_PUBLISH_RULES,
+  TEXTBOOK_FORMATS,
 } from '@registro/contracts';
 import { describe, expect, it } from 'vitest';
-import { noteLabel, PUBLISH_RULE_LABELS, parseEuro } from './format';
+import {
+  CAP_VERDICT_LABELS,
+  noteLabel,
+  PUBLISH_RULE_LABELS,
+  parseEuro,
+  TEXTBOOK_FORMAT_LABELS,
+} from './format';
 
 describe('PUBLISH_RULE_LABELS', () => {
   it('names every rule the presidenza can choose for who publishes', () => {
@@ -42,5 +50,12 @@ describe('parseEuro', () => {
     expect(parseEuro('')).toBeNull();
     expect(parseEuro('dieci')).toBeNull();
     expect(parseEuro('1,234')).toBeNull();
+  });
+});
+
+describe('textbook labels (TXT-1)', () => {
+  it('names every format of a book and every verdict against the cap', () => {
+    for (const f of TEXTBOOK_FORMATS) expect(TEXTBOOK_FORMAT_LABELS[f]).toBeTruthy();
+    for (const v of CAP_VERDICTS) expect(CAP_VERDICT_LABELS[v]?.[0]).toBeTruthy();
   });
 });

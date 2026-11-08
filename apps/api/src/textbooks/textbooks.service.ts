@@ -2,25 +2,34 @@ import { Injectable } from '@nestjs/common';
 import type {
   Adoption,
   CancelRequest,
+  CapMotivation,
   ClassBookList,
   CreatedResponse,
   DecideAdoption,
   ProposeAdoption,
+  RecordCapMotivation,
+  TextbookCapsSettings,
   TextbookCosts,
 } from '@registro/contracts';
 import {
   classGroups,
+  courses,
   subjects,
   type TenantTransaction,
   teachings,
   textbookAdoptions,
+  textbookCapMotivations,
 } from '@registro/db';
 import {
   booksCost,
+  capForFormats,
   capOfLevel,
+  capVerdict,
   checkAdoptionDecision,
+  DEFAULT_FORMAT_REDUCTIONS,
   newId,
   normalizeIsbn,
+  textbookCostsCsv,
 } from '@registro/domain';
 import { and, asc, eq, gte, isNull, lte, or } from 'drizzle-orm';
 import {
@@ -66,6 +75,7 @@ export class TextbooksService {
         courseId: input.courseId ?? null,
         subjectId: input.subjectId,
         kind: input.kind,
+        format: input.format,
         isbn,
         title: input.title,
         authors: input.authors,
@@ -76,7 +86,11 @@ export class TextbooksService {
       });
       return {
         result: { id },
-        record: { action: 'textbook.propose', targetId: id, details: { isbn, kind: input.kind } },
+        record: {
+          action: 'textbook.propose',
+          targetId: id,
+          details: { isbn, kind: input.kind, format: input.format },
+        },
       };
     });
   }
@@ -164,10 +178,7 @@ export class TextbooksService {
         )
       ).filter((b) => b.courseId === null || b.courseId === cls.courseId);
       const caps = await textbookCapsOf(tx);
-      const capCents = capOfLevel(
-        caps.capsCents.map((c) => c ?? 0),
-        cls.level,
-      );
+      const { capCents } = capOfClass(caps, cls.level, books);
       const cost = booksCost(books, capCents, caps.tolerancePercent);
       return {
         classGroupId,
@@ -183,44 +194,174 @@ export class TextbooksService {
 
   /**
    * What the books of each class of a year cost, proposals and approved ones, against the cap of
-   * its year of course: the warning the teachers' board needs before deciding (TXB-1).
+   * its year of course lowered by the format of the books, with the excess and whether the
+   * motivated deliberation of the teachers' board covers it: the prospect by year of course and
+   * course of study the board needs before deciding (TXB-1, TXT-1).
    */
   costs(ctx: SchoolContext, schoolYearId: string): Promise<TextbookCosts> {
     requireAnyRole(ctx, STAFF_ROLES);
     return this.actions.read(ctx, async (tx) => {
       const caps = await textbookCapsOf(tx);
       const classes = await tx
-        .select()
+        .select({ cls: classGroups, courseName: courses.name })
         .from(classGroups)
+        .leftJoin(courses, eq(courses.id, classGroups.courseId))
         .where(eq(classGroups.schoolYearId, schoolYearId))
         .orderBy(asc(classGroups.level), asc(classGroups.section));
       const adoptions = (
         await this.rows(tx, eq(textbookAdoptions.schoolYearId, schoolYearId))
       ).filter((a) => a.status !== 'rejected' && !a.cancellation);
-      return classes.map((cls) => {
+      const motivations = (await this.motivationRows(tx, schoolYearId)).filter(
+        (m) => !m.cancellation,
+      );
+      return classes.map(({ cls, courseName }) => {
         const books = adoptions.filter(
           (b) =>
             b.level === cls.level &&
             b.section === cls.section &&
             (b.courseId === null || b.courseId === cls.courseId),
         );
-        const capCents = capOfLevel(
-          caps.capsCents.map((c) => c ?? 0),
-          cls.level,
-        );
+        const { baseCapCents, capCents, reductionPercent } = capOfClass(caps, cls.level, books);
         const cost = booksCost(books, capCents, caps.tolerancePercent);
+        // The deliberation of the course of study wins over the one for the whole year of course.
+        const motivation =
+          motivations.find((m) => m.level === cls.level && m.courseId === cls.courseId) ??
+          motivations.find((m) => m.level === cls.level && m.courseId === null) ??
+          null;
+        const { verdict, excessCents } = capVerdict({
+          totalCents: cost.totalCents,
+          capCents,
+          tolerancePercent: caps.tolerancePercent,
+          motivated: motivation !== null,
+        });
         return {
           classGroupId: cls.id,
           level: cls.level,
           section: cls.section,
+          courseId: cls.courseId,
+          courseName: courseName ?? null,
           totalCents: cost.totalCents,
           capCents,
+          baseCapCents,
+          reductionPercent,
+          excessCents,
           overCap: cost.overCap,
           overTolerance: cost.overTolerance,
+          verdict,
+          motivationId: motivation?.id ?? null,
+          motivationReference: motivation?.reference ?? null,
           unpricedBooks: cost.unpriced,
         };
       });
     });
+  }
+
+  /** The prospect as CSV, to attach to the deliberation of the teachers' board. */
+  async costsCsv(ctx: SchoolContext, schoolYearId: string): Promise<string> {
+    const rows = await this.costs(ctx, schoolYearId);
+    return textbookCostsCsv(
+      rows.map((r) => ({
+        level: r.level,
+        courseName: r.courseName ?? null,
+        section: r.section,
+        totalCents: r.totalCents,
+        baseCapCents: r.baseCapCents ?? null,
+        reductionPercent: r.reductionPercent ?? 0,
+        capCents: r.capCents,
+        excessCents: r.excessCents ?? 0,
+        verdict: r.verdict ?? 'no_cap',
+        motivationReference: r.motivationReference ?? null,
+        unpricedBooks: r.unpricedBooks,
+      })),
+    );
+  }
+
+  /** The motivated deliberations of a year, annulled ones included. */
+  capMotivations(ctx: SchoolContext, schoolYearId: string): Promise<CapMotivation[]> {
+    requireAnyRole(ctx, STAFF_ROLES);
+    return this.actions.read(ctx, (tx) => this.motivationRows(tx, schoolYearId));
+  }
+
+  /**
+   * The presidenza records the motivated deliberation of the teachers' board for a year of
+   * course (and course of study): one in force at a time, annulled to be replaced.
+   */
+  recordCapMotivation(ctx: SchoolContext, input: RecordCapMotivation): Promise<CreatedResponse> {
+    requireAnyRole(ctx, PRESIDENZA_ROLES);
+    const id = newId('textbookCapMotivation');
+    return this.actions.write(ctx, async (tx) => {
+      const deliberation = input.deliberationId
+        ? await requireAuthorisingDeliberation(tx, input.deliberationId, ['teachers_board'])
+        : null;
+      const reference = input.reference ?? deliberation?.reference ?? '';
+      await tx.insert(textbookCapMotivations).values({
+        id,
+        schoolId: ctx.schoolId,
+        schoolYearId: input.schoolYearId,
+        level: input.level,
+        courseId: input.courseId ?? null,
+        motivation: input.motivation,
+        reference,
+        deliberationId: deliberation?.id ?? null,
+        recordedBy: ctx.userId,
+      });
+      if (deliberation)
+        await linkDeliberation(tx, ctx, deliberation.id, 'textbook_cap_motivation', id);
+      return {
+        result: { id },
+        record: {
+          action: 'textbook.cap_motivation',
+          targetId: id,
+          details: { level: input.level, courseId: input.courseId ?? null, reference },
+        },
+      };
+    });
+  }
+
+  cancelCapMotivation(
+    ctx: SchoolContext,
+    id: string,
+    input: CancelRequest,
+  ): Promise<CreatedResponse> {
+    requireAnyRole(ctx, PRESIDENZA_ROLES);
+    return this.actions.write(ctx, async (tx) => {
+      const [row] = await tx
+        .select()
+        .from(textbookCapMotivations)
+        .where(eq(textbookCapMotivations.id, id));
+      if (!row) throw notFound('motivation_not_found', 'Delibera motivata inesistente.');
+      if (row.cancelledAt)
+        throw unprocessable('already_cancelled', 'La delibera motivata è già annullata.');
+      await tx
+        .update(textbookCapMotivations)
+        .set(cancellationBy(ctx, input.reason))
+        .where(eq(textbookCapMotivations.id, id));
+      return {
+        result: { id },
+        record: { action: 'textbook.cap_motivation_cancel', targetId: id, details: input },
+      };
+    });
+  }
+
+  private async motivationRows(
+    tx: TenantTransaction,
+    schoolYearId: string,
+  ): Promise<CapMotivation[]> {
+    const rows = await tx
+      .select()
+      .from(textbookCapMotivations)
+      .where(eq(textbookCapMotivations.schoolYearId, schoolYearId))
+      .orderBy(asc(textbookCapMotivations.level), asc(textbookCapMotivations.createdAt));
+    return rows.map((m) => ({
+      id: m.id,
+      schoolYearId: m.schoolYearId,
+      level: m.level,
+      courseId: m.courseId,
+      motivation: m.motivation,
+      reference: m.reference,
+      deliberationId: m.deliberationId,
+      cancellation: cancellationOf(m),
+    }));
   }
 
   private async rows(tx: TenantTransaction, where: ReturnType<typeof and>): Promise<Adoption[]> {
@@ -239,6 +380,7 @@ export class TextbooksService {
       subjectId: a.subjectId,
       subjectName,
       kind: a.kind,
+      format: a.format,
       isbn: a.isbn,
       title: a.title,
       authors: a.authors,
@@ -275,4 +417,24 @@ export class TextbooksService {
     if (!row) throw notFound('adoption_not_found', 'Proposta inesistente.');
     return row;
   }
+}
+
+/**
+ * The cap of a class: the school's cap of its year of course, lowered by the school's reduction
+ * when every required book is mixed or digital (DM 781/2013).
+ */
+function capOfClass(
+  caps: TextbookCapsSettings,
+  level: number,
+  books: readonly { format: Adoption['format']; required: boolean }[],
+): { baseCapCents: number | null; capCents: number | null; reductionPercent: number } {
+  const baseCapCents = capOfLevel(
+    caps.capsCents.map((c) => c ?? 0),
+    level,
+  );
+  const reduced = capForFormats(baseCapCents, books, {
+    mixedPercent: caps.mixedReductionPercent ?? DEFAULT_FORMAT_REDUCTIONS.mixedPercent,
+    digitalPercent: caps.digitalReductionPercent ?? DEFAULT_FORMAT_REDUCTIONS.digitalPercent,
+  });
+  return { baseCapCents, ...reduced };
 }

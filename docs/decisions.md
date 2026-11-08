@@ -2721,3 +2721,24 @@ Da verificare:
 - **Dirigenza**: si pubblica dai ruoli (`principal`, `vice_principal`, `dsga`); i recapiti
   istituzionali (art. 13, c. 1, lett. d) restano un contenuto a mano della sezione «Telefono e
   posta elettronica», non escono dall'organigramma.
+
+### 2026-11-08 — Formato dei libri e tetto ridotto: scelte della scuola (TXT-1)
+
+Ogni adozione ha il formato del DM 781/2013: cartaceo con contenuti digitali (tipo a, il valore
+di partenza e quello delle adozioni già registrate), misto (tipo b), solo digitale (tipo c). Il
+tetto della classe si abbassa della riduzione «misto» quando tutti i libri obbligatori sono misti
+o digitali, della riduzione «digitale» quando sono tutti solo digitali; basta un cartaceo per
+tenere il tetto pieno. Le due riduzioni (10% e 30% all'inizio) sono parametri della scuola
+(`schools.textbook_mixed_reduction_percent`, `textbook_digital_reduction_percent`, nel gruppo
+`TEXTBOOK_CAPS`), perché la norma va verificata anno per anno. Lo sforamento oltre il tetto è
+coperto solo da una delibera motivata del collegio registrata per anno di corso e indirizzo (o per
+tutto l'anno di corso), e solo entro la tolleranza della scuola: oltre, il prospetto dice «oltre
+lo sforamento ammesso» qualunque cosa deliberi il collegio. La delibera motivata è un atto: si
+annulla con motivo, non si riscrive. Il prospetto si scarica in CSV e si allega al verbale.
+
+Da verificare:
+- **Riduzioni per formato** (DM 781/2013, art. 3 e allegato; note successive sui tetti): se valgono
+  ancora per l'anno in corso il 10% con tutti i testi in versione mista e il 30% con tutti in
+  versione digitale. Sono parametri della scuola, correggibili senza codice.
+- **Classe con libri misti e solo digitali insieme**: il registro applica la riduzione «misto» (la
+  più prudente per le famiglie); verificare se la norma la prevede così.

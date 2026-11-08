@@ -569,6 +569,22 @@ export const ADOPTION_KIND_LABELS: Record<string, string> = {
   confirmation: 'Conferma',
 };
 
+/** The format of a textbook (DM 781/2013): tipo a, b, c. */
+export const TEXTBOOK_FORMAT_LABELS: Record<string, string> = {
+  print_with_digital: 'Cartaceo con contenuti digitali',
+  mixed: 'Misto, cartaceo e digitale',
+  digital: 'Solo digitale',
+};
+
+/** Where the books of a class stand against the cap: words, not only a colour. */
+export const CAP_VERDICT_LABELS: Record<string, [string, string]> = {
+  no_cap: ['Tetto non impostato', ''],
+  within: ['Entro il tetto', 'green'],
+  covered: ['Coperto dalla delibera motivata', 'green'],
+  needs_motivation: ['Serve la delibera motivata', 'amber'],
+  over_tolerance: ['Oltre lo sforamento ammesso', 'red'],
+};
+
 export const STUDY_GROUP_LABELS: Record<string, string> = {
   religion: 'Religione cattolica',
   religion_alternative: 'Attività alternativa',
