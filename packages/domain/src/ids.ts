@@ -149,6 +149,7 @@ export const ID_PREFIXES = {
   staffCertificate: 'scf',
   staffDecree: 'dcr',
   pushSubscription: 'psb',
+  protocolPreservation: 'pcs',
 } as const;
 
 export type IdEntity = keyof typeof ID_PREFIXES;

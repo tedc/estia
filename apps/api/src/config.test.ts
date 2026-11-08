@@ -28,6 +28,17 @@ describe('loadConfig', () => {
     expect(() => loadConfig({ ...MINIMAL, PAYMENTS_DRIVER: 'nexi' })).toThrow(/PAYMENTS_DRIVER/);
   });
 
+  it('never runs the fake conservatore in production', () => {
+    expect(loadConfig(MINIMAL).PRESERVATION_DRIVER).toBe('fake');
+    expect(loadConfig({ ...MINIMAL, NODE_ENV: 'production' }).PRESERVATION_DRIVER).toBe('none');
+    expect(() =>
+      loadConfig({ ...MINIMAL, NODE_ENV: 'production', PRESERVATION_DRIVER: 'fake' }),
+    ).toThrow(/PRESERVATION_DRIVER: the fake preservation driver is for development only/);
+    expect(() => loadConfig({ ...MINIMAL, PRESERVATION_DRIVER: 'parer' })).toThrow(
+      /PRESERVATION_DRIVER/,
+    );
+  });
+
   it('refuses a short secret', () => {
     expect(() => loadConfig({ ...MINIMAL, AUTH_SECRET: 'corto' })).toThrow(/AUTH_SECRET/);
   });

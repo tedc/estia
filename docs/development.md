@@ -133,6 +133,10 @@ mettila in `.env` con `VAPID_SUBJECT=mailto:…` e riavvia API e worker. Poi in 
 «Attiva su questo dispositivo». Il browser accetta il service worker solo da `https` o da
 `localhost`. Senza chiavi la pagina dice che il push non è attivo e il worker lo scrive nel log.
 
+**Conservazione del registro di protocollo** (PROT-1): `PRESERVATION_DRIVER` = `fake` (in
+sviluppo e nei test, pacchetti `FAKE-…`) o `none` (nessun conservatore: si versa a mano). In
+produzione `fake` è rifiutato all'avvio e il valore predefinito è `none`.
+
 ## Test end-to-end della webapp
 
 ```sh

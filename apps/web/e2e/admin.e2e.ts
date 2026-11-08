@@ -1473,3 +1473,47 @@ test('parametri: la presidenza sceglie da quando la prova di una verifica si mos
   }
   await expectAccessible(page);
 });
+
+test('protocollo: invia al conservatore il registro giornaliero di un giorno passato', async ({
+  page,
+}) => {
+  await signInWithPassword(page, demo().principalEmail);
+  await page.waitForURL(/\/(oggi|segreteria)$/);
+  await page.goto('/segreteria/protocollo');
+  await expect(page.getByRole('heading', { name: 'Conservazione' })).toBeVisible();
+  // The title shows while the block loads: wait for its content.
+  await expect(page.getByRole('heading', { name: 'Da inviare' })).toBeVisible();
+  const send = page.getByRole('button', { name: /^Invia il registro del/ }).first();
+  // Every past day of the month may already be sent by an earlier run.
+  if (await send.isVisible()) {
+    await send.click();
+    await expect(
+      page.getByRole('status').filter({ hasText: 'Registro inviato al conservatore' }).last(),
+    ).toBeVisible();
+  }
+  await expect(page.getByRole('cell', { name: /^FAKE-/ }).first()).toBeVisible();
+  await expectAccessible(page);
+});
+
+test('parametri: la presidenza sceglie come si conserva il registro di protocollo', async ({
+  page,
+}) => {
+  await signInWithPassword(page, demo().principalEmail);
+  await page.waitForURL(/\/(oggi|segreteria)$/);
+  await page.goto('/segreteria/parametri');
+  const days = page.getByLabel('Entro quanti giorni lavorativi');
+  await expect(days).toHaveValue('1');
+  const form = page.locator('form').filter({ has: days });
+  for (const value of ['2', '1']) {
+    await days.fill(value);
+    await form.getByRole('button', { name: 'Salva' }).click();
+    await expect(
+      page
+        .getByRole('status')
+        .filter({ hasText: 'Conservazione del registro di protocollo salvata' })
+        .last(),
+    ).toBeVisible();
+    await expect(page.getByLabel('Entro quanti giorni lavorativi')).toHaveValue(value);
+  }
+  await expectAccessible(page);
+});

@@ -5,6 +5,25 @@ Breve: i dettagli stanno nei commit e nei documenti.
 
 
 
+## 2026-11-08: registro giornaliero di protocollo in conservazione (PROT-1)
+
+Entrato: PROT-1. `POST protocol/preservations` (un giorno passato, una volta:
+`register_day_not_over`, 409 `already_exists`), `…/:id/retry`, `GET protocol/preservations`, `GET
+…/due` (giorni da inviare con scadenza); tabella `protocol_preservations` (migrazioni 0233 tabella e
+colonne, 0234 RLS, grant e trigger che rende definitivo un invio `sent`); `PreservationGateway` con
+il solo driver finto (`PRESERVATION_DRIVER`, `none` in produzione); versamento a mano con
+`packageId` e l'impronta del file versato (`sha256_required`, `sha256_mismatch`); parametri della
+scuola `GET/POST /school/preservation-settings` (modo, giorni vuoti, giorni lavorativi, sabato) con
+il blocco in Parametri e il blocco «Conservazione» nel Protocollo; la scadenza salta il santo
+patrono e le chiusure del calendario. Dalla revisione: nessuna riscrittura di un invio riuscito
+(`delivery_in_progress`, aggiornamenti con condizione, trigger), il toast dice il rifiuto del
+conservatore, «Invia di nuovo» solo per i rifiutati. `pnpm check` verde con il database: dominio
+694, db 201, api 808 (`prot-1.e2e.test.ts` 6), web 17; Playwright dei due test PROT-1 verde in dev.
+Aperto: il conservatore vero, l'invio automatico dal worker ([PROT-9](tasks/PROT-9.md)), il
+pacchetto con i metadati AgID, «Da verificare» in `docs/decisions.md`. Fuori da PROT-1, falliscono
+in dev come prima: Playwright SUB-7 «firmato sul foglio» (accessibilità), «bozza dell'orario»,
+`teacher.e2e.ts` «trova la sua giornata».
+
 ## 2026-11-08: presenze per punto all'ordine del giorno (DEL-2)
 
 Entrato: DEL-2. Due colonne su `meeting_attendance` (`left_before_agenda_item_id`,

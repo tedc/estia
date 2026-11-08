@@ -311,6 +311,14 @@ export const schools = pgTable(
     extraHoursSubstitutionUnit: text('extra_hours_substitution_unit').notNull().default('lesson'),
     // What a push says on the lock screen (NOT-3): `kind` of news or only `generic` news.
     pushDetail: text('push_detail').notNull().default('kind'),
+    // The daily register of protocol sent to preservation (PROT-1): through the conservatore
+    // linked to the registro (`service`) or by hand on its portal (`manual`), whether a day with no
+    // entry is sent too, and within how many working days after the day.
+    preservationMode: text('preservation_mode').notNull().default('service'),
+    preservationSendsEmptyDays: boolean('preservation_sends_empty_days').notNull().default(true),
+    preservationDeadlineDays: smallint('preservation_deadline_days').notNull().default(1),
+    // Whether the office works on Saturday, which then counts as a working day for the deadline.
+    preservationWorkingSaturday: boolean('preservation_working_saturday').notNull().default(false),
     // Days of notice for convening a collegial body (school regulations).
     convocationNoticeDays: smallint('convocation_notice_days').notNull().default(5),
     // The notice by kind of body where the regulations set another ({"school_council": 7}); a
@@ -393,6 +401,10 @@ export const schools = pgTable(
       sql`${t.extraHoursSubstitutionUnit} in ('lesson', 'minutes')`,
     ),
     check('schools_push_detail_check', sql`${t.pushDetail} in ('kind', 'generic')`),
+    check(
+      'schools_preservation_check',
+      sql`${t.preservationMode} in ('service', 'manual') and ${t.preservationDeadlineDays} between 1 and 10`,
+    ),
     check('schools_convocation_notice_check', sql`${t.convocationNoticeDays} between 0 and 60`),
     check(
       'schools_convocation_notice_by_kind_check',

@@ -131,6 +131,11 @@ describe.skipIf(!HAS_TEST_DATABASE)('school criteria, end to end', () => {
         approvers: 'presidenza',
       },
     ],
+    [
+      'preservation-settings',
+      { mode: 'service', sendsEmptyDays: true, deadlineWorkingDays: 1, workingSaturday: false },
+      { mode: 'manual', sendsEmptyDays: false, deadlineWorkingDays: 2, workingSaturday: true },
+    ],
   ] as const;
 
   it('reads the defaults of the law and the usual practice', async () => {

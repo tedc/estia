@@ -19,6 +19,7 @@ import type {
   MeetingSettings,
   OrganisationSettings,
   PersonalMinutesSettings,
+  PreservationSettings,
   PublicOrganigramSettings,
   PushSettings,
   RecoveryOptOutSettings,
@@ -86,6 +87,7 @@ import {
   DEFAULT_MINUTES_LABELS,
   DEFAULT_MINUTES_TEMPLATE,
   DEFAULT_PERSONAL_MINUTES_POLICY,
+  DEFAULT_PRESERVATION_POLICY,
   DEFAULT_PUBLIC_ORGANIGRAM,
   DEFAULT_PUBLIC_REGISTER_KINDS,
   DEFAULT_PUBLICATION_DAYS,
@@ -119,6 +121,8 @@ import {
   type MinutesLabels,
   PEOPLE_PUBLISH_RULES,
   type PersonalMinutesPolicy,
+  type PreservationMode,
+  type PreservationPolicy,
   PUSH_DETAILS,
   type PublicNoticeKind,
   type PublicOrganigramChoice,
@@ -132,6 +136,7 @@ import {
   type ReportHourRounding,
   type RiskThresholds,
   type Role,
+  rolesWith,
   SCHOOL_PUBLISH_RULES,
   STAFF_CERTIFICATE_FORMS,
   STAFF_CERTIFICATE_SIGNERS,
@@ -1242,6 +1247,34 @@ export const PUSH: CriteriaGroup<PushSettings> = {
 export async function pushDetailOf(tx: TenantTransaction): Promise<PushDetail> {
   const school = await schoolOf(tx);
   return school ? PUSH.read(school).detail : DEFAULT_PUSH_DETAIL;
+}
+
+/**
+ * How the daily register of protocol goes to preservation (PROT-1): through the conservatore or
+ * by hand, whether empty days are sent, within how many working days. Changed by the presidenza
+ * or the DSGA, who answer for the protocol service.
+ */
+export const PRESERVATION: CriteriaGroup<PreservationSettings> = {
+  action: 'school.preservation_settings',
+  writers: [...new Set([...rolesWith('presidenza'), ...rolesWith('protocol.cancel')])],
+  read: (s) => ({
+    mode: s.preservationMode as PreservationMode,
+    sendsEmptyDays: s.preservationSendsEmptyDays,
+    deadlineWorkingDays: s.preservationDeadlineDays,
+    workingSaturday: s.preservationWorkingSaturday,
+  }),
+  write: (i) => ({
+    preservationMode: i.mode,
+    preservationSendsEmptyDays: i.sendsEmptyDays,
+    preservationDeadlineDays: i.deadlineWorkingDays,
+    preservationWorkingSaturday: i.workingSaturday,
+  }),
+};
+
+/** The preservation policy of the school of the transaction. */
+export async function preservationPolicyOf(tx: TenantTransaction): Promise<PreservationPolicy> {
+  const school = await schoolOf(tx);
+  return school ? PRESERVATION.read(school) : DEFAULT_PRESERVATION_POLICY;
 }
 
 export { schoolOf };

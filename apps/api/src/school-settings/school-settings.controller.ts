@@ -43,6 +43,8 @@ import {
   OrganisationSettingsSchema,
   type PersonalMinutesSettings,
   PersonalMinutesSettingsSchema,
+  type PreservationSettings,
+  PreservationSettingsSchema,
   type PublicOrganigramSettings,
   PublicOrganigramSettingsSchema,
   type PushSettings,
@@ -118,6 +120,7 @@ import {
   MEETINGS,
   ORGANISATION,
   PERSONAL_MINUTES,
+  PRESERVATION,
   PUBLIC_ORGANIGRAM,
   PUSH,
   RECOVERY_OPT_OUT,
@@ -769,5 +772,20 @@ export class SchoolSettingsController {
     @Body(new ZodValidationPipe(ExtraHoursSettingsSchema)) body: ExtraHoursSettings,
   ) {
     return this.settings.updateCriteria(ctx, EXTRA_HOURS, body);
+  }
+
+  /** How the daily register of protocol goes to preservation (PROT-1). */
+  @Get('preservation-settings')
+  @ApiOkResponse({ schema: openApiSchema(PreservationSettingsSchema) })
+  preservation(@CurrentSchool() ctx: SchoolContext) {
+    return this.settings.criteria(ctx, PRESERVATION);
+  }
+
+  @Post('preservation-settings')
+  updatePreservation(
+    @CurrentSchool() ctx: SchoolContext,
+    @Body(new ZodValidationPipe(PreservationSettingsSchema)) body: PreservationSettings,
+  ) {
+    return this.settings.updateCriteria(ctx, PRESERVATION, body);
   }
 }

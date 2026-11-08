@@ -357,6 +357,18 @@ export const PROTOCOL_DIRECTION_LABELS: Record<string, string> = {
   internal: 'Interno',
 };
 
+/** How the daily register of protocol goes to preservation (PROT-1). */
+export const PRESERVATION_MODE_LABELS: Record<string, string> = {
+  service: 'Dal registro, al conservatore collegato',
+  manual: 'A mano, sul portale del conservatore',
+};
+
+export const PRESERVATION_STATUS_LABELS: Record<string, string> = {
+  pending: 'In invio',
+  sent: 'Conservato',
+  failed: 'Rifiutato',
+};
+
 export const NOTICE_KIND_LABELS: Record<string, string> = {
   decree: 'Decreto',
   deliberation: 'Delibera',

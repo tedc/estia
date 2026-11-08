@@ -2927,3 +2927,48 @@ Da verificare: chi entra ed esce più volte (esce al punto 2, rientra al 4) non 
 servirebbe una tabella di movimenti; se un regolamento d'istituto contasse la presenza all'appello
 iniziale per tutta la seduta (art. 37 d.lgs. 297/1994 e regolamenti), diventerebbe un gruppo di
 `criteria.ts`.
+
+### 2026-11-08 — Registro giornaliero di protocollo in conservazione (PROT-1)
+
+**Contesto.** Il registro giornaliero di protocollo va trasmesso al sistema di conservazione entro
+la giornata lavorativa successiva (DPCM 3 dicembre 2013, art. 7, c. 5). Il conservatore cambia da
+scuola a scuola (accreditato, del ministero, di una rete) e molte scuole oggi lo versano a mano sul
+portale del conservatore.
+
+**Decisione.** Un invio per scuola e giorno (`protocol_preservations`, unico su `school_id, date`)
+con l'impronta del CSV inviato, il canale e l'esito (`pending`, `sent`, `failed`). Il registro parla
+con il conservatore attraverso `PreservationGateway` (`apps/api/src/protocol/preservation-gateway.ts`), come
+pagoPA e la PEC: c'è solo il driver finto (`PRESERVATION_DRIVER=fake`, pacchetti `FAKE-…`, rifiuto
+simulato con `simulateRefusal`), rifiutato in produzione, dove il valore predefinito è `none`. La
+chiamata al conservatore avviene fuori dalla transazione: prima la riga `pending`, poi l'esito; il
+driver vero deve usare l'id dell'invio come chiave di idempotenza. Un invio rifiutato si rimanda
+sulla stessa riga (`retry`), un invio riuscito non cambia più; ogni passo è in `audit_log`.
+Ibrido carta/digitale: con `packageId` la segreteria registra un versamento fatto a mano sul
+portale del conservatore (anche quando il servizio non risponde). Le scelte sono della scuola
+(`GET/POST /school/preservation-settings`, presidenza e DSGA): `mode` (`service` dal registro, `manual` a
+mano; all'inizio `service`), `sendsEmptyDays` (all'inizio sì), `deadlineWorkingDays` (all'inizio
+1) e `workingSaturday` (all'inizio no). I giorni lavorativi della scadenza saltano domeniche,
+festività nazionali, il sabato se la segreteria non lavora e le chiusure di tutta la scuola del
+calendario di tipo `local_holiday` (il santo patrono) e `school_closure` (le vacanze no: la
+segreteria lavora). Al conservatore il servizio manda il registro intero, anche il contenuto delle
+registrazioni riservate.
+
+**Dopo la revisione (integrazione).** Un invio `sent` non cambia più: l'aggiornamento dell'esito ha
+la condizione `status <> 'sent'` e un trigger della migrazione 0234 rifiuta qualsiasi modifica di
+una riga `sent`; una risposta del conservatore arrivata dopo resta solo in `audit_log`
+(`protocol.preservation_late_outcome`). `retry` blocca la riga (`FOR UPDATE`), la rimette
+`pending` prima di chiamare il conservatore e rifiuta con 409 `delivery_in_progress` un invio
+`pending` di meno di 5 minuti (limite tecnico, non della scuola). Il versamento a mano porta
+`sha256`, l'impronta del file versato (calcolata nel browser, il file non lascia il computer): deve
+essere il registro intero o quello che legge chi registra, con le riservate oscurate
+(`sha256_mismatch`), e si conserva quella, così l'impronta corrisponde al file che ha davvero il
+conservatore.
+
+**Alternative scartate.** Chiamare il conservatore dentro la transazione (un commit fallito dopo
+un'accettazione lascerebbe un pacchetto senza traccia); una riga per tentativo (i tentativi sono
+in `audit_log`, la tabella resta una riga per giorno, quella che si legge).
+
+**Da verificare.** Se al conservatore vada il registro intero o quello con le riservate oscurate
+(DPO e manuale di conservazione); il formato del pacchetto con i metadati AgID (driver vero); chi
+cambia i parametri (presidenza e chi ha `protocol.cancel`); se le chiusure di plesso fermino anche la
+segreteria (oggi contano solo quelle di tutta la scuola).
