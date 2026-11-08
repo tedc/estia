@@ -26,6 +26,26 @@ export const DEFAULT_QUORUM_RULES: Readonly<Record<BodyKind, QuorumRule>> = {
   glo: 'half_plus_one',
 };
 
+/**
+ * The bodies whose register of deliberations every member of the staff reads; those of the
+ * others (a class council, a GLO) only their members and the administration. Only the publicity
+ * on the albo of the acts of the school council is law (D.Lgs. 297/1994, art. 43): the rest is a
+ * choice of the school, this is the register's suggestion.
+ */
+export const DEFAULT_PUBLIC_REGISTER_KINDS: readonly BodyKind[] = [
+  'teachers_board',
+  'school_council',
+  'executive_board',
+];
+
+/** Whether the whole staff reads the register of a kind of body, with the school's choice. */
+export function isPublicRegister(
+  kind: BodyKind,
+  publicKinds: readonly BodyKind[] = DEFAULT_PUBLIC_REGISTER_KINDS,
+): boolean {
+  return publicKinds.includes(kind);
+}
+
 /** The members needed for a valid meeting. */
 export function quorumRequired(members: number, rule: QuorumRule): number {
   if (members <= 0) return 1;

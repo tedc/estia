@@ -57,6 +57,11 @@ export const schools = pgTable(
     // perfetto»), and what a tie does. Default: half plus one, the chair prevails.
     quorumAllKinds: bodyKindEnum('quorum_all_kinds').array().notNull().default(sql`'{}'`),
     tieRule: text('tie_rule').notNull().default('chair_prevails'),
+    /** Bodies whose register of deliberations the whole staff reads (CONF-8). */
+    publicRegisterBodyKinds: bodyKindEnum('public_register_body_kinds')
+      .array()
+      .notNull()
+      .default(sql`'{teachers_board,school_council,executive_board}'`),
     // Limits of the CCNL for the personnel desk (packages/domain/src/staff-requests.ts).
     staffHolidayDays: smallint('staff_holiday_days').notNull().default(32),
     staffPersonalDays: smallint('staff_personal_days').notNull().default(3),

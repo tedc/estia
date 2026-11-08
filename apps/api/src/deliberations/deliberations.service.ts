@@ -19,7 +19,13 @@ import {
   schools,
   type TenantTransaction,
 } from '@registro/db';
-import { type BodyKind, deliberationReference, newId, voteOutcome } from '@registro/domain';
+import {
+  type BodyKind,
+  deliberationReference,
+  isPublicRegister,
+  newId,
+  voteOutcome,
+} from '@registro/domain';
 import { and, asc, desc, eq, isNotNull, max, sql } from 'drizzle-orm';
 import { meetingOf, membersOf, requireBodyRole } from '../bodies/bodies.service';
 import {
@@ -34,7 +40,7 @@ import { SchoolActions } from '../common/actions';
 import { forbidden, notFound, unprocessable } from '../common/api-errors';
 import { cancellationBy, cancellationOf } from '../register/cancellation';
 import type { SchoolContext } from '../school-context/school-context';
-import { deliberationRulesOf } from '../school-settings/criteria';
+import { deliberationRulesOf, publicRegisterKindsOf } from '../school-settings/criteria';
 import { linkDeliberation, requireAuthorisingDeliberation } from './authorising';
 
 const REFUSALS = {
@@ -43,13 +49,6 @@ const REFUSALS = {
   no_votes: 'Nessun voto espresso.',
   chair_vote_required: 'Parità: indica come ha votato il presidente, il cui voto prevale.',
 } as const;
-
-/** Bodies whose register of deliberations every member of the staff reads. */
-const PUBLIC_REGISTER: readonly BodyKind[] = [
-  'teachers_board',
-  'school_council',
-  'executive_board',
-];
 
 /** Who deliberates the limits on assessments: the teachers' board or the school council. */
 const LIMITS_BODIES: readonly BodyKind[] = ['teachers_board', 'school_council'];
@@ -332,8 +331,9 @@ function deliberationOf(d: Row, at: Date, position: number): Deliberation {
 }
 
 /**
- * The deliberations of the teachers' board and of the councils are read by the staff; those of
- * other bodies (a class council, a GLO) by its members and the administration.
+ * The deliberations of the bodies the school opens to the staff (by default the teachers' board
+ * and the councils, `/school/deliberation-settings`) are read by the staff; those of other bodies
+ * (a class council, a GLO) by its members and the administration.
  */
 async function requireRegisterAccess(
   tx: TenantTransaction,
@@ -341,7 +341,8 @@ async function requireRegisterAccess(
   body: typeof collegialBodies.$inferSelect,
 ) {
   if (isAdmin(ctx)) return;
-  if (PUBLIC_REGISTER.includes(body.kind) && hasAnyRole(ctx, STAFF_ROLES)) return;
+  if (hasAnyRole(ctx, STAFF_ROLES) && isPublicRegister(body.kind, await publicRegisterKindsOf(tx)))
+    return;
   const members = await membersOf(tx, body);
   if (!members.some((m) => m.userId === ctx.userId))
     throw forbidden('not_a_member', 'Vedono le delibere i componenti dell’organo e la segreteria.');

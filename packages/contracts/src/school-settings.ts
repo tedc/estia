@@ -71,6 +71,11 @@ export const DeliberationSettingsSchema = z.object({
   /** Bodies that meet validly only with every member present («collegio perfetto»). */
   allMembersFor: z.array(z.enum(BODY_KINDS)).max(20),
   tieRule: z.enum(['chair_prevails', 'rejected']),
+  /**
+   * Bodies whose register of deliberations every member of the staff reads (CONF-8); the others
+   * only their members and the administration. Left out on a change, it stays as it is.
+   */
+  publicRegisterFor: z.array(z.enum(BODY_KINDS)).max(20).optional(),
 });
 
 /** Limits of the CCNL applied by the personnel desk (PERS-3). */
