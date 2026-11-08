@@ -73,3 +73,50 @@ export function dropoutRisk(
     signals,
   };
 }
+
+/**
+ * Who reads the dropout-risk signals of a class, chosen by the school after its impact assessment
+ * (GDPR art. 35, `docs/compliance/dpia-rischio-dispersione.md`): its teachers and the
+ * administration (the default, as before), only the coordinator and the presidenza, only the
+ * presidenza, or nobody (the signals are not computed). Values are added, never renamed.
+ */
+export const DROPOUT_RISK_AUDIENCES = [
+  'class_teachers',
+  'coordinator',
+  'presidenza',
+  'off',
+] as const;
+export type DropoutRiskAudience = (typeof DROPOUT_RISK_AUDIENCES)[number];
+export const DEFAULT_DROPOUT_RISK_AUDIENCE: DropoutRiskAudience = 'class_teachers';
+
+/** What the reader is for the class: the access rules of the API decide each flag. */
+export interface DropoutRiskReader {
+  /** Dirigente or vicepreside. */
+  presidenza: boolean;
+  /** The administration of the school (presidenza and segreteria). */
+  admin: boolean;
+  /** The coordinator of the class. */
+  coordinator: boolean;
+  /** A teacher with a valid teaching post in the class. */
+  classTeacher: boolean;
+}
+
+/** Whether the reader sees the dropout-risk signals of the class under the school's choice. */
+export function mayReadDropoutRisk(
+  reader: DropoutRiskReader,
+  audience: DropoutRiskAudience = DEFAULT_DROPOUT_RISK_AUDIENCE,
+): boolean {
+  switch (audience) {
+    case 'off':
+      return false;
+    case 'presidenza':
+      return reader.presidenza;
+    case 'coordinator':
+      return reader.presidenza || reader.coordinator;
+    case 'class_teachers':
+      return reader.admin || reader.classTeacher;
+    default:
+      // An audience this version does not know: the narrowest reading.
+      return false;
+  }
+}

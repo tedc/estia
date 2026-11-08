@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dropoutRisk, gradeDistribution, gradeTrend } from './statistics';
+import { dropoutRisk, gradeDistribution, gradeTrend, mayReadDropoutRisk } from './statistics';
 
 describe('gradeDistribution', () => {
   it('counts whole grades', () => {
@@ -59,5 +59,35 @@ describe('dropoutRisk', () => {
       level: 'high',
       signals: ['grades_falling', 'notes', 'insufficient_subjects'],
     });
+  });
+});
+
+describe('mayReadDropoutRisk', () => {
+  const teacher = { presidenza: false, admin: false, coordinator: false, classTeacher: true };
+  const coordinator = { ...teacher, coordinator: true };
+  const secretary = { presidenza: false, admin: true, coordinator: false, classTeacher: false };
+  const principal = { presidenza: true, admin: true, coordinator: false, classTeacher: false };
+
+  it('lets the teachers of the class and the administration read by default', () => {
+    expect(mayReadDropoutRisk(teacher)).toBe(true);
+    expect(mayReadDropoutRisk(secretary)).toBe(true);
+    expect(mayReadDropoutRisk(principal, 'class_teachers')).toBe(true);
+  });
+
+  it('narrows to the coordinator and the presidenza', () => {
+    expect(mayReadDropoutRisk(teacher, 'coordinator')).toBe(false);
+    expect(mayReadDropoutRisk(secretary, 'coordinator')).toBe(false);
+    expect(mayReadDropoutRisk(coordinator, 'coordinator')).toBe(true);
+    expect(mayReadDropoutRisk(principal, 'coordinator')).toBe(true);
+  });
+
+  it('narrows to the presidenza, or to nobody', () => {
+    expect(mayReadDropoutRisk(coordinator, 'presidenza')).toBe(false);
+    expect(mayReadDropoutRisk(principal, 'presidenza')).toBe(true);
+    expect(mayReadDropoutRisk(principal, 'off')).toBe(false);
+  });
+
+  it('reads an unknown audience as the narrowest', () => {
+    expect(mayReadDropoutRisk(principal, 'later' as never)).toBe(false);
   });
 });

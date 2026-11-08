@@ -879,6 +879,30 @@ test('parametri: la presidenza sceglie da quando uno studente è vicino al limit
   await expectAccessible(page);
 });
 
+test('parametri: la presidenza sceglie chi vede i segnali di rischio di abbandono', async ({
+  page,
+}) => {
+  await signInWithPassword(page, demo().principalEmail);
+  await page.waitForURL(/\/(oggi|segreteria)$/);
+  await page.goto('/segreteria/parametri');
+  const label = 'Chi vede i segnali di rischio di abbandono';
+  const field = page.getByRole('button', { name: new RegExp(`${label}$`) });
+  await expect(field).toContainText('I docenti della classe');
+  const form = page.locator('form').filter({ has: field });
+  for (const [value, text] of [
+    ['coordinator', 'Solo il coordinatore'],
+    ['class_teachers', 'I docenti della classe'],
+  ] as const) {
+    await pick(form, label, value);
+    await form.getByRole('button', { name: 'Salva' }).click();
+    await expect(
+      page.getByRole('status').filter({ hasText: 'Soglie di assenze e rischio salvate' }).last(),
+    ).toBeVisible();
+    await expect(page.getByRole('button', { name: new RegExp(`${label}$`) })).toContainText(text);
+  }
+  await expectAccessible(page);
+});
+
 test('parametri: la presidenza sceglie quanti giorni prima arriva il promemoria dei colloqui', async ({
   page,
 }) => {
