@@ -5,6 +5,23 @@ Breve: i dettagli stanno nei commit e nei documenti.
 
 
 
+## 2026-11-08: desiderata dei docenti dal registro (ORA-5)
+
+Entrato: ORA-5. Il docente scrive i desiderata da `/personale/desiderata` (`GET`/`POST
+timetable-generator/my-wishes`) se la scuola li accoglie ed entro la sua scadenza; regole della
+scuola in `timetable_settings` (`wishes_deadline`, `wish_kinds`, `wishes_min_free_days`) nella
+«Settimana» del generatore; esito per desiderata con il motivo (`packages/domain/src/timetable-wishes.ts`)
+sull'orario pubblicato e in ogni bozza, con «accolti N su M» nell'elenco delle bozze.
+All'integrazione: la segreteria salva le condizioni di un docente anche se la scuola ha stretto le
+regole dopo i desiderata già scritti (si controllano solo quelli cambiati; caso in
+`ora-5.e2e.test.ts`); a finestra chiusa la pagina dice «Si scrivevano fino al …». Migrazioni
+0196-0197. `pnpm check` verde con il database (api 670); `ora-5.e2e.test.ts` (7) e
+`packages/db/src/timetable-planning.test.ts` verdi.
+Aperto: e2e web «desiderata per l’orario» di `teacher.e2e.ts` non verificato: l'API di sviluppo
+sulla 3101 non si è riavviata dopo la build (`my-wishes` risponde 404), va riavviata e rilanciato
+con `admin.e2e.ts`. Nessuna notifica al docente quando si apre o si chiude la finestra o quando l'orario è
+pubblicato (potrebbe usare le notifiche dello sportello, PERS-1); «Da verificare» in `docs/decisions.md`.
+
 ## 2026-11-08: supplenze, quello che SUB-6 aveva lasciato aperto (SUB-8)
 
 Entrato: SUB-8. Avviso alle famiglie quando l'ultima entrata o uscita della classe si annulla

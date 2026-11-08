@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { API_URL, WEB_URL } from './demo-school';
 import { demo, expectAccessible, pick, signInWithPassword } from './fixtures';
 
 test.describe('docente', () => {
@@ -102,6 +103,51 @@ test.describe('docente', () => {
     await expect(dialog.getByText('frazioni.json')).toBeVisible();
     // Before the day after the test it stays with the teacher.
     await expect(dialog.getByRole('button', { name: 'Mostra alla classe' })).toBeDisabled();
+    await expectAccessible(page);
+  });
+
+  test('desiderata per l’orario: il docente li scrive entro la scadenza della scuola', async ({
+    page,
+    browser,
+  }) => {
+    const school = demo();
+    // The presidenza takes the wishes this year, until a deadline, through the API.
+    const office = await browser.newContext();
+    const principal = await office.newPage();
+    await signInWithPassword(principal, school.principalEmail);
+    await principal.waitForURL(/\/(oggi|segreteria)$/);
+    const api = async <T>(method: 'GET' | 'POST', path: string, data?: unknown): Promise<T> => {
+      const response = await principal.request.fetch(`${API_URL}${path}`, {
+        method,
+        headers: { origin: WEB_URL, 'x-school-id': school.schoolId },
+        ...(data === undefined ? {} : { data }),
+      });
+      expect(response.ok(), `${method} ${path}: ${await response.text()}`).toBe(true);
+      return (await response.json()) as T;
+    };
+    const [year] = await api<{ id: string }[]>('GET', '/school-years');
+    if (!year) throw new Error('No school year');
+    await api('POST', '/timetable-generator/settings', {
+      schoolYearId: year.id,
+      days: [1, 2, 3, 4, 5],
+      morningSlots: 6,
+      profile: 'liceo',
+      acceptsWishes: true,
+      wishesDeadline: '2099-12-31',
+    });
+    await office.close();
+
+    await signInWithPassword(page, school.teacherEmail);
+    await expect(page).toHaveURL(/\/oggi$/);
+    await page.goto('/personale/desiderata');
+    await expect(page.getByRole('heading', { name: 'Desiderata per l’orario' })).toBeVisible();
+    await expect(page.getByText('Si scrivono fino al 31/12/2099')).toBeVisible();
+    await expectAccessible(page);
+    await page.getByRole('checkbox', { name: 'Venerdì' }).check({ force: true });
+    await pick(page, 'Ingresso dalla', '2');
+    await page.getByRole('button', { name: 'Invia i desiderata' }).click();
+    await expect(page.getByRole('status').filter({ hasText: 'Desiderata inviati' })).toBeVisible();
+    await expect(page.getByText(/^Inviati il/)).toBeVisible();
     await expectAccessible(page);
   });
 });

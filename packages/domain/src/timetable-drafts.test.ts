@@ -100,6 +100,28 @@ describe('prepareSolverInput', () => {
     expect(input.week).toEqual({ days: [1, 2, 3, 4, 5], morningSlots: 6 });
   });
 
+  it('leaves out the kinds of wish the school does not take (ORA-5)', () => {
+    const terms = [
+      {
+        teacherId: 'a',
+        unavailable: [],
+        maxPerDay: null,
+        freeDayAmong: [5],
+        startFrom: 2,
+        endBy: null,
+      },
+    ];
+    const posts = [post('t1', { subjectId: 'ita', teacherId: 'a' })];
+    const only = (wishKinds: PlanningSettings['wishKinds']) =>
+      prepareSolverInput({ ...settings, ...(wishKinds ? { wishKinds } : {}) }, posts, terms, {
+        seed: 1,
+        iterations: 100,
+      }).input.teachers;
+    expect(only(undefined)).toEqual([{ id: 'a', wishes: { freeDayAmong: [5], startFrom: 2 } }]);
+    expect(only(['start_from'])).toEqual([{ id: 'a', wishes: { startFrom: 2 } }]);
+    expect(only(['end_by'])).toEqual([{ id: 'a' }]);
+  });
+
   it('says what is missing before generating', () => {
     const { problems } = prepareSolverInput(
       settings,

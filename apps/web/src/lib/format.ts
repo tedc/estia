@@ -687,3 +687,10 @@ export const NOTE_KIND_LABELS: Record<string, string> = {
 export function noteLabel(note: { kind: string; category: { label: string } | null }): string {
   return note.category?.label ?? NOTE_KIND_LABELS[note.kind] ?? note.kind;
 }
+
+/** The kinds of wish (desiderata) for the timetable a school may take (ORA-5). */
+export const WISH_KIND_LABELS: Record<string, string> = {
+  free_day: 'Giorno libero fra alcuni giorni',
+  start_from: 'Ingresso da un’ora (per esempio dalla 2ª)',
+  end_by: 'Uscita entro un’ora',
+};

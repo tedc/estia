@@ -18,7 +18,7 @@ Titillium Web, colori del Ministero (`#0066CC`, `#003366`), icone Phosphor, cont
 su React Aria in tutte le schermate (`apps/web/src/components/fields.tsx`; negli e2e `pick`,
 `fillDate`, `fillTime` di `apps/web/e2e/fixtures.ts`). Dettagli: `docs/ui-design.md`.
 
-Migrazioni fino a 0195. `pnpm check` verde l'8/11 con il database attivo: dominio 556, db 160,
+Migrazioni fino a 0197. `pnpm check` verde l'8/11 con il database attivo: dominio 556, db 160,
 api 649, web 12. E2e della webapp rilanciati l'8/11 **in dev**, contro API e web già accesi sulla
 3101/3100 (`reuseExistingServer`: la build non serve): 60 su 60 con FAM-1 (il registro sul
 telefono di `phone.e2e.ts` a volte fallisce per lo scorrimento laterale con la macchina carica:
@@ -85,7 +85,11 @@ permessi e circolari col foglio; «Da verificare» in `docs/decisions.md`). SUB-
 famiglie quando l'ultima entrata o uscita si annulla, avviso anche da `POST class-events`, chi
 anticipa firma la propria materia o come supplente, scelta `anticipationSignature`; migrazioni
 0194-0195; aperti: e2e web di `admin.e2e.ts` da rilanciare dopo aver riavviato l'API di sviluppo,
-che serviva un `dist` vecchio; «Da verificare» in `docs/decisions.md`). Il worker acceso va riavviato dopo la build: chiama
+che serviva un `dist` vecchio; «Da verificare» in `docs/decisions.md`). ORA-5 fatta l'8/11 (desiderata
+dei docenti dal registro, `/personale/desiderata`, con le regole della scuola nella «Settimana» del
+generatore; migrazioni 0196-0197; aperti: e2e web di `teacher.e2e.ts` «desiderata» da lanciare dopo aver riavviato l'API di
+sviluppo, nessuna notifica della finestra dei desiderata; «Da
+verificare» in `docs/decisions.md`). Il worker acceso va riavviato dopo la build: chiama
 la funzione nuova della 0168.
 
 0. **Generatore dell'orario** (richiesta dell'umano del 4/11, `docs/plans/2026-11-04-generatore-orario.md`):

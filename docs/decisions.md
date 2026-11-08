@@ -2435,3 +2435,30 @@ gruppo); il valore iniziale `both` per entrambe le scelte; chi segna «firmato s
 materia dell'assente (oggi no: motivo `anticipation_own_subject`; si cambia scegliendo `substitute`).
 Restano all'umano: permessi firmati per un'uscita anticipata decisa la mattina, e se le presenze dei
 singoli studenti debbano mostrare l'entrata o l'uscita della classe.
+
+## 2026-11-08 — I desiderata li scrive il docente, con le regole della scuola (ORA-5)
+
+Il docente scrive i propri desiderata (giorno libero fra alcuni giorni, ingresso da un'ora, uscita
+entro un'ora) da `/personale/desiderata`, nella stessa riga di `teacher_timetable_terms` che la
+segreteria già usava: il docente tocca solo i desiderata, le ore in cui non c'è e il massimo al
+giorno restano della segreteria. Sono scelte della scuola, in `timetable_settings` con la settimana
+del generatore e cambiate dalla presidenza nella stessa schermata: se li accoglie (c'era già),
+l'ultimo giorno per scriverli (compreso, ora italiana; vuoto = nessuna scadenza), i tipi accolti
+(predefiniti tutti e tre) e fra almeno quanti giorni si sceglie il giorno libero (predefinito 1,
+come prima). Un tipo tolto dopo che i docenti lo hanno scritto non entra più nelle bozze nuove
+(`prepareSolverInput` lo lascia fuori). Dopo la scadenza il docente non scrive più: la segreteria
+può ancora correggere per lui. Quando la segreteria salva le condizioni di un docente, solo i
+desiderata che aggiunge o cambia seguono le regole di oggi: quelli già scritti e rimandati uguali
+non bloccano il salvataggio delle ore in cui non c'è o del massimo al giorno (all'integrazione).
+L'esito si calcola sulla bozza (`wishOutcomes`, dominio): accolto o no, e il motivo: «non c'è
+posto» quando le ore del docente non entrano nella settimana con quel desiderata (capienza contata
+con le ore in cui non c'è e il massimo al giorno), altrimenti i giorni o le ore che le classi hanno
+occupato; «generata senza i desiderata» se la scuola non li accoglieva quando la bozza è stata
+chiesta. Il docente vede l'esito sull'ultima bozza pubblicata dell'anno; la presidenza vede in ogni
+bozza quanti desiderata accoglie su quanti e l'esito per docente.
+
+**Da verificare**: la scadenza è un giorno compreso, ora italiana (un'ora precisa vorrebbe una
+colonna `timestamptz`); un desiderata per tipo, senza «al massimo due fra i tre» né priorità fra
+desiderata; nessuna precedenza fra docenti (legge 104, figli piccoli, più scuole), da decidere con
+l'umano; il motivo «le regole delle classi non hanno lasciato posto» elenca le ore fuori dal
+desiderata, non prova che fosse impossibile.

@@ -1373,6 +1373,20 @@
       "when": 1794164061574,
       "tag": "0195_cover_anticipation_signature_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 196,
+      "version": "7",
+      "when": 1794166108063,
+      "tag": "0196_timetable_wish_rules",
+      "breakpoints": true
+    },
+    {
+      "idx": 197,
+      "version": "7",
+      "when": 1794166126613,
+      "tag": "0197_timetable_wish_rules_rls",
+      "breakpoints": true
     }
   ]
 }

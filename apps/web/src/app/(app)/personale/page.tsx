@@ -30,7 +30,7 @@ import {
  * Every request is protocolled when submitted; the principal (or the DSGA, for ATA) decides.
  */
 export default function MyRequestsPage() {
-  const { call } = useSession();
+  const { call, can } = useSession();
   const toast = useToast();
   const today = todayIso();
   const [kind, setKind] = useState<(typeof STAFF_REQUEST_KINDS)[number]>('holiday');
@@ -58,6 +58,11 @@ export default function MyRequestsPage() {
             <Link className="btn line" href="/personale/fascicolo">
               Il mio fascicolo
             </Link>
+            {can.teacher ? (
+              <Link className="btn line" href="/personale/desiderata">
+                Desiderata per l’orario
+              </Link>
+            ) : null}
             <div className="stats">
               <Stat label="In attesa" value={pending} tone={pending ? 'amber' : undefined} />
               <Stat label="Domande" value={mine.length} />

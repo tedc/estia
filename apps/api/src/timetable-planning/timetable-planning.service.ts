@@ -28,7 +28,13 @@ import {
   teacherTermsProblem,
   teachingLoadProblem,
   type WeekSettingsProblem,
+  type Wishes,
+  type WishesProblem,
+  type WishKind,
+  type WishRulesProblem,
   weekSettingsProblem,
+  wishesProblem,
+  wishRulesProblem,
 } from '@registro/domain';
 import { and, asc, eq, inArray, isNull, ne } from 'drizzle-orm';
 import { ADMIN_ROLES, requireAnyRole } from '../common/access';
@@ -55,7 +61,7 @@ const LOAD_PROBLEMS: Record<TeachingLoadProblem, string> = {
   block_over_max: 'Il blocco non può superare il massimo di ore al giorno.',
 };
 
-const TERMS_PROBLEMS: Record<TeacherTermsProblem, string> = {
+export const TERMS_PROBLEMS: Record<TeacherTermsProblem, string> = {
   unavailable_outside_week: 'Un’ora indicata non c’è nella settimana della scuola.',
   duplicate_unavailable: 'Un’ora è indicata due volte.',
   bad_max_per_day: 'Il massimo di ore al giorno va da 1 a 8.',
@@ -64,6 +70,17 @@ const TERMS_PROBLEMS: Record<TeacherTermsProblem, string> = {
   bad_end: 'L’ora di uscita non c’è nella giornata della scuola.',
   start_after_end: 'L’ora di ingresso viene dopo quella di uscita.',
   no_hours_left: 'Il docente non avrebbe nessuna ora disponibile.',
+};
+
+const WISH_RULES_PROBLEMS: Record<WishRulesProblem, string> = {
+  no_kinds: 'Indica almeno un tipo di desiderata che la scuola accoglie.',
+  duplicate_kind: 'Un tipo di desiderata compare due volte.',
+  bad_min_free_days: 'Il giorno libero si sceglie fra un numero di giorni che la settimana ha.',
+};
+
+export const WISHES_PROBLEMS: Record<WishesProblem, string> = {
+  kind_not_accepted: 'La scuola non accoglie questo tipo di desiderata.',
+  too_few_free_days: 'Il giorno libero va scelto fra più giorni, come ha deciso la scuola.',
 };
 
 /** Rooms a lesson may need: not devices nor other resources. */
@@ -91,6 +108,16 @@ export class TimetablePlanningService {
     requireAnyRole(ctx, ADMIN_ROLES);
     const problem = weekSettingsProblem(input);
     if (problem) throw badRequest(problem, WEEK_PROBLEMS[problem]);
+    const wishRules = wishRulesProblem(
+      {
+        acceptsWishes: input.acceptsWishes,
+        deadline: input.wishesDeadline,
+        kinds: input.wishKinds,
+        minFreeDays: input.wishesMinFreeDays,
+      },
+      input.days.length,
+    );
+    if (wishRules) throw badRequest(wishRules, WISH_RULES_PROBLEMS[wishRules]);
     return this.actions.write(ctx, async (tx) => {
       await yearOf(tx, input.schoolYearId);
       const values = {
@@ -100,6 +127,9 @@ export class TimetablePlanningService {
         afternoonSlots: input.afternoonSlots,
         profile: input.profile,
         acceptsWishes: input.acceptsWishes,
+        wishesDeadline: input.wishesDeadline,
+        wishKinds: input.wishKinds,
+        wishesMinFreeDays: input.wishesMinFreeDays,
         weights: input.weights ?? null,
         updatedBy: ctx.userId,
         updatedAt: new Date(),
@@ -216,6 +246,24 @@ export class TimetablePlanningService {
         );
       const problem = teacherTermsProblem(input, week);
       if (problem) throw badRequest(problem, TERMS_PROBLEMS[problem]);
+      // Only the wishes the office adds or changes must follow the school's current rules: a kind
+      // the school stopped taking, or a free day among fewer days than it now asks, already stays
+      // out of new drafts, and must not block saving the hours away or the daily maximum.
+      const [stored] = await tx
+        .select({
+          freeDayAmong: teacherTimetableTerms.freeDayAmong,
+          startFrom: teacherTimetableTerms.startFrom,
+          endBy: teacherTimetableTerms.endBy,
+        })
+        .from(teacherTimetableTerms)
+        .where(
+          and(
+            eq(teacherTimetableTerms.schoolYearId, input.schoolYearId),
+            eq(teacherTimetableTerms.teacherId, teacherId),
+          ),
+        );
+      const wishes = wishesProblem(changedWishes(input, stored), rulesOf(week));
+      if (wishes) throw badRequest(wishes, WISHES_PROBLEMS[wishes]);
       const values = {
         unavailable: input.unavailable,
         maxPerDay: input.maxPerDay,
@@ -253,7 +301,30 @@ export class TimetablePlanningService {
   }
 }
 
-async function yearOf(tx: TenantTransaction, id: string) {
+/** The wishes of `next` that differ from the stored ones; the unchanged ones are left out. */
+function changedWishes(next: Wishes, stored: Wishes | undefined): Wishes {
+  const sameDays =
+    stored !== undefined &&
+    [...new Set(next.freeDayAmong)].sort((a, b) => a - b).join() ===
+      [...new Set(stored.freeDayAmong)].sort((a, b) => a - b).join();
+  return {
+    freeDayAmong: sameDays ? [] : next.freeDayAmong,
+    startFrom: stored !== undefined && stored.startFrom === next.startFrom ? null : next.startFrom,
+    endBy: stored !== undefined && stored.endBy === next.endBy ? null : next.endBy,
+  };
+}
+
+/** The school's rules for the wishes, from its timetable settings. */
+export function rulesOf(s: typeof timetableSettings.$inferSelect) {
+  return {
+    acceptsWishes: s.acceptsWishes,
+    deadline: s.wishesDeadline,
+    kinds: s.wishKinds as WishKind[],
+    minFreeDays: s.wishesMinFreeDays,
+  };
+}
+
+export async function yearOf(tx: TenantTransaction, id: string) {
   const [year] = await tx
     .select({ id: schoolYears.id })
     .from(schoolYears)
@@ -334,6 +405,9 @@ export async function readPlanning(
           afternoonSlots: settings.s.afternoonSlots,
           profile: settings.s.profile,
           acceptsWishes: settings.s.acceptsWishes,
+          wishesDeadline: settings.s.wishesDeadline,
+          wishKinds: settings.s.wishKinds as WishKind[],
+          wishesMinFreeDays: settings.s.wishesMinFreeDays,
           weights: (settings.s.weights as TimetableWeights | null) ?? null,
           updatedAt: settings.s.updatedAt.toISOString(),
           updatedByName: settings.by,

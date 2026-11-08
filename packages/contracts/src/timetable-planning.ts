@@ -6,6 +6,8 @@ import { TEACHING_KINDS } from './structure';
 export const SCHOOL_PROFILES = ['liceo', 'tecnico', 'professionale', 'artistico'] as const;
 // Kept in sync with packages/domain/src/timetable-drafts.ts.
 export const TIMETABLE_DRAFT_STATUSES = ['queued', 'running', 'done', 'failed'] as const;
+// Kept in sync with packages/domain/src/timetable-wishes.ts.
+export const WISH_KINDS = ['free_day', 'start_from', 'end_by'] as const;
 
 const Weekday = z.number().int().min(1).max(6);
 const Slot = z.number().int().min(1).max(12);
@@ -34,6 +36,15 @@ export const SaveTimetableSettingsSchema = z.object({
   profile: z.enum(SCHOOL_PROFILES),
   /** Whether the teachers' wishes (desiderata) count. */
   acceptsWishes: z.boolean().default(false),
+  /** Last day (included) the teachers write their wishes (ORA-5); null = no deadline. */
+  wishesDeadline: DateSchema.nullable().default(null),
+  /** The kinds of wish the school takes: all three by default. */
+  wishKinds: z
+    .array(z.enum(WISH_KINDS))
+    .max(3)
+    .default([...WISH_KINDS]),
+  /** A free day is chosen among at least this many days (1 = the teacher names the day). */
+  wishesMinFreeDays: z.number().int().min(1).max(6).default(1),
   weights: TimetableWeightsSchema.optional(),
 });
 export type SaveTimetableSettings = z.infer<typeof SaveTimetableSettingsSchema>;
@@ -66,6 +77,26 @@ export const SaveTeacherTermsSchema = z.object({
 });
 export type SaveTeacherTerms = z.infer<typeof SaveTeacherTermsSchema>;
 
+/** A teacher's own wishes for a year (ORA-5): only while the school takes them. */
+export const SaveMyTimetableWishesSchema = z.object({
+  schoolYearId: idOf('schoolYear'),
+  freeDayAmong: z.array(Weekday).max(6).default([]),
+  startFrom: Slot.nullable().default(null),
+  endBy: Slot.nullable().default(null),
+});
+export type SaveMyTimetableWishes = z.infer<typeof SaveMyTimetableWishesSchema>;
+
+/** A wish in a generated draft: met or not, with the reason in Italian. */
+export const WishOutcomeSchema = z.object({
+  kind: z.enum(WISH_KINDS),
+  /** «Giorno libero fra lunedì e venerdì», «Ingresso dalla 2ª ora». */
+  label: z.string(),
+  met: z.boolean(),
+  /** Why it was not possible; null when met. */
+  reason: z.string().nullable(),
+});
+export type WishOutcome = z.infer<typeof WishOutcomeSchema>;
+
 const Updated = { updatedAt: z.string(), updatedByName: z.string() };
 
 export const TimetableSettingsSchema = z.object({
@@ -76,6 +107,9 @@ export const TimetableSettingsSchema = z.object({
   afternoonSlots: z.number(),
   profile: z.enum(SCHOOL_PROFILES),
   acceptsWishes: z.boolean(),
+  wishesDeadline: z.string().nullable(),
+  wishKinds: z.array(z.enum(WISH_KINDS)),
+  wishesMinFreeDays: z.number(),
   weights: TimetableWeightsSchema.nullable(),
   ...Updated,
 });
@@ -168,6 +202,10 @@ export const TimetableDraftSummarySchema = z.object({
   basedOnId: z.string().nullable(),
   /** When two of its hours were last swapped by hand. */
   editedAt: z.string().nullable(),
+  /** The wishes it meets (ORA-5); null until generated. */
+  wishes: z
+    .object({ teachers: z.number(), total: z.number(), met: z.number(), considered: z.boolean() })
+    .nullable(),
 });
 export type TimetableDraftSummary = z.infer<typeof TimetableDraftSummarySchema>;
 
@@ -197,6 +235,14 @@ export const TimetableDraftSchema = TimetableDraftSummarySchema.extend({
   ),
   /** The locked hours: cells of a class, whatever lesson is in them. */
   locked: z.array(z.object({ classGroupId: z.string(), day: z.number(), slot: z.number() })),
+  /** The wishes of each teacher who wrote some, met or not (ORA-5). */
+  wishOutcomes: z.array(
+    z.object({
+      teacherId: z.string(),
+      teacherName: z.string(),
+      outcomes: z.array(WishOutcomeSchema),
+    }),
+  ),
 });
 export type TimetableDraft = z.infer<typeof TimetableDraftSchema>;
 
@@ -229,3 +275,36 @@ export type RegenerateTimetableDraft = z.infer<typeof RegenerateTimetableDraftSc
 /** Publishes a valid draft as the timetable in force of its classes from a date. */
 export const PublishTimetableDraftSchema = z.object({ validFrom: DateSchema });
 export type PublishTimetableDraft = z.infer<typeof PublishTimetableDraftSchema>;
+
+/** What a teacher sees of their wishes for a year (ORA-5). */
+export const MyTimetableWishesSchema = z.object({
+  schoolYearId: z.string(),
+  /** Whether the school takes wishes this year. */
+  accepts: z.boolean(),
+  /** Whether the teacher may write them today. */
+  open: z.boolean(),
+  /** Last day (included) to write them; null = no deadline. */
+  deadline: z.string().nullable(),
+  kinds: z.array(z.enum(WISH_KINDS)),
+  minFreeDays: z.number(),
+  /** The school week, for the choices: null until the school sets it. */
+  week: z.object({ days: z.array(z.number()), slots: z.number() }).nullable(),
+  /** The wishes written; null if none. */
+  wishes: z
+    .object({
+      freeDayAmong: z.array(z.number()),
+      startFrom: z.number().nullable(),
+      endBy: z.number().nullable(),
+      sentAt: z.string().nullable(),
+    })
+    .nullable(),
+  /** The latest published draft of the year and the teacher's wishes in it; null if none. */
+  published: z
+    .object({
+      draftId: z.string(),
+      publishedFrom: z.string(),
+      outcomes: z.array(WishOutcomeSchema),
+    })
+    .nullable(),
+});
+export type MyTimetableWishes = z.infer<typeof MyTimetableWishesSchema>;

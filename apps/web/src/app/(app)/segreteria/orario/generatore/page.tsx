@@ -14,6 +14,7 @@ import {
   TimetableDraftSchema,
   type TimetablePlanning,
   TimetablePlanningSchema,
+  WISH_KINDS,
 } from '@registro/contracts';
 import Link from 'next/link';
 import { type FormEvent, useEffect, useState } from 'react';
@@ -33,7 +34,7 @@ import {
 } from '@/components/ui';
 import { useLoad } from '@/components/use-load';
 import { useCurrentYear } from '@/components/use-year';
-import { formatDate, formatInstant, todayIso, WEEKDAYS } from '@/lib/format';
+import { formatDate, formatInstant, todayIso, WEEKDAYS, WISH_KIND_LABELS } from '@/lib/format';
 
 type Post = TimetablePlanning['posts'][number];
 type Teacher = TimetablePlanning['teachers'][number];
@@ -228,6 +229,9 @@ function WeekBlock({ planning, onSaved }: { planning: TimetablePlanning; onSaved
             afternoonSlots: afternoonDays.length > 0 ? Number(f.get('afternoonSlots') || 0) : 0,
             profile: f.get('profile'),
             acceptsWishes: f.get('acceptsWishes') === 'on',
+            wishesDeadline: String(f.get('wishesDeadline') ?? '') || null,
+            wishKinds: f.getAll('wishKinds').map(String),
+            wishesMinFreeDays: Number(f.get('wishesMinFreeDays') || 1),
             ...(s?.weights ? { weights: s.weights } : {}),
           },
         }),
@@ -306,6 +310,38 @@ function WeekBlock({ planning, onSaved }: { planning: TimetablePlanning; onSaved
         <Checkbox name="acceptsWishes" defaultChecked={s?.acceptsWishes ?? false}>
           La scuola accoglie i desiderata dei docenti (giorno libero, ingresso, uscita)
         </Checkbox>
+        <fieldset className="field">
+          <legend>Desiderata che la scuola accoglie (i docenti li scrivono da «Desiderata»)</legend>
+          <div className="form-row">
+            {WISH_KINDS.map((k) => (
+              <Checkbox
+                key={k}
+                name="wishKinds"
+                value={k}
+                defaultChecked={s ? s.wishKinds.includes(k) : true}
+              >
+                {WISH_KIND_LABELS[k]}
+              </Checkbox>
+            ))}
+          </div>
+        </fieldset>
+        <div className="form-row">
+          <DateField
+            label="Ultimo giorno per scriverli (vuoto = nessuna scadenza)"
+            name="wishesDeadline"
+            defaultValue={s?.wishesDeadline ?? undefined}
+          />
+          <label className="field">
+            Il giorno libero si sceglie fra almeno (giorni)
+            <input
+              name="wishesMinFreeDays"
+              type="number"
+              min={1}
+              max={6}
+              defaultValue={s?.wishesMinFreeDays ?? 1}
+            />
+          </label>
+        </div>
         <div>
           <button type="submit" className="btn accent">
             Salva la settimana
@@ -798,7 +834,7 @@ function DraftsBlock({
                   Blocchi spezzati
                 </th>
                 <th scope="col" className="r">
-                  Desiderata non accolti
+                  Desiderata accolti
                 </th>
                 <th scope="col" className="r">
                   <span className="sr-only">Azioni</span>
@@ -826,7 +862,11 @@ function DraftsBlock({
                     </td>
                     <td className="r num">{d.costs?.teacherGaps ?? '–'}</td>
                     <td className="r num">{d.costs?.blocksBroken ?? '–'}</td>
-                    <td className="r num">{d.costs?.wishesUnmet ?? '–'}</td>
+                    <td className="r num">
+                      {d.wishes && d.wishes.total > 0
+                        ? `${d.wishes.met} su ${d.wishes.total}${d.wishes.considered ? '' : ' (non considerati)'}`
+                        : '–'}
+                    </td>
                     <td className="r">
                       {d.status === 'done' ? (
                         <button
@@ -1091,6 +1131,7 @@ function DraftView({
           }))}
         />
       )}
+      {data.wishOutcomes.length > 0 ? <WishOutcomes draft={data} /> : null}
       {publishing ? (
         <Dialog title="Pubblica l’orario" onClose={() => setPublishing(false)}>
           <form className="form" onSubmit={publish}>
@@ -1111,6 +1152,54 @@ function DraftView({
         </Dialog>
       ) : null}
     </div>
+  );
+}
+
+/** The teachers' wishes in a draft (ORA-5): how many it meets and, for each, why not. */
+function WishOutcomes({ draft }: { draft: TimetableDraft }) {
+  const w = draft.wishes;
+  return (
+    <section style={{ marginTop: 16 }} aria-labelledby="draft-wishes">
+      <h3 id="draft-wishes" className="label">
+        Desiderata dei docenti
+        {w ? `: ${w.met} accolti su ${w.total}, di ${w.teachers} docenti` : ''}
+        {w && !w.considered ? ' (la bozza è stata generata senza i desiderata)' : ''}
+      </h3>
+      <Scroll>
+        <table className="table">
+          <thead>
+            <tr>
+              <th scope="col">Docente</th>
+              <th scope="col">Desiderata</th>
+              <th scope="col">Esito</th>
+            </tr>
+          </thead>
+          <tbody>
+            {draft.wishOutcomes.flatMap((t) =>
+              t.outcomes.map((o, i) => (
+                <tr key={`${t.teacherId}.${o.kind}`}>
+                  {i === 0 ? (
+                    <th scope="row" rowSpan={t.outcomes.length}>
+                      {t.teacherName}
+                    </th>
+                  ) : null}
+                  <td>{o.label}</td>
+                  <td>
+                    {o.met ? (
+                      <span className="tag green">Accolto</span>
+                    ) : (
+                      <>
+                        <span className="tag amber">Non accolto</span> {o.reason}
+                      </>
+                    )}
+                  </td>
+                </tr>
+              )),
+            )}
+          </tbody>
+        </table>
+      </Scroll>
+    </section>
   );
 }
 

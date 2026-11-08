@@ -9,6 +9,7 @@ import {
   BriefcaseIcon,
   BusIcon,
   CalendarBlankIcon,
+  CalendarCheckIcon,
   CalendarDotsIcon,
   ChalkboardIcon,
   ChartBarIcon,
@@ -398,6 +399,9 @@ function navigation(session: Session, todo: number | null): NavGroup[] {
           ? []
           : [{ href: '/comunicazioni', label: 'Comunicazioni', prefix: true }]),
         { href: '/personale', label: 'Sportello del personale' },
+        ...(can.teacher
+          ? [{ href: '/personale/desiderata', label: 'Desiderata per l’orario' }]
+          : []),
         { href: '/organigramma', label: 'Organigramma' },
         ...(decides
           ? [{ href: '/segreteria/personale', label: 'Ferie e permessi da decidere' }]
@@ -484,6 +488,7 @@ const NAV_ICONS: [prefix: string, icon: PhosphorIcon][] = [
   ['/libri', BookOpenIcon],
   ['/competenze', MedalIcon],
   ['/statistiche', ChartBarIcon],
+  ['/personale/desiderata', CalendarCheckIcon],
   ['/personale', BriefcaseIcon],
   ['/notifiche', BellIcon],
   ['/famiglia', UsersThreeIcon],

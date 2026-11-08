@@ -32,6 +32,7 @@ import {
   type SolverResult,
   solveTimetable,
   swapHours,
+  wishTally,
 } from '@registro/domain';
 import { and, desc, eq, gte, inArray, isNull, lte, notInArray, or } from 'drizzle-orm';
 import { ADMIN_ROLES, hasCapability, requireAnyRole } from '../common/access';
@@ -40,6 +41,7 @@ import { badRequest, forbidden, notFound, unprocessable } from '../common/api-er
 import type { SchoolContext } from '../school-context/school-context';
 import { namesOf, prepareFrom } from './prepare';
 import { readPlanning } from './timetable-planning.service';
+import { outcomesIn } from './wishes.service';
 
 type DraftRow = typeof timetableDrafts.$inferSelect;
 type Tx = TenantTransaction;
@@ -285,6 +287,16 @@ export class TimetableDraftsService {
           ];
         }),
         locked: locked.map((h) => ({ classGroupId: h.classId, day: h.day, slot: h.slot })),
+        wishOutcomes: result
+          ? input.teachers
+              .map((t) => ({
+                teacherId: t.id,
+                teacherName: names.teacherOf(t.id),
+                outcomes: outcomesIn(input, result.placements, t.id, names.classOf),
+              }))
+              .filter((t) => t.outcomes.length > 0)
+              .sort((a, b) => a.teacherName.localeCompare(b.teacherName, 'it'))
+          : [],
       };
     });
   }
@@ -454,5 +466,11 @@ function summaryOf(d: DraftRow, requestedByName: string): TimetableDraftSummary 
     publishedFrom: d.publishedFrom,
     basedOnId: d.basedOn,
     editedAt: d.editedAt?.toISOString() ?? null,
+    wishes: result
+      ? {
+          ...wishTally(d.input as SolverInput, result.placements),
+          considered: (d.input as SolverInput).respectWishes,
+        }
+      : null,
   };
 }
