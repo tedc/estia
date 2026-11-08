@@ -15,6 +15,46 @@ import { campuses } from './structure';
 import { users } from './users';
 
 /**
+ * A delegation of the principal (D.Lgs. 165/2001, art. 25, c. 5, PERS-5): in writing, to a named
+ * person (the vicario, or a role the school allows: `schools.delegate_roles`), for one power
+ * (`DELEGABLE_CAPABILITIES` of the domain) between two dates, with the protocol number of the act
+ * when there is one. While in force the delegate exercises that power like the principal, who
+ * keeps it. An act: given by the principal, revoked by cancellation, never edited.
+ */
+export const principalDelegations = pgTable(
+  'principal_delegations',
+  {
+    ...tenantColumns(),
+    principalId: text('principal_id')
+      .notNull()
+      .references(() => users.id),
+    delegateId: text('delegate_id')
+      .notNull()
+      .references(() => users.id),
+    capability: text('capability').notNull(),
+    startsOn: date('starts_on').notNull(),
+    endsOn: date('ends_on').notNull(),
+    // The protocol number of the written act, «0000042/2026», if the school registered it.
+    protocolSignature: text('protocol_signature'),
+    ...cancellationColumns(),
+  },
+  (t) => [
+    tenantKey('principal_delegations', t),
+    index('principal_delegations_delegate_idx').on(t.delegateId, t.capability),
+    check('principal_delegations_dates_check', sql`${t.endsOn} >= ${t.startsOn}`),
+    check(
+      'principal_delegations_capability_check',
+      sql`${t.capability} in ('staff_requests.decide_teachers')`,
+    ),
+    check('principal_delegations_self_check', sql`${t.delegateId} <> ${t.principalId}`),
+    check(
+      'principal_delegations_protocol_check',
+      sql`${t.protocolSignature} is null or btrim(${t.protocolSignature}) <> ''`,
+    ),
+  ],
+);
+
+/**
  * A request of the personnel desk (sportello): ferie, a permit, a leave, an illness notice (with
  * the number of the telematic certificate at most, never the diagnosis), a strike. Registered in
  * the incoming protocol when submitted; decided once by the principal or the DSGA, which turns it
@@ -52,10 +92,25 @@ export const staffRequests = pgTable(
     decisionProtocolEntryId: text('decision_protocol_entry_id'),
     staffAbsenceId: text('staff_absence_id'),
     hourBankEntryId: text('hour_bank_entry_id'),
+    // On what ground it was decided (PERS-5, `StaffDecisionGround`): `own` power, the school's
+    // `standing` choice of the vicario (CONF-1), a dated `delegation` (then its id). Null on the
+    // requests decided before 8/11 and on those not decided.
+    decisionGround: text('decision_ground'),
+    decisionDelegationId: text('decision_delegation_id'),
     ...cancellationColumns(),
   },
   (t) => [
     tenantKey('staff_requests', t),
+    check(
+      'staff_requests_decision_ground_check',
+      sql`(${t.decisionDelegationId} is null and (${t.decisionGround} is null or ${t.decisionGround} in ('own', 'standing')))
+        or (${t.decisionDelegationId} is not null and ${t.decisionGround} = 'delegation')`,
+    ),
+    sameSchool(
+      'staff_requests_delegation_fk',
+      { schoolId: t.schoolId, column: t.decisionDelegationId },
+      principalDelegations,
+    ),
     index('staff_requests_applicant_idx').on(t.applicantId),
     index('staff_requests_pending_idx').on(t.deciderRole).where(sql`${t.status} = 'pending'`),
     check('staff_requests_dates_check', sql`${t.endsOn} >= ${t.startsOn}`),

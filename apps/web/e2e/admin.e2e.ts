@@ -675,6 +675,26 @@ test('parametri: il dirigente sceglie chi decide ferie e permessi del personale'
   await expect(page.getByRole('status').filter({ hasText: 'Scelta salvata' }).last()).toBeVisible();
 });
 
+test('deleghe: il dirigente sceglie a chi delegare e vede le deleghe in «Ferie e permessi»', async ({
+  page,
+}) => {
+  await signInWithPassword(page, demo().principalEmail);
+  await page.waitForURL(/\/(oggi|segreteria)$/);
+  await page.goto('/segreteria/parametri');
+  const settings = page.getByRole('region', { name: 'Deleghe del dirigente' });
+  await expect(settings.getByText('Chi può ricevere una delega')).toBeVisible();
+  await settings.getByText('L’atto di delega deve avere il numero di protocollo').click();
+  await settings.getByRole('button', { name: 'Salva' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Scelta salvata' })).toBeVisible();
+  await settings.getByText('L’atto di delega deve avere il numero di protocollo').click();
+  await settings.getByRole('button', { name: 'Salva' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Scelta salvata' }).last()).toBeVisible();
+  await page.goto('/segreteria/personale');
+  const block = page.getByRole('region', { name: 'Deleghe del dirigente' });
+  await expect(block.getByText('Nuova delega')).toBeVisible();
+  await expectAccessible(page);
+});
+
 test('parametri: la presidenza sceglie da quando uno studente è vicino al limite di assenze', async ({
   page,
 }) => {

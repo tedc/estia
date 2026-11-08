@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  PrincipalDelegationSchema,
   type StaffRequest,
   StaffRequestDecisionSchema,
   StaffRequestSchema,
@@ -14,6 +15,7 @@ import { useToast } from '@/components/toast';
 import { Block, Dialog, Empty, ErrorNote, Loading, PageHead, Scroll, Stat } from '@/components/ui';
 import { useLoad } from '@/components/use-load';
 import { formatInstant, STAFF_REQUEST_KIND_LABELS } from '@/lib/format';
+import { DelegationsBlock } from './delegations-block';
 
 /**
  * The requests of the personnel desk to decide, as the school chose who decides (CONF-1); by
@@ -22,21 +24,30 @@ import { formatInstant, STAFF_REQUEST_KIND_LABELS } from '@/lib/format';
  * which the presidenza assigns in «Supplenze».
  */
 export default function DecideRequestsPage() {
-  const { call, can } = useSession();
+  const { call, can, me } = useSession();
   const toast = useToast();
   const [rejecting, setRejecting] = useState<StaffRequest | null>(null);
   const [approved, setApproved] = useState<StaffRequest | null>(null);
-  const decides =
+  const byRole =
     can.has('staff_requests.decide_teachers') ||
     can.has('staff_requests.decide_ata') ||
     can.roles.includes('vice_principal');
-  const { data, error, reload } = useLoad(
-    () =>
-      decides
-        ? call('/staff-requests/to-decide', { schema: z.array(StaffRequestSchema) })
-        : Promise.resolve([]),
-    [call, decides],
-  );
+  const { data, error, reload } = useLoad(async () => {
+    // A collaborator decides only on a dated delegation of the principal in force (PERS-5).
+    const delegated =
+      !byRole && can.presidenza
+        ? (
+            await call('/principal-delegations', { schema: z.array(PrincipalDelegationSchema) })
+          ).some((d) => d.inForce && d.delegateId === me.user.id)
+        : false;
+    const decides = byRole || delegated;
+    return {
+      decides,
+      queue: decides
+        ? await call('/staff-requests/to-decide', { schema: z.array(StaffRequestSchema) })
+        : [],
+    };
+  }, [call, byRole, can.presidenza, me.user.id]);
 
   async function decide(r: StaffRequest, status: 'approved' | 'rejected', reason?: string) {
     const ok = await toast.run(
@@ -57,7 +68,8 @@ export default function DecideRequestsPage() {
 
   if (error) return <ErrorNote error={error} retry={reload} />;
   if (!data) return <Loading />;
-  const queue = [...data].sort((a, b) => a.startsOn.localeCompare(b.startsOn));
+  const { decides } = data;
+  const queue = [...data.queue].sort((a, b) => a.startsOn.localeCompare(b.startsOn));
 
   return (
     <>
@@ -157,6 +169,7 @@ export default function DecideRequestsPage() {
           </Scroll>
         </Block>
       )}
+      {can.presidenza ? <DelegationsBlock /> : null}
       {rejecting ? (
         <Dialog
           title={`Respingi la domanda di ${rejecting.applicantName}`}

@@ -5,6 +5,7 @@ import type {
   ConvocationSettings,
   CoverOptionsSettings,
   CoverSettings,
+  DelegationSettings,
   DeliberationSettings,
   GradeScaleSettings,
   HoursSettings,
@@ -35,6 +36,7 @@ import {
   DEFAULT_CONVOCATION_NOTICE_RULES,
   DEFAULT_COVER_CRITERIA,
   DEFAULT_COVER_OPTIONS,
+  DEFAULT_DELEGATION_POLICY,
   DEFAULT_DISABILITY_COMPANION_RATIO,
   DEFAULT_HOURS_REQUIREMENTS,
   DEFAULT_MINUTES_LABELS,
@@ -47,6 +49,8 @@ import {
   DEFAULT_STAFF_DECIDER_POLICY,
   DEFAULT_STAFF_LEAVE_RULES,
   DEFAULT_TIE_RULE,
+  DELEGATE_ROLES,
+  type DelegationPolicy,
   type HoursRequirement,
   knownNoticeByKind,
   MINUTES_PLACEHOLDERS,
@@ -259,6 +263,33 @@ export const STAFF_DECIDERS: CriteriaGroup<StaffDeciderSettings> = {
     staffDsgaRoles: ATA_ROLES.filter((r) => (i.dsgaRoles as readonly string[]).includes(r)),
   }),
 };
+
+/**
+ * The principal's dated delegations (PERS-5): who may receive one and whether the act needs its
+ * protocol number. Like the delegation itself, the principal's own choice. A role the register no
+ * longer allows is skipped; none left reads as the vicario.
+ */
+export const DELEGATIONS: CriteriaGroup<DelegationSettings> = {
+  action: 'school.delegation_settings',
+  writers: ['principal'],
+  read: (s) => {
+    const roles = DELEGATE_ROLES.filter((r) => (s.delegateRoles as readonly string[]).includes(r));
+    return {
+      delegateRoles: roles.length > 0 ? roles : [...DEFAULT_DELEGATION_POLICY.delegateRoles],
+      protocolRequired: s.delegationProtocolRequired,
+    };
+  },
+  write: (i) => ({
+    delegateRoles: DELEGATE_ROLES.filter((r) => i.delegateRoles.includes(r)),
+    delegationProtocolRequired: i.protocolRequired,
+  }),
+};
+
+/** The delegation policy of the school of the transaction. */
+export async function delegationPolicyOf(tx: TenantTransaction): Promise<DelegationPolicy> {
+  const school = await schoolOf(tx);
+  return school ? DELEGATIONS.read(school) : DEFAULT_DELEGATION_POLICY;
+}
 
 /** Who decides the requests of the personnel in the school of the transaction. */
 export async function staffDeciderPolicyOf(tx: TenantTransaction): Promise<StaffDeciderPolicy> {

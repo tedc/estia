@@ -3,6 +3,7 @@ import { ASSESSMENT_KINDS } from './agenda';
 import { PUBLIC_NOTICE_KINDS } from './albo';
 import { BODY_KINDS } from './bodies';
 import { RoleSchema } from './me';
+import { DELEGATE_ROLES } from './staff-requests';
 
 /**
  * Criteria of the school about grades, set by the presidenza after the collegio docenti decides.
@@ -189,6 +190,21 @@ export const StaffDeciderSettingsSchema = z.object({
     .refine((r) => new Set(r).size === r.length, 'each role once'),
 });
 export type StaffDeciderSettings = z.infer<typeof StaffDeciderSettingsSchema>;
+
+/**
+ * The principal's dated delegations (PERS-5): which roles may receive one (the vicario by
+ * default, the collaborators if the school chooses) and whether the act must carry its protocol
+ * number. Changed by the principal only.
+ */
+export const DelegationSettingsSchema = z.object({
+  delegateRoles: z
+    .array(z.enum(DELEGATE_ROLES))
+    .min(1)
+    .max(DELEGATE_ROLES.length)
+    .refine((r) => new Set(r).size === r.length, 'each role once'),
+  protocolRequired: z.boolean(),
+});
+export type DelegationSettings = z.infer<typeof DelegationSettingsSchema>;
 // Kept in sync with packages/domain/src/vocabulary.ts (a test in apps/api checks it).
 export const SCHOOL_PUBLISH_RULES = ['admin', 'staff'] as const;
 export const CAMPUS_PUBLISH_RULES = ['admin', 'site_head', 'staff'] as const;

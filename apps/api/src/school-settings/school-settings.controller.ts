@@ -13,6 +13,8 @@ import {
   CoverOptionsSettingsSchema,
   type CoverSettings,
   CoverSettingsSchema,
+  type DelegationSettings,
+  DelegationSettingsSchema,
   type DeliberationSettings,
   DeliberationSettingsSchema,
   type GradeScaleSettings,
@@ -54,6 +56,7 @@ import {
   COVER,
   COVER_OPTIONS,
   DEFAULT_SCRUTINY_MINUTES,
+  DELEGATIONS,
   DELIBERATIONS,
   GRADE_SCALE,
   HOURS,
@@ -283,6 +286,21 @@ export class SchoolSettingsController {
     @Body(new ZodValidationPipe(StaffDeciderSettingsSchema)) body: StaffDeciderSettings,
   ) {
     return this.settings.updateCriteria(ctx, STAFF_DECIDERS, body);
+  }
+
+  /** The principal's dated delegations: who may receive one, whether the protocol is required. */
+  @Get('delegation-settings')
+  @ApiOkResponse({ schema: openApiSchema(DelegationSettingsSchema) })
+  delegations(@CurrentSchool() ctx: SchoolContext) {
+    return this.settings.criteria(ctx, DELEGATIONS);
+  }
+
+  @Post('delegation-settings')
+  updateDelegations(
+    @CurrentSchool() ctx: SchoolContext,
+    @Body(new ZodValidationPipe(DelegationSettingsSchema)) body: DelegationSettings,
+  ) {
+    return this.settings.updateCriteria(ctx, DELEGATIONS, body);
   }
 
   /** Who may publish communications to the school, a plesso, a class, named people. */

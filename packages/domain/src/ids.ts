@@ -103,6 +103,7 @@ export const ID_PREFIXES = {
   transparencyItem: 'atc',
   staffRequest: 'srq',
   staffContract: 'sct',
+  principalDelegation: 'pdl',
   paymentNotice: 'pay',
   planNeed: 'pnd',
   protocolFile: 'pfl',

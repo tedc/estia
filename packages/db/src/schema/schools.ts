@@ -139,6 +139,11 @@ export const schools = pgTable(
       .default(
         sql`'{secretary,admin_assistant_students,admin_assistant_staff,technical_assistant,school_assistant}'`,
       ),
+    // The principal's dated delegations (PERS-5, `DelegationPolicy` of the domain): which roles
+    // may receive one (the vicario by default; collaborators if the school chooses) and whether
+    // the act must carry its protocol number.
+    delegateRoles: roleEnum('delegate_roles').array().notNull().default(sql`'{vice_principal}'`),
+    delegationProtocolRequired: boolean('delegation_protocol_required').notNull().default(false),
     // Who may publish communications to each scope besides the administration (PublishPolicy of
     // the domain, CONF-4). The defaults are the rule before 8/11: school and plesso from the
     // administration, a class from its teachers, named people from any member of the staff.
@@ -240,6 +245,10 @@ export const schools = pgTable(
     check(
       'schools_staff_teacher_decider_check',
       sql`${t.staffTeacherDecider} in ('principal', 'deputy')`,
+    ),
+    check(
+      'schools_delegate_roles_check',
+      sql`${t.delegateRoles} <@ '{vice_principal,ds_collaborator}'::role[]`,
     ),
     check(
       'schools_publish_rules_check',
