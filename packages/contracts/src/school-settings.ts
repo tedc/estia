@@ -345,3 +345,18 @@ export const MeetingSettingsSchema = z.object({
   meetingDayBlocksPerTeacher: z.number().int().min(1).max(10),
 });
 export type MeetingSettings = z.infer<typeof MeetingSettingsSchema>;
+
+/**
+ * Convocations of substitutes from the graduatorie d'istituto (PERS-9): how many aspirants are
+ * convoked at once, the hours they have to answer, whether who refused a post of a ranking this
+ * year is skipped, whether who already has a post of the school on those days is convoked too,
+ * and what the e-mail says about how to answer (empty: nothing beyond the post and the deadline).
+ */
+export const HiringSettingsSchema = z.object({
+  convokeCount: z.number().int().min(1).max(20),
+  responseHours: z.number().int().min(1).max(168),
+  excludeRefusals: z.boolean(),
+  offerToEmployed: z.boolean(),
+  contactNote: z.string().trim().max(500),
+});
+export type HiringSettings = z.infer<typeof HiringSettingsSchema>;

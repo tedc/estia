@@ -27,6 +27,8 @@ import {
 import {
   addDays,
   checkEnrollmentEnd,
+  HIRING_ROLES,
+  type HiringRole,
   type Id,
   mayGrantRole,
   newId,
@@ -37,6 +39,7 @@ import { hashPassword } from 'better-auth/crypto';
 import { and, asc, eq, gte, inArray, isNull, lte, or } from 'drizzle-orm';
 import {
   ADMIN_ROLES,
+  hasCapability,
   requireAnyRole,
   STAFF_ADMIN_ROLES,
   STAFF_ROLES,
@@ -146,6 +149,32 @@ export class PeopleService {
     const userId = await this.findOrCreateUser({ ...input, taxCode });
     // Nobody gives a role to themselves but the principal, who answers for the whole school.
     if (userId === ctx.userId && !ctx.effectiveRoles.includes('principal'))
+      throw forbidden('not_for_yourself', 'Un ruolo non si assegna a sé stessi.');
+    return userId;
+  }
+
+  /**
+   * The account of an aspirant hired from the graduatorie d'istituto (PERS-9): the office of the
+   * personnel (`staff.admin`) finds or creates the person by email for one of the roles a
+   * supplenza gives, never another; the membership is written by the acceptance itself.
+   */
+  async prepareHiredMember(
+    ctx: SchoolContext,
+    input: { email: string; displayName: string; taxCode: string; role: HiringRole },
+  ): Promise<Id<'user'>> {
+    if (!hasCapability(ctx, 'staff.admin') || !HIRING_ROLES.includes(input.role))
+      throw forbidden('role_required', 'Il tuo ruolo non permette questa operazione.');
+    const taxCode = normalizeTaxCode(input.taxCode);
+    if (!taxCode) throw badRequest('invalid_tax_code', 'Codice fiscale non valido.');
+    // The same person may come back with another address (a past supplenza): the tax code first.
+    const [known] = await this.authDb
+      .select({ id: users.id })
+      .from(users)
+      .where(eq(users.taxCode, taxCode));
+    const userId =
+      (known?.id as Id<'user'> | undefined) ??
+      (await this.findOrCreateUser({ ...input, email: input.email.toLowerCase(), taxCode }));
+    if (userId === ctx.userId)
       throw forbidden('not_for_yourself', 'Un ruolo non si assegna a sé stessi.');
     return userId;
   }

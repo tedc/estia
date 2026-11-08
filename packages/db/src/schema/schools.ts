@@ -187,6 +187,14 @@ export const schools = pgTable(
     // Colloqui generali (MEE-2): how many blocks with the same teacher a family may book for one
     // child on a general meeting afternoon; each afternoon keeps the number it was published with.
     meetingDayBlocksPerTeacher: smallint('meeting_day_blocks_per_teacher').notNull().default(1),
+    // Convocations of substitutes from the graduatorie d'istituto (PERS-9): aspirants convoked at
+    // once, hours to answer, whether who refused is skipped this year, whether who already has a
+    // post of the school on those days is convoked too, what the e-mail says about answering.
+    hiringConvokeCount: smallint('hiring_convoke_count').notNull().default(1),
+    hiringResponseHours: smallint('hiring_response_hours').notNull().default(24),
+    hiringExcludeRefusals: boolean('hiring_exclude_refusals').notNull().default(true),
+    hiringOfferToEmployed: boolean('hiring_offer_to_employed').notNull().default(false),
+    hiringContactNote: text('hiring_contact_note').notNull().default(''),
     // When families and staff may write messages (right to disconnect): weekdays and hours.
     messagingWeekdays: smallint('messaging_weekdays').array().notNull().default(sql`'{1,2,3,4,5}'`),
     messagingFrom: text('messaging_from').notNull().default('08:00'),
@@ -230,6 +238,10 @@ export const schools = pgTable(
     check(
       'schools_meeting_day_blocks_check',
       sql`${t.meetingDayBlocksPerTeacher} between 1 and 10`,
+    ),
+    check(
+      'schools_hiring_check',
+      sql`${t.hiringConvokeCount} between 1 and 20 and ${t.hiringResponseHours} between 1 and 168 and length(${t.hiringContactNote}) <= 500`,
     ),
     check(
       'schools_messaging_check',

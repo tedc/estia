@@ -25,6 +25,8 @@ import {
   GradeScaleSettingsSchema,
   type GradeSettings,
   GradeSettingsSchema,
+  type HiringSettings,
+  HiringSettingsSchema,
   type HoursSettings,
   HoursSettingsSchema,
   type MeetingSettings,
@@ -69,6 +71,7 @@ import {
   DELEGATIONS,
   DELIBERATIONS,
   GRADE_SCALE,
+  HIRING,
   HOURS,
   MEETINGS,
   ORGANISATION,
@@ -449,5 +452,20 @@ export class SchoolSettingsController {
     @Body(new ZodValidationPipe(MeetingSettingsSchema)) body: MeetingSettings,
   ) {
     return this.settings.updateCriteria(ctx, MEETINGS, body);
+  }
+
+  /** Convocations of substitutes (PERS-9): how many at once, hours to answer, who is skipped. */
+  @Get('hiring-settings')
+  @ApiOkResponse({ schema: openApiSchema(HiringSettingsSchema) })
+  hiring(@CurrentSchool() ctx: SchoolContext) {
+    return this.settings.criteria(ctx, HIRING);
+  }
+
+  @Post('hiring-settings')
+  updateHiring(
+    @CurrentSchool() ctx: SchoolContext,
+    @Body(new ZodValidationPipe(HiringSettingsSchema)) body: HiringSettings,
+  ) {
+    return this.settings.updateCriteria(ctx, HIRING, body);
   }
 }

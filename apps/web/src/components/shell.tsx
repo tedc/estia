@@ -23,6 +23,7 @@ import {
   FolderOpenIcon,
   GraduationCapIcon,
   LifebuoyIcon,
+  ListNumbersIcon,
   MedalIcon,
   MegaphoneIcon,
   NewspaperIcon,
@@ -383,6 +384,9 @@ function navigation(session: Session, todo: number | null): NavGroup[] {
     ...(any('appointments.issue', 'compensation.manage')
       ? [{ href: '/segreteria/nomine', label: 'Nomine' }]
       : []),
+    ...(any('staff.admin')
+      ? [{ href: '/segreteria/convocazioni', label: 'Graduatorie e convocazioni' }]
+      : []),
   ];
   if (admin.length > 0) groups.push({ title: 'Amministrazione', items: admin });
   if (can.member) {
@@ -503,6 +507,7 @@ const NAV_ICONS: [prefix: string, icon: PhosphorIcon][] = [
   ['/segreteria/pagamenti', CreditCardIcon],
   ['/segreteria/mof', CoinsIcon],
   ['/segreteria/nomine', SealCheckIcon],
+  ['/segreteria/convocazioni', ListNumbersIcon],
   ['/segreteria', SquaresFourIcon],
 ];
 

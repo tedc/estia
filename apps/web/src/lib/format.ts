@@ -679,3 +679,19 @@ export const NOTE_KIND_LABELS: Record<string, string> = {
 export function noteLabel(note: { kind: string; category: { label: string } | null }): string {
   return note.category?.label ?? NOTE_KIND_LABELS[note.kind] ?? note.kind;
 }
+
+/** Where a convocation of a substitute is (PERS-9). */
+export const CONVOCATION_STATE_LABELS: Record<string, string> = {
+  pending: 'In attesa',
+  expired: 'Scaduta senza risposta',
+  accepted: 'Accettata',
+  refused: 'Rinuncia',
+  withdrawn: 'Ritirata',
+};
+
+/** The e-mail of a convocation, as the worker left it. */
+export const CONVOCATION_MAIL_LABELS: Record<string, string> = {
+  pending: 'email in invio',
+  sent: 'email inviata',
+  failed: 'email non recapitata',
+};

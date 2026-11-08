@@ -16,3 +16,5 @@
 
 Da verificare: il formato dei file delle graduatorie scaricabili dal SIDI e le regole di
 scorrimento (ordine di fascia, completamenti, ripresa delle rinunce).
+
+**Fatto il 8/11:** modulo `apps/api/src/staff-hiring` (importazione delle graduatorie con anteprima, posti, convocazione in ordine di fascia e posizione con le regole della scuola in `GET`/`POST /school/hiring-settings`, risposte; l'accettazione crea account con invito, contratto, protocollo VII.1 e cattedra), email delle convocazioni dal worker, schermata `/segreteria/convocazioni`. Migrazione da generare e punti da verificare in `INTEGRATION-NOTES.md`.
