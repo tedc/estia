@@ -18,7 +18,7 @@ Titillium Web, colori del Ministero (`#0066CC`, `#003366`), icone Phosphor, cont
 su React Aria in tutte le schermate (`apps/web/src/components/fields.tsx`; negli e2e `pick`,
 `fillDate`, `fillTime` di `apps/web/e2e/fixtures.ts`). Dettagli: `docs/ui-design.md`.
 
-Migrazioni fino a 0228. `pnpm check` verde l'8/11 con il database attivo: dominio 681, db 198,
+Migrazioni fino a 0230. `pnpm check` verde l'8/11 con il database attivo: dominio 681, db 198,
 api 788, web 17. E2e della webapp rilanciati l'8/11 **in dev**, contro API e web già accesi sulla
 3101/3100 (`reuseExistingServer`: la build non serve): 60 su 60 con FAM-1 (il registro sul
 telefono di `phone.e2e.ts` a volte fallisce per lo scorrimento laterale con la macchina carica:
@@ -156,7 +156,10 @@ prenotazioni con le campanelle del plesso della classe, regole della scuola in
 `/school/booking-settings`; migrazioni 0227-0228; corretto anche «statistiche, prenotazioni,
 libri» negli e2e web, che ora passa; aperti in `docs/tasks/RES-1.md` e nel diario: giorni di
 chiusura, notifiche, colonna dell'aula nell'import e nella schermata dell'orario, serie intera;
-«Da verificare» chi approva). Gli e2e web
+«Da verificare» chi approva). DEL-1 fatta l'8/11 (votazione segreta delle delibere con
+schede bianche e nulle, niente voto del presidente e parità respinta, la scuola sceglie se le
+schede bianche contano; atto all'albo «A scrutinio segreto»; migrazioni 0229-0230; Playwright
+`admin.e2e.ts` della delibera da rilanciare; «Da verificare» in `docs/decisions.md`). Gli e2e web
 di `admin.e2e.ts` e `teacher.e2e.ts` falliscono (10) solo perché l'API sulla 3101 serve un `dist`
 delle 19:54: riavviarla. Il worker acceso va riavviato dopo la build: chiama
 la funzione nuova della 0168 e `registro_schools_with_pending_convocations()` della 0205.

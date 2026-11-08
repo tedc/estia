@@ -22,6 +22,7 @@ import {
 } from '@registro/db';
 import {
   deliberationReference,
+  deliberationVotesLine,
   newId,
   protocolYearOf,
   publicationDays,
@@ -105,7 +106,7 @@ export class AlboService {
     const reference = deliberationReference(found.d.number, todayInItaly(found.at));
     const body = Buffer.from(
       `${reference}\n\n${found.d.title}\n\n${found.d.text}\n\n` +
-        `Favorevoli ${found.d.votesFor}, contrari ${found.d.votesAgainst}, astenuti ${found.d.abstentions}.\n`,
+        `${deliberationVotesLine(found.d)}\n`,
       'utf8',
     );
     const copy = {

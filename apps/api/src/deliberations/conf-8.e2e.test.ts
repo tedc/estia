@@ -97,6 +97,7 @@ describe.skipIf(!HAS_TEST_DATABASE)('public registers of deliberations, end to e
       allMembersFor: [],
       tieRule: 'rejected',
       publicRegisterFor: ['department', 'teachers_board'],
+      blankBallotsRule: 'not_counted',
     });
   });
 

@@ -614,6 +614,9 @@ export type DeliberationLinkKind = (typeof DELIBERATION_LINK_KINDS)[number];
 /** How the chair voted: it breaks a tie when the rule says so. */
 export const VOTE_CHOICES = ['for', 'against', 'abstain'] as const;
 export type VoteChoice = (typeof VOTE_CHOICES)[number];
+/** How a body voted: by show of hands (`open`) or by ballot (`secret`, DEL-1). */
+export const VOTING_MODES = ['open', 'secret'] as const;
+export type VotingMode = (typeof VOTING_MODES)[number];
 
 /**
  * The direction of a protocol entry (registro di protocollo, DPR 445/2000, art. 53): a document

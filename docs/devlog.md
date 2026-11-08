@@ -5,6 +5,19 @@ Breve: i dettagli stanno nei commit e nei documenti.
 
 
 
+## 2026-11-08: votazione segreta delle delibere (DEL-1)
+
+Entrato: DEL-1. `voting` `open`|`secret` sulla delibera con schede bianche e nulle, niente voto
+del presidente nel segreto (`chair_vote_not_allowed`) e parità respinta; un voto palese con schede
+è rifiutato (`ballots_not_allowed`); riga del verbale «a scrutinio segreto» e atto all'albo con
+«A scrutinio segreto» e le schede (`deliberationVotesLine`); `blankBallotsRule` della scuola in
+`deliberation-settings` e nel blocco «Organi collegiali» di Parametri; campo «Votazione» nel modulo
+della delibera. Migrazioni 0229 (tipo `voting_mode`, colonne e controlli riscritti) e 0230
+(grant di `blank_ballots_rule`). `pnpm check` verde con il database: dominio 686, db 198, api 793
+(`del-1.e2e.test.ts` 4). Aperto: Playwright `admin.e2e.ts` (delibera) non rilanciato, API di
+sviluppo spenta; «Da verificare» in `docs/decisions.md` (quando il voto è segreto, schede bianche,
+limite per tipo di organo).
+
 ## 2026-11-08: prenotazioni settimanali, approvazione e aule nell'orario (RES-1)
 
 Entrato: RES-1. Prenotazioni settimanali tutto o niente (`repeat: { every: 'week', until }`, una

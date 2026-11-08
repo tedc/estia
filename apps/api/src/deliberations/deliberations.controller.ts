@@ -27,7 +27,7 @@ const deliberationId = new ZodValidationPipe(idOf('deliberation'));
 export class DeliberationsController {
   constructor(private readonly deliberations: DeliberationsService) {}
 
-  /** A deliberation on an agenda item: quorum from the attendance, open vote, next number. */
+  /** A deliberation on an agenda item: quorum from the attendance, open or secret vote, next number. */
   @Post('body-meetings/:id/deliberations')
   @ApiOkResponse({ schema: openApiSchema(RecordedDeliberationSchema) })
   record(

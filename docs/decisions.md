@@ -2887,3 +2887,26 @@ prenotazione approvata torni in attesa o che l'approvazione si riscriva.
 **Da verificare**: se per legge o regolamento in alcuni casi debba approvare la presidenza (per
 esempio l'aula magna per le assemblee); ora è una scelta della scuola, con la segreteria
 all'inizio.
+
+## 2026-11-08 — Votazione segreta delle delibere (DEL-1)
+
+Una delibera si vota in modo palese (default) o a scrutinio segreto (`voting` su `deliberations`).
+Nel segreto si registrano solo i totali: favorevoli, contrari, astenuti, schede bianche e nulle,
+tutti insieme non più dei presenti. Il voto di nessuno è noto, quindi il voto del presidente non
+prevale (`chair_vote_not_allowed`): in parità la proposta è respinta, qualunque sia la regola della
+scuola sulla parità, che vale solo per il voto palese (D.Lgs. 297/1994, art. 37, c. 3). Le schede
+nulle non contano mai; le schede bianche per default non contano tra i voti validamente espressi
+(come gli astenuti), ma la scuola può scegliere che contino (`schools.blank_ballots_rule`,
+`deliberation-settings`), perché i regolamenti degli organi lo decidono in modi diversi. Il
+controllo `deliberations_outcome_check` nel segreto vuole solo che un'approvazione abbia più
+favorevoli che contrari: con le schede bianche contate una respinta con più favorevoli è coerente.
+Un voto palese con schede bianche o nulle è rifiutato (`ballots_not_allowed`). Chi scrive il
+verbale sceglie il tipo di votazione; il registro non decide quando il voto deve essere segreto.
+L'atto pubblicato all'albo dice «A scrutinio segreto» con schede bianche e nulle
+(`deliberationVotesLine`, la stessa forma della riga del verbale), così i totali tornano con i
+votanti.
+
+Da verificare: quando il voto deve essere segreto (votazioni che riguardano persone: comitato di
+valutazione, tutor, commissioni) secondo il D.Lgs. 297/1994 e i regolamenti degli organi; se le
+schede bianche contino tra i voti validamente espressi nella prassi prevalente; se serva impedire
+il voto segreto per certi tipi di organo (oggi è ammesso per tutti).

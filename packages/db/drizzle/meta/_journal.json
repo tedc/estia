@@ -1604,6 +1604,20 @@
       "when": 1794176625045,
       "tag": "0228_resource_booking_approval_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 229,
+      "version": "7",
+      "when": 1794177497306,
+      "tag": "0229_deliberation_secret_vote",
+      "breakpoints": true
+    },
+    {
+      "idx": 230,
+      "version": "7",
+      "when": 1794177515711,
+      "tag": "0230_deliberation_secret_vote_rls",
+      "breakpoints": true
     }
   ]
 }

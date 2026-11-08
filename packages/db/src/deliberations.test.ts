@@ -100,6 +100,46 @@ describe.skipIf(!HAS_TEST_DATABASE)('deliberations', () => {
     expect(
       await run((tx) => tx.insert(deliberations).values({ ...deliberation(), number: 1 })),
     ).toMatch(/deliberations_number_unique/);
+    // Blank and invalid ballots only in a secret vote, and counted among the voters.
+    expect(
+      await run((tx) =>
+        tx.insert(deliberations).values({ ...deliberation(), abstentions: 0, blankBallots: 1 }),
+      ),
+    ).toMatch(/deliberations_outcome_check/);
+    const secret = { ...deliberation(), voting: 'secret' as const, number: 10 };
+    expect(
+      await run((tx) =>
+        tx.insert(deliberations).values({ ...secret, blankBallots: 1, invalidBallots: 1 }),
+      ),
+    ).toMatch(/deliberations_votes_check/);
+    // No chair's vote in a secret vote: a tie is only rejected.
+    expect(
+      await run((tx) =>
+        tx.insert(deliberations).values({
+          ...tie,
+          ...secret,
+          votesFor: 2,
+          votesAgainst: 2,
+          chairVote: 'for',
+          decidedByChair: true,
+        }),
+      ),
+    ).toMatch(/deliberations_outcome_check/);
+    expect(
+      await run((tx) =>
+        tx
+          .insert(deliberations)
+          .values({ ...secret, votesFor: 2, votesAgainst: 2, abstentions: 0, outcome: 'approved' }),
+      ),
+    ).toMatch(/deliberations_outcome_check/);
+    // Blank ballots may count against by the school's rule: a rejection with more for is coherent.
+    expect(
+      await run((tx) =>
+        tx
+          .insert(deliberations)
+          .values({ ...secret, abstentions: 0, blankBallots: 1, outcome: 'rejected' }),
+      ),
+    ).toBe('no error');
     expect(
       await run((tx) => tx.insert(deliberations).values({ ...deliberation(), number: 2 })),
     ).toBe('no error');

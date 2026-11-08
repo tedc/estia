@@ -11,18 +11,28 @@ export const DELIBERATION_LINK_KINDS = [
   'textbook_cap_motivation',
 ] as const;
 export const VOTE_CHOICES = ['for', 'against', 'abstain'] as const;
+/** `open`: by show of hands; `secret`: by ballot, only the totals (DEL-1). */
+export const VOTING_MODES = ['open', 'secret'] as const;
 
 const Votes = z.number().int().min(0).max(1000);
 
-/** A deliberation on an item of the meeting's agenda, with the open vote. */
+/** A deliberation on an item of the meeting's agenda, with the vote. */
 export const RecordDeliberationSchema = z.object({
   agendaItemId: idOf('agendaItem'),
   title: z.string().trim().min(3).max(300),
   text: z.string().trim().min(10).max(100_000),
+  /** `open` when left out. A secret vote records only the totals, and no chair's vote. */
+  voting: z.enum(VOTING_MODES).optional(),
   votesFor: Votes,
   votesAgainst: Votes,
   abstentions: Votes,
-  /** How the chair voted: needed on a tie, when the chair's vote prevails. */
+  /** Secret vote only: blank and invalid ballots (schede bianche e nulle). */
+  blankBallots: Votes.optional(),
+  invalidBallots: Votes.optional(),
+  /**
+   * How the chair voted: needed on a tie in an open vote, when the chair's vote prevails. Refused
+   * in a secret vote (`chair_vote_not_allowed`).
+   */
   chairVote: z.enum(VOTE_CHOICES).optional(),
 });
 
@@ -59,6 +69,10 @@ export const DeliberationSchema = z.object({
   votesFor: z.number(),
   votesAgainst: z.number(),
   abstentions: z.number(),
+  voting: z.enum(VOTING_MODES),
+  /** Always 0 in an open vote. */
+  blankBallots: z.number(),
+  invalidBallots: z.number(),
   chairVote: z.enum(VOTE_CHOICES).nullable(),
   decidedByChair: z.boolean(),
   outcome: z.enum(DELIBERATION_OUTCOMES),

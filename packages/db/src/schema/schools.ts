@@ -88,6 +88,8 @@ export const schools = pgTable(
     // perfetto»), and what a tie does. Default: half plus one, the chair prevails.
     quorumAllKinds: bodyKindEnum('quorum_all_kinds').array().notNull().default(sql`'{}'`),
     tieRule: text('tie_rule').notNull().default('chair_prevails'),
+    // In a secret vote, whether blank ballots count among the votes cast (DEL-1). Default: not.
+    blankBallotsRule: text('blank_ballots_rule').notNull().default('not_counted'),
     /** Bodies whose register of deliberations the whole staff reads (CONF-8). */
     publicRegisterBodyKinds: bodyKindEnum('public_register_body_kinds')
       .array()
@@ -452,6 +454,10 @@ export const schools = pgTable(
     check(
       'schools_report_hour_rounding_check',
       sql`${t.reportHourRounding} in ('down', 'nearest', 'up')`,
+    ),
+    check(
+      'schools_blank_ballots_rule_check',
+      sql`${t.blankBallotsRule} in ('not_counted', 'counted')`,
     ),
     check('schools_staff_ata_decider_check', sql`${t.staffAtaDecider} in ('dsga', 'principal')`),
     check(

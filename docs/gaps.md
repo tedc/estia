@@ -40,7 +40,6 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | [ADM-1](tasks/ADM-1.md) | Un DSGA rilegge i flussi della segreteria digitale | umano | — (serve l'umano: un DSGA) |
 | [ORA-7](tasks/ORA-7.md) | Generatore dell'orario per chi usa Argo o Spaggiari: importa ed esporta | difficile | — (all'umano: file di esempio e contatti con Argo e Spaggiari) |
 | [INT-1](tasks/INT-1.md) | Interoperabilità con SIDI, NoiPA e PDND: cosa esiste davvero | umano | — (serve l'umano: credenziali e contatti) |
-| [DEL-1](tasks/DEL-1.md) | Votazione segreta | difficile | — |
 | [DEL-2](tasks/DEL-2.md) | Presenze per punto all'ordine del giorno | difficile | — |
 | [PROT-1](tasks/PROT-1.md) | Registro giornaliero inviato in conservazione | difficile | — |
 | [PROT-5](tasks/PROT-5.md) | Registro di emergenza | difficile | — |
@@ -292,6 +291,7 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | PERS-9: graduatorie d'istituto importate con anteprima, posti e convocazioni in ordine con le regole della scuola, email dal worker; l'accettazione crea l'account con invito, contratto, protocollo VII.1 e cattedra | 2026-11-08 |
 | PERS-11: certificati di servizio e dichiarazioni dal fascicolo, protocollati in uscita e riservati, PDF informatico con impronta o su carta come sceglie la scuola; il tipo `certificate` dello sportello lo evade la segreteria | 2026-11-08 |
 | PERS-12: decreti di assenza (PDF protocollato in uscita, riservato, nel fascicolo, uno per domanda) e conteggi per tipo di contratto nel saldo (comporto, fasce di retribuzione, primi giorni trattenuti, ferie e anzianità perse) con le regole della scuola | 2026-11-08 |
+| DEL-1: votazione segreta delle delibere con schede bianche e nulle, senza voto del presidente e con la parità respinta; la scuola sceglie se le schede bianche contano                            | 2026-11-08 |
 | RES-1: prenotazioni settimanali tutto o niente, risorse con approvazione (in attesa, approvata, rifiutata con motivo), aule nell'orario che bloccano le prenotazioni; durata, settimane, orario e chi approva scelti dalla scuola | 2026-11-08 |
 | NOT-3: notifiche push con Web Push (cifratura e VAPID senza dipendenze), browser per persona in `push_subscriptions` solo verso i servizi push noti; testo sul telefono bloccato (tipo di novità o solo «c'è una novità») scelto dalla scuola | 2026-11-08 |
 | TXT-4: libri adottati per classe sulla pagina pubblica della scuola (solo gli approvati, mai chi li ha proposti) e CSV delle adozioni per librerie ed editori; pubblicare, prezzi, consigliati e separatore scelti dalla scuola | 2026-11-08 |
