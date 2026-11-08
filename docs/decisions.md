@@ -2299,3 +2299,24 @@ Da verificare: le 18:00 del giorno prima come suggerimento; il promemoria solo s
 docente; una scuola che volesse limitare i siti di videochiamata ammessi (elenco di domini, un
 parametro in più); nei colloqui generali nessun `onlineUrl` (ogni docente ha la sua stanza); il
 trasporto (`OutgoingNotification`) non distingue il promemoria dalla notifica della prenotazione.
+
+## 2026-11-08 — Ricalcolo delle proposte dello scrutinio (SCR-1)
+
+Le proposte si calcolano all'apertura dello scrutinio; un voto messo o annullato dopo cambia
+medie e proposte solo quando chi presiede il consiglio (coordinatore o presidenza) le ricalcola
+con `POST /scrutinies/:id/recompute`, mai da solo: il tabellone non cambia sotto gli occhi del
+consiglio. Le medie seguono sempre i voti; la proposta che un docente ha già scritto resta
+com'è oppure è sostituita da quella calcolata: è una scelta della scuola
+(`schools.scrutiny_recompute_keeps_edited`, `recomputeKeepsEdited` di
+`/school/scrutiny-settings`, vero all'inizio), non fissata nel codice. «Scritta dal docente»
+vuol dire `scrutiny_grades.updated_by` valorizzato; quando la scuola sostituisce, `updated_by` e
+`updated_at` tornano vuoti e il valore di prima resta in `audit_log` (`scrutiny.recompute`, con
+ogni cambio da/a). L'ora dell'ultimo ricalcolo è `scrutiny_grades.recomputed_at`, congelata con
+il resto dalla chiusura. Lo scrutinio chiuso non si ricalcola (`scrutiny_closed`). Il ricalcolo
+blocca le righe delle proposte (`SELECT … FOR UPDATE`): una proposta che il docente scrive nello
+stesso momento aspetta il ricalcolo o viene letta da lui, mai sovrascritta da una lettura vecchia.
+
+Da verificare: se il ricalcolo debba tenere le proposte già scritte dal docente (all'inizio sì,
+come nella scheda; la scuola può scegliere di sostituirle); studenti iscritti o cattedre aggiunte
+dopo l'apertura non entrano nel ricalcolo (servirebbe una scheda nuova); le medie contano tutti i
+voti del periodo, di ogni tipo di verifica (come all'apertura).

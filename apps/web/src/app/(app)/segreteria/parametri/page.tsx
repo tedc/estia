@@ -30,6 +30,7 @@ import { NoteCategoriesBlock } from './note-categories-block';
 import { NotificationDefaultsBlock } from './notification-defaults-block';
 import { RegisterSettingsBlock } from './register-settings-block';
 import { RiskSettingsBlock } from './risk-settings-block';
+import { ScrutinySettingsBlock } from './scrutiny-settings-block';
 import { StaffDecidersBlock } from './staff-deciders-block';
 
 const DEADLINES = [
@@ -450,6 +451,7 @@ export default function SchoolSettingsPage() {
         <MeetingReminderBlock />
         <NoteCategoriesBlock />
         <DeliberationSettingsBlock />
+        <ScrutinySettingsBlock />
         <MinutesModelBlock />
         <ClientAccessBlock />
       </div>

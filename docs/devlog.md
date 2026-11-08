@@ -5,6 +5,21 @@ Breve: i dettagli stanno nei commit e nei documenti.
 
 
 
+## 2026-11-08: ricalcolo delle proposte dello scrutinio (SCR-1)
+
+Entrato: SCR-1. `POST scrutinies/:id/recompute` (chi presiede; `scrutiny_closed` dopo la chiusura)
+ricalcola medie e proposte con `recomputeProposal` del dominio; la scuola sceglie se le proposte
+scritte dal docente restano o sono sostituite (`schools.scrutiny_recompute_keeps_edited`, blocco
+«Scrutini» nei parametri, che ora mostra anche soglia di arrotondamento e massimo di materie per la
+sospensione); `scrutiny_grades.recomputed_at` e pulsante «Ricalcola le proposte» sul tabellone.
+Correzioni dell'integrazione: il ricalcolo blocca le righe delle proposte (`FOR UPDATE`), così una
+proposta scritta dal docente nello stesso momento non viene sovrascritta né resta attribuita a lui
+(test e2e con le due chiamate insieme); il coordinatore del secondo blocco della spec ha una
+cattedra nella classe; `core-model.test.ts` ora si aspetta il trigger, non il grant, sulla media di
+uno scrutinio chiuso. Migrazioni 0184-0185. `pnpm check` verde: dominio 545, db 153, api 631, web 12.
+Aperto: studenti e cattedre aggiunti dopo l'apertura non entrano nel ricalcolo; e2e web del blocco
+«Scrutini» non rilanciato (API di sviluppo spenta).
+
 ## 2026-11-08: colloqui online e promemoria (MEE-3)
 
 Entrato: MEE-3. `meeting_slots.online_url` (solo https, visto da docente e da chi ha prenotato),

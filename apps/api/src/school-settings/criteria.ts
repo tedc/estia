@@ -105,10 +105,13 @@ export const SCRUTINY: CriteriaGroup<ScrutinySettings> = {
   read: (s) => ({
     gradeProposalThreshold: Number(s.gradeProposalThreshold),
     maxDebtSubjects: s.maxDebtSubjects,
+    recomputeKeepsEdited: s.scrutinyRecomputeKeepsEdited,
   }),
   write: (i) => ({
     gradeProposalThreshold: i.gradeProposalThreshold.toFixed(2),
     maxDebtSubjects: i.maxDebtSubjects,
+    // Left out by an older client: the school's choice stays (undefined is not written).
+    scrutinyRecomputeKeepsEdited: i.recomputeKeepsEdited,
   }),
 };
 

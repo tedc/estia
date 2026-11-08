@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { creditBand, creditFor, proposeGrade, scrutinyAverage } from './scrutiny';
+import {
+  creditBand,
+  creditFor,
+  proposeGrade,
+  recomputeProposal,
+  scrutinyAverage,
+} from './scrutiny';
 
 describe('proposeGrade', () => {
   it.each([
@@ -137,5 +143,60 @@ describe('creditFor', () => {
     expect(creditFor({ level: 2, average: 9, behaviourGrade: 10, upper: true })).toMatchObject({
       credit: null,
     });
+  });
+});
+
+describe('recomputeProposal', () => {
+  const keep = { threshold: 0.5, keepChangedByHand: true };
+  const replace = { threshold: 0.5, keepChangedByHand: false };
+
+  it('follows the new average when nobody changed the proposal', () => {
+    const stored = { average: 6, proposedGrade: 6, changedByHand: false };
+    expect(recomputeProposal(stored, 7, keep)).toEqual({
+      average: 7,
+      proposedGrade: 7,
+      resetsHand: false,
+    });
+  });
+
+  it('keeps a proposal changed by hand and updates only its average', () => {
+    const stored = { average: 7, proposedGrade: 9, changedByHand: true };
+    expect(recomputeProposal(stored, 6, keep)).toEqual({
+      average: 6,
+      proposedGrade: 9,
+      resetsHand: false,
+    });
+  });
+
+  it('replaces a proposal changed by hand when the school chooses so', () => {
+    const stored = { average: 7, proposedGrade: 9, changedByHand: true };
+    expect(recomputeProposal(stored, 7, replace)).toEqual({
+      average: 7,
+      proposedGrade: 7,
+      resetsHand: true,
+    });
+  });
+
+  it('changes nothing when the grades did not change', () => {
+    expect(
+      recomputeProposal({ average: 6.33, proposedGrade: 6, changedByHand: false }, 19 / 3, keep),
+    ).toBeNull();
+    expect(
+      recomputeProposal({ average: 6, proposedGrade: 8, changedByHand: true }, 6, keep),
+    ).toBeNull();
+  });
+
+  it('clears the proposal when every grade of the period was cancelled', () => {
+    const stored = { average: 6, proposedGrade: 6, changedByHand: false };
+    expect(recomputeProposal(stored, null, keep)).toEqual({
+      average: null,
+      proposedGrade: null,
+      resetsHand: false,
+    });
+  });
+
+  it('uses the school threshold', () => {
+    const stored = { average: null, proposedGrade: null, changedByHand: false };
+    expect(recomputeProposal(stored, 6.6, { ...keep, threshold: 0.7 })?.proposedGrade).toBe(6);
   });
 });

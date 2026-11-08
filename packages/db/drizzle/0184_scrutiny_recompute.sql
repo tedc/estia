@@ -1,0 +1,2 @@
+ALTER TABLE "schools" ADD COLUMN "scrutiny_recompute_keeps_edited" boolean DEFAULT true NOT NULL;--> statement-breakpoint
+ALTER TABLE "scrutiny_grades" ADD COLUMN "recomputed_at" timestamp with time zone;

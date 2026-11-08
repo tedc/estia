@@ -104,3 +104,47 @@ export function creditFor(request: CreditRequest): CreditDecision {
     return { ok: false, reason: 'upper_requires_behaviour_9' };
   return { ok: true, credit: request.upper ? band.max : band.min, band };
 }
+
+/** A proposal of an open scrutinio as it stands, before it is recalculated. */
+export interface StoredProposal {
+  /** The average recorded when the scrutinio opened or was last recalculated (two decimals). */
+  average: number | null;
+  proposedGrade: number | null;
+  /** A teacher confirmed or changed it by hand (`scrutiny_grades.updated_by` is set). */
+  changedByHand: boolean;
+}
+
+/** The school's choices for recalculating the proposals (`schools`, SCRUTINY settings). */
+export interface RecomputeRules {
+  /** Decimals from which the average rounds up, as in `proposeGrade`. */
+  threshold: number;
+  /** A proposal a teacher changed by hand stays as it is (only its average is updated). */
+  keepChangedByHand: boolean;
+}
+
+/** What a recalculation writes on a proposal; `null` when nothing changes. */
+export interface RecomputedProposal {
+  average: number | null;
+  proposedGrade: number | null;
+  /** The proposal was a teacher's and is replaced by the computed one: it is no longer by hand. */
+  resetsHand: boolean;
+}
+
+/**
+ * Recalculates a proposal from the period's grades as they are now (SCR-1). The average always
+ * follows the grades; the proposal follows it unless a teacher changed it by hand and the school
+ * keeps the teachers' proposals. `null` when the row stays exactly as it is.
+ */
+export function recomputeProposal(
+  stored: StoredProposal,
+  average: number | null,
+  rules: RecomputeRules,
+): RecomputedProposal | null {
+  const rounded = average === null ? null : Math.round(average * 100) / 100;
+  const keeps = stored.changedByHand && rules.keepChangedByHand;
+  const proposedGrade = keeps ? stored.proposedGrade : proposeGrade(rounded, rules.threshold);
+  const resetsHand = stored.changedByHand && !keeps;
+  if (rounded === stored.average && proposedGrade === stored.proposedGrade && !resetsHand)
+    return null;
+  return { average: rounded, proposedGrade, resetsHand };
+}

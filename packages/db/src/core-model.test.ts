@@ -944,7 +944,8 @@ describe.skipIf(!HAS_TEST_DATABASE)('core model', () => {
             .set({ average: '9' })
             .where(eq(scrutinyGrades.scrutinyId, scrutinyId)),
         ),
-      ).toMatch(/permission denied/);
+        // The recalculation may write the average (SCR-1, 0185): the trigger freezes it once closed.
+      ).toMatch(/scrutiny closed/);
       expect(
         await run((tx) =>
           tx.delete(scrutinyGrades).where(eq(scrutinyGrades.scrutinyId, scrutinyId)),
