@@ -50,12 +50,13 @@ repository su GitHub; fino ad allora si segue dalla copia locale (`memory/curren
 
 | Comando                                  | Cosa fa                                                    |
 |------------------------------------------|------------------------------------------------------------|
-| `pnpm check`                             | lint + typecheck + test + livelli + percorsi nei documenti |
+| `pnpm check`                             | lint + typecheck + test + livelli + documenti + publiccode |
 | `pnpm test`                              | tutti i test (quelli RLS richiedono Postgres attivo)       |
 | `pnpm typecheck`                         | TypeScript su tutti i pacchetti                            |
 | `pnpm lint` / `pnpm format`              | Biome: controlla / formatta                                |
 | `pnpm layers`                            | verifica i livelli tra pacchetti                           |
 | `pnpm docs:check`                        | verifica che i percorsi citati nei `.md` esistano          |
+| `pnpm publiccode:check`                  | controlli locali di `publiccode.yml` (`docs/releasing.md`) |
 | `pnpm --filter @registro/db db:generate` | genera la migrazione dallo schema Drizzle                  |
 | `pnpm --filter @registro/db db:migrate`  | applica le migrazioni (come proprietario dello schema)     |
 
