@@ -3,7 +3,7 @@ import { CancellationSchema, DateSchema, idOf } from './common';
 
 // Kept in sync with packages/domain/src/vocabulary.ts (a test in apps/api checks it).
 export const PAYMENT_PURPOSES = ['contribution', 'trip', 'insurance', 'other'] as const;
-export const PAYMENT_STATUSES = ['to_pay', 'paid', 'expired', 'cancelled'] as const;
+export const PAYMENT_STATUSES = ['to_pay', 'paid', 'expired', 'cancelled', 'refunded'] as const;
 
 /** Who the notices are for: one position per student. */
 export const PaymentRecipientsSchema = z.discriminatedUnion('kind', [
@@ -66,7 +66,34 @@ export const PaymentNoticeSchema = z.object({
   paymentReference: z.string().nullable(),
   createdAt: z.string(),
   cancellation: CancellationSchema,
+  /** The refund of a paid notice (PAG-6), or null: the payment stays, the refund beside it. */
+  refund: z
+    .object({
+      /** The day of the bank transfer to the payer. */
+      refundedOn: z.string(),
+      amountCents: z.number(),
+      reason: z.string(),
+      /** The reference of the transfer (CRO/TRN), when given. */
+      reference: z.string().nullable(),
+      refundedBy: z.string(),
+      /** When it was recorded. */
+      refundedAt: z.string(),
+    })
+    .nullable(),
 });
+
+/**
+ * The refund of a paid notice (PAG-6): the money goes back to the payer by bank transfer, outside
+ * pagoPA. The whole amount when `amountCents` is left out; part of it only if the school allows.
+ */
+export const RefundRequestSchema = z.object({
+  reason: z.string().trim().min(3).max(500),
+  refundedOn: DateSchema,
+  amountCents: z.number().int().min(1).max(1_000_000).optional(),
+  /** The reference of the bank transfer (CRO/TRN): required if the school says so. */
+  reference: z.string().trim().min(1).max(80).optional(),
+});
+export type RefundRequest = z.infer<typeof RefundRequestSchema>;
 
 export const PaymentSummarySchema = z.object({
   counts: z.object({
@@ -74,9 +101,13 @@ export const PaymentSummarySchema = z.object({
     paid: z.number(),
     expired: z.number(),
     cancelled: z.number(),
+    refunded: z.number(),
   }),
   outstandingCents: z.number(),
+  /** Collected through pagoPA, refunded notices included. */
   paidCents: z.number(),
+  /** Given back to the payers (PAG-6). */
+  refundedCents: z.number(),
 });
 
 export const ClassPaymentsSchema = z.object({

@@ -33,6 +33,8 @@ import {
   MeetingSettingsSchema,
   type OrganisationSettings,
   OrganisationSettingsSchema,
+  type RefundSettings,
+  RefundSettingsSchema,
   type RegisterSettings,
   RegisterSettingsSchema,
   type ReligionJudgementSettings,
@@ -84,6 +86,7 @@ import {
   MEETING_REMINDER,
   MEETINGS,
   ORGANISATION,
+  REFUNDS,
   REGISTER,
   RELIGION_JUDGEMENTS,
   RISK,
@@ -528,5 +531,20 @@ export class SchoolSettingsController {
     body: SubstitutionSignatureSettings,
   ) {
     return this.settings.updateCriteria(ctx, SUBSTITUTION_SIGNATURES, body);
+  }
+
+  /** Refunds of paid notices: partial amounts, the reference of the transfer (PAG-6). */
+  @Get('refund-settings')
+  @ApiOkResponse({ schema: openApiSchema(RefundSettingsSchema) })
+  refunds(@CurrentSchool() ctx: SchoolContext) {
+    return this.settings.criteria(ctx, REFUNDS);
+  }
+
+  @Post('refund-settings')
+  updateRefunds(
+    @CurrentSchool() ctx: SchoolContext,
+    @Body(new ZodValidationPipe(RefundSettingsSchema)) body: RefundSettings,
+  ) {
+    return this.settings.updateCriteria(ctx, REFUNDS, body);
   }
 }

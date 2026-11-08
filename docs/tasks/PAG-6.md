@@ -12,3 +12,12 @@
 - Test di permesso negato che devono restare verdi: `apps/api/src/payments/payments.e2e.test.ts` (`role_required`, `not_your_student`, `notice_paid`)
 
 **Serve una migrazione (2026-10-21).** Un rimborso è un atto da conservare su un avviso pagato (motivo, autore, data, riferimento del rimborso presso il partner): `payment_notices` non ha colonne per questo e lo stato `refunded` va aggiunto. Per questo il livello è salito a `difficile`.
+
+**Fatto il 8/11:** `POST payment-notices/:id/refund` (motivo, giorno del bonifico, importo
+facoltativo, riferimento CRO/TRN), una volta e solo su un avviso pagato; stato `refunded`, il
+pagamento resta con il rimborso accanto; `checkRefund` nel dominio con le scelte della scuola
+(`GET/POST school/refund-settings`: rimborso parziale, riferimento obbligatorio); colonne
+`payment_notices.refund_*` e `schools.refund_partial_allowed`/`refund_reference_required`
+(migrazione in `INTEGRATION-NOTES.md`); pulsante «Rimborso» in `/segreteria/pagamenti`, rimborso
+visibile in `/famiglia/[sid]/pagamenti`, blocco in `/segreteria/parametri`; specifica
+`pag-6.e2e.test.ts` attiva, casi in `packages/db/src/payments.test.ts`.

@@ -56,7 +56,7 @@ export default function FamilyPaymentsPage() {
       {rest.length > 0 ? (
         <section className="block" aria-labelledby="storico">
           <div className="block-head">
-            <h2 id="storico">Pagati e annullati</h2>
+            <h2 id="storico">Pagati, rimborsati e annullati</h2>
           </div>
           <ul className="plain todo-list">
             {rest.map((n) => (
@@ -70,6 +70,12 @@ export default function FamilyPaymentsPage() {
                         ? `Annullato: ${n.cancellation.reason}`
                         : ''}
                   </small>
+                  {n.refund ? (
+                    <small>
+                      Rimborsati {euro(n.refund.amountCents)} con bonifico il{' '}
+                      {formatDate(n.refund.refundedOn)}: {n.refund.reason}
+                    </small>
+                  ) : null}
                 </div>
                 <strong className="num">{euro(n.amountCents)}</strong>
                 <span className={`tag ${PAYMENT_TONE[n.status] ?? ''}`}>

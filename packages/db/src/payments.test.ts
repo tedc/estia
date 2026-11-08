@@ -95,6 +95,46 @@ describe.skipIf(!HAS_TEST_DATABASE)('payment notices', () => {
     ).toMatch(/permission denied/);
   });
 
+  it('is refunded once, only after it was paid, and the payment stays (PAG-6)', async () => {
+    const row = notice();
+    await run((tx) => tx.insert(paymentNotices).values(row));
+    const update = (values: Record<string, unknown>) =>
+      run((tx) => tx.update(paymentNotices).set(values).where(eq(paymentNotices.id, row.id)));
+    const refund = (extra: Record<string, unknown> = {}) => ({
+      refundedAt: new Date(),
+      refundedOn: '2026-11-05',
+      refundedBy: a.teacher.id,
+      refundReason: 'Viaggio annullato dalla scuola',
+      refundAmountCents: 5000,
+      ...extra,
+    });
+    expect(await update(refund())).toMatch(/payment_notices_refund_check/);
+    expect(await update(paid)).toBe('no error');
+    expect(await update(refund({ refundAmountCents: 5001 }))).toMatch(
+      /payment_notices_refund_check/,
+    );
+    expect(await update(refund({ refundedOn: '2026-11-01' }))).toMatch(
+      /payment_notices_refund_check/,
+    );
+    expect(await update(refund({ refundReason: ' ' }))).toMatch(/payment_notices_refund_check/);
+    expect(await update({ refundedAt: new Date() })).toMatch(/payment_notices_refund_check/);
+    expect(await update({ ...refund(), paymentReference: 'ALTRO' })).toMatch(
+      /payment notice already paid/,
+    );
+    expect(await update(refund({ refundAmountCents: 3000, refundReference: 'TRN-1' }))).toBe(
+      'no error',
+    );
+    expect(await update(refund())).toMatch(/payment notice already refunded/);
+    expect(await update(cancellation())).toMatch(/payment notice already refunded/);
+    const [stored] = await withTenant(dbs.app.db, a.school.id, (tx) =>
+      tx.select().from(paymentNotices).where(eq(paymentNotices.id, row.id)),
+    );
+    expect(stored).toMatchObject({
+      paymentReference: paid.paymentReference,
+      refundAmountCents: 3000,
+    });
+  });
+
   it('stays inside its school', async () => {
     const rows = await withTenant(dbs.app.db, b.school.id, (tx) =>
       tx.select().from(paymentNotices),

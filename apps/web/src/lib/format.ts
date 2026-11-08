@@ -390,14 +390,16 @@ export const PAYMENT_STATUS_LABELS: Record<string, string> = {
   paid: 'Pagato',
   expired: 'Scaduto',
   cancelled: 'Annullato',
+  refunded: 'Rimborsato',
 };
 
-/** Tag colour of a payment: amber to pay, green paid, red expired. */
+/** Tag colour of a payment: amber to pay, green paid, red expired, ink refunded. */
 export const PAYMENT_TONE: Record<string, string> = {
   to_pay: 'amber',
   paid: 'green',
   expired: 'red',
   cancelled: '',
+  refunded: 'ink',
 };
 
 /** «12,50 €» from cents. */

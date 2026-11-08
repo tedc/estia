@@ -65,6 +65,12 @@ describe.skipIf(!HAS_TEST_DATABASE)('payment notices and the partner', () => {
     vi.restoreAllMocks();
     expect((await gateway.state(s.schoolId, first as string)).state).toBe('cancelled');
     const state = (await dsga.client.get(`/classes/${s.otherClassId}/payment-notices`)).json();
-    expect(state.summary.counts).toEqual({ to_pay: 0, paid: 0, expired: 0, cancelled: 0 });
+    expect(state.summary.counts).toEqual({
+      to_pay: 0,
+      paid: 0,
+      expired: 0,
+      cancelled: 0,
+      refunded: 0,
+    });
   });
 });

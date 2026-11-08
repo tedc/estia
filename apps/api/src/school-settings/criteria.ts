@@ -14,6 +14,7 @@ import type {
   MeetingReminderSettings,
   MeetingSettings,
   OrganisationSettings,
+  RefundSettings,
   RegisterSettings,
   ReligionJudgementSettings,
   RiskSettings,
@@ -61,6 +62,7 @@ import {
   DEFAULT_PUBLISH_POLICY,
   DEFAULT_PUBLISHED_OUTCOME_RULES,
   DEFAULT_QUORUM_RULES,
+  DEFAULT_REFUND_POLICY,
   DEFAULT_RELIGION_JUDGEMENT_SCALE,
   DEFAULT_RISK_THRESHOLDS,
   DEFAULT_STAFF_DECIDER_POLICY,
@@ -81,6 +83,7 @@ import {
   type PublishPolicy,
   publicationDaysByKind,
   type QuorumRule,
+  type RefundPolicy,
   type RiskThresholds,
   type Role,
   SCHOOL_PUBLISH_RULES,
@@ -594,6 +597,29 @@ export const TABELLONE: CriteriaGroup<TabelloneSettings> = {
   }),
   write: (i) => ({ tabelloneSuspension: i.suspension, tabelloneVisibleDays: i.visibleDays }),
 };
+
+/**
+ * Refunds of paid notices (PAG-6): whether part of the amount may be given back and whether the
+ * reference of the bank transfer is required. A criterion of the Consiglio d'istituto; the
+ * presidenza records it.
+ */
+export const REFUNDS: CriteriaGroup<RefundSettings> = {
+  action: 'school.refund_settings',
+  read: (s) => ({
+    partialAllowed: s.refundPartialAllowed,
+    transferReferenceRequired: s.refundReferenceRequired,
+  }),
+  write: (i) => ({
+    refundPartialAllowed: i.partialAllowed,
+    refundReferenceRequired: i.transferReferenceRequired,
+  }),
+};
+
+/** The refund policy of the school of the transaction, for `checkRefund`. */
+export async function refundPolicyOf(tx: TenantTransaction): Promise<RefundPolicy> {
+  const school = await schoolOf(tx);
+  return school ? REFUNDS.read(school) : { ...DEFAULT_REFUND_POLICY };
+}
 
 /** The rules of the tabellone of the school of the transaction, for `publishedOutcome`. */
 export async function publishedOutcomeRulesOf(

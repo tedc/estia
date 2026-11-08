@@ -1262,3 +1262,24 @@ test('parametri: la presidenza sceglie da quando la prova di una verifica si mos
   }
   await expectAccessible(page);
 });
+
+test('parametri: la presidenza sceglie come si rimborsano i pagamenti', async ({ page }) => {
+  await signInWithPassword(page, demo().principalEmail);
+  await page.waitForURL(/\/(oggi|segreteria)$/);
+  await page.goto('/segreteria/parametri');
+  const block = page.getByRole('region', { name: 'Rimborsi dei pagamenti' });
+  await expect(block).toBeVisible();
+  const reference = block.getByRole('checkbox', { name: /riferimento del bonifico/ });
+  const save = async () => {
+    await block.getByRole('button', { name: 'Salva' }).click();
+    await expect(
+      page.getByRole('status').filter({ hasText: 'Scelte sui rimborsi salvate' }).last(),
+    ).toBeVisible();
+  };
+  await reference.check({ force: true });
+  await save();
+  await expect(reference).toBeChecked();
+  await expectAccessible(page);
+  await reference.uncheck({ force: true });
+  await save();
+});

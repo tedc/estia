@@ -134,6 +134,11 @@ export const schools = pgTable(
     // many days it stays visible (null = no limit). packages/domain/src/published-outcomes.ts.
     tabelloneSuspension: text('tabellone_suspension').notNull().default('shown'),
     tabelloneVisibleDays: smallint('tabellone_visible_days'),
+    // Refunds of paid notices (PAG-6), as the regulation of the contributions says: whether only
+    // part of the amount may be given back, and whether the reference of the bank transfer is
+    // required. packages/domain/src/payments.ts › DEFAULT_REFUND_POLICY.
+    refundPartialAllowed: boolean('refund_partial_allowed').notNull().default(true),
+    refundReferenceRequired: boolean('refund_reference_required').notNull().default(false),
     // What the guardians of a student of age still see, and whether they may justify.
     adultGuardianAccess: adultGuardianAccessEnum('adult_guardian_access').notNull().default('full'),
     adultGuardiansCanJustify: boolean('adult_guardians_can_justify').notNull().default(false),

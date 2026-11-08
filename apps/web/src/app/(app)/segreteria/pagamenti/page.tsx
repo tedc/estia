@@ -7,6 +7,7 @@ import {
   FieldTripSummarySchema,
   PAYMENT_PURPOSES,
   type PaymentNotice,
+  RefundSettingsSchema,
 } from '@registro/contracts';
 import { useState } from 'react';
 import { z } from 'zod';
@@ -41,7 +42,8 @@ import {
 
 /**
  * pagoPA notices: one position per student, for a student, a class or the participants of a
- * trip; the state of each class at a glance. The payment partner is still a fake driver (PAG-2).
+ * trip; the state of each class at a glance; the refund of a paid notice, by bank transfer
+ * (PAG-6). The payment partner is still a fake driver (PAG-2).
  */
 export default function PaymentsPage() {
   const { call, myClasses, can } = useSession();
@@ -49,7 +51,8 @@ export default function PaymentsPage() {
   const [classId, setClassId] = useState(myClasses[0]?.id ?? '');
   const [creating, setCreating] = useState(false);
   const [cancelling, setCancelling] = useState<PaymentNotice | null>(null);
-  const [filter, setFilter] = useState<'all' | 'to_pay' | 'paid' | 'expired'>('all');
+  const [refunding, setRefunding] = useState<PaymentNotice | null>(null);
+  const [filter, setFilter] = useState<'all' | 'to_pay' | 'paid' | 'expired' | 'refunded'>('all');
   const manages = can.has('payments.manage');
   const { data, error, reload } = useLoad(
     () =>
@@ -126,6 +129,9 @@ export default function PaymentsPage() {
             />
             <Stat label="Incassato" value={euro(s.paidCents)} of={euro(due)} />
             <Stat label="Da incassare" value={euro(s.outstandingCents)} />
+            {s.counts.refunded > 0 ? (
+              <Stat label="Rimborsato" value={euro(s.refundedCents)} />
+            ) : null}
           </div>
           <div style={{ maxWidth: 420, marginTop: 10 }}>
             <Meter ratio={due ? s.paidCents / due : 0} />
@@ -143,6 +149,7 @@ export default function PaymentsPage() {
                   ['to_pay', 'Da pagare'],
                   ['paid', 'Pagati'],
                   ['expired', 'Scaduti'],
+                  ['refunded', 'Rimborsati'],
                 ]}
               />
             }
@@ -193,6 +200,13 @@ export default function PaymentsPage() {
                           {n.cancellation ? (
                             <div className="label">{n.cancellation.reason}</div>
                           ) : null}
+                          {n.refund ? (
+                            <div className="label">
+                              {euro(n.refund.amountCents)} rimborsati il{' '}
+                              {formatDate(n.refund.refundedOn)}: {n.refund.reason}
+                              {n.refund.reference ? ` (bonifico ${n.refund.reference})` : ''}
+                            </div>
+                          ) : null}
                         </td>
                         <td className="r" style={{ whiteSpace: 'nowrap' }}>
                           {n.status === 'to_pay' || n.status === 'expired' ? (
@@ -231,6 +245,15 @@ export default function PaymentsPage() {
                                 Annulla
                               </button>
                             </>
+                          ) : n.status === 'paid' ? (
+                            <button
+                              type="button"
+                              className="btn small ghost"
+                              aria-label={`Registra il rimborso a ${n.studentName}`}
+                              onClick={() => setRefunding(n)}
+                            >
+                              Rimborso
+                            </button>
                           ) : null}
                         </td>
                       </tr>
@@ -248,6 +271,16 @@ export default function PaymentsPage() {
           onClose={() => setCreating(false)}
           onDone={() => {
             setCreating(false);
+            void reload();
+          }}
+        />
+      ) : null}
+      {refunding ? (
+        <RefundDialog
+          notice={refunding}
+          onClose={() => setRefunding(null)}
+          onDone={() => {
+            setRefunding(null);
             void reload();
           }}
         />
@@ -275,6 +308,97 @@ export default function PaymentsPage() {
         />
       ) : null}
     </>
+  );
+}
+
+/**
+ * The refund of a paid notice: the money goes back by bank transfer, outside pagoPA. Once, with
+ * a reason; part of the amount and the transfer reference as the school's regulation says.
+ */
+function RefundDialog({
+  notice,
+  onClose,
+  onDone,
+}: {
+  notice: PaymentNotice;
+  onClose: () => void;
+  onDone: () => void;
+}) {
+  const { call } = useSession();
+  const toast = useToast();
+  const [busy, setBusy] = useState(false);
+  const { data: policy } = useLoad(
+    () => call('/school/refund-settings', { schema: RefundSettingsSchema }),
+    [call],
+  );
+  const today = todayIso();
+  return (
+    <Dialog title={`Rimborso a ${notice.studentName}`} onClose={onClose}>
+      <form
+        className="form"
+        onSubmit={async (e) => {
+          e.preventDefault();
+          const f = new FormData(e.currentTarget);
+          const amount = String(f.get('amount') ?? '').trim();
+          const reference = String(f.get('reference') ?? '').trim();
+          setBusy(true);
+          const ok = await toast.run(
+            () =>
+              call(`/payment-notices/${notice.id}/refund`, {
+                method: 'POST',
+                body: {
+                  reason: String(f.get('reason') ?? '').trim(),
+                  refundedOn: String(f.get('refundedOn')),
+                  ...(amount
+                    ? { amountCents: Math.round(Number(amount.replace(',', '.')) * 100) }
+                    : {}),
+                  ...(reference ? { reference } : {}),
+                },
+              }),
+            'Rimborso registrato',
+          );
+          setBusy(false);
+          if (ok) onDone();
+        }}
+      >
+        <p className="label">
+          {notice.description}: pagati {euro(notice.amountCents)}
+          {notice.paidAt ? ` il ${formatInstant(notice.paidAt)}` : ''}. Il rimborso si fa con un
+          bonifico, fuori da pagoPA; l’avviso resta pagato nello storico, con il rimborso accanto.
+          Non si corregge.
+        </p>
+        <label className="field">
+          Motivo
+          <input name="reason" required minLength={3} maxLength={500} />
+        </label>
+        <div className="form-row">
+          <DateField label="Giorno del bonifico" name="refundedOn" required max={today} />
+          {policy?.partialAllowed ? (
+            <label className="field">
+              Importo in euro (vuoto = tutto)
+              <input name="amount" inputMode="decimal" />
+            </label>
+          ) : null}
+        </div>
+        <label className="field">
+          Riferimento del bonifico (CRO o TRN)
+          {policy?.transferReferenceRequired ? '' : ', se c’è'}
+          <input
+            name="reference"
+            maxLength={80}
+            required={policy?.transferReferenceRequired ?? false}
+          />
+        </label>
+        <div className="actions">
+          <button type="submit" className="btn accent" disabled={busy}>
+            Registra il rimborso
+          </button>
+          <button type="button" className="btn ghost" onClick={onClose}>
+            Lascia com’è
+          </button>
+        </div>
+      </form>
+    </Dialog>
   );
 }
 
