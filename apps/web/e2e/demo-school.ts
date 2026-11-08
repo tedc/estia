@@ -28,6 +28,9 @@ export interface DemoSchool {
   studentCookie: string;
   classId: string;
   className: string;
+  /** A second class of the class teacher (5ª A), with no students: for the class switcher. */
+  otherClassId: string;
+  otherClassName: string;
   childName: string;
 }
 
@@ -294,6 +297,22 @@ export async function createDemoSchool(): Promise<DemoSchool> {
   const italianPost = await teaching(teacher, italian);
   const englishPost = await teaching(ferri, english);
   const mathsPost = await teaching(galli, maths);
+  // The class teacher also teaches art in a second class, so he can move between the two.
+  const { id: otherId } = await office.post<{ id: string }>('/classes', {
+    schoolYearId: year.id,
+    level: 5,
+    section: 'A',
+  });
+  const other = (await office.get<{ id: string; name: string }[]>('/classes')).find(
+    (c) => c.id === otherId,
+  );
+  if (!other) throw new Error('No second class');
+  await office.post('/teachings', {
+    schoolYearId: year.id,
+    teacherId: teacher,
+    classGroupId: other.id,
+    subjectId: art.id,
+  });
 
   const bells = ['08:10', '09:10', '10:10', '11:10', '12:10', '13:10', '14:10'];
   for (let slot = 1; slot <= 6; slot++)
@@ -506,6 +525,8 @@ export async function createDemoSchool(): Promise<DemoSchool> {
     studentCookie,
     classId: cls.id,
     className: cls.name,
+    otherClassId: other.id,
+    otherClassName: other.name,
     childName: 'Giulia Verdi',
   };
 }

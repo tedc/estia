@@ -51,7 +51,6 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | [PERS-1](tasks/PERS-1.md) | Sportello del personale: notifiche a richiedente e a chi decide | difficile | — |
 | [PERS-2](tasks/PERS-2.md) | Sportello del personale: allegati alla domanda | difficile | — |
 | [PERS-5](tasks/PERS-5.md) | Delega del DS al vicario | difficile | — |
-| [UI-2](tasks/UI-2.md) | Cambiare classe senza uscire dalla sezione del registro | facile | — (provato a mano il 28/10, manca l'e2e) |
 | [ADM-1](tasks/ADM-1.md) | Un DSGA rilegge i flussi della segreteria digitale | umano | — (serve l'umano: un DSGA) |
 | [ORA-4](tasks/ORA-4.md) | Generatore dell'orario: spostare un'ora a mano, ore bloccate, bozze ferme «in corso» | difficile | — |
 | [ORA-7](tasks/ORA-7.md) | Generatore dell'orario per chi usa Argo o Spaggiari: importa ed esporta | difficile | — (all'umano: file di esempio e contatti con Argo e Spaggiari) |
@@ -298,6 +297,7 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | CONF-9: il preavviso di convocazione si sceglie per tipo di organo (vuoto = quello della scuola) | 2026-11-08 |
 | SUB-4: cruscotto delle supplenze per plesso («verifica la sede») e ore a disposizione con il tipo (ora «D», potenziamento, progetto) | 2026-11-07 |
 | SUB-6: anticipi, entrate posticipate e uscite anticipate nel cruscotto delle supplenze, con avviso alle famiglie tramite il registro (tutto scelto dalla scuola) | 2026-11-08 |
+| UI-2: cambiare classe senza uscire dalla sezione del registro (selettore e ⌘K «4B agenda», con e2e) | 2026-11-08 |
 | SUB-1: avviso al supplente (subito, anche email) con presa visione, visibile nel cruscotto | 2026-11-07 |
 | ORA-4 (prima parte): schermata `/segreteria/orario/generatore` con dati, bozze per classe, docente e aula, pubblicazione | 2026-11-07 |
 | ORA-3: bozze dell'orario chieste dalla presidenza e generate dal worker, con il resoconto in italiano | 2026-11-07 |

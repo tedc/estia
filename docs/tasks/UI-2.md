@@ -21,3 +21,6 @@ Stato (28/10): provato a mano in sviluppo (dall'agenda della 4ª B all'agenda de
 testata della classe; la palette ⌘K aveva già «Agenda della 4ª B», «Voti della 4ª B»). **Manca l'e2e**: la scuola di prova degli e2e ha una sola classe, quindi il selettore non compare; aggiungere
 una seconda classe al docente in `apps/web/e2e/demo-school.ts` e un e2e che dall'agenda di una classe
 passi all'agenda dell'altra, con axe. Poi si chiude la scheda.
+
+Fatto il 8/11: seconda classe (5ª A) del docente nella scuola di prova, e2e `apps/web/e2e/class-switcher.e2e.ts`
+(da tastiera, `?ora=` mantenuta, ⌘K «5A agenda», axe); la palette trova le classi anche col nome corto («4B»).

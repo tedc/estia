@@ -2076,3 +2076,8 @@ riportato è quello dello studente più carico. Il gruppo deve avere studenti de
   l'avviso alle famiglie (`schools.cover_*`, `GET/POST school/cover-options-settings`, blocco «Ore
   senza supplente» in `/segreteria/supplenze`); in partenza tutto acceso, come lo strumento della
   scuola. Migrazioni 0165-0166.
+
+## 2026-11-08 — La palette trova le classi anche con il nome corto (UI-2)
+
+- I comandi ⌘K di ogni classe hanno come parola chiave anno e sezione attaccati («4B»), perché è
+  così che i docenti scrivono la classe; il nome mostrato resta «4ª B».

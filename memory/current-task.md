@@ -20,8 +20,8 @@ su React Aria in tutte le schermate (`apps/web/src/components/fields.tsx`; negli
 
 Migrazioni fino a 0166. `pnpm check` verde l'8/11 con il database attivo: dominio 452, db 125,
 api 522, web 9. E2e della webapp rilanciati l'8/11 **in dev**, contro API e web già accesi sulla
-3101/3100 (`reuseExistingServer`: la build non serve): tutti verdi; `/organigramma` non ha ancora
-un e2e. Il commit rilancia `pnpm check` da solo.
+3101/3100 (`reuseExistingServer`: la build non serve): tutti verdi (48), compresi selettore delle classi
+e `/organigramma` (UI-2). Il commit rilancia `pnpm check` da solo.
 
 ## Prossima azione
 
@@ -40,7 +40,8 @@ delle delibere letti da tutto il personale, mai il GLO; migrazioni 0157-0158). C
 sono chiuse. REG-6 fatta l'8/11 (tipi di verifica che contano scelti dalla scuola, verifiche di
 gruppo contate per studente; migrazioni 0163-0164). SUB-6 fatta l'8/11 (anticipi, entrate
 posticipate e uscite anticipate nel cruscotto, avviso alle famiglie, si annulla solo la più esterna;
-migrazioni 0165-0166; aperti in `docs/tasks/SUB-6.md`).
+migrazioni 0165-0166; aperti in `docs/tasks/SUB-6.md`). UI-2 fatta l'8/11 (cambio di classe
+nella sezione, ⌘K col nome corto «4B», e2e del selettore e dell'organigramma; nessuna migrazione).
 
 0. **Generatore dell'orario** (richiesta dell'umano del 4/11, `docs/plans/2026-11-04-generatore-orario.md`):
    motore (ORA-1), dati (ORA-2), bozze dal worker (ORA-3), schermata e pubblicazione
@@ -49,21 +50,16 @@ migrazioni 0165-0166; aperti in `docs/tasks/SUB-6.md`).
    (`docs/development.md`). SUB-1 e SUB-4 fatte il 7/11 (anticipi ed entrate/uscite in SUB-6: famiglie avvisate tramite il registro); prove: PRV-1 (allegato alla verifica) e PRV-2 (collegamento diretto, scelto l'8/11); sottomodulo
    `tools/verifiche` aggiornato a ab83a76 il 7/11.
 
-1. Aggiungere un e2e per `/organigramma` (axe compreso); gli e2e si lanciano in dev:
-   `pnpm --filter @registro/web e2e` con API e web accesi.
-2. **UI-2** (facile, richiesta dell'umano del 27/10): il selettore accanto al nome della classe è
-   fatto e provato a mano in sviluppo il 28/10 (`apps/web/src/components/class-switcher.tsx`); manca l'e2e con una seconda classe nella
-   scuola di prova (dettagli nella scheda).
-3. **Supplenze** (confronto con `teachers-table` del 28/10 fatto): il 29/10 fatte SUB-3 (ore
+1. **Supplenze** (confronto con `teachers-table` del 28/10 fatto): il 29/10 fatte SUB-3 (ore
    coperte con «Togli», contese, nessuno in cima), SUB-2 (foglio firme e copia) e SUB-5 (sostegno;
    punti «Da verificare» con un DS in `docs/decisions.md`); restano SUB-1 (avviso con presa
    visione) e SUB-4. L'e2e `admin.e2e.ts` delle supplenze è cambiato (clic sul nome e conferma) e va
    rilanciato con gli altri.
-4. **Priorità dell'umano: la segreteria digitale**, fase 9
+2. **Priorità dell'umano: la segreteria digitale**, fase 9
    (`docs/plans/2026-10-27-segreteria-digitale.md`): COMP-1, 2 e 3 fatte il 3-4/11 (COMP-4, ore precompilate,
    è media); PERS-8 fatta il 4/11 (fascicolo, `/segreteria/personale/[id]`): ora PERS-9, 11, 12, 14;
    ORG-2 (organigramma pubblico). Libri di testo: TXT-1…4. Una migrazione per volta.
-5. Poi, dall'indice `docs/gaps.md`: medie OPS-1, STAT-1, MOB-1, CLI-1, PUB-1, TS-1; le difficili
+3. Poi, dall'indice `docs/gaps.md`: medie OPS-1, STAT-1, MOB-1, CLI-1, PUB-1, TS-1; le difficili
    con le specifiche già scritte.
 
 ## Da seguire sempre: lo strumento delle supplenze della scuola

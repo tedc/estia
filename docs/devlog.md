@@ -5,6 +5,18 @@ Breve: i dettagli stanno nei commit e nei documenti.
 
 
 
+## 2026-11-08: cambiare classe senza uscire dalla sezione, e2e del selettore e dell'organigramma (UI-2)
+
+Entrato: UI-2. Seconda classe (5ª A, senza studenti) del docente nella scuola di prova degli e2e;
+e2e del selettore delle classi (`class-switcher.e2e.ts`: dall'agenda della 4ª B a quella della 5ª A
+da tastiera, la Giornata che mantiene `?ora=3`, ⌘K «5A agenda», axe su ogni passo) e
+dell'organigramma (`organigram.e2e.ts`: incarico registrato e annullato dalla presidenza, lettura
+del docente senza il pulsante); la palette trova le classi col nome corto («4B»). Correzione
+dell'integrazione: l'e2e aspetta che il selettore finisca di aprirsi prima di axe (il contrasto
+letto a metà dissolvenza falliva). Migrazioni: nessuna. `pnpm check` verde con il database; e2e
+web in dev verdi (48). Aperto: l'organigramma ora mostra due classi senza coordinatore (nessun
+test lo conta).
+
 ## 2026-11-08: anticipi, entrate posticipate e uscite anticipate (SUB-6)
 
 Entrato: SUB-6. Anticipi (`POST cover/anticipate`, supplenza `kind: anticipation` con `movedSlot` e
