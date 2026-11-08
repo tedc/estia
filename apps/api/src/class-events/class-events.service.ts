@@ -13,7 +13,7 @@ import { SchoolActions } from '../common/actions';
 import { badRequest, forbidden, notFound, unprocessable } from '../common/api-errors';
 import { cancellationBy, cancellationOf } from '../register/cancellation';
 import type { SchoolContext } from '../school-context/school-context';
-import { cancelClassChange } from './class-changes';
+import { cancelClassChange, noticeOfClassChange } from './class-changes';
 
 const REFUSALS = {
   communication_required: 'Indica la comunicazione letta in classe.',
@@ -78,6 +78,12 @@ export class ClassEventsService {
         communicationId: input.communicationId ?? null,
         authorId: ctx.userId,
       });
+      // A late entry or an early exit: the families get the same notice as from the cover
+      // dashboard, if the school tells them (SUB-8).
+      const noticeId =
+        input.kind === 'late_entry' || input.kind === 'early_exit'
+          ? await noticeOfClassChange(tx, ctx, id)
+          : null;
       return {
         result: { id },
         record: {
@@ -87,6 +93,7 @@ export class ClassEventsService {
             classGroupId: input.classGroupId,
             kind: input.kind,
             communicationId: input.communicationId ?? null,
+            ...(noticeId ? { noticeId } : {}),
           },
         },
       };
@@ -113,8 +120,11 @@ export class ClassEventsService {
           'class_event_of_anticipation',
           'È l’uscita di un anticipo: annulla la supplenza e l’uscita si annulla con lei.',
         );
-      // A late entry or an early exit decided that morning: its notice to the families goes too.
-      if (row.cancelledAt === null) await cancelClassChange(tx, ctx, id, input.reason);
+      // A late entry or an early exit decided that morning: its notice to the families goes too,
+      // and they are told it is taken back (SUB-8).
+      let noticeId: string | null = null;
+      if (row.cancelledAt === null)
+        ({ noticeId } = await cancelClassChange(tx, ctx, id, input.reason));
       else
         await tx
           .update(classEvents)
@@ -122,7 +132,11 @@ export class ClassEventsService {
           .where(eq(classEvents.id, id));
       return {
         result: { id },
-        record: { action: 'class_event.cancel', targetId: id, details: input },
+        record: {
+          action: 'class_event.cancel',
+          targetId: id,
+          details: { ...input, ...(noticeId ? { noticeId } : {}) },
+        },
       };
     });
   }

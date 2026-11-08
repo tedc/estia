@@ -116,6 +116,7 @@ describe.skipIf(!HAS_TEST_DATABASE)('anticipations, late entries and early exits
       lateEntries: true,
       earlyExits: true,
       notifyFamilies: true,
+      anticipationSignature: 'own_subject',
     });
     const off = { ...defaults, anticipations: false, lateEntries: false };
     expect(error(await s.teacher.client.post('/school/cover-options-settings', off))[0]).toBe(403);

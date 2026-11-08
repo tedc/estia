@@ -37,6 +37,7 @@ import {
 } from '@registro/db';
 import {
   type AttendanceAuthorisation,
+  anticipationSigning,
   checkHomeworkDue,
   checkTopicCorrection,
   DEFAULT_GRADE_SCALE,
@@ -77,7 +78,7 @@ import { familyOf, notify } from '../common/notify';
 import { linkDeliberation, requireAuthorisingDeliberation } from '../deliberations/authorising';
 import { activeCategoryOf, categoriesById, toNote } from '../notes/note-categories.service';
 import type { SchoolContext } from '../school-context/school-context';
-import { topicCorrectionDaysOf } from '../school-settings/criteria';
+import { coverOptionsOf, topicCorrectionDaysOf } from '../school-settings/criteria';
 import { classHoursOn } from '../timetable/day-hours';
 import { tripHoursOfStudents } from '../trips/trip-days';
 import { cancellationBy, cancellationOf, type Tx } from './cancellation';
@@ -189,14 +190,34 @@ export class RegisterService {
 
   /**
    * Records a lesson; a teacher who records it also signs it, in the role of their teaching post.
-   * A substitute authorised for that hour records it for the absent teacher's subject.
+   * A substitute authorised for that hour records it for the absent teacher's subject. Who
+   * anticipates signs as the school chose (SUB-8): their own subject, or as the substitute.
    */
   createLesson(ctx: SchoolContext, input: CreateLesson): Promise<CreatedResponse> {
     const id = newId('lesson');
     return this.actions.write(ctx, async (tx) => {
       await requireOpenDay(tx, input.classGroupId, input.date);
       const signer = await this.signerFor(tx, ctx, input.classGroupId, input.date, input.slot);
-      if (signer?.substitution) {
+      if (signer?.anticipation) {
+        const check = anticipationSigning(
+          signer.anticipationSignature,
+          {
+            absentSubjectId: signer.anticipation.subjectId,
+            classSubjectIds: signer.posts
+              .filter((p) => p.kind !== 'support')
+              .map((p) => p.subjectId),
+            ownSubjectIds: (await teachingsOn(tx, ctx.userId, input.date)).map((p) => p.subjectId),
+          },
+          input.subjectId,
+        );
+        if (!check.ok)
+          throw badRequest(
+            check.reason,
+            check.reason === 'anticipation_own_subject'
+              ? 'Nell’ora anticipata si firma la propria materia.'
+              : 'In supplenza si firma l’ora della materia del docente assente o di una tua materia.',
+          );
+      } else if (signer?.substitution) {
         const own = (await teachingsOn(tx, ctx.userId, input.date)).map((p) => p.subjectId);
         if (!substituteMayRecord(signer.substitution.subjectId, own, input.subjectId))
           throw badRequest(
@@ -964,6 +985,8 @@ export class RegisterService {
   /**
    * In which capacity the signed-in teacher may sign an hour of a class: their teaching posts
    * there (the role comes from them), or else a standing substitution for that very hour.
+   * In an hour they anticipate (SUB-8), `anticipation` is set, and as the school chose they sign
+   * with their posts (`own_subject`) or as the substitute (`substitution` set too).
    * `null`: they may not sign (an administrator records without signing).
    */
   private async signerFor(
@@ -975,9 +998,18 @@ export class RegisterService {
   ) {
     if (!hasAnyRole(ctx, ['teacher', 'class_coordinator'])) return null;
     const posts = await postsInClass(tx, ctx.userId, classGroupId, date);
-    if (posts.length > 0) return { posts, substitution: null };
     const substitution = await standingSubstitution(tx, ctx.userId, classGroupId, date, slot);
-    return substitution ? { posts, substitution } : null;
+    if (substitution?.kind === 'anticipation' && posts.length > 0) {
+      const { anticipationSignature } = await coverOptionsOf(tx);
+      return {
+        posts,
+        substitution: anticipationSignature === 'substitute' ? substitution : null,
+        anticipation: substitution,
+        anticipationSignature,
+      };
+    }
+    if (posts.length > 0) return { posts, substitution: null, anticipation: null };
+    return substitution ? { posts, substitution, anticipation: null } : null;
   }
 
   /** The role of a signature by `signer` on a lesson of `subjectId`. */

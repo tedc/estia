@@ -1,5 +1,11 @@
+import { substituteMayRecord } from './lessons';
 import type { Presence } from './presence';
-import { COVER_CRITERIA, type CoverCriterion } from './vocabulary';
+import {
+  ANTICIPATION_SIGNATURES,
+  type AnticipationSignature,
+  COVER_CRITERIA,
+  type CoverCriterion,
+} from './vocabulary';
 
 /**
  * Staff absences and cover (ore scoperte, supplenze): which hours of an absent teacher are left
@@ -237,7 +243,8 @@ export function contestedHours(
  * What else, besides a substitute, the school lets the cover dashboard offer for an hour (SUB-6):
  * an anticipation (the teacher of the class's last hour does it now, the class leaves an hour
  * earlier), a late entry of the class or its early exit; and whether the families (and the
- * students) of the class are told through the register, with a read receipt. Every school decides;
+ * students) of the class are told through the register, with a read receipt (also when a change
+ * is taken back, SUB-8); and how who anticipates signs the hour (SUB-8). Every school decides;
  * `DEFAULT_COVER_OPTIONS` is the behaviour of the school's own tool this register started from.
  */
 export interface CoverOptions {
@@ -245,6 +252,7 @@ export interface CoverOptions {
   lateEntries: boolean;
   earlyExits: boolean;
   notifyFamilies: boolean;
+  anticipationSignature: AnticipationSignature;
 }
 
 export const DEFAULT_COVER_OPTIONS: Readonly<CoverOptions> = {
@@ -252,7 +260,47 @@ export const DEFAULT_COVER_OPTIONS: Readonly<CoverOptions> = {
   lateEntries: true,
   earlyExits: true,
   notifyFamilies: true,
+  anticipationSignature: 'own_subject',
 };
+
+/** A stored choice of signature the register no longer knows reads as the starting value. */
+export function knownAnticipationSignature(stored: string): AnticipationSignature {
+  return (ANTICIPATION_SIGNATURES as readonly string[]).includes(stored)
+    ? (stored as AnticipationSignature)
+    : DEFAULT_COVER_OPTIONS.anticipationSignature;
+}
+
+export type AnticipationSigningCheck =
+  | { ok: true; as: AnticipationSignature }
+  | { ok: false; reason: 'anticipation_own_subject' | 'substitution_subject_mismatch' };
+
+/**
+ * How who anticipates may sign, in the hour they do now, a lesson of `subjectId` (SUB-8). With
+ * `own_subject` (the starting value) they sign their own subject in the class, in their own role,
+ * not as a substitute: they are doing their own lesson, an hour earlier. With `substitute` they
+ * sign as the substitute of the absent teacher: the absent teacher's subject or one of their own
+ * (as any substitute, `substituteMayRecord`).
+ */
+export function anticipationSigning(
+  choice: AnticipationSignature,
+  posts: {
+    /** The subject of the absent teacher's post, in the hour to cover. */
+    absentSubjectId: string;
+    /** The subjects of who anticipates in this class. */
+    classSubjectIds: readonly string[];
+    /** All the subjects of who anticipates, in any class. */
+    ownSubjectIds: readonly string[];
+  },
+  subjectId: string,
+): AnticipationSigningCheck {
+  if (choice === 'own_subject')
+    return posts.classSubjectIds.includes(subjectId)
+      ? { ok: true, as: 'own_subject' }
+      : { ok: false, reason: 'anticipation_own_subject' };
+  return substituteMayRecord(posts.absentSubjectId, posts.ownSubjectIds, subjectId)
+    ? { ok: true, as: 'substitute' }
+    : { ok: false, reason: 'substitution_subject_mismatch' };
+}
 
 /** A lesson of a class on a day, as the cover dashboard reads it to move the class's hours. */
 export interface ClassDayLesson {
@@ -330,6 +378,54 @@ export function classChangeSlot(
   const present = lessons.filter((l) => !l.away).map((l) => l.slot);
   if (kind === 'late_entry') return present.length ? Math.min(...present) : 0;
   return present.length ? Math.max(...present) : 0;
+}
+
+/**
+ * The hour the class enters at, or leaves after, given the hours it is away for its standing late
+ * entries (or early exits) of the day (SUB-8): written from the list of the class's annotations
+ * as well as from the cover dashboard, with any span of hours. With the class's hours of the
+ * day in the timetable, by those (`classChangeSlot`); without, by the hours away alone. 0 when
+ * the class has no lesson left.
+ */
+export function classChangeHour(
+  kind: 'late_entry' | 'early_exit',
+  spans: readonly { fromSlot: number; toSlot: number }[],
+  timetableSlots: readonly number[] = [],
+): number {
+  const away = (slot: number) => spans.some((s) => s.fromSlot <= slot && slot <= s.toSlot);
+  if (timetableSlots.length > 0)
+    return classChangeSlot(
+      kind,
+      [...new Set(timetableSlots)].map((slot) => ({ slot, away: away(slot) })),
+    );
+  if (spans.length === 0) return 0;
+  if (kind === 'late_entry') {
+    const at = Math.max(...spans.map((s) => s.toSlot)) + 1;
+    return at > 12 ? 0 : at;
+  }
+  return Math.max(0, Math.min(...spans.map((s) => s.fromSlot)) - 1);
+}
+
+/**
+ * What the register tells the families and the students of a class when the last late entry (or
+ * early exit) of the day is taken back (SUB-8): the class keeps its timetable. Like the notice
+ * itself, never which teacher nor why.
+ */
+export function classChangeCancelledNotice(change: {
+  kind: 'late_entry' | 'early_exit';
+  className: string;
+  date: string;
+}): { title: string; body: string } {
+  const day = `${change.date.slice(8, 10)}/${change.date.slice(5, 7)}/${change.date.slice(0, 4)}`;
+  if (change.kind === 'late_entry')
+    return {
+      title: `Annullata l’entrata posticipata della ${change.className} il ${day}`,
+      body: `L’entrata posticipata della classe ${change.className} del ${day} è annullata: la classe entra secondo l’orario. Si chiede di prendere visione.`,
+    };
+  return {
+    title: `Annullata l’uscita anticipata della ${change.className} il ${day}`,
+    body: `L’uscita anticipata della classe ${change.className} del ${day} è annullata: la classe esce secondo l’orario. Si chiede di prendere visione.`,
+  };
 }
 
 /**

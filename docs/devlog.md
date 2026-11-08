@@ -5,6 +5,23 @@ Breve: i dettagli stanno nei commit e nei documenti.
 
 
 
+## 2026-11-08: supplenze, quello che SUB-6 aveva lasciato aperto (SUB-8)
+
+Entrato: SUB-8. Avviso alle famiglie quando l'ultima entrata o uscita della classe si annulla
+(`classChangeCancelledNotice`, anche per l'uscita di un anticipo annullato, con l'avviso nei
+dettagli di `substitution.cancel`), avviso anche da `POST class-events`, ora dell'avviso calcolata
+sull'orario della classe (`classChangeHour`); chi anticipa firma la propria materia o come supplente
+(scelta della scuola `anticipationSignature`, colonna `schools.cover_anticipation_signature`, blocco
+«Ore senza supplente»). All'integrazione: l'avviso «annullata» si ritira quando la classe riceve di
+nuovo un'entrata o un'uscita quel giorno (resta un solo avviso valido, caso in `sub-8.e2e.test.ts`).
+Migrazioni 0194-0195. `pnpm check` verde con il database (dominio 569, db 164, api 662, web 14);
+`sub-8.e2e.test.ts` e `sub-6.e2e.test.ts` verdi.
+Aperto: e2e web di `admin.e2e.ts` non verificati: l'API di sviluppo sulla 3101 (`nest start
+--watch`) serviva un `dist` vecchio, senza i campi di SUB-7, e i test delle supplenze falliscono per
+«Risposta del registro non valida»; va riavviata e rilanciato `admin.e2e.ts`. Da verificare con un
+DS la firma della materia dell'assente in `own_subject`; restano all'umano permessi firmati per
+l'uscita decisa la mattina e presenze dei singoli con l'entrata o l'uscita della classe.
+
 ## 2026-11-08: supplenze ibride tra registro e foglio firme (SUB-7)
 
 Entrato: SUB-7. La scuola sceglie registro, foglio o tutti e due per presa visione e firma

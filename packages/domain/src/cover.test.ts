@@ -2,10 +2,13 @@ import { describe, expect, it } from 'vitest';
 import {
   absenceCovers,
   addMonths,
+  anticipationSigning,
   anticipations,
   type ClassDayLesson,
   checkCoverCriteria,
   checkStaffAbsence,
+  classChangeCancelledNotice,
+  classChangeHour,
   classChangeNotice,
   classChangeSlot,
   classDayChanges,
@@ -15,6 +18,7 @@ import {
   DEFAULT_COVER_OPTIONS,
   followedStudentsAway,
   hourBankBalance,
+  knownAnticipationSignature,
   openOwedMinutes,
   rankCandidates,
 } from './cover';
@@ -338,6 +342,81 @@ describe('classDayChanges and anticipations (SUB-6)', () => {
       lateEntries: true,
       earlyExits: true,
       notifyFamilies: true,
+      anticipationSignature: 'own_subject',
     });
+  });
+});
+
+describe('anticipationSigning (SUB-8)', () => {
+  const posts = {
+    absentSubjectId: 'sbj_art',
+    classSubjectIds: ['sbj_maths'],
+    ownSubjectIds: ['sbj_maths', 'sbj_physics'],
+  };
+
+  it('signs their own subject in their own role, by default', () => {
+    expect(anticipationSigning('own_subject', posts, 'sbj_maths')).toEqual({
+      ok: true,
+      as: 'own_subject',
+    });
+    expect(anticipationSigning('own_subject', posts, 'sbj_art')).toEqual({
+      ok: false,
+      reason: 'anticipation_own_subject',
+    });
+    // A subject of theirs taught in another class is not the lesson that moved.
+    expect(anticipationSigning('own_subject', posts, 'sbj_physics')).toMatchObject({ ok: false });
+  });
+
+  it('signs as the substitute when the school prefers it', () => {
+    expect(anticipationSigning('substitute', posts, 'sbj_art')).toEqual({
+      ok: true,
+      as: 'substitute',
+    });
+    expect(anticipationSigning('substitute', posts, 'sbj_physics')).toMatchObject({ ok: true });
+    expect(anticipationSigning('substitute', posts, 'sbj_latin')).toEqual({
+      ok: false,
+      reason: 'substitution_subject_mismatch',
+    });
+  });
+
+  it('reads an unknown stored choice as the starting value', () => {
+    expect(knownAnticipationSignature('substitute')).toBe('substitute');
+    expect(knownAnticipationSignature('whatever')).toBe('own_subject');
+  });
+});
+
+describe('classChangeHour (SUB-8)', () => {
+  it('follows the timetable of the class when there is one', () => {
+    expect(classChangeHour('late_entry', [{ fromSlot: 1, toSlot: 2 }], [1, 2, 4, 5])).toBe(4);
+    expect(classChangeHour('early_exit', [{ fromSlot: 5, toSlot: 6 }], [1, 2, 3, 5, 6])).toBe(3);
+    expect(classChangeHour('late_entry', [{ fromSlot: 1, toSlot: 6 }], [1, 2, 3])).toBe(0);
+  });
+
+  it('counts the hours away alone without a timetable', () => {
+    expect(
+      classChangeHour('late_entry', [
+        { fromSlot: 1, toSlot: 1 },
+        { fromSlot: 2, toSlot: 3 },
+      ]),
+    ).toBe(4);
+    expect(classChangeHour('early_exit', [{ fromSlot: 5, toSlot: 6 }])).toBe(4);
+    expect(classChangeHour('early_exit', [{ fromSlot: 1, toSlot: 6 }])).toBe(0);
+    expect(classChangeHour('late_entry', [{ fromSlot: 10, toSlot: 12 }])).toBe(0);
+  });
+});
+
+describe('classChangeCancelledNotice (SUB-8)', () => {
+  it('says the change is taken back, never who or why', () => {
+    const notice = classChangeCancelledNotice({
+      kind: 'early_exit',
+      className: '3ª A',
+      date: '2026-11-05',
+    });
+    expect(notice.title).toBe('Annullata l’uscita anticipata della 3ª A il 05/11/2026');
+    expect(notice.body).toContain('esce secondo l’orario');
+    expect(
+      classChangeCancelledNotice({ kind: 'late_entry', className: '3ª A', date: '2026-11-05' })
+        .body,
+    ).toContain('entra secondo l’orario');
   });
 });

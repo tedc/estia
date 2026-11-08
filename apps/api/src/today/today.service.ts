@@ -33,6 +33,7 @@ import { requireAnyRole, STAFF_ROLES, teachingsOn, todayInItaly } from '../commo
 import { SchoolActions } from '../common/actions';
 import { absencesOn } from '../cover/cover.service';
 import type { SchoolContext } from '../school-context/school-context';
+import { coverOptionsOf } from '../school-settings/criteria';
 import { gradeSettingsOf } from '../school-settings/school-settings.service';
 import { yearValidity } from '../students/validity';
 import { tripCompanionAbsences, tripHoursOfClasses } from '../trips/trip-days';
@@ -52,11 +53,13 @@ export class TodayService {
     return this.actions.read(ctx, async (tx) => {
       const posts = await teachingsOn(tx, ctx.userId, date);
       // Hours the teacher covers today for an absent colleague (supplenze).
-      const covering = await tx
+      const given = await tx
         .select({
           classGroupId: substitutions.classGroupId,
           subjectId: teachings.subjectId,
           slot: substitutions.slot,
+          kind: substitutions.kind,
+          movedSlot: substitutions.movedSlot,
         })
         .from(substitutions)
         .innerJoin(teachings, eq(teachings.id, substitutions.teachingId))
@@ -67,6 +70,7 @@ export class TodayService {
             isNull(substitutions.cancelledAt),
           ),
         );
+      const covering = await this.anticipatedSubjects(tx, posts, given, date);
       if (posts.length === 0 && covering.length === 0)
         return {
           date,
@@ -212,6 +216,41 @@ export class TodayService {
         studentsAtRisk: await this.studentsAtRisk(tx, posts, classRows, date, subjectName),
         classesWithoutLessons,
       };
+    });
+  }
+
+  /**
+   * In an hour they anticipate (SUB-8), who anticipates signs their own subject (the lesson that
+   * moved), unless the school chose they sign as the substitute: the hour to sign says which.
+   */
+  private async anticipatedSubjects(
+    tx: TenantTransaction,
+    posts: Post[],
+    given: {
+      classGroupId: string;
+      subjectId: string;
+      slot: number;
+      kind: string;
+      movedSlot: number | null;
+    }[],
+    date: string,
+  ): Promise<{ classGroupId: string; subjectId: string; slot: number }[]> {
+    const plain = given.map(({ classGroupId, subjectId, slot }) => ({
+      classGroupId,
+      subjectId,
+      slot,
+    }));
+    if (!given.some((g) => g.kind === 'anticipation')) return plain;
+    if ((await coverOptionsOf(tx)).anticipationSignature !== 'own_subject') return plain;
+    const own = await this.expectedHours(tx, posts, date);
+    return given.map((g) => {
+      if (g.kind !== 'anticipation')
+        return { classGroupId: g.classGroupId, subjectId: g.subjectId, slot: g.slot };
+      const moved =
+        own.find((h) => h.classGroupId === g.classGroupId && h.slot === g.movedSlot)?.subjectId ??
+        posts.find((p) => p.classGroupId === g.classGroupId && p.kind !== 'support')?.subjectId ??
+        g.subjectId;
+      return { classGroupId: g.classGroupId, subjectId: moved, slot: g.slot };
     });
   }
 

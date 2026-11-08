@@ -71,6 +71,7 @@ import {
   DELEGATE_ROLES,
   type DelegationPolicy,
   type HoursRequirement,
+  knownAnticipationSignature,
   knownNoticeByKind,
   type MeetingReminderRule,
   MINUTES_PLACEHOLDERS,
@@ -418,7 +419,8 @@ function inKindOrder(kinds: readonly string[]): AssessmentKind[] {
 
 /**
  * What else the cover dashboard offers besides a substitute (SUB-6): anticipations, late entries,
- * early exits; and whether the families and the students are told through the register.
+ * early exits; whether the families and the students are told through the register; how who
+ * anticipates signs the hour (SUB-8).
  */
 export const COVER_OPTIONS: CriteriaGroup<CoverOptionsSettings> = {
   action: 'school.cover_options_settings',
@@ -427,12 +429,15 @@ export const COVER_OPTIONS: CriteriaGroup<CoverOptionsSettings> = {
     lateEntries: s.coverLateEntries,
     earlyExits: s.coverEarlyExits,
     notifyFamilies: s.coverNotifyFamilies,
+    anticipationSignature: knownAnticipationSignature(s.coverAnticipationSignature),
   }),
   write: (i) => ({
     coverAnticipations: i.anticipations,
     coverLateEntries: i.lateEntries,
     coverEarlyExits: i.earlyExits,
     coverNotifyFamilies: i.notifyFamilies,
+    // Left out by a client written before SUB-8: the stored choice stays.
+    ...(i.anticipationSignature ? { coverAnticipationSignature: i.anticipationSignature } : {}),
   }),
 };
 
@@ -481,7 +486,13 @@ export async function topicCorrectionDaysOf(tx: TenantTransaction): Promise<numb
 /** The cover options of the school of the transaction, for the dashboard. */
 export async function coverOptionsOf(tx: TenantTransaction): Promise<CoverOptions> {
   const school = await schoolOf(tx);
-  return school ? COVER_OPTIONS.read(school) : { ...DEFAULT_COVER_OPTIONS };
+  if (!school) return { ...DEFAULT_COVER_OPTIONS };
+  const options = COVER_OPTIONS.read(school);
+  return {
+    ...options,
+    anticipationSignature:
+      options.anticipationSignature ?? DEFAULT_COVER_OPTIONS.anticipationSignature,
+  };
 }
 
 function knownCriteria(stored: readonly string[]): CoverCriterion[] {

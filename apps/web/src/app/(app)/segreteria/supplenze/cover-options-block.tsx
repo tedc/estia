@@ -2,13 +2,16 @@
 
 import { type CoverOptionsSettings, CoverOptionsSettingsSchema } from '@registro/contracts';
 import { useEffect, useState } from 'react';
-import { Checkbox } from '@/components/fields';
+import { Checkbox, SelectField } from '@/components/fields';
 import { useSession } from '@/components/session';
 import { useToast } from '@/components/toast';
 import { Block, ErrorNote, Loading } from '@/components/ui';
 import { useLoad } from '@/components/use-load';
 
-const OPTIONS: { key: keyof CoverOptionsSettings; label: string; hint: string }[] = [
+type Signature = NonNullable<CoverOptionsSettings['anticipationSignature']>;
+type Choice = Exclude<keyof CoverOptionsSettings, 'anticipationSignature'>;
+
+const OPTIONS: { key: Choice; label: string; hint: string }[] = [
   {
     key: 'anticipations',
     label: 'Anticipi',
@@ -27,7 +30,21 @@ const OPTIONS: { key: keyof CoverOptionsSettings; label: string; hint: string }[
   {
     key: 'notifyFamilies',
     label: 'Avvisa le famiglie nel registro',
-    hint: 'Appena la presidenza conferma, le famiglie e gli studenti della classe ricevono l’avviso con la presa visione.',
+    hint: 'Appena la presidenza conferma, le famiglie e gli studenti della classe ricevono l’avviso con la presa visione; anche quando l’entrata o l’uscita si toglie, e quando la scrive un docente fra le annotazioni della classe.',
+  },
+];
+
+/** How who anticipates signs the hour they do now (SUB-8). */
+const SIGNATURES: readonly { value: Signature; label: string; hint: string }[] = [
+  {
+    value: 'own_subject',
+    label: 'La propria materia',
+    hint: 'Fa la sua lezione un’ora prima: firma la sua materia, non come supplente.',
+  },
+  {
+    value: 'substitute',
+    label: 'Come supplente',
+    hint: 'Firma come supplente del docente assente, la sua materia o una propria.',
   },
 ];
 
@@ -46,7 +63,10 @@ export function CoverOptionsBlock({ onChanged }: { onChanged: () => void }) {
   useEffect(() => setOptions(data ? { ...data } : null), [data]);
   const edit = can.presidenza;
   const changed =
-    Boolean(data) && options !== null && OPTIONS.some(({ key }) => options[key] !== data?.[key]);
+    Boolean(data) &&
+    options !== null &&
+    (OPTIONS.some(({ key }) => options[key] !== data?.[key]) ||
+      options.anticipationSignature !== data?.anticipationSignature);
 
   async function save() {
     if (!options) return;
@@ -93,6 +113,18 @@ export function CoverOptionsBlock({ onChanged }: { onChanged: () => void }) {
               </Checkbox>
             </li>
           ))}
+          <li className="todo">
+            <div style={{ maxWidth: 420 }}>
+              <SelectField
+                label="Chi anticipa firma l’ora"
+                hint={SIGNATURES.find((o) => o.value === options.anticipationSignature)?.hint}
+                disabled={!edit || !options.anticipations}
+                value={options.anticipationSignature ?? 'own_subject'}
+                onChange={(value) => setOptions({ ...options, anticipationSignature: value })}
+                options={SIGNATURES}
+              />
+            </div>
+          </li>
         </ul>
       )}
     </Block>

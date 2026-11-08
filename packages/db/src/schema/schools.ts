@@ -201,6 +201,11 @@ export const schools = pgTable(
     // the hour is signed: 'register', 'paper' or 'both' (SignatureChannel of the domain).
     substitutionAcknowledgement: text('substitution_acknowledgement').notNull().default('both'),
     substitutionLessonSignature: text('substitution_lesson_signature').notNull().default('both'),
+    // How who anticipates signs the hour they do now (SUB-8): 'own_subject' (their own subject,
+    // in their own role) or 'substitute' (as the substitute); ANTICIPATION_SIGNATURES of the domain.
+    coverAnticipationSignature: text('cover_anticipation_signature')
+      .notNull()
+      .default('own_subject'),
     // External tools of the school (PRV-2): minutes an access token lasts, and whether the points
     // of a grade proposal are kept for the teacher and the presidenza (never for families).
     clientTokenMinutes: smallint('client_token_minutes').notNull().default(480),

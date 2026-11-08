@@ -8,6 +8,9 @@ export const NOTE_KINDS = ['disciplinary', 'didactic'] as const;
 /** A plain substitution, or an anticipation: the class leaves an hour earlier (SUB-6). */
 export const SUBSTITUTION_KINDS = ['cover', 'anticipation'] as const;
 // Kept in sync with packages/domain/src/vocabulary.ts (a test in apps/api checks it).
+/** How who anticipates signs the hour: their own subject, or as the substitute (SUB-8). */
+export const ANTICIPATION_SIGNATURES = ['own_subject', 'substitute'] as const;
+// Kept in sync with packages/domain/src/vocabulary.ts (a test in apps/api checks it).
 export const SIGNATURE_ROLES = [
   'curricular',
   'lab_codocent',

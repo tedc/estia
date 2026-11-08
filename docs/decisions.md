@@ -2408,3 +2408,30 @@ cruscotto), così la web non ripete la regola.
 la firma della lezione del supplente (oggi non la chiede soltanto; sarebbe una terza voce del
 gruppo); il valore iniziale `both` per entrambe le scelte; chi segna «firmato sul foglio» (oggi
 `register.admin`: presidenza e segreteria).
+
+## 2026-11-08 — Supplenze: annullamento avvisato, avviso dalle annotazioni, firma dell'anticipo (SUB-8)
+
+- Quando si annulla l'**ultima** entrata posticipata (o uscita anticipata) del giorno di una classe e
+  le famiglie erano state avvisate, ricevono un nuovo avviso con presa visione che dice che è annullata
+  e la classe segue l'orario (`classChangeCancelledNotice`: classe e giorno, mai il docente né il
+  motivo). Se ne restano altre, come in SUB-6, ricevono l'avviso con l'ora che vale, ora calcolata
+  sull'orario della classe (`classChangeHour`). Vale anche per l'uscita di un anticipo annullato
+  (l'avviso nuovo finisce nei dettagli di `substitution.cancel`). Segue la stessa scelta
+  `notifyFamilies`: se la scuola non avvisa, nessun avviso. All'integrazione: se poi la classe ha di
+  nuovo un'entrata (o uscita) quel giorno, l'avviso «annullata» si ritira con quello nuovo (trovato per
+  classe e titolo), così alle famiglie resta un solo avviso valido.
+- Un `late_entry`/`early_exit` scritto da `POST class-events` (elenco delle annotazioni) manda lo
+  stesso avviso del cruscotto, con la stessa scelta della scuola; l'ora d'entrata o d'uscita è
+  calcolata dalle ore indicate e dall'orario della classe.
+- Chi anticipa firma, nell'ora anticipata, la **propria materia** nel proprio ruolo (valore iniziale
+  `own_subject`): fa la sua lezione un'ora prima. Se la scuola preferisce, firma **come supplente**
+  (`substitute`: ruolo `substitute` con la supplenza collegata, materia dell'assente o propria). È una
+  scelta della scuola in `GET/POST school/cover-options-settings` (`anticipationSignature`, colonna
+  `schools.cover_anticipation_signature`, testo: un valore sconosciuto vale `own_subject`); il campo è
+  facoltativo nella richiesta così i client scritti prima non lo cancellano. Il cruscotto «Oggi» del
+  docente propone l'ora con la materia giusta; `basis` resta `substitution`.
+
+**Da verificare** con un DS: se in modalità `own_subject` chi anticipa debba poter firmare anche la
+materia dell'assente (oggi no: motivo `anticipation_own_subject`; si cambia scegliendo `substitute`).
+Restano all'umano: permessi firmati per un'uscita anticipata decisa la mattina, e se le presenze dei
+singoli studenti debbano mostrare l'entrata o l'uscita della classe.

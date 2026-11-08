@@ -118,7 +118,9 @@ export class SubstitutionsService {
         .set(cancellationBy(ctx, input.reason))
         .where(eq(substitutions.id, substitutionId));
       // An anticipation: the class no longer leaves early, and its families are told no more.
-      if (row.classEventId) await cancelClassChange(tx, ctx, row.classEventId, input.reason);
+      const { noticeId } = row.classEventId
+        ? await cancelClassChange(tx, ctx, row.classEventId, input.reason)
+        : { noticeId: null };
       // The owed minutes it recovered are owed again: their entry is annulled with it.
       await tx
         .update(hourBankEntries)
@@ -131,7 +133,12 @@ export class SubstitutionsService {
         );
       return {
         result: { id: substitutionId },
-        record: { action: 'substitution.cancel', targetId: substitutionId, details: input },
+        record: {
+          action: 'substitution.cancel',
+          targetId: substitutionId,
+          // The new notice to the families, if the class's change was taken back (SUB-8).
+          details: { ...input, ...(noticeId ? { noticeId } : {}) },
+        },
       };
     });
   }

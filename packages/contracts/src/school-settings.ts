@@ -4,7 +4,7 @@ import { PUBLIC_NOTICE_KINDS } from './albo';
 import { BODY_KINDS } from './bodies';
 import { ClockSchema } from './common';
 import { RoleSchema } from './me';
-import { SIGNATURE_CHANNELS } from './register';
+import { ANTICIPATION_SIGNATURES, SIGNATURE_CHANNELS } from './register';
 import { SUSPENSION_READINGS } from './scrutiny';
 import { DELEGATE_ROLES } from './staff-requests';
 
@@ -315,13 +315,17 @@ export type AssessmentPaperSettings = z.infer<typeof AssessmentPaperSettingsSche
 /**
  * What else the cover dashboard offers for an hour besides a substitute (SUB-6), as the school
  * decides: anticipations, late entries, early exits of the class; and whether the families and
- * the students of the class are told through the register as soon as the presidenza confirms.
+ * the students of the class are told through the register as soon as the presidenza confirms
+ * (and when a change is taken back, SUB-8); how who anticipates signs the hour (SUB-8:
+ * `own_subject`, the starting value, or `substitute`). Always in the answer; left out of a
+ * request, it stays as it is (clients written before SUB-8).
  */
 export const CoverOptionsSettingsSchema = z.object({
   anticipations: z.boolean(),
   lateEntries: z.boolean(),
   earlyExits: z.boolean(),
   notifyFamilies: z.boolean(),
+  anticipationSignature: z.enum(ANTICIPATION_SIGNATURES).optional(),
 });
 export type CoverOptionsSettings = z.infer<typeof CoverOptionsSettingsSchema>;
 

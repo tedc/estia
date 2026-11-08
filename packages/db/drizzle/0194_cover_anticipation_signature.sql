@@ -1,0 +1,1 @@
+ALTER TABLE "schools" ADD COLUMN "cover_anticipation_signature" text DEFAULT 'own_subject' NOT NULL;
