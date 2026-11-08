@@ -58,6 +58,8 @@ import {
   SIGNATURE_ROLES,
   STAFF_ABSENCE_KINDS,
   STAFF_ASSIGNMENT_KINDS,
+  STAFF_CERTIFICATE_FORMS,
+  STAFF_CERTIFICATE_KINDS,
   STAFF_QUALIFICATIONS,
   STAFF_REQUEST_KINDS,
   STAFF_REQUEST_STATUSES,
@@ -145,6 +147,8 @@ export const deliberationLinkKindEnum = pgEnum('deliberation_link_kind', DELIBER
 export const voteChoiceEnum = pgEnum('vote_choice', VOTE_CHOICES);
 export const protocolDirectionEnum = pgEnum('protocol_direction', PROTOCOL_DIRECTIONS);
 export const publicNoticeKindEnum = pgEnum('public_notice_kind', PUBLIC_NOTICE_KINDS);
+export const staffCertificateKindEnum = pgEnum('staff_certificate_kind', STAFF_CERTIFICATE_KINDS);
+export const staffCertificateFormEnum = pgEnum('staff_certificate_form', STAFF_CERTIFICATE_FORMS);
 export const staffRequestKindEnum = pgEnum('staff_request_kind', STAFF_REQUEST_KINDS);
 export const staffRequestStatusEnum = pgEnum('staff_request_status', STAFF_REQUEST_STATUSES);
 export const paymentPurposeEnum = pgEnum('payment_purpose', PAYMENT_PURPOSES);

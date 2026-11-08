@@ -1443,6 +1443,27 @@
       "when": 1794169428286,
       "tag": "0205_staff_hiring_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 206,
+      "version": "7",
+      "when": 1794170606256,
+      "tag": "0206_staff_certificates",
+      "breakpoints": true
+    },
+    {
+      "idx": 207,
+      "version": "7",
+      "when": 1794170623191,
+      "tag": "0207_staff_certificates_rls",
+      "breakpoints": true
+    },
+    {
+      "idx": 208,
+      "version": "7",
+      "when": 1794170894554,
+      "tag": "0208_staff_certificate_requests",
+      "breakpoints": true
     }
   ]
 }

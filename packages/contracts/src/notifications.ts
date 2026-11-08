@@ -15,6 +15,7 @@ export const NOTIFICATION_KINDS = [
   'appointment',
   'substitution',
   'staff_request',
+  'staff_certificate',
 ] as const;
 export const NOTIFICATION_CHANNELS = ['email', 'push'] as const;
 export const NOTIFICATION_MODES = ['immediate', 'digest', 'off'] as const;

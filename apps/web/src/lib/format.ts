@@ -383,6 +383,17 @@ export const STAFF_REQUEST_KIND_LABELS: Record<string, string> = {
   leave: 'Congedo',
   illness: 'Malattia',
   strike: 'Sciopero',
+  certificate: 'Certificato o dichiarazione',
+};
+
+export const STAFF_CERTIFICATE_FORM_LABELS: Record<string, string> = {
+  digital: 'Documento informatico',
+  paper: 'Su carta, da firmare a mano',
+};
+
+export const STAFF_CERTIFICATE_KIND_LABELS: Record<string, string> = {
+  service: 'Certificato di servizio',
+  declaration: 'Dichiarazione',
 };
 
 export const STAFF_REQUEST_STATUS_LABELS: Record<string, string> = {
@@ -524,6 +535,7 @@ export const NOTIFICATION_KIND_LABELS: Record<string, string> = {
   appointment: 'Una nomina da accettare',
   substitution: 'Una supplenza da fare',
   staff_request: 'Una domanda allo sportello del personale',
+  staff_certificate: 'Un certificato della segreteria del personale',
 };
 
 export const NOTIFICATION_CHANNEL_LABELS: Record<string, string> = {

@@ -47,6 +47,8 @@ export default function MyRequestsPage() {
   const pending = mine.filter((r) => r.status === 'pending' && !r.cancellation).length;
   const silent = kind === 'illness' || kind === 'law_104_permit';
   const hourly = kind === 'short_permit';
+  // A certificate or a declaration (PERS-11): the period it is about, no hours; the office issues it.
+  const certificate = kind === 'certificate';
 
   return (
     <>
@@ -124,11 +126,22 @@ export default function MyRequestsPage() {
                 (k) => [k, STAFF_REQUEST_KIND_LABELS[k] ?? k] as const,
               )}
             />
+            {certificate ? (
+              <p className="label">
+                La segreteria del personale rilascia il certificato o la dichiarazione e te lo
+                manda: lo trovi nel tuo fascicolo. Indica il periodo che deve riguardare.
+              </p>
+            ) : null}
             <div className="form-row">
-              <DateField label="Dal" name="startsOn" defaultValue={today} required />
+              <DateField
+                label={certificate ? 'Periodo dal' : 'Dal'}
+                name="startsOn"
+                defaultValue={today}
+                required
+              />
               <DateField label="Al (vuoto = un giorno)" name="endsOn" />
             </div>
-            <div className="form-row">
+            <div className="form-row" hidden={certificate}>
               <label className="field">
                 Dalla ora {hourly ? '' : '(solo per un giorno)'}
                 <input type="number" name="fromSlot" min={1} max={12} required={hourly} />
@@ -157,7 +170,9 @@ export default function MyRequestsPage() {
               </p>
             ) : (
               <label className="field">
-                Motivo (facoltativo)
+                {certificate
+                  ? 'Che cosa ti serve e per quale uso (facoltativo)'
+                  : 'Motivo (facoltativo)'}
                 <input name="reason" maxLength={1000} />
               </label>
             )}

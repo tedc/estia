@@ -134,6 +134,10 @@ export const schools = pgTable(
     // many days it stays visible (null = no limit). packages/domain/src/published-outcomes.ts.
     tabelloneSuspension: text('tabellone_suspension').notNull().default('shown'),
     tabelloneVisibleDays: smallint('tabellone_visible_days'),
+    // Certificates and declarations of the personnel (PERS-11): form, signer, models, as the
+    // school chose them (StaffCertificatePolicy); null = the register's suggestion
+    // (packages/domain/src/staff-certificates.ts › DEFAULT_STAFF_CERTIFICATE_POLICY).
+    staffCertificatePolicy: jsonb('staff_certificate_policy').$type<Record<string, unknown>>(),
     // What the guardians of a student of age still see, and whether they may justify.
     adultGuardianAccess: adultGuardianAccessEnum('adult_guardian_access').notNull().default('full'),
     adultGuardiansCanJustify: boolean('adult_guardians_can_justify').notNull().default(false),

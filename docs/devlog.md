@@ -5,6 +5,23 @@ Breve: i dettagli stanno nei commit e nei documenti.
 
 
 
+## 2026-11-08: certificati di servizio e dichiarazioni del personale (PERS-11)
+
+Entrato: PERS-11. Dal fascicolo la segreteria del personale rilascia il certificato di servizio
+(periodi dalla storia dello stato giuridico) e le dichiarazioni dai modelli della scuola
+(`staff_certificates`, `scf_`): PDF informatico con impronta SHA-256 o su carta da firmare, come
+sceglie la scuola (`STAFF_CERTIFICATES`, `schools.staff_certificate_policy`,
+`GET`/`POST /school/staff-certificate-settings`, blocco in Parametri); protocollo in uscita
+riservato, fascicolo personale, notifica `staff_certificate`. Tipo `certificate` dello sportello,
+evaso dalla segreteria («Certificati richiesti» in `/segreteria/personale`). All'integrazione: il
+dirigente può chiedere un certificato; «ha prestato servizio» se l'ultimo periodo è finito;
+`staff_requests_absence_check` ammette una richiesta `certificate` accolta senza assenza.
+Migrazioni 0206-0208. `pnpm check` verde con il database (dominio 626, db 181, api 711, web 14).
+Aperto: annullare il certificato non annulla il protocollo; il PDF di un certificato annullato si
+scarica senza la scritta «annullato»; nessun e2e web; nessuna firma PAdES dal registro; e2e web di
+`admin.e2e.ts` da rilanciare dopo aver riavviato l'API di sviluppo (la 3101 serve un `dist` delle
+19:54, di prima di SUB-8: 10 fallimenti tutti di schede di questo giro).
+
 ## 2026-11-08: graduatorie d'istituto e convocazioni dei supplenti (PERS-9)
 
 Entrato: PERS-9. Importazione delle graduatorie d'istituto con anteprima, tutto o niente

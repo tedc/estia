@@ -20,6 +20,7 @@ import {
 import { DateField, SelectField } from './fields';
 import { CancelDialog } from './register/hours-table';
 import { useSession } from './session';
+import { StaffCertificatesBlock } from './staff-certificates';
 import { useToast } from './toast';
 import { Block, Dialog, Empty, ErrorNote, Loading, PageHead, Scroll } from './ui';
 import { useLoad } from './use-load';
@@ -257,6 +258,8 @@ export function StaffRecordView({
           </Scroll>
         )}
       </Block>
+
+      <StaffCertificatesBlock userId={userId} editable={editable} />
 
       {adding === 'contract' ? (
         <ContractDialog

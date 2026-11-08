@@ -154,7 +154,8 @@ export const staffRequests = pgTable(
     ),
     check(
       'staff_requests_absence_check',
-      sql`(${t.status} in ('approved', 'recorded')) = (${t.staffAbsenceId} is not null)`,
+      // A certificate approved (PERS-11) is issued by the office: it records no absence.
+      sql`(${t.status} = 'recorded' or (${t.status} = 'approved' and ${t.kind}::text <> 'certificate')) = (${t.staffAbsenceId} is not null)`,
     ),
     check(
       'staff_requests_hour_bank_check',

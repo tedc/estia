@@ -2570,3 +2570,45 @@ fisso come regola di legge, senza precedenze e riserve (L. 104/1992); gli effett
 rinuncia e se la mancata risposta valga rinuncia (oggi non esclude); i completamenti d'orario non
 sono calcolati; l'accettazione dopo la scadenza è rifiutata (`deadline_passed`); se la segreteria
 del personale possa creare account senza `register.admin` (`PeopleService.prepareHiredMember`).
+
+## 2026-11-08 — Certificati e dichiarazioni del personale: documento informatico o carta, sceglie la scuola (PERS-11)
+
+Dal fascicolo la segreteria del personale rilascia il certificato di servizio (periodi, qualifica,
+rapporto, classe di concorso e, se la scuola vuole, ore settimanali e part time, presi dalla storia
+dello stato giuridico) e le dichiarazioni dai modelli della scuola, con segnaposto riempiti dal
+fascicolo. Ognuno è registrato a protocollo in uscita, riservato alla persona, entra nel fascicolo
+personale e arriva alla persona con la notifica `staff_certificate` (solo l'id). Il personale lo
+chiede dallo sportello con il tipo nuovo `certificate`, che non decide nessuno: lo evade la
+segreteria rilasciando il documento, e la richiesta diventa accolta con il protocollo del
+certificato.
+
+Niente è fisso nel codice: il gruppo `STAFF_CERTIFICATES` (`schools.staff_certificate_policy`,
+`GET/POST /school/staff-certificate-settings`, blocco in Parametri, lo cambia la presidenza)
+sceglie la forma (`digital` all'inizio: il PDF è l'originale, salvato una volta nello storage con
+la sua impronta SHA-256; `paper`: il PDF si stampa e si firma a mano, e si ristampa uguale da
+`content`), se la segreteria può usare l'altra forma, chi firma (dirigente o DSGA), le parole al
+posto della firma sul documento informatico, se riportare le ore, la classe del titolario
+(`VII.2` all'inizio) e i modelli. Il registro non firma digitalmente: una scuola che firma con un
+suo strumento lo dice nelle parole al posto della firma. La dicitura dell'art. 40, c. 02, DPR
+445/2000 è di legge e sta nel dominio (`PRIVATE_USE_NOTICE`).
+
+Ogni certificato tiene ciò che ha stampato (`content`): una variazione successiva dello stato
+giuridico non lo cambia. Il testo di una dichiarazione resta fuori da `audit_log` (tipo, forma,
+protocollo, impronta sì). L'impronta resta su `staff_certificates`, non su
+`protocol_entries.document_sha256`: il PDF riporta il numero di protocollo, che si conosce solo
+dopo la registrazione, e la riga di protocollo non si aggiorna.
+
+All'integrazione: anche il dirigente chiede un certificato dallo sportello (il tipo `certificate`
+non passa da chi decide; `decider_role` resta `principal` come segnaposto, che `decide` non legge
+perché rifiuta con `issued_by_office`); il certificato di servizio dice «presta servizio» solo se
+l'ultimo periodo non è finito il giorno del rilascio, altrimenti «ha prestato servizio»; il vincolo
+`staff_requests_absence_check` ammette una richiesta `certificate` accolta senza assenza
+(migrazione 0208).
+
+Da verificare: le parole al posto della firma sul documento informatico (il default cita l'art. 3,
+c. 2, D.Lgs. 39/1993; per un documento informatico della PA il CAD, artt. 20 e 23-ter, può volere
+la firma digitale o un sigillo elettronico qualificato); se la dicitura dell'art. 40 DPR 445/2000
+va anche sulle dichiarazioni (oggi su tutti e due); la classe `VII.2` anche per la richiesta in
+entrata invece di `VII.4`; l'imposta di bollo, che il registro non gestisce; il rilascio chiede
+solo `staff.admin`, non `protocol.register`.
+

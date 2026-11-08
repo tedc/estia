@@ -22,6 +22,7 @@ import type {
   RiskSettings,
   ScrutinyMinutesSettings,
   ScrutinySettings,
+  StaffCertificateSettings,
   StaffDeciderSettings,
   StaffLeaveSettings,
   SubstitutionSignatureSettings,
@@ -47,6 +48,8 @@ import {
   checkCoverCriteria,
   checkJudgementScale,
   checkMinutesTemplate,
+  checkStaffCertificatePolicy,
+  DECLARATION_PLACEHOLDERS,
   DEFAULT_ASSESSMENT_PAPER_POLICY,
   DEFAULT_ATTENDANCE_OPTIONS,
   DEFAULT_CLIENT_ACCESS_OPTIONS,
@@ -70,6 +73,7 @@ import {
   DEFAULT_RECOVERY_OPT_OUT_POLICY,
   DEFAULT_RELIGION_JUDGEMENT_SCALE,
   DEFAULT_RISK_THRESHOLDS,
+  DEFAULT_STAFF_CERTIFICATE_POLICY,
   DEFAULT_STAFF_DECIDER_POLICY,
   DEFAULT_STAFF_LEAVE_RULES,
   DEFAULT_SUBSTITUTION_SIGNATURE_POLICY,
@@ -95,6 +99,9 @@ import {
   type RiskThresholds,
   type Role,
   SCHOOL_PUBLISH_RULES,
+  STAFF_CERTIFICATE_FORMS,
+  STAFF_CERTIFICATE_SIGNERS,
+  type StaffCertificatePolicy,
   type StaffDeciderPolicy,
   type StaffLeaveRules,
   SUSPENSION_READINGS,
@@ -760,6 +767,78 @@ export const HIRING: CriteriaGroup<HiringSettings> = {
 export async function hiringRulesOf(tx: TenantTransaction): Promise<HiringRules> {
   const school = await schoolOf(tx);
   return school ? HIRING.read(school) : DEFAULT_HIRING_RULES;
+}
+
+/**
+ * Certificates and declarations of the personnel (PERS-11): digital act or paper, who signs, the
+ * models of declarations. Not yet chosen (null), or a value the register does not know: the
+ * register's suggestion for that value. Each certificate keeps what it was issued with.
+ */
+export const STAFF_CERTIFICATES: CriteriaGroup<StaffCertificateSettings> = {
+  action: 'school.staff_certificate_settings',
+  read: (s) => {
+    const policy = staffCertificatePolicy(s.staffCertificatePolicy);
+    return { ...policy, templates: [...policy.templates] };
+  },
+  write: (i) => ({
+    staffCertificatePolicy: { ...i, templates: i.templates.map((t) => ({ ...t })) },
+  }),
+  check: (i) => {
+    const check = checkStaffCertificatePolicy(i);
+    if (check.ok) return;
+    const messages = {
+      template_key_invalid: `La chiave «${check.detail}» non va bene: lettere minuscole, cifre e _.`,
+      template_key_repeated: `Due modelli hanno la stessa chiave «${check.detail}».`,
+      unknown_placeholder: `Il segnaposto {${check.detail}} non esiste: usa ${DECLARATION_PLACEHOLDERS.map((p) => `{${p}}`).join(', ')}.`,
+      unknown_protocol_class: `La classe ${check.detail} non è nel titolario.`,
+    } as const;
+    throw badRequest(check.reason, messages[check.reason]);
+  },
+};
+
+function staffCertificatePolicy(stored: Record<string, unknown> | null): StaffCertificatePolicy {
+  const d = DEFAULT_STAFF_CERTIFICATE_POLICY;
+  if (!stored) return { ...d, templates: d.templates.map((t) => ({ ...t })) };
+  const oneOf = <T extends string>(list: readonly T[], value: unknown, fallback: T): T =>
+    list.find((v) => v === value) ?? fallback;
+  const templates = Array.isArray(stored.templates)
+    ? stored.templates.flatMap((t: unknown) => {
+        const r = t as Record<string, unknown> | null;
+        return r &&
+          typeof r.key === 'string' &&
+          typeof r.title === 'string' &&
+          typeof r.body === 'string'
+          ? [{ key: r.key, title: r.title, body: r.body }]
+          : [];
+      })
+    : d.templates.map((t) => ({ ...t }));
+  return {
+    defaultForm: oneOf(STAFF_CERTIFICATE_FORMS, stored.defaultForm, d.defaultForm),
+    otherFormAllowed:
+      typeof stored.otherFormAllowed === 'boolean' ? stored.otherFormAllowed : d.otherFormAllowed,
+    signer: oneOf(STAFF_CERTIFICATE_SIGNERS, stored.signer, d.signer),
+    digitalSignatureNote:
+      typeof stored.digitalSignatureNote === 'string'
+        ? stored.digitalSignatureNote
+        : d.digitalSignatureNote,
+    includeHours: typeof stored.includeHours === 'boolean' ? stored.includeHours : d.includeHours,
+    classCode: typeof stored.classCode === 'string' ? stored.classCode : d.classCode,
+    templates,
+  };
+}
+
+/** The register's suggestion, shown next to the school's choices to go back to it. */
+export const DEFAULT_STAFF_CERTIFICATES: StaffCertificateSettings = {
+  ...DEFAULT_STAFF_CERTIFICATE_POLICY,
+  templates: DEFAULT_STAFF_CERTIFICATE_POLICY.templates.map((t) => ({ ...t })),
+};
+
+/** The certificate policy of the school of the transaction. */
+export async function staffCertificatePolicyOf(
+  tx: TenantTransaction,
+): Promise<StaffCertificatePolicy> {
+  const school = await schoolOf(tx);
+  return staffCertificatePolicy(school?.staffCertificatePolicy ?? null);
 }
 
 async function schoolOf(tx: TenantTransaction): Promise<School | undefined> {
