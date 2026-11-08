@@ -18,6 +18,7 @@ import {
 import { type FormEvent, useEffect, useState } from 'react';
 import { z } from 'zod';
 import { Checkbox, DateField, SelectField } from '@/components/fields';
+import { PrintPage, PrintSheet, printSheet } from '@/components/print-sheet';
 import { CancelDialog } from '@/components/register/hours-table';
 import { useSession } from '@/components/session';
 import { useToast } from '@/components/toast';
@@ -86,7 +87,7 @@ function reasonText(c: Candidate): string {
  * the day's substitutions, marks «firmato sul foglio» and attaches the signed sheet (SUB-7).
  */
 export default function SubstitutionsPage() {
-  const { call, can, directory, personName, subjectName, className } = useSession();
+  const { call, can, directory, personName, subjectName, className, school } = useSession();
   // The cover dashboard and giving the hours are the presidenza's; the office only marks the sheet.
   const boss = can.presidenza;
   const toast = useToast();
@@ -217,15 +218,6 @@ export default function SubstitutionsPage() {
       )
     )
       void reload();
-  }
-
-  /** Prints only the signature sheet, then the page is back as it was. */
-  function printSheet() {
-    document.body.classList.add('printing-sheet');
-    window.addEventListener('afterprint', () => document.body.classList.remove('printing-sheet'), {
-      once: true,
-    });
-    window.print();
   }
 
   async function copySheet(text: string) {
@@ -676,32 +668,20 @@ export default function SubstitutionsPage() {
           )}
         </Block>
       </div>
-      <div className="print-sheet">
+      <PrintSheet>
         {sheets.map((sheet) => (
-          <section key={sheet.campus ?? ''} className="print-page">
-            <h2>{sheetTitle(sheetDay, sheet.campus)}</h2>
-            <table className="table">
-              <thead>
-                <tr>
-                  <th scope="col">Assente</th>
-                  <th scope="col">Classe</th>
-                  <th scope="col">Ora</th>
-                  <th scope="col">In sostituzione</th>
-                  {sheetSignatures ? <th scope="col">Firma</th> : null}
-                </tr>
-              </thead>
-              <tbody>
-                {sheet.rows.map((r) => (
-                  <tr key={`${r.absent}-${r.className}-${r.slot}`}>
-                    <td>{r.absent}</td>
-                    <td>{r.className}</td>
-                    <td>{ordinal(r.slot)}</td>
-                    <td>{substituteText(r)}</td>
-                    {sheetSignatures ? <td className="signature">{signatureText(r)}</td> : null}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <PrintPage
+            key={sheet.campus ?? ''}
+            school={school.schoolName}
+            title={sheetTitle(sheetDay, sheet.campus)}
+            columns={['Assente', 'Classe', 'Ora', 'In sostituzione']}
+            rows={sheet.rows.map((r) => ({
+              key: `${r.absent}-${r.className}-${r.slot}`,
+              cells: [r.absent, r.className, ordinal(r.slot), substituteText(r)],
+              signed: signatureText(r) || null,
+            }))}
+            signature={sheetSignatures}
+          >
             {sheet.changes.length ? (
               <>
                 <h3>Entrate e uscite delle classi</h3>
@@ -712,9 +692,9 @@ export default function SubstitutionsPage() {
                 </ul>
               </>
             ) : null}
-          </section>
+          </PrintPage>
         ))}
-      </div>
+      </PrintSheet>
       {choosing ? (
         <Dialog
           title={`Copri la ${ordinal(choosing.hour.slot)} ora in ${choosing.hour.className}`}
