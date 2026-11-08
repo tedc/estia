@@ -1,6 +1,6 @@
 import { addDays } from './calendar';
 import { can, rolesWith } from './permissions';
-import type { Role, StaffAbsenceKind, StaffRequestKind } from './vocabulary';
+import type { EmploymentKind, Role, StaffAbsenceKind, StaffRequestKind } from './vocabulary';
 
 /**
  * The personnel desk (sportello del personale): a member of staff asks for ferie, permits and
@@ -363,6 +363,8 @@ export interface StaffContract {
   weeklyMinutes: number | null;
   /** Share of a full time (1 = full time, 0.5 = half): part-time days of ferie are proportional. */
   partTimeRatio: number;
+  /** The kind of contract (PERS-8), for the illness rules of PERS-12; null when not recorded. */
+  employmentKind?: EmploymentKind | null;
 }
 
 /** Ferie in the first three years of service (CCNL scuola 2007, art. 13, c. 2: 30 days). */

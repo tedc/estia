@@ -1,5 +1,15 @@
 import { sql } from 'drizzle-orm';
-import { check, date, index, pgTable, smallint, text, timestamp } from 'drizzle-orm/pg-core';
+import {
+  check,
+  date,
+  index,
+  integer,
+  pgTable,
+  smallint,
+  text,
+  timestamp,
+  unique,
+} from 'drizzle-orm/pg-core';
 import { cancellationColumns, sameSchool, tenantColumns, tenantKey } from './columns';
 import { communications } from './communications';
 import {
@@ -188,6 +198,45 @@ export const staffRequests = pgTable(
       'staff_requests_hour_bank_fk',
       { schoolId: t.schoolId, column: t.hourBankEntryId },
       hourBankEntries,
+    ),
+  ],
+);
+
+/**
+ * The decree of an absence (PERS-12): issued by the office for an approved or recorded request,
+ * registered in the outgoing protocol (reserved to the applicant) and filed in the personal file.
+ * The PDF lives in the storage under a key the server made, its SHA-256 on the protocol entry too.
+ * One per request; an act, never edited nor deleted.
+ */
+export const staffDecrees = pgTable(
+  'staff_decrees',
+  {
+    ...tenantColumns(),
+    staffRequestId: text('staff_request_id').notNull(),
+    protocolEntryId: text('protocol_entry_id').notNull(),
+    sizeBytes: integer('size_bytes').notNull(),
+    sha256: text('sha256').notNull(),
+    storageKey: text('storage_key').notNull(),
+    issuedBy: text('issued_by')
+      .notNull()
+      .references(() => users.id),
+  },
+  (t) => [
+    tenantKey('staff_decrees', t),
+    unique('staff_decrees_request_unique').on(t.schoolId, t.staffRequestId),
+    unique('staff_decrees_storage_key_unique').on(t.storageKey),
+    check('staff_decrees_size_check', sql`${t.sizeBytes} > 0`),
+    check('staff_decrees_sha256_check', sql`${t.sha256} ~ '^[0-9a-f]{64}$'`),
+    check('staff_decrees_key_check', sql`${t.storageKey} ~ '^[a-z0-9_/]+$'`),
+    sameSchool(
+      'staff_decrees_request_fk',
+      { schoolId: t.schoolId, column: t.staffRequestId },
+      staffRequests,
+    ),
+    sameSchool(
+      'staff_decrees_protocol_fk',
+      { schoolId: t.schoolId, column: t.protocolEntryId },
+      protocolEntries,
     ),
   ],
 );

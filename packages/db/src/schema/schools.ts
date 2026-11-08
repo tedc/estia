@@ -101,6 +101,10 @@ export const schools = pgTable(
       .notNull()
       .default(1080),
     staffNoticeDays: smallint('staff_notice_days').notNull().default(0),
+    // How the absences of the personnel count by kind of contract, and the decree (PERS-12):
+    // `StaffAbsenceRules` of packages/domain/src/staff-absences.ts. Null = the register's default;
+    // a key left out takes the default too.
+    staffAbsenceRules: jsonb('staff_absence_rules').$type<Record<string, unknown>>(),
     // Spending caps of the required books, by year of course (1–5), in cents: 0 = no cap
     // (DM 43/2012 and following; the school copies the figures of its kind of school).
     textbookCapsCents: integer('textbook_caps_cents')
@@ -241,6 +245,10 @@ export const schools = pgTable(
     check(
       'schools_convocation_notice_by_kind_check',
       sql`jsonb_typeof(${t.convocationNoticeByKind}) = 'object'`,
+    ),
+    check(
+      'schools_staff_absence_rules_check',
+      sql`${t.staffAbsenceRules} is null or jsonb_typeof(${t.staffAbsenceRules}) = 'object'`,
     ),
     check(
       'schools_plan_deadlines_check',

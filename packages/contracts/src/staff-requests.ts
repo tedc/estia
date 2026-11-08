@@ -130,7 +130,20 @@ export const StaffRequestSchema = z.object({
   hourBankEntryId: z.string().nullable(),
   /** A withdrawal by the applicant before the decision. */
   cancellation: CancellationSchema,
+  /** The decree of the absence (PERS-12), once the office issued it. */
+  decreeId: z.string().nullable(),
+  decreeProtocolSignature: z.string().nullable(),
 });
+
+/** The decree issued for an approved or recorded absence: protocolled outgoing, in the file. */
+export const StaffDecreeIssuedSchema = z.object({
+  id: z.string(),
+  staffRequestId: z.string(),
+  protocolSignature: z.string(),
+  /** SHA-256 of the PDF, also on the protocol entry. */
+  sha256: z.string(),
+});
+export type StaffDecreeIssued = z.infer<typeof StaffDecreeIssuedSchema>;
 
 /**
  * The contract of a member of the personnel, as it matters for leave (PERS-4): from `validFrom`,
@@ -176,6 +189,27 @@ export const LeaveBalanceSchema = z.object({
   holidayDays: Allowance,
   personalDays: Allowance,
   shortPermitMinutes: Allowance,
+  /**
+   * The counts of PERS-12 by kind of contract: the comporto of the illness in its window, the
+   * days of the school year by pay, the days withheld, the ferie and the seniority lost.
+   * `holidayDays.allowed` already has the ferie lost subtracted.
+   */
+  absences: z.object({
+    /** `permanent`, `fixed_term`, `short_term`; clients tolerate values added later. */
+    employmentGroup: z.string(),
+    illness: z.object({
+      window: z.object({ from: z.string(), to: z.string() }),
+      days: z.number(),
+      protectedDays: z.number(),
+      remainingDays: z.number(),
+      nextDayPercent: z.number(),
+    }),
+    illnessDaysByPay: z.array(z.object({ percent: z.number(), days: z.number() })),
+    firstDaysWithheld: z.number(),
+    unpaidDays: z.number(),
+    holidayReductionDays: z.number(),
+    seniorityReductionDays: z.number(),
+  }),
 });
 
 export type SubmitStaffRequest = z.infer<typeof SubmitStaffRequestSchema>;

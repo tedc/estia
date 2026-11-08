@@ -658,6 +658,13 @@ export const EMPLOYMENT_KIND_LABELS: Record<string, string> = {
   other: 'Altro',
 };
 
+/** The groups of contracts with the same illness rules (PERS-12). */
+export const EMPLOYMENT_GROUP_LABELS: Record<string, string> = {
+  permanent: 'Tempo indeterminato',
+  fixed_term: 'Tempo determinato (annuale o fino al 30 giugno)',
+  short_term: 'Supplenza breve e saltuaria',
+};
+
 /**
  * Who may publish communications to a scope (`CommunicationSettings`), for the presidenza that
  * chooses it. The administration always may: «Solo la presidenza» means nobody else.

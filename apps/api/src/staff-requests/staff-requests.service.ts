@@ -1,4 +1,5 @@
-import { Injectable } from '@nestjs/common';
+import { createHash } from 'node:crypto';
+import { Inject, Injectable } from '@nestjs/common';
 import type {
   CancelRequest,
   CreatedResponse,
@@ -6,6 +7,7 @@ import type {
   LeaveBalance,
   LeaveBalanceQuery,
   RecordStaffContract,
+  StaffDecreeIssued,
   StaffRequest,
   StaffRequestDecision,
   SubmitStaffRequest,
@@ -19,9 +21,11 @@ import {
   memberships,
   principalDelegations,
   protocolEntries,
+  schools,
   schoolYears,
   staffAbsences,
   staffContracts,
+  staffDecrees,
   staffRequests,
   type TenantTransaction,
   users,
@@ -34,19 +38,26 @@ import {
   lessonDays,
   needsApproval,
   newId,
+  type PastAbsence,
   personalLeaveRules,
   type Role,
   rolesWith,
   STAFF_REQUEST_CLASS_CODE,
+  type StaffAbsenceRules,
   type StaffApplicantGroup,
   type StaffContract,
+  type StaffLeaveRules,
   type StaffRequestDeciderRole,
   type StaffRequestRefusal,
   schoolYearBounds,
+  staffAbsenceCounts,
+  staffAbsenceEffects,
   staffApplicantGroup,
   staffDecisionGround,
   staffDecisionSubject,
   staffDecisionSubjectOnDelegation,
+  staffDecreeSubject,
+  staffDecreeText,
   staffRequestDecider,
   staffRequestNotifiedRoles,
   staffRequestSubject,
@@ -58,6 +69,7 @@ import { hasCapability, todayInItaly } from '../common/access';
 import { SchoolActions } from '../common/actions';
 import { badRequest, forbidden, notFound, unprocessable } from '../common/api-errors';
 import { notify } from '../common/notify';
+import { STORAGE } from '../common/tokens';
 import { delegationOf, rolesBetween } from '../principal-delegations/in-force';
 import { registerProtocolEntry } from '../protocol/register';
 import { titolarioClass } from '../protocol/titolario';
@@ -65,11 +77,14 @@ import { cancellationBy, cancellationOf } from '../register/cancellation';
 import type { SchoolContext } from '../school-context/school-context';
 import {
   delegationPolicyOf,
+  staffAbsenceRulesOf,
   staffDeciderPolicyOf,
   staffLeaveRulesOf,
 } from '../school-settings/criteria';
 import { fileForStaff } from '../staff-records/personal-file';
+import type { FileStorage } from '../storage/storage';
 import { decisionGroundOf } from './decider';
+import { staffDecreePdf } from './decree-pdf';
 
 const REFUSALS: Record<StaffRequestRefusal, string> = {
   dates_out_of_order: 'La fine non può precedere l’inizio.',
@@ -106,7 +121,10 @@ type Row = typeof staffRequests.$inferSelect;
  */
 @Injectable()
 export class StaffRequestsService {
-  constructor(private readonly actions: SchoolActions) {}
+  constructor(
+    private readonly actions: SchoolActions,
+    @Inject(STORAGE) private readonly storage: FileStorage,
+  ) {}
 
   submit(ctx: SchoolContext, input: SubmitStaffRequest): Promise<SubmittedStaffRequest> {
     if (!hasCapability(ctx, 'staff.member'))
@@ -150,12 +168,9 @@ export class StaffRequestsService {
             isNull(staffRequests.cancelledAt),
           ),
         );
-      // The limits of this person: seniority, part time and weekly hours (PERS-4).
-      const rules = personalLeaveRules(
-        await staffLeaveRulesOf(tx),
-        await contractOf(tx, ctx.userId, input.startsOn),
-        input.startsOn,
-      );
+      // The limits of this person: seniority, part time and weekly hours (PERS-4), the ferie
+      // lost to the absences that reduce them (PERS-12).
+      const { rules } = await personRules(tx, ctx.userId, input.startsOn);
       const isTeacher = ctx.roles.some((r) => r === 'teacher' || r === 'class_coordinator');
       const teacherLessonDays =
         input.kind === 'holiday' && isTeacher
@@ -297,11 +312,7 @@ export class StaffRequestsService {
       throw forbidden('role_required', 'Il tuo ruolo non permette questa operazione.');
     const on = query.date ?? todayInItaly();
     return this.actions.read(ctx, async (tx) => {
-      const rules = personalLeaveRules(
-        await staffLeaveRulesOf(tx),
-        await contractOf(tx, userId, on),
-        on,
-      );
+      const { rules, counts } = await personRules(tx, userId, on);
       const earlier = await tx
         .select({
           kind: staffRequests.kind,
@@ -326,6 +337,15 @@ export class StaffRequestsService {
         shortPermitMinutes: {
           allowed: rules.shortPermitMinutesPerYear,
           remaining: left.shortPermitMinutes,
+        },
+        absences: {
+          employmentGroup: counts.employmentGroup,
+          illness: counts.illness,
+          illnessDaysByPay: counts.illnessDaysByPay,
+          firstDaysWithheld: counts.firstDaysWithheld,
+          unpaidDays: counts.unpaidDays,
+          holidayReductionDays: counts.holidayReductionDays,
+          seniorityReductionDays: counts.seniorityReductionDays,
         },
       };
     });
@@ -402,6 +422,17 @@ export class StaffRequestsService {
           decisionDelegationId: delegationId,
         })
         .where(eq(staffRequests.id, id));
+      // The school may want the decree with the approval (PERS-12); otherwise the office issues it.
+      const absenceRules = await staffAbsenceRulesOf(tx);
+      const decree =
+        approved && absenceRules.decreeOnApproval
+          ? await this.writeDecree(
+              tx,
+              ctx,
+              { ...row, status: 'approved', decisionProtocolEntryId: protocol.id },
+              absenceRules,
+            )
+          : null;
       // The applicant hears it was decided: the id only, the outcome is behind the login.
       await notify(tx, ctx.userId, ctx.schoolId, {
         kind: 'staff_request',
@@ -427,10 +458,172 @@ export class StaffRequestsService {
             protocol: protocol.signature,
             ground,
             ...(ground === 'own' ? {} : { onBehalf: 'per delega', delegationId }),
+            ...(decree ? { decree: decree.protocolSignature, sha256: decree.sha256 } : {}),
           },
         },
       };
     });
+  }
+
+  /**
+   * The decree of an approved or recorded absence (PERS-12), issued by who handles personnel
+   * matters: the PDF stored, registered in the outgoing protocol reserved to the applicant with
+   * its SHA-256, and filed in the personal file. Once per request.
+   */
+  issueDecree(ctx: SchoolContext, id: string): Promise<StaffDecreeIssued> {
+    if (!hasCapability(ctx, 'staff.admin'))
+      throw forbidden('role_required', 'Il tuo ruolo non permette questa operazione.');
+    return this.actions.write(ctx, async (tx) => {
+      const row = await this.request(tx, id);
+      const decree = await this.writeDecree(tx, ctx, row, await staffAbsenceRulesOf(tx));
+      return {
+        result: decree,
+        record: {
+          action: 'staff_request.decree',
+          targetId: id,
+          details: { protocol: decree.protocolSignature, sha256: decree.sha256 },
+        },
+      };
+    });
+  }
+
+  /** The approved and recorded absences still without a decree, for the office. */
+  decreesToIssue(ctx: SchoolContext): Promise<StaffRequest[]> {
+    if (!hasCapability(ctx, 'staff.admin'))
+      throw forbidden('role_required', 'Il tuo ruolo non permette questa operazione.');
+    return this.actions.read(ctx, (tx) =>
+      this.rows(
+        tx,
+        and(
+          inArray(staffRequests.status, ['approved', 'recorded']),
+          isNull(staffDecrees.id),
+          isNull(staffRequests.cancelledAt),
+        ),
+      ),
+    );
+  }
+
+  /** The PDF of the decree, for the applicant and who handles personnel matters. */
+  async decreePdf(ctx: SchoolContext, id: string): Promise<Buffer> {
+    const decree = await this.actions.write(ctx, async (tx) => {
+      const row = await this.request(tx, id);
+      if (row.applicantId !== ctx.userId && !hasCapability(ctx, 'staff.admin'))
+        throw forbidden('role_required', 'Il tuo ruolo non permette questa operazione.');
+      const [found] = await tx
+        .select()
+        .from(staffDecrees)
+        .where(eq(staffDecrees.staffRequestId, id));
+      if (!found) throw notFound('decree_not_found', 'Il decreto non è ancora stato emesso.');
+      // Reading a reserved act about a person is recorded, as an attachment download.
+      return {
+        result: found,
+        record: { action: 'staff_request.decree_read', targetId: id, details: {} },
+      };
+    });
+    return this.storage.get(decree.storageKey);
+  }
+
+  /**
+   * Writes the decree of `row` inside the transaction: the text of the domain from the
+   * absences of the person, the PDF in the storage, the protocol entry and the personal file.
+   */
+  private async writeDecree(
+    tx: TenantTransaction,
+    ctx: SchoolContext,
+    row: Row,
+    rules: StaffAbsenceRules,
+  ): Promise<StaffDecreeIssued> {
+    if (row.cancelledAt || (row.status !== 'approved' && row.status !== 'recorded'))
+      throw unprocessable(
+        'not_an_absence',
+        'Il decreto si emette per un’assenza accolta o comunicata.',
+      );
+    // One decree per request, also when two people issue it at once.
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`staff_decrees:${row.id}`}))`);
+    const [already] = await tx
+      .select({ id: staffDecrees.id })
+      .from(staffDecrees)
+      .where(eq(staffDecrees.staffRequestId, row.id));
+    if (already) throw unprocessable('decree_already_issued', 'Il decreto è già stato emesso.');
+    const [school] = await tx
+      .select({ name: schools.name, ministryCode: schools.ministryCode })
+      .from(schools);
+    const entryOf = async (entryId: string | null) => {
+      if (!entryId) return null;
+      const [entry] = await tx
+        .select({
+          number: protocolEntries.number,
+          year: protocolEntries.year,
+          classId: protocolEntries.classId,
+        })
+        .from(protocolEntries)
+        .where(eq(protocolEntries.id, entryId));
+      return entry
+        ? { signature: `${String(entry.number).padStart(7, '0')}/${entry.year}`, ...entry }
+        : null;
+    };
+    const incoming = await entryOf(row.protocolEntryId);
+    if (!incoming) throw notFound('protocol_entry_not_found', 'Registrazione inesistente.');
+    const contract = await contractOf(tx, row.applicantId, row.startsOn);
+    const history = await pastAbsencesOf(tx, row.applicantId);
+    const effects = staffAbsenceEffects(rules, contract?.employmentKind, history, row);
+    const today = todayInItaly();
+    const applicantName = await displayName(tx, row.applicantId);
+    const text = staffDecreeText({
+      schoolName: school?.name ?? '',
+      applicantName,
+      kind: row.kind,
+      startsOn: row.startsOn,
+      endsOn: row.endsOn,
+      fromSlot: row.fromSlot,
+      toSlot: row.toSlot,
+      minutes: row.minutes,
+      requestSignature: incoming.signature,
+      requestDate: todayInItaly(row.createdAt),
+      approvalSignature: (await entryOf(row.decisionProtocolEntryId))?.signature ?? null,
+      preamble: rules.decreePreamble,
+      effects,
+      date: today,
+    });
+    const body = Buffer.from(
+      await staffDecreePdf(
+        { name: school?.name ?? '', ministryCode: school?.ministryCode ?? null },
+        text,
+        today,
+      ),
+    );
+    const sha256 = createHash('sha256').update(body).digest('hex');
+    const id = newId('staffDecree');
+    const storageKey = `${ctx.schoolId}/${id}`;
+    // Written once under a new key: if the transaction fails the file stays unreferenced.
+    await this.storage.put(storageKey, body, 'application/pdf');
+    const protocol = await registerProtocolEntry(tx, ctx, {
+      direction: 'outgoing',
+      correspondent: applicantName,
+      subject: staffDecreeSubject(incoming.signature),
+      classId: incoming.classId,
+      documentSha256: sha256,
+      reserved: true,
+      reservedFor: [row.applicantId],
+    });
+    await fileForStaff(tx, ctx, row.applicantId, protocol.id);
+    await tx.insert(staffDecrees).values({
+      id,
+      schoolId: ctx.schoolId,
+      staffRequestId: row.id,
+      protocolEntryId: protocol.id,
+      sizeBytes: body.length,
+      sha256,
+      storageKey,
+      issuedBy: ctx.userId,
+    });
+    // The applicant hears of the decree: the id of the request only.
+    await notify(tx, ctx.userId, ctx.schoolId, {
+      kind: 'staff_request',
+      targetId: row.id,
+      userIds: [row.applicantId],
+    });
+    return { id, staffRequestId: row.id, protocolSignature: protocol.signature, sha256 };
   }
 
   /** The applicant withdraws a request still waiting for the decision. */
@@ -536,6 +729,7 @@ export class StaffRequestsService {
   private async rows(tx: TenantTransaction, where: SQL | undefined): Promise<StaffRequest[]> {
     const incoming = alias(protocolEntries, 'incoming');
     const outgoing = alias(protocolEntries, 'outgoing');
+    const decreeEntry = alias(protocolEntries, 'decree_entry');
     const rows = await tx
       .select({
         r: staffRequests,
@@ -544,15 +738,20 @@ export class StaffRequestsService {
         inYear: incoming.year,
         outNumber: outgoing.number,
         outYear: outgoing.year,
+        decreeId: staffDecrees.id,
+        decreeNumber: decreeEntry.number,
+        decreeYear: decreeEntry.year,
       })
       .from(staffRequests)
       .innerJoin(users, eq(users.id, staffRequests.applicantId))
       .innerJoin(incoming, eq(incoming.id, staffRequests.protocolEntryId))
       .leftJoin(outgoing, eq(outgoing.id, staffRequests.decisionProtocolEntryId))
+      .leftJoin(staffDecrees, eq(staffDecrees.staffRequestId, staffRequests.id))
+      .leftJoin(decreeEntry, eq(decreeEntry.id, staffDecrees.protocolEntryId))
       .where(where)
       .orderBy(desc(staffRequests.createdAt));
     const signature = (n: number, y: number) => `${String(n).padStart(7, '0')}/${y}`;
-    return rows.map(({ r, applicantName, inNumber, inYear, outNumber, outYear }) => ({
+    return rows.map(({ r, applicantName, inNumber, inYear, outNumber, outYear, ...decree }) => ({
       id: r.id,
       applicantId: r.applicantId,
       applicantName,
@@ -579,6 +778,11 @@ export class StaffRequestsService {
       staffAbsenceId: r.staffAbsenceId,
       hourBankEntryId: r.hourBankEntryId,
       cancellation: cancellationOf(r),
+      decreeId: decree.decreeId,
+      decreeProtocolSignature:
+        decree.decreeNumber !== null && decree.decreeYear !== null
+          ? signature(decree.decreeNumber, decree.decreeYear)
+          : null,
     }));
   }
 }
@@ -688,7 +892,47 @@ async function contractOf(
     serviceStartOn: row.serviceStartOn,
     weeklyMinutes: row.weeklyMinutes,
     partTimeRatio: row.partTimePercent / 100,
+    employmentKind: row.employmentKind,
   };
+}
+
+/** The absences that happened (approved or recorded) of a person, for the counts of PERS-12. */
+async function pastAbsencesOf(tx: TenantTransaction, userId: string): Promise<PastAbsence[]> {
+  return tx
+    .select({
+      kind: staffRequests.kind,
+      startsOn: staffRequests.startsOn,
+      endsOn: staffRequests.endsOn,
+    })
+    .from(staffRequests)
+    .where(
+      and(
+        eq(staffRequests.applicantId, userId),
+        inArray(staffRequests.status, ['approved', 'recorded']),
+        isNull(staffRequests.cancelledAt),
+      ),
+    );
+}
+
+/**
+ * The limits of one person on `on` (PERS-4: seniority, part time, weekly hours) and the counts of
+ * their absences by kind of contract (PERS-12), the ferie lost already taken off the limits.
+ */
+async function personRules(tx: TenantTransaction, userId: string, on: string) {
+  const contract = await contractOf(tx, userId, on);
+  const base: StaffLeaveRules = personalLeaveRules(await staffLeaveRulesOf(tx), contract, on);
+  const counts = staffAbsenceCounts(
+    await staffAbsenceRulesOf(tx),
+    contract?.employmentKind,
+    await pastAbsencesOf(tx, userId),
+    on,
+    base.holidayDaysPerYear,
+  );
+  const rules: StaffLeaveRules = {
+    ...base,
+    holidayDaysPerYear: base.holidayDaysPerYear - counts.holidayReductionDays,
+  };
+  return { rules, counts };
 }
 
 /** The lesson days of the whole school in the school year of `date`, for a teacher's ferie. */

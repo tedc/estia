@@ -13,6 +13,7 @@ import { MyAppointments } from '@/components/appointments';
 import { DateField, SelectField } from '@/components/fields';
 import { CancelDialog } from '@/components/register/hours-table';
 import { useSession } from '@/components/session';
+import { DecreeButton, StaffBalance } from '@/components/staff-balance';
 import { StaffRequestFilesButton, StaffRequestFilesDialog } from '@/components/staff-request-files';
 import { periodOf, STATUS_TONE } from '@/components/staff-requests';
 import { useToast } from '@/components/toast';
@@ -66,6 +67,7 @@ export default function MyRequestsPage() {
         }
       />
       <MyAppointments />
+      <StaffBalance />
       <div className="cols">
         <Block title="Nuova domanda">
           <form
@@ -204,6 +206,7 @@ export default function MyRequestsPage() {
                       </td>
                       <td className="r" style={{ whiteSpace: 'nowrap' }}>
                         <StaffRequestFilesButton request={r} onOpen={() => setFiles(r)} />{' '}
+                        <DecreeButton request={r} />{' '}
                         {r.status === 'pending' && !r.cancellation ? (
                           <button
                             type="button"
