@@ -31,6 +31,8 @@ import {
   MeetingSettingsSchema,
   type OrganisationSettings,
   OrganisationSettingsSchema,
+  type PersonalMinutesSettings,
+  PersonalMinutesSettingsSchema,
   type RegisterSettings,
   RegisterSettingsSchema,
   type RiskSettings,
@@ -72,6 +74,7 @@ import {
   HOURS,
   MEETINGS,
   ORGANISATION,
+  PERSONAL_MINUTES,
   REGISTER,
   RISK,
   SCRUTINY,
@@ -313,6 +316,21 @@ export class SchoolSettingsController {
     @Body(new ZodValidationPipe(DelegationSettingsSchema)) body: DelegationSettings,
   ) {
     return this.settings.updateCriteria(ctx, DELEGATIONS, body);
+  }
+
+  /** A student's own monte ore: the reasons the school admits, whether the act is required. */
+  @Get('personal-minutes-settings')
+  @ApiOkResponse({ schema: openApiSchema(PersonalMinutesSettingsSchema) })
+  personalMinutes(@CurrentSchool() ctx: SchoolContext) {
+    return this.settings.criteria(ctx, PERSONAL_MINUTES);
+  }
+
+  @Post('personal-minutes-settings')
+  updatePersonalMinutes(
+    @CurrentSchool() ctx: SchoolContext,
+    @Body(new ZodValidationPipe(PersonalMinutesSettingsSchema)) body: PersonalMinutesSettings,
+  ) {
+    return this.settings.updateCriteria(ctx, PERSONAL_MINUTES, body);
   }
 
   /** Who may publish communications to the school, a plesso, a class, named people. */

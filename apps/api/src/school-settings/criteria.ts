@@ -13,6 +13,7 @@ import type {
   HoursSettings,
   MeetingSettings,
   OrganisationSettings,
+  PersonalMinutesSettings,
   RegisterSettings,
   RiskSettings,
   ScrutinyMinutesSettings,
@@ -24,6 +25,7 @@ import type {
 } from '@registro/contracts';
 import { schools, type TenantTransaction } from '@registro/db';
 import {
+  ANNUAL_MINUTES_REASONS,
   ASSESSMENT_KINDS,
   type AssessmentKind,
   type AssessmentPaperPolicy,
@@ -50,6 +52,7 @@ import {
   DEFAULT_MEETING_DAY_BLOCKS_PER_TEACHER,
   DEFAULT_MINUTES_LABELS,
   DEFAULT_MINUTES_TEMPLATE,
+  DEFAULT_PERSONAL_MINUTES_POLICY,
   DEFAULT_PUBLIC_REGISTER_KINDS,
   DEFAULT_PUBLICATION_DAYS,
   DEFAULT_PUBLISH_POLICY,
@@ -66,6 +69,7 @@ import {
   MINUTES_PLACEHOLDERS,
   type MinutesLabels,
   PEOPLE_PUBLISH_RULES,
+  type PersonalMinutesPolicy,
   type PublicNoticeKind,
   type PublishPolicy,
   publicationDaysByKind,
@@ -297,6 +301,30 @@ export const DELEGATIONS: CriteriaGroup<DelegationSettings> = {
     delegationProtocolRequired: i.protocolRequired,
   }),
 };
+
+/**
+ * A student's own monte ore (TT-2): the reasons the school admits and whether the act is required.
+ * A reason the register no longer knows is skipped.
+ */
+export const PERSONAL_MINUTES: CriteriaGroup<PersonalMinutesSettings> = {
+  action: 'school.personal_minutes_settings',
+  read: (s) => ({
+    reasons: ANNUAL_MINUTES_REASONS.filter((r) => s.personalMinutesReasons.includes(r)),
+    referenceRequired: s.personalMinutesReferenceRequired,
+  }),
+  write: (i) => ({
+    personalMinutesReasons: ANNUAL_MINUTES_REASONS.filter((r) => i.reasons.includes(r)),
+    personalMinutesReferenceRequired: i.referenceRequired,
+  }),
+};
+
+/** The personal monte ore policy of the school of the transaction, for `checkPersonalAnnualMinutes`. */
+export async function personalMinutesPolicyOf(
+  tx: TenantTransaction,
+): Promise<PersonalMinutesPolicy> {
+  const school = await schoolOf(tx);
+  return school ? PERSONAL_MINUTES.read(school) : DEFAULT_PERSONAL_MINUTES_POLICY;
+}
 
 /** The delegation policy of the school of the transaction. */
 export async function delegationPolicyOf(tx: TenantTransaction): Promise<DelegationPolicy> {

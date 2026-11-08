@@ -4,6 +4,7 @@ import { PUBLIC_NOTICE_KINDS } from './albo';
 import { BODY_KINDS } from './bodies';
 import { RoleSchema } from './me';
 import { DELEGATE_ROLES } from './staff-requests';
+import { ANNUAL_MINUTES_REASONS } from './student-annual-minutes';
 
 /**
  * Criteria of the school about grades, set by the presidenza after the collegio docenti decides.
@@ -210,6 +211,19 @@ export const DelegationSettingsSchema = z.object({
   protocolRequired: z.boolean(),
 });
 export type DelegationSettings = z.infer<typeof DelegationSettingsSchema>;
+
+/**
+ * A student's own monte ore (TT-2): the reasons the school admits (all four by default; which
+ * reduce it by law is to be verified) and whether the act that decided it must be named.
+ */
+export const PersonalMinutesSettingsSchema = z.object({
+  reasons: z
+    .array(z.enum(ANNUAL_MINUTES_REASONS))
+    .max(ANNUAL_MINUTES_REASONS.length)
+    .refine((r) => new Set(r).size === r.length, 'each reason once'),
+  referenceRequired: z.boolean(),
+});
+export type PersonalMinutesSettings = z.infer<typeof PersonalMinutesSettingsSchema>;
 // Kept in sync with packages/domain/src/vocabulary.ts (a test in apps/api checks it).
 export const SCHOOL_PUBLISH_RULES = ['admin', 'staff'] as const;
 export const CAMPUS_PUBLISH_RULES = ['admin', 'site_head', 'staff'] as const;

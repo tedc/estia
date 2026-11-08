@@ -500,10 +500,13 @@ function CancelButton({ label, onClick }: { label: string; onClick: () => void }
 
 function validityText(v: z.infer<typeof StudentOverviewSchema>['validity']): string {
   if (v.status === 'unknown') return 'Il monte ore della classe non è noto: manca l’orario.';
-  if (v.status === 'over_limit') return 'Ha superato il limite per la validità dell’anno.';
+  // A personal monte ore (TT-2): the limit is on the student's own hours, not the class ones.
+  const own =
+    v.annualMinutesSource === 'personal' ? ' Sul monte ore personale dello studente.' : '';
+  if (v.status === 'over_limit') return `Ha superato il limite per la validità dell’anno.${own}`;
   if (v.status === 'at_risk')
-    return `Vicino al limite: restano ${formatMinutes(v.remainingMinutes ?? 0)}.`;
-  return `Restano ${formatMinutes(v.remainingMinutes ?? 0)} di assenze consentite.`;
+    return `Vicino al limite: restano ${formatMinutes(v.remainingMinutes ?? 0)}.${own}`;
+  return `Restano ${formatMinutes(v.remainingMinutes ?? 0)} di assenze consentite.${own}`;
 }
 
 function Section<T>({

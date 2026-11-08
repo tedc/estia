@@ -161,6 +161,16 @@ export const schools = pgTable(
     staffPrincipalToldOfDelegated: boolean('staff_principal_told_of_delegated')
       .notNull()
       .default(false),
+    // A student's own monte ore (TT-2, `PersonalMinutesPolicy` of the domain): the reasons the
+    // school admits (all by default; which reduce it by law is to be verified) and whether the
+    // act that decided it must be named.
+    personalMinutesReasons: text('personal_minutes_reasons')
+      .array()
+      .notNull()
+      .default(sql`'{reduced_timetable,religion_opt_out,exemption,other}'`),
+    personalMinutesReferenceRequired: boolean('personal_minutes_reference_required')
+      .notNull()
+      .default(true),
     // Who may publish communications to each scope besides the administration (PublishPolicy of
     // the domain, CONF-4). The defaults are the rule before 8/11: school and plesso from the
     // administration, a class from its teachers, named people from any member of the staff.

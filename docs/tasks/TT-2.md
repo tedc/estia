@@ -4,6 +4,7 @@
 - Area: Colloqui e orario
 - Livello: difficile
 - Chi: —
+- Fatto il 8/11: tabella `student_annual_minutes` (monte ore dell'anno con motivo e atto, si annulla), `POST/GET students/:id/annual-minutes`, limite delle assenze sul monte ore personale; motivi ammessi e atto obbligatorio sono scelte della scuola (`GET`/`POST school/personal-minutes-settings`, «Parametri della scuola»); scheda della segreteria. Migrazione da generare (INTEGRATION-NOTES.md)
 - File: `apps/api/src/students/validity.ts`, `packages/domain/src/attendance.ts`
 - Esempio: la specifica `apps/api/src/students/tt-2.e2e.test.ts` (test saltati, `// TASK TT-2`)
 - Controllo: `pnpm --filter @registro/domain exec vitest run src/attendance.test.ts`, poi `pnpm check`

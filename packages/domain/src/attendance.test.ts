@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { attendanceValidity, DEFAULT_ATTENDANCE_OPTIONS } from './attendance';
+import {
+  ANNUAL_MINUTES_REASONS,
+  attendanceValidity,
+  checkPersonalAnnualMinutes,
+  DEFAULT_ATTENDANCE_OPTIONS,
+  DEFAULT_PERSONAL_MINUTES_POLICY,
+  effectiveAnnualMinutes,
+} from './attendance';
 
 // 32 hours a week × 33 weeks: a common timetable for a professional institute.
 const ANNUAL_MINUTES = 32 * 33 * 60;
@@ -109,5 +116,68 @@ describe('attendanceValidity', () => {
     [{ annualMinutes: 100, absentMinutes: 10, derogatedMinutes: 20 }, /cannot exceed/],
   ])('rejects impossible totals %j', (totals, message) => {
     expect(() => attendanceValidity(totals)).toThrow(message);
+  });
+});
+
+describe('personal monte ore (TT-2)', () => {
+  const CLASS = 990 * 60;
+  const input = { annualMinutes: 600 * 60, reason: 'reduced_timetable', reference: 'Delibera 3' };
+
+  it('is admitted up to the class monte ore, for a reason the school admits, with the act', () => {
+    expect(checkPersonalAnnualMinutes(input, CLASS)).toEqual({ ok: true });
+    expect(checkPersonalAnnualMinutes({ ...input, annualMinutes: CLASS }, CLASS)).toEqual({
+      ok: true,
+    });
+  });
+
+  it('never exceeds the class monte ore', () => {
+    expect(checkPersonalAnnualMinutes({ ...input, annualMinutes: CLASS + 60 }, CLASS)).toEqual({
+      ok: false,
+      error: 'above_class_minutes',
+    });
+    // Without a class monte ore there is nothing to compare with.
+    expect(checkPersonalAnnualMinutes({ ...input, annualMinutes: CLASS + 60 }, null).ok).toBe(true);
+  });
+
+  it('refuses zero, negative and fractional minutes', () => {
+    for (const annualMinutes of [0, -60, 1.5])
+      expect(checkPersonalAnnualMinutes({ ...input, annualMinutes }, CLASS)).toEqual({
+        ok: false,
+        error: 'not_positive',
+      });
+  });
+
+  it("follows the school's choice of reasons and of the act", () => {
+    const policy = { reasons: ['reduced_timetable'] as const, referenceRequired: true };
+    expect(
+      checkPersonalAnnualMinutes({ ...input, reason: 'religion_opt_out' }, CLASS, policy),
+    ).toEqual({ ok: false, error: 'reason_not_allowed' });
+    expect(checkPersonalAnnualMinutes({ ...input, reference: '  ' }, CLASS, policy)).toEqual({
+      ok: false,
+      error: 'reference_required',
+    });
+    expect(
+      checkPersonalAnnualMinutes({ ...input, reference: null }, CLASS, {
+        ...DEFAULT_PERSONAL_MINUTES_POLICY,
+        referenceRequired: false,
+      }).ok,
+    ).toBe(true);
+    expect(DEFAULT_PERSONAL_MINUTES_POLICY.reasons).toEqual(ANNUAL_MINUTES_REASONS);
+  });
+
+  it('computes the limit on the personal monte ore, never above the class one', () => {
+    expect(effectiveAnnualMinutes(CLASS, null)).toEqual({ minutes: CLASS, source: 'class' });
+    expect(effectiveAnnualMinutes(null, null)).toEqual({ minutes: null, source: 'class' });
+    expect(effectiveAnnualMinutes(CLASS, 36000)).toEqual({ minutes: 36000, source: 'personal' });
+    expect(effectiveAnnualMinutes(null, 36000)).toEqual({ minutes: 36000, source: 'personal' });
+    expect(effectiveAnnualMinutes(30000, 36000)).toEqual({ minutes: 30000, source: 'class' });
+    const { minutes } = effectiveAnnualMinutes(CLASS, 36000);
+    expect(
+      attendanceValidity({
+        annualMinutes: minutes as number,
+        absentMinutes: 0,
+        derogatedMinutes: 0,
+      }).allowedAbsentMinutes,
+    ).toBe(9000);
   });
 });

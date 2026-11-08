@@ -13,17 +13,20 @@ import {
   annualMinutesFromCalendar,
   annualMinutesFromTimetable,
   attendanceValidity,
+  effectiveAnnualMinutes,
 } from '@registro/domain';
 import { and, eq, inArray, isNotNull, isNull } from 'drizzle-orm';
 import { calendarSettings, lessonCalendar } from '../calendar/school-calendar';
 import { todayInItaly } from '../common/access';
 import { attendanceOptionsOf } from '../school-settings/criteria';
+import { personalMinutesOf } from './personal-minutes';
 import { lateWithdrawals } from './withdrawals';
 
 /**
  * Year validity (DPR 122/2009, art. 14, c. 7) of some students of one class, in one pass.
  * Minutes missed: a full-day absence costs the lessons the class actually had that day (the
  * register is the timetable); other events carry their minutes. Unknown without a monte ore.
+ * The monte ore is the student's own when the administration set one (TT-2), else the class one.
  * «At risk» from the share of the allowed absences the school chose (`RISK` in `criteria.ts`).
  */
 export async function yearValidity(
@@ -101,7 +104,11 @@ export async function yearValidity(
     e.kind === 'absence'
       ? dayLessons.filter((l) => l.date === e.date).reduce((sum, l) => sum + l.minutes, 0)
       : (e.minutes ?? 0);
-  const annualMinutes = classGroup ? (await annualMinutesOf(tx, classGroup)).minutes : null;
+  const classMinutes = classGroup ? (await annualMinutesOf(tx, classGroup)).minutes : null;
+  // A student's own monte ore of the year (TT-2), never above the class one.
+  const personal = classGroup
+    ? await personalMinutesOf(tx, classGroup.schoolYearId, studentIds)
+    : new Map<string, number>();
   // From which share of the allowed absences the school warns: its choice, 0.8 by default.
   const options = await attendanceOptionsOf(tx);
   // Withdrawn after 15 March: the year is not valid, whatever was recorded before (SEG-3).
@@ -115,14 +122,22 @@ export async function yearValidity(
     const derogatedMinutes = own
       .filter((e) => derogated.has(e.id))
       .reduce((sum, e) => sum + minutesOf(e), 0);
-    const validity: AttendanceValidityResponse = annualMinutes
-      ? attendanceValidity({ annualMinutes, absentMinutes, derogatedMinutes }, options)
-      : {
-          status: 'unknown',
-          allowedAbsentMinutes: null,
-          countedAbsentMinutes: absentMinutes - derogatedMinutes,
-          remainingMinutes: null,
-        };
+    const { minutes: annualMinutes, source } = effectiveAnnualMinutes(
+      classMinutes,
+      personal.get(studentId) ?? null,
+    );
+    const validity: AttendanceValidityResponse = {
+      ...(annualMinutes
+        ? attendanceValidity({ annualMinutes, absentMinutes, derogatedMinutes }, options)
+        : {
+            status: 'unknown',
+            allowedAbsentMinutes: null,
+            countedAbsentMinutes: absentMinutes - derogatedMinutes,
+            remainingMinutes: null,
+          }),
+      annualMinutes: annualMinutes || null,
+      annualMinutesSource: source,
+    };
     result.set(
       studentId,
       withdrawn.has(studentId)

@@ -24,6 +24,7 @@ import {
   formatInstant,
   todayIso,
 } from '@/lib/format';
+import { AnnualMinutesBlock } from './annual-minutes-block';
 
 type Guardian = z.infer<typeof StudentGuardiansSchema>['guardians'][number] & {
   restore?: boolean;
@@ -38,7 +39,8 @@ const RELATIONS: Record<string, string> = {
 
 /**
  * The office's card of one student: personal data, the path through the school (never deleted),
- * class change, transfer or withdrawal, family and authorised people, forms and consents.
+ * class change, transfer or withdrawal, the student's own monte ore, family and authorised
+ * people, forms and consents.
  */
 export default function OfficeStudentPage() {
   const { id } = useParams<{ id: string }>();
@@ -219,6 +221,7 @@ export default function OfficeStudentPage() {
           )}
         </Block>
       </div>
+      <AnnualMinutesBlock studentId={id} />
       <Block
         title="Account dello studente"
         hint="Per gli studenti che usano il registro: entrano con SPID o CIE, senza password"

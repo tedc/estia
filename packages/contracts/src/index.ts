@@ -38,6 +38,7 @@ export * from './staff-records';
 export * from './staff-requests';
 export * from './statistics';
 export * from './structure';
+export * from './student-annual-minutes';
 export * from './student-overview';
 export * from './student-plans';
 export * from './support';

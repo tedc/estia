@@ -6,7 +6,6 @@ import { addMember, created, error, type SchoolFixture, setUpSchool } from '../.
 const CLASS_MINUTES = 990 * 60;
 const PERSONAL_MINUTES = 600 * 60;
 
-// TASK TT-2: togli lo skip e fallo passare
 /**
  * A student with a reduced timetable (or an exemption from some hours) has their own monte ore
  * for the year (`POST /students/:id/annual-minutes`, by the administration, with the reason and the
@@ -31,17 +30,25 @@ describe.skipIf(!HAS_TEST_DATABASE)('personal monte ore of a student (TT-2)', ()
   const validity = async () =>
     (await s.teacher.client.get(`/students/${s.studentId}/overview`)).json().validity;
 
-  it.skip('uses the class monte ore until the student has their own', async () => {
-    expect((await validity()).allowedAbsentMinutes).toBe(CLASS_MINUTES / 4);
+  const body = {
+    get schoolYearId() {
+      return s.yearId;
+    },
+    annualMinutes: PERSONAL_MINUTES,
+    reason: 'reduced_timetable',
+    reference: 'Delibera del consiglio di classe n. 3 del 10/10/2026',
+  };
+  const path = () => `/students/${s.studentId}/annual-minutes`;
+
+  it('uses the class monte ore until the student has their own', async () => {
+    expect(await validity()).toMatchObject({
+      allowedAbsentMinutes: CLASS_MINUTES / 4,
+      annualMinutes: CLASS_MINUTES,
+      annualMinutesSource: 'class',
+    });
   });
 
-  it.skip('computes the limit on the personal monte ore, set by the administration', async () => {
-    const body = {
-      schoolYearId: s.yearId,
-      annualMinutes: PERSONAL_MINUTES,
-      reason: 'reduced_timetable',
-      reference: 'Delibera del consiglio di classe n. 3 del 10/10/2026',
-    };
+  it('computes the limit on the personal monte ore, set by the administration', async () => {
     expect(
       error(await s.teacher.client.post(`/students/${s.studentId}/annual-minutes`, body)),
     ).toEqual([403, 'role_required']);
@@ -57,5 +64,64 @@ describe.skipIf(!HAS_TEST_DATABASE)('personal monte ore of a student (TT-2)', ()
         }),
       ),
     ).toEqual([400, 'above_class_minutes']);
+    expect(own).toMatchObject({ annualMinutesSource: 'personal', annualMinutes: PERSONAL_MINUTES });
+  });
+
+  it('lists the entries to the administration only, and a change is a new entry', async () => {
+    expect(error(await s.teacher.client.get(path()))).toEqual([403, 'role_required']);
+    await created(principal.client.post(path(), { ...body, annualMinutes: 700 * 60 }));
+    const entries = (await principal.client.get(path())).json();
+    expect(entries).toHaveLength(2);
+    expect(entries[0]).toMatchObject({ annualMinutes: 700 * 60, inForce: true });
+    expect(entries[1]).toMatchObject({ annualMinutes: PERSONAL_MINUTES, inForce: false });
+    expect((await validity()).allowedAbsentMinutes).toBe((700 * 60) / 4);
+  });
+
+  it('cancels a mistaken entry with a reason: the previous one applies again', async () => {
+    const [latest] = (await principal.client.get(path())).json();
+    const cancel = `${path()}/${latest.id}/cancel`;
+    expect(error(await s.teacher.client.post(cancel, { reason: 'Errore di battitura' }))).toEqual([
+      403,
+      'role_required',
+    ]);
+    expect(
+      (await principal.client.post(cancel, { reason: 'Errore di battitura' })).statusCode,
+    ).toBe(201);
+    expect(error(await principal.client.post(cancel, { reason: 'Di nuovo' }))).toEqual([
+      422,
+      'already_cancelled',
+    ]);
+    expect((await validity()).allowedAbsentMinutes).toBe(PERSONAL_MINUTES / 4);
+  });
+
+  it("follows the school's choice of reasons and of the act", async () => {
+    expect((await principal.client.get('/school/personal-minutes-settings')).json()).toEqual({
+      reasons: ['reduced_timetable', 'religion_opt_out', 'exemption', 'other'],
+      referenceRequired: true,
+    });
+    expect(error(await principal.client.post(path(), { ...body, reference: null }))).toEqual([
+      400,
+      'reference_required',
+    ]);
+    expect(
+      error(
+        await s.teacher.client.post('/school/personal-minutes-settings', {
+          reasons: ['reduced_timetable'],
+          referenceRequired: false,
+        }),
+      ),
+    ).toEqual([403, 'role_required']);
+    expect(
+      (
+        await principal.client.post('/school/personal-minutes-settings', {
+          reasons: ['reduced_timetable'],
+          referenceRequired: false,
+        })
+      ).statusCode,
+    ).toBe(201);
+    expect(
+      error(await principal.client.post(path(), { ...body, reason: 'religion_opt_out' })),
+    ).toEqual([400, 'reason_not_allowed']);
+    await created(principal.client.post(path(), { ...body, reference: null }));
   });
 });
