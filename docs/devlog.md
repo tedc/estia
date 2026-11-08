@@ -5,6 +5,21 @@ Breve: i dettagli stanno nei commit e nei documenti.
 
 
 
+## 2026-11-08: la prova del compositore allegata alla verifica (PRV-1)
+
+Entrato: PRV-1. La prova del compositore allegata alla verifica in agenda (`ownerKind=assessment`,
+anche `.json`, più file), riservata a docente e presidenza fino a `POST
+/assessments/:id/release-papers`; da quando e chi la legge prima lo sceglie la scuola
+(`/school/assessment-paper-settings`, blocco in Parametri); finestra «Prova» nell'agenda della
+classe, «Prove delle verifiche» nell'agenda della famiglia. Correzioni dell'integrazione: il rilascio
+non si riscrive né si toglie neanche nel database (trigger `registro_guard_papers_release`, con test
+in `packages/db/src/assessment-papers.test.ts`); l'agenda della famiglia elenca le prove mostrate
+fino a un anno indietro invece di una finestra fissa di 60 giorni. Migrazioni 0169-0170. `pnpm
+check` verde con il database (dominio 508, db 134, api 573, web 12); e2e web in dev: 49 su 51 sull'intera suite con la macchina carica (il
+registro sul telefono e «calendario e parametri» per tempo scaduto), verdi rilanciati da soli insieme ai
+due test di PRV-1. Aperto: nessuna notifica alle
+famiglie al rilascio, la segreteria non vede la prova, nessun modo di darla a un solo collega.
+
 ## 2026-11-08: ritocchi a mano, ore bloccate e «Rigenera» nella bozza dell'orario (ORA-4)
 
 Entrato: ORA-4. Nella bozza dell'orario «Sposta»/«Scambia» due ore della stessa classe (rifiutato

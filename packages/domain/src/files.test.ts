@@ -14,6 +14,22 @@ describe('detectFileType', () => {
     expect(detectFileType(zip, 'archivio.zip')).toBeNull();
     expect(detectFileType(exe, 'documento.pdf')).toBeNull();
   });
+
+  it('recognises a .json document only by name and content together', () => {
+    const paper = new TextEncoder().encode('{"formato":"verifiche/prova","versione":1}');
+    expect(detectFileType(paper, 'frazioni.json')).toBe('application/json');
+    expect(detectFileType(paper, 'frazioni.txt')).toBeNull();
+    expect(detectFileType(new TextEncoder().encode('"testo"'), 'a.json')).toBeNull();
+    expect(detectFileType(new TextEncoder().encode('{rotto'), 'a.json')).toBeNull();
+    expect(detectFileType(new Uint8Array([0x7b, 0xff, 0x7d]), 'a.json')).toBeNull();
+  });
+
+  it('never allows a .json where the owner did not ask for it', () => {
+    const paper = new TextEncoder().encode('{}');
+    expect(checkUpload({ bytes: paper, filename: 'a.json', maxBytes: 100 })).toMatchObject({
+      reason: 'type_not_allowed',
+    });
+  });
 });
 
 describe('cleanFilename', () => {

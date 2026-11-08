@@ -15,6 +15,11 @@ export const ATTACHMENT_OWNER_KINDS = [
   'transparency_item',
   /** The unredacted original of an act of the albo: for the office, never public. */
   'public_notice_original',
+  /**
+   * The paper of a planned assessment (the composer's file, its print, its Word copy): for its
+   * teacher and the presidenza until the teacher releases it to the class after the date (PRV-1).
+   */
+  'assessment',
 ] as const;
 
 /** Query of an upload: the bytes are the body (`application/octet-stream`). */

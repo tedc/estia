@@ -3,6 +3,8 @@ import { CancellationSchema, DateSchema, idOf } from './common';
 
 // Kept in sync with packages/domain/src/vocabulary.ts (a test in apps/api checks it).
 export const ASSESSMENT_KINDS = ['written', 'oral', 'practical', 'graphic'] as const;
+/** From when the paper of an assessment may be shown to the class (PRV-1). */
+export const ASSESSMENT_PAPER_RELEASES = ['day_after', 'assessment_day', 'never'] as const;
 
 export const PlanAssessmentSchema = z.object({
   classGroupId: idOf('classGroup'),
@@ -50,6 +52,13 @@ export const AssessmentSchema = z.object({
   description: z.string(),
   /** `null`: for the whole class. */
   studyGroupId: z.string().nullable(),
+  /**
+   * When its teacher showed the class the paper (attachments of kind `assessment`, PRV-1); until
+   * then only the teacher and the presidenza see the files. `null`: not released.
+   */
+  papersReleasedAt: z.string().nullable(),
+  /** The first day the teacher may release the paper, as the school chooses; `null`: never. */
+  papersReleasableFrom: z.string().nullable(),
   cancellation: CancellationSchema,
 });
 

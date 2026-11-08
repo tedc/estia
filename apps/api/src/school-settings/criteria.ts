@@ -1,5 +1,6 @@
 import type {
   AlboSettings,
+  AssessmentPaperSettings,
   AssessmentSettings,
   CommunicationSettings,
   ConvocationSettings,
@@ -21,6 +22,7 @@ import { schools, type TenantTransaction } from '@registro/db';
 import {
   ASSESSMENT_KINDS,
   type AssessmentKind,
+  type AssessmentPaperPolicy,
   ATA_ROLES,
   type AttendanceOptions,
   type BodyKind,
@@ -31,6 +33,7 @@ import {
   type CoverOptions,
   checkCoverCriteria,
   checkMinutesTemplate,
+  DEFAULT_ASSESSMENT_PAPER_POLICY,
   DEFAULT_ATTENDANCE_OPTIONS,
   DEFAULT_CONVOCATION_NOTICE_RULES,
   DEFAULT_COVER_CRITERIA,
@@ -323,6 +326,30 @@ export const ASSESSMENTS: CriteriaGroup<AssessmentSettings> = {
   read: (s) => ({ countedKinds: inKindOrder(s.countedAssessmentKinds) }),
   write: (i) => ({ countedAssessmentKinds: inKindOrder(i.countedKinds) }),
 };
+
+/**
+ * The paper of an assessment attached in the agenda (PRV-1): from when its teacher may show it to
+ * the class, and whether the other teachers of the class read it before.
+ */
+export const ASSESSMENT_PAPERS: CriteriaGroup<AssessmentPaperSettings> = {
+  action: 'school.assessment_paper_settings',
+  read: (s) => ({
+    release: s.assessmentPaperRelease,
+    classTeachersRead: s.assessmentPaperClassTeachersRead,
+  }),
+  write: (i) => ({
+    assessmentPaperRelease: i.release,
+    assessmentPaperClassTeachersRead: i.classTeachersRead,
+  }),
+};
+
+/** The school's choice on the papers of assessments, for `paperAccess` and `checkPaperRelease`. */
+export async function assessmentPaperPolicyOf(
+  tx: TenantTransaction,
+): Promise<AssessmentPaperPolicy> {
+  const school = await schoolOf(tx);
+  return school ? ASSESSMENT_PAPERS.read(school) : DEFAULT_ASSESSMENT_PAPER_POLICY;
+}
 
 function inKindOrder(kinds: readonly string[]): AssessmentKind[] {
   return ASSESSMENT_KINDS.filter((k) => kinds.includes(k));

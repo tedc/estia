@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { ASSESSMENT_KINDS } from './agenda';
+import { ASSESSMENT_KINDS, ASSESSMENT_PAPER_RELEASES } from './agenda';
 import { PUBLIC_NOTICE_KINDS } from './albo';
 import { BODY_KINDS } from './bodies';
 import { RoleSchema } from './me';
@@ -270,6 +270,17 @@ export const AssessmentSettingsSchema = z.object({
     .refine((k) => new Set(k).size === k.length, 'each kind once'),
 });
 export type AssessmentSettings = z.infer<typeof AssessmentSettingsSchema>;
+
+/**
+ * The paper of an assessment attached in the agenda (PRV-1): from when its teacher may show it
+ * to the class (`day_after` until the school chooses, `assessment_day`, `never`), and whether
+ * the other teachers of the class read it before. Students and families never see it before.
+ */
+export const AssessmentPaperSettingsSchema = z.object({
+  release: z.enum(ASSESSMENT_PAPER_RELEASES),
+  classTeachersRead: z.boolean(),
+});
+export type AssessmentPaperSettings = z.infer<typeof AssessmentPaperSettingsSchema>;
 
 /**
  * What else the cover dashboard offers for an hour besides a substitute (SUB-6), as the school

@@ -7,6 +7,7 @@ import {
   ANNUAL_MINUTES_BASES,
   APPOINTMENT_STATUSES,
   ASSESSMENT_KINDS,
+  ASSESSMENT_PAPER_RELEASES,
   ATTACHMENT_OWNER_KINDS,
   ATTENDANCE_AUTHORISATIONS,
   ATTENDANCE_KINDS,
@@ -82,6 +83,10 @@ export const attendanceKindEnum = pgEnum('attendance_kind', ATTENDANCE_KINDS);
 export const noteKindEnum = pgEnum('note_kind', NOTE_KINDS);
 export const guardianRelationshipEnum = pgEnum('guardian_relationship', GUARDIAN_RELATIONSHIPS);
 export const assessmentKindEnum = pgEnum('assessment_kind', ASSESSMENT_KINDS);
+export const assessmentPaperReleaseEnum = pgEnum(
+  'assessment_paper_release',
+  ASSESSMENT_PAPER_RELEASES,
+);
 export const communicationScopeEnum = pgEnum('communication_scope', COMMUNICATION_SCOPES);
 export const studentPlanKindEnum = pgEnum('student_plan_kind', STUDENT_PLAN_KINDS);
 export const signatureRoleEnum = pgEnum('signature_role', SIGNATURE_ROLES);

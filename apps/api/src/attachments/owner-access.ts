@@ -1,4 +1,5 @@
 import {
+  assessments,
   attachments,
   communicationRecipients,
   communications,
@@ -16,8 +17,9 @@ import {
   type TenantTransaction,
   transparencyItems,
 } from '@registro/db';
-import { type AttachmentOwnerKind, planAccess } from '@registro/domain';
+import { type AttachmentOwnerKind, paperAccess, planAccess } from '@registro/domain';
 import { and, eq } from 'drizzle-orm';
+import { paperReaderOf } from '../agenda/papers';
 import { isAlboReader } from '../albo/albo.service';
 import { requireMeetingAccess } from '../bodies/bodies.service';
 import {
@@ -33,8 +35,8 @@ import { forbidden, notFound, unprocessable } from '../common/api-errors';
 import { guardedStudents } from '../common/guardians';
 import { requireDocumentAccess } from '../documents/documents.service';
 import { mayReadReserved } from '../protocol/reserved';
-
 import type { SchoolContext } from '../school-context/school-context';
+import { assessmentPaperPolicyOf } from '../school-settings/criteria';
 
 export type OwnerAccess = 'read' | 'write';
 
@@ -232,6 +234,31 @@ export async function requireOwnerAccess(
         throw unprocessable(
           'not_the_declared_original',
           'Il file non ha l’impronta dell’originale dichiarata alla pubblicazione.',
+        );
+      return;
+    }
+    case 'assessment': {
+      const [row] = await tx
+        .select({
+          teacherId: assessments.teacherId,
+          classGroupId: assessments.classGroupId,
+          cancelledAt: assessments.cancelledAt,
+          papersReleasedAt: assessments.papersReleasedAt,
+        })
+        .from(assessments)
+        .where(eq(assessments.id, ownerId));
+      if (!row) throw missing();
+      // The paper of a test never reaches the class before its teacher releases it (PRV-1).
+      const access = paperAccess(
+        await paperReaderOf(tx, ctx, row, today),
+        row.papersReleasedAt !== null,
+        await assessmentPaperPolicyOf(tx),
+      );
+      if (access === 'none' || (access === 'read' && mode === 'write')) throw denied();
+      if (mode === 'write' && upload && row.cancelledAt)
+        throw unprocessable(
+          'assessment_cancelled',
+          'La verifica è stata annullata: non si allegano altri file.',
         );
       return;
     }

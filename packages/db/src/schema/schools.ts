@@ -14,6 +14,7 @@ import {
   adultGuardianAccessEnum,
   annualMinutesBasisEnum,
   assessmentKindEnum,
+  assessmentPaperReleaseEnum,
   bodyKindEnum,
   roleEnum,
 } from './enums';
@@ -42,6 +43,14 @@ export const schools = pgTable(
       .array()
       .notNull()
       .default(sql`'{written,oral,practical,graphic}'`),
+    // The paper of an assessment (PRV-1): from when its teacher may show it to the class, and
+    // whether the other teachers of the class read it before (students and families never do).
+    assessmentPaperRelease: assessmentPaperReleaseEnum('assessment_paper_release')
+      .notNull()
+      .default('day_after'),
+    assessmentPaperClassTeachersRead: boolean('assessment_paper_class_teachers_read')
+      .notNull()
+      .default(false),
     // Scrutinio proposals: decimals from which the average rounds up (0.5 = usual rounding).
     gradeProposalThreshold: numeric('grade_proposal_threshold', { precision: 3, scale: 2 })
       .notNull()

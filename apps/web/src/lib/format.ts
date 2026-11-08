@@ -41,6 +41,13 @@ export const ASSESSMENT_KIND_LABELS: Record<string, string> = {
   graphic: 'Prova grafica',
 };
 
+/** From when the teacher may show the class the paper of a test (PRV-1). */
+export const ASSESSMENT_PAPER_RELEASE_LABELS: Record<string, string> = {
+  day_after: 'Dal giorno dopo la verifica',
+  assessment_day: 'Dal giorno stesso della verifica',
+  never: 'Mai: resta al docente e alla presidenza',
+};
+
 export const SIGNATURE_ROLE_LABELS: Record<string, string> = {
   curricular: 'titolare',
   lab_codocent: 'compresenza (ITP)',

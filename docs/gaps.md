@@ -37,7 +37,6 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | [AUTH-4](tasks/AUTH-4.md) | Adesione SPID e federazione CIE | umano | — (serve l'umano) |
 | [AUTH-7](tasks/AUTH-7.md) | Nomina del dirigente senza un dirigente uscente | umano | — (serve l'umano: amministrazione della piattaforma) |
 | [REG-3](tasks/REG-3.md) | Correzione tracciata degli argomenti di lezione | difficile | — |
-| [PRV-1](tasks/PRV-1.md) | La prova del compositore (`tools/verifiche`) allegata alla verifica in calendario | media | — |
 | [PRV-2](tasks/PRV-2.md) | I punteggi di «Correggi» come proposte di voto nel registro | difficile | — |
 | [REG-8](tasks/REG-8.md) | Provvedimenti: Statuto vigente dopo la L. 150/2024 | umano | — (serve un esperto: il testo vigente dello Statuto) |
 | [MEE-2](tasks/MEE-2.md) | Colloqui generali | difficile | — |
@@ -299,6 +298,7 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | UI-2: cambiare classe senza uscire dalla sezione del registro (selettore e ⌘K «4B agenda», con e2e) | 2026-11-08 |
 | SUB-1: avviso al supplente (subito, anche email) con presa visione, visibile nel cruscotto | 2026-11-07 |
 | ORA-4: nella bozza dell'orario scambio a mano di due ore della stessa classe, ore bloccate, «Rigenera» che le tiene, bozze ferme «in corso» di nuovo in coda | 2026-11-08 |
+| PRV-1: la prova del compositore allegata alla verifica in agenda, riservata a docente e presidenza finché il docente non la mostra alla classe (da quando lo sceglie la scuola) | 2026-11-08 |
 | ORA-4 (prima parte): schermata `/segreteria/orario/generatore` con dati, bozze per classe, docente e aula, pubblicazione | 2026-11-07 |
 | ORA-3: bozze dell'orario chieste dalla presidenza e generate dal worker, con il resoconto in italiano | 2026-11-07 |
 | ORA-2: dati del generatore dell'orario (settimana, ore delle cattedre con blocco e aule, ore assenti e desiderata dei docenti) | 2026-11-07 |

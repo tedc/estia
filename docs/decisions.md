@@ -2103,3 +2103,25 @@ riportato è quello dello studente più carico. Il gruppo deve avere studenti de
   una scelta della scuola. Migrazioni 0167-0168.
 - Gli e2e della web non hanno un worker acceso: generano le bozze con un giro a comando
   (`apps/api/src/scripts/generate-drafts.ts`, `drafts:once`, solo database locali).
+
+## 2026-11-08 — La prova della verifica: riservata fino a dopo la verifica, poi la mostra il docente (PRV-1)
+
+- Il file della prova fatta con il compositore (`.json` di «Scarica», PDF della stampa, Word) si
+  allega alla verifica programmata come allegato `assessment`, anche più file (completa e
+  semplificata).
+- Prima che il docente la mostri la leggono solo il docente della verifica e la presidenza
+  (capacità `presidenza`), non la segreteria né gli altri docenti; studenti e famiglie mai, perché
+  la prova non deve uscire prima del giorno.
+- Il docente (o la presidenza) la mostra alla classe una volta (`assessments.papers_released_at`/
+  `_by`, in `audit_log`), non si ritorna indietro: un file si può sempre ritirare. Il rilascio è un
+  atto anche nel database: il trigger `registro_guard_papers_release` (0170) rifiuta di riscriverlo
+  o di toglierlo, non solo il servizio.
+- Da quando si può mostrare e se i colleghi della classe la leggono prima sono scelte della scuola
+  (`schools.assessment_paper_release`, all'inizio `day_after`; `assessment_paper_class_teachers_read`,
+  all'inizio no), nel blocco «Prove delle verifiche» dei Parametri.
+- Il `.json` è riconosciuto dal nome e dal contenuto (testo UTF-8 che è un oggetto JSON) ed è
+  ammesso solo per la prova, non per gli altri atti. Le regole stanno in
+  `packages/domain/src/assessment-papers.ts`; il compositore (`tools/verifiche`) resta a sé.
+- L'agenda della famiglia elenca le prove mostrate fino a un anno indietro (l'intervallo più lungo
+  di `GET /classes/:id/agenda`), non una finestra scelta nella web: le famiglie non leggono gli anni
+  scolastici per partire dal primo giorno di quello in corso. Migrazioni 0169-0170.

@@ -3,6 +3,8 @@ import { ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import {
   type AlboSettings,
   AlboSettingsSchema,
+  type AssessmentPaperSettings,
+  AssessmentPaperSettingsSchema,
   type AssessmentSettings,
   AssessmentSettingsSchema,
   type CommunicationSettings,
@@ -48,6 +50,7 @@ import type { SchoolContext } from '../school-context/school-context';
 import { CurrentSchool, SchoolContextGuard } from '../school-context/school-context.guard';
 import {
   ALBO,
+  ASSESSMENT_PAPERS,
   ASSESSMENTS,
   COMMUNICATIONS,
   CONVOCATION,
@@ -344,6 +347,21 @@ export class SchoolSettingsController {
     @Body(new ZodValidationPipe(AssessmentSettingsSchema)) body: AssessmentSettings,
   ) {
     return this.settings.updateCriteria(ctx, ASSESSMENTS, body);
+  }
+
+  /** The paper of an assessment: from when its teacher may show it to the class (PRV-1). */
+  @Get('assessment-paper-settings')
+  @ApiOkResponse({ schema: openApiSchema(AssessmentPaperSettingsSchema) })
+  assessmentPapers(@CurrentSchool() ctx: SchoolContext) {
+    return this.settings.criteria(ctx, ASSESSMENT_PAPERS);
+  }
+
+  @Post('assessment-paper-settings')
+  updateAssessmentPapers(
+    @CurrentSchool() ctx: SchoolContext,
+    @Body(new ZodValidationPipe(AssessmentPaperSettingsSchema)) body: AssessmentPaperSettings,
+  ) {
+    return this.settings.updateCriteria(ctx, ASSESSMENT_PAPERS, body);
   }
 
   /** What else the cover dashboard offers: anticipations, late entries, early exits (SUB-6). */

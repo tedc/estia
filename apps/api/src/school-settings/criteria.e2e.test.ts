@@ -69,6 +69,11 @@ describe.skipIf(!HAS_TEST_DATABASE)('school criteria, end to end', () => {
       { countedKinds: ['written', 'oral', 'practical', 'graphic'] },
       { countedKinds: ['written', 'practical'] },
     ],
+    [
+      'assessment-paper-settings',
+      { release: 'day_after', classTeachersRead: false },
+      { release: 'assessment_day', classTeachersRead: true },
+    ],
   ] as const;
 
   it('reads the defaults of the law and the usual practice', async () => {

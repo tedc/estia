@@ -63,6 +63,9 @@ export function AgendaWeek({
                     {a.description ? (
                       <span style={{ display: 'block', opacity: 0.8 }}>{a.description}</span>
                     ) : null}
+                    {a.papersReleasedAt ? (
+                      <span style={{ display: 'block', opacity: 0.8 }}>Prova da scaricare</span>
+                    ) : null}
                   </span>
                 )),
             )}
