@@ -708,3 +708,19 @@ export const WISH_KIND_LABELS: Record<string, string> = {
   start_from: 'Ingresso da un’ora (per esempio dalla 2ª)',
   end_by: 'Uscita entro un’ora',
 };
+
+/** Where a convocation of a substitute is (PERS-9). */
+export const CONVOCATION_STATE_LABELS: Record<string, string> = {
+  pending: 'In attesa',
+  expired: 'Scaduta senza risposta',
+  accepted: 'Accettata',
+  refused: 'Rinuncia',
+  withdrawn: 'Ritirata',
+};
+
+/** The e-mail of a convocation, as the worker left it. */
+export const CONVOCATION_MAIL_LABELS: Record<string, string> = {
+  pending: 'email in invio',
+  sent: 'email inviata',
+  failed: 'email non recapitata',
+};

@@ -2,6 +2,7 @@ import { createDatabase, users } from '@registro/db';
 import { eq } from 'drizzle-orm';
 import { errorFields, JsonLogger } from './common/logger';
 import { type AppConfig, loadConfig } from './config';
+import { type ConvocationMailer, deliverConvocations } from './worker/convocations';
 import {
   deliverDigests,
   deliverPending,
@@ -10,6 +11,7 @@ import {
 } from './worker/deliver';
 import { EmailTransport } from './worker/email';
 import { invitationIssuer } from './worker/invitations';
+import { type SmtpOptions, sendMail } from './worker/smtp';
 import { generateQueuedDrafts } from './worker/timetable-drafts';
 
 /**
@@ -25,6 +27,7 @@ async function main(): Promise<void> {
   const authDb = createDatabase(config.AUTH_DATABASE_URL);
   const invitations = invitationIssuer(config, authDb.db);
   const transport = transportOf(config, authDb.db);
+  const mailer = convocationMailerOf(config);
   const log = new JsonLogger(config.LOG_LEVEL);
   const every = Number(process.env.WORKER_INTERVAL_MS ?? 5000);
   let stopping = false;
@@ -41,9 +44,33 @@ async function main(): Promise<void> {
       // A database hiccup: the rows stay pending, the next round tries again.
       log.write('error', 'worker_round_failed', errorFields(error));
     }
+    try {
+      // Convocations of substitutes (PERS-9): to aspirants without an account, by their address.
+      await deliverConvocations(db.db, mailer);
+    } catch (error) {
+      log.write('error', 'worker_convocations_failed', errorFields(error));
+    }
     await new Promise((resolve) => setTimeout(resolve, every));
   }
   await Promise.all([db.close(), authDb.close()]);
+}
+
+function smtpOf(config: AppConfig): SmtpOptions {
+  return {
+    host: config.SMTP_HOST as string,
+    port: config.SMTP_PORT,
+    secure: config.SMTP_SECURE,
+    from: config.SMTP_FROM as string,
+    ...(config.SMTP_USER ? { user: config.SMTP_USER, password: config.SMTP_PASSWORD ?? '' } : {}),
+  };
+}
+
+/** By SMTP with `NOTIFY_TRANSPORT=email`; in development one line per message, no address. */
+function convocationMailerOf(config: AppConfig): ConvocationMailer {
+  if (config.NOTIFY_TRANSPORT === 'email') return (message) => sendMail(smtpOf(config), message);
+  return async (message) => {
+    process.stdout.write(`${JSON.stringify({ msg: 'convocation', subject: message.subject })}\n`);
+  };
 }
 
 function transportOf(
@@ -56,18 +83,7 @@ function transportOf(
   const addressOf = async (userId: string) =>
     (await authDb.select({ email: users.email }).from(users).where(eq(users.id, userId)))[0]
       ?.email ?? null;
-  return new EmailTransport(
-    {
-      host: config.SMTP_HOST as string,
-      port: config.SMTP_PORT,
-      secure: config.SMTP_SECURE,
-      from: config.SMTP_FROM as string,
-      ...(config.SMTP_USER ? { user: config.SMTP_USER, password: config.SMTP_PASSWORD ?? '' } : {}),
-    },
-    addressOf,
-    config.WEB_ORIGIN,
-    log,
-  );
+  return new EmailTransport(smtpOf(config), addressOf, config.WEB_ORIGIN, log);
 }
 
 if (require.main === module) void main();

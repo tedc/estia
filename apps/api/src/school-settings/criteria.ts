@@ -10,6 +10,7 @@ import type {
   DelegationSettings,
   DeliberationSettings,
   GradeScaleSettings,
+  HiringSettings,
   HoursSettings,
   MeetingReminderSettings,
   MeetingSettings,
@@ -54,6 +55,7 @@ import {
   DEFAULT_COVER_OPTIONS,
   DEFAULT_DELEGATION_POLICY,
   DEFAULT_DISABILITY_COMPANION_RATIO,
+  DEFAULT_HIRING_RULES,
   DEFAULT_HOURS_REQUIREMENTS,
   DEFAULT_MEETING_DAY_BLOCKS_PER_TEACHER,
   DEFAULT_MEETING_REMINDER,
@@ -75,6 +77,7 @@ import {
   DEFAULT_TOPIC_CORRECTION_DAYS,
   DELEGATE_ROLES,
   type DelegationPolicy,
+  type HiringRules,
   type HoursRequirement,
   knownAnticipationSignature,
   knownNoticeByKind,
@@ -729,6 +732,34 @@ export const RECOVERY_OPT_OUT: CriteriaGroup<RecoveryOptOutSettings> = {
 export async function recoveryOptOutPolicyOf(tx: TenantTransaction): Promise<RecoveryOptOutPolicy> {
   const school = await schoolOf(tx);
   return school ? RECOVERY_OPT_OUT.read(school) : { ...DEFAULT_RECOVERY_OPT_OUT_POLICY };
+}
+
+/**
+ * Convocations of substitutes from the graduatorie d'istituto (PERS-9): aspirants convoked at
+ * once, hours to answer, who is skipped, what the e-mail says about answering.
+ */
+export const HIRING: CriteriaGroup<HiringSettings> = {
+  action: 'school.hiring_settings',
+  read: (s) => ({
+    convokeCount: s.hiringConvokeCount,
+    responseHours: s.hiringResponseHours,
+    excludeRefusals: s.hiringExcludeRefusals,
+    offerToEmployed: s.hiringOfferToEmployed,
+    contactNote: s.hiringContactNote,
+  }),
+  write: (i) => ({
+    hiringConvokeCount: i.convokeCount,
+    hiringResponseHours: i.responseHours,
+    hiringExcludeRefusals: i.excludeRefusals,
+    hiringOfferToEmployed: i.offerToEmployed,
+    hiringContactNote: i.contactNote,
+  }),
+};
+
+/** The way of convoking of the school of the transaction, for `nextCandidates`. */
+export async function hiringRulesOf(tx: TenantTransaction): Promise<HiringRules> {
+  const school = await schoolOf(tx);
+  return school ? HIRING.read(school) : DEFAULT_HIRING_RULES;
 }
 
 async function schoolOf(tx: TenantTransaction): Promise<School | undefined> {

@@ -712,3 +712,30 @@ export const EMPLOYMENT_KINDS = [
   'other',
 ] as const;
 export type EmploymentKind = (typeof EMPLOYMENT_KINDS)[number];
+
+/**
+ * Who a supplenza from the graduatorie d'istituto hires (PERS-9): a teacher, or an ATA profile
+ * with its role in the register. Add values, never rename.
+ */
+export const HIRING_ROLES = [
+  'teacher',
+  'technical_assistant',
+  'school_assistant',
+  'admin_assistant_students',
+  'admin_assistant_staff',
+] as const;
+export type HiringRole = (typeof HIRING_ROLES)[number];
+
+/** The answer of an aspirant to a convocation, recorded by the office. */
+export const HIRING_ANSWERS = ['accepted', 'refused'] as const;
+export type HiringAnswer = (typeof HIRING_ANSWERS)[number];
+
+/** Where a convocation is: waiting, past its deadline without an answer, answered, withdrawn. */
+export const CONVOCATION_STATES = [
+  'pending',
+  'expired',
+  'accepted',
+  'refused',
+  'withdrawn',
+] as const;
+export type ConvocationState = (typeof CONVOCATION_STATES)[number];

@@ -39,7 +39,6 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | [REG-8](tasks/REG-8.md) | Provvedimenti: Statuto vigente dopo la L. 150/2024 | umano | — (serve un esperto: il testo vigente dello Statuto) |
 | [ADM-1](tasks/ADM-1.md) | Un DSGA rilegge i flussi della segreteria digitale | umano | — (serve l'umano: un DSGA) |
 | [ORA-7](tasks/ORA-7.md) | Generatore dell'orario per chi usa Argo o Spaggiari: importa ed esporta | difficile | — (all'umano: file di esempio e contatti con Argo e Spaggiari) |
-| [PERS-9](tasks/PERS-9.md) | Graduatorie d'istituto e convocazioni dei supplenti | difficile | — |
 | [PERS-11](tasks/PERS-11.md) | Certificati di servizio e dichiarazioni del personale | media | — |
 | [PERS-12](tasks/PERS-12.md) | Decreti di assenza e conteggi per tipo di contratto | difficile | — |
 | [PERS-14](tasks/PERS-14.md) | Ore eccedenti e attività aggiuntive | media | — |
@@ -301,6 +300,7 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | PRV-1: la prova del compositore allegata alla verifica in agenda, riservata a docente e presidenza finché il docente non la mostra alla classe (da quando lo sceglie la scuola) | 2026-11-08 |
 | TT-2: monte ore personale dello studente (`student_annual_minutes`, dall'amministrazione con motivo e atto), limite delle assenze e statistiche calcolati su di esso; motivi ammessi e atto obbligatorio scelti dalla scuola | 2026-11-08 |
 | REC-2: dichiarazione formale della famiglia di non avvalersi del corso di recupero (`recovery_opt_outs`, una per carenza, ritiro con motivo); la carenza dichiarata non si iscrive al corso; studente maggiorenne e termine scelti dalla scuola | 2026-11-08 |
+| PERS-9: graduatorie d'istituto importate con anteprima, posti e convocazioni in ordine con le regole della scuola, email dal worker; l'accettazione crea l'account con invito, contratto, protocollo VII.1 e cattedra | 2026-11-08 |
 | ORA-4 (prima parte): schermata `/segreteria/orario/generatore` con dati, bozze per classe, docente e aula, pubblicazione | 2026-11-07 |
 | ORA-3: bozze dell'orario chieste dalla presidenza e generate dal worker, con il resoconto in italiano | 2026-11-07 |
 | ORA-2: dati del generatore dell'orario (settimana, ore delle cattedre con blocco e aule, ore assenti e desiderata dei docenti) | 2026-11-07 |

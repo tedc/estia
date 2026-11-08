@@ -2540,3 +2540,33 @@ all'inizio). Da verificare: la forma della dichiarazione richiesta dall'O.M. 92/
 protocollato?), se lo studente maggiorenne possa dichiarare da sé, se un termine sia d'uso o
 previsto, e quale genitore dichiara (oggi chi vede la carriera, area `record`, non la regola più
 stretta delle giustificazioni).
+
+## 2026-11-08 — Graduatorie d'istituto e convocazioni dei supplenti (PERS-9)
+
+La segreteria del personale (`staff.admin`) importa le graduatorie d'istituto da un file
+(`graduatoria;fascia;posizione;cognome;nome;codice_fiscale;email`, `punteggio` facoltativo) con
+anteprima, tutto o niente: una graduatoria del file sostituisce quella che la scuola aveva (le
+righe vecchie si annullano, non si cancellano; le convocazioni passate restano). Apre un posto
+(graduatoria, ruolo, tipo di supplenza, ore, dal–al, motivo, plesso, cattedra) e convoca i primi
+aspiranti in ordine di fascia e posizione; il worker manda a ciascuno un'email con il posto e la
+scadenza, mai il motivo (può nominare l'assente e la sua salute). Le risposte arrivano per email,
+PEC o telefono e la segreteria le registra una volta; l'accettazione, nella stessa transazione,
+crea o ritrova l'account (prima per codice fiscale, poi per email) con il ruolo dal primo
+all'ultimo giorno del posto, l'invito a scegliere la password se non ne ha, la riga di
+`staff_contracts`, la registrazione di protocollo in uscita riservata alla persona (VII.1, nel
+fascicolo personale se aperto) e le cattedre (`teachings` dal–al). Scelte della scuola
+(`GET`/`POST /school/hiring-settings`, presidenza): quanti aspiranti insieme (1), ore per rispondere (24), se
+chi ha rinunciato non è riconvocato dalla stessa graduatoria nell'anno (sì), se si convoca anche
+chi ha già un posto della scuola negli stessi giorni (no), che cosa dice l'email su come
+rispondere. Un'accettazione dopo la scadenza è rifiutata; una rinuncia si registra anche dopo.
+All'integrazione: chi torna per una nuova supplenza e ha già il ruolo con date scadute o più
+corte ha la membership allargata al posto (inizio più antico, fine più lontana, `null` resta senza
+limite; date di prima e dopo in `audit_log`); chi è già stato convocato per un posto non lo è di
+nuovo dopo una nuova importazione (si confronta il codice fiscale, non la riga); il ritiro di una
+convocazione prende il lucchetto del posto e il trigger `registro_hiring_answer_once` rifiuta il
+ritiro di una convocazione accettata. Da verificare: il formato dei file del SIDI (oggi
+`graduatoria;fascia;posizione;cognome;nome;codice_fiscale;email`); l'ordine fascia → posizione è
+fisso come regola di legge, senza precedenze e riserve (L. 104/1992); gli effetti di legge della
+rinuncia e se la mancata risposta valga rinuncia (oggi non esclude); i completamenti d'orario non
+sono calcolati; l'accettazione dopo la scadenza è rifiutata (`deadline_passed`); se la segreteria
+del personale possa creare account senza `register.admin` (`PeopleService.prepareHiredMember`).

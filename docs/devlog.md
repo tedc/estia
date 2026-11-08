@@ -5,6 +5,23 @@ Breve: i dettagli stanno nei commit e nei documenti.
 
 
 
+## 2026-11-08: graduatorie d'istituto e convocazioni dei supplenti (PERS-9)
+
+Entrato: PERS-9. Importazione delle graduatorie d'istituto con anteprima, tutto o niente
+(`hiring_ranking_entries`, le righe vecchie si annullano); posti (`hiring_posts`,
+`hiring_post_classes`) e convocazioni in ordine di fascia e posizione con le regole della scuola
+(`GET`/`POST /school/hiring-settings`); email dal worker senza il motivo del posto
+(`registro_schools_with_pending_convocations()`); risposte registrate una volta: l'accettazione crea
+o ritrova l'account con invito, contratto in `staff_contracts`, protocollo riservato VII.1 nel
+fascicolo e cattedre. Schermata `/segreteria/convocazioni`. All'integrazione: membership scaduta
+allargata al nuovo posto, nessuna riconvocazione per lo stesso posto dopo una nuova importazione
+(per codice fiscale), ritiro sotto il lucchetto del posto e mai di una convocazione accettata
+(trigger). Migrazioni 0204-0205. Test: dominio 10, db 5, API e2e 6 + 1, `criteria.e2e.test.ts`
+con `hiring-settings`; `pnpm check` verde con il database (dominio 613, db 177, api 697).
+Aperto: formato SIDI; e2e web «convocazioni» da lanciare con API riavviata; precedenze e riserve, completamenti d'orario, effetti della rinuncia e della
+mancata risposta; un'email può partire dopo una risposta già registrata se il worker non è passato;
+riga `segreteria/*` di `apps/web/AGENTS.md` non aggiornata.
+
 ## 2026-11-08: rinuncia formale ai corsi di recupero (REC-2)
 
 Entrato: REC-2. `POST scrutiny-debts/:id/opt-out` (genitore, studente maggiorenne se la scuola lo

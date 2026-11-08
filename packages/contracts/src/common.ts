@@ -125,6 +125,10 @@ export const ID_PREFIX = {
   clientGrant: 'cgr',
   gradeProposal: 'gpr',
   studentAnnualMinutes: 'sam',
+  hiringRankingEntry: 'hre',
+  hiringPost: 'hpo',
+  hiringPostClass: 'hpc',
+  hiringConvocation: 'hcv',
 } as const;
 
 /** A public id of one entity, e.g. `idOf('student')` accepts `stu_…` only. */

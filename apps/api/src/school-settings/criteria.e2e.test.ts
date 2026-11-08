@@ -91,6 +91,23 @@ describe.skipIf(!HAS_TEST_DATABASE)('school criteria, end to end', () => {
       { adultStudentDeclares: true, deadlineDays: null },
       { adultStudentDeclares: false, deadlineDays: 15 },
     ],
+    [
+      'hiring-settings',
+      {
+        convokeCount: 1,
+        responseHours: 24,
+        excludeRefusals: true,
+        offerToEmployed: false,
+        contactNote: '',
+      },
+      {
+        convokeCount: 3,
+        responseHours: 48,
+        excludeRefusals: false,
+        offerToEmployed: true,
+        contactNote: 'Rispondere a supplenze@example.test',
+      },
+    ],
   ] as const;
 
   it('reads the defaults of the law and the usual practice', async () => {

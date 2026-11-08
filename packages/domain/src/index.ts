@@ -41,6 +41,7 @@ export * from './published-outcomes';
 export * from './scrutiny';
 export * from './secretariat';
 export * from './sign-in';
+export * from './staff-hiring';
 export * from './staff-requests';
 export * from './statistics';
 export * from './student-plans';

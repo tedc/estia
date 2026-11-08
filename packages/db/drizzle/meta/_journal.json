@@ -1429,6 +1429,20 @@
       "when": 1794168475818,
       "tag": "0203_recovery_opt_outs_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 204,
+      "version": "7",
+      "when": 1794169388666,
+      "tag": "0204_staff_hiring",
+      "breakpoints": true
+    },
+    {
+      "idx": 205,
+      "version": "7",
+      "when": 1794169428286,
+      "tag": "0205_staff_hiring_rls",
+      "breakpoints": true
     }
   ]
 }

@@ -475,6 +475,41 @@ test('colloqui generali: la presidenza sceglie la regola e apre un pomeriggio', 
   await expect(page.getByRole('status').filter({ hasText: 'Scelta salvata' }).last()).toBeVisible();
 });
 
+test('convocazioni: la segreteria importa una graduatoria, convoca e registra l’accettazione (PERS-9)', async ({
+  page,
+}) => {
+  // A tax code and an address of their own at each run: an account is created on acceptance.
+  const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+  const pick = () => letters[Math.floor(Math.random() * letters.length)];
+  const taxCode = `${Array.from({ length: 6 }, pick).join('')}85M41H501${pick()}`;
+  const email = `supplente.${Date.now()}@example.test`;
+  await signInWithPassword(page, demo().secretaryEmail);
+  await expect(page).toHaveURL(/\/segreteria$/);
+  await page.goto('/segreteria/convocazioni');
+  await page
+    .getByLabel('Oppure incolla le righe')
+    .fill(
+      `graduatoria;fascia;posizione;cognome;nome;codice_fiscale;email\nA-12;1;1;Supplente;Anna;${taxCode};${email}`,
+    );
+  await page.getByRole('button', { name: 'Anteprima' }).click();
+  await expect(page.getByText('Tutto in ordine: premi «Importa».')).toBeVisible();
+  await page.getByRole('button', { name: 'Importa' }).click();
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Importate 1 graduatoria' }),
+  ).toBeVisible();
+  await page.getByLabel(/^Motivo/).fill('Sostituzione del titolare');
+  await page.getByRole('button', { name: 'Apri il posto' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Posto aperto' })).toBeVisible();
+  await page.getByRole('button', { name: 'Convoca', exact: true }).first().click();
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Convocato un aspirante' }),
+  ).toBeVisible();
+  await expectAccessible(page);
+  await page.getByRole('button', { name: 'Accetta' }).first().click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Registra l’accettazione' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Assunzione registrata' })).toBeVisible();
+});
+
 test('pagamenti: avviso per la classe, un pagamento, la famiglia vede il suo', async ({
   page,
   context,
