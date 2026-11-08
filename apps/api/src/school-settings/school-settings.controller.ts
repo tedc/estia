@@ -21,6 +21,8 @@ import {
   DelegationSettingsSchema,
   type DeliberationSettings,
   DeliberationSettingsSchema,
+  type FamilyActSettings,
+  FamilyActSettingsSchema,
   type GradeScaleSettings,
   GradeScaleSettingsSchema,
   type GradeSettings,
@@ -79,6 +81,7 @@ import {
   DEFAULT_SCRUTINY_MINUTES,
   DELEGATIONS,
   DELIBERATIONS,
+  FAMILY_ACTS,
   GRADE_SCALE,
   HOURS,
   MEETING_REMINDER,
@@ -528,5 +531,20 @@ export class SchoolSettingsController {
     body: SubstitutionSignatureSettings,
   ) {
     return this.settings.updateCriteria(ctx, SUBSTITUTION_SIGNATURES, body);
+  }
+
+  /** Meetings and report cards between paper and register (HYB-10). */
+  @Get('family-act-settings')
+  @ApiOkResponse({ schema: openApiSchema(FamilyActSettingsSchema) })
+  familyActs(@CurrentSchool() ctx: SchoolContext) {
+    return this.settings.criteria(ctx, FAMILY_ACTS);
+  }
+
+  @Post('family-act-settings')
+  updateFamilyActs(
+    @CurrentSchool() ctx: SchoolContext,
+    @Body(new ZodValidationPipe(FamilyActSettingsSchema)) body: FamilyActSettings,
+  ) {
+    return this.settings.updateCriteria(ctx, FAMILY_ACTS, body);
   }
 }

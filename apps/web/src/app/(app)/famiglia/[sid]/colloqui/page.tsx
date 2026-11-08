@@ -41,10 +41,18 @@ export default function FamilyMeetingsPage() {
   if (error) return <ErrorNote error={error} retry={reload} />;
   if (!data) return <Loading />;
   const mine = data.filter((s) => s.myBookingId);
+  // The school may take requests on the diary or by phone only (HYB-10): no booking from here.
+  const bookHere = data.every((s) => s.bookInRegister);
   const teachers = [...new Set(data.map((s) => s.teacherId))];
   return (
     <>
       <h1 className="title">Colloqui</h1>
+      {bookHere ? null : (
+        <p className="callout" style={{ marginTop: 12 }}>
+          La scuola raccoglie le richieste di colloquio sul diario o per telefono: il docente o la
+          segreteria prenotano per te e il colloquio compare qui. Puoi sempre disdirlo.
+        </p>
+      )}
       <Block title="Le tue prenotazioni">
         {mine.length === 0 ? (
           <p className="empty">Nessun colloquio prenotato.</p>
@@ -98,7 +106,7 @@ export default function FamilyMeetingsPage() {
                       key={s.id}
                       type="button"
                       className={`btn small ${s.myBookingId ? 'accent' : 'line'}`}
-                      disabled={full || Boolean(s.myBookingId)}
+                      disabled={full || Boolean(s.myBookingId) || !bookHere}
                       onClick={() => void book(s)}
                       aria-label={`${longDate(dateOfInstant(s.startsAt))} alle ${clockOf(s.startsAt)}${s.online ? ', online' : ''}${full ? ', pieno' : s.myBookingId ? ', prenotato' : ', prenota'}`}
                     >

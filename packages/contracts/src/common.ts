@@ -33,6 +33,8 @@ export const ID_PREFIX = {
   substitution: 'sub',
   substitutionPaperSignature: 'sbp',
   substitutionSheet: 'sbs',
+  reportCardAcknowledgement: 'rca',
+  reportCardPaperReceipt: 'rcp',
   homeworkAssignment: 'hwk',
   slotTime: 'slt',
   outOfClass: 'ooc',

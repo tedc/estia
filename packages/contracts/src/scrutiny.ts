@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { DateSchema, idOf } from './common';
+import { MyReportCardReceiptSchema } from './family-acts';
 
 // Kept in sync with packages/domain/src/vocabulary.ts (a test in apps/api checks it).
 export const FINAL_OUTCOMES = [
@@ -173,6 +174,8 @@ export const StudentReportCardsSchema = z.array(
     periodName: z.string(),
     isFinal: z.boolean(),
     closedAt: z.string(),
+    /** The receipt of the pagella by the family (HYB-10). */
+    receipt: MyReportCardReceiptSchema,
   }),
 );
 export type StudentReportCards = z.infer<typeof StudentReportCardsSchema>;

@@ -21,6 +21,7 @@ export * from './delegations';
 export * from './deliberations';
 export * from './discipline';
 export * from './documents';
+export * from './family-acts';
 export * from './files';
 export * from './grades';
 export * from './guardianship';

@@ -9,6 +9,7 @@ import type {
   CoverSettings,
   DelegationSettings,
   DeliberationSettings,
+  FamilyActSettings,
   GradeScaleSettings,
   HoursSettings,
   MeetingReminderSettings,
@@ -51,6 +52,7 @@ import {
   DEFAULT_COVER_OPTIONS,
   DEFAULT_DELEGATION_POLICY,
   DEFAULT_DISABILITY_COMPANION_RATIO,
+  DEFAULT_FAMILY_ACT_POLICY,
   DEFAULT_HOURS_REQUIREMENTS,
   DEFAULT_MEETING_DAY_BLOCKS_PER_TEACHER,
   DEFAULT_MEETING_REMINDER,
@@ -70,6 +72,8 @@ import {
   DEFAULT_TOPIC_CORRECTION_DAYS,
   DELEGATE_ROLES,
   type DelegationPolicy,
+  type FamilyActPolicy,
+  familyActPolicyOf,
   type HoursRequirement,
   knownAnticipationSignature,
   knownNoticeByKind,
@@ -475,6 +479,29 @@ export async function substitutionSignaturePolicyOf(
   return school
     ? SUBSTITUTION_SIGNATURES.read(school)
     : { ...DEFAULT_SUBSTITUTION_SIGNATURE_POLICY };
+}
+
+/**
+ * Meetings and report cards between paper and register (HYB-10): where a meeting is booked and
+ * where the pagella is received. A value the register no longer knows reads as both.
+ */
+export const FAMILY_ACTS: CriteriaGroup<FamilyActSettings> = {
+  action: 'school.family_act_settings',
+  read: (s) =>
+    familyActPolicyOf({
+      meetingBooking: s.meetingBookingChannel,
+      reportCardReceipt: s.reportCardReceiptChannel,
+    }),
+  write: (i) => ({
+    meetingBookingChannel: i.meetingBooking,
+    reportCardReceiptChannel: i.reportCardReceipt,
+  }),
+};
+
+/** The school's choice on paper and register for meetings and report cards (HYB-10). */
+export async function schoolFamilyActPolicy(tx: TenantTransaction): Promise<FamilyActPolicy> {
+  const school = await schoolOf(tx);
+  return school ? FAMILY_ACTS.read(school) : { ...DEFAULT_FAMILY_ACT_POLICY };
 }
 
 /** The window for correcting topics in the school of the transaction, for `checkTopicCorrection`. */

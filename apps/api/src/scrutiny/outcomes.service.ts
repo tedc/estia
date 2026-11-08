@@ -39,6 +39,7 @@ import {
   checkOutcome,
   creditFor,
   DEFAULT_OUTCOME_RULES,
+  isAdult,
   needsCitizenshipEssay,
   newId,
   type OutcomeInput,
@@ -66,8 +67,13 @@ import { badRequest, forbidden, notFound, unprocessable } from '../common/api-er
 import { lockAct } from '../common/locks';
 import { cancellationBy } from '../register/cancellation';
 import type { SchoolContext } from '../school-context/school-context';
-import { publishedOutcomeRulesOf, scrutinyMinutesOf } from '../school-settings/criteria';
+import {
+  publishedOutcomeRulesOf,
+  schoolFamilyActPolicy,
+  scrutinyMinutesOf,
+} from '../school-settings/criteria';
 import { yearValidity } from '../students/validity';
+import { myReceipt, receiptTraces } from './report-card-receipts';
 
 const REFUSALS = {
   year_not_valid_required:
@@ -411,7 +417,7 @@ export class OutcomesService {
    */
   reportCardsOf(ctx: SchoolContext, studentId: string): Promise<StudentReportCards> {
     return this.actions.read(ctx, async (tx) => {
-      await relationToStudent(tx, ctx, studentId, todayInItaly());
+      const relation = await relationToStudent(tx, ctx, studentId, todayInItaly());
       const rows = await tx
         .select({ scrutiny: scrutinies, cls: classGroups, period: periods, year: schoolYears })
         .from(scrutinyStudents)
@@ -421,6 +427,22 @@ export class OutcomesService {
         .innerJoin(schoolYears, eq(schoolYears.id, periods.schoolYearId))
         .where(and(eq(scrutinyStudents.studentId, studentId), isNotNull(scrutinies.closedAt)))
         .orderBy(desc(scrutinies.closedAt));
+      // The receipt of each pagella by the family, as the school takes it (HYB-10).
+      const channel = (await schoolFamilyActPolicy(tx)).reportCardReceipt;
+      const traces = await receiptTraces(
+        tx,
+        rows.map((r) => r.scrutiny.id),
+        [studentId],
+      );
+      const [student] = await tx
+        .select({ birthDate: students.birthDate })
+        .from(students)
+        .where(eq(students.id, studentId));
+      const reader = {
+        userId: ctx.userId,
+        relation,
+        adult: !!student && isAdult(student.birthDate, todayInItaly()),
+      };
       return rows.map((r) => ({
         scrutinyId: r.scrutiny.id,
         schoolYear: r.year.label,
@@ -428,6 +450,7 @@ export class OutcomesService {
         periodName: r.period.name,
         isFinal: r.scrutiny.isFinal,
         closedAt: (r.scrutiny.closedAt as Date).toISOString(),
+        receipt: myReceipt(traces, r.scrutiny.id, studentId, reader, channel),
       }));
     });
   }

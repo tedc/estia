@@ -86,6 +86,11 @@ describe.skipIf(!HAS_TEST_DATABASE)('school criteria, end to end', () => {
       { acknowledgement: 'both', lessonSignature: 'both' },
       { acknowledgement: 'paper', lessonSignature: 'register' },
     ],
+    [
+      'family-act-settings',
+      { meetingBooking: 'both', reportCardReceipt: 'both' },
+      { meetingBooking: 'paper', reportCardReceipt: 'register' },
+    ],
   ] as const;
 
   it('reads the defaults of the law and the usual practice', async () => {

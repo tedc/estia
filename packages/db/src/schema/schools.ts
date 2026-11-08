@@ -201,6 +201,11 @@ export const schools = pgTable(
     // the hour is signed: 'register', 'paper' or 'both' (SignatureChannel of the domain).
     substitutionAcknowledgement: text('substitution_acknowledgement').notNull().default('both'),
     substitutionLessonSignature: text('substitution_lesson_signature').notNull().default('both'),
+    // Meetings and report cards between paper and register (HYB-10): where a meeting is booked
+    // (the family in the register, the staff for a request on the diary or by phone, or both) and
+    // where the pagella is received (seen in the register, handed and signed on paper, or both).
+    meetingBookingChannel: text('meeting_booking_channel').notNull().default('both'),
+    reportCardReceiptChannel: text('report_card_receipt_channel').notNull().default('both'),
     // How who anticipates signs the hour they do now (SUB-8): 'own_subject' (their own subject,
     // in their own role) or 'substitute' (as the substitute); ANTICIPATION_SIGNATURES of the domain.
     coverAnticipationSignature: text('cover_anticipation_signature')

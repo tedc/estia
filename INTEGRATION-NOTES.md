@@ -1,113 +1,175 @@
-# INTEGRATION-NOTES — HYB-1 (mattoni comuni dei flussi ibridi)
+# INTEGRATION-NOTES — HYB-10 (colloqui e pagella tra carta e registro)
 
-Ramo card/hyb-1. Scheda: `docs/tasks/HYB-1.md`.
+Ramo card/hyb-10, costruito sopra card/hyb-1 (unito con `git merge card/hyb-1`: le note di
+HYB-1 sono sul suo ramo, qui sostituite da queste). Scheda: `docs/tasks/HYB-10.md`.
 
-## SQL
+## SQL (una migrazione schema + una RLS, numeri dopo l'ultima unita)
 
-**Nessuna migrazione.** La scheda lo chiede («le tabelle restano per flusso»). La tabella di SUB-7
-`substitution_paper_signatures` ora è scritta con `paperRecordColumns()` e `standingRecordIndex()`
-(`packages/db/src/schema/columns.ts`), ma descrive le stesse colonne, la stessa chiave esterna
-`substitution_paper_signatures_recorded_by_users_id_fk` e lo stesso indice parziale di 0192:
-lo controlla `packages/db/src/paper-records.test.ts` (gira senza database). All'integrazione,
-per scrupolo: `pnpm --filter @registro/db db:generate --name hyb_1_check` deve dire che non c'è
-nulla da generare (se generasse qualcosa, non va unito: va corretto l'helper).
+Lo schema Drizzle è già scritto (`packages/db/src/schema/{schools,meetings,scrutiny}.ts`,
+`ATTACHMENT_OWNER_KINDS` in `packages/domain/src/vocabulary.ts`): `pnpm --filter @registro/db
+db:generate --name hyb_10_family_acts` deve generare esattamente la parte «schema» qui sotto
+(controllarla contro questo testo); la parte RLS va scritta a mano in un file `…_rls.sql`.
 
-Il modello SQL per le tabelle di carta delle schede HYB-2…HYB-11 (ognuna la sua), da copiare:
+### Schema
 
 ```sql
-CREATE TABLE "<flusso>_paper_records" (
+ALTER TYPE "public"."attachment_owner_kind" ADD VALUE 'report_card_receipt';--> statement-breakpoint
+ALTER TABLE "schools" ADD COLUMN "meeting_booking_channel" text DEFAULT 'both' NOT NULL;--> statement-breakpoint
+ALTER TABLE "schools" ADD COLUMN "report_card_receipt_channel" text DEFAULT 'both' NOT NULL;--> statement-breakpoint
+ALTER TABLE "meeting_bookings" ADD COLUMN "booked_by" text;--> statement-breakpoint
+ALTER TABLE "meeting_bookings" ADD COLUMN "held_at" timestamp with time zone;--> statement-breakpoint
+ALTER TABLE "meeting_bookings" ADD COLUMN "held_by" text;--> statement-breakpoint
+ALTER TABLE "meeting_bookings" ADD CONSTRAINT "meeting_bookings_booked_by_users_id_fk" FOREIGN KEY ("booked_by") REFERENCES "public"."users"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "meeting_bookings" ADD CONSTRAINT "meeting_bookings_held_by_users_id_fk" FOREIGN KEY ("held_by") REFERENCES "public"."users"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "meeting_bookings" ADD CONSTRAINT "meeting_bookings_held_check" CHECK (("meeting_bookings"."held_at" is null) = ("meeting_bookings"."held_by" is null));--> statement-breakpoint
+CREATE TABLE "report_card_acknowledgements" (
 	"id" text PRIMARY KEY NOT NULL,
-	"school_id" text NOT NULL REFERENCES "schools"("id"),
+	"school_id" text NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
-	"<atto>_id" text NOT NULL,
-	"recorded_by" text NOT NULL REFERENCES "users"("id"),
+	"scrutiny_id" text NOT NULL,
+	"student_id" text NOT NULL,
+	"acknowledged_by" text NOT NULL,
+	CONSTRAINT "report_card_acknowledgements_school_id_id_unique" UNIQUE("school_id","id")
+);--> statement-breakpoint
+CREATE TABLE "report_card_paper_receipts" (
+	"id" text PRIMARY KEY NOT NULL,
+	"school_id" text NOT NULL,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"scrutiny_id" text NOT NULL,
+	"student_id" text NOT NULL,
+	"guardian_id" text NOT NULL,
+	"signed_on" date NOT NULL,
+	"recorded_by" text NOT NULL,
 	"cancelled_at" timestamp with time zone,
 	"cancelled_by" text,
 	"cancellation_reason" text,
-	CONSTRAINT "<flusso>_paper_records_school_id_id_unique" UNIQUE("school_id","id")
-);
--- + sameSchool sull'atto, + indice unico parziale (school_id, <atto>_id) WHERE cancelled_at IS NULL
-SELECT registro_enable_tenant_rls('<flusso>_paper_records'::regclass);
-GRANT SELECT, INSERT ON <flusso>_paper_records TO registro_app;
-GRANT UPDATE (cancelled_at, cancelled_by, cancellation_reason) ON <flusso>_paper_records TO registro_app;
-CREATE TRIGGER guard_cancellation BEFORE UPDATE OF cancelled_at, cancelled_by, cancellation_reason
-ON <flusso>_paper_records FOR EACH ROW EXECUTE FUNCTION registro_guard_cancellation();
--- la scelta della scuola: ALTER TABLE schools ADD COLUMN "<flusso>_<passo>" text DEFAULT 'both' NOT NULL;
--- GRANT UPDATE ("<flusso>_<passo>") ON schools TO registro_app;
+	CONSTRAINT "report_card_paper_receipts_school_id_id_unique" UNIQUE("school_id","id")
+);--> statement-breakpoint
+ALTER TABLE "report_card_acknowledgements" ADD CONSTRAINT "report_card_acknowledgements_school_id_schools_id_fk" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "report_card_acknowledgements" ADD CONSTRAINT "report_card_acknowledgements_acknowledged_by_users_id_fk" FOREIGN KEY ("acknowledged_by") REFERENCES "public"."users"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "report_card_acknowledgements" ADD CONSTRAINT "report_card_acknowledgements_scrutiny_fk" FOREIGN KEY ("school_id","scrutiny_id") REFERENCES "public"."scrutinies"("school_id","id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "report_card_acknowledgements" ADD CONSTRAINT "report_card_acknowledgements_student_fk" FOREIGN KEY ("school_id","student_id") REFERENCES "public"."students"("school_id","id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "report_card_paper_receipts" ADD CONSTRAINT "report_card_paper_receipts_school_id_schools_id_fk" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "report_card_paper_receipts" ADD CONSTRAINT "report_card_paper_receipts_guardian_id_users_id_fk" FOREIGN KEY ("guardian_id") REFERENCES "public"."users"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "report_card_paper_receipts" ADD CONSTRAINT "report_card_paper_receipts_recorded_by_users_id_fk" FOREIGN KEY ("recorded_by") REFERENCES "public"."users"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "report_card_paper_receipts" ADD CONSTRAINT "report_card_paper_receipts_scrutiny_fk" FOREIGN KEY ("school_id","scrutiny_id") REFERENCES "public"."scrutinies"("school_id","id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "report_card_paper_receipts" ADD CONSTRAINT "report_card_paper_receipts_student_fk" FOREIGN KEY ("school_id","student_id") REFERENCES "public"."students"("school_id","id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+CREATE UNIQUE INDEX "report_card_acknowledgements_person_unique" ON "report_card_acknowledgements" USING btree ("school_id","scrutiny_id","student_id","acknowledged_by");--> statement-breakpoint
+CREATE UNIQUE INDEX "report_card_paper_receipts_standing_unique" ON "report_card_paper_receipts" USING btree ("school_id","scrutiny_id","student_id") WHERE "report_card_paper_receipts"."cancelled_at" is null;
 ```
+
+### RLS, permessi e guardie (file `…_hyb_10_family_acts_rls.sql`, modello 0142/0193)
+
+```sql
+-- RLS, grants and guards for meetings and report cards between paper and register (HYB-10).
+-- A confirmation of the pagella is written once and never changed; a paper receipt is written
+-- once and only cancelled, with a reason; «colloquio avvenuto» is written once on the booking.
+SELECT registro_enable_tenant_rls('report_card_acknowledgements'::regclass);--> statement-breakpoint
+GRANT SELECT, INSERT ON report_card_acknowledgements TO registro_app;--> statement-breakpoint
+SELECT registro_enable_tenant_rls('report_card_paper_receipts'::regclass);--> statement-breakpoint
+GRANT SELECT, INSERT ON report_card_paper_receipts TO registro_app;--> statement-breakpoint
+GRANT UPDATE (cancelled_at, cancelled_by, cancellation_reason) ON report_card_paper_receipts TO registro_app;--> statement-breakpoint
+CREATE TRIGGER guard_cancellation BEFORE UPDATE OF cancelled_at, cancelled_by, cancellation_reason
+ON report_card_paper_receipts FOR EACH ROW EXECUTE FUNCTION registro_guard_cancellation();--> statement-breakpoint
+-- booked_by is written with the booking (INSERT already granted); only the held mark is updated.
+GRANT UPDATE (held_at, held_by) ON meeting_bookings TO registro_app;--> statement-breakpoint
+CREATE FUNCTION registro_guard_meeting_held() RETURNS trigger
+LANGUAGE plpgsql AS $$
+BEGIN
+  IF OLD.held_at IS NOT NULL
+     AND (NEW.held_at IS DISTINCT FROM OLD.held_at OR NEW.held_by IS DISTINCT FROM OLD.held_by) THEN
+    RAISE EXCEPTION 'meeting already marked held' USING ERRCODE = 'check_violation';
+  END IF;
+  RETURN NEW;
+END;
+$$;--> statement-breakpoint
+CREATE TRIGGER guard_meeting_held BEFORE UPDATE OF held_at, held_by ON meeting_bookings
+FOR EACH ROW EXECUTE FUNCTION registro_guard_meeting_held();--> statement-breakpoint
+GRANT UPDATE (meeting_booking_channel, report_card_receipt_channel) ON schools TO registro_app;
+```
+
+Test che girano con il database (saltati qui): `packages/db/src/report-card-receipts.test.ts`
+(RLS, unicità, permessi, chiavi della stessa scuola, colonna `held_*`), e2e
+`apps/api/src/meetings/hyb-10.e2e.test.ts` (prenotazione per conto, elenco del giorno,
+«avvenuto», presa visione nel registro, consegna su carta con scansione e annullamento, scelte
+della scuola), `apps/api/src/school-settings/criteria.e2e.test.ts` (gruppo `family-act-settings`).
+Da far girare anche gli e2e già esistenti dei colloqui (`meetings.e2e`, `mee-2`, `mee-3`,
+`meeting-day`) e degli scrutini (`outcomes.e2e`, `scr-3`): `book` e `reportCardsOf` sono cambiati.
 
 ## Cosa è entrato
 
-- Dominio `packages/domain/src/paper-or-register.ts`: `ACT_CHANNELS`/`ActChannel`, `inRegister`,
-  `onPaper`, `paperInUse`, `actChannelOf(stored, fallback)`, `actProgress(trace, channel)`
-  (`where`, `at`, `askInRegister`, `signOnPaper`), `checkPaperRecord(channels, { marked, refusal })`.
-  `substitution-signatures.ts` (SUB-7) è riscritto sopra: `SIGNATURE_CHANNELS = ACT_CHANNELS`,
-  `substitutionProgress` = due `actProgress`, `checkPaperSignature` = `checkPaperRecord` con
-  `substitution_cancelled`; i suoi test non sono cambiati e sono verdi.
-- Contratti `packages/contracts/src/paper-or-register.ts`: `ACT_CHANNELS`, `ActChannelSchema`,
-  `PaperRecordSchema` (= `PaperSignatureSchema` di SUB-7), `ActProgressSchema`; controllo di
-  allineamento con il dominio in `apps/api/src/common/vocabulary.test.ts`.
-- API `apps/api/src/common/paper-records.ts`: `standingPaperRecords` (un'unica query per un
-  elenco), `standingPaperRecord`, `requirePaperRecord` (codici stabili, messaggi del flusso),
-  `cancelStandingPaperRecord` (annulla con motivo, 404 con il codice del flusso). SUB-7 li usa
-  (`PAPER_SIGNATURES` in `apps/api/src/substitutions/signature-traces.ts`): stesse risposte,
-  stessi codici, stesse righe di `audit_log`; lo coprono gli e2e già esistenti
-  `apps/api/src/substitutions/sub-7.e2e.test.ts` (da far girare con il database).
-- Web `apps/web/src/components/print-sheet.tsx`: `PrintSheet`, `PrintPage`, `printSheet()`,
-  `signedInRegisterText`, `printedText`; CSS in `globals.css` (`@page sheet` A4 15 mm, solo per i
-  fogli; intestazione e piè di pagina). Test del componente `print-sheet.test.tsx` (render in
-  markup, senza browser: la configurazione di vitest della web ora prende anche `*.test.tsx` e
-  l'alias `@`). Il foglio firme di `/segreteria/supplenze` lo usa.
-- `AGENTS.md` §7: la regola dei flussi ibridi. Ricetta «Rendere ibrido un flusso» in
-  `docs/contributing.md`; `docs/data-model.md`, `docs/api.md`, `apps/web/AGENTS.md`.
-
-## Unica differenza visibile per SUB-7
-
-Il foglio firme stampato ora ha in alto il nome della scuola e in fondo «Stampato il … alle …»
-(il componente comune). Righe, colonne, testo «firmata nel registro» e colonna «Firma» (assente
-con il solo registro) sono gli stessi. Gli e2e Playwright di `apps/web/e2e/admin.e2e.ts` non
-guardano il foglio stampato; da riprovare a mano una stampa (anteprima di Chrome).
+- Dominio `packages/domain/src/family-acts.ts` (sopra `paper-or-register.ts` di HYB-1):
+  `FamilyActPolicy` e `DEFAULT_FAMILY_ACT_POLICY` (tutti e due `both`), `familyActPolicyOf`,
+  `checkBookingChannel` (`register_booking_not_used`, `on_behalf_booking_not_used`),
+  `checkMeetingHeld`, `reportCardReceiptProgress` (= `actProgress`),
+  `checkReportCardAcknowledgement`, `checkReportCardPaperReceipt` (= `checkPaperRecord` con
+  `scrutiny_open`, `signed_on_in_future`, `signed_on_too_early`), `reportCardReceiptSummary`.
+  Prefissi nuovi `rca`, `rcp`; allegato `report_card_receipt`.
+- Contratti `packages/contracts/src/family-acts.ts`; `BookMeetingSchema.guardianId`,
+  `bookedByName`/`heldAt` nelle prenotazioni, `bookInRegister` negli orari prenotabili,
+  `receipt` nelle pagelle dello studente.
+- API: gruppo `FAMILY_ACTS` in `criteria.ts` (`GET/POST /school/family-act-settings`);
+  `MeetingsService.book` per conto (docente nei suoi orari, segreteria in tutti; notifica e
+  promemoria al genitore, `audit_log` con `onBehalfOf`), `markHeld`, `dayMeetings`
+  (`GET /meeting-bookings?date=`); `students/:id/meeting-slots` anche per i docenti della classe
+  (solo i loro orari); `ReportCardReceiptsService`/`Controller` (presa visione, consegna su carta,
+  annullamento, riepilogo della classe); `reportCardsOf` con `receipt`; allegato
+  `report_card_receipt` solo per l'amministrazione.
+- Web: `apps/web/src/components/family-acts.tsx` (`FamilyActSettingsBlock`,
+  `BookForFamilyDialog`, `DayMeetingsBlock` con stampa A4 su `PrintSheet`), usati in `/colloqui`
+  (docente) e `/segreteria/colloqui` (presidenza e segreteria, con il blocco delle scelte);
+  `apps/web/src/components/report-card-receipts.tsx` nel tab Scrutinio della classe (scrutinio
+  chiuso: riepilogo, «Consegnata e firmata» con genitore, data e scansione, annullamento,
+  foglio di consegna stampabile); `/famiglia/[sid]/pagelle` con «Ho preso visione» e lo stato;
+  `/famiglia/[sid]/colloqui` avvisa e non prenota se la scuola usa solo il diario.
 
 ## Voce per `docs/decisions.md`
 
 ```md
-### 2026-11-08 — Flussi ibridi: mattoni comuni, tabelle per flusso (HYB-1)
+### 2026-11-08 — Colloqui e pagella tra carta e registro (HYB-10)
 
-Ogni flusso della scuola è ibrido, carta e registro: la scuola sceglie per ogni passo `register`,
-`paper` o `both` (`ActChannel`), e l'atto su carta si registra con autore e data, si annulla con
-motivo. Invece di una tabella unica di «firme su carta» per tutti i flussi, ogni flusso ha la sua
-tabella fatta allo stesso modo (`paperRecordColumns()`, `standingRecordIndex()`), perché ognuna
-ha la sua chiave esterna nella stessa scuola, la sua RLS e i suoi dati in più (data del foglio,
-genitore che ha firmato) e alcune contengono dati particolari (PEI, PDP). In comune sono il
-dominio (`actProgress`, `checkPaperRecord`), i contratti (`PaperRecordSchema`,
-`ActProgressSchema`), l'aiuto dell'API (`apps/api/src/common/paper-records.ts`) e il foglio
-stampabile (`PrintSheet`). L'atto fatto nel registro vince sempre su quello di carta e resta
-visibile anche se la scuola poi sceglie la sola carta. Le supplenze (SUB-7) sono passate sopra
-questi mattoni senza cambiare comportamento.
+La scuola sceglie, con i mattoni di HYB-1, dove si prenota un colloquio (`meetingBooking`: la
+famiglia nel registro, il personale per una richiesta sul diario o per telefono, o tutti e due) e
+dove vale la presa visione della pagella (`reportCardReceipt`: conferma nel registro, consegna
+firmata registrata dalla segreteria, o tutte e due); all'inizio tutte e due. La prenotazione per
+conto resta una riga di `meeting_bookings` del genitore, con `booked_by`: così capienza, regole
+dei colloqui generali, disdetta, notifica e promemoria restano gli stessi; il docente prenota solo
+nei suoi orari, la segreteria in tutti. «Colloquio avvenuto» è una colonna scritta una volta
+(`held_at`, guardia nel database), non un atto annullabile: un errore resta e si spiega. La
+presa visione nel registro è una riga per persona (ogni genitore può confermare, conta la prima);
+la consegna su carta è una tabella per flusso come vuole HYB-1, con il genitore che ha firmato
+e la data del foglio, una sola valida per pagella, annullabile con motivo, scansione facoltativa.
+Chi ha visto nel registro resta «nel registro» anche se poi la scuola sceglie la sola carta.
 ```
 
 ## Riga per `docs/devlog.md`
 
 ```md
-- 2026-11-08 — HYB-1: mattoni comuni dei flussi ibridi carta/registro: `paper-or-register.ts`
-  (dominio e contratti), `paperRecordColumns()`/`standingRecordIndex()`, `apps/api/src/common/paper-records.ts`
-  nell'API, `PrintSheet` A4 nella web; SUB-7 migrato sopra senza cambiare comportamento (test
-  invariati, SQL di 0192 identico); regola in AGENTS.md §7. Nessuna migrazione. Test: dominio
-  +7, db +1 (senza database), web +3. Aperto: HYB-2…HYB-11.
+- 2026-11-08 — HYB-10: colloqui e pagella ibridi. Il docente (nei suoi orari) o la segreteria
+  prenotano per un genitore (`guardianId`, notifica e promemoria al genitore, `booked_by`),
+  elenco del giorno stampabile con colonna firma (`GET meeting-bookings?date=`), «colloquio
+  avvenuto» (`POST meeting-bookings/:id/held`); presa visione della pagella nel registro, consegna
+  firmata registrata dalla segreteria (annullabile, scansione `report_card_receipt`), riepilogo
+  della classe (`GET scrutinies/:id/report-card-receipts`); scelte della scuola
+  `GET/POST /school/family-act-settings` (all'inizio `both`). Migrazione: due tabelle, tre colonne su
+  `meeting_bookings`, due su `schools`. Test: dominio +7, db +5 e e2e +12 (con il database).
 ```
 
 ## Aperto, da verificare
 
-- **Da verificare**: le schede HYB parlano di «data del foglio» e di «chi ha firmato» (genitore,
-  studente maggiorenne): non sono nei mattoni comuni perché la tabella di SUB-7 non li ha e la
-  scheda vieta migrazioni. Ogni scheda li aggiunge come colonne sue (`signed_on date`,
-  `signed_by_guardian_id`); se l'umano li vuole comuni, un `paperSheetColumns()` in `columns.ts`.
-- La scansione facoltativa resta un `ATTACHMENT_OWNER_KINDS` per flusso (come
-  `substitution_sheet`): nessun aiuto comune, è già un valore aggiunto all'enum per ognuno.
-- `/segreteria/parametri` non ha un blocco HYB-1: la scheda non introduce scelte nuove (la scelta
-  di SUB-7 resta il blocco «Firme delle supplenze»). Le scelte delle altre schede usano
-  `ActChannelSchema` e un blocco ciascuna.
-- `docs/gaps.md`: la riga di HYB-1 (e delle HYB-2…HYB-11, se non ci sono ancora) va aggiunta o
-  segnata fatta dall'integratore; le schede HYB-2…HYB-11 non sono in questo ramo.
-- L'elenco di evacuazione (`classi/[id]/evacuazione`) non è passato su `PrintPage`: lo farà HYB-11,
-  che ne cambia anche il contenuto (esito salvato).
+- **Da verificare** (norma): la presa visione della pagella dello studente maggiorenne. Qui la
+  conferma nel registro la può dare il genitore (se la scuola gli lascia vedere il registro, area
+  `record` di FAM-1) o lo studente maggiorenne; su carta firma un genitore o lo studente
+  maggiorenne. Se la scuola vuole solo il genitore, o solo lo studente maggiorenne, serve una
+  scelta in più nel gruppo `FAMILY_ACTS`.
+- **Da verificare**: «colloquio avvenuto» non si annulla (colonna scritta una volta). Se la scuola
+  vuole poterlo togliere, diventa una tabella a sé con annullamento e motivo.
+- Il riepilogo della classe lo vedono presidenza, segreteria e docenti della classe; la
+  consegna su carta la registrano solo presidenza e segreteria (`register.admin`). Il
+  coordinatore non registra la consegna: se la scuola consegna le pagelle in classe, da
+  aggiungere come scelta.
+- Annullare un colloquio prenotato dal personale non manda una notifica al genitore (come oggi
+  per tutte le disdette del docente): resta da fare per tutti i colloqui, non solo questi.
+- Nessun e2e Playwright della web: le schermate sono nuove pagine/blocchi da provare a mano
+  (stampa dell'elenco dei colloqui e del foglio di consegna in anteprima di Chrome).
+- `docs/gaps.md`: la riga di HYB-10 va segnata fatta dall'integratore.

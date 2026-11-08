@@ -4,6 +4,11 @@ import { CalendarPlusIcon, UsersThreeIcon } from '@phosphor-icons/react';
 import { MeetingDaySchema, MeetingSettingsSchema } from '@registro/contracts';
 import { type FormEvent, useState } from 'react';
 import { z } from 'zod';
+import {
+  BookForFamilyDialog,
+  DayMeetingsBlock,
+  FamilyActSettingsBlock,
+} from '@/components/family-acts';
 import { Checkbox, DateField, TimeField } from '@/components/fields';
 import { useSession } from '@/components/session';
 import { useToast } from '@/components/toast';
@@ -30,6 +35,8 @@ export default function MeetingDaysPage() {
     return { days, settings };
   }, [call, today]);
   const [allClasses, setAllClasses] = useState(true);
+  const [booking, setBooking] = useState(false);
+  const [dayKey, setDayKey] = useState(0);
 
   async function publish(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -77,9 +84,14 @@ export default function MeetingDaysPage() {
         subtitle="Un pomeriggio con tutti i docenti delle classi scelte: le famiglie prenotano dal loro registro."
         aside={
           data ? (
-            <div className="stats">
-              <Stat label="Pomeriggi" value={days.length} />
-              <Stat label="Prenotati" value={days.reduce((n, d) => n + d.booked, 0)} />
+            <div className="actions">
+              <div className="stats">
+                <Stat label="Pomeriggi" value={days.length} />
+                <Stat label="Prenotati" value={days.reduce((n, d) => n + d.booked, 0)} />
+              </div>
+              <button type="button" className="btn small line" onClick={() => setBooking(true)}>
+                Prenota per una famiglia
+              </button>
             </div>
           ) : null
         }
@@ -87,6 +99,7 @@ export default function MeetingDaysPage() {
       <div className="cols">
         <div className="wide">
           {error ? <ErrorNote error={error} retry={reload} /> : null}
+          <DayMeetingsBlock key={dayKey} allTeachers />
           {!data ? (
             <Loading />
           ) : days.length === 0 ? (
@@ -192,6 +205,7 @@ export default function MeetingDaysPage() {
               </form>
             )}
           </Block>
+          <FamilyActSettingsBlock />
           <Block
             title="Regola della scuola"
             hint="Vale per i nuovi pomeriggi; ognuno tiene quella con cui è stato pubblicato"
@@ -225,6 +239,15 @@ export default function MeetingDaysPage() {
           </Block>
         </div>
       </div>
+      {booking ? (
+        <BookForFamilyDialog
+          onClose={() => setBooking(false)}
+          onDone={() => {
+            void reload();
+            setDayKey((k) => k + 1);
+          }}
+        />
+      ) : null}
     </>
   );
 }

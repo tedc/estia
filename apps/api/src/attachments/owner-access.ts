@@ -10,6 +10,7 @@ import {
   meetingMinutes,
   protocolEntries,
   publicNotices,
+  reportCardPaperReceipts,
   schoolDocuments,
   scrutinies,
   scrutinyMinutes,
@@ -298,6 +299,17 @@ export async function requireOwnerAccess(
       if (!row) throw missing();
       // The signed sheet of the day's substitutions: names, classes and hours, never why someone
       // is absent. For the office and the presidenza, who mark it in the register (SUB-7).
+      if (isAdmin(ctx)) return;
+      throw denied();
+    }
+    case 'report_card_receipt': {
+      const [row] = await tx
+        .select({ id: reportCardPaperReceipts.id })
+        .from(reportCardPaperReceipts)
+        .where(eq(reportCardPaperReceipts.id, ownerId));
+      if (!row) throw missing();
+      // The pagella handed over and signed, scanned (HYB-10): grades of a student and a
+      // guardian's signature. For the office and the presidenza, who record it.
       if (isAdmin(ctx)) return;
       throw denied();
     }

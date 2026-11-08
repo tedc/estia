@@ -15,6 +15,7 @@ export * from './discipline';
 export * from './documents';
 export * from './errors';
 export * from './families';
+export * from './family-acts';
 export * from './health';
 export * from './mandatory-hours';
 export * from './me';
