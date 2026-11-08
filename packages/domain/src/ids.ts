@@ -136,6 +136,9 @@ export const ID_PREFIXES = {
   clientGrant: 'cgr',
   gradeProposal: 'gpr',
   studentAnnualMinutes: 'sam',
+  lessonPaperSignature: 'lps',
+  classDaySheet: 'cds',
+  evacuationRollCall: 'evr',
 } as const;
 
 export type IdEntity = keyof typeof ID_PREFIXES;

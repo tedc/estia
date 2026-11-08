@@ -85,6 +85,8 @@ import { OfficeController } from './office/office.controller';
 import { OfficeService } from './office/office.service';
 import { OrganizationController } from './organization/organization.controller';
 import { OrganizationService } from './organization/organization.service';
+import { PaperRegisterController } from './paper-register/paper-register.controller';
+import { PaperRegisterService } from './paper-register/paper-register.service';
 import { createPaymentGateway } from './payment-gateway/gateway';
 import { PaymentCallbackController, PaymentsController } from './payments/payments.controller';
 import { PaymentsService } from './payments/payments.service';
@@ -106,6 +108,8 @@ import { RegisterController } from './register/register.controller';
 import { RegisterService } from './register/register.service';
 import { ResourcesController } from './resources/resources.controller';
 import { ResourcesService } from './resources/resources.service';
+import { RollCallsController } from './safety/roll-calls.controller';
+import { RollCallsService } from './safety/roll-calls.service';
 import { SafetyController } from './safety/safety.controller';
 import { SafetyService } from './safety/safety.service';
 import { SchoolContextGuard } from './school-context/school-context.guard';
@@ -194,6 +198,8 @@ export class AppModule implements OnApplicationShutdown {
         DisciplineController,
         MandatoryHoursController,
         SafetyController,
+        RollCallsController,
+        PaperRegisterController,
         CalendarController,
         OutcomesController,
         SupportController,
@@ -273,6 +279,8 @@ export class AppModule implements OnApplicationShutdown {
         DisciplineService,
         MandatoryHoursService,
         SafetyService,
+        RollCallsService,
+        PaperRegisterService,
         CalendarService,
         OutcomesService,
         SupportService,

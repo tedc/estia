@@ -28,6 +28,7 @@ import { MeetingReminderBlock } from './meeting-reminder-block';
 import { MinutesModelBlock } from './minutes-model-block';
 import { NoteCategoriesBlock } from './note-categories-block';
 import { NotificationDefaultsBlock } from './notification-defaults-block';
+import { PaperRegisterBlock } from './paper-register-block';
 import { PersonalMinutesBlock } from './personal-minutes-block';
 import { RecoveryOptOutBlock } from './recovery-opt-out-block';
 import { RegisterSettingsBlock } from './register-settings-block';
@@ -54,7 +55,8 @@ const DEADLINES = [
  * has not chosen, the reminder of a booked meeting, the categories of note, the regulations of the collegial bodies (who reads
  * which register of deliberations), the notice for convening the collegial bodies (one for the
  * school, another for a kind of body), the model of the minutes of a scrutinio, for how many days
- * the topic of a lesson may be corrected, the scale of the judgements of religion and of the
+ * the topic of a lesson may be corrected, where hours are signed and who saves the roll call of an
+ * evacuation (the register on paper), the scale of the judgements of religion and of the
  * alternative activity, how the tabellone published to the families reads.
  * The calendar and the hours for messages have their own pages.
  */
@@ -419,6 +421,7 @@ export default function SchoolSettingsPage() {
           </form>
         </Block>
         <RegisterSettingsBlock />
+        <PaperRegisterBlock />
         <RiskSettingsBlock />
         <PersonalMinutesBlock />
         <StaffDecidersBlock />

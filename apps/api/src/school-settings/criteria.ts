@@ -14,6 +14,7 @@ import type {
   MeetingReminderSettings,
   MeetingSettings,
   OrganisationSettings,
+  PaperRegisterSettings,
   PersonalMinutesSettings,
   RecoveryOptOutSettings,
   RegisterSettings,
@@ -36,6 +37,7 @@ import {
   type AssessmentPaperPolicy,
   ATA_ROLES,
   type AttendanceOptions,
+  actChannelOf,
   type BodyKind,
   CAMPUS_PUBLISH_RULES,
   CLASS_PUBLISH_RULES,
@@ -59,6 +61,7 @@ import {
   DEFAULT_MEETING_REMINDER,
   DEFAULT_MINUTES_LABELS,
   DEFAULT_MINUTES_TEMPLATE,
+  DEFAULT_PAPER_REGISTER_POLICY,
   DEFAULT_PERSONAL_MINUTES_POLICY,
   DEFAULT_PUBLIC_REGISTER_KINDS,
   DEFAULT_PUBLICATION_DAYS,
@@ -81,6 +84,7 @@ import {
   type MeetingReminderRule,
   MINUTES_PLACEHOLDERS,
   type MinutesLabels,
+  type PaperRegisterPolicy,
   PEOPLE_PUBLISH_RULES,
   type PersonalMinutesPolicy,
   type PublicNoticeKind,
@@ -506,6 +510,35 @@ export async function substitutionSignaturePolicyOf(
   return school
     ? SUBSTITUTION_SIGNATURES.read(school)
     : { ...DEFAULT_SUBSTITUTION_SIGNATURE_POLICY };
+}
+
+/**
+ * The class register on paper (HYB-11): where the teacher signs the hour (the register only until
+ * the school chooses, as before) and who saves the roll call at the assembly point (both). A
+ * value the register no longer knows reads as its starting value.
+ */
+export const PAPER_REGISTER: CriteriaGroup<PaperRegisterSettings> = {
+  action: 'school.paper_register_settings',
+  read: (s) => ({
+    lessonSignature: actChannelOf(
+      s.lessonSignatureChannel,
+      DEFAULT_PAPER_REGISTER_POLICY.lessonSignature,
+    ),
+    evacuationRollCall: actChannelOf(
+      s.evacuationRollCallChannel,
+      DEFAULT_PAPER_REGISTER_POLICY.evacuationRollCall,
+    ),
+  }),
+  write: (i) => ({
+    lessonSignatureChannel: i.lessonSignature,
+    evacuationRollCallChannel: i.evacuationRollCall,
+  }),
+};
+
+/** The school's choice on paper and register for the class register, for `hourProgress`. */
+export async function paperRegisterPolicyOf(tx: TenantTransaction): Promise<PaperRegisterPolicy> {
+  const school = await schoolOf(tx);
+  return school ? PAPER_REGISTER.read(school) : { ...DEFAULT_PAPER_REGISTER_POLICY };
 }
 
 /** The window for correcting topics in the school of the transaction, for `checkTopicCorrection`. */

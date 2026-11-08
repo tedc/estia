@@ -440,6 +440,10 @@ export const ATTACHMENT_OWNER_KINDS = [
   'staff_request',
   /** The signed signature sheet of a day's substitutions, scanned (SUB-7): for the office. */
   'substitution_sheet',
+  /** The class's sheet of the day, signed on paper and scanned (HYB-11): office and class teachers. */
+  'class_day_sheet',
+  /** The ticked evacuation sheet of a roll call, scanned (HYB-11): office and class teachers. */
+  'evacuation_roll_call',
 ] as const;
 export type AttachmentOwnerKind = (typeof ATTACHMENT_OWNER_KINDS)[number];
 
