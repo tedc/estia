@@ -2,6 +2,7 @@
 
 import {
   AssessmentLimitsSchema,
+  AssessmentSettingsSchema,
   BodySchema,
   DeliberationSchema,
   GuardianSettingsSchema,
@@ -14,7 +15,7 @@ import { useToast } from '@/components/toast';
 import { Block, ErrorNote, Loading, PageHead } from '@/components/ui';
 import { useLoad } from '@/components/use-load';
 import { useCurrentYear } from '@/components/use-year';
-import { formatDate } from '@/lib/format';
+import { ASSESSMENT_KIND_LABELS, formatDate } from '@/lib/format';
 
 const DEADLINES = [
   ['peiInitial', 'PEI, approvazione iniziale'],
@@ -35,9 +36,10 @@ export default function SchoolSettingsPage() {
   const toast = useToast();
   const { year } = useCurrentYear();
   const { data, error, reload } = useLoad(async () => {
-    const [deadlines, limits, guardians, bodies] = await Promise.all([
+    const [deadlines, limits, counted, guardians, bodies] = await Promise.all([
       call('/school/plan-deadlines', { schema: PlanDeadlinesSchema }).catch(() => null),
       call('/school/assessment-limits', { schema: AssessmentLimitsSchema }),
+      call('/school/assessment-settings', { schema: AssessmentSettingsSchema }),
       call('/school/guardian-settings', { schema: GuardianSettingsSchema }),
       year
         ? call(`/bodies?schoolYearId=${year.id}`, { schema: z.array(BodySchema) })
@@ -55,7 +57,7 @@ export default function SchoolSettingsPage() {
     )
       .flat()
       .filter((d) => d.outcome === 'approved' && !d.cancellation);
-    return { deadlines, limits, guardians, deliberations };
+    return { deadlines, limits, counted, guardians, deliberations };
   }, [call, year?.id]);
 
   async function post(path: string, body: unknown, done: string) {
@@ -104,7 +106,7 @@ export default function SchoolSettingsPage() {
           >
             <div className="form-row">
               <label className="field">
-                Verifiche scritte al giorno, al massimo
+                Verifiche al giorno, al massimo
                 <input
                   type="number"
                   name="maxPerDay"
@@ -143,6 +145,53 @@ export default function SchoolSettingsPage() {
               className="btn small"
               style={{ width: 'fit-content' }}
               disabled={!can.presidenza || data.deliberations.length === 0}
+            >
+              Salva
+            </button>
+          </form>
+        </Block>
+        <Block
+          title="Verifiche che contano nei limiti"
+          hint="Quelle di un altro tipo si programmano sempre"
+        >
+          <form
+            className="form"
+            style={{ marginTop: 12 }}
+            onSubmit={(e) => {
+              e.preventDefault();
+              const f = new FormData(e.currentTarget);
+              void post(
+                '/school/assessment-settings',
+                { countedKinds: f.getAll('countedKinds').map(String) },
+                'Tipi di verifica salvati',
+              );
+            }}
+          >
+            <fieldset className="field">
+              <legend>Contano nel limite al giorno e alla settimana</legend>
+              {Object.entries(ASSESSMENT_KIND_LABELS).map(([kind, label]) => (
+                <Checkbox
+                  key={kind}
+                  name="countedKinds"
+                  value={kind}
+                  defaultChecked={data.counted.countedKinds.includes(
+                    kind as (typeof data.counted.countedKinds)[number],
+                  )}
+                  disabled={!can.presidenza}
+                >
+                  {label}
+                </Checkbox>
+              ))}
+            </fieldset>
+            <p className="label">
+              Una verifica di un gruppo (una lingua, un’articolazione) conta solo per i suoi
+              studenti.
+            </p>
+            <button
+              type="submit"
+              className="btn small"
+              style={{ width: 'fit-content' }}
+              disabled={!can.presidenza}
             >
               Salva
             </button>

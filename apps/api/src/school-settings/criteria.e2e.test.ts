@@ -50,6 +50,11 @@ describe.skipIf(!HAS_TEST_DATABASE)('school criteria, end to end', () => {
       { civicEducationHours: 33, orientationHours: 30 },
       { civicEducationHours: 40, orientationHours: 20 },
     ],
+    [
+      'assessment-settings',
+      { countedKinds: ['written', 'oral', 'practical', 'graphic'] },
+      { countedKinds: ['written', 'practical'] },
+    ],
   ] as const;
 
   it('reads the defaults of the law and the usual practice', async () => {

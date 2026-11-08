@@ -1,6 +1,8 @@
 import { Body, Controller, Get, Post, UseGuards } from '@nestjs/common';
 import { ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import {
+  type AssessmentSettings,
+  AssessmentSettingsSchema,
   type CoverSettings,
   CoverSettingsSchema,
   type DeliberationSettings,
@@ -31,6 +33,7 @@ import { ZodValidationPipe } from '../common/zod-validation.pipe';
 import type { SchoolContext } from '../school-context/school-context';
 import { CurrentSchool, SchoolContextGuard } from '../school-context/school-context.guard';
 import {
+  ASSESSMENTS,
   COVER,
   DELIBERATIONS,
   GRADE_SCALE,
@@ -229,5 +232,20 @@ export class SchoolSettingsController {
     @Body(new ZodValidationPipe(CoverSettingsSchema)) body: CoverSettings,
   ) {
     return this.settings.updateCriteria(ctx, COVER, body);
+  }
+
+  /** The kinds of assessment that count in the daily and weekly limits of the agenda. */
+  @Get('assessment-settings')
+  @ApiOkResponse({ schema: openApiSchema(AssessmentSettingsSchema) })
+  assessments(@CurrentSchool() ctx: SchoolContext) {
+    return this.settings.criteria(ctx, ASSESSMENTS);
+  }
+
+  @Post('assessment-settings')
+  updateAssessments(
+    @CurrentSchool() ctx: SchoolContext,
+    @Body(new ZodValidationPipe(AssessmentSettingsSchema)) body: AssessmentSettings,
+  ) {
+    return this.settings.updateCriteria(ctx, ASSESSMENTS, body);
   }
 }

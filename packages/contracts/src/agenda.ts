@@ -10,6 +10,11 @@ export const PlanAssessmentSchema = z.object({
   date: DateSchema,
   kind: z.enum(ASSESSMENT_KINDS),
   description: z.string().trim().max(2000).default(''),
+  /**
+   * The study group it is for (a language, an articulation): it counts in the limits only for
+   * the group's students. Absent: the whole class.
+   */
+  studyGroupId: idOf('studyGroup').optional(),
 });
 
 export const AssessmentConflictSchema = z.discriminatedUnion('rule', [
@@ -26,7 +31,12 @@ export const AssessmentConflictSchema = z.discriminatedUnion('rule', [
 /** What `POST /assessments/check` answers: saving would be refused when `ok` is false. */
 export const AssessmentCheckSchema = z.object({
   ok: z.boolean(),
-  limits: z.object({ maxPerDay: z.number(), maxPerWeek: z.number().nullable() }),
+  limits: z.object({
+    maxPerDay: z.number(),
+    maxPerWeek: z.number().nullable(),
+    /** The kinds the school counts in the limits; one of another kind is always allowed. */
+    countedKinds: z.array(z.enum(ASSESSMENT_KINDS)),
+  }),
   conflicts: z.array(AssessmentConflictSchema),
 });
 
@@ -38,6 +48,8 @@ export const AssessmentSchema = z.object({
   date: z.string(),
   kind: z.enum(ASSESSMENT_KINDS),
   description: z.string(),
+  /** `null`: for the whole class. */
+  studyGroupId: z.string().nullable(),
   cancellation: CancellationSchema,
 });
 

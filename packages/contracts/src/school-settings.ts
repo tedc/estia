@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { ASSESSMENT_KINDS } from './agenda';
 import { BODY_KINDS } from './bodies';
 import { RoleSchema } from './me';
 
@@ -129,3 +130,17 @@ export const CoverSettingsSchema = z.object({
     .refine((c) => new Set(c).size === c.length, 'each criterion once'),
 });
 export type CoverSettings = z.infer<typeof CoverSettingsSchema>;
+
+/**
+ * Which kinds of assessment count in the daily and weekly limits (REG-6): the school may count,
+ * for instance, only written and practical tests. The limits themselves are set with the
+ * deliberation (`POST /school/assessment-limits`); every kind counts until the school chooses.
+ */
+export const AssessmentSettingsSchema = z.object({
+  countedKinds: z
+    .array(z.enum(ASSESSMENT_KINDS))
+    .min(1)
+    .max(ASSESSMENT_KINDS.length)
+    .refine((k) => new Set(k).size === k.length, 'each kind once'),
+});
+export type AssessmentSettings = z.infer<typeof AssessmentSettingsSchema>;

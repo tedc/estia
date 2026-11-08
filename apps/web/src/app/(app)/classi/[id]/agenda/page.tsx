@@ -1,9 +1,15 @@
 'use client';
 
 import { CheckCircleIcon, WarningCircleIcon } from '@phosphor-icons/react';
-import { AgendaSchema, type AssessmentCheck, AssessmentCheckSchema } from '@registro/contracts';
+import {
+  AgendaSchema,
+  type AssessmentCheck,
+  AssessmentCheckSchema,
+  StudyGroupSchema,
+} from '@registro/contracts';
 import { useParams } from 'next/navigation';
 import { type FormEvent, useEffect, useState } from 'react';
+import { z } from 'zod';
 import { AgendaWeek } from '@/components/agenda-week';
 import { DateField, SelectField } from '@/components/fields';
 import { CancelDialog } from '@/components/register/hours-table';
@@ -28,18 +34,28 @@ export default function ClassAgendaPage() {
   const { call, directory, me, subjectName } = useSession();
   const toast = useToast();
   const [monday, setMonday] = useState(mondayOf(todayIso()));
-  const mine = [
-    ...new Set(
-      (directory?.teachings ?? [])
-        .filter((t) => t.classGroupId === classId && t.teacherId === me.user.id)
-        .map((t) => t.subjectId),
-    ),
+  const myPosts = (directory?.teachings ?? []).filter(
+    (t) => t.classGroupId === classId && t.teacherId === me.user.id,
+  );
+  const mine = [...new Set(myPosts.map((t) => t.subjectId))];
+  /** The study groups the teacher teaches in this class: a test may be for one of them only. */
+  const myGroupIds = [
+    ...new Set(myPosts.map((t) => t.studyGroupId).filter((g): g is string => Boolean(g))),
   ];
+  const { data: groups } = useLoad(
+    () =>
+      myGroupIds.length > 0
+        ? call('/study-groups', { schema: z.array(StudyGroupSchema) })
+        : Promise.resolve([]),
+    [call, myGroupIds.length > 0],
+  );
+  const groupName = (id: string) => groups?.find((g) => g.id === id)?.name ?? 'gruppo';
   const [draft, setDraft] = useState({
     subjectId: mine[0] ?? '',
     date: stepSchoolDay(todayIso(), 1),
     kind: 'written',
     description: '',
+    studyGroupId: WHOLE_CLASS as string,
   });
   const [check, setCheck] = useState<AssessmentCheck | null>(null);
   const [cancelling, setCancelling] = useState<string | null>(null);
@@ -64,6 +80,7 @@ export default function ClassAgendaPage() {
         subjectId: draft.subjectId,
         date: draft.date,
         kind: draft.kind,
+        ...(draft.studyGroupId !== WHOLE_CLASS ? { studyGroupId: draft.studyGroupId } : {}),
       },
     })
       .then((c) => active && setCheck(c))
@@ -71,7 +88,7 @@ export default function ClassAgendaPage() {
     return () => {
       active = false;
     };
-  }, [call, classId, draft.subjectId, draft.date, draft.kind]);
+  }, [call, classId, draft.subjectId, draft.date, draft.kind, draft.studyGroupId]);
 
   async function plan(e: FormEvent) {
     e.preventDefault();
@@ -79,7 +96,14 @@ export default function ClassAgendaPage() {
       () =>
         call('/assessments', {
           method: 'POST',
-          body: { classGroupId: classId, ...draft },
+          body: {
+            classGroupId: classId,
+            subjectId: draft.subjectId,
+            date: draft.date,
+            kind: draft.kind,
+            description: draft.description,
+            ...(draft.studyGroupId !== WHOLE_CLASS ? { studyGroupId: draft.studyGroupId } : {}),
+          },
         }),
       'Verifica in agenda: la vedono anche studenti e famiglie',
     );
@@ -132,6 +156,7 @@ export default function ClassAgendaPage() {
                   <div className="what">
                     {ASSESSMENT_KIND_LABELS[a.kind]} di {subjectName(a.subjectId)},{' '}
                     {formatDate(a.date)}
+                    {a.studyGroupId ? ` (solo ${groupName(a.studyGroupId)})` : ''}
                     <small>{a.description || 'Senza descrizione'}</small>
                   </div>
                   <button
@@ -175,6 +200,17 @@ export default function ClassAgendaPage() {
                   options={Object.entries(ASSESSMENT_KIND_LABELS).map(([k, v]) => [k, v] as const)}
                 />
               </div>
+              {myGroupIds.length > 0 ? (
+                <SelectField
+                  label="Per chi"
+                  value={draft.studyGroupId}
+                  onChange={(v) => setDraft({ ...draft, studyGroupId: v })}
+                  options={[
+                    [WHOLE_CLASS, 'Tutta la classe'] as const,
+                    ...myGroupIds.map((g) => [g, `Solo il gruppo ${groupName(g)}`] as const),
+                  ]}
+                />
+              ) : null}
               <label className="field">
                 Argomenti
                 <textarea
@@ -189,9 +225,21 @@ export default function ClassAgendaPage() {
                   <p className="callout green" role="status">
                     <CheckCircleIcon size={18} weight="fill" aria-hidden="true" />
                     <span>
-                      {capital(longDate(draft.date))}: si può. Il collegio ammette{' '}
-                      {check.limits.maxPerDay} verifiche al giorno
-                      {check.limits.maxPerWeek ? ` e ${check.limits.maxPerWeek} a settimana` : ''}.
+                      {capital(longDate(draft.date))}: si può.{' '}
+                      {check.limits.countedKinds.some((k) => k === draft.kind) ? (
+                        <>
+                          Il collegio ammette {check.limits.maxPerDay} verifiche al giorno
+                          {check.limits.maxPerWeek
+                            ? ` e ${check.limits.maxPerWeek} a settimana`
+                            : ''}
+                          {draft.studyGroupId !== WHOLE_CLASS
+                            ? ' per ogni studente del gruppo'
+                            : ''}
+                          .
+                        </>
+                      ) : (
+                        'Questo tipo di verifica non conta nei limiti della scuola.'
+                      )}
                     </span>
                   </p>
                 ) : (
@@ -247,4 +295,5 @@ export default function ClassAgendaPage() {
   );
 }
 
+const WHOLE_CLASS = 'class';
 const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);

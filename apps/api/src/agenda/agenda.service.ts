@@ -9,18 +9,22 @@ import type {
 import {
   assessments,
   classGroups,
+  enrollments,
   homeworkAssignments,
   lessons,
-  schools,
+  studyGroupMembers,
+  studyGroups,
   type TenantTransaction,
 } from '@registro/db';
 import {
+  type AssessmentKind,
   type AssessmentLimits,
   checkAssessmentLoad,
   DEFAULT_ASSESSMENT_LIMITS,
+  DEFAULT_COUNTED_ASSESSMENT_KINDS,
   newId,
 } from '@registro/domain';
-import { and, asc, eq, gte, inArray, isNotNull, isNull, lte, ne } from 'drizzle-orm';
+import { and, asc, eq, gte, inArray, isNotNull, isNull, lte, ne, or } from 'drizzle-orm';
 import {
   isAdmin,
   requireAnyRole,
@@ -34,6 +38,7 @@ import { forbidden, notFound, unprocessable } from '../common/api-errors';
 import { addDays } from '../common/dates';
 import { cancellationBy, cancellationOf } from '../register/cancellation';
 import type { SchoolContext } from '../school-context/school-context';
+import { ASSESSMENTS, schoolOf } from '../school-settings/criteria';
 
 /**
  * The class agenda: planned assessments, checked against the school's limits before saving,
@@ -67,7 +72,8 @@ export class AgendaService {
   check(ctx: SchoolContext, input: PlanAssessment): Promise<AssessmentCheck> {
     return this.actions.read(ctx, async (tx) => {
       await requireClassRegisterAccess(tx, ctx, input.classGroupId, input.date, input.subjectId);
-      return this.load(tx, input.classGroupId, input.date);
+      if (input.studyGroupId) await requireGroupOfClass(tx, input);
+      return this.load(tx, input);
     });
   }
 
@@ -81,7 +87,8 @@ export class AgendaService {
         .from(classGroups)
         .where(eq(classGroups.id, input.classGroupId))
         .for('update');
-      const load = await this.load(tx, input.classGroupId, input.date);
+      if (input.studyGroupId) await requireGroupOfClass(tx, input);
+      const load = await this.load(tx, input);
       if (!load.ok) {
         const conflict = load.conflicts[0];
         throw unprocessable(
@@ -95,6 +102,7 @@ export class AgendaService {
         id,
         schoolId: ctx.schoolId,
         classGroupId: input.classGroupId,
+        studyGroupId: input.studyGroupId ?? null,
         subjectId: input.subjectId,
         teacherId: ctx.userId,
         date: input.date,
@@ -106,7 +114,11 @@ export class AgendaService {
         record: {
           action: 'assessment.plan',
           targetId: id,
-          details: { classGroupId: input.classGroupId, date: input.date },
+          details: {
+            classGroupId: input.classGroupId,
+            date: input.date,
+            ...(input.studyGroupId ? { studyGroupId: input.studyGroupId } : {}),
+          },
         },
       };
     });
@@ -133,19 +145,27 @@ export class AgendaService {
     });
   }
 
-  private async load(
-    tx: TenantTransaction,
-    classGroupId: string,
-    date: string,
-  ): Promise<AssessmentCheck> {
-    const [school] = await tx.select().from(schools);
-    const limits: AssessmentLimits = {
+  /**
+   * The limits with the new assessment: the school's limits and counted kinds, the class's other
+   * assessments around the date, and who each group one is for (its members in the class).
+   */
+  private async load(tx: TenantTransaction, input: PlanAssessment): Promise<AssessmentCheck> {
+    const school = await schoolOf(tx);
+    const limits: AssessmentLimits & { countedKinds: readonly AssessmentKind[] } = {
       maxPerDay: school?.maxAssessmentsPerDay ?? DEFAULT_ASSESSMENT_LIMITS.maxPerDay,
       maxPerWeek: school?.maxAssessmentsPerWeek ?? null,
+      countedKinds: school
+        ? ASSESSMENTS.read(school).countedKinds
+        : DEFAULT_COUNTED_ASSESSMENT_KINDS,
     };
+    const { classGroupId, date } = input;
     // A week never spans more than 6 days around the date: read only that window.
     const planned = await tx
-      .select({ date: assessments.date })
+      .select({
+        date: assessments.date,
+        kind: assessments.kind,
+        studyGroupId: assessments.studyGroupId,
+      })
       .from(assessments)
       .where(
         and(
@@ -155,8 +175,68 @@ export class AgendaService {
           isNull(assessments.cancelledAt),
         ),
       );
-    return { limits, ...checkAssessmentLoad(date, planned, limits) };
+    const groupIds = [
+      ...new Set([
+        ...planned.flatMap((p) => (p.studyGroupId ? [p.studyGroupId] : [])),
+        ...(input.studyGroupId ? [input.studyGroupId] : []),
+      ]),
+    ];
+    const members = await groupMembersInClass(tx, groupIds, classGroupId, date);
+    const studentsOf = (groupId: string | null) => (groupId ? (members.get(groupId) ?? []) : null);
+    const result = checkAssessmentLoad(
+      date,
+      planned.map((p) => ({ date: p.date, kind: p.kind, students: studentsOf(p.studyGroupId) })),
+      limits,
+      { kind: input.kind, students: studentsOf(input.studyGroupId ?? null) },
+    );
+    return { limits: { ...limits, countedKinds: [...limits.countedKinds] }, ...result };
   }
+}
+
+/**
+ * A group assessment is for a study group with students of this class (a group may span several
+ * classes: only the members of this class count here).
+ */
+async function requireGroupOfClass(tx: TenantTransaction, input: PlanAssessment): Promise<void> {
+  const groupId = input.studyGroupId as string;
+  const [group] = await tx
+    .select({ id: studyGroups.id })
+    .from(studyGroups)
+    .where(eq(studyGroups.id, groupId));
+  if (!group) throw notFound('study_group_not_found', 'Gruppo inesistente.');
+  const members = await groupMembersInClass(tx, [groupId], input.classGroupId, input.date);
+  if (!members.get(groupId)?.length) {
+    throw unprocessable(
+      'study_group_not_in_class',
+      'Il gruppo non ha studenti di questa classe in quel giorno.',
+    );
+  }
+}
+
+/** The students of each group enrolled in the class on the date, by group. */
+async function groupMembersInClass(
+  tx: TenantTransaction,
+  groupIds: readonly string[],
+  classGroupId: string,
+  date: string,
+): Promise<Map<string, string[]>> {
+  const members = new Map<string, string[]>();
+  if (groupIds.length === 0) return members;
+  const rows = await tx
+    .select({ groupId: studyGroupMembers.studyGroupId, studentId: enrollments.studentId })
+    .from(studyGroupMembers)
+    .innerJoin(enrollments, eq(enrollments.id, studyGroupMembers.enrollmentId))
+    .where(
+      and(
+        inArray(studyGroupMembers.studyGroupId, [...groupIds]),
+        eq(enrollments.classGroupId, classGroupId),
+        lte(enrollments.startsOn, date),
+        or(isNull(enrollments.endsOn), gte(enrollments.endsOn, date)),
+      ),
+    );
+  for (const row of rows)
+    members.set(row.groupId, [...(members.get(row.groupId) ?? []), row.studentId]);
+  return members;
 }
 
 function toAssessment(row: typeof assessments.$inferSelect) {
@@ -168,6 +248,7 @@ function toAssessment(row: typeof assessments.$inferSelect) {
     date: row.date,
     kind: row.kind,
     description: row.description,
+    studyGroupId: row.studyGroupId,
     cancellation: cancellationOf(row),
   };
 }

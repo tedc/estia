@@ -1,4 +1,5 @@
 import type {
+  AssessmentSettings,
   CoverSettings,
   DeliberationSettings,
   GradeScaleSettings,
@@ -12,6 +13,8 @@ import type {
 } from '@registro/contracts';
 import { schools, type TenantTransaction } from '@registro/db';
 import {
+  ASSESSMENT_KINDS,
+  type AssessmentKind,
   type BodyKind,
   type CoverCriterion,
   checkCoverCriteria,
@@ -158,6 +161,20 @@ export const COVER: CriteriaGroup<CoverSettings> = {
   read: (s) => ({ criteria: knownCriteria(s.coverCriteria) }),
   write: (i) => ({ coverCriteria: [...i.criteria] }),
 };
+
+/**
+ * Which kinds of assessment count in the limits of the agenda (REG-6). Stored in the order of the
+ * vocabulary, so the same choice reads the same however it was sent.
+ */
+export const ASSESSMENTS: CriteriaGroup<AssessmentSettings> = {
+  action: 'school.assessment_settings',
+  read: (s) => ({ countedKinds: inKindOrder(s.countedAssessmentKinds) }),
+  write: (i) => ({ countedAssessmentKinds: inKindOrder(i.countedKinds) }),
+};
+
+function inKindOrder(kinds: readonly string[]): AssessmentKind[] {
+  return ASSESSMENT_KINDS.filter((k) => kinds.includes(k));
+}
 
 function knownCriteria(stored: readonly string[]): CoverCriterion[] {
   const known = stored.filter((c) => checkCoverCriteria([c]).ok);

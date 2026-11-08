@@ -4,7 +4,6 @@ import { addMember, created, error, type SchoolFixture, setUpSchool } from '../.
 
 const THURSDAY = '2026-10-22';
 
-// TASK REG-6: togli lo skip e fallo passare
 /**
  * The school chooses which kinds of assessment count in the daily limit (`countedKinds`); an
  * assessment of a study group (languages, articulations) counts only for its members.
@@ -62,7 +61,7 @@ describe.skipIf(!HAS_TEST_DATABASE)('assessment kinds and group assessments (REG
     await h?.close();
   });
 
-  it.skip('lets the presidenza choose the kinds that count', async () => {
+  it('lets the presidenza choose the kinds that count', async () => {
     const settings = { maxPerDay: 2, maxPerWeek: null, countedKinds: ['written', 'practical'] };
     expect(error(await s.teacher.client.post('/school/assessment-settings', settings))).toEqual([
       403,
@@ -76,7 +75,7 @@ describe.skipIf(!HAS_TEST_DATABASE)('assessment kinds and group assessments (REG
     expect((await s.teacher.client.post('/assessments/check', plan())).json().ok).toBe(true);
   });
 
-  it.skip('counts a group assessment only for the students of the group', async () => {
+  it('counts a group assessment only for the students of the group', async () => {
     // Each language group has its own written test: every student has two that day.
     await created(s.teacher.client.post('/assessments', plan({ studyGroupId: ids.german })));
     await created(s.teacher.client.post('/assessments', plan({ studyGroupId: ids.spanish })));
