@@ -1,0 +1,1 @@
+ALTER TABLE "schools" ADD COLUMN "public_register_body_kinds" "body_kind"[] DEFAULT '{teachers_board,school_council,executive_board}' NOT NULL;

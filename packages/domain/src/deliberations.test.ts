@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { meetingMinutesDraft } from './bodies';
 import {
+  DEFAULT_PUBLIC_REGISTER_KINDS,
   deliberationMinutesLine,
   deliberationReference,
+  isPublicRegister,
   quorumOf,
   quorumRequired,
   voteOutcome,
@@ -93,5 +95,28 @@ describe('citations', () => {
     });
     expect(text).toContain('Punto 1: Libri di testo\n\nDelibera n. 1: approvata (10 favorevoli).');
     expect(text).not.toContain('Punto 2: Varie\n\nDelibera');
+  });
+});
+
+describe('isPublicRegister', () => {
+  it('opens to the staff the boards and the councils by default', () => {
+    expect([...DEFAULT_PUBLIC_REGISTER_KINDS].sort()).toEqual([
+      'executive_board',
+      'school_council',
+      'teachers_board',
+    ]);
+    expect(isPublicRegister('teachers_board')).toBe(true);
+    expect(isPublicRegister('class_council')).toBe(false);
+  });
+
+  it('follows the choice of the school', () => {
+    expect(isPublicRegister('teachers_board', ['school_council'])).toBe(false);
+    expect(isPublicRegister('school_council', ['school_council'])).toBe(true);
+    expect(isPublicRegister('department', ['department', 'class_council'])).toBe(true);
+    expect(isPublicRegister('school_council', [])).toBe(false);
+  });
+
+  it('never opens the register of a GLO to the whole staff', () => {
+    expect(isPublicRegister('glo', ['glo', 'teachers_board'])).toBe(false);
   });
 });

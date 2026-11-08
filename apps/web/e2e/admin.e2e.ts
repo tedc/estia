@@ -621,6 +621,29 @@ test('calendario e parametri: la presidenza aggiunge una chiusura e vede i param
   await expect(
     page.getByRole('status').filter({ hasText: 'Regole delle comunicazioni salvate' }).last(),
   ).toBeVisible();
+  // CONF-8: the school chooses which registers of deliberations the whole staff reads.
+  const registers = page.getByRole('group', {
+    name: 'Registri delle delibere che legge tutto il personale',
+  });
+  const department = registers.getByRole('checkbox', { name: 'Dipartimento' });
+  await expect(registers.getByRole('checkbox', { name: 'Collegio dei docenti' })).toBeChecked();
+  await expect(department).not.toBeChecked();
+  const save = page
+    .locator('form')
+    .filter({ has: registers })
+    .getByRole('button', { name: 'Salva' });
+  await department.check({ force: true });
+  await save.click();
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Regole degli organi salvate' }),
+  ).toBeVisible();
+  await page.reload();
+  await expect(department).toBeChecked();
+  await department.uncheck({ force: true });
+  await save.click();
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Regole degli organi salvate' }).last(),
+  ).toBeVisible();
 });
 
 test('parametri: il dirigente sceglie chi decide ferie e permessi del personale', async ({

@@ -12,6 +12,8 @@ export const BODY_KINDS = [
   'committee',
   'glo',
 ] as const;
+/** Bodies a school may open to the whole staff: never a GLO, which handles one student's health. */
+export const PUBLIC_REGISTER_ELIGIBLE_KINDS = BODY_KINDS.filter((k) => k !== 'glo');
 export const BODY_MEMBER_ROLES = [
   'chair',
   'secretary',

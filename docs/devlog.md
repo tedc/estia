@@ -5,6 +5,16 @@ Breve: i dettagli stanno nei commit e nei documenti.
 
 
 
+## 2026-11-08: quali registri delle delibere legge tutto il personale lo sceglie la scuola (CONF-8)
+
+Entrato: CONF-8. Registri delle delibere letti da tutto il personale scelti dalla scuola
+(`schools.public_register_body_kinds`, `publicRegisterFor` di `/school/deliberation-settings`,
+`isPublicRegister` nel dominio; predefinito collegio, consiglio d'istituto e giunta), blocco
+«Organi collegiali» in `/segreteria/parametri` (registri pubblici, collegio perfetto, parità);
+il GLO non si apre mai (contratto, dominio e vincolo del database); migrazioni 0157-0158.
+`pnpm check` con il database: e2e di CONF-8 e dei criteri verdi. Aperto: e2e web di
+`admin.e2e.ts` da lanciare con API e web accesi.
+
 ## 2026-11-08: i giorni di pubblicazione all'albo per tipo di atto li sceglie la scuola (CONF-7)
 
 Entrato: CONF-7. Giorni di pubblicazione all'albo per tipo di atto scelti dalla scuola

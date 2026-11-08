@@ -26,6 +26,7 @@ import {
   DEFAULT_COVER_CRITERIA,
   DEFAULT_DISABILITY_COMPANION_RATIO,
   DEFAULT_HOURS_REQUIREMENTS,
+  DEFAULT_PUBLIC_REGISTER_KINDS,
   DEFAULT_PUBLICATION_DAYS,
   DEFAULT_PUBLISH_POLICY,
   DEFAULT_QUORUM_RULES,
@@ -137,8 +138,16 @@ export const DELIBERATIONS: CriteriaGroup<DeliberationSettings> = {
   read: (s) => ({
     allMembersFor: [...s.quorumAllKinds].sort(),
     tieRule: s.tieRule as TieRule,
+    publicRegisterFor: [...s.publicRegisterBodyKinds].sort(),
   }),
-  write: (i) => ({ quorumAllKinds: [...new Set(i.allMembersFor)].sort(), tieRule: i.tieRule }),
+  write: (i) => ({
+    quorumAllKinds: [...new Set(i.allMembersFor)].sort(),
+    tieRule: i.tieRule,
+    // Left out by a client that does not know it yet: the school's choice stays.
+    ...(i.publicRegisterFor
+      ? { publicRegisterBodyKinds: [...new Set(i.publicRegisterFor)].sort() }
+      : {}),
+  }),
 };
 
 export const STAFF_LEAVE: CriteriaGroup<StaffLeaveSettings> = {
@@ -302,6 +311,12 @@ export async function deliberationRulesOf(
     quorumRule: school.quorumAllKinds.includes(kind) ? 'all' : DEFAULT_QUORUM_RULES[kind],
     tieRule: school.tieRule as TieRule,
   };
+}
+
+/** The bodies whose register of deliberations the whole staff reads, for `isPublicRegister`. */
+export async function publicRegisterKindsOf(tx: TenantTransaction): Promise<readonly BodyKind[]> {
+  const school = await schoolOf(tx);
+  return school ? school.publicRegisterBodyKinds : DEFAULT_PUBLIC_REGISTER_KINDS;
 }
 
 /** The CCNL limits of the school of the transaction, for `checkStaffRequest`. */

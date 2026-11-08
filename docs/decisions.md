@@ -1984,3 +1984,18 @@ ancora indicare i giorni del singolo atto, che prevalgono. Una colonna jsonb e n
 sono sei numeri, letti a ogni pubblicazione con la riga della scuola, e un tipo di atto nuovo
 non richiede di riscrivere i dati (vale il valore iniziale finché la scuola non sceglie).
 Migrazioni 0155-0156.
+
+## 2026-11-08 — Quali registri delle delibere legge tutto il personale lo sceglie la scuola (CONF-8)
+
+Il registro delle delibere di collegio dei docenti, consiglio d'istituto e giunta esecutiva lo
+leggeva tutto il personale per regola fissa nel codice; gli altri organi solo i componenti e la
+segreteria. Di legge c'è solo la pubblicità all'albo degli atti del consiglio d'istituto
+(D.Lgs. 297/1994, art. 43): il resto è una scelta della scuola. Ora è
+`schools.public_register_body_kinds` nel gruppo `DELIBERATIONS` (`publicRegisterFor` di
+`/school/deliberation-settings`), con quei tre organi come predefinito; la presidenza la cambia
+da «Parametri della scuola» e ogni modifica va in `audit_log`. La segreteria (amministrazione)
+legge comunque tutti i registri. Il campo è facoltativo in scrittura: un client che non lo conosce
+non cancella la scelta. Il GLO resta sempre fuori dalla scelta: i suoi atti riguardano la
+disabilità di un solo studente (D.I. 182/2020, GDPR art. 9), quindi il contratto lo rifiuta
+(400), il dominio (`isPublicRegister`) non lo apre mai e un vincolo del database lo esclude.
+Migrazioni 0157-0158.

@@ -1100,6 +1100,20 @@
       "when": 1794141955329,
       "tag": "0156_albo_publication_days_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 157,
+      "version": "7",
+      "when": 1794142394524,
+      "tag": "0157_school_public_registers",
+      "breakpoints": true
+    },
+    {
+      "idx": 158,
+      "version": "7",
+      "when": 1794142401500,
+      "tag": "0158_school_public_registers_rls",
+      "breakpoints": true
     }
   ]
 }
