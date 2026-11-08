@@ -114,7 +114,8 @@ pnpm --filter @registro/web demo:school          # una scuola nuova, solo dati i
 ```
 
 `demo:school` (`apps/web/e2e/demo-school.ts`) passa dall'API come qualsiasi client: periodi,
-materie, docenti, preside, genitore, studenti, cattedre, campanelle, orario, una supplenza di
+materie, docenti, preside, genitore, studenti, cattedre (il docente di classe insegna anche in una
+seconda classe, la 5ª A, senza studenti: serve al selettore delle classi), campanelle, orario, una supplenza di
 oggi, voti, assenze, una giustificazione, verifiche, comunicazioni e colloqui. Stampa le email
 (password `password-di-sviluppo`) e due collegamenti per entrare **come genitore e come studente
 con SPID simulato** (`/accedi/sviluppo#…`, attivo solo con `next dev`): in locale non c'è un

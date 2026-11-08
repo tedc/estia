@@ -109,30 +109,35 @@ export function Shell({ session, children }: { session: Session; children: React
       })),
     );
     for (const c of session.myClasses) {
+      // «4B agenda» finds the agenda of the 4ª B: the short name as one word.
+      const short = `${c.level}${c.section}`;
       list.push(
         {
           id: `v-${c.id}`,
           label: `Voti della ${c.name}`,
           group: 'Classi',
+          keywords: short,
           run: go(`/classi/${c.id}/voti`),
         },
         {
           id: `a-${c.id}`,
           label: `Agenda della ${c.name}`,
           group: 'Classi',
+          keywords: `${short} compiti verifiche`,
           run: go(`/classi/${c.id}/agenda`),
         },
         {
           id: `e-${c.id}`,
           label: `Elenco di evacuazione della ${c.name}`,
           group: 'Classi',
-          keywords: 'emergenza sicurezza stampa',
+          keywords: `${short} emergenza sicurezza stampa`,
           run: go(`/classi/${c.id}/evacuazione`),
         },
         {
           id: `s-${c.id}`,
           label: `Scrutinio della ${c.name}`,
           group: 'Classi',
+          keywords: short,
           run: go(`/classi/${c.id}/scrutinio`),
         },
       );
