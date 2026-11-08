@@ -14,3 +14,11 @@ Test di permesso negato che devono restare verdi: `apps/api/src/scrutiny/outcome
 Regola di legge incerta: come si legge una sospensione del giudizio sul tabellone (indicazioni del Garante) è «Da verificare»: una voce in `docs/decisions.md`.
 
 **Serve una migrazione (2026-10-21).** La pubblicazione del tabellone è un fatto da registrare (chi e quando): serve una colonna su `scrutinies` (per esempio `published_at`, `published_by`) con il suo `GRANT UPDATE`. Per questo il livello è salito a `difficile`.
+
+Fatto il 8/11: `POST scrutinies/:id/publish` (presidente del consiglio, scrutinio finale chiuso, una
+volta) e `GET classes/:id/published-outcomes` (solo nome ed esito); `publishedOutcome` e
+`tabelloneVisible` nel dominio con le scelte della scuola (`GET/POST school/tabellone-settings`:
+giudizio sospeso «sospensione del giudizio» o «esito in attesa», giorni di pubblicazione); colonne
+`scrutinies.published_at`/`published_by` e `schools.tabellone_suspension`/`tabellone_visible_days`;
+pulsante «Pubblica alle famiglie» negli esiti, tabellone in `/famiglia/[sid]/pagelle`, blocco in
+`/segreteria/parametri`; specifica `scr-3.e2e.test.ts` attiva, test in `packages/db/src/tabellone.test.ts`.

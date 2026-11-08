@@ -10,6 +10,7 @@ import {
   CreateMinutesSchema,
   idOf,
   MinutesVersionSchema,
+  PublishedOutcomesSchema,
   type RecordCitizenshipEssay,
   RecordCitizenshipEssaySchema,
   type RecordRecoveryResult,
@@ -63,6 +64,23 @@ export class OutcomesController {
   @ApiOkResponse({ schema: openApiSchema(ScrutinyBoardSchema) })
   board(@CurrentSchool() ctx: SchoolContext, @Param('id', scrutinyId) id: string) {
     return this.outcomes.board(ctx, id);
+  }
+
+  /** The chair publishes the tabellone of the closed final scrutinio to the families (SCR-3). */
+  @Post('scrutinies/:id/publish')
+  @ApiOkResponse({ schema: openApiSchema(CreatedResponseSchema) })
+  publish(@CurrentSchool() ctx: SchoolContext, @Param('id', scrutinyId) id: string) {
+    return this.outcomes.publish(ctx, id);
+  }
+
+  /** The published tabellone of the class: names and «ammesso / non ammesso», nothing else. */
+  @Get('classes/:id/published-outcomes')
+  @ApiOkResponse({ schema: openApiSchema(PublishedOutcomesSchema) })
+  publishedOutcomes(
+    @CurrentSchool() ctx: SchoolContext,
+    @Param('id', new ZodValidationPipe(idOf('classGroup'))) id: string,
+  ) {
+    return this.outcomes.publishedOutcomes(ctx, id);
   }
 
   /** The pagella as a PDF, for whoever may read it (the family, the student, the staff). */

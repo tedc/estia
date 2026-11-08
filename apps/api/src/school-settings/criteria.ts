@@ -14,6 +14,7 @@ import type {
   ScrutinySettings,
   StaffDeciderSettings,
   StaffLeaveSettings,
+  TabelloneSettings,
   TextbookCapsSettings,
   TripSettings,
 } from '@registro/contracts';
@@ -42,6 +43,7 @@ import {
   DEFAULT_PUBLIC_REGISTER_KINDS,
   DEFAULT_PUBLICATION_DAYS,
   DEFAULT_PUBLISH_POLICY,
+  DEFAULT_PUBLISHED_OUTCOME_RULES,
   DEFAULT_QUORUM_RULES,
   DEFAULT_RISK_THRESHOLDS,
   DEFAULT_STAFF_DECIDER_POLICY,
@@ -53,6 +55,7 @@ import {
   type MinutesLabels,
   PEOPLE_PUBLISH_RULES,
   type PublicNoticeKind,
+  type PublishedOutcomeRules,
   type PublishPolicy,
   publicationDaysByKind,
   type QuorumRule,
@@ -61,6 +64,8 @@ import {
   SCHOOL_PUBLISH_RULES,
   type StaffDeciderPolicy,
   type StaffLeaveRules,
+  SUSPENSION_READINGS,
+  type SuspensionReading,
   type TieRule,
 } from '@registro/domain';
 import { badRequest } from '../common/api-errors';
@@ -405,6 +410,30 @@ function minutesLabels(stored: Record<string, string> | null): MinutesLabels {
 export async function scrutinyMinutesOf(tx: TenantTransaction): Promise<ScrutinyMinutesSettings> {
   const school = await schoolOf(tx);
   return school ? SCRUTINY_MINUTES.read(school) : DEFAULT_SCRUTINY_MINUTES;
+}
+
+/**
+ * The tabellone published to the families (SCR-3): how a suspended judgement reads there before
+ * September and for how many days it stays visible. A value the register does not know (written
+ * by a newer version) reads as the register's suggestion.
+ */
+export const TABELLONE: CriteriaGroup<TabelloneSettings> = {
+  action: 'school.tabellone_settings',
+  read: (s) => ({
+    suspension: (SUSPENSION_READINGS as readonly string[]).includes(s.tabelloneSuspension)
+      ? (s.tabelloneSuspension as SuspensionReading)
+      : DEFAULT_PUBLISHED_OUTCOME_RULES.suspension,
+    visibleDays: s.tabelloneVisibleDays,
+  }),
+  write: (i) => ({ tabelloneSuspension: i.suspension, tabelloneVisibleDays: i.visibleDays }),
+};
+
+/** The rules of the tabellone of the school of the transaction, for `publishedOutcome`. */
+export async function publishedOutcomeRulesOf(
+  tx: TenantTransaction,
+): Promise<PublishedOutcomeRules> {
+  const school = await schoolOf(tx);
+  return school ? TABELLONE.read(school) : DEFAULT_PUBLISHED_OUTCOME_RULES;
 }
 
 /** The cover criteria of the school of the transaction, for `rankCandidates`. */

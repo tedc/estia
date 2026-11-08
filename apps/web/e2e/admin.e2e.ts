@@ -740,6 +740,27 @@ test('parametri: la presidenza cambia il modello del verbale dello scrutinio', a
   await expect(restore).toBeDisabled();
 });
 
+test('parametri: la presidenza sceglie come il tabellone mostra il giudizio sospeso', async ({
+  page,
+}) => {
+  await signInWithPassword(page, demo().principalEmail);
+  await page.waitForURL(/\/(oggi|segreteria)$/);
+  await page.goto('/segreteria/parametri');
+  const block = page.getByRole('region', { name: 'Tabellone alle famiglie' });
+  await expect(block).toBeVisible();
+  const save = async (suspension: string, days: string) => {
+    await pick(block, 'Come compare il giudizio sospeso prima di settembre', suspension);
+    await block.getByLabel('Giorni di pubblicazione (vuoto = senza limite)').fill(days);
+    await block.getByRole('button', { name: 'Salva' }).click();
+    await expect(
+      page.getByRole('status').filter({ hasText: 'Scelte sul tabellone salvate' }),
+    ).toBeVisible();
+  };
+  await save('«Esito in attesa» fino a settembre', '15');
+  await expectAccessible(page);
+  await save('«Sospensione del giudizio», senza le materie', '');
+});
+
 test('recupero: la segreteria crea uno sportello, il docente registra un incontro, la famiglia lo vede', async ({
   page,
   context,

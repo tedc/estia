@@ -108,6 +108,11 @@ export const schools = pgTable(
     // (packages/domain/src/outcomes.ts › DEFAULT_MINUTES_TEMPLATE, DEFAULT_MINUTES_LABELS).
     scrutinyMinutesTemplate: text('scrutiny_minutes_template'),
     scrutinyMinutesLabels: jsonb('scrutiny_minutes_labels').$type<Record<string, string>>(),
+    // The tabellone published to the families (SCR-3): how a suspended judgement reads before
+    // September (`shown` = «sospensione del giudizio», `pending` = «esito in attesa») and for how
+    // many days it stays visible (null = no limit). packages/domain/src/published-outcomes.ts.
+    tabelloneSuspension: text('tabellone_suspension').notNull().default('shown'),
+    tabelloneVisibleDays: smallint('tabellone_visible_days'),
     // What the guardians of a student of age still see, and whether they may justify.
     adultGuardianAccess: adultGuardianAccessEnum('adult_guardian_access').notNull().default('full'),
     adultGuardiansCanJustify: boolean('adult_guardians_can_justify').notNull().default(false),
@@ -222,6 +227,10 @@ export const schools = pgTable(
       )}`,
     ),
     check('schools_max_debt_subjects_check', sql`${t.maxDebtSubjects} >= 0`),
+    check(
+      'schools_tabellone_check',
+      sql`${t.tabelloneSuspension} in ('shown', 'pending') and (${t.tabelloneVisibleDays} is null or ${t.tabelloneVisibleDays} between 1 and 366)`,
+    ),
     check(
       'schools_textbook_caps_check',
       sql`cardinality(${t.textbookCapsCents}) = 5 and 0 <= all(${t.textbookCapsCents}) and ${t.textbookCapTolerancePercent} between 0 and 100`,

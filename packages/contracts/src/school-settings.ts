@@ -3,6 +3,7 @@ import { ASSESSMENT_KINDS } from './agenda';
 import { PUBLIC_NOTICE_KINDS } from './albo';
 import { BODY_KINDS } from './bodies';
 import { RoleSchema } from './me';
+import { SUSPENSION_READINGS } from './scrutiny';
 
 /**
  * Criteria of the school about grades, set by the presidenza after the collegio docenti decides.
@@ -283,3 +284,14 @@ export const CoverOptionsSettingsSchema = z.object({
   notifyFamilies: z.boolean(),
 });
 export type CoverOptionsSettings = z.infer<typeof CoverOptionsSettingsSchema>;
+
+/**
+ * The tabellone published to the families (SCR-3): how a suspended judgement reads before the
+ * September completion (`shown` = «sospensione del giudizio», `pending` = «esito in attesa»)
+ * and for how many days it stays visible after the publication (`null` = no limit).
+ */
+export const TabelloneSettingsSchema = z.object({
+  suspension: z.enum(SUSPENSION_READINGS),
+  visibleDays: z.number().int().min(1).max(366).nullable(),
+});
+export type TabelloneSettings = z.infer<typeof TabelloneSettingsSchema>;
