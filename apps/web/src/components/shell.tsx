@@ -26,6 +26,7 @@ import {
   MedalIcon,
   MegaphoneIcon,
   NewspaperIcon,
+  PersonSimpleRunIcon,
   type Icon as PhosphorIcon,
   ScalesIcon,
   SealCheckIcon,
@@ -310,6 +311,7 @@ function navigation(session: Session, todo: number | null): NavGroup[] {
       items: [
         { href: '/organi', label: 'Organi collegiali', prefix: true },
         { href: '/pfi', label: 'PFI dei tutorati' },
+        { href: '/studenti-atleti', label: 'Studenti-atleti' },
         { href: '/documenti', label: 'I miei documenti' },
         { href: '/strumenti', label: 'Strumenti collegati' },
         { href: '/prenotazioni', label: 'Prenotazioni' },
@@ -349,6 +351,7 @@ function navigation(session: Session, todo: number | null): NavGroup[] {
         ...(can.teacher ? [] : [{ href: '/organi', label: 'Organi collegiali', prefix: true }]),
         ...(can.teacher || !can.presidenza ? [] : [{ href: '/messaggi', label: 'Messaggi' }]),
         ...(can.teacher ? [] : [{ href: '/pfi', label: 'PFI e tutor' }]),
+        ...(can.teacher ? [] : [{ href: '/studenti-atleti', label: 'Studenti-atleti' }]),
         ...(can.teacher ? [] : [{ href: '/documenti', label: 'Documenti dei docenti' }]),
         ...(can.teacher ? [] : [{ href: '/uscite', label: 'Uscite e viaggi' }]),
         ...(can.teacher
@@ -479,6 +482,7 @@ const NAV_ICONS: [prefix: string, icon: PhosphorIcon][] = [
   ['/organigramma', UsersFourIcon],
   ['/organi', ScalesIcon],
   ['/pfi', GraduationCapIcon],
+  ['/studenti-atleti', PersonSimpleRunIcon],
   ['/documenti', FolderOpenIcon],
   ['/prenotazioni', DoorIcon],
   ['/libri', BookOpenIcon],

@@ -14,6 +14,7 @@ import {
   addDays,
   capitalize,
   formatMinutes,
+  JUSTIFICATION_MOTIVE_LABELS,
   longDate,
   todayIso,
 } from '@/lib/format';
@@ -52,21 +53,39 @@ export type FamilyData = Awaited<ReturnType<typeof loadFamily>>;
 
 const REASONS = ['Salute', 'Motivi di famiglia', 'Trasporti', 'Altro'];
 
-/** Justifies an absence, late entry or exit: the signature is the person's SPID or CIE access. */
-export function JustifyForm({ event, onDone }: { event: AttendanceEvent; onDone: () => void }) {
+/** The sporting motives, for a student-athlete with a PFP (PLAN-8): the API checks them. */
+const SPORT_MOTIVES = ['sport_competition', 'sport_training'] as const;
+
+/**
+ * Justifies an absence, late entry or exit: the signature is the person's SPID or CIE access.
+ * `sport`: the student is a recognised student-athlete, so the sporting motives are offered.
+ */
+export function JustifyForm({
+  event,
+  onDone,
+  sport = false,
+}: {
+  event: AttendanceEvent;
+  onDone: () => void;
+  sport?: boolean;
+}) {
   const { call } = useSession();
   const toast = useToast();
   const [reason, setReason] = useState(REASONS[0] ?? '');
+  const reasons = sport
+    ? [...SPORT_MOTIVES.map((m) => JUSTIFICATION_MOTIVE_LABELS[m] ?? m), ...REASONS]
+    : REASONS;
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const note = String(new FormData(e.currentTarget).get('note') ?? '').trim();
     const text = note ? `${reason}: ${note}` : reason;
+    const motive = SPORT_MOTIVES.find((m) => JUSTIFICATION_MOTIVE_LABELS[m] === reason);
     if (
       await toast.run(
         () =>
           call('/justifications', {
             method: 'POST',
-            body: { attendanceEventId: event.id, reason: text },
+            body: { attendanceEventId: event.id, reason: text, ...(motive ? { motive } : {}) },
           }),
         'Giustificazione inviata: la scuola la vede subito',
       )
@@ -77,7 +96,7 @@ export function JustifyForm({ event, onDone }: { event: AttendanceEvent; onDone:
     <form className="form" onSubmit={submit} style={{ marginTop: 10 }}>
       <fieldset className="chooser" style={{ border: 0, padding: 0, margin: 0 }}>
         <legend className="sr-only">Motivo</legend>
-        {REASONS.map((r) => (
+        {reasons.map((r) => (
           <button
             key={r}
             type="button"

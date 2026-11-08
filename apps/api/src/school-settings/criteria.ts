@@ -21,6 +21,7 @@ import type {
   ScrutinySettings,
   StaffDeciderSettings,
   StaffLeaveSettings,
+  StudentAthleteSettings,
   SubstitutionSignatureSettings,
   TabelloneSettings,
   TextbookCapsSettings,
@@ -43,6 +44,7 @@ import {
   checkCoverCriteria,
   checkJudgementScale,
   checkMinutesTemplate,
+  checkSportLevels,
   DEFAULT_ASSESSMENT_PAPER_POLICY,
   DEFAULT_ATTENDANCE_OPTIONS,
   DEFAULT_CLIENT_ACCESS_OPTIONS,
@@ -65,12 +67,15 @@ import {
   DEFAULT_RISK_THRESHOLDS,
   DEFAULT_STAFF_DECIDER_POLICY,
   DEFAULT_STAFF_LEAVE_RULES,
+  DEFAULT_STUDENT_ATHLETE_OPTIONS,
   DEFAULT_SUBSTITUTION_SIGNATURE_POLICY,
   DEFAULT_TIE_RULE,
   DEFAULT_TOPIC_CORRECTION_DAYS,
   DELEGATE_ROLES,
   type DelegationPolicy,
   type HoursRequirement,
+  JUSTIFICATION_MOTIVES,
+  type JustificationMotive,
   knownNoticeByKind,
   type MeetingReminderRule,
   MINUTES_PLACEHOLDERS,
@@ -86,6 +91,7 @@ import {
   SCHOOL_PUBLISH_RULES,
   type StaffDeciderPolicy,
   type StaffLeaveRules,
+  type StudentAthleteOptions,
   SUSPENSION_READINGS,
   type SubstitutionSignaturePolicy,
   type SuspensionReading,
@@ -551,6 +557,48 @@ export const RELIGION_JUDGEMENTS: CriteriaGroup<ReligionJudgementSettings> = {
     throw badRequest('judgement_scale_too_short', 'La scala ha almeno due giudizi.');
   },
 };
+
+/**
+ * Student-athletes (PLAN-8): the sporting levels the school accepts (null = the register's
+ * starting list), whether the sporting motive is only for recognised student-athletes, and the
+ * motives for which accepting a justification proposes the derogation. A motive the register no
+ * longer knows is skipped.
+ */
+export const STUDENT_ATHLETES: CriteriaGroup<StudentAthleteSettings> = {
+  action: 'school.student_athlete_settings',
+  read: (s) => ({
+    sportLevels: s.sportLevels ?? [...DEFAULT_STUDENT_ATHLETE_OPTIONS.sportLevels],
+    sportMotiveRequiresAthlete: s.sportMotiveRequiresAthlete,
+    derogationMotives: s.derogationMotives.filter((m): m is JustificationMotive =>
+      (JUSTIFICATION_MOTIVES as readonly string[]).includes(m),
+    ),
+  }),
+  write: (i) => {
+    const check = checkSportLevels(i.sportLevels);
+    return {
+      sportLevels: check.ok ? check.levels : [...i.sportLevels],
+      sportMotiveRequiresAthlete: i.sportMotiveRequiresAthlete,
+      derogationMotives: [...i.derogationMotives],
+    };
+  },
+  check: (i) => {
+    const check = checkSportLevels(i.sportLevels);
+    if (check.ok) return;
+    if (check.reason === 'duplicate_sport_level')
+      throw badRequest('duplicate_sport_level', 'Un livello sportivo è ripetuto.');
+    if (check.reason === 'too_many_sport_levels')
+      throw badRequest('too_many_sport_levels', 'Al massimo 20 livelli sportivi.');
+    throw badRequest('no_sport_levels', 'Serve almeno un livello sportivo.');
+  },
+};
+
+/** The student-athlete options of the school of the transaction. */
+export async function studentAthleteOptionsOf(
+  tx: TenantTransaction,
+): Promise<StudentAthleteOptions> {
+  const school = await schoolOf(tx);
+  return school ? STUDENT_ATHLETES.read(school) : DEFAULT_STUDENT_ATHLETE_OPTIONS;
+}
 
 /** The scale of the judgements of religion in the school of the transaction. */
 export async function religionJudgementScaleOf(tx: TenantTransaction): Promise<readonly string[]> {

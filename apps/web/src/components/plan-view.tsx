@@ -16,7 +16,7 @@ import { useToast } from './toast';
 import { Block, Empty, ErrorNote, Loading } from './ui';
 import { useLoad } from './use-load';
 
-type Kind = 'pei' | 'pdp' | 'pfi';
+type Kind = 'pei' | 'pdp' | 'pfi' | 'pfp';
 
 const STAGE_LABELS: Record<string, string> = {
   initial: 'Approvazione iniziale',
@@ -131,7 +131,7 @@ export function PlanView({
   kinds = ['pei', 'pdp'],
 }: {
   studentId: string;
-  /** Which plans this page shows: PEI and PDP, or the PFI. */
+  /** Which plans this page shows: PEI and PDP, the PFI, or the PFP. */
   kinds?: Kind[];
 }) {
   const { call, subjectName, directory, me, can } = useSession();
@@ -287,7 +287,7 @@ export function PlanView({
               </Block>
             ))}
           </article>
-          {plan.kind === 'pfi' ? null : (
+          {plan.kind === 'pfi' || plan.kind === 'pfp' ? null : (
             <Block title="Misure">
               {plan.measures.length === 0 ? (
                 <p className="empty">Nessuna misura.</p>
@@ -379,7 +379,7 @@ function PlanEditor({
           <textarea name={s.key} defaultValue={base?.sections[s.key]?.text ?? ''} />
         </label>
       ))}
-      {kind === 'pfi' ? null : (
+      {kind === 'pfi' || kind === 'pfp' ? null : (
         <fieldset style={{ border: 0, padding: 0, margin: 0 }}>
           <legend style={{ fontWeight: 600 }}>Misure compensative e dispensative</legend>
           <p className="label">

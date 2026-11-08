@@ -18,7 +18,7 @@ import { schoolYears } from './structure';
 import { users } from './users';
 
 /**
- * A version of a student's PEI, PDP or PFI. PEI and PDP are health-related, restricted data (GDPR art. 9): every
+ * A version of a student's PEI, PDP, PFI or PFP. PEI and PDP are health-related, restricted data (GDPR art. 9): every
  * read is audited. Versions are never overwritten: a change is a new row with the next number,
  * and the application role has no UPDATE or DELETE here.
  */
@@ -187,6 +187,54 @@ export const studentPlanNeeds = pgTable(
       'student_plan_needs_student_fk',
       { schoolId: t.schoolId, column: t.studentId },
       students,
+    ),
+  ],
+);
+
+/**
+ * A student-athlete of high level recognised by the school for a school year (DM 279/2018 and
+ * the yearly note of the Ministry), for the PFP: discipline, level (one of the school's
+ * `schools.sport_levels` when recorded), the school tutor (a teacher of the class) and the
+ * external sport tutor by name and club only, who has no account. One at a time per year; a
+ * change annuls the recognition and records a new one.
+ */
+export const studentAthletes = pgTable(
+  'student_athletes',
+  {
+    ...tenantColumns(),
+    studentId: text('student_id').notNull(),
+    schoolYearId: text('school_year_id').notNull(),
+    discipline: text('discipline').notNull(),
+    level: text('level').notNull(),
+    federation: text('federation'),
+    schoolTutorId: text('school_tutor_id')
+      .notNull()
+      .references(() => users.id),
+    sportTutorName: text('sport_tutor_name').notNull(),
+    sportClub: text('sport_club').notNull(),
+    recordedBy: text('recorded_by')
+      .notNull()
+      .references(() => users.id),
+    ...cancellationColumns(),
+  },
+  (t) => [
+    tenantKey('student_athletes', t),
+    uniqueIndex('student_athletes_current_unique')
+      .on(t.studentId, t.schoolYearId)
+      .where(sql`${t.cancelledAt} is null`),
+    check(
+      'student_athletes_text_check',
+      sql`length(${t.discipline}) between 1 and 120 and length(${t.level}) between 1 and 200 and length(${t.sportTutorName}) between 1 and 120 and length(${t.sportClub}) between 1 and 160 and (${t.federation} is null or length(${t.federation}) <= 160)`,
+    ),
+    sameSchool(
+      'student_athletes_student_fk',
+      { schoolId: t.schoolId, column: t.studentId },
+      students,
+    ),
+    sameSchool(
+      'student_athletes_school_year_fk',
+      { schoolId: t.schoolId, column: t.schoolYearId },
+      schoolYears,
     ),
   ],
 );

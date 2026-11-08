@@ -102,10 +102,19 @@ export type AdhesionChoice = (typeof ADHESION_CHOICES)[number];
 
 /**
  * Plans of a student: PEI (L. 104/1992, D.Lgs. 66/2017) and PDP (L. 170/2010), restricted; PFI,
- * the individual training project of the vocational courses (D.Lgs. 61/2017, art. 5).
+ * the individual training project of the vocational courses (D.Lgs. 61/2017, art. 5); PFP, the
+ * personalised training project of a high-level student-athlete (DM 279/2018 and the yearly note
+ * of the Ministry).
  */
-export const STUDENT_PLAN_KINDS = ['pei', 'pdp', 'pfi'] as const;
+export const STUDENT_PLAN_KINDS = ['pei', 'pdp', 'pfi', 'pfp'] as const;
 export type StudentPlanKind = (typeof STUDENT_PLAN_KINDS)[number];
+
+/**
+ * A dedicated motive of a justification, beside its free text: a competition or a training of a
+ * student-athlete with a PFP. Add-only; a justification without one is the ordinary kind.
+ */
+export const JUSTIFICATION_MOTIVES = ['sport_competition', 'sport_training'] as const;
+export type JustificationMotive = (typeof JUSTIFICATION_MOTIVES)[number];
 
 /**
  * In which capacity a teacher signs an hour: from their teaching post (curricular, ITP in

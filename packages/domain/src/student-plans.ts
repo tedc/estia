@@ -90,21 +90,51 @@ const PFI_SECTIONS: readonly PlanSection[] = [
   { key: 'orientamento', title: 'Orientamento, riorientamento e passaggi tra percorsi' },
 ];
 
+/**
+ * PFP of a high-level student-athlete (DM 279/2018 and the yearly note of the Ministry): no
+ * national text beyond the model of the programme; the parts it names, at the level of their
+ * titles (to be verified with the note of the year). The measures (absences for competitions and
+ * training, scheduled tests, distance learning) are sections, written by the class council.
+ */
+const PFP_SECTIONS: readonly PlanSection[] = [
+  { key: 'dati_generali', title: 'Dati generali: disciplina, livello e requisiti sportivi' },
+  { key: 'tutor', title: 'Tutor scolastico e tutor sportivo esterno' },
+  {
+    key: 'impegni_sportivi',
+    title: 'Impegni sportivi: calendario di gare, allenamenti e ritiri',
+  },
+  { key: 'frequenza_assenze', title: 'Frequenza e assenze per gare e allenamenti' },
+  { key: 'verifiche_programmate', title: 'Verifiche e interrogazioni programmate' },
+  { key: 'didattica_distanza', title: 'Didattica a distanza e materiali di studio' },
+  { key: 'valutazione', title: 'Criteri di verifica, valutazione e recupero' },
+  {
+    key: 'patto_formativo',
+    title: 'Impegni di scuola, famiglia, studente e tutor sportivo',
+  },
+];
+
 export const PLAN_SECTIONS: Record<StudentPlanKind, readonly PlanSection[]> = {
   pei: PEI_SECTIONS,
   pdp: PDP_SECTIONS,
   pfi: PFI_SECTIONS,
+  pfp: PFP_SECTIONS,
 };
 
 /**
- * Which body approves a plan: the GLO the PEI (D.I. 182/2020, art. 3), the class council the PDP
- * and the PFI (DM 92/2018, art. 3).
+ * Which body approves a plan: the GLO the PEI (D.I. 182/2020, art. 3), the class council the PDP,
+ * the PFI (DM 92/2018, art. 3) and the PFP of a student-athlete (DM 279/2018).
  */
 export const PLAN_APPROVING_BODY: Record<StudentPlanKind, BodyKind> = {
   pei: 'glo',
   pdp: 'class_council',
   pfi: 'class_council',
+  pfp: 'class_council',
 };
+
+/** Plans with no health data, shared with the student: the PFI and the PFP. */
+export function sharedWithStudent(kind: StudentPlanKind | undefined): boolean {
+  return kind === 'pfi' || kind === 'pfp';
+}
 
 export type PlanSections = Record<string, { text: string }>;
 
@@ -134,7 +164,7 @@ export type PlanAccess = 'write' | 'read' | 'none';
 /**
  * Who sees a plan: the administration and the teachers of the student's class council write new
  * versions; the student's guardians read; nobody else. The student reads their own PFI, which is
- * shared with them (DM 92/2018, art. 3), never a PEI or a PDP.
+ * shared with them (DM 92/2018, art. 3), and their PFP, never a PEI or a PDP.
  */
 export function planAccess(
   relation: 'admin' | 'teacher' | 'guardian' | 'self' | 'none',
@@ -142,7 +172,7 @@ export function planAccess(
 ): PlanAccess {
   if (relation === 'admin' || relation === 'teacher') return 'write';
   if (relation === 'guardian') return 'read';
-  if (relation === 'self' && kind === 'pfi') return 'read';
+  if (relation === 'self' && sharedWithStudent(kind)) return 'read';
   return 'none';
 }
 

@@ -1,22 +1,34 @@
 'use client';
 
+import { StudentAthleteSchema } from '@registro/contracts';
 import { useParams } from 'next/navigation';
 import { useState } from 'react';
+import { z } from 'zod';
 import { describeEvent, JustifyForm, useFamilyData } from '@/components/family';
 import { useSession } from '@/components/session';
 import { Block, ErrorNote, Loading, Meter } from '@/components/ui';
+import { useLoad } from '@/components/use-load';
 import { formatMinutes } from '@/lib/format';
 
 /** Absences, late entries and exits; those to justify first, with the form one tap away. */
 export default function FamilyAbsencesPage() {
   const { sid } = useParams<{ sid: string }>();
-  const { myStudents } = useSession();
+  const { myStudents, call } = useSession();
   const me = myStudents.find((s) => s.id === sid);
   const isSelf = me?.relation === 'self';
   // The API says who may justify: a student of age, a guardian the school allows.
   const mayJustify = me?.mayJustify ?? true;
   const [open, setOpen] = useState<string | null>(null);
   const { data, error, reload } = useFamilyData(sid, 1);
+  // A recognised student-athlete (PLAN-8) may justify with a sporting motive.
+  const { data: athlete } = useLoad(
+    () =>
+      call(`/students/${sid}/student-athletes`, { schema: z.array(StudentAthleteSchema) }).catch(
+        () => [],
+      ),
+    [call, sid],
+  );
+  const sport = (athlete ?? []).some((a) => !a.cancellation);
   if (error) return <ErrorNote error={error} retry={reload} />;
   if (!data) return <Loading />;
   const v = data.overview.validity;
@@ -48,6 +60,7 @@ export default function FamilyAbsencesPage() {
               {open === a.id ? (
                 <JustifyForm
                   event={a}
+                  sport={sport}
                   onDone={() => {
                     setOpen(null);
                     void reload();

@@ -38,6 +38,7 @@ import {
   planDeadlines,
   planMilestones,
   type StudentPlanKind,
+  sharedWithStudent,
 } from '@registro/domain';
 import { and, asc, desc, eq, inArray, isNull, lte } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
@@ -161,15 +162,18 @@ export class PlanCycleService {
 
   /**
    * A guardian takes an approved version (acknowledges or signs it), once; the student does it for
-   * their own PFI. Who and when are kept.
+   * their own PFI or PFP. Who and when are kept.
    */
   sign(ctx: SchoolContext, planId: string, input: SignStudentPlan): Promise<CreatedResponse> {
     const id = newId('planSignature');
     return this.actions.write(ctx, async (tx) => {
       const plan = await planOf(tx, planId);
       const relation = await relationToStudent(tx, ctx, plan.studentId, todayInItaly());
-      if (relation !== 'guardian' && !(relation === 'self' && plan.kind === 'pfi'))
-        throw forbidden('plan_signature_denied', 'Firma la famiglia (lo studente per il suo PFI).');
+      if (relation !== 'guardian' && !(relation === 'self' && sharedWithStudent(plan.kind)))
+        throw forbidden(
+          'plan_signature_denied',
+          'Firma la famiglia (lo studente per il suo PFI o PFP).',
+        );
       const [approval] = await tx
         .select({ id: studentPlanApprovals.id })
         .from(studentPlanApprovals)

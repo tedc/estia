@@ -129,6 +129,16 @@ export const schools = pgTable(
     // voice (SCR-2, a criterion of the collegio docenti); null = the register's suggestion
     // (packages/domain/src/scrutiny.ts › DEFAULT_RELIGION_JUDGEMENT_SCALE).
     religionJudgementScale: text('religion_judgement_scale').array(),
+    // Student-athletes (PLAN-8): the sporting levels the school accepts, from the yearly note of
+    // the Ministry (null = packages/domain/src/student-athletes.ts › DEFAULT_SPORT_LEVELS);
+    // whether the sporting motive of a justification is only for recognised student-athletes;
+    // the motives for which the derogation is proposed when a justification is accepted.
+    sportLevels: text('sport_levels').array(),
+    sportMotiveRequiresAthlete: boolean('sport_motive_requires_athlete').notNull().default(true),
+    derogationMotives: text('derogation_motives')
+      .array()
+      .notNull()
+      .default(sql`'{sport_competition}'`),
     // The tabellone published to the families (SCR-3): how a suspended judgement reads before
     // September (`shown` = «sospensione del giudizio», `pending` = «esito in attesa») and for how
     // many days it stays visible (null = no limit). packages/domain/src/published-outcomes.ts.

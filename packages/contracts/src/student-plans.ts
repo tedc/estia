@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { CancellationSchema, DateSchema, idOf } from './common';
 
 // Kept in sync with packages/domain/src/vocabulary.ts (a test in apps/api checks it).
-export const STUDENT_PLAN_KINDS = ['pei', 'pdp', 'pfi'] as const;
+export const STUDENT_PLAN_KINDS = ['pei', 'pdp', 'pfi', 'pfp'] as const;
 export const PLAN_APPROVAL_STAGES = ['initial', 'interim_review', 'final_review'] as const;
 export const PLAN_SIGNATURE_KINDS = ['acknowledged', 'signed'] as const;
 export const PLAN_DEADLINE_STATUSES = ['done', 'done_late', 'pending', 'overdue'] as const;
@@ -237,3 +237,60 @@ export const PlanNeedSchema = RecordPlanNeedSchema.extend({
 export type RecordPlanNeed = z.infer<typeof RecordPlanNeedSchema>;
 export type PlanNeed = z.infer<typeof PlanNeedSchema>;
 export type PfiTutee = z.infer<typeof PfiTuteeSchema>;
+
+/**
+ * The school recognises a student-athlete of high level for a school year (DM 279/2018): the
+ * discipline, the level (one of the school's list), the school tutor (a teacher of the class) and
+ * the external sport tutor, by name and club only: no access to the register.
+ */
+export const RecordStudentAthleteSchema = z.object({
+  schoolYearId: idOf('schoolYear'),
+  discipline: z.string().trim().min(1).max(120),
+  level: z.string().trim().min(1).max(200),
+  federation: z.string().trim().max(160).nullable().default(null),
+  schoolTutorId: idOf('user'),
+  sportTutorName: z.string().trim().min(1).max(120),
+  sportClub: z.string().trim().min(1).max(160),
+});
+
+export const StudentAthleteSchema = z.object({
+  id: z.string(),
+  studentId: z.string(),
+  schoolYearId: z.string(),
+  discipline: z.string(),
+  level: z.string(),
+  federation: z.string().nullable(),
+  schoolTutorId: z.string(),
+  schoolTutorName: z.string(),
+  sportTutorName: z.string(),
+  sportClub: z.string(),
+  recordedBy: z.string(),
+  recordedAt: z.string(),
+  cancellation: CancellationSchema,
+});
+
+/** Where the PFP of the year stands: none written, a draft, approved, signed by the family. */
+export const PFP_STATUSES = ['none', 'draft', 'approved', 'signed'] as const;
+
+/** A student-athlete of a school year with their class: the list of a tutor or of the office. */
+export const StudentAthleteRowSchema = z.object({
+  /** The recognition (`student-athletes/:id/cancel`). */
+  athleteId: z.string(),
+  studentId: z.string(),
+  givenName: z.string(),
+  familyName: z.string(),
+  classGroupId: z.string().nullable(),
+  className: z.string().nullable(),
+  discipline: z.string(),
+  level: z.string(),
+  schoolTutorId: z.string(),
+  schoolTutorName: z.string(),
+  sportTutorName: z.string(),
+  sportClub: z.string(),
+  /** Clients tolerate statuses they do not know. */
+  pfpStatus: z.string(),
+});
+
+export type RecordStudentAthlete = z.infer<typeof RecordStudentAthleteSchema>;
+export type StudentAthlete = z.infer<typeof StudentAthleteSchema>;
+export type StudentAthleteRow = z.infer<typeof StudentAthleteRowSchema>;

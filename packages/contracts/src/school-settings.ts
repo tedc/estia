@@ -4,7 +4,7 @@ import { PUBLIC_NOTICE_KINDS } from './albo';
 import { BODY_KINDS } from './bodies';
 import { ClockSchema } from './common';
 import { RoleSchema } from './me';
-import { SIGNATURE_CHANNELS } from './register';
+import { JUSTIFICATION_MOTIVES, SIGNATURE_CHANNELS } from './register';
 import { SUSPENSION_READINGS } from './scrutiny';
 import { DELEGATE_ROLES } from './staff-requests';
 
@@ -403,3 +403,24 @@ export const SubstitutionSignatureSettingsSchema = z.object({
   lessonSignature: z.enum(SIGNATURE_CHANNELS),
 });
 export type SubstitutionSignatureSettings = z.infer<typeof SubstitutionSignatureSettingsSchema>;
+
+/**
+ * What the school decides about its student-athletes: the sporting levels it accepts (from the
+ * yearly note of the Ministry), whether the sporting motive of a justification is only for
+ * recognised student-athletes, and for which motives the derogation is proposed on acceptance.
+ */
+export const StudentAthleteSettingsSchema = z.object({
+  sportLevels: z.array(z.string().trim().min(1).max(200)).min(1).max(20),
+  sportMotiveRequiresAthlete: z.boolean(),
+  derogationMotives: z
+    .array(z.enum(JUSTIFICATION_MOTIVES))
+    .max(JUSTIFICATION_MOTIVES.length)
+    .refine((m) => new Set(m).size === m.length, 'each motive once'),
+});
+export type StudentAthleteSettings = z.infer<typeof StudentAthleteSettingsSchema>;
+
+/** The school's choices with the register's starting list of levels, to go back to it. */
+export const StudentAthleteSettingsViewSchema = StudentAthleteSettingsSchema.extend({
+  defaults: z.object({ sportLevels: z.array(z.string()) }),
+});
+export type StudentAthleteSettingsView = z.infer<typeof StudentAthleteSettingsViewSchema>;

@@ -33,6 +33,7 @@ import { ReligionJudgementsBlock } from './religion-judgements-block';
 import { RiskSettingsBlock } from './risk-settings-block';
 import { ScrutinySettingsBlock } from './scrutiny-settings-block';
 import { StaffDecidersBlock } from './staff-deciders-block';
+import { StudentAthletesBlock } from './student-athletes-block';
 import { TabelloneSettingsBlock } from './tabellone-settings-block';
 
 const DEADLINES = [
@@ -469,6 +470,7 @@ export default function SchoolSettingsPage() {
         <MinutesModelBlock />
         <ClientAccessBlock />
         <ReligionJudgementsBlock />
+        <StudentAthletesBlock />
         <TabelloneSettingsBlock />
       </div>
     </>
