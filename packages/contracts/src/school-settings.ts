@@ -4,6 +4,7 @@ import { PUBLIC_NOTICE_KINDS } from './albo';
 import { BODY_KINDS } from './bodies';
 import { ClockSchema } from './common';
 import { RoleSchema } from './me';
+import { PRESERVATION_MODES } from './protocol';
 import { SUSPENSION_READINGS } from './scrutiny';
 import { DELEGATE_ROLES } from './staff-requests';
 
@@ -390,3 +391,15 @@ export const TabelloneSettingsSchema = z.object({
   visibleDays: z.number().int().min(1).max(366).nullable(),
 });
 export type TabelloneSettings = z.infer<typeof TabelloneSettingsSchema>;
+
+/**
+ * How the school sends the daily register of protocol to preservation (PROT-1): through the
+ * conservatore linked to the registro or by hand on its portal, whether empty days are sent too,
+ * and within how many working days after the day.
+ */
+export const PreservationSettingsSchema = z.object({
+  mode: z.enum(PRESERVATION_MODES),
+  sendsEmptyDays: z.boolean(),
+  deadlineWorkingDays: z.number().int().min(1).max(10),
+});
+export type PreservationSettings = z.infer<typeof PreservationSettingsSchema>;

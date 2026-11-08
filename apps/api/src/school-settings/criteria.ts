@@ -14,6 +14,7 @@ import type {
   MeetingReminderSettings,
   MeetingSettings,
   OrganisationSettings,
+  PreservationSettings,
   RegisterSettings,
   ReligionJudgementSettings,
   RiskSettings,
@@ -55,6 +56,7 @@ import {
   DEFAULT_MEETING_REMINDER,
   DEFAULT_MINUTES_LABELS,
   DEFAULT_MINUTES_TEMPLATE,
+  DEFAULT_PRESERVATION_POLICY,
   DEFAULT_PUBLIC_REGISTER_KINDS,
   DEFAULT_PUBLICATION_DAYS,
   DEFAULT_PUBLISH_POLICY,
@@ -74,6 +76,8 @@ import {
   MINUTES_PLACEHOLDERS,
   type MinutesLabels,
   PEOPLE_PUBLISH_RULES,
+  type PreservationMode,
+  type PreservationPolicy,
   type PublicNoticeKind,
   type PublishedOutcomeRules,
   type PublishPolicy,
@@ -81,6 +85,7 @@ import {
   type QuorumRule,
   type RiskThresholds,
   type Role,
+  rolesWith,
   SCHOOL_PUBLISH_RULES,
   type StaffDeciderPolicy,
   type StaffLeaveRules,
@@ -688,6 +693,32 @@ export const MEETING_REMINDER: CriteriaGroup<MeetingReminderSettings> = {
 export async function meetingReminderOf(tx: TenantTransaction): Promise<MeetingReminderRule> {
   const school = await schoolOf(tx);
   return school ? MEETING_REMINDER.read(school) : DEFAULT_MEETING_REMINDER;
+}
+
+/**
+ * How the daily register of protocol goes to preservation (PROT-1): through the conservatore or
+ * by hand, whether empty days are sent, within how many working days. Changed by the presidenza
+ * or the DSGA, who answer for the protocol service.
+ */
+export const PRESERVATION: CriteriaGroup<PreservationSettings> = {
+  action: 'school.preservation_settings',
+  writers: [...new Set([...rolesWith('presidenza'), ...rolesWith('protocol.cancel')])],
+  read: (s) => ({
+    mode: s.preservationMode as PreservationMode,
+    sendsEmptyDays: s.preservationSendsEmptyDays,
+    deadlineWorkingDays: s.preservationDeadlineDays,
+  }),
+  write: (i) => ({
+    preservationMode: i.mode,
+    preservationSendsEmptyDays: i.sendsEmptyDays,
+    preservationDeadlineDays: i.deadlineWorkingDays,
+  }),
+};
+
+/** The preservation policy of the school of the transaction. */
+export async function preservationPolicyOf(tx: TenantTransaction): Promise<PreservationPolicy> {
+  const school = await schoolOf(tx);
+  return school ? PRESERVATION.read(school) : DEFAULT_PRESERVATION_POLICY;
 }
 
 export { schoolOf };

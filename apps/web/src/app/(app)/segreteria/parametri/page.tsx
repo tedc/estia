@@ -28,6 +28,7 @@ import { MeetingReminderBlock } from './meeting-reminder-block';
 import { MinutesModelBlock } from './minutes-model-block';
 import { NoteCategoriesBlock } from './note-categories-block';
 import { NotificationDefaultsBlock } from './notification-defaults-block';
+import { PreservationSettingsBlock } from './preservation-settings-block';
 import { RegisterSettingsBlock } from './register-settings-block';
 import { ReligionJudgementsBlock } from './religion-judgements-block';
 import { RiskSettingsBlock } from './risk-settings-block';
@@ -53,7 +54,8 @@ const DEADLINES = [
  * which register of deliberations), the notice for convening the collegial bodies (one for the
  * school, another for a kind of body), the model of the minutes of a scrutinio, for how many days
  * the topic of a lesson may be corrected, the scale of the judgements of religion and of the
- * alternative activity, how the tabellone published to the families reads.
+ * alternative activity, how the tabellone published to the families reads, how the daily register of
+ * protocol goes to preservation.
  * The calendar and the hours for messages have their own pages.
  */
 export default function SchoolSettingsPage() {
@@ -463,6 +465,7 @@ export default function SchoolSettingsPage() {
         </Block>
         <NotificationDefaultsBlock />
         <MeetingReminderBlock />
+        <PreservationSettingsBlock />
         <NoteCategoriesBlock />
         <DeliberationSettingsBlock />
         <ScrutinySettingsBlock />

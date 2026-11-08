@@ -27,6 +27,7 @@ import {
 import { useLoad } from '@/components/use-load';
 import { sha256Of } from '@/lib/api';
 import { formatDate, formatInstant, PROTOCOL_DIRECTION_LABELS, todayIso } from '@/lib/format';
+import { PreservationBlock } from './preservation-block';
 
 type Direction = (typeof PROTOCOL_DIRECTIONS)[number] | 'all';
 
@@ -276,6 +277,7 @@ export default function ProtocolPage() {
           </Scroll>
         )}
       </Block>
+      <PreservationBlock />
 
       {dialog === 'register' ? (
         <RegisterDialog
@@ -311,7 +313,7 @@ export default function ProtocolPage() {
           >
             <p className="label">
               L’elenco dei documenti registrati in un giorno, in CSV, con la sua impronta: va
-              conservato entro la giornata successiva.
+              conservato entro la giornata lavorativa successiva (vedi «Conservazione»).
             </p>
             <DateField label="Giorno" name="date" defaultValue={today} max={today} required />
             <button type="submit" className="btn accent" style={{ width: 'fit-content' }}>

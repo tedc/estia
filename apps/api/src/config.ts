@@ -71,6 +71,10 @@ const ConfigSchema = z
     CLAMD_PORT: z.coerce.number().int().positive().default(3310),
     // The school's PEC mailbox for the protocol (src/protocol/pec-gateway.ts): only `fake` exists.
     PEC_DRIVER: z.enum(['fake']).default('fake'),
+    // The conservatore that receives the daily register of protocol (src/protocol/preservation-
+    // gateway.ts): only `fake` exists, never in production; `none` (the default in production)
+    // leaves the school to record deliveries made by hand.
+    PRESERVATION_DRIVER: z.enum(['none', 'fake']).optional(),
     // Shared with the payment partner to sign its callbacks (POST /payments/callback).
     PAYMENTS_CALLBACK_SECRET: z.string().min(32).optional(),
   })
@@ -106,6 +110,14 @@ const ConfigSchema = z
         path: ['PAYMENTS_DRIVER'],
         message: 'the fake payment driver is for development only, never with NODE_ENV=production',
       });
+    // A fake conservatore answers «preserved» and keeps nothing.
+    if (env.NODE_ENV === 'production' && env.PRESERVATION_DRIVER === 'fake')
+      ctx.addIssue({
+        code: 'custom',
+        path: ['PRESERVATION_DRIVER'],
+        message:
+          'the fake preservation driver is for development only, never with NODE_ENV=production',
+      });
     if (env.NOTIFY_TRANSPORT === 'email')
       for (const key of ['SMTP_HOST', 'SMTP_FROM'] as const)
         if (env[key] === undefined)
@@ -135,6 +147,8 @@ const ConfigSchema = z
     PAYMENTS_DRIVER: (env.PAYMENTS_DRIVER ?? (env.NODE_ENV === 'production' ? 'none' : 'fake')) as
       | 'none'
       | 'fake',
+    PRESERVATION_DRIVER:
+      env.PRESERVATION_DRIVER ?? (env.NODE_ENV === 'production' ? 'none' : 'fake'),
   }));
 
 export type AppConfig = z.infer<typeof ConfigSchema>;

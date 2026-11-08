@@ -13,3 +13,5 @@ export const LOGGER = Symbol('LOGGER');
 export const VIRUS_SCANNER = Symbol('VIRUS_SCANNER');
 // The school's PEC mailbox (src/protocol/pec-gateway.ts).
 export const PEC_GATEWAY = Symbol('PEC_GATEWAY');
+// The conservatore of the daily register of protocol (src/protocol/preservation-gateway.ts).
+export const PRESERVATION_GATEWAY = Symbol('PRESERVATION_GATEWAY');

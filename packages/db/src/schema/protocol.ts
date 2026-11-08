@@ -190,3 +190,46 @@ export const protocolFileEntries = pgTable(
     ),
   ],
 );
+
+/**
+ * The daily register of protocol sent to preservation (PROT-1, DPCM 3 dicembre 2013, art. 7):
+ * one row per school and day, with the fingerprint of the CSV sent, the channel (the driver of
+ * the conservatore, or `manual` when the office delivered it by hand) and the outcome. A refused
+ * delivery stays `failed` and is sent again on the same row; every attempt is in audit_log. Never
+ * deleted; the app may update only the outcome columns, and the API refuses to touch a `sent` one.
+ */
+export const protocolPreservations = pgTable(
+  'protocol_preservations',
+  {
+    ...tenantColumns(),
+    date: date('date').notNull(),
+    status: text('status').notNull().default('pending'),
+    sha256: text('sha256').notNull(),
+    entryCount: integer('entry_count').notNull(),
+    channel: text('channel').notNull(),
+    packageId: text('package_id'),
+    failureReason: text('failure_reason'),
+    attempts: integer('attempts').notNull().default(0),
+    lastAttemptAt: timestamp('last_attempt_at', { withTimezone: true }),
+    sentAt: timestamp('sent_at', { withTimezone: true }),
+    requestedBy: text('requested_by')
+      .notNull()
+      .references(() => users.id),
+  },
+  (t) => [
+    tenantKey('protocol_preservations', t),
+    uniqueIndex('protocol_preservations_date_unique').on(t.schoolId, t.date),
+    check('protocol_preservations_status_check', sql`${t.status} in ('pending', 'sent', 'failed')`),
+    check('protocol_preservations_sha256_check', sql`${t.sha256} ~ '^[0-9a-f]{64}$'`),
+    check('protocol_preservations_count_check', sql`${t.entryCount} >= 0 and ${t.attempts} >= 0`),
+    check('protocol_preservations_channel_check', sql`btrim(${t.channel}) <> ''`),
+    check(
+      'protocol_preservations_sent_check',
+      sql`(${t.status} = 'sent') = (${t.sentAt} is not null and ${t.packageId} is not null)`,
+    ),
+    check(
+      'protocol_preservations_failed_check',
+      sql`(${t.status} = 'failed') = (${t.failureReason} is not null)`,
+    ),
+  ],
+);

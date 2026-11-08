@@ -36,6 +36,7 @@ export * from './outcomes';
 export * from './payments';
 export * from './permissions';
 export * from './presence';
+export * from './preservation';
 export * from './protocol';
 export * from './published-outcomes';
 export * from './scrutiny';

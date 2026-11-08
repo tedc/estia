@@ -181,3 +181,56 @@ export type PecFetch = z.infer<typeof PecFetchSchema>;
 export type PecFetched = z.infer<typeof PecFetchedSchema>;
 export type PecSend = z.infer<typeof PecSendSchema>;
 export type PecSent = z.infer<typeof PecSentSchema>;
+
+// Kept in sync with packages/domain/src/preservation.ts (a test in apps/api checks it).
+export const PRESERVATION_MODES = ['service', 'manual'] as const;
+export const PRESERVATION_STATUSES = ['pending', 'sent', 'failed'] as const;
+
+/**
+ * The daily register of a past day sent to preservation (PROT-1). Without `packageId` it goes
+ * through the conservatore the registro is linked to; with it, the office records a delivery it
+ * made by hand on the conservatore's portal (or on paper, citing the receipt). `simulateRefusal`
+ * exists only with the fake conservatore of development and tests.
+ */
+export const SendPreservationSchema = z.object({
+  date: DateSchema,
+  packageId: z.string().trim().min(1).max(200).optional(),
+  simulateRefusal: z.boolean().optional(),
+});
+export const RetryPreservationSchema = SendPreservationSchema.omit({ date: true });
+
+export const PreservationListQuerySchema = z
+  .object({ from: DateSchema, to: DateSchema })
+  .refine((q) => q.from <= q.to, { message: 'from comes before to', path: ['to'] });
+
+/** One delivery per day: its outcome, the fingerprint sent and the conservatore's package id. */
+export const PreservationSchema = z.object({
+  id: z.string(),
+  date: z.string(),
+  status: z.enum(PRESERVATION_STATUSES),
+  /** SHA-256 of the CSV sent, the same `GET /protocol/daily-register` shows for the day. */
+  sha256: z.string(),
+  entryCount: z.number(),
+  /** `manual` when recorded by the office, otherwise the driver of the conservatore. */
+  channel: z.string(),
+  packageId: z.string().nullable(),
+  failureReason: z.string().nullable(),
+  attempts: z.number(),
+  lastAttemptAt: z.string().nullable(),
+  sentAt: z.string().nullable(),
+  requestedBy: z.string(),
+});
+
+/** A past day whose register still has to be sent, with its deadline. */
+export const DuePreservationSchema = z.object({
+  date: z.string(),
+  entryCount: z.number(),
+  deadline: z.string(),
+  overdue: z.boolean(),
+});
+
+export type SendPreservation = z.infer<typeof SendPreservationSchema>;
+export type RetryPreservation = z.infer<typeof RetryPreservationSchema>;
+export type PreservationListQuery = z.infer<typeof PreservationListQuerySchema>;
+export type Preservation = z.infer<typeof PreservationSchema>;
+export type DuePreservation = z.infer<typeof DuePreservationSchema>;

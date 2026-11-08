@@ -214,6 +214,12 @@ export const schools = pgTable(
     // no reminder) and the local time it is sent.
     meetingReminderDays: smallint('meeting_reminder_days').default(1),
     meetingReminderTime: text('meeting_reminder_time').notNull().default('18:00'),
+    // The daily register of protocol sent to preservation (PROT-1): through the conservatore
+    // linked to the registro (`service`) or by hand on its portal (`manual`), whether a day with no
+    // entry is sent too, and within how many working days after the day.
+    preservationMode: text('preservation_mode').notNull().default('service'),
+    preservationSendsEmptyDays: boolean('preservation_sends_empty_days').notNull().default(true),
+    preservationDeadlineDays: smallint('preservation_deadline_days').notNull().default(1),
     // Days of notice for convening a collegial body (school regulations).
     convocationNoticeDays: smallint('convocation_notice_days').notNull().default(5),
     // The notice by kind of body where the regulations set another ({"school_council": 7}); a
@@ -261,6 +267,10 @@ export const schools = pgTable(
     check(
       'schools_meeting_reminder_check',
       sql`(${t.meetingReminderDays} is null or ${t.meetingReminderDays} between 0 and 14) and ${t.meetingReminderTime} ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'`,
+    ),
+    check(
+      'schools_preservation_check',
+      sql`${t.preservationMode} in ('service', 'manual') and ${t.preservationDeadlineDays} between 1 and 10`,
     ),
     check('schools_convocation_notice_check', sql`${t.convocationNoticeDays} between 0 and 60`),
     check(

@@ -33,6 +33,8 @@ import {
   MeetingSettingsSchema,
   type OrganisationSettings,
   OrganisationSettingsSchema,
+  type PreservationSettings,
+  PreservationSettingsSchema,
   type RegisterSettings,
   RegisterSettingsSchema,
   type ReligionJudgementSettings,
@@ -82,6 +84,7 @@ import {
   MEETING_REMINDER,
   MEETINGS,
   ORGANISATION,
+  PRESERVATION,
   REGISTER,
   RELIGION_JUDGEMENTS,
   RISK,
@@ -509,5 +512,20 @@ export class SchoolSettingsController {
     @Body(new ZodValidationPipe(TabelloneSettingsSchema)) body: TabelloneSettings,
   ) {
     return this.settings.updateCriteria(ctx, TABELLONE, body);
+  }
+
+  /** How the daily register of protocol goes to preservation (PROT-1). */
+  @Get('preservation-settings')
+  @ApiOkResponse({ schema: openApiSchema(PreservationSettingsSchema) })
+  preservation(@CurrentSchool() ctx: SchoolContext) {
+    return this.settings.criteria(ctx, PRESERVATION);
+  }
+
+  @Post('preservation-settings')
+  updatePreservation(
+    @CurrentSchool() ctx: SchoolContext,
+    @Body(new ZodValidationPipe(PreservationSettingsSchema)) body: PreservationSettings,
+  ) {
+    return this.settings.updateCriteria(ctx, PRESERVATION, body);
   }
 }

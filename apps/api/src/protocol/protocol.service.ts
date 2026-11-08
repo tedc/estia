@@ -215,20 +215,7 @@ export class ProtocolService {
   dailyRegister(ctx: SchoolContext, date: string): Promise<DailyRegister & { csv: string }> {
     requireReader(ctx);
     return this.actions.write(ctx, async (tx) => {
-      const entries = await entriesWhere(
-        tx,
-        ctx,
-        sql`(${protocolEntries.registeredAt} at time zone 'Europe/Rome')::date = ${date}::date`,
-      );
-      const csv = dailyRegisterCsv(
-        entries.map((e) => ({
-          ...e,
-          registeredAt: new Date(e.registeredAt),
-          cancelledAt: e.cancellation ? new Date(e.cancellation.cancelledAt) : null,
-          cancellationReason: e.cancellation?.reason ?? null,
-        })),
-      );
-      const sha256 = createHash('sha256').update(csv, 'utf8').digest('hex');
+      const { entries, csv, sha256 } = await dailyRegisterOf(tx, ctx, date);
       return {
         result: { date, entries, sha256, csv },
         record: {
@@ -244,10 +231,43 @@ export class ProtocolService {
 const RESERVED = 'Riservato';
 
 /**
+ * The daily register of `date` inside the caller's transaction: its entries, the CSV and the
+ * CSV's SHA-256. `full` reads reserved entries whole, whoever asks: the copy for the conservatore.
+ */
+export async function dailyRegisterOf(
+  tx: TenantTransaction,
+  ctx: SchoolContext,
+  date: string,
+  options: { full?: boolean } = {},
+): Promise<{ entries: ProtocolEntry[]; csv: string; sha256: string }> {
+  const entries = await entriesWhere(
+    tx,
+    ctx,
+    sql`(${protocolEntries.registeredAt} at time zone 'Europe/Rome')::date = ${date}::date`,
+    options.full,
+  );
+  const csv = dailyRegisterCsv(
+    entries.map((e) => ({
+      ...e,
+      registeredAt: new Date(e.registeredAt),
+      cancelledAt: e.cancellation ? new Date(e.cancellation.cancelledAt) : null,
+      cancellationReason: e.cancellation?.reason ?? null,
+    })),
+  );
+  const sha256 = createHash('sha256').update(csv, 'utf8').digest('hex');
+  return { entries, csv, sha256 };
+}
+
+/**
  * The entries matching `where`, in order. A reserved entry keeps its number, date, direction and
  * class for every reader; its correspondent, subject and document only for who may read it.
  */
-async function entriesWhere(tx: TenantTransaction, ctx: SchoolContext, where: SQL | undefined) {
+async function entriesWhere(
+  tx: TenantTransaction,
+  ctx: SchoolContext,
+  where: SQL | undefined,
+  full = false,
+) {
   const rows = await tx
     .select({ e: protocolEntries, c: protocolClasses, by: users.displayName })
     .from(protocolEntries)
@@ -256,7 +276,7 @@ async function entriesWhere(tx: TenantTransaction, ctx: SchoolContext, where: SQ
     .where(where)
     .orderBy(asc(protocolEntries.year), asc(protocolEntries.number));
   return rows.map(({ e, c, by }): ProtocolEntry => {
-    const open = mayReadReserved(ctx, e);
+    const open = full || mayReadReserved(ctx, e);
     return {
       id: e.id,
       number: e.number,
@@ -292,7 +312,7 @@ async function activeClasses(tx: TenantTransaction): Promise<Map<string, string>
   return new Map(rows.map((r) => [r.code, r.id]));
 }
 
-function requireReader(ctx: SchoolContext) {
+export function requireReader(ctx: SchoolContext) {
   if (!hasCapability(ctx, 'protocol.register') && !hasCapability(ctx, 'protocol.cancel'))
     throw forbidden(
       'protocol_access_required',
