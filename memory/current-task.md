@@ -18,8 +18,8 @@ Titillium Web, colori del Ministero (`#0066CC`, `#003366`), icone Phosphor, cont
 su React Aria in tutte le schermate (`apps/web/src/components/fields.tsx`; negli e2e `pick`,
 `fillDate`, `fillTime` di `apps/web/e2e/fixtures.ts`). Dettagli: `docs/ui-design.md`.
 
-Migrazioni fino a 0224. `pnpm check` verde l'8/11 con il database attivo: dominio 674, db 195,
-api 759, web 16. E2e della webapp rilanciati l'8/11 **in dev**, contro API e web già accesi sulla
+Migrazioni fino a 0226. `pnpm check` verde l'8/11 con il database attivo: dominio 676, db 197,
+api 778, web 17. E2e della webapp rilanciati l'8/11 **in dev**, contro API e web già accesi sulla
 3101/3100 (`reuseExistingServer`: la build non serve): 60 su 60 con FAM-1 (il registro sul
 telefono di `phone.e2e.ts` a volte fallisce per lo scorrimento laterale con la macchina carica:
 si rilancia da solo). Il commit rilancia `pnpm check` da solo.
@@ -145,7 +145,11 @@ schermate, risarcimento di una copia persa, notifiche alla famiglia; «Da verifi
 `docs/decisions.md`). TXT-4 fatta l'8/11 (libri adottati per classe sulla pagina pubblica
 `/scuole/[codice]/libri` e CSV delle adozioni, scelte della scuola in Parametri; migrazioni
 0223-0224; aperti: tracciato AIE, «da acquistare», pubblicazione attiva all'inizio «Da verificare»
-in `docs/decisions.md`; e2e web dell'8/11, domenica: falliscono «statistiche, prenotazioni, libri»
+in `docs/decisions.md`). NOT-3 fatta l'8/11 (notifiche push con Web Push, browser in
+`push_subscriptions`, testo scelto dalla scuola in Parametri, `sw.js` e attivazione da Notifiche;
+migrazioni 0225-0226; aperti: Playwright del blocco push in Parametri da rilanciare, prova su
+telefoni veri, default `generic` e informativa «Da verificare» in `docs/decisions.md`;
+e2e web dell'8/11, domenica: falliscono «statistiche, prenotazioni, libri»
 (`getByLabel('Editore')` trova due campi dalla TXT-2) e tre prove legate al giorno: supplenze SUB-7,
 bozza dell'orario, giornata del docente). Gli e2e web
 di `admin.e2e.ts` e `teacher.e2e.ts` falliscono (10) solo perché l'API sulla 3101 serve un `dist`

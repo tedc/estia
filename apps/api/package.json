@@ -11,6 +11,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "seed:dev": "tsx --env-file-if-exists=../../.env src/scripts/seed-dev.ts",
+    "vapid-keys": "tsx src/scripts/vapid-keys.ts",
     "drafts:once": "tsx --env-file-if-exists=../../.env src/scripts/generate-drafts.ts"
   },
   "dependencies": {

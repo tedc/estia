@@ -2833,3 +2833,33 @@ Da verificare:
 - **Pubblicazione attiva all'inizio**: le adozioni deliberate sono atti pubblici e la nota annuale
   del Ministero chiede di pubblicarle sul sito della scuola; da confermare. La scuola può
   spegnerla in Parametri.
+
+## 2026-11-08 — Notifiche push con Web Push scritto da noi, testo scelto dalla scuola (NOT-3)
+
+**Decisione.** Il worker manda il canale push con Web Push (`apps/api/src/worker/web-push.ts`)
+scritto sulla crittografia di Node, senza dipendenze nuove come per l'SMTP: payload cifrato per il
+browser (RFC 8291, `aes128gcm`, provato byte per byte con l'esempio dell'RFC) e server identificato
+con VAPID (RFC 8292, JWT ES256 di 12 ore). Chiavi in `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`,
+`VAPID_SUBJECT` (tutte o nessuna, controllate all'avvio; `pnpm --filter @registro/api vapid-keys`
+le genera); senza chiavi il push resta al log. I browser stanno in `push_subscriptions` (0225/0226),
+salvati da `POST /me/push-subscriptions`: una riga viva per endpoint e scuola, così un browser
+passato a un'altra persona smette di ricevere le notifiche della prima (`replaced`); il servizio
+che risponde 404/410 chiude la riga (`expired`); mai cancellate. Il check sulla chiusura vuole
+anche `revoked_reason is not null`: senza, una chiusura senza motivo passava (`null in (…)` è
+`null`, e un check `null` non blocca). Il worker scrive solo ai servizi push dei browser
+(`PUSH_SERVICE_HOSTS`, default Google, Mozilla, Apple, Microsoft), https sulla 443, senza seguire
+redirect: una sottoscrizione la manda chi ha fatto l'accesso, e il worker non deve diventare un
+modo per chiamare indirizzi interni. Chi non ha un browser attivo: la notifica push è `skipped`
+(`no_push_subscription`), non `failed`. L'invito non va mai in push (il collegamento resta
+nell'email). Il messaggio dice al più il tipo di novità, mai l'atto; che cosa dice lo sceglie la
+scuola (`schools.push_detail`, `GET/POST school/push-settings`): `kind` («Un nuovo voto sul
+registro», default, come l'oggetto dell'email) o `generic` («C'è una novità per te sul
+registro»). Le frasi per tipo stanno in `NOTIFICATION_HEADLINES` del dominio, comuni a email e
+push. La supplenza parte con urgenza alta; TTL di un giorno. Il service worker
+(`apps/web/public/sw.js`) mostra solo la notifica, senza cache. Chiude NOT-3.
+
+**Da verificare.** Se il default debba essere `generic` per i telefoni condivisi in famiglia; se
+serve un'informativa specifica: l'endpoint passa per i server del fornitore del browser (Google,
+Apple, Mozilla, Microsoft, anche fuori dall'UE) che vedono solo che arriva un messaggio cifrato;
+l'elenco dei servizi push (`DEFAULT_PUSH_SERVICE_HOSTS`) è scritto a memoria e va confermato con i
+browser reali; nessuna prova su Chrome, Firefox o iPhone (iOS 16.4+, con il registro sulla Home).

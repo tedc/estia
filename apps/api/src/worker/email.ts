@@ -1,23 +1,9 @@
-import type { NotificationKind } from '@registro/domain';
-import type { NotificationTransport, OutgoingNotification } from './deliver';
+import { NOTIFICATION_HEADLINES, type NotificationKind } from '@registro/domain';
+import type { NotificationTransport, OutgoingNotification, SendOutcome } from './deliver';
 import { type MailMessage, type SmtpOptions, sendMail } from './smtp';
 
 /** What a message says by kind: never the act itself (no grade, no name, no text). */
-const SUBJECTS: Record<NotificationKind, string> = {
-  grade: 'Un nuovo voto sul registro',
-  absence: 'Un’assenza o un ritardo sul registro',
-  note: 'Una nota sul registro',
-  communication: 'Una nuova comunicazione della scuola',
-  meeting: 'Un aggiornamento sui colloqui',
-  consent_request: 'Un modulo da compilare',
-  message: 'Un nuovo messaggio',
-  payment: 'Un avviso di pagamento',
-  invitation: 'Il tuo accesso al registro',
-  appointment: 'Una nomina da accettare',
-  substitution: 'Una supplenza da fare',
-  staff_request: 'Una domanda allo sportello del personale',
-  staff_certificate: 'Un certificato della segreteria del personale',
-};
+const SUBJECTS: Record<NotificationKind, string> = NOTIFICATION_HEADLINES;
 
 /** The e-mail of one notification: a pointer to the registro, the details stay behind the login. */
 export function notificationMail(
@@ -53,7 +39,7 @@ export function notificationMail(
 
 /**
  * Sends the email channel by SMTP (a provider with servers in the EU: docs/decisions.md); other
- * channels go to `fallback` until they exist (push, NOT-3). The address is read at delivery.
+ * channels go to `fallback` (push, `PushTransport`, NOT-3). The address is read at delivery.
  */
 export class EmailTransport implements NotificationTransport {
   constructor(
@@ -63,7 +49,7 @@ export class EmailTransport implements NotificationTransport {
     private readonly fallback: NotificationTransport,
   ) {}
 
-  async send(n: OutgoingNotification): Promise<void> {
+  async send(n: OutgoingNotification): Promise<SendOutcome> {
     if (n.channel !== 'email') return this.fallback.send(n);
     await sendMail(this.smtp, {
       to: await this.address(n.userId),
@@ -76,7 +62,7 @@ export class EmailTransport implements NotificationTransport {
     userId: string;
     channel: string;
     items: OutgoingNotification[];
-  }): Promise<void> {
+  }): Promise<SendOutcome> {
     if (d.channel !== 'email') return this.fallback.sendDigest?.(d);
     await sendMail(this.smtp, {
       to: await this.address(d.userId),

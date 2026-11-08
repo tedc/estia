@@ -8,6 +8,7 @@ import {
   smallint,
   text,
   timestamp,
+  uniqueIndex,
 } from 'drizzle-orm/pg-core';
 import { tenantColumns, tenantKey } from './columns';
 import { notificationChannelEnum, notificationKindEnum, notificationModeEnum } from './enums';
@@ -72,6 +73,45 @@ export const notificationPreferences = pgTable(
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [primaryKey({ columns: [t.schoolId, t.userId, t.kind, t.channel] })],
+);
+
+/**
+ * A browser where a person wants the push notifications of the school (NOT-3): what
+ * `PushManager.subscribe()` gives, saved through the API. Not an act: the person or the push
+ * service ends it (`revoked_at`), the row stays. One live row per endpoint and school, so a
+ * browser handed to someone else stops receiving the first person's notifications.
+ */
+export const pushSubscriptions = pgTable(
+  'push_subscriptions',
+  {
+    ...tenantColumns(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id),
+    // The address of the push service for this browser: https, on a known service.
+    endpoint: text('endpoint').notNull(),
+    // The browser's keys for the encryption of the payload (RFC 8291), base64url.
+    p256dh: text('p256dh').notNull(),
+    auth: text('auth').notNull(),
+    revokedAt: timestamp('revoked_at', { withTimezone: true }),
+    // `user` (turned off), `expired` (the service said 404/410), `replaced` (another person).
+    revokedReason: text('revoked_reason'),
+  },
+  (t) => [
+    tenantKey('push_subscriptions', t),
+    uniqueIndex('push_subscriptions_live_endpoint_unique')
+      .on(t.schoolId, t.endpoint)
+      .where(sql`${t.revokedAt} is null`),
+    index('push_subscriptions_user_idx').on(t.userId),
+    check(
+      'push_subscriptions_endpoint_check',
+      sql`${t.endpoint} like 'https://%' and length(${t.endpoint}) <= 1024 and length(${t.p256dh}) between 80 and 100 and length(${t.auth}) between 16 and 32`,
+    ),
+    check(
+      'push_subscriptions_revoked_check',
+      sql`(${t.revokedAt} is null and ${t.revokedReason} is null) or (${t.revokedAt} is not null and ${t.revokedReason} is not null and ${t.revokedReason} in ('user', 'expired', 'replaced'))`,
+    ),
+  ],
 );
 
 /**

@@ -11,22 +11,24 @@ import {
 } from './worker/deliver';
 import { EmailTransport } from './worker/email';
 import { invitationIssuer } from './worker/invitations';
+import { PushTransport, tenantPushStore } from './worker/push';
 import { type SmtpOptions, sendMail } from './worker/smtp';
 import { generateQueuedDrafts } from './worker/timetable-drafts';
+import { HttpWebPushSender } from './worker/web-push';
 
 /**
  * The worker: every few seconds it delivers what the outbox holds and generates the timetable
  * drafts waiting in the queue. Run beside the
  * API (`pnpm --filter @registro/api worker`), as many copies as needed: rows are locked, never
  * delivered twice. Transport: a log in development, email by SMTP with `NOTIFY_TRANSPORT=email`
- * (NOT-2); push is still to come (NOT-3).
+ * (NOT-2), push by Web Push with the `VAPID_*` keys (NOT-3).
  */
 async function main(): Promise<void> {
   const config = loadConfig();
   const db = createDatabase(config.DATABASE_URL);
   const authDb = createDatabase(config.AUTH_DATABASE_URL);
   const invitations = invitationIssuer(config, authDb.db);
-  const transport = transportOf(config, authDb.db);
+  const transport = transportOf(config, db.db, authDb.db);
   const mailer = convocationMailerOf(config);
   const log = new JsonLogger(config.LOG_LEVEL);
   const every = Number(process.env.WORKER_INTERVAL_MS ?? 5000);
@@ -75,15 +77,31 @@ function convocationMailerOf(config: AppConfig): ConvocationMailer {
 
 function transportOf(
   config: AppConfig,
+  db: ReturnType<typeof createDatabase>['db'],
   authDb: ReturnType<typeof createDatabase>['db'],
 ): NotificationTransport {
   const log = new LogTransport();
-  if (config.NOTIFY_TRANSPORT !== 'email') return log;
+  // Push by Web Push once the VAPID keys are set (NOT-3); otherwise to the log.
+  const push =
+    config.VAPID_PUBLIC_KEY && config.VAPID_PRIVATE_KEY && config.VAPID_SUBJECT
+      ? new PushTransport(
+          new HttpWebPushSender({
+            publicKey: config.VAPID_PUBLIC_KEY,
+            privateKey: config.VAPID_PRIVATE_KEY,
+            subject: config.VAPID_SUBJECT,
+          }),
+          tenantPushStore(db),
+          config.WEB_ORIGIN,
+          config.PUSH_SERVICE_HOSTS,
+          log,
+        )
+      : log;
+  if (config.NOTIFY_TRANSPORT !== 'email') return push;
   // The address is read by the auth role, the only one that sees every user's e-mail.
   const addressOf = async (userId: string) =>
     (await authDb.select({ email: users.email }).from(users).where(eq(users.id, userId)))[0]
       ?.email ?? null;
-  return new EmailTransport(smtpOf(config), addressOf, config.WEB_ORIGIN, log);
+  return new EmailTransport(smtpOf(config), addressOf, config.WEB_ORIGIN, push);
 }
 
 if (require.main === module) void main();

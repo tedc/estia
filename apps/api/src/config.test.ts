@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { loadConfig } from './config';
+import { generateVapidKeys } from './worker/web-push';
 
 const MINIMAL = {
   DATABASE_URL: 'postgres://u:p@localhost:5432/registro',
@@ -73,5 +74,29 @@ describe('loadConfig', () => {
       STORAGE_DRIVER: 'local',
       ATTACHMENT_MAX_BYTES: 10485760,
     });
+  });
+
+  it('wants a whole VAPID pair that matches, or none (NOT-3)', () => {
+    const keys = generateVapidKeys();
+    const vapid = {
+      VAPID_PUBLIC_KEY: keys.publicKey,
+      VAPID_PRIVATE_KEY: keys.privateKey,
+      VAPID_SUBJECT: 'mailto:registro@scuola.example',
+    };
+    expect(loadConfig({ ...MINIMAL, ...vapid })).toMatchObject(vapid);
+    expect(loadConfig(MINIMAL).PUSH_SERVICE_HOSTS).toContain('fcm.googleapis.com');
+    expect(
+      loadConfig({ ...MINIMAL, PUSH_SERVICE_HOSTS: 'push.example, fcm.googleapis.com' })
+        .PUSH_SERVICE_HOSTS,
+    ).toEqual(['push.example', 'fcm.googleapis.com']);
+    expect(() => loadConfig({ ...MINIMAL, VAPID_PUBLIC_KEY: keys.publicKey })).toThrow(
+      /VAPID: set all of/,
+    );
+    expect(() =>
+      loadConfig({ ...MINIMAL, ...vapid, VAPID_PRIVATE_KEY: generateVapidKeys().privateKey }),
+    ).toThrow(/VAPID_PRIVATE_KEY: not the private key/);
+    expect(() => loadConfig({ ...MINIMAL, ...vapid, VAPID_SUBJECT: 'scuola' })).toThrow(
+      /VAPID_SUBJECT/,
+    );
   });
 });

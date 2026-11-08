@@ -1,5 +1,7 @@
+import { DEFAULT_PUSH_SERVICE_HOSTS } from '@registro/domain';
 import { z } from 'zod';
 import { LOG_LEVELS } from './common/logger';
+import { vapidKeysMatch } from './worker/web-push';
 
 const optionalUrl = z.string().url().optional();
 
@@ -52,8 +54,34 @@ const ConfigSchema = z
     // never in production. `none` turns payments off (503); it is the default in production.
     PAYMENTS_DRIVER: z.string().optional(),
     // The notification worker: `log` (development) or `email` by SMTP, with a provider whose
-    // servers are in the EU (docs/decisions.md). Push is still to come (NOT-3).
+    // servers are in the EU (docs/decisions.md). Push goes out when the VAPID keys are set.
     NOTIFY_TRANSPORT: z.enum(['log', 'email']).default('log'),
+    // Web Push (NOT-3): the server's P-256 key pair, base64url (`pnpm --filter @registro/api
+    // vapid-keys` makes one), and a contact for the push services. All three or none.
+    VAPID_PUBLIC_KEY: z
+      .string()
+      .regex(/^[A-Za-z0-9_-]{87}$/, 'not a P-256 public key')
+      .optional(),
+    VAPID_PRIVATE_KEY: z
+      .string()
+      .regex(/^[A-Za-z0-9_-]{43}$/, 'not a P-256 private key')
+      .optional(),
+    VAPID_SUBJECT: z
+      .string()
+      .regex(/^(mailto:|https:\/\/)\S+$/, 'a mailto: or https:// address')
+      .optional(),
+    // The push services the worker may post to, comma separated (a host covers its subdomains).
+    PUSH_SERVICE_HOSTS: z
+      .string()
+      .optional()
+      .transform((v) =>
+        v
+          ? v
+              .split(',')
+              .map((h) => h.trim())
+              .filter(Boolean)
+          : [...DEFAULT_PUSH_SERVICE_HOSTS],
+      ),
     SMTP_HOST: z.string().min(1).optional(),
     SMTP_PORT: z.coerce.number().int().positive().default(587),
     // true: TLS from the first byte (port 465); false: STARTTLS, always required.
@@ -114,6 +142,24 @@ const ConfigSchema = z
             path: [key],
             message: 'required with NOTIFY_TRANSPORT=email',
           });
+    const vapid = ['VAPID_PUBLIC_KEY', 'VAPID_PRIVATE_KEY', 'VAPID_SUBJECT'] as const;
+    const vapidSet = vapid.filter((k) => env[k] !== undefined);
+    if (vapidSet.length > 0 && vapidSet.length < vapid.length)
+      ctx.addIssue({
+        code: 'custom',
+        path: ['VAPID'],
+        message: `set all of ${vapid.join(', ')} or none`,
+      });
+    else if (
+      env.VAPID_PUBLIC_KEY &&
+      env.VAPID_PRIVATE_KEY &&
+      !vapidKeysMatch(env.VAPID_PUBLIC_KEY, env.VAPID_PRIVATE_KEY)
+    )
+      ctx.addIssue({
+        code: 'custom',
+        path: ['VAPID_PRIVATE_KEY'],
+        message: 'not the private key of VAPID_PUBLIC_KEY',
+      });
     for (const provider of ['SPID', 'CIE'] as const) {
       const keys = [
         `${provider}_OIDC_DISCOVERY_URL`,

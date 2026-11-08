@@ -102,6 +102,8 @@ import { PecService } from './protocol/pec.service';
 import { createPecGateway } from './protocol/pec-gateway';
 import { ProtocolController } from './protocol/protocol.controller';
 import { ProtocolService } from './protocol/protocol.service';
+import { PushSubscriptionsController } from './push/push-subscriptions.controller';
+import { PushSubscriptionsService } from './push/push-subscriptions.service';
 import { RegisterController } from './register/register.controller';
 import { RegisterService } from './register/register.service';
 import { ResourcesController } from './resources/resources.controller';
@@ -216,6 +218,7 @@ export class AppModule implements OnApplicationShutdown {
         NoteCategoriesController,
         MessagesController,
         NotificationsController,
+        PushSubscriptionsController,
         SchoolNotificationDefaultsController,
         AttachmentsController,
         DocumentsController,
@@ -300,6 +303,7 @@ export class AppModule implements OnApplicationShutdown {
         NoteCategoriesService,
         MessagesService,
         NotificationsService,
+        PushSubscriptionsService,
         SchoolNotificationDefaultsService,
         AttachmentsService,
         DocumentsService,

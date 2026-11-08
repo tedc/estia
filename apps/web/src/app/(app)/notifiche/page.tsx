@@ -16,6 +16,7 @@ import {
   NOTIFICATION_KIND_LABELS,
   NOTIFICATION_MODE_LABELS,
 } from '@/lib/format';
+import { PushDeviceBlock } from './push-device-block';
 
 /**
  * What the register tells me and how: for each kind of event, by email and by push, at once, in
@@ -88,9 +89,12 @@ export default function NotificationsPage() {
         </table>
       </Scroll>
       <p className="label" style={{ marginTop: 12, maxWidth: 680 }}>
-        L’invio di email e notifiche push è in preparazione: le preferenze valgono da subito e
-        restano quando arriva.
+        Le notifiche push arrivano sui dispositivi dove le hai attivate qui sotto; senza un
+        dispositivo attivo restano solo le email.
       </p>
+      <div style={{ marginTop: 20, maxWidth: 720 }}>
+        <PushDeviceBlock />
+      </div>
     </>
   );
 }

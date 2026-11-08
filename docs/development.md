@@ -128,6 +128,11 @@ lavora il worker: senza, una bozza resta «In coda». Accanto all'API:
 `node --env-file=.env apps/api/dist/worker.js` (usa la stessa `dist` della build o di
 `nest start --watch`).
 
+**Notifiche push** (NOT-3): `pnpm --filter @registro/api vapid-keys` stampa una coppia di chiavi;
+mettila in `.env` con `VAPID_SUBJECT=mailto:…` e riavvia API e worker. Poi in **Notifiche** →
+«Attiva su questo dispositivo». Il browser accetta il service worker solo da `https` o da
+`localhost`. Senza chiavi la pagina dice che il push non è attivo e il worker lo scrive nel log.
+
 ## Test end-to-end della webapp
 
 ```sh

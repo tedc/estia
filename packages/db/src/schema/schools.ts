@@ -299,6 +299,8 @@ export const schools = pgTable(
       .notNull()
       .default(sql`'{recovery_course,help_desk}'`),
     extraHoursSubstitutionUnit: text('extra_hours_substitution_unit').notNull().default('lesson'),
+    // What a push says on the lock screen (NOT-3): `kind` of news or only `generic` news.
+    pushDetail: text('push_detail').notNull().default('kind'),
     // Days of notice for convening a collegial body (school regulations).
     convocationNoticeDays: smallint('convocation_notice_days').notNull().default(5),
     // The notice by kind of body where the regulations set another ({"school_council": 7}); a
@@ -375,6 +377,7 @@ export const schools = pgTable(
       'schools_extra_hours_substitution_unit_check',
       sql`${t.extraHoursSubstitutionUnit} in ('lesson', 'minutes')`,
     ),
+    check('schools_push_detail_check', sql`${t.pushDetail} in ('kind', 'generic')`),
     check('schools_convocation_notice_check', sql`${t.convocationNoticeDays} between 0 and 60`),
     check(
       'schools_convocation_notice_by_kind_check',

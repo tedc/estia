@@ -5,6 +5,19 @@ Breve: i dettagli stanno nei commit e nei documenti.
 
 
 
+## 2026-11-08: notifiche push con Web Push (NOT-3)
+
+Entrato: NOT-3. Notifiche push con Web Push senza dipendenze (RFC 8291 provata con l'esempio
+dell'RFC, VAPID RFC 8292), browser in `push_subscriptions` (`/me/push-subscriptions`), solo verso
+i servizi push noti, testo scelto dalla scuola (`GET/POST school/push-settings`, default il tipo di
+novità), `apps/web/public/sw.js` e attivazione dalla pagina Notifiche. Migrazioni 0225 (tabella e
+`schools.push_detail`) e 0226 (RLS e grant); corretto il check della chiusura, che lasciava passare
+una chiusura senza motivo. `pnpm check` verde con il database: dominio 676, db 197
+(`push-subscriptions.test.ts`), api 778 (`push.e2e.test.ts` 5), web 17. Aperto: Playwright
+«parametri: … notifica push» da rilanciare (API sulla 3101 spenta), prova su un telefono vero
+(Android e iPhone con l'app sulla Home), default del testo e informativa «Da verificare» in
+`docs/decisions.md`.
+
 ## 2026-11-08: libri adottati sulla pagina pubblica e CSV delle adozioni (TXT-4)
 
 Entrato: TXT-4. Libri adottati per classe sulla pagina pubblica (`/scuole/[codice]/libri`,

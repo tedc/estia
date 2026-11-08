@@ -1,9 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import {
   CHOOSABLE_NOTIFICATION_KINDS,
+  DEFAULT_PUSH_DETAIL,
+  DEFAULT_PUSH_SERVICE_HOSTS,
   digestDate,
   effectiveMode,
+  GENERIC_HEADLINE,
+  isPushServiceEndpoint,
   preferenceMatrix,
+  pushNotice,
   registerDefaultMode,
 } from './notifications';
 
@@ -74,5 +79,38 @@ describe('digestDate', () => {
     expect(digestDate('2026-10-21', '17:59', '18:00')).toBe('2026-10-21');
     expect(digestDate('2026-10-21', '18:00', '18:00')).toBe('2026-10-22');
     expect(digestDate('2026-12-31', '20:00', '18:00')).toBe('2027-01-01');
+  });
+});
+
+describe('push notifications (NOT-3)', () => {
+  it('says the kind of news, or only that there is one, as the school chose', () => {
+    expect(pushNotice('kind', { kind: 'grade' })).toEqual({
+      title: 'Registro',
+      body: 'Un nuovo voto sul registro',
+    });
+    expect(pushNotice('generic', { kind: 'grade' }).body).toBe(GENERIC_HEADLINE);
+    // A kind the worker does not know yet (a newer API): nothing but «there is news».
+    expect(pushNotice('kind', { kind: 'future_kind' }).body).toBe(GENERIC_HEADLINE);
+    expect(pushNotice('kind', { count: 3 }).body).toBe('Oggi ci sono 3 novità per te');
+    expect(pushNotice('generic', { count: 1 }).body).toBe('Oggi c’è una novità per te');
+    expect(DEFAULT_PUSH_DETAIL).toBe('kind');
+  });
+
+  it('posts only to the push services of the browsers', () => {
+    const hosts = DEFAULT_PUSH_SERVICE_HOSTS;
+    expect(isPushServiceEndpoint('https://fcm.googleapis.com/fcm/send/abc', hosts)).toBe(true);
+    expect(
+      isPushServiceEndpoint('https://updates.push.services.mozilla.com/wpush/v2/abc', hosts),
+    ).toBe(true);
+    expect(isPushServiceEndpoint('https://web.push.apple.com/QOabc', hosts)).toBe(true);
+    expect(isPushServiceEndpoint('https://wns2-par02p.notify.windows.com/w/?token=x', hosts)).toBe(
+      true,
+    );
+    expect(isPushServiceEndpoint('http://fcm.googleapis.com/fcm/send/abc', hosts)).toBe(false);
+    expect(isPushServiceEndpoint('https://fcm.googleapis.com:8443/x', hosts)).toBe(false);
+    expect(isPushServiceEndpoint('https://user:pw@fcm.googleapis.com/x', hosts)).toBe(false);
+    expect(isPushServiceEndpoint('https://evilfcm.googleapis.com.example/x', hosts)).toBe(false);
+    expect(isPushServiceEndpoint('https://192.168.1.10/x', hosts)).toBe(false);
+    expect(isPushServiceEndpoint('not a url', hosts)).toBe(false);
   });
 });

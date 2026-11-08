@@ -4,6 +4,7 @@ import { PUBLIC_NOTICE_KINDS, TransparencySlugSchema } from './albo';
 import { BODY_KINDS } from './bodies';
 import { ClockSchema } from './common';
 import { RoleSchema } from './me';
+import { PUSH_DETAILS } from './notifications';
 import { STAFF_ASSIGNMENT_KINDS } from './organization';
 import { ANTICIPATION_SIGNATURES, SIGNATURE_CHANNELS } from './register';
 import { SUSPENSION_READINGS } from './scrutiny';
@@ -468,6 +469,15 @@ export const MeetingReminderSettingsSchema = z.object({
   time: ClockSchema,
 });
 export type MeetingReminderSettings = z.infer<typeof MeetingReminderSettingsSchema>;
+
+/**
+ * What a push notification says on the lock screen (NOT-3), as the school decides: the kind of
+ * news («Un nuovo voto sul registro», the default) or only that there is news. Never the act.
+ */
+export const PushSettingsSchema = z.object({
+  detail: z.enum(PUSH_DETAILS),
+});
+export type PushSettings = z.infer<typeof PushSettingsSchema>;
 
 /**
  * The scale of the judgements of Catholic religion and the alternative activity (SCR-2), from

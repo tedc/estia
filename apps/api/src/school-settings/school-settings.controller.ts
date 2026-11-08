@@ -43,6 +43,8 @@ import {
   PersonalMinutesSettingsSchema,
   type PublicOrganigramSettings,
   PublicOrganigramSettingsSchema,
+  type PushSettings,
+  PushSettingsSchema,
   type RecoveryOptOutSettings,
   RecoveryOptOutSettingsSchema,
   type RegisterSettings,
@@ -114,6 +116,7 @@ import {
   ORGANISATION,
   PERSONAL_MINUTES,
   PUBLIC_ORGANIGRAM,
+  PUSH,
   RECOVERY_OPT_OUT,
   REGISTER,
   RELIGION_JUDGEMENTS,
@@ -639,6 +642,21 @@ export class SchoolSettingsController {
     @Body(new ZodValidationPipe(MeetingReminderSettingsSchema)) body: MeetingReminderSettings,
   ) {
     return this.settings.updateCriteria(ctx, MEETING_REMINDER, body);
+  }
+
+  /** What a push notification says on the lock screen: the kind of news or none (NOT-3). */
+  @Get('push-settings')
+  @ApiOkResponse({ schema: openApiSchema(PushSettingsSchema) })
+  push(@CurrentSchool() ctx: SchoolContext) {
+    return this.settings.criteria(ctx, PUSH);
+  }
+
+  @Post('push-settings')
+  updatePush(
+    @CurrentSchool() ctx: SchoolContext,
+    @Body(new ZodValidationPipe(PushSettingsSchema)) body: PushSettings,
+  ) {
+    return this.settings.updateCriteria(ctx, PUSH, body);
   }
 
   /** The tabellone published to the families: a suspended judgement, days visible (SCR-3). */

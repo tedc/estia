@@ -19,6 +19,7 @@ import type {
   OrganisationSettings,
   PersonalMinutesSettings,
   PublicOrganigramSettings,
+  PushSettings,
   RecoveryOptOutSettings,
   RegisterSettings,
   ReligionJudgementSettings,
@@ -83,6 +84,7 @@ import {
   DEFAULT_PUBLICATION_DAYS,
   DEFAULT_PUBLISH_POLICY,
   DEFAULT_PUBLISHED_OUTCOME_RULES,
+  DEFAULT_PUSH_DETAIL,
   DEFAULT_QUORUM_RULES,
   DEFAULT_RECOVERY_OPT_OUT_POLICY,
   DEFAULT_RELIGION_JUDGEMENT_SCALE,
@@ -110,10 +112,12 @@ import {
   type MinutesLabels,
   PEOPLE_PUBLISH_RULES,
   type PersonalMinutesPolicy,
+  PUSH_DETAILS,
   type PublicNoticeKind,
   type PublicOrganigramChoice,
   type PublishedOutcomeRules,
   type PublishPolicy,
+  type PushDetail,
   publicationDaysByKind,
   type QuorumRule,
   REPORT_HOUR_ROUNDINGS,
@@ -1172,6 +1176,26 @@ export const EXTRA_HOURS: CriteriaGroup<ExtraHoursSettings> = {
 export async function extraHoursRulesOf(tx: TenantTransaction): Promise<ExtraHoursRules> {
   const school = await schoolOf(tx);
   return school ? EXTRA_HOURS.read(school) : DEFAULT_EXTRA_HOURS_RULES;
+}
+
+/**
+ * What a push says on the lock screen (NOT-3): the kind of news or only that there is news. Read
+ * by the worker at every push, so a change applies to the next one.
+ */
+export const PUSH: CriteriaGroup<PushSettings> = {
+  action: 'school.push_settings',
+  read: (s) => ({
+    detail: (PUSH_DETAILS as readonly string[]).includes(s.pushDetail)
+      ? (s.pushDetail as PushDetail)
+      : DEFAULT_PUSH_DETAIL,
+  }),
+  write: (i) => ({ pushDetail: i.detail }),
+};
+
+/** The push detail of the school of the transaction, for `pushNotice`. */
+export async function pushDetailOf(tx: TenantTransaction): Promise<PushDetail> {
+  const school = await schoolOf(tx);
+  return school ? PUSH.read(school).detail : DEFAULT_PUSH_DETAIL;
 }
 
 export { schoolOf };

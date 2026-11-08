@@ -113,6 +113,7 @@ describe.skipIf(!HAS_TEST_DATABASE)('school criteria, end to end', () => {
         contactNote: 'Rispondere a supplenze@example.test',
       },
     ],
+    ['push-settings', { detail: 'kind' }, { detail: 'generic' }],
   ] as const;
 
   it('reads the defaults of the law and the usual practice', async () => {

@@ -3,6 +3,7 @@ import {
   CAP_VERDICTS,
   CLASS_PUBLISH_RULES,
   PEOPLE_PUBLISH_RULES,
+  PUSH_DETAILS,
   SCHOOL_PUBLISH_RULES,
   TEXTBOOK_FORMATS,
 } from '@registro/contracts';
@@ -11,9 +12,16 @@ import {
   CAP_VERDICT_LABELS,
   noteLabel,
   PUBLISH_RULE_LABELS,
+  PUSH_DETAIL_LABELS,
   parseEuro,
   TEXTBOOK_FORMAT_LABELS,
 } from './format';
+
+describe('PUSH_DETAIL_LABELS', () => {
+  it('names every choice of the school for the text of a push, and nothing else', () => {
+    expect(Object.keys(PUSH_DETAIL_LABELS)).toEqual([...PUSH_DETAILS]);
+  });
+});
 
 describe('PUBLISH_RULE_LABELS', () => {
   it('names every rule the presidenza can choose for who publishes', () => {
