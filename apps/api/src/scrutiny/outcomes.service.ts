@@ -62,6 +62,7 @@ import { badRequest, forbidden, notFound, unprocessable } from '../common/api-er
 import { lockAct } from '../common/locks';
 import { cancellationBy } from '../register/cancellation';
 import type { SchoolContext } from '../school-context/school-context';
+import { scrutinyMinutesOf } from '../school-settings/criteria';
 import { yearValidity } from '../students/validity';
 
 const REFUSALS = {
@@ -774,17 +775,22 @@ export class OutcomesService {
       .from(scrutinyDebts)
       .innerJoin(subjects, eq(subjects.id, scrutinyDebts.subjectId))
       .where(eq(scrutinyDebts.scrutinyId, scrutiny.id));
-    return scrutinyMinutesDraft({
-      className: className(cls),
-      schoolYear: yearLabel,
-      periodName,
-      date: todayInItaly(),
-      students: people.map((p) => ({
-        name: `${p.familyName} ${p.givenName}`,
-        outcome: p.row.outcome,
-        debts: debts.filter((d) => d.studentId === p.row.studentId).map((d) => d.name),
-      })),
-    });
+    const model = await scrutinyMinutesOf(tx);
+    return scrutinyMinutesDraft(
+      {
+        className: className(cls),
+        schoolYear: yearLabel,
+        periodName,
+        date: todayInItaly(),
+        students: people.map((p) => ({
+          name: `${p.familyName} ${p.givenName}`,
+          outcome: p.row.outcome,
+          debts: debts.filter((d) => d.studentId === p.row.studentId).map((d) => d.name),
+        })),
+      },
+      model.template,
+      model.labels,
+    );
   }
 
   private async cancel(

@@ -3,6 +3,7 @@ import {
   boolean,
   check,
   integer,
+  jsonb,
   numeric,
   pgTable,
   smallint,
@@ -80,6 +81,11 @@ export const schools = pgTable(
     // Most insufficient subjects for which the final scrutinio proposes a suspended judgement
     // rather than a non-admission: a criterion of the collegio docenti.
     maxDebtSubjects: smallint('max_debt_subjects').notNull().default(3),
+    // The school's model of the minutes of a scrutinio, with placeholders, and the words of the
+    // outcomes (MinutesLabels, by key); null = the register's suggestion
+    // (packages/domain/src/outcomes.ts › DEFAULT_MINUTES_TEMPLATE, DEFAULT_MINUTES_LABELS).
+    scrutinyMinutesTemplate: text('scrutiny_minutes_template'),
+    scrutinyMinutesLabels: jsonb('scrutiny_minutes_labels').$type<Record<string, string>>(),
     // What the guardians of a student of age still see, and whether they may justify.
     adultGuardianAccess: adultGuardianAccessEnum('adult_guardian_access').notNull().default('full'),
     adultGuardiansCanJustify: boolean('adult_guardians_can_justify').notNull().default(false),

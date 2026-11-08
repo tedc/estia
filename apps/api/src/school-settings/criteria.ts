@@ -5,6 +5,7 @@ import type {
   HoursSettings,
   OrganisationSettings,
   RiskSettings,
+  ScrutinyMinutesSettings,
   ScrutinySettings,
   StaffLeaveSettings,
   TextbookCapsSettings,
@@ -15,18 +16,24 @@ import {
   type BodyKind,
   type CoverCriterion,
   checkCoverCriteria,
+  checkMinutesTemplate,
   DEFAULT_COVER_CRITERIA,
   DEFAULT_HOURS_REQUIREMENTS,
+  DEFAULT_MINUTES_LABELS,
+  DEFAULT_MINUTES_TEMPLATE,
   DEFAULT_QUORUM_RULES,
   DEFAULT_RISK_THRESHOLDS,
   DEFAULT_STAFF_LEAVE_RULES,
   DEFAULT_TIE_RULE,
   type HoursRequirement,
+  MINUTES_PLACEHOLDERS,
+  type MinutesLabels,
   type QuorumRule,
   type RiskThresholds,
   type StaffLeaveRules,
   type TieRule,
 } from '@registro/domain';
+import { badRequest } from '../common/api-errors';
 
 type School = typeof schools.$inferSelect;
 type SchoolUpdate = Partial<typeof schools.$inferInsert>;
@@ -39,6 +46,8 @@ export interface CriteriaGroup<T> {
   action: string;
   read: (school: School) => T;
   write: (input: T) => SchoolUpdate;
+  /** A rule of the domain the input must meet beyond its schema: throws an API error. */
+  check?: (input: T) => void;
 }
 
 export const SCRUTINY: CriteriaGroup<ScrutinySettings> = {
@@ -162,6 +171,54 @@ export const COVER: CriteriaGroup<CoverSettings> = {
 function knownCriteria(stored: readonly string[]): CoverCriterion[] {
   const known = stored.filter((c) => checkCoverCriteria([c]).ok);
   return [...new Set(known)] as CoverCriterion[];
+}
+
+/**
+ * The school's model of the minutes of a scrutinio and the words of the outcomes (CONF-10). Not
+ * yet chosen (null), or a word the register added later and the school never set: the register's
+ * suggestion. A choice equal to the suggestion is stored as is.
+ */
+export const SCRUTINY_MINUTES: CriteriaGroup<ScrutinyMinutesSettings> = {
+  action: 'school.scrutiny_minutes_settings',
+  read: (s) => ({
+    template: s.scrutinyMinutesTemplate ?? DEFAULT_MINUTES_TEMPLATE,
+    labels: minutesLabels(s.scrutinyMinutesLabels),
+  }),
+  write: (i) => ({ scrutinyMinutesTemplate: i.template, scrutinyMinutesLabels: { ...i.labels } }),
+  check: (i) => {
+    const check = checkMinutesTemplate(i.template);
+    if (check.ok) return;
+    if (check.reason === 'unknown_placeholder')
+      throw badRequest(
+        'unknown_placeholder',
+        `Il segnaposto {${check.placeholder}} non esiste: usa ${MINUTES_PLACEHOLDERS.map((p) => `{${p}}`).join(', ')}.`,
+      );
+    throw badRequest(
+      'students_required',
+      'Il modello deve contenere {students}: l’elenco degli esiti.',
+    );
+  },
+};
+
+/** The register's suggested model, shown next to the school's one to go back to it. */
+export const DEFAULT_SCRUTINY_MINUTES: ScrutinyMinutesSettings = {
+  template: DEFAULT_MINUTES_TEMPLATE,
+  labels: DEFAULT_MINUTES_LABELS,
+};
+
+function minutesLabels(stored: Record<string, string> | null): MinutesLabels {
+  const labels = { ...DEFAULT_MINUTES_LABELS };
+  for (const key of Object.keys(labels) as (keyof MinutesLabels)[]) {
+    const value = stored?.[key];
+    if (typeof value === 'string' && value.trim()) labels[key] = value;
+  }
+  return labels;
+}
+
+/** The model of the minutes of the school of the transaction, for `scrutinyMinutesDraft`. */
+export async function scrutinyMinutesOf(tx: TenantTransaction): Promise<ScrutinyMinutesSettings> {
+  const school = await schoolOf(tx);
+  return school ? SCRUTINY_MINUTES.read(school) : DEFAULT_SCRUTINY_MINUTES;
 }
 
 /** The cover criteria of the school of the transaction, for `rankCandidates`. */
