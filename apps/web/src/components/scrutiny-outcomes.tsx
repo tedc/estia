@@ -1,5 +1,6 @@
 'use client';
 
+import { MegaphoneIcon } from '@phosphor-icons/react';
 import {
   DEFERRED_OUTCOMES,
   FINAL_OUTCOMES,
@@ -32,7 +33,8 @@ const VALIDITY: Record<string, string> = {
  * outcome. The API proposes, the council decides.
  */
 export function ScrutinyOutcomes({ scrutinyId }: { scrutinyId: string }) {
-  const { call } = useSession();
+  const { call, can } = useSession();
+  const toast = useToast();
   const [deciding, setDeciding] = useState<Row | null>(null);
   const [completing, setCompleting] = useState<Row | null>(null);
   const { data, error, reload } = useLoad(
@@ -44,6 +46,13 @@ export function ScrutinyOutcomes({ scrutinyId }: { scrutinyId: string }) {
   if (!data.isFinal) return null;
   const closed = Boolean(data.closedAt);
   const subject = (id: string) => data.subjects.find((s) => s.id === id)?.name ?? 'Materia';
+  async function publish() {
+    const ok = await toast.run(
+      () => call(`/scrutinies/${scrutinyId}/publish`, { method: 'POST', body: {} }),
+      'Tabellone pubblicato alle famiglie della classe',
+    );
+    if (ok) void reload();
+  }
   return (
     <Block
       title="Esiti"
@@ -53,6 +62,28 @@ export function ScrutinyOutcomes({ scrutinyId }: { scrutinyId: string }) {
           : 'Il registro propone, il consiglio decide'
       }
     >
+      {closed ? (
+        <div className="callout" style={{ marginTop: 12 }}>
+          {data.publishedAt ? (
+            <>
+              <MegaphoneIcon aria-hidden /> Tabellone pubblicato alle famiglie il{' '}
+              {formatInstant(data.publishedAt)}: solo ammesso o non ammesso, mai voti o carenze.
+            </>
+          ) : (
+            <div className="actions" style={{ justifyContent: 'space-between' }}>
+              <span>
+                Il tabellone non è ancora visibile alle famiglie. Pubblicato, mostra solo ammesso o
+                non ammesso.
+              </span>
+              {can.office || can.coordinator ? (
+                <button type="button" className="btn small" onClick={() => void publish()}>
+                  <MegaphoneIcon aria-hidden /> Pubblica alle famiglie
+                </button>
+              ) : null}
+            </div>
+          )}
+        </div>
+      ) : null}
       <Scroll>
         <table className="table">
           <thead>

@@ -5,6 +5,7 @@ import type {
   CreatedResponse,
   CreateMinutes,
   MinutesVersion,
+  PublishedOutcomes,
   RecordCitizenshipEssay,
   RecordRecoveryResult,
   ReportCard,
@@ -43,8 +44,10 @@ import {
   type OutcomeInput,
   type OutcomeRules,
   proposeOutcome,
+  publishedOutcome,
   scrutinyAverage,
   scrutinyMinutesDraft,
+  tabelloneVisible,
 } from '@registro/domain';
 import { and, asc, desc, eq, inArray, isNotNull, isNull } from 'drizzle-orm';
 import {
@@ -52,6 +55,7 @@ import {
   isAdmin,
   relationToStudent,
   requireAnyRole,
+  requireClassReadAccess,
   requireClassTeacherAccess,
   requireCouncilChair,
   teachesClass,
@@ -62,7 +66,7 @@ import { badRequest, forbidden, notFound, unprocessable } from '../common/api-er
 import { lockAct } from '../common/locks';
 import { cancellationBy } from '../register/cancellation';
 import type { SchoolContext } from '../school-context/school-context';
-import { scrutinyMinutesOf } from '../school-settings/criteria';
+import { publishedOutcomeRulesOf, scrutinyMinutesOf } from '../school-settings/criteria';
 import { yearValidity } from '../students/validity';
 
 const REFUSALS = {
@@ -243,6 +247,7 @@ export class OutcomesService {
         periodName: period.name,
         isFinal: scrutiny.isFinal,
         closedAt: scrutiny.closedAt?.toISOString() ?? null,
+        publishedAt: scrutiny.publishedAt?.toISOString() ?? null,
         subjects: subjectRows,
         students: people.map(({ row, givenName, familyName }) => {
           const own = proposals.filter((p) => p.studentId === row.studentId);
@@ -284,7 +289,121 @@ export class OutcomesService {
     });
   }
 
-  /** The data of the report card of a closed scrutinio, for the family, the student, the staff. */
+  /**
+   * The chair publishes the tabellone of a closed final scrutinio to the families of the class
+   * (SCR-3): once, who and when recorded; never withdrawn nor rewritten.
+   */
+  publish(ctx: SchoolContext, scrutinyId: string): Promise<CreatedResponse> {
+    return this.actions.write(ctx, async (tx) => {
+      const [locked] = await tx
+        .select()
+        .from(scrutinies)
+        .where(eq(scrutinies.id, scrutinyId))
+        .for('update');
+      if (!locked) throw notFound('scrutiny_not_found', 'Scrutinio inesistente.');
+      if (!locked.isFinal)
+        throw unprocessable(
+          'not_final_scrutiny',
+          'Alle famiglie si pubblica il tabellone dello scrutinio finale.',
+        );
+      if (!locked.closedAt)
+        throw unprocessable('scrutiny_open', 'Il tabellone si pubblica a scrutinio chiuso.');
+      await requireCouncilChair(tx, ctx, locked.classGroupId);
+      if (locked.publishedAt)
+        throw unprocessable('outcomes_already_published', 'Il tabellone è già pubblicato.');
+      const publishedAt = new Date();
+      await tx
+        .update(scrutinies)
+        .set({ publishedAt, publishedBy: ctx.userId })
+        .where(eq(scrutinies.id, scrutinyId));
+      return {
+        result: { id: scrutinyId },
+        record: {
+          action: 'scrutiny.publish',
+          targetId: scrutinyId,
+          details: { classGroupId: locked.classGroupId, publishedAt: publishedAt.toISOString() },
+        },
+      };
+    });
+  }
+
+  /**
+   * The tabellone of the class as the families read it: the last published final scrutinio,
+   * only names and «ammesso / non ammesso» (Garante privacy). For whoever follows the class (its
+   * families, its students, its teachers, the administration), while the school keeps it visible.
+   */
+  publishedOutcomes(ctx: SchoolContext, classGroupId: string): Promise<PublishedOutcomes> {
+    return this.actions.read(ctx, async (tx) => {
+      const [cls] = await tx.select().from(classGroups).where(eq(classGroups.id, classGroupId));
+      if (!cls) throw notFound('class_not_found', 'Classe inesistente.');
+      await requireClassReadAccess(tx, ctx, classGroupId, todayInItaly());
+      const notPublished = () =>
+        notFound('outcomes_not_published', 'Il tabellone della classe non è pubblicato.');
+      const [row] = await tx
+        .select({ scrutiny: scrutinies, period: periods, year: schoolYears })
+        .from(scrutinies)
+        .innerJoin(periods, eq(periods.id, scrutinies.periodId))
+        .innerJoin(schoolYears, eq(schoolYears.id, periods.schoolYearId))
+        .where(
+          and(
+            eq(scrutinies.classGroupId, classGroupId),
+            eq(scrutinies.isFinal, true),
+            isNotNull(scrutinies.publishedAt),
+          ),
+        )
+        .orderBy(desc(scrutinies.publishedAt))
+        .limit(1);
+      const publishedAt = row?.scrutiny.publishedAt;
+      if (!row || !publishedAt) throw notPublished();
+      const rules = await publishedOutcomeRulesOf(tx);
+      if (!tabelloneVisible(publishedAt, new Date(), rules)) throw notPublished();
+      const people = await tx
+        .select({
+          studentId: scrutinyStudents.studentId,
+          outcome: scrutinyStudents.outcome,
+          givenName: students.givenName,
+          familyName: students.familyName,
+        })
+        .from(scrutinyStudents)
+        .innerJoin(students, eq(students.id, scrutinyStudents.studentId))
+        .where(eq(scrutinyStudents.scrutinyId, row.scrutiny.id))
+        .orderBy(asc(students.familyName), asc(students.givenName));
+      const deferred = await tx
+        .select({ studentId: deferredOutcomes.studentId, outcome: deferredOutcomes.outcome })
+        .from(deferredOutcomes)
+        .where(
+          and(
+            eq(deferredOutcomes.scrutinyId, row.scrutiny.id),
+            isNull(deferredOutcomes.cancelledAt),
+          ),
+        );
+      return {
+        scrutinyId: row.scrutiny.id,
+        classGroupId,
+        className: className(cls),
+        schoolYear: row.year.label,
+        periodName: row.period.name,
+        publishedAt: publishedAt.toISOString(),
+        students: people.flatMap((p) =>
+          p.outcome === null
+            ? []
+            : [
+                {
+                  studentId: p.studentId,
+                  givenName: p.givenName,
+                  familyName: p.familyName,
+                  outcome: publishedOutcome(
+                    p.outcome,
+                    deferred.find((d) => d.studentId === p.studentId)?.outcome ?? null,
+                    rules,
+                  ),
+                },
+              ],
+        ),
+      };
+    });
+  }
+
   /**
    * The report cards of a student: the closed scrutinies they are in, newest first. For the
    * family (not excluded), the student and the staff who may see the student; each one is read

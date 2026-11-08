@@ -5,6 +5,23 @@ Breve: i dettagli stanno nei commit e nei documenti.
 
 
 
+## 2026-11-08: tabellone pubblicato alle famiglie (SCR-3)
+
+Entrato: SCR-3. `POST scrutinies/:id/publish` (una volta, scrutinio finale chiuso, chi presiede il
+consiglio; chi e quando in `scrutinies.published_at`/`published_by`, trigger
+`registro_guard_tabellone_publish` contro una seconda pubblicazione, riga in `audit_log`),
+`GET classes/:id/published-outcomes` (solo nome ed esito, mai voti, medie, crediti o carenze; 404
+`outcomes_not_published` se non pubblicato o fuori dai giorni di visibilità), `publishedAt` in
+`GET scrutinies/:id/board`; scelte della scuola in `/school/tabellone-settings` (giudizio sospeso
+`shown`\|`pending`, giorni di pubblicazione, all'inizio senza limite) con il blocco «Tabellone alle
+famiglie» in Parametri; pulsante «Pubblica alle famiglie» negli Esiti e «Tabellone della classe» in
+`/famiglia/[sid]/pagelle`; dominio `publishedOutcome`/`tabelloneVisible` (+7 test). Migrazioni
+0188-0189. `pnpm check` verde con il database: dominio 554, db 157, api 643, web 12; specifica
+`scr-3.e2e.test.ts` (4) e `packages/db/src/tabellone.test.ts` (2) verdi.
+Aperto: e2e web del blocco «Tabellone alle famiglie» da rilanciare (API dev spenta all'integrazione);
+nessuna notifica alle famiglie alla pubblicazione; dopo il passaggio di classe il tabellone dell'anno
+prima non si raggiunge più da `/famiglia/[sid]/pagelle`; «Da verificare» in `docs/decisions.md`.
+
 ## 2026-11-08: giudizi di religione e dell'attività alternativa (SCR-2)
 
 Entrato: SCR-2. `POST scrutinies/:id/religion-judgements` (docente di religione della classe per

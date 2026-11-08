@@ -53,6 +53,8 @@ import {
   StaffDeciderSettingsSchema,
   type StaffLeaveSettings,
   StaffLeaveSettingsSchema,
+  type TabelloneSettings,
+  TabelloneSettingsSchema,
   type TextbookCapsSettings,
   TextbookCapsSettingsSchema,
   type TripSettings,
@@ -87,6 +89,7 @@ import {
   SCRUTINY_MINUTES,
   STAFF_DECIDERS,
   STAFF_LEAVE,
+  TABELLONE,
   TEXTBOOK_CAPS,
   TRIPS,
 } from './criteria';
@@ -491,5 +494,20 @@ export class SchoolSettingsController {
     @Body(new ZodValidationPipe(MeetingReminderSettingsSchema)) body: MeetingReminderSettings,
   ) {
     return this.settings.updateCriteria(ctx, MEETING_REMINDER, body);
+  }
+
+  /** The tabellone published to the families: a suspended judgement, days visible (SCR-3). */
+  @Get('tabellone-settings')
+  @ApiOkResponse({ schema: openApiSchema(TabelloneSettingsSchema) })
+  tabellone(@CurrentSchool() ctx: SchoolContext) {
+    return this.settings.criteria(ctx, TABELLONE);
+  }
+
+  @Post('tabellone-settings')
+  updateTabellone(
+    @CurrentSchool() ctx: SchoolContext,
+    @Body(new ZodValidationPipe(TabelloneSettingsSchema)) body: TabelloneSettings,
+  ) {
+    return this.settings.updateCriteria(ctx, TABELLONE, body);
   }
 }

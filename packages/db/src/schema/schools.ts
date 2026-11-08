@@ -129,6 +129,11 @@ export const schools = pgTable(
     // voice (SCR-2, a criterion of the collegio docenti); null = the register's suggestion
     // (packages/domain/src/scrutiny.ts › DEFAULT_RELIGION_JUDGEMENT_SCALE).
     religionJudgementScale: text('religion_judgement_scale').array(),
+    // The tabellone published to the families (SCR-3): how a suspended judgement reads before
+    // September (`shown` = «sospensione del giudizio», `pending` = «esito in attesa») and for how
+    // many days it stays visible (null = no limit). packages/domain/src/published-outcomes.ts.
+    tabelloneSuspension: text('tabellone_suspension').notNull().default('shown'),
+    tabelloneVisibleDays: smallint('tabellone_visible_days'),
     // What the guardians of a student of age still see, and whether they may justify.
     adultGuardianAccess: adultGuardianAccessEnum('adult_guardian_access').notNull().default('full'),
     adultGuardiansCanJustify: boolean('adult_guardians_can_justify').notNull().default(false),
@@ -277,6 +282,10 @@ export const schools = pgTable(
     check(
       'schools_religion_judgement_scale_check',
       sql`${t.religionJudgementScale} is null or cardinality(${t.religionJudgementScale}) between 2 and 12`,
+    ),
+    check(
+      'schools_tabellone_check',
+      sql`${t.tabelloneSuspension} in ('shown', 'pending') and (${t.tabelloneVisibleDays} is null or ${t.tabelloneVisibleDays} between 1 and 366)`,
     ),
     check(
       'schools_textbook_caps_check',

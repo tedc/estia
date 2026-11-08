@@ -38,7 +38,6 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | [AUTH-7](tasks/AUTH-7.md) | Nomina del dirigente senza un dirigente uscente | umano | — (serve l'umano: amministrazione della piattaforma) |
 | [REG-8](tasks/REG-8.md) | Provvedimenti: Statuto vigente dopo la L. 150/2024 | umano | — (serve un esperto: il testo vigente dello Statuto) |
 | [TT-2](tasks/TT-2.md) | Monte ore personalizzato per studente | difficile | — |
-| [SCR-3](tasks/SCR-3.md) | Tabellone pubblicato alle famiglie | difficile | — |
 | [REC-2](tasks/REC-2.md) | Comunicazione formale di non avvalimento dei corsi di recupero | difficile | — |
 | [FAM-1](tasks/FAM-1.md) | Consenso dello studente maggiorenne per area | difficile | — |
 | [ADM-1](tasks/ADM-1.md) | Un DSGA rilegge i flussi della segreteria digitale | umano | — (serve l'umano: un DSGA) |
@@ -293,6 +292,7 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | REG-3: chi ha firmato la lezione corregge l'argomento entro i giorni scelti dalla scuola (0 = il giorno stesso), il testo precedente resta in `lesson_topic_revisions`                | 2026-11-08 |
 | PERS-1: notifiche dello sportello del personale a chi decide (anche il delegato in vigore) e al richiedente, solo l'id; la scuola sceglie se avvisare il dirigente delle domande delegate al vicario | 2026-11-08 |
 | PERS-2: allegati alla domanda del personale (`staff_request`): allega il richiedente finché la domanda attende, leggono lui e chi la decide (CONF-1 o delega datata in vigore, PERS-5), non la segreteria | 2026-11-08 |
+| SCR-3: tabellone pubblicato alle famiglie dopo lo scrutinio finale chiuso, una volta, da chi presiede; solo nome ed esito, mai voti; la scuola sceglie come compare il giudizio sospeso e per quanti giorni resta visibile | 2026-11-08 |
 | SCR-2: giudizi di religione e dell'attività alternativa nello scrutinio, scritti dal loro docente con la scala della scuola, fuori dalla media; la pagella non li mostra ancora | 2026-11-08 |
 | SCR-1: chi presiede il consiglio ricalcola medie e proposte dello scrutinio aperto con i voti messi o annullati dopo l'apertura; la scuola sceglie se le proposte scritte dal docente restano o sono sostituite; blocco «Scrutini» nei parametri | 2026-11-08 |
 | MEE-3: colloqui online con il collegamento visto solo dal docente e da chi ha prenotato; promemoria a chi prenota quando lo sceglie la scuola (giorni prima e ora, default il giorno prima alle 18:00), tolto se si annulla | 2026-11-08 |

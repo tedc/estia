@@ -2340,3 +2340,18 @@ discreto, buono, distinto, ottimo»). I giudizi già scritti restano con le loro
 **Da verificare**: la scala di legge e quella in uso (DPR 122/2009, art. 2; C.M. sulla nota
 separata), con il collegio docenti; e se basta mostrare nel tabellone ai docenti della classe chi si
 avvale dell'IRC (dato di categoria particolare, GDPR art. 9) o se va limitato: da confermare con il DPO.
+
+## 2026-11-08 — Il tabellone pubblicato alle famiglie (SCR-3)
+
+Il presidente del consiglio (coordinatore o presidenza) pubblica il tabellone dello scrutinio
+finale chiuso con `POST /scrutinies/:id/publish`: una volta, chi e quando in `scrutinies.published_at`
+e `published_by`, mai ritirato né riscritto (trigger), riga in `audit_log`. Famiglie, studenti e
+docenti della classe lo leggono con `GET /classes/:id/published-outcomes`: solo nome, cognome ed
+esito (Garante privacy, «La scuola a prova di privacy»): mai voti, medie, crediti, carenze né il
+motivo di una non ammissione; l'anno non valido per le assenze si legge «non ammesso». Dopo il
+completamento di settembre il tabellone mostra l'esito deciso. Due scelte sono della scuola
+(`GET/POST /school/tabellone-settings`, blocco in `/segreteria/parametri`): come compare il giudizio
+sospeso prima di settembre (`shown` «sospensione del giudizio», senza materie, all'inizio; oppure
+`pending` «esito in attesa») e per quanti giorni il tabellone resta visibile (all'inizio senza
+limite). **Da verificare**: quale lettura del giudizio sospeso indica il Garante e se c'è un
+periodo massimo di pubblicazione da proporre come valore iniziale.

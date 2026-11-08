@@ -141,6 +141,8 @@ export const ScrutinyBoardSchema = z.object({
   periodName: z.string(),
   isFinal: z.boolean(),
   closedAt: z.string().nullable(),
+  /** When the tabellone went to the families (SCR-3); `null` = not published. */
+  publishedAt: z.string().nullable(),
   subjects: z.array(z.object({ id: z.string(), name: z.string() })),
   students: z.array(
     z.object({
@@ -269,3 +271,35 @@ export type SetBehaviour = z.infer<typeof SetBehaviourSchema>;
 export type CloseScrutiny = z.infer<typeof CloseScrutinySchema>;
 export type ScrutinySummary = z.infer<typeof ScrutinySummarySchema>;
 export type Scrutiny = z.infer<typeof ScrutinySchema>;
+
+// Kept in sync with packages/domain/src/published-outcomes.ts (a test in apps/api checks it).
+export const SUSPENSION_READINGS = ['shown', 'pending'] as const;
+export const PUBLISHED_OUTCOMES = [
+  'admitted',
+  'not_admitted',
+  'suspended_judgement',
+  'pending',
+] as const;
+
+/**
+ * The tabellone published to the families of the class (SCR-3, Garante privacy): only the name
+ * and «ammesso / non ammesso» (or how the school reads a suspended judgement), never grades,
+ * average, credit or the subjects to recover. `GET /classes/:id/published-outcomes`.
+ */
+export const PublishedOutcomesSchema = z.object({
+  scrutinyId: z.string(),
+  classGroupId: z.string(),
+  className: z.string(),
+  schoolYear: z.string(),
+  periodName: z.string(),
+  publishedAt: z.string(),
+  students: z.array(
+    z.object({
+      studentId: z.string(),
+      givenName: z.string(),
+      familyName: z.string(),
+      outcome: z.enum(PUBLISHED_OUTCOMES),
+    }),
+  ),
+});
+export type PublishedOutcomes = z.infer<typeof PublishedOutcomesSchema>;

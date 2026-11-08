@@ -1317,6 +1317,20 @@
       "when": 1794161337474,
       "tag": "0187_religion_judgements_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 188,
+      "version": "7",
+      "when": 1794162425977,
+      "tag": "0188_tabellone",
+      "breakpoints": true
+    },
+    {
+      "idx": 189,
+      "version": "7",
+      "when": 1794162438754,
+      "tag": "0189_tabellone_rls",
+      "breakpoints": true
     }
   ]
 }

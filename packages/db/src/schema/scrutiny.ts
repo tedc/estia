@@ -36,9 +36,17 @@ export const scrutinies = pgTable(
       .references(() => users.id),
     closedAt: timestamp('closed_at', { withTimezone: true }),
     closedBy: text('closed_by').references(() => users.id),
+    // The tabellone published to the families of the class (SCR-3): once, after closing, by the
+    // chair of the council; never withdrawn nor rewritten (trigger in the migration).
+    publishedAt: timestamp('published_at', { withTimezone: true }),
+    publishedBy: text('published_by').references(() => users.id),
   },
   (t) => [
     tenantKey('scrutinies', t),
+    check(
+      'scrutinies_published_check',
+      sql`${t.publishedAt} is null or (${t.closedAt} is not null and ${t.publishedBy} is not null and ${t.publishedAt} >= ${t.closedAt})`,
+    ),
     unique('scrutinies_period_class_unique').on(t.schoolId, t.periodId, t.classGroupId),
     sameSchool('scrutinies_period_fk', { schoolId: t.schoolId, column: t.periodId }, periods),
     sameSchool(

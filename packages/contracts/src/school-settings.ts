@@ -4,6 +4,7 @@ import { PUBLIC_NOTICE_KINDS } from './albo';
 import { BODY_KINDS } from './bodies';
 import { ClockSchema } from './common';
 import { RoleSchema } from './me';
+import { SUSPENSION_READINGS } from './scrutiny';
 import { DELEGATE_ROLES } from './staff-requests';
 
 /**
@@ -378,3 +379,14 @@ export const ReligionJudgementSettingsViewSchema = ReligionJudgementSettingsSche
   defaults: ReligionJudgementSettingsSchema,
 });
 export type ReligionJudgementSettingsView = z.infer<typeof ReligionJudgementSettingsViewSchema>;
+
+/**
+ * The tabellone published to the families (SCR-3): how a suspended judgement reads before the
+ * September completion (`shown` = «sospensione del giudizio», `pending` = «esito in attesa»)
+ * and for how many days it stays visible after the publication (`null` = no limit).
+ */
+export const TabelloneSettingsSchema = z.object({
+  suspension: z.enum(SUSPENSION_READINGS),
+  visibleDays: z.number().int().min(1).max(366).nullable(),
+});
+export type TabelloneSettings = z.infer<typeof TabelloneSettingsSchema>;
