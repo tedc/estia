@@ -14,9 +14,11 @@ import type {
 import { schools, type TenantTransaction } from '@registro/db';
 import {
   ATA_ROLES,
+  type AttendanceOptions,
   type BodyKind,
   type CoverCriterion,
   checkCoverCriteria,
+  DEFAULT_ATTENDANCE_OPTIONS,
   DEFAULT_COVER_CRITERIA,
   DEFAULT_HOURS_REQUIREMENTS,
   DEFAULT_QUORUM_RULES,
@@ -80,12 +82,17 @@ export const RISK: CriteriaGroup<RiskSettings> = {
     gradeDrop: Number(s.riskGradeDrop),
     disciplinaryNotes: s.riskDisciplinaryNotes,
     insufficientSubjects: s.riskInsufficientSubjects,
+    attendanceWarningShare: Number(s.attendanceWarningShare),
   }),
   write: (i) => ({
     riskAbsenceShare: i.absenceShare.toFixed(2),
     riskGradeDrop: i.gradeDrop.toFixed(1),
     riskDisciplinaryNotes: i.disciplinaryNotes,
     riskInsufficientSubjects: i.insufficientSubjects,
+    // Older clients do not send it: the school keeps the share it has.
+    ...(i.attendanceWarningShare === undefined
+      ? {}
+      : { attendanceWarningShare: i.attendanceWarningShare.toFixed(2) }),
   }),
 };
 
@@ -246,6 +253,14 @@ async function schoolOf(tx: TenantTransaction): Promise<School | undefined> {
 export async function riskThresholdsOf(tx: TenantTransaction): Promise<RiskThresholds> {
   const school = await schoolOf(tx);
   return school ? RISK.read(school) : DEFAULT_RISK_THRESHOLDS;
+}
+
+/** When a student is «at risk» of losing the year in the school of the transaction. */
+export async function attendanceOptionsOf(tx: TenantTransaction): Promise<AttendanceOptions> {
+  const school = await schoolOf(tx);
+  return school
+    ? { warningShare: Number(school.attendanceWarningShare) }
+    : DEFAULT_ATTENDANCE_OPTIONS;
 }
 
 /** The yearly hours the classes of the school must reach, for `hoursProgress`. */

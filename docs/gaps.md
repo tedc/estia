@@ -89,7 +89,6 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | ID | Scheda | Livello | Chi |
 |----|--------|---------|-----|
 | [SUB-6](tasks/SUB-6.md) | Anticipi, entrate posticipate e uscite anticipate nel cruscotto delle supplenze | difficile | — |
-| [CONF-2](tasks/CONF-2.md) | Soglia di allerta per le assenze | facile | — |
 | [CONF-3](tasks/CONF-3.md) | Modalità di notifica predefinite della scuola | media | — |
 | [CONF-4](tasks/CONF-4.md) | Chi può pubblicare comunicazioni e a chi | media | — |
 | [CONF-5](tasks/CONF-5.md) | Categorie di nota della scuola | difficile | — |
@@ -297,6 +296,7 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | COMP-2: nomine del DS sul budget, protocollate, accettate o rifiutate dal personale nel registro | 2026-11-03 |
 | PERS-8: fascicolo del personale (stato giuridico con la storia, titoli, fascicolo personale nel protocollo) | 2026-11-04 |
 | CONF-1: chi decide ferie e permessi lo sceglie la scuola (ATA: DSGA o dirigente; docenti: dirigente o vicario su delega del solo dirigente) | 2026-11-08 |
+| CONF-2: la soglia «vicino al limite di assenze» la sceglie la scuola (0,80 predefinito) | 2026-11-08 |
 | SUB-4: cruscotto delle supplenze per plesso («verifica la sede») e ore a disposizione con il tipo (ora «D», potenziamento, progetto) | 2026-11-07 |
 | SUB-1: avviso al supplente (subito, anche email) con presa visione, visibile nel cruscotto | 2026-11-07 |
 | ORA-4 (prima parte): schermata `/segreteria/orario/generatore` con dati, bozze per classe, docente e aula, pubblicazione | 2026-11-07 |

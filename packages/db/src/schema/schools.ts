@@ -50,6 +50,11 @@ export const schools = pgTable(
     riskGradeDrop: numeric('risk_grade_drop', { precision: 3, scale: 1 }).notNull().default('1'),
     riskDisciplinaryNotes: smallint('risk_disciplinary_notes').notNull().default(3),
     riskInsufficientSubjects: smallint('risk_insufficient_subjects').notNull().default(3),
+    // Share of the allowed absences from which a student is «at risk» of losing the year
+    // (packages/domain/src/attendance.ts); the three quarters of attendance are of the law.
+    attendanceWarningShare: numeric('attendance_warning_share', { precision: 3, scale: 2 })
+      .notNull()
+      .default('0.80'),
     // Hours a year of Educazione civica (L. 92/2019: 33) and orientation (DM 328/2022: 30).
     civicEducationMinutes: smallint('civic_education_minutes').notNull().default(1980),
     orientationMinutes: smallint('orientation_minutes').notNull().default(1800),
@@ -166,6 +171,10 @@ export const schools = pgTable(
     check(
       'schools_risk_check',
       sql`${t.riskAbsenceShare} > 0 and ${t.riskAbsenceShare} <= 1 and ${t.riskGradeDrop} > 0 and ${t.riskDisciplinaryNotes} > 0 and ${t.riskInsufficientSubjects} > 0`,
+    ),
+    check(
+      'schools_attendance_warning_share_check',
+      sql`${t.attendanceWarningShare} > 0 and ${t.attendanceWarningShare} <= 1`,
     ),
     check('schools_tie_rule_check', sql`${t.tieRule} in ('chair_prevails', 'rejected')`),
     check('schools_staff_ata_decider_check', sql`${t.staffAtaDecider} in ('dsga', 'principal')`),

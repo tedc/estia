@@ -1,0 +1,2 @@
+ALTER TABLE "schools" ADD COLUMN "attendance_warning_share" numeric(3, 2) DEFAULT '0.80' NOT NULL;--> statement-breakpoint
+ALTER TABLE "schools" ADD CONSTRAINT "schools_attendance_warning_share_check" CHECK ("schools"."attendance_warning_share" > 0 and "schools"."attendance_warning_share" <= 1);

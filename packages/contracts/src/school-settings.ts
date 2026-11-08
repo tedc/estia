@@ -46,6 +46,12 @@ export const RiskSettingsSchema = z.object({
   gradeDrop: z.number().gt(0).max(9).multipleOf(0.1),
   disciplinaryNotes: z.number().int().min(1).max(50),
   insufficientSubjects: z.number().int().min(1).max(14),
+  /**
+   * Share of the allowed absences (a quarter of the monte ore, DPR 122/2009 art. 14 c. 7) from
+   * which a student is «vicino al limite» for the teacher, the family and the statistics
+   * (0.8 = 80%). Always in the answer; a client that does not send it keeps the current one.
+   */
+  attendanceWarningShare: z.number().gt(0).max(1).multipleOf(0.01).optional(),
 });
 
 /** Hours a year of Educazione civica and orientation each class must reach (REG-11). */

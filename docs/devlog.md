@@ -5,6 +5,17 @@ Breve: i dettagli stanno nei commit e nei documenti.
 
 
 
+## 2026-11-08: la soglia «vicino al limite di assenze» la sceglie la scuola (CONF-2)
+
+Entrato: CONF-2. Colonna `schools.attendance_warning_share` (0,80, fra 0 escluso e 1) nel gruppo
+`RISK` (`attendanceWarningShare` in `GET`/`POST school/risk-settings`, facoltativo nel `POST`), letta da
+`yearValidity`: cruscotto del docente, famiglia, statistiche e scrutinio; migrazioni 0145-0146.
+Blocco «Assenze e rischio di abbandono» in `/segreteria/parametri`, con anche le soglie di rischio
+(prima senza schermata). `pnpm check` con il database: dominio 450, db 124, api 519, web 9; e2e web
+dei parametri verdi in dev. Aperto: `RiskSettingsSchema` unico per ingresso e uscita (il campo è
+facoltativo anche nella risposta); e2e web «il docente di religione firma la lezione solo per il
+suo gruppo» ancora rosso in dev (domenica), non toccato.
+
 ## 2026-11-08: chi decide ferie e permessi lo sceglie la scuola (CONF-1)
 
 Entrato: CONF-1. Colonne `schools.staff_ata_decider` (`dsga`|`principal`), `staff_teacher_decider`

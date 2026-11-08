@@ -582,6 +582,26 @@ test('parametri: il dirigente sceglie chi decide ferie e permessi del personale'
   await expect(page.getByRole('status').filter({ hasText: 'Scelta salvata' }).last()).toBeVisible();
 });
 
+test('parametri: la presidenza sceglie da quando uno studente è vicino al limite di assenze', async ({
+  page,
+}) => {
+  await signInWithPassword(page, demo().principalEmail);
+  await page.waitForURL(/\/(oggi|segreteria)$/);
+  await page.goto('/segreteria/parametri');
+  const share = page.getByLabel(/«Vicino al limite» da questa quota/);
+  await expect(share).toHaveValue('80');
+  const form = page.locator('form').filter({ has: share });
+  for (const value of ['70', '80']) {
+    await share.fill(value);
+    await form.getByRole('button', { name: 'Salva' }).click();
+    await expect(
+      page.getByRole('status').filter({ hasText: 'Soglie di assenze e rischio salvate' }).last(),
+    ).toBeVisible();
+    await expect(page.getByLabel(/«Vicino al limite» da questa quota/)).toHaveValue(value);
+  }
+  await expectAccessible(page);
+});
+
 test('recupero: la segreteria crea uno sportello, il docente registra un incontro, la famiglia lo vede', async ({
   page,
   context,

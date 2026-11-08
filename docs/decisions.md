@@ -1895,3 +1895,19 @@ vice_principal`, deciso da chi ha il ruolo effettivo di vicario); il dirigente p
   si modifica solo con il ruolo di dirigente.
 - La delega datata e protocollata di PERS-5 resta da fare e potrà sostituire o affiancare questa
   scelta permanente.
+
+## 2026-11-08 — La soglia «vicino al limite di assenze» la sceglie la scuola (CONF-2)
+
+**Contesto.** Il registro segnalava uno studente «vicino al limite» quando aveva fatto l'80%
+delle assenze consentite (`DEFAULT_ATTENDANCE_OPTIONS.warningShare`), fisso nel codice: il
+segnale arriva al docente, alla famiglia e nelle statistiche, e una scuola può volerlo prima o dopo.
+
+**Decisione.** Colonna `schools.attendance_warning_share` (numeric, maggiore di 0 e al più 1,
+predefinito 0,80) nel gruppo `RISK` (`GET/POST school/risk-settings`, campo
+`attendanceWarningShare`), letta da `yearValidity` e passata ad `attendanceValidity`. La cambia la
+presidenza da «Parametri della scuola»; ogni modifica è in `audit_log` (`school.risk_settings`).
+I 3/4 di frequenza restano una costante: sono di legge (DPR 122/2009, art. 14, c. 7).
+Migrazioni 0145-0146.
+
+**Compatibilità.** Nel corpo del `POST` il campo è facoltativo: un client che non lo manda lascia
+la soglia della scuola com'è. Nella risposta c'è sempre.
