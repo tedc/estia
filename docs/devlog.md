@@ -5,6 +5,19 @@ Breve: i dettagli stanno nei commit e nei documenti.
 
 
 
+## 2026-11-08: chi pubblica le comunicazioni lo sceglie la scuola (CONF-4)
+
+Entrato: CONF-4. Chi pubblica le comunicazioni per ambito è una scelta della scuola (`PublishPolicy`
+in `mayPublish`, colonne `publish_*_rule` su `schools`, migrazioni 0149-0150, `GET`/`POST
+school/communication-settings`, blocco «Chi pubblica le comunicazioni» in Parametri). Il referente
+di plesso può scrivere al suo plesso, la classe si può riservare al coordinatore; predefinito come
+prima. «Nuova comunicazione» mostra al personale gli ambiti che la scuola non riserva
+all'amministrazione (l'API decide chi è il referente o il coordinatore). `pnpm check` con il
+database: dominio 457, db 125, api 531, web 10; e2e web «calendario e parametri» verde in dev.
+Aperto: le circolari protocollate non passano da `mayPublish`; la schermata non sa ancora se la
+persona è proprio il referente o il coordinatore (servirebbe «che cosa posso pubblicare»); e2e «il
+docente di religione…» rosso nel giro completo, verde da solo.
+
 ## 2026-11-08: la scuola sceglie come avvisa chi non ha scelto (CONF-3)
 
 Entrato: CONF-3. Tabella `school_notification_defaults` (RLS, chiave scuola-tipo-canale, niente

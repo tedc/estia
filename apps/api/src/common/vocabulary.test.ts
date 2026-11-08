@@ -76,6 +76,10 @@ describe('contracts repeat the domain vocabularies of the modules', () => {
     ['AVAILABILITY_KINDS', contracts.AVAILABILITY_KINDS, domain.AVAILABILITY_KINDS],
     ['COVER_CRITERIA', contracts.COVER_CRITERIA, domain.COVER_CRITERIA],
     ['ATA_ROLES', contracts.ATA_ROLES, domain.ATA_ROLES],
+    ['SCHOOL_PUBLISH_RULES', contracts.SCHOOL_PUBLISH_RULES, domain.SCHOOL_PUBLISH_RULES],
+    ['CAMPUS_PUBLISH_RULES', contracts.CAMPUS_PUBLISH_RULES, domain.CAMPUS_PUBLISH_RULES],
+    ['CLASS_PUBLISH_RULES', contracts.CLASS_PUBLISH_RULES, domain.CLASS_PUBLISH_RULES],
+    ['PEOPLE_PUBLISH_RULES', contracts.PEOPLE_PUBLISH_RULES, domain.PEOPLE_PUBLISH_RULES],
     [
       'TIMETABLE_DRAFT_STATUSES',
       contracts.TIMETABLE_DRAFT_STATUSES,

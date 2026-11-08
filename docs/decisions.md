@@ -1926,3 +1926,19 @@ costanti restano solo come suggerimento iniziale (`registerDefaultMode`). La pre
 `audit_log` (`school.notification_defaults`). L'invito non è una scelta e resta fuori. Le righe si
 cambiano, non si cancellano: per tornare al suggerimento si salva il modo suggerito. Una scuola che
 ha salvato un modo lo tiene anche se il suggerimento del registro cambia. Migrazioni 0147-0148.
+
+## 2026-11-08 — Chi pubblica le comunicazioni lo sceglie la scuola (CONF-4)
+
+`mayPublish(scope, publisher, policy)` riceve la `PublishPolicy` della scuola, una regola per
+ambito: scuola `admin` | `staff`; plesso `admin` | `site_head` (il referente di quel plesso,
+incarico `site_head` dell'organigramma in vigore oggi) | `staff`; classe `admin` | `coordinator`
+(il coordinatore della classe, come `isClassCoordinator`) | `class_teachers`; persone `admin` |
+`staff`. Presidenza e segreteria possono sempre, le famiglie e gli studenti mai, qualunque sia la
+regola. Il predefinito è la regola di prima (scuola e plesso solo l'amministrazione, classe i suoi
+docenti, persone il personale). Quattro colonne `publish_*_rule` su `schools` (gruppo
+`COMMUNICATIONS` di `criteria.ts`, `GET`/`POST school/communication-settings`), cambiate dalla
+presidenza nei Parametri; ogni modifica in `audit_log` (`school.communication_settings`). Un valore
+che il registro non conosce più si legge come `admin`: la regola più stretta, mai una più larga.
+Nuovi codici di rifiuto, solo aggiunti: `site_head_required`, `class_coordinator_required`. La
+schermata «Nuova comunicazione» offre al personale gli ambiti la cui regola non è `admin`; chi sia
+il referente o il coordinatore lo decide l'API. Migrazioni 0149-0150.

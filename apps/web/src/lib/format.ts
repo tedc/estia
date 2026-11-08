@@ -628,3 +628,15 @@ export const EMPLOYMENT_KIND_LABELS: Record<string, string> = {
   short_term: 'Supplenza breve e saltuaria',
   other: 'Altro',
 };
+
+/**
+ * Who may publish communications to a scope (`CommunicationSettings`), for the presidenza that
+ * chooses it. The administration always may: «Solo la presidenza» means nobody else.
+ */
+export const PUBLISH_RULE_LABELS: Record<string, string> = {
+  admin: 'Solo la presidenza e la segreteria',
+  site_head: 'Anche il referente di quel plesso',
+  coordinator: 'Anche il coordinatore della classe',
+  class_teachers: 'Anche ogni docente della classe',
+  staff: 'Anche tutto il personale',
+};

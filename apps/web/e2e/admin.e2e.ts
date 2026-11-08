@@ -577,6 +577,30 @@ test('calendario e parametri: la presidenza aggiunge una chiusura e vede i param
   await expect(page.getByRole('button', { name: new RegExp(`${absenceByEmail}$`) })).toContainText(
     'Nel riepilogo del giorno',
   );
+  // CONF-4: the head of a plesso may write to it; then back to the rule before.
+  const publishers = page.locator('form').filter({ hasText: 'A un plesso' });
+  await pick(publishers, 'A un plesso', 'site_head');
+  await page.getByRole('button', { name: 'Salva chi pubblica' }).click();
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Regole delle comunicazioni salvate' }),
+  ).toBeVisible();
+  // A teacher now finds «Un plesso» in «Nuova comunicazione»; the API checks the assignment.
+  await signOut(page);
+  await signInWithPassword(page, demo().teacherEmail);
+  await expect(page).toHaveURL(/\/oggi$/);
+  await page.goto('/comunicazioni/nuova');
+  await expect(page.getByRole('radio', { name: 'Un plesso' })).toBeVisible();
+  await expect(page.getByRole('radio', { name: 'Tutta la scuola' })).toHaveCount(0);
+  await expectAccessible(page);
+  await signOut(page);
+  await signInWithPassword(page, demo().principalEmail);
+  await page.waitForURL(/\/(oggi|segreteria)$/);
+  await page.goto('/segreteria/parametri');
+  await pick(publishers, 'A un plesso', 'admin');
+  await page.getByRole('button', { name: 'Salva chi pubblica' }).click();
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Regole delle comunicazioni salvate' }).last(),
+  ).toBeVisible();
 });
 
 test('parametri: il dirigente sceglie chi decide ferie e permessi del personale', async ({

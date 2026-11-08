@@ -1044,6 +1044,20 @@
       "when": 1794138295269,
       "tag": "0148_school_notification_defaults_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 149,
+      "version": "7",
+      "when": 1794138753535,
+      "tag": "0149_school_publish_rules",
+      "breakpoints": true
+    },
+    {
+      "idx": 150,
+      "version": "7",
+      "when": 1794138763326,
+      "tag": "0150_school_publish_rules_rls",
+      "breakpoints": true
     }
   ]
 }

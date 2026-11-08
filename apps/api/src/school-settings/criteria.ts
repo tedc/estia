@@ -1,4 +1,5 @@
 import type {
+  CommunicationSettings,
   CoverSettings,
   DeliberationSettings,
   GradeScaleSettings,
@@ -16,20 +17,26 @@ import {
   ATA_ROLES,
   type AttendanceOptions,
   type BodyKind,
+  CAMPUS_PUBLISH_RULES,
+  CLASS_PUBLISH_RULES,
   type CoverCriterion,
   checkCoverCriteria,
   DEFAULT_ATTENDANCE_OPTIONS,
   DEFAULT_COVER_CRITERIA,
   DEFAULT_HOURS_REQUIREMENTS,
+  DEFAULT_PUBLISH_POLICY,
   DEFAULT_QUORUM_RULES,
   DEFAULT_RISK_THRESHOLDS,
   DEFAULT_STAFF_DECIDER_POLICY,
   DEFAULT_STAFF_LEAVE_RULES,
   DEFAULT_TIE_RULE,
   type HoursRequirement,
+  PEOPLE_PUBLISH_RULES,
+  type PublishPolicy,
   type QuorumRule,
   type RiskThresholds,
   type Role,
+  SCHOOL_PUBLISH_RULES,
   type StaffDeciderPolicy,
   type StaffLeaveRules,
   type TieRule,
@@ -201,6 +208,36 @@ export const STAFF_DECIDERS: CriteriaGroup<StaffDeciderSettings> = {
 export async function staffDeciderPolicyOf(tx: TenantTransaction): Promise<StaffDeciderPolicy> {
   const school = await schoolOf(tx);
   return school ? STAFF_DECIDERS.read(school) : DEFAULT_STAFF_DECIDER_POLICY;
+}
+
+/**
+ * Who may publish communications to each scope besides the administration (CONF-4). A value the
+ * register no longer knows reads as 'admin': the narrowest rule, never a wider one.
+ */
+export const COMMUNICATIONS: CriteriaGroup<CommunicationSettings> = {
+  action: 'school.communication_settings',
+  read: (s) => ({
+    school: oneOf(s.publishSchoolRule, SCHOOL_PUBLISH_RULES),
+    campus: oneOf(s.publishCampusRule, CAMPUS_PUBLISH_RULES),
+    class: oneOf(s.publishClassRule, CLASS_PUBLISH_RULES),
+    people: oneOf(s.publishPeopleRule, PEOPLE_PUBLISH_RULES),
+  }),
+  write: (i) => ({
+    publishSchoolRule: i.school,
+    publishCampusRule: i.campus,
+    publishClassRule: i.class,
+    publishPeopleRule: i.people,
+  }),
+};
+
+function oneOf<const T extends readonly string[]>(stored: string, allowed: T): T[number] | 'admin' {
+  return (allowed as readonly string[]).includes(stored) ? (stored as T[number]) : 'admin';
+}
+
+/** Who may publish to each scope in the school of the transaction, for `mayPublish`. */
+export async function publishPolicyOf(tx: TenantTransaction): Promise<PublishPolicy> {
+  const school = await schoolOf(tx);
+  return school ? COMMUNICATIONS.read(school) : DEFAULT_PUBLISH_POLICY;
 }
 
 function knownCriteria(stored: readonly string[]): CoverCriterion[] {

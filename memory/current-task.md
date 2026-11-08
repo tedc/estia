@@ -29,8 +29,9 @@ un e2e. Il commit rilancia `pnpm check` da solo.
 cruscotto delle supplenze ora si configura (tipi di ora e criteri in ordine). CONF-1 fatta l'8/11 (chi decide
 ferie e permessi, lo cambia solo il dirigente; migrazioni 0143-0144). CONF-2 fatta l'8/11 (soglia
 «vicino al limite di assenze» della scuola; migrazioni 0145-0146). CONF-3 fatta l'8/11 (modo
-delle notifiche di chi non ha scelto deciso dalla scuola; migrazioni 0147-0148). Prossimo: le schede
-`CONF-4`…`CONF-10` (scelte fisse trovate dalla revisione), una alla volta, poi SUB-6.
+delle notifiche di chi non ha scelto deciso dalla scuola; migrazioni 0147-0148). CONF-4 fatta l'8/11
+(chi pubblica le comunicazioni per ambito; migrazioni 0149-0150). Prossimo: le schede
+`CONF-5`…`CONF-10` (scelte fisse trovate dalla revisione), una alla volta, poi SUB-6.
 
 0. **Generatore dell'orario** (richiesta dell'umano del 4/11, `docs/plans/2026-11-04-generatore-orario.md`):
    motore (ORA-1), dati (ORA-2), bozze dal worker (ORA-3), schermata e pubblicazione

@@ -66,6 +66,17 @@ export type AssessmentKind = (typeof ASSESSMENT_KINDS)[number];
 export const COMMUNICATION_SCOPES = ['school', 'class', 'people', 'campus'] as const;
 export type CommunicationScope = (typeof COMMUNICATION_SCOPES)[number];
 
+/**
+ * Who may publish a communication of a scope (CONF-4), besides the administration, which always
+ * may: `site_head` = the head of that plesso (incarico of the organigram), `coordinator` = the
+ * coordinator of the class, `class_teachers` = every teacher of the class, `staff` = any member
+ * of the staff, `admin` = only the administration. Each scope allows some of them.
+ */
+export const SCHOOL_PUBLISH_RULES = ['admin', 'staff'] as const;
+export const CAMPUS_PUBLISH_RULES = ['admin', 'site_head', 'staff'] as const;
+export const CLASS_PUBLISH_RULES = ['admin', 'coordinator', 'class_teachers'] as const;
+export const PEOPLE_PUBLISH_RULES = ['admin', 'staff'] as const;
+
 /** Within a class: its teachers, the guardians of its students, its students. */
 export const CLASS_AUDIENCES = ['teachers', 'guardians', 'students'] as const;
 export type ClassAudience = (typeof CLASS_AUDIENCES)[number];

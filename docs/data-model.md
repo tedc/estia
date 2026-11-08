@@ -136,6 +136,7 @@
 | `notification_preferences` | —    | scelta di una persona per tipo e canale (subito, riepilogo, niente); senza riga vale la scelta della scuola |
 | `school_notification_defaults` | — | scelta della scuola per tipo e canale, per chi non ha scelto (CONF-3); la cambia la presidenza, ogni modifica in `audit_log`; senza riga vale il suggerimento del registro (push subito, email nel riepilogo, supplenza subito su entrambi) |
 | `schools`              | —        | in più `digest_time` (ora del riepilogo giornaliero, default 18:00) |
+| `schools`              | —        | in più `publish_school_rule`, `publish_campus_rule`, `publish_class_rule`, `publish_people_rule`: chi pubblica comunicazioni per ambito oltre alla presidenza (default `admin`, `admin`, `class_teachers`, `staff`; `site_head` = il referente di quel plesso nell'organigramma, CONF-4) |
 | `attachments`          | `att`    | file allegato a un atto (comunicazione, compito, modulo, PEI/PDP, verbale dello scrutinio): nome pulito, tipo letto dal contenuto, dimensione, SHA-256, chiave di storage fatta dal server; si ritira, mai cancellato |
 | `school_documents`     | `doc`    | documento di una cattedra (piano di lavoro, programma svolto, relazione finale) o di una classe quinta (documento del 15 maggio), con lo stato bozza → consegnato → approvato; approvato è definitivo |
 | `document_versions`    | `dov`    | versione del testo di un documento: solo aggiunta, e solo in bozza |
