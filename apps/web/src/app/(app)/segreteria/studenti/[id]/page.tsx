@@ -249,8 +249,14 @@ export default function OfficeStudentPage() {
       >
         {data.family.isAdult ? (
           <p className="callout accent" style={{ marginTop: 12 }}>
-            Studente maggiorenne dal {formatDate(data.family.adulthoodDate)}: i genitori vedono il
-            registro secondo le regole della scuola.
+            Studente maggiorenne dal {formatDate(data.family.adulthoodDate)}:{' '}
+            {data.family.studentConsent
+              ? `per sua scelta (${formatInstant(data.family.studentConsent.decidedAt)}) i genitori ${
+                  data.family.studentConsent.record ? 'vedono' : 'non vedono'
+                } il registro e ${
+                  data.family.studentConsent.communications ? 'ricevono' : 'non ricevono'
+                } le comunicazioni.`
+              : 'i genitori vedono il registro secondo le regole della scuola.'}
           </p>
         ) : null}
         {data.family.guardians.length + liveDelegations.length === 0 ? (

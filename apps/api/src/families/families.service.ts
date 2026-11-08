@@ -4,11 +4,14 @@ import type {
   CreatedResponse,
   CreatePickupDelegation,
   DenyGuardianAccess,
+  GuardianConsent,
+  GuardianConsentState,
   GuardianSettings,
   PickupDelegation,
   StudentGuardians,
 } from '@registro/contracts';
 import {
+  adultStudentConsents,
   guardianships,
   pickupDelegations,
   schools,
@@ -29,7 +32,13 @@ import {
 } from '../common/access';
 import { SchoolActions } from '../common/actions';
 import { badRequest, forbidden, notFound } from '../common/api-errors';
-import { guardianMayAct } from '../common/guardians';
+import {
+  consentHistory,
+  guardianMayAct,
+  guardianPolicy,
+  type StoredConsent,
+  studentConsents,
+} from '../common/guardians';
 import { cancellationBy, cancellationOf } from '../register/cancellation';
 import type { SchoolContext } from '../school-context/school-context';
 
@@ -48,16 +57,33 @@ export class FamiliesService {
         .select({
           adultGuardianAccess: schools.adultGuardianAccess,
           adultGuardiansCanJustify: schools.adultGuardiansCanJustify,
+          adultStudentsChoose: schools.adultStudentsChoose,
         })
         .from(schools);
-      return school ?? { adultGuardianAccess: 'full', adultGuardiansCanJustify: false };
+      return (
+        school ?? {
+          adultGuardianAccess: 'full',
+          adultGuardiansCanJustify: false,
+          adultStudentsChoose: true,
+        }
+      );
     });
   }
 
   updateSettings(ctx: SchoolContext, input: GuardianSettings): Promise<CreatedResponse> {
     requireAnyRole(ctx, PRESIDENZA_ROLES);
     return this.actions.write(ctx, async (tx) => {
-      await tx.update(schools).set(input).where(eq(schools.id, ctx.schoolId));
+      await tx
+        .update(schools)
+        .set({
+          adultGuardianAccess: input.adultGuardianAccess,
+          adultGuardiansCanJustify: input.adultGuardiansCanJustify,
+          // Left out by an older client: stays as it is.
+          ...(input.adultStudentsChoose === undefined
+            ? {}
+            : { adultStudentsChoose: input.adultStudentsChoose }),
+        })
+        .where(eq(schools.id, ctx.schoolId));
       return {
         result: { id: ctx.schoolId },
         record: { action: 'school.guardian_settings', targetId: ctx.schoolId, details: input },
@@ -79,10 +105,15 @@ export class FamiliesService {
         .innerJoin(users, eq(users.id, guardianships.userId))
         .where(eq(guardianships.studentId, studentId))
         .orderBy(asc(guardianships.createdAt));
+      const policy = await guardianPolicy(tx);
+      const consent = policy.adultStudentsChoose
+        ? (await studentConsents(tx, [studentId])).get(studentId)
+        : undefined;
       return {
         studentId,
         adulthoodDate: adulthoodDate(student.birthDate),
         isAdult: isAdult(student.birthDate, todayInItaly()),
+        studentConsent: consent ? consentOf(consent) : null,
         guardians: rows
           .filter((r) => relation === 'admin' || !r.g.accessDenied)
           .map(({ g, displayName }) => ({
@@ -95,6 +126,68 @@ export class FamiliesService {
             accessDenied: g.accessDenied,
             accessDeniedReason: relation === 'admin' ? g.accessDeniedReason : null,
           })),
+      };
+    });
+  }
+
+  /** What the student of age sees about their guardians: themselves and the administration. */
+  consentState(ctx: SchoolContext, studentId: string): Promise<GuardianConsentState> {
+    return this.actions.read(ctx, async (tx) => {
+      const student = await this.studentOf(tx, studentId);
+      if (student.userId !== ctx.userId && !isAdmin(ctx))
+        throw forbidden('not_your_student', 'Solo lo studente vede le sue scelte.');
+      const policy = await guardianPolicy(tx);
+      const history = await consentHistory(tx, [studentId]);
+      const latest = history[0];
+      return {
+        studentId,
+        adulthoodDate: adulthoodDate(student.birthDate),
+        isAdult: isAdult(student.birthDate, todayInItaly()),
+        studentsChoose: policy.adultStudentsChoose,
+        schoolDefault: policy.adultAccess,
+        studentConsent: policy.adultStudentsChoose && latest ? consentOf(latest) : null,
+        history: history.map(consentOf),
+      };
+    });
+  }
+
+  /**
+   * The student of age chooses what their guardians still see. Only the student, never a
+   * guardian nor the school for them. An act: the new choice is a new row, the old one stays.
+   */
+  chooseConsent(
+    ctx: SchoolContext,
+    studentId: string,
+    input: GuardianConsent,
+  ): Promise<CreatedResponse> {
+    const id = newId('adultStudentConsent');
+    return this.actions.write(ctx, async (tx) => {
+      const student = await this.studentOf(tx, studentId);
+      if (student.userId !== ctx.userId)
+        throw forbidden('not_your_student', 'Sceglie solo lo studente, con il suo accesso.');
+      if (!isAdult(student.birthDate, todayInItaly()))
+        throw badRequest('student_not_of_age', 'Potrai scegliere quando sarai maggiorenne.');
+      const policy = await guardianPolicy(tx);
+      if (!policy.adultStudentsChoose)
+        throw forbidden(
+          'consent_not_offered',
+          'La scuola non fa scegliere gli studenti maggiorenni: chiedi alla segreteria.',
+        );
+      await tx.insert(adultStudentConsents).values({
+        id,
+        schoolId: ctx.schoolId,
+        studentId,
+        record: input.record,
+        communications: input.communications,
+        decidedBy: ctx.userId,
+      });
+      return {
+        result: { id },
+        record: {
+          action: 'student.guardian_consent',
+          targetId: id,
+          details: { studentId, ...input },
+        },
       };
     });
   }
@@ -250,9 +343,27 @@ export class FamiliesService {
     });
   }
 
+  private async studentOf(tx: TenantTransaction, studentId: string) {
+    const [student] = await tx
+      .select({ userId: students.userId, birthDate: students.birthDate })
+      .from(students)
+      .where(eq(students.id, studentId));
+    if (!student) throw notFound('student_not_found', 'Studente inesistente.');
+    return student;
+  }
+
   private async requireDelegator(tx: TenantTransaction, ctx: SchoolContext, studentId: string) {
     if (isAdmin(ctx)) return;
     if (await guardianMayAct(tx, ctx.userId, studentId, 'delegate', todayInItaly())) return;
     throw forbidden('may_not_delegate', 'Delega un genitore o tutore di uno studente minorenne.');
   }
+}
+
+function consentOf(c: StoredConsent) {
+  return {
+    id: c.id,
+    record: c.record,
+    communications: c.communications,
+    decidedAt: c.decidedAt.toISOString(),
+  };
 }

@@ -172,6 +172,8 @@ describe.skipIf(!HAS_TEST_DATABASE)('families and guardianship, end to end', () 
     expect((await s.secretary.get('/school/guardian-settings')).json()).toEqual({
       adultGuardianAccess: 'communications_only',
       adultGuardiansCanJustify: true,
+      // Left out above: stays as it was, students of age choose (FAM-1).
+      adultStudentsChoose: true,
     });
     expect(error(await s.parent.client.get('/school/guardian-settings'))).toEqual([
       403,

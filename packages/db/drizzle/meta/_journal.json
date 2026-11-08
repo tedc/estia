@@ -1331,6 +1331,20 @@
       "when": 1794162438754,
       "tag": "0189_tabellone_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 190,
+      "version": "7",
+      "when": 1794162819718,
+      "tag": "0190_adult_student_consents",
+      "breakpoints": true
+    },
+    {
+      "idx": 191,
+      "version": "7",
+      "when": 1794162831871,
+      "tag": "0191_adult_student_consents_rls",
+      "breakpoints": true
     }
   ]
 }

@@ -2355,3 +2355,26 @@ sospeso prima di settembre (`shown` «sospensione del giudizio», senza materie,
 `pending` «esito in attesa») e per quanti giorni il tabellone resta visibile (all'inizio senza
 limite). **Da verificare**: quale lettura del giudizio sospeso indica il Garante e se c'è un
 periodo massimo di pubblicazione da proporre come valore iniziale.
+
+## 2026-11-08 — Lo studente maggiorenne sceglie che cosa vedono i genitori (FAM-1)
+
+Da maggiorenne lo studente decide, voce per voce, se i genitori vedono ancora il registro (voti,
+assenze, note, documenti e colloqui) e se ricevono le comunicazioni della scuola. La scelta è un
+atto: ogni scelta è una riga nuova di `adult_student_consents`, vale l'ultima, le precedenti
+restano (mai modificate né cancellate). Sceglie solo lo studente con il suo accesso, mai un
+genitore né la segreteria per lui. Finché non sceglie vale la regola della scuola
+(`adult_guardian_access`). Passa tutto da `guardianMay` (`packages/domain/src/guardianship.ts`),
+quindi da `guardianMayAct`/`guardedStudents`/`communicationGuardians`: ogni modulo la segue.
+Giustificare resta una scelta della scuola (`adult_guardians_can_justify`), ma se lo studente
+toglie il registro ai genitori toglie anche le giustificazioni (giustificare vuol dire vedere le
+assenze). Le deleghe al ritiro restano solo per i minorenni. Una tutela esclusa dal giudice resta
+esclusa, qualunque cosa scelga lo studente.
+
+Scelta della scuola: `adult_students_choose` (sì all'inizio), in «Parametri» › «Studenti
+maggiorenni». Se la scuola la spegne, vale di nuovo la sua regola per tutti; le scelte già fatte
+restano registrate e tornano a valere se la riaccende.
+
+**Da verificare**: GDPR art. 8 e l'età dalla quale lo studente decide sui suoi dati scolastici (qui
+la maggiore età, 18 anni, c.c. art. 2); se una scuola possa davvero non far scegliere lo studente
+maggiorenne (per ora è un parametro, con il sì all'inizio); se servano altre voci separate (per
+esempio le assenze separate dai voti, o i colloqui separati dal registro).

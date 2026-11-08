@@ -955,9 +955,9 @@ test('parametri: la presidenza sceglie come il tabellone mostra il giudizio sosp
       page.getByRole('status').filter({ hasText: 'Scelte sul tabellone salvate' }),
     ).toBeVisible();
   };
-  await save('«Esito in attesa» fino a settembre', '15');
+  await save('pending', '15');
   await expectAccessible(page);
-  await save('«Sospensione del giudizio», senza le materie', '');
+  await save('shown', '');
 });
 
 test('recupero: la segreteria crea uno sportello, il docente registra un incontro, la famiglia lo vede', async ({

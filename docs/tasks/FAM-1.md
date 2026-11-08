@@ -15,3 +15,5 @@ Test di permesso negato che devono restare verdi: `apps/api/src/families/familie
 Regola di legge incerta: età e consenso per i dati scolastici (GDPR, art. 8) sono «Da verificare»: una voce in `docs/decisions.md`.
 
 **Serve una migrazione (2026-10-21).** La scelta dello studente maggiorenne per area (voti, assenze, comunicazioni…) va salvata: serve una tabella (per esempio `adult_student_consents` con area e scelta) letta da `packages/domain/src/guardianship.ts` › `guardianMay`. Per questo il livello è salito a `difficile`.
+
+Fatto il 8/11: tabella `adult_student_consents` (vale l'ultima scelta), `GET`/`POST /students/:id/guardian-consent`, `guardianMay` con la scelta dello studente, scelta della scuola `adultStudentsChoose` (sì all'inizio), pagina `famiglia/[sid]/genitori`; la migrazione la scrive chi integra.

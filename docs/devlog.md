@@ -5,6 +5,22 @@ Breve: i dettagli stanno nei commit e nei documenti.
 
 
 
+## 2026-11-08: lo studente maggiorenne sceglie che cosa vedono i genitori (FAM-1)
+
+Entrato: FAM-1. Lo studente maggiorenne sceglie per voce (registro, comunicazioni) che cosa vedono
+i genitori; `adult_student_consents` (vale l'ultima, solo in aggiunta), `GET`/`POST
+students/:id/guardian-consent` (`not_your_student`, `student_not_of_age`, `consent_not_offered`),
+`studentConsent` in `GET students/:id/guardians`, parametro della scuola `adult_students_choose`
+(sì all'inizio) in Parametri › Studenti maggiorenni, pagina `famiglia/[sid]/genitori`, scelta in
+vigore nella scheda dello studente della segreteria. Prefisso nuovo `acs`. Migrazioni 0190-0191.
+`pnpm check` verde con il database (dominio 556, db 160, api 649, web 12); `fam-1.e2e.test.ts` (6),
+`adult-student-consents.test.ts` (3), `families.e2e.test.ts`, `deliver.e2e.test.ts` verdi; e2e web
+in dev 60 su 60 (corretto anche l'e2e del blocco «Tabellone alle famiglie» di SCR-3, che passava le
+etichette invece dei valori a `pick`).
+Aperto: la segreteria vede solo la scelta in vigore (lo storico è nell'API, non in web); nessuna
+notifica ai genitori quando lo studente cambia scelta (da decidere); «Da verificare» in
+`docs/decisions.md`.
+
 ## 2026-11-08: tabellone pubblicato alle famiglie (SCR-3)
 
 Entrato: SCR-3. `POST scrutinies/:id/publish` (una volta, scrutinio finale chiuso, chi presiede il

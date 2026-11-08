@@ -18,9 +18,9 @@ Titillium Web, colori del Ministero (`#0066CC`, `#003366`), icone Phosphor, cont
 su React Aria in tutte le schermate (`apps/web/src/components/fields.tsx`; negli e2e `pick`,
 `fillDate`, `fillTime` di `apps/web/e2e/fixtures.ts`). Dettagli: `docs/ui-design.md`.
 
-Migrazioni fino a 0189. `pnpm check` verde l'8/11 con il database attivo: dominio 554, db 157,
-api 643, web 12. E2e della webapp rilanciati l'8/11 **in dev**, contro API e web già accesi sulla
-3101/3100 (`reuseExistingServer`: la build non serve): 54 su 54 con PERS-5 (il registro sul
+Migrazioni fino a 0191. `pnpm check` verde l'8/11 con il database attivo: dominio 556, db 160,
+api 649, web 12. E2e della webapp rilanciati l'8/11 **in dev**, contro API e web già accesi sulla
+3101/3100 (`reuseExistingServer`: la build non serve): 60 su 60 con FAM-1 (il registro sul
 telefono di `phone.e2e.ts` a volte fallisce per lo scorrimento laterale con la macchina carica:
 si rilancia da solo). Il commit rilancia `pnpm check` da solo.
 
@@ -73,6 +73,10 @@ verificare» scala di legge e GDPR art. 9 in `docs/decisions.md`). SCR-3 fatta l
 esito; la scuola sceglie giudizio sospeso e giorni in `/school/tabellone-settings`; migrazioni
 0188-0189; aperti: e2e web del blocco «Tabellone alle famiglie» da rilanciare, nessuna notifica
 alla pubblicazione, tabellone dell'anno prima dopo il passaggio di classe; «Da verificare» in
+`docs/decisions.md`; l'e2e web del blocco è stato corretto e passa). FAM-1 fatta l'8/11 (lo studente maggiorenne sceglie per voce,
+registro e comunicazioni, che cosa vedono i genitori, in `famiglia/[sid]/genitori`; vale l'ultima scelta in
+`adult_student_consents`; la scuola decide se farlo scegliere con `adult_students_choose`; migrazioni
+0190-0191; aperti: storico delle scelte in web per la segreteria, notifica ai genitori; «Da verificare» in
 `docs/decisions.md`). Il worker acceso va riavviato dopo la build: chiama
 la funzione nuova della 0168.
 

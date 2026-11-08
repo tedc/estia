@@ -117,7 +117,8 @@
 | `support_attendance`   | —        | presenza di ogni iscritto a un incontro, scritta con l'incontro |
 | `guardianships`        | —        | in più `access_denied` e `access_denied_reason`: tutore escluso da un provvedimento del giudice, non vede nulla e non compare (solo l'amministrazione lo vede) |
 | `pickup_delegations`   | `dlg`    | persona delegata da un genitore a ritirare uno studente minorenne: nome, documento, validità; si annulla |
-| `schools`              | —        | in più `adult_guardian_access` (tutto, solo comunicazioni, niente) e `adult_guardians_can_justify` per gli studenti maggiorenni |
+| `schools`              | —        | in più `adult_guardian_access` (tutto, solo comunicazioni, niente) e `adult_guardians_can_justify` per gli studenti maggiorenni; `adult_students_choose`: se lo studente maggiorenne sceglie da sé (FAM-1, sì all'inizio) |
+| `adult_student_consents` | `acs`  | scelta dello studente maggiorenne su che cosa vedono i genitori, per area (`record`: voti, assenze, note, documenti, colloqui; `communications`); vale l'ultima, le precedenti restano; mai modificata né cancellata |
 | `consent_forms`        | `cnf`    | modulo da accettare o rifiutare (autorizzazione, liberatoria foto, adesione, altro): testo in una versione, scadenza; una nuova versione punta alla precedente, che viene ritirata; si ritira, non si modifica |
 | `consent_requests`     | `cnr`    | studente a cui il modulo si riferisce, con la classe alla pubblicazione |
 | `consent_responses`    | `cns`    | risposta (accetta, rifiuta), chi ha risposto (genitore o studente maggiorenne) e quando; la revoca è un annullamento, poi si può rispondere di nuovo |

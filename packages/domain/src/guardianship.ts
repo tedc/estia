@@ -28,12 +28,28 @@ export interface GuardianPolicy {
   adultAccess: AdultGuardianAccess;
   /** Whether the guardians of a student of age may still justify absences. */
   adultGuardiansCanJustify: boolean;
+  /**
+   * Whether the student of age may choose, area by area, what their guardians still see: their
+   * choice then replaces `adultAccess` for them (GDPR art. 8 and the age for school data: to be
+   * verified, docs/decisions.md).
+   */
+  adultStudentsChoose: boolean;
 }
 
 export const DEFAULT_GUARDIAN_POLICY: GuardianPolicy = {
   adultAccess: 'full',
   adultGuardiansCanJustify: false,
+  adultStudentsChoose: true,
 };
+
+/**
+ * The choice of a student of age about their guardians: `record` (grades, attendance, notes,
+ * documents and meetings), `communications` (the school's notices). The latest one stands.
+ */
+export interface AdultStudentConsent {
+  record: boolean;
+  communications: boolean;
+}
 
 export interface GuardianFacts {
   /** Excluded by a court decision: sees nothing, does nothing, is not shown. */
@@ -41,6 +57,8 @@ export interface GuardianFacts {
   canJustify: boolean;
   receivesCommunications: boolean;
   studentIsAdult: boolean;
+  /** The student's own choice, once of age; none = the school's rule. */
+  studentConsent?: AdultStudentConsent | null;
 }
 
 /**
@@ -56,14 +74,23 @@ export function guardianMay(
 ): boolean {
   if (facts.accessDenied) return false;
   const adult = facts.studentIsAdult;
+  // The student's choice counts only once of age and only if the school lets students choose.
+  const consent = adult && policy.adultStudentsChoose ? (facts.studentConsent ?? null) : null;
+  const sees = consent ? consent.record : policy.adultAccess === 'full';
   switch (area) {
     case 'record':
     case 'meetings':
-      return !adult || policy.adultAccess === 'full';
+      return !adult || sees;
     case 'communications':
-      return facts.receivesCommunications && (!adult || policy.adultAccess !== 'none');
+      return (
+        facts.receivesCommunications &&
+        (!adult || (consent ? consent.communications : policy.adultAccess !== 'none'))
+      );
     case 'justify':
-      return facts.canJustify && (!adult || policy.adultGuardiansCanJustify);
+      // Justifying means seeing the absences: a student who took the record away takes it too.
+      return (
+        facts.canJustify && (!adult || (policy.adultGuardiansCanJustify && (!consent || sees)))
+      );
     case 'delegate':
       return !adult;
   }
