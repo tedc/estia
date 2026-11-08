@@ -14,6 +14,7 @@ import type {
   MeetingReminderSettings,
   MeetingSettings,
   OrganisationSettings,
+  ProtocolSegnaturaSettings,
   RegisterSettings,
   ReligionJudgementSettings,
   RiskSettings,
@@ -42,6 +43,7 @@ import {
   checkCoverCriteria,
   checkJudgementScale,
   checkMinutesTemplate,
+  checkSegnaturaCodes,
   DEFAULT_ASSESSMENT_PAPER_POLICY,
   DEFAULT_ATTENDANCE_OPTIONS,
   DEFAULT_CLIENT_ACCESS_OPTIONS,
@@ -82,13 +84,14 @@ import {
   type RiskThresholds,
   type Role,
   SCHOOL_PUBLISH_RULES,
+  type SegnaturaCodes,
   type StaffDeciderPolicy,
   type StaffLeaveRules,
   SUSPENSION_READINGS,
   type SuspensionReading,
   type TieRule,
 } from '@registro/domain';
-import { badRequest } from '../common/api-errors';
+import { badRequest, unprocessable } from '../common/api-errors';
 
 type School = typeof schools.$inferSelect;
 type SchoolUpdate = Partial<typeof schools.$inferInsert>;
@@ -688,6 +691,53 @@ export const MEETING_REMINDER: CriteriaGroup<MeetingReminderSettings> = {
 export async function meetingReminderOf(tx: TenantTransaction): Promise<MeetingReminderRule> {
   const school = await schoolOf(tx);
   return school ? MEETING_REMINDER.read(school) : DEFAULT_MEETING_REMINDER;
+}
+
+/**
+ * The codes of the segnatura di protocollo (PROT-7): codice IPA, AOO and register, as the school
+ * has them on IndicePA. Set by who answers for the protocol service (the principal, the DSGA),
+ * read by the staff. Written as the segnatura writes them; a code left empty is null.
+ */
+export const PROTOCOL_SEGNATURA: CriteriaGroup<ProtocolSegnaturaSettings> = {
+  action: 'school.protocol_segnatura_settings',
+  writers: ['principal', 'dsga'],
+  read: (s) => ({
+    ipaCode: s.protocolIpaCode,
+    aooCode: s.protocolAooCode,
+    registerCode: s.protocolRegisterCode,
+  }),
+  // The check has run: a code set is a valid one; only its case and spaces change here.
+  write: (i) => ({
+    protocolIpaCode: i.ipaCode?.trim().toLowerCase() ?? null,
+    protocolAooCode: i.aooCode?.trim().toUpperCase() ?? null,
+    protocolRegisterCode: i.registerCode?.trim().toUpperCase() ?? null,
+  }),
+  check: (i) => {
+    // A code left empty is not checked: each set one must be a code.
+    const check = checkSegnaturaCodes({
+      ipaCode: i.ipaCode ?? 'unset',
+      aooCode: i.aooCode ?? 'UNSET',
+      registerCode: i.registerCode ?? 'UNSET',
+    });
+    if (check.ok) return;
+    const messages = {
+      invalid_ipa_code:
+        'Il codice IPA ha da 2 a 40 lettere, cifre o trattini bassi, come su IndicePA (per esempio istsc_fiis01200x).',
+      invalid_aoo_code:
+        'Il codice dell’AOO ha solo lettere, cifre o trattini bassi, come su IndicePA.',
+      invalid_register_code:
+        'Il codice del registro ha solo lettere, cifre o trattini bassi, come su IndicePA.',
+    } as const;
+    throw unprocessable(check.reason, messages[check.reason]);
+  },
+};
+
+/** The codes of the segnatura of the school of the transaction; null until all three are set. */
+export async function segnaturaCodesOf(tx: TenantTransaction): Promise<SegnaturaCodes | null> {
+  const school = await schoolOf(tx);
+  if (!school) return null;
+  const { ipaCode, aooCode, registerCode } = PROTOCOL_SEGNATURA.read(school);
+  return ipaCode && aooCode && registerCode ? { ipaCode, aooCode, registerCode } : null;
 }
 
 export { schoolOf };

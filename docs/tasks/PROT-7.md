@@ -17,3 +17,5 @@ scuola non ha ancora dove scrivere il suo codice IPA, il codice dell'AOO e quell
 servono colonne nuove su `schools` (migrazione, con il `GRANT UPDATE` per la presidenza) e un
 endpoint per impostarle. Poi `GET /protocol/:id` (o la risposta della registrazione) aggiunge la
 segnatura.
+
+Fatto il 8/11: colonne `schools.protocol_ipa_code`, `protocol_aoo_code`, `protocol_register_code` (gruppo `PROTOCOL_SEGNATURA`, `GET`/`POST school/protocol-segnatura-settings`, scrivono dirigente e DSGA) copiate su ogni registrazione (`protocol_entries.segnatura_*`, fisse); `segnatura` e `segnaturaXml` nella registrazione e in `GET protocol/entries/:id`, `GET protocol/entries/:id/segnatura.xml`; blocco «Segnatura di protocollo» in `/segreteria/protocollo`; e2e `prot-7.e2e.test.ts`. Migrazione da generare: vedi INTEGRATION-NOTES.md del branch.

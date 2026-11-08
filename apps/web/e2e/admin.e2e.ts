@@ -110,6 +110,38 @@ test('protocollo: carica il titolario, registra, cerca e annulla un documento', 
   await expectAccessible(page);
 });
 
+test('protocollo: il DS scrive i codici della segnatura, la registrazione ha timbro e XML', async ({
+  page,
+}) => {
+  await signInWithPassword(page, demo().principalEmail);
+  await page.waitForURL(/\/(oggi|segreteria)$/);
+  await page.goto('/segreteria/protocollo');
+  const load = page.getByRole('button', { name: 'Carica il titolario' });
+  if (await load.isVisible()) await load.click();
+  await page.getByLabel('Codice IPA della scuola').fill('istsc_dev00001');
+  await page.getByLabel('Codice dell’AOO').fill('AOO_DEV');
+  await page.getByLabel('Codice del registro di protocollo').fill('REG_PROT');
+  await page.getByRole('button', { name: 'Salva i codici' }).click();
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Codici della segnatura salvati' }),
+  ).toBeVisible();
+  await page.getByRole('button', { name: 'Registra un documento' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Mittente', { exact: true }).fill('Ufficio scolastico provinciale');
+  await dialog.getByLabel('Oggetto', { exact: true }).fill('Nota sulla segnatura di prova');
+  await dialog.getByRole('button', { name: 'Registra e dai il numero' }).click();
+  await expect(
+    page.getByRole('status').filter({ hasText: /segnatura istsc_dev00001 - AOO_DEV - REG_PROT/ }),
+  ).toBeVisible();
+  await page.getByPlaceholder(/Cerca per oggetto/).fill('segnatura di prova');
+  const row = page.getByRole('row', { name: /Nota sulla segnatura di prova/ }).first();
+  await expect(row.getByText(/Segnatura: istsc_dev00001 - AOO_DEV - REG_PROT/)).toBeVisible();
+  const saved = page.waitForEvent('download');
+  await row.getByRole('button', { name: /^Scarica il Segnatura.xml/ }).click();
+  expect((await saved).suggestedFilename()).toMatch(/^segnatura-\d+-\d+\.xml$/);
+  await expectAccessible(page);
+});
+
 /** The codice meccanografico the seed gives the school (apps/api/src/scripts/seed-dev.ts). */
 const ministryCode = () => `DEV${demo().schoolId.slice(-7)}`;
 

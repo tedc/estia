@@ -222,6 +222,43 @@ const xmlText = (s: string) =>
   s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 /**
+ * The codes of the school that identify its protocol (PROT-7): the codice IPA of the
+ * administration, the code of its AOO and of the protocol register, each as registered on
+ * IndicePA. A school chooses and writes them; the register suggests none.
+ */
+export interface SegnaturaCodes {
+  ipaCode: string;
+  aooCode: string;
+  registerCode: string;
+}
+
+export type SegnaturaCodesCheck =
+  | { ok: true; codes: SegnaturaCodes }
+  | { ok: false; reason: 'invalid_ipa_code' | 'invalid_aoo_code' | 'invalid_register_code' };
+
+/**
+ * Checks the codes as codes (letters, digits, underscore) and writes them as the segnatura does:
+ * the IPA code in lower case, AOO and register in upper case, without spaces around.
+ */
+export function checkSegnaturaCodes(codes: SegnaturaCodes): SegnaturaCodesCheck {
+  const ipaCode = codes.ipaCode.trim();
+  const aooCode = codes.aooCode.trim();
+  const registerCode = codes.registerCode.trim();
+  if (!/^[a-z0-9_]{2,40}$/i.test(ipaCode)) return { ok: false, reason: 'invalid_ipa_code' };
+  if (!/^[A-Z0-9_]{1,40}$/i.test(aooCode)) return { ok: false, reason: 'invalid_aoo_code' };
+  if (!/^[A-Z0-9_]{1,40}$/i.test(registerCode))
+    return { ok: false, reason: 'invalid_register_code' };
+  return {
+    ok: true,
+    codes: {
+      ipaCode: ipaCode.toLowerCase(),
+      aooCode: aooCode.toUpperCase(),
+      registerCode: registerCode.toUpperCase(),
+    },
+  };
+}
+
+/**
  * The segnatura di protocollo: the identifying data written on (or attached to) a registered
  * document — administration (codice IPA), AOO, register, number of seven digits, date — and the
  * metadata of the allegato 6 of the Linee guida AgID (subject, classification, hash of the
@@ -230,16 +267,15 @@ const xmlText = (s: string) =>
  * official schema before interoperating with another AOO.
  */
 export function protocolSegnatura(input: SegnaturaInput): SegnaturaResult {
-  if (!/^[a-z0-9_]{2,40}$/i.test(input.ipaCode)) return { ok: false, reason: 'invalid_ipa_code' };
-  if (!/^[A-Z0-9_]{1,40}$/i.test(input.aooCode)) return { ok: false, reason: 'invalid_aoo_code' };
-  if (!/^[A-Z0-9_]{1,40}$/i.test(input.registerCode))
-    return { ok: false, reason: 'invalid_register_code' };
+  const codes = checkSegnaturaCodes(input);
+  if (!codes.ok) return codes;
+  const { ipaCode, aooCode, registerCode } = codes.codes;
   const number = String(input.number).padStart(7, '0');
   const [y, m, d] = input.registeredOn.split('-');
   const text = [
-    input.ipaCode.toLowerCase(),
-    input.aooCode.toUpperCase(),
-    input.registerCode.toUpperCase(),
+    ipaCode,
+    aooCode,
+    registerCode,
     number,
     `${d}/${m}/${y}`,
     DIRECTION_CODES[input.direction],
@@ -251,9 +287,9 @@ export function protocolSegnatura(input: SegnaturaInput): SegnaturaResult {
 <Segnatura xmlns="http://www.agid.gov.it/protocollo/" versione="2021-05">
   <Intestazione>
     <Identificatore>
-      <CodiceAmministrazione>${xmlText(input.ipaCode.toLowerCase())}</CodiceAmministrazione>
-      <CodiceAOO>${xmlText(input.aooCode.toUpperCase())}</CodiceAOO>
-      <CodiceRegistro>${xmlText(input.registerCode.toUpperCase())}</CodiceRegistro>
+      <CodiceAmministrazione>${xmlText(ipaCode)}</CodiceAmministrazione>
+      <CodiceAOO>${xmlText(aooCode)}</CodiceAOO>
+      <CodiceRegistro>${xmlText(registerCode)}</CodiceRegistro>
       <NumeroRegistrazione>${number}</NumeroRegistrazione>
       <DataRegistrazione>${xmlText(input.registeredOn)}</DataRegistrazione>
     </Identificatore>

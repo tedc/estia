@@ -74,6 +74,19 @@ export const RegisteredProtocolEntrySchema = z.object({
   signature: z.string(),
   registeredAt: z.string(),
   documentSha256: z.string().nullable(),
+  /**
+   * The segnatura di protocollo (DPR 445/2000, art. 55; Linee guida AgID, allegato 6): the
+   * stamp «codice IPA - AOO - registro - numero - data - verso», with the codes the school had at
+   * registration (`POST /school/protocol-segnatura-settings`): it never changes afterwards.
+   * `null` for an entry registered before the school wrote them. Absent from older servers.
+   */
+  segnatura: z.string().nullable().optional(),
+  /**
+   * The Segnatura.xml of the entry, in the response of the registration and of
+   * `GET /protocol/entries/:id` (not in lists); `null` as `segnatura`. Also as a file at
+   * `GET /protocol/entries/:id/segnatura.xml`.
+   */
+  segnaturaXml: z.string().nullable().optional(),
 });
 
 export const ProtocolEntrySchema = RegisteredProtocolEntrySchema.extend({

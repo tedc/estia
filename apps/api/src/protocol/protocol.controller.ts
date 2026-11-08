@@ -105,6 +105,21 @@ export class ProtocolController {
     return this.protocol.entry(ctx, id);
   }
 
+  /** The Segnatura.xml of an entry, as a file, with the school's IPA, AOO and register codes. */
+  @Get('protocol/entries/:id/segnatura.xml')
+  async segnaturaXml(
+    @CurrentSchool() ctx: SchoolContext,
+    @Param('id', entryId) id: string,
+    @Res() reply: FastifyReply,
+  ) {
+    const { number, year, xml } = await this.protocol.segnaturaXml(ctx, id);
+    await reply
+      .header('cache-control', 'private, no-store')
+      .header('content-type', 'application/xml; charset=utf-8')
+      .header('content-disposition', `attachment; filename="segnatura-${year}-${number}.xml"`)
+      .send(xml);
+  }
+
   /** Annulled with reason and authorisation, by who answers for the protocol service. */
   @Post('protocol/entries/:id/cancel')
   @ApiOkResponse({ schema: openApiSchema(CreatedResponseSchema) })

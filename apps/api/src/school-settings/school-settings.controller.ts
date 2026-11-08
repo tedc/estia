@@ -33,6 +33,8 @@ import {
   MeetingSettingsSchema,
   type OrganisationSettings,
   OrganisationSettingsSchema,
+  type ProtocolSegnaturaSettings,
+  ProtocolSegnaturaSettingsSchema,
   type RegisterSettings,
   RegisterSettingsSchema,
   type ReligionJudgementSettings,
@@ -82,6 +84,7 @@ import {
   MEETING_REMINDER,
   MEETINGS,
   ORGANISATION,
+  PROTOCOL_SEGNATURA,
   REGISTER,
   RELIGION_JUDGEMENTS,
   RISK,
@@ -509,5 +512,20 @@ export class SchoolSettingsController {
     @Body(new ZodValidationPipe(TabelloneSettingsSchema)) body: TabelloneSettings,
   ) {
     return this.settings.updateCriteria(ctx, TABELLONE, body);
+  }
+
+  /** The codes of the segnatura di protocollo: IPA, AOO and register (PROT-7). */
+  @Get('protocol-segnatura-settings')
+  @ApiOkResponse({ schema: openApiSchema(ProtocolSegnaturaSettingsSchema) })
+  protocolSegnatura(@CurrentSchool() ctx: SchoolContext) {
+    return this.settings.criteria(ctx, PROTOCOL_SEGNATURA);
+  }
+
+  @Post('protocol-segnatura-settings')
+  updateProtocolSegnatura(
+    @CurrentSchool() ctx: SchoolContext,
+    @Body(new ZodValidationPipe(ProtocolSegnaturaSettingsSchema)) body: ProtocolSegnaturaSettings,
+  ) {
+    return this.settings.updateCriteria(ctx, PROTOCOL_SEGNATURA, body);
   }
 }

@@ -120,6 +120,44 @@ describe.skipIf(!HAS_TEST_DATABASE)('protocol register', () => {
     ).toMatch(/protocol_entries_sender_check/);
   });
 
+  it('keeps the codes of its segnatura, all three or none, never changed (PROT-7)', async () => {
+    const next2027 = {
+      ...entry(2),
+      year: 2027,
+      registeredAt: new Date('2027-01-02T08:00:00Z'),
+    };
+    expect(
+      await run((tx) =>
+        tx.insert(protocolEntries).values({ ...next2027, segnaturaIpaCode: 'istsc_x' }),
+      ),
+    ).toMatch(/protocol_entries_segnatura_check/);
+    expect(
+      await run((tx) =>
+        tx.insert(protocolEntries).values({
+          ...next2027,
+          segnaturaIpaCode: 'istsc_x',
+          segnaturaAooCode: 'aoo',
+          segnaturaRegisterCode: 'REG',
+        }),
+      ),
+    ).toMatch(/protocol_entries_segnatura_check/);
+    const row = {
+      ...next2027,
+      segnaturaIpaCode: 'istsc_x',
+      segnaturaAooCode: 'AOO',
+      segnaturaRegisterCode: 'REG',
+    };
+    expect(await run((tx) => tx.insert(protocolEntries).values(row))).toBe('no error');
+    expect(
+      await run((tx) =>
+        tx
+          .update(protocolEntries)
+          .set({ segnaturaRegisterCode: 'ALTRO' })
+          .where(eq(protocolEntries.id, row.id)),
+      ),
+    ).toMatch(/permission denied/);
+  });
+
   it('is never changed nor deleted, only annulled once with an authorisation', async () => {
     const row = entry(3);
     expect(await run((tx) => tx.insert(protocolEntries).values(row))).toBe('no error');

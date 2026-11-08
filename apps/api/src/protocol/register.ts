@@ -13,6 +13,8 @@ import { requireOwnerAccess } from '../attachments/owner-access';
 import { todayInItaly } from '../common/access';
 import { notFound, unprocessable } from '../common/api-errors';
 import type { SchoolContext } from '../school-context/school-context';
+import { segnaturaCodesOf } from '../school-settings/criteria';
+import { segnaturaOf } from './segnatura';
 
 /**
  * Registers a document in the protocol, inside the caller's transaction: the next number of the
@@ -27,7 +29,7 @@ export async function registerProtocolEntry(
   input: RegisterProtocolEntry,
 ): Promise<RegisteredProtocolEntry> {
   const [klass] = await tx
-    .select({ id: protocolClasses.id })
+    .select({ id: protocolClasses.id, code: protocolClasses.code })
     .from(protocolClasses)
     .where(and(eq(protocolClasses.id, input.classId), isNull(protocolClasses.cancelledAt)));
   if (!klass)
@@ -82,6 +84,8 @@ export async function registerProtocolEntry(
     .where(eq(protocolEntries.year, year));
   const number = (last?.number ?? 0) + 1;
   const id = newId('protocolEntry');
+  // The segnatura takes the codes the school has now, kept on the entry (PROT-7).
+  const codes = await segnaturaCodesOf(tx);
   await tx.insert(protocolEntries).values({
     id,
     schoolId: ctx.schoolId,
@@ -100,6 +104,17 @@ export async function registerProtocolEntry(
     circularId: input.circularId ?? null,
     reserved: input.reserved ?? false,
     reservedFor: input.reserved ? [...new Set(input.reservedFor ?? [])] : [],
+    segnaturaIpaCode: codes?.ipaCode ?? null,
+    segnaturaAooCode: codes?.aooCode ?? null,
+    segnaturaRegisterCode: codes?.registerCode ?? null,
+  });
+  const segnatura = segnaturaOf(codes, {
+    number,
+    registeredAt,
+    direction: input.direction,
+    subject: input.subject,
+    classificationCode: klass.code,
+    documentSha256,
   });
   return {
     id,
@@ -108,6 +123,7 @@ export async function registerProtocolEntry(
     signature: protocolSignature(number, year),
     registeredAt: registeredAt.toISOString(),
     documentSha256,
+    ...segnatura,
   };
 }
 
