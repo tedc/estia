@@ -21,6 +21,7 @@ import { useCurrentYear } from '@/components/use-year';
 import { ASSESSMENT_KIND_LABELS, BODY_KIND_LABELS, formatDate } from '@/lib/format';
 import { CommunicationSettingsBlock } from './communication-settings-block';
 import { DeliberationSettingsBlock } from './deliberation-settings-block';
+import { MeetingReminderBlock } from './meeting-reminder-block';
 import { MinutesModelBlock } from './minutes-model-block';
 import { NoteCategoriesBlock } from './note-categories-block';
 import { NotificationDefaultsBlock } from './notification-defaults-block';
@@ -41,7 +42,7 @@ const DEADLINES = [
  * teachers' board) and which kinds of assessment count in them, what guardians of an adult student see, the companions of a trip, when
  * absences and dropping out are flagged, who decides ferie and permits, who publishes
  * communications to whom, the deadlines of PEI, PDP and PFI, how the register notifies whoever
- * has not chosen, the categories of note, the regulations of the collegial bodies (who reads
+ * has not chosen, the reminder of a booked meeting, the categories of note, the regulations of the collegial bodies (who reads
  * which register of deliberations), the notice for convening the collegial bodies (one for the
  * school, another for a kind of body), the model of the minutes of a scrutinio.
  * The calendar and the hours for messages have their own pages.
@@ -438,6 +439,7 @@ export default function SchoolSettingsPage() {
           )}
         </Block>
         <NotificationDefaultsBlock />
+        <MeetingReminderBlock />
         <NoteCategoriesBlock />
         <DeliberationSettingsBlock />
         <MinutesModelBlock />

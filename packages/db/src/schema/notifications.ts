@@ -33,6 +33,8 @@ export const notificationOutbox = pgTable(
     // `immediate`, or `digest` with the local day of the daily digest it goes in.
     mode: notificationModeEnum('mode').notNull(),
     digestOn: date('digest_on'),
+    // Not before this instant: a reminder (MEE-3, the day before a meeting). Null = at once.
+    scheduledFor: timestamp('scheduled_for', { withTimezone: true }),
     status: text('status').notNull().default('pending'),
     attempts: smallint('attempts').notNull().default(0),
     sentAt: timestamp('sent_at', { withTimezone: true }),
@@ -44,6 +46,7 @@ export const notificationOutbox = pgTable(
       .on(t.status, t.mode, t.digestOn)
       .where(sql`${t.status} = 'pending'`),
     index('notification_outbox_user_idx').on(t.userId),
+    index('notification_outbox_target_idx').on(t.targetId),
     check(
       'notification_outbox_status_check',
       sql`${t.status} in ('pending', 'sent', 'failed', 'skipped')`,

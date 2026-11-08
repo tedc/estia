@@ -1,5 +1,7 @@
+import { createDatabase, type DatabaseHandle, notificationOutbox } from '@registro/db';
+import { and, eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { HAS_TEST_DATABASE, type Harness, startHarness } from '../../test/harness';
+import { APP_URL, HAS_TEST_DATABASE, type Harness, startHarness } from '../../test/harness';
 import {
   addMember,
   type Client,
@@ -10,12 +12,12 @@ import {
 } from '../../test/school';
 import { todayInItaly } from '../common/access';
 import { addDays } from '../common/dates';
+import { deliverPending, type OutgoingNotification } from '../worker/deliver';
 
 const DAY = addDays(todayInItaly(), 7);
 const at = (time: string) => `${DAY}T${time}:00+01:00`;
 const LINK = 'https://videochiamate.example.test/stanza-colloqui-1234';
 
-// TASK MEE-3: togli lo skip e fallo passare
 /**
  * An online meeting slot carries a video link (`onlineUrl`, https only), shown only to the family
  * that booked it and to the teacher; a booking queues a reminder for the family, sent the day
@@ -25,11 +27,15 @@ describe.skipIf(!HAS_TEST_DATABASE)('online meetings and reminders (MEE-3)', () 
   let h: Harness;
   let s: SchoolFixture;
   let otherParent: { userId: string; client: Client };
+  let principal: { userId: string; client: Client };
+  let app: DatabaseHandle;
   const ids: Record<string, string> = {};
 
   beforeAll(async () => {
     h = await startHarness();
+    app = createDatabase(APP_URL as string);
     s = await setUpSchool(h);
+    principal = await addMember(s, 'principal', 'Dirigente');
     // A family of another student of the same class.
     ids.other = await created(
       s.secretary.post('/students', {
@@ -56,10 +62,11 @@ describe.skipIf(!HAS_TEST_DATABASE)('online meetings and reminders (MEE-3)', () 
   });
 
   afterAll(async () => {
+    await app?.close();
     await h?.close();
   });
 
-  it.skip('publishes an online slot with an https link only', async () => {
+  it('publishes an online slot with an https link only', async () => {
     expect(
       error(
         await s.teacher.client.post('/meeting-slots', {
@@ -78,7 +85,7 @@ describe.skipIf(!HAS_TEST_DATABASE)('online meetings and reminders (MEE-3)', () 
     );
   });
 
-  it.skip('shows the link only to the family that booked, and queues a reminder', async () => {
+  it('shows the link only to the family that booked, and queues a reminder', async () => {
     const before = (await s.parent.client.get(`/students/${s.studentId}/meeting-slots`)).json();
     expect(before.find((x: { id: string }) => x.id === ids.slot)).toMatchObject({
       online: true,
@@ -99,7 +106,7 @@ describe.skipIf(!HAS_TEST_DATABASE)('online meetings and reminders (MEE-3)', () 
     ]);
   });
 
-  it.skip('drops the reminder when the booking is cancelled', async () => {
+  it('drops the reminder when the booking is cancelled', async () => {
     await created(
       s.parent.client.post(`/meeting-bookings/${ids.booking}/cancel`, { reason: 'Impegno' }),
     );
@@ -109,5 +116,58 @@ describe.skipIf(!HAS_TEST_DATABASE)('online meetings and reminders (MEE-3)', () 
         (n: { kind: string; status: string }) => n.kind === 'meeting' && n.status === 'pending',
       );
     expect(pending).toEqual([]);
+  });
+
+  it('shows the link to the teacher of the slot', async () => {
+    const mine = (await s.teacher.client.get(`/me/meeting-slots?from=${DAY}&to=${DAY}`)).json();
+    expect(mine.find((x: { id: string }) => x.id === ids.slot)).toMatchObject({ onlineUrl: LINK });
+  });
+
+  it('sends the reminder only when its moment has come', async () => {
+    ids.booking2 = await created(
+      s.parent.client.post('/meeting-bookings', { slotId: ids.slot, studentId: s.studentId }),
+    );
+    const sent: OutgoingNotification[] = [];
+    const transport = { send: async (n: OutgoingNotification) => void sent.push(n) };
+    const only = { onlySchools: [s.schoolId] };
+    await deliverPending(app.db, transport, only);
+    expect(sent.filter((n) => n.targetId === ids.booking2)).toEqual([]);
+    await deliverPending(app.db, transport, { ...only, now: new Date(at('16:59')) });
+    expect(sent.filter((n) => n.targetId === ids.booking2)).toEqual([
+      expect.objectContaining({ kind: 'meeting', userId: s.parent.userId }),
+    ]);
+    await created(
+      s.parent.client.post(`/meeting-bookings/${ids.booking2}/cancel`, { reason: 'Impegno' }),
+    );
+  });
+
+  it('queues no reminder when the school wants none', async () => {
+    await created(
+      principal.client.post('/school/meeting-reminder-settings', {
+        daysBefore: null,
+        time: '18:00',
+      }),
+    );
+    const slot = await created(
+      s.teacher.client.post('/meeting-slots', { startsAt: at('18:00'), durationMinutes: 10 }),
+    );
+    const booking = await created(
+      s.parent.client.post('/meeting-bookings', { slotId: slot, studentId: s.studentId }),
+    );
+    const rows = await h.owner.db
+      .select()
+      .from(notificationOutbox)
+      .where(
+        and(
+          eq(notificationOutbox.targetId, booking),
+          eq(notificationOutbox.userId, s.parent.userId),
+        ),
+      );
+    expect(rows).toEqual([]);
+    const slots = (await s.parent.client.get(`/students/${s.studentId}/meeting-slots`)).json();
+    expect(slots.find((x: { id: string }) => x.id === slot)).toMatchObject({
+      online: false,
+      onlineUrl: null,
+    });
   });
 });

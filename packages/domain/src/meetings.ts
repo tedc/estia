@@ -1,3 +1,5 @@
+import { parseClock } from './clock';
+
 /**
  * Parent-teacher meetings (colloqui): teachers publish time slots with a capacity, guardians
  * book them. A real booking, with its rules, instead of a free-text request.
@@ -120,4 +122,52 @@ export function meetingBlocks(from: number, to: number, blockMinutes: number): n
   if (blockMinutes <= 0) return starts;
   for (let t = from; t + blockMinutes <= to; t += blockMinutes) starts.push(t);
   return starts;
+}
+
+/**
+ * When the families are reminded of a booked meeting (MEE-3), as the school decides: a number of
+ * days before the day of the meeting (0 = the same day, `null` = no reminder) at a local clock
+ * time (`HH:MM`).
+ */
+export interface MeetingReminderRule {
+  daysBefore: number | null;
+  time: string;
+}
+
+/** The register's suggestion: the day before at 18:00. The school changes it. */
+export const DEFAULT_MEETING_REMINDER: MeetingReminderRule = { daysBefore: 1, time: '18:00' };
+
+/**
+ * The instant a reminder of a meeting is sent: `daysBefore` days before the local day of the
+ * meeting, at the school's time. A reminder whose moment has already passed (a booking made late)
+ * is sent at once while the meeting is still ahead; none when the school wants none, when the
+ * meeting has started, or when the school's time falls after the start (same day, later hour).
+ */
+export function meetingReminderAt(
+  startsAt: Date,
+  rule: MeetingReminderRule,
+  now: Date,
+): Date | null {
+  if (rule.daysBefore === null || startsAt.getTime() <= now.getTime()) return null;
+  const clock = parseClock(rule.time);
+  if (clock === null) return null;
+  const day = addDaysIso(localDateOf(startsAt), -rule.daysBefore);
+  const at = new Date(italianInstant(day, clock));
+  if (at.getTime() >= startsAt.getTime()) return null;
+  return at.getTime() > now.getTime() ? at : now;
+}
+
+/** Whether a link to an online meeting may be published: https only, with a host, no password. */
+export function isMeetingLink(value: string): boolean {
+  let url: URL;
+  try {
+    url = new URL(value);
+  } catch {
+    return false;
+  }
+  return url.protocol === 'https:' && url.hostname !== '' && !url.username && !url.password;
+}
+
+function localDateOf(instant: Date): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome' }).format(instant);
 }

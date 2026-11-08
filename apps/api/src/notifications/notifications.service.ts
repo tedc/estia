@@ -64,6 +64,7 @@ export class NotificationsService {
         studentId: r.studentId,
         mode: r.mode,
         digestOn: r.digestOn,
+        scheduledFor: r.scheduledFor?.toISOString() ?? null,
         status: r.status as Notification['status'],
         createdAt: r.createdAt.toISOString(),
       }));

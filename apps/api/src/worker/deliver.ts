@@ -7,7 +7,7 @@ import {
   withTenant,
 } from '@registro/db';
 import type { Id } from '@registro/domain';
-import { and, asc, eq, lte, sql } from 'drizzle-orm';
+import { and, asc, eq, isNull, lte, or, sql } from 'drizzle-orm';
 import { clockInItaly, todayInItaly } from '../common/access';
 import { guardianMayAct } from '../common/guardians';
 
@@ -47,7 +47,7 @@ export interface DeliveryReport {
 
 /**
  * Delivers the immediate notifications waiting in the outbox, school by school, inside
- * `withTenant()`. Rows are taken with `FOR UPDATE SKIP LOCKED`: two workers never take the same
+ * `withTenant()`; a reminder only once its `scheduled_for` has come. Rows are taken with `FOR UPDATE SKIP LOCKED`: two workers never take the same
  * one. Before sending, the recipient is checked again: a guardian excluded by a court (or of a
  * student of age, when the school says so) after the event gets nothing (`skipped`).
  */
@@ -57,6 +57,8 @@ export async function deliverPending(
   options: {
     batch?: number;
     onlySchools?: readonly string[];
+    /** The instant reminders are due by (`scheduled_for`); now by default. */
+    now?: Date;
     /** Makes the link of an invitation; without it invitations wait in the outbox. */
     invitations?: (userId: string) => Promise<string>;
   } = {},
@@ -76,7 +78,15 @@ export async function deliverPending(
         .select()
         .from(notificationOutbox)
         .where(
-          and(eq(notificationOutbox.status, 'pending'), eq(notificationOutbox.mode, 'immediate')),
+          and(
+            eq(notificationOutbox.status, 'pending'),
+            eq(notificationOutbox.mode, 'immediate'),
+            // A reminder waits for its moment (MEE-3).
+            or(
+              isNull(notificationOutbox.scheduledFor),
+              lte(notificationOutbox.scheduledFor, options.now ?? new Date()),
+            ),
+          ),
         )
         .orderBy(asc(notificationOutbox.createdAt))
         .limit(options.batch ?? 100)

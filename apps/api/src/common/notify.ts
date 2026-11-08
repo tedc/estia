@@ -16,7 +16,7 @@ import {
   type NotificationPreference,
   newId,
 } from '@registro/domain';
-import { inArray } from 'drizzle-orm';
+import { and, eq, inArray, isNotNull } from 'drizzle-orm';
 import { clockInItaly, todayInItaly } from './access';
 import { guardedStudents } from './guardians';
 
@@ -91,6 +91,74 @@ export async function notify(
   );
   if (rows.length) await tx.insert(notificationOutbox).values(rows);
   return rows.length;
+}
+
+/**
+ * Queues a reminder for some people, to be sent not before `scheduledFor` (MEE-3: the day before a
+ * meeting). Unlike `notify`, the author is reminded too: a guardian who booked hears of their own
+ * meeting. Only on the channels where the person hears of this kind at once: a reminder waiting
+ * for the evening digest could come after the act it recalls.
+ */
+export async function remind(
+  tx: TenantTransaction,
+  schoolId: string,
+  event: NotificationEvent,
+  scheduledFor: Date,
+): Promise<number> {
+  const userIds = [...new Set(event.userIds)];
+  if (userIds.length === 0) return 0;
+  const preferences = await tx
+    .select()
+    .from(notificationPreferences)
+    .where(inArray(notificationPreferences.userId, userIds));
+  const schoolDefaults = await schoolNotificationDefaultsOf(tx);
+  const rows = userIds.flatMap((userId) =>
+    NOTIFICATION_CHANNELS.filter(
+      (channel) =>
+        effectiveMode(
+          preferences.filter((p) => p.userId === userId),
+          event.kind,
+          channel,
+          schoolDefaults,
+        ) === 'immediate',
+    ).map((channel) => ({
+      id: newId('notification'),
+      schoolId,
+      userId,
+      kind: event.kind,
+      channel,
+      targetId: event.targetId,
+      studentId: event.studentId ?? null,
+      mode: 'immediate' as const,
+      scheduledFor,
+    })),
+  );
+  if (rows.length) await tx.insert(notificationOutbox).values(rows);
+  return rows.length;
+}
+
+/**
+ * Drops the reminders still waiting for some acts (a booking cancelled): `skipped`, never
+ * deleted, so the outbox keeps what was queued and why it was not sent.
+ */
+export async function dropReminders(
+  tx: TenantTransaction,
+  kind: NotificationKind,
+  targetIds: readonly string[],
+  reason: string,
+): Promise<void> {
+  if (targetIds.length === 0) return;
+  await tx
+    .update(notificationOutbox)
+    .set({ status: 'skipped', lastError: reason })
+    .where(
+      and(
+        eq(notificationOutbox.kind, kind),
+        inArray(notificationOutbox.targetId, [...targetIds]),
+        eq(notificationOutbox.status, 'pending'),
+        isNotNull(notificationOutbox.scheduledFor),
+      ),
+    );
 }
 
 /**

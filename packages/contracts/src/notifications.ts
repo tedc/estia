@@ -32,6 +32,8 @@ export const NotificationSchema = z.object({
   studentId: z.string().nullable(),
   mode: z.enum(NOTIFICATION_MODES),
   digestOn: z.string().nullable(),
+  /** Not sent before this instant: a reminder, e.g. the day before a meeting (MEE-3). */
+  scheduledFor: z.string().nullable(),
   status: z.enum(['pending', 'sent', 'failed', 'skipped']),
   createdAt: z.string(),
 });

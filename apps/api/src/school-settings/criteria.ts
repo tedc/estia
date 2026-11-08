@@ -8,6 +8,7 @@ import type {
   DeliberationSettings,
   GradeScaleSettings,
   HoursSettings,
+  MeetingReminderSettings,
   OrganisationSettings,
   RiskSettings,
   ScrutinyMinutesSettings,
@@ -37,6 +38,7 @@ import {
   DEFAULT_COVER_OPTIONS,
   DEFAULT_DISABILITY_COMPANION_RATIO,
   DEFAULT_HOURS_REQUIREMENTS,
+  DEFAULT_MEETING_REMINDER,
   DEFAULT_MINUTES_LABELS,
   DEFAULT_MINUTES_TEMPLATE,
   DEFAULT_PUBLIC_REGISTER_KINDS,
@@ -49,6 +51,7 @@ import {
   DEFAULT_TIE_RULE,
   type HoursRequirement,
   knownNoticeByKind,
+  type MeetingReminderRule,
   MINUTES_PLACEHOLDERS,
   type MinutesLabels,
   PEOPLE_PUBLISH_RULES,
@@ -490,6 +493,22 @@ export async function hoursRequirementsOf(
     const levels = Object.keys(req.minutesByLevel).map(Number);
     return { ...req, minutesByLevel: Object.fromEntries(levels.map((l) => [l, value])) };
   });
+}
+
+/**
+ * When the families are reminded of a booked meeting (MEE-3): days before and local time. A
+ * booking keeps the reminder it was given; a change applies to the bookings made after it.
+ */
+export const MEETING_REMINDER: CriteriaGroup<MeetingReminderSettings> = {
+  action: 'school.meeting_reminder_settings',
+  read: (s) => ({ daysBefore: s.meetingReminderDays, time: s.meetingReminderTime }),
+  write: (i) => ({ meetingReminderDays: i.daysBefore, meetingReminderTime: i.time }),
+};
+
+/** The reminder rule of the school of the transaction, for `meetingReminderAt`. */
+export async function meetingReminderOf(tx: TenantTransaction): Promise<MeetingReminderRule> {
+  const school = await schoolOf(tx);
+  return school ? MEETING_REMINDER.read(school) : DEFAULT_MEETING_REMINDER;
 }
 
 export { schoolOf };

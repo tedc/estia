@@ -63,7 +63,7 @@
 | `assessments`       | `asm`    | verifica programmata: classe, materia, data, tipo, `study_group_id` (vuoto = tutta la classe; di un gruppo conta solo per i suoi studenti); si annulla, non si cancella. Limiti al giorno e alla settimana in `schools`, con i tipi che contano (`counted_assessment_kinds`, default tutti) |
 | `communications`    | `com`    | comunicazione o circolare: ambito (scuola, classe, persone), selezione dell'autore, testo; si ritira, non si modifica |
 | `communication_recipients` | — | destinatario risolto alla pubblicazione, con la presa visione (`read_at`, scritta una volta) |
-| `meeting_slots`     | `mts`    | orario di ricevimento di un docente: inizio, durata, capienza, luogo; si annulla |
+| `meeting_slots`     | `mts`    | orario di ricevimento di un docente: inizio, durata, capienza, luogo, `online_url` (colloquio online, solo https: lo vedono il docente e chi ha prenotato); si annulla |
 | `meeting_bookings`  | `mtb`    | prenotazione di un genitore per un figlio; una sola valida per studente e orario; capienza imposta da un trigger |
 | `timetable_entries` | `tte`    | ora dell'orario settimanale: cattedra della classe, giorno (1 = lunedì), ora, durata, validità; si chiude, non si modifica |
 | `scrutinies`        | `scr`    | scrutinio di una classe per un periodo; finale se è l'ultimo periodo; chiuso una volta, poi congelato |
@@ -133,10 +133,10 @@
 | `message_reads`        | —        | presa visione di un messaggio da parte di un lettore, una volta |
 | `message_reports`      | `mrp`    | messaggio segnalato alla presidenza, con l'esito della gestione (una volta) |
 | `schools`              | —        | in più `messaging_weekdays`, `messaging_from`, `messaging_to`: quando si può scrivere |
-| `notification_outbox`  | `ntf`    | notifica da consegnare a una persona su un canale (email, push), subito o nel riepilogo di un giorno; porta il tipo e l'id dell'atto, non il contenuto; si aggiorna solo lo stato di consegna, mai cancellata |
+| `notification_outbox`  | `ntf`    | notifica da consegnare a una persona su un canale (email, push), subito o nel riepilogo di un giorno; porta il tipo e l'id dell'atto, non il contenuto; `scheduled_for` = non prima di quell'istante (promemoria di un colloquio); si aggiorna solo lo stato di consegna, mai cancellata |
 | `notification_preferences` | —    | scelta di una persona per tipo e canale (subito, riepilogo, niente); senza riga vale la scelta della scuola |
 | `school_notification_defaults` | — | scelta della scuola per tipo e canale, per chi non ha scelto (CONF-3); la cambia la presidenza, ogni modifica in `audit_log`; senza riga vale il suggerimento del registro (push subito, email nel riepilogo, supplenza subito su entrambi) |
-| `schools`              | —        | in più `digest_time` (ora del riepilogo giornaliero, default 18:00) |
+| `schools`              | —        | in più `digest_time` (ora del riepilogo giornaliero, default 18:00), `meeting_reminder_days` e `meeting_reminder_time` (promemoria dei colloqui: giorni prima, null = nessuno, default 1 alle 18:00) |
 | `schools`              | —        | in più `publish_school_rule`, `publish_campus_rule`, `publish_class_rule`, `publish_people_rule`: chi pubblica comunicazioni per ambito oltre alla presidenza (default `admin`, `admin`, `class_teachers`, `staff`; `site_head` = il referente di quel plesso nell'organigramma, CONF-4) |
 | `attachments`          | `att`    | file allegato a un atto (comunicazione, compito, modulo, PEI/PDP, verbale dello scrutinio): nome pulito, tipo letto dal contenuto, dimensione, SHA-256, chiave di storage fatta dal server; si ritira, mai cancellato |
 | `school_documents`     | `doc`    | documento di una cattedra (piano di lavoro, programma svolto, relazione finale) o di una classe quinta (documento del 15 maggio), con lo stato bozza → consegnato → approvato; approvato è definitivo |
