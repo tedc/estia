@@ -2268,3 +2268,34 @@ sparito dal dominio. Il pomeriggio non si annulla in blocco: si annullano i suoi
 Da verificare: il limite è contato per figlio; una scuola che volesse contarlo per famiglia
 (fratelli con lo stesso docente) oggi non può, e sarebbe un'altra scelta della scuola. Il massimo
 di 10 colloqui per docente in un pomeriggio è un tetto tecnico, non normativo.
+
+## 2026-11-08 — Colloqui online e promemoria (MEE-3)
+
+Il colloquio online è un orario con `meeting_slots.online_url`, solo https e senza credenziali
+nell'indirizzo (vincolo nel database, `isMeetingLink` nel dominio, `MeetingLinkSchema` nei
+contratti). Il collegamento lo vedono il docente e la famiglia che ha prenotato quell'orario: le
+altre famiglie vedono solo che è online (`online: true`). Non è un campo libero «luogo» perché
+un collegamento a tutti aprirebbe la stanza a chi non ha prenotato.
+
+Il promemoria è una riga della coda delle notifiche con un'ora d'invio (`scheduled_for`), del tipo
+`meeting` che c'era già, per chi ha prenotato (anche se è l'autore della prenotazione). Quando lo
+decide la scuola: giorni prima e ora (`schools.meeting_reminder_days`, null = nessun promemoria,
+e `meeting_reminder_time`; il registro suggerisce il giorno prima alle 18:00), con
+`GET/POST /school/meeting-reminder-settings` cambiati dalla presidenza e la schermata in
+Parametri della scuola. Va solo sui canali dove la persona riceve i colloqui «subito»: un
+promemoria nel riepilogo della sera potrebbe arrivare dopo il colloquio. Chi prenota quando il
+momento è già passato lo riceve subito; nessuno se il colloquio è già cominciato. Annullare la
+prenotazione o l'orario segna il promemoria `skipped` (`booking_cancelled`): non si cancella. Una
+prenotazione tiene il promemoria che aveva; il cambio della scuola vale per le prenotazioni dopo.
+La pagina della famiglia non promette il promemoria: dice che il collegamento compare appena si
+prenota e che il promemoria arriva «se la scuola lo prevede».
+
+`registro_schools_with_pending_notifications()` resta com'è (0111): filtrare lì per
+`scheduled_for <= now()` userebbe l'ora del database e non il `now` del worker (che i test
+spostano in avanti); il worker filtra già le righe non ancora dovute.
+
+Da verificare: le 18:00 del giorno prima come suggerimento; il promemoria solo sui canali
+«subito» (con i default l'email, che va nel riepilogo, non lo riceve); nessun promemoria al
+docente; una scuola che volesse limitare i siti di videochiamata ammessi (elenco di domini, un
+parametro in più); nei colloqui generali nessun `onlineUrl` (ogni docente ha la sua stanza); il
+trasporto (`OutgoingNotification`) non distingue il promemoria dalla notifica della prenotazione.

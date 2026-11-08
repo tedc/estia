@@ -3,8 +3,11 @@ import {
   type BookingRequest,
   bookingDecision,
   DEFAULT_MEETING_DAY_BLOCKS_PER_TEACHER,
+  DEFAULT_MEETING_REMINDER,
+  isMeetingLink,
   italianInstant,
   meetingBlocks,
+  meetingReminderAt,
   overlaps,
   recurringSlots,
 } from './meetings';
@@ -135,5 +138,41 @@ describe('general meetings', () => {
   it('allows as many blocks per teacher as the school chooses', () => {
     expect(afternoon(1, 2)).toEqual({ ok: true });
     expect(afternoon(2, 2)).toEqual({ ok: false, reason: 'one_per_teacher' });
+  });
+});
+
+describe('online meetings and reminders (MEE-3)', () => {
+  const meeting = new Date('2026-11-05T17:00:00+01:00');
+
+  it('reminds the day before at the school time, by default', () => {
+    expect(meetingReminderAt(meeting, DEFAULT_MEETING_REMINDER, NOW)?.toISOString()).toBe(
+      '2026-11-04T17:00:00.000Z',
+    );
+  });
+
+  it('follows the school choice: days before and time, or no reminder', () => {
+    expect(meetingReminderAt(meeting, { daysBefore: 2, time: '09:30' }, NOW)?.toISOString()).toBe(
+      '2026-11-03T08:30:00.000Z',
+    );
+    expect(meetingReminderAt(meeting, { daysBefore: 0, time: '08:00' }, NOW)?.toISOString()).toBe(
+      '2026-11-05T07:00:00.000Z',
+    );
+    expect(meetingReminderAt(meeting, { daysBefore: null, time: '18:00' }, NOW)).toBeNull();
+  });
+
+  it('sends at once when the moment has passed, never after the start', () => {
+    const late = new Date('2026-11-04T20:00:00+01:00');
+    expect(meetingReminderAt(meeting, DEFAULT_MEETING_REMINDER, late)).toEqual(late);
+    expect(meetingReminderAt(meeting, { daysBefore: 0, time: '18:00' }, NOW)).toBeNull();
+    expect(meetingReminderAt(meeting, DEFAULT_MEETING_REMINDER, meeting)).toBeNull();
+    expect(meetingReminderAt(meeting, { daysBefore: 1, time: '25:00' }, NOW)).toBeNull();
+  });
+
+  it('accepts only https links without credentials', () => {
+    expect(isMeetingLink('https://meet.example.test/stanza-1')).toBe(true);
+    expect(isMeetingLink('http://meet.example.test/stanza-1')).toBe(false);
+    expect(isMeetingLink('https://utente:segreto@meet.example.test/x')).toBe(false);
+    expect(isMeetingLink('javascript:alert(1)')).toBe(false);
+    expect(isMeetingLink('non un indirizzo')).toBe(false);
   });
 });

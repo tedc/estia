@@ -193,6 +193,10 @@ export const schools = pgTable(
     messagingTo: text('messaging_to').notNull().default('19:00'),
     // Local time of the daily digest of notifications.
     digestTime: text('digest_time').notNull().default('18:00'),
+    // The reminder of a booked meeting (MEE-3): days before the meeting (0 = the same day, null =
+    // no reminder) and the local time it is sent.
+    meetingReminderDays: smallint('meeting_reminder_days').default(1),
+    meetingReminderTime: text('meeting_reminder_time').notNull().default('18:00'),
     // Days of notice for convening a collegial body (school regulations).
     convocationNoticeDays: smallint('convocation_notice_days').notNull().default(5),
     // The notice by kind of body where the regulations set another ({"school_council": 7}); a
@@ -237,6 +241,10 @@ export const schools = pgTable(
     ),
     check('schools_digest_time_check', sql`${t.digestTime} ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'`),
     check('schools_client_token_minutes_check', sql`${t.clientTokenMinutes} between 15 and 1440`),
+    check(
+      'schools_meeting_reminder_check',
+      sql`(${t.meetingReminderDays} is null or ${t.meetingReminderDays} between 0 and 14) and ${t.meetingReminderTime} ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'`,
+    ),
     check('schools_convocation_notice_check', sql`${t.convocationNoticeDays} between 0 and 60`),
     check(
       'schools_convocation_notice_by_kind_check',

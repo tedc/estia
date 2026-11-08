@@ -829,6 +829,26 @@ test('parametri: la presidenza sceglie da quando uno studente è vicino al limit
   await expectAccessible(page);
 });
 
+test('parametri: la presidenza sceglie quanti giorni prima arriva il promemoria dei colloqui', async ({
+  page,
+}) => {
+  await signInWithPassword(page, demo().principalEmail);
+  await page.waitForURL(/\/(oggi|segreteria)$/);
+  await page.goto('/segreteria/parametri');
+  const days = page.getByLabel('Giorni prima del colloquio');
+  await expect(days).toHaveValue('1');
+  const form = page.locator('form').filter({ has: days });
+  for (const value of ['2', '1']) {
+    await days.fill(value);
+    await form.getByRole('button', { name: 'Salva' }).click();
+    await expect(
+      page.getByRole('status').filter({ hasText: 'Promemoria dei colloqui salvato' }).last(),
+    ).toBeVisible();
+    await expect(page.getByLabel('Giorni prima del colloquio')).toHaveValue(value);
+  }
+  await expectAccessible(page);
+});
+
 test('parametri: la presidenza sceglie gli accompagnatori in più per gli studenti con disabilità', async ({
   page,
 }) => {

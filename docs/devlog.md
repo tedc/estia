@@ -5,6 +5,17 @@ Breve: i dettagli stanno nei commit e nei documenti.
 
 
 
+## 2026-11-08: colloqui online e promemoria (MEE-3)
+
+Entrato: MEE-3. `meeting_slots.online_url` (solo https, visto da docente e da chi ha prenotato),
+`notification_outbox.scheduled_for` con il worker che aspetta il momento, promemoria per chi prenota
+secondo la scuola (`meeting_reminder_days` e `meeting_reminder_time` di `schools`, default il giorno
+prima alle 18:00, `GET/POST school/meeting-reminder-settings`, blocco in Parametri), tolto
+(`skipped`) se si annulla la prenotazione o l'orario. Correzioni dell'integrazione: il test del
+worker guarda solo il promemoria della famiglia (la notifica al docente parte subito); la pagina
+della famiglia non promette più il promemoria. Migrazioni 0182-0183 (la funzione dei pendenti non
+cambia). Aperto: promemoria anche al docente; collegamento nei colloqui generali; domini ammessi.
+
 ## 2026-11-08: colloqui generali (MEE-2)
 
 Entrato: MEE-2. `meeting_days` (RLS, solo in aggiunta: niente UPDATE né DELETE) e

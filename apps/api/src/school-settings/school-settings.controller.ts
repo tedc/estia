@@ -27,6 +27,8 @@ import {
   GradeSettingsSchema,
   type HoursSettings,
   HoursSettingsSchema,
+  type MeetingReminderSettings,
+  MeetingReminderSettingsSchema,
   type MeetingSettings,
   MeetingSettingsSchema,
   type OrganisationSettings,
@@ -70,6 +72,7 @@ import {
   DELIBERATIONS,
   GRADE_SCALE,
   HOURS,
+  MEETING_REMINDER,
   MEETINGS,
   ORGANISATION,
   REGISTER,
@@ -449,5 +452,20 @@ export class SchoolSettingsController {
     @Body(new ZodValidationPipe(MeetingSettingsSchema)) body: MeetingSettings,
   ) {
     return this.settings.updateCriteria(ctx, MEETINGS, body);
+  }
+
+  /** When the families are reminded of a booked meeting: days before and time (MEE-3). */
+  @Get('meeting-reminder-settings')
+  @ApiOkResponse({ schema: openApiSchema(MeetingReminderSettingsSchema) })
+  meetingReminder(@CurrentSchool() ctx: SchoolContext) {
+    return this.settings.criteria(ctx, MEETING_REMINDER);
+  }
+
+  @Post('meeting-reminder-settings')
+  updateMeetingReminder(
+    @CurrentSchool() ctx: SchoolContext,
+    @Body(new ZodValidationPipe(MeetingReminderSettingsSchema)) body: MeetingReminderSettings,
+  ) {
+    return this.settings.updateCriteria(ctx, MEETING_REMINDER, body);
   }
 }

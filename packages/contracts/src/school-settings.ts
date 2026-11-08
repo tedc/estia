@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { ASSESSMENT_KINDS, ASSESSMENT_PAPER_RELEASES } from './agenda';
 import { PUBLIC_NOTICE_KINDS } from './albo';
 import { BODY_KINDS } from './bodies';
+import { ClockSchema } from './common';
 import { RoleSchema } from './me';
 import { DELEGATE_ROLES } from './staff-requests';
 
@@ -345,3 +346,14 @@ export const MeetingSettingsSchema = z.object({
   meetingDayBlocksPerTeacher: z.number().int().min(1).max(10),
 });
 export type MeetingSettings = z.infer<typeof MeetingSettingsSchema>;
+
+/**
+ * The reminder of a booked parent-teacher meeting (MEE-3), as the school decides: how many days
+ * before the meeting (0 = the same day, null = no reminder) and at what local time. The family gets
+ * it on the channels where they hear about meetings at once.
+ */
+export const MeetingReminderSettingsSchema = z.object({
+  daysBefore: z.number().int().min(0).max(14).nullable(),
+  time: ClockSchema,
+});
+export type MeetingReminderSettings = z.infer<typeof MeetingReminderSettingsSchema>;

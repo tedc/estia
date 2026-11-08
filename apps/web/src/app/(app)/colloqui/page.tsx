@@ -1,5 +1,6 @@
 'use client';
 
+import { VideoCameraIcon } from '@phosphor-icons/react';
 import { TeacherMeetingSlotSchema } from '@registro/contracts';
 import { type FormEvent, useState } from 'react';
 import { z } from 'zod';
@@ -42,6 +43,7 @@ export default function MeetingsPage() {
     const start = minutesOfClock(String(f.get('start')));
     const duration = Number(f.get('duration'));
     const count = Number(f.get('count'));
+    const onlineUrl = String(f.get('onlineUrl') ?? '').trim();
     const offset = romeOffset(date);
     const clock = (m: number) =>
       `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
@@ -55,6 +57,7 @@ export default function MeetingsPage() {
               durationMinutes: duration,
               capacity: Number(f.get('capacity')),
               location: String(f.get('location') ?? '').trim(),
+              ...(onlineUrl ? { onlineUrl } : {}),
             },
           });
       },
@@ -135,6 +138,14 @@ export default function MeetingsPage() {
                             <small>
                               {s.durationMinutes} minuti{s.location ? `, ${s.location}` : ''}
                             </small>
+                            {s.onlineUrl ? (
+                              <small>
+                                <VideoCameraIcon aria-hidden="true" /> Online:{' '}
+                                <a href={s.onlineUrl} target="_blank" rel="noopener noreferrer">
+                                  apri il collegamento
+                                </a>
+                              </small>
+                            ) : null}
                           </div>
                           <span className={`tag${live.length >= s.capacity ? ' accent' : ''}`}>
                             {live.length} / {s.capacity}
@@ -187,12 +198,22 @@ export default function MeetingsPage() {
             </div>
             <label className="field">
               Dove
+              <input name="location" maxLength={200} placeholder="Aula colloqui" />
+            </label>
+            <label className="field">
+              Collegamento per il colloquio online
               <input
-                name="location"
-                maxLength={200}
-                placeholder="Aula colloqui, oppure il collegamento"
+                type="url"
+                name="onlineUrl"
+                maxLength={500}
+                pattern="https://.+"
+                placeholder="https://…"
+                aria-describedby="online-url-hint"
               />
             </label>
+            <p className="label" id="online-url-hint">
+              Facoltativo, solo indirizzi https. Lo vedono soltanto le famiglie che prenotano.
+            </p>
             <button type="submit" className="btn accent">
               Pubblica
             </button>

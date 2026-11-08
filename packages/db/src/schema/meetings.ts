@@ -60,6 +60,9 @@ export const meetingSlots = pgTable(
     location: text('location').notNull().default(''),
     // The general meeting afternoon the slot belongs to; null = an ordinary reception hour.
     meetingDayId: text('meeting_day_id'),
+    // The video link of an online meeting (MEE-3), https only: shown to the teacher and to the
+    // families that booked, never to the others.
+    onlineUrl: text('online_url'),
     ...cancellationColumns(),
   },
   (t) => [
@@ -73,6 +76,10 @@ export const meetingSlots = pgTable(
     index('meeting_slots_teacher_time_idx').on(t.teacherId, t.startsAt),
     check('meeting_slots_duration_check', sql`${t.durationMinutes} between 5 and 240`),
     check('meeting_slots_capacity_check', sql`${t.capacity} > 0`),
+    check(
+      'meeting_slots_online_url_check',
+      sql`${t.onlineUrl} is null or (${t.onlineUrl} ~ '^https://[^/@[:space:]]+' and length(${t.onlineUrl}) <= 500)`,
+    ),
   ],
 );
 

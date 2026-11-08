@@ -31,6 +31,7 @@ import {
   dayStatus,
   italianInstant,
   meetingBlocks,
+  meetingReminderAt,
   newId,
   overlaps,
   parseClock,
@@ -52,10 +53,10 @@ import {
 import { SchoolActions } from '../common/actions';
 import { forbidden, notFound, unprocessable } from '../common/api-errors';
 import { guardianMayAct } from '../common/guardians';
-import { notify } from '../common/notify';
+import { dropReminders, notify, remind } from '../common/notify';
 import { cancellationBy, cancellationOf } from '../register/cancellation';
 import type { SchoolContext } from '../school-context/school-context';
-import { meetingDayBlocksOf } from '../school-settings/criteria';
+import { meetingDayBlocksOf, meetingReminderOf } from '../school-settings/criteria';
 
 const TEACHER_ROLES = ['teacher', 'class_coordinator'] as const;
 const BOOKING_REFUSALS: Record<BookingRefusal, string> = {
@@ -110,13 +111,14 @@ export class MeetingsService {
         durationMinutes: input.durationMinutes,
         capacity: input.capacity,
         location: input.location,
+        onlineUrl: input.onlineUrl ?? null,
       });
       return {
         result: { id },
         record: {
           action: 'meeting_slot.publish',
           targetId: id,
-          details: { startsAt: input.startsAt },
+          details: { startsAt: input.startsAt, online: !!input.onlineUrl },
         },
       };
     });
@@ -186,6 +188,7 @@ export class MeetingsService {
           durationMinutes: input.blockMinutes,
           capacity: input.capacity,
           location: input.location,
+          onlineUrl: input.onlineUrl ?? null,
         });
         ids.push(id);
       }
@@ -194,7 +197,12 @@ export class MeetingsService {
         record: {
           action: 'meeting_slot.publish_recurring',
           targetId: null,
-          details: { ...input, created: ids.length },
+          details: {
+            ...input,
+            onlineUrl: undefined,
+            online: !!input.onlineUrl,
+            created: ids.length,
+          },
         },
       };
     });
@@ -383,6 +391,7 @@ export class MeetingsService {
         durationMinutes: slot.durationMinutes,
         capacity: slot.capacity,
         location: slot.location,
+        onlineUrl: slot.onlineUrl,
         cancellation: cancellationOf(slot),
         bookings: bookings.filter((b) => b.slotId === slot.id),
       }));
@@ -450,6 +459,8 @@ export class MeetingsService {
         : [];
       return slots.map(({ slot, teacherName }) => {
         const own = standing.filter((b) => b.slotId === slot.id);
+        const myBookingId =
+          own.find((b) => b.studentId === studentId && b.guardianId === ctx.userId)?.id ?? null;
         return {
           id: slot.id,
           teacherId: slot.teacherId,
@@ -460,10 +471,12 @@ export class MeetingsService {
           startsAt: slot.startsAt.toISOString(),
           durationMinutes: slot.durationMinutes,
           location: slot.location,
+          online: slot.onlineUrl !== null,
+          // The link only to the family that booked: the others see that it is online.
+          onlineUrl: myBookingId ? slot.onlineUrl : null,
           capacity: slot.capacity,
           booked: own.length,
-          myBookingId:
-            own.find((b) => b.studentId === studentId && b.guardianId === ctx.userId)?.id ?? null,
+          myBookingId,
           meetingDayId: slot.meetingDayId,
         };
       });
@@ -528,6 +541,20 @@ export class MeetingsService {
         studentId: input.studentId,
         userIds: [slot.teacherId],
       });
+      // The family is reminded of the meeting, when the school wants it (MEE-3).
+      const reminderAt = meetingReminderAt(slot.startsAt, await meetingReminderOf(tx), new Date());
+      if (reminderAt)
+        await remind(
+          tx,
+          ctx.schoolId,
+          {
+            kind: 'meeting',
+            targetId: id,
+            studentId: input.studentId,
+            userIds: [ctx.userId],
+          },
+          reminderAt,
+        );
       return {
         result: { id },
         record: { action: 'meeting.book', targetId: id, details: { slotId: slot.id } },
@@ -558,6 +585,7 @@ export class MeetingsService {
         .update(meetingBookings)
         .set(cancellationBy(ctx, input.reason))
         .where(eq(meetingBookings.id, bookingId));
+      await dropReminders(tx, 'meeting', [bookingId], 'booking_cancelled');
       return {
         result: { id: bookingId },
         record: { action: 'meeting.cancel', targetId: bookingId, details: input },
@@ -575,10 +603,17 @@ export class MeetingsService {
           'not_your_slot',
           'Può annullare l’orario solo il suo docente o la presidenza.',
         );
-      await tx
+      const standing = await tx
         .update(meetingBookings)
         .set(cancellationBy(ctx, input.reason))
-        .where(and(eq(meetingBookings.slotId, slotId), isNull(meetingBookings.cancelledAt)));
+        .where(and(eq(meetingBookings.slotId, slotId), isNull(meetingBookings.cancelledAt)))
+        .returning({ id: meetingBookings.id });
+      await dropReminders(
+        tx,
+        'meeting',
+        standing.map((b) => b.id),
+        'booking_cancelled',
+      );
       await tx
         .update(meetingSlots)
         .set(cancellationBy(ctx, input.reason))

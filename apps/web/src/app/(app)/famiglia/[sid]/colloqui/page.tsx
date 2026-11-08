@@ -1,5 +1,6 @@
 'use client';
 
+import { VideoCameraIcon } from '@phosphor-icons/react';
 import { type BookableMeetingSlot, BookableMeetingSlotSchema } from '@registro/contracts';
 import { useParams } from 'next/navigation';
 import { useState } from 'react';
@@ -58,6 +59,14 @@ export default function FamilyMeetingsPage() {
                     {s.location ? `, ${s.location}` : ''}
                     {s.meetingDayId ? ', colloqui generali' : ''}
                   </small>
+                  {s.onlineUrl ? (
+                    <small>
+                      <VideoCameraIcon aria-hidden="true" /> Colloquio online:{' '}
+                      <a href={s.onlineUrl} target="_blank" rel="noopener noreferrer">
+                        entra nella stanza
+                      </a>
+                    </small>
+                  ) : null}
                 </div>
                 <button type="button" className="btn small ghost" onClick={() => setCancelling(s)}>
                   Disdici
@@ -91,17 +100,24 @@ export default function FamilyMeetingsPage() {
                       className={`btn small ${s.myBookingId ? 'accent' : 'line'}`}
                       disabled={full || Boolean(s.myBookingId)}
                       onClick={() => void book(s)}
-                      aria-label={`${longDate(dateOfInstant(s.startsAt))} alle ${clockOf(s.startsAt)}${full ? ', pieno' : s.myBookingId ? ', prenotato' : ', prenota'}`}
+                      aria-label={`${longDate(dateOfInstant(s.startsAt))} alle ${clockOf(s.startsAt)}${s.online ? ', online' : ''}${full ? ', pieno' : s.myBookingId ? ', prenotato' : ', prenota'}`}
                     >
                       {capitalize(
                         longDate(dateOfInstant(s.startsAt)).split(' ').slice(0, 2).join(' '),
                       )}{' '}
                       {clockOf(s.startsAt)}
+                      {s.online ? ' online' : ''}
                       {s.myBookingId ? ' ✓' : full ? ' (pieno)' : ''}
                     </button>
                   );
                 })}
               </div>
+              {slots.some((s) => s.online) ? (
+                <p className="label" style={{ marginTop: 6 }}>
+                  Per i colloqui online il collegamento compare qui appena prenoti. Se la scuola lo
+                  prevede, ricevi anche un promemoria prima dell’incontro.
+                </p>
+              ) : null}
               {first?.location ? (
                 <p className="label" style={{ marginTop: 6 }}>
                   {first.location}

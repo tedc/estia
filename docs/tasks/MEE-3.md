@@ -12,3 +12,5 @@
 Test di permesso negato che devono restare verdi: `apps/api/src/meetings/meetings.e2e.test.ts` (`role_required`, `not_your_teacher`, `already_booked`).
 
 **Serve una migrazione (2026-10-21).** Il collegamento del colloquio online va salvato sull'orario (`meeting_slots.online_url` o simile, una colonna nuova). Il promemoria può usare il tipo di notifica `meeting` che c'è già, ma ha bisogno di un'ora d'invio, che la coda delle notifiche oggi non ha. Per questo il livello è salito a `difficile`.
+
+Fatto il 8/11: `meeting_slots.online_url` (solo https, visibile al docente e a chi ha prenotato), promemoria in coda con `notification_outbox.scheduled_for`, quando lo decide la scuola (`GET/POST school/meeting-reminder-settings`, default il giorno prima alle 18:00), tolto se la prenotazione si annulla. Migrazioni 0182-0183.

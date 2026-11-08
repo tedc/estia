@@ -4,11 +4,30 @@ import { CancellationSchema, ClockSchema, DateSchema, idOf } from './common';
 /** An instant with its offset, e.g. `2026-11-05T16:00:00+01:00`. */
 export const InstantSchema = z.iso.datetime({ offset: true });
 
+/**
+ * The video link of an online meeting (MEE-3): https only, with a host and no credentials in it.
+ * Kept in step with `isMeetingLink` of the domain.
+ */
+export const MeetingLinkSchema = z
+  .string()
+  .trim()
+  .max(500)
+  .refine((v) => {
+    try {
+      const url = new URL(v);
+      return url.protocol === 'https:' && url.hostname !== '' && !url.username && !url.password;
+    } catch {
+      return false;
+    }
+  }, 'expected an https link');
+
 export const PublishMeetingSlotSchema = z.object({
   startsAt: InstantSchema,
   durationMinutes: z.number().int().min(5).max(240),
   capacity: z.number().int().min(1).max(50).default(1),
   location: z.string().trim().max(200).default(''),
+  /** An online meeting: the link, shown only to the teacher and to the families that booked. */
+  onlineUrl: MeetingLinkSchema.optional(),
 });
 
 /** «Ogni martedì 10-11 a blocchi di 10 minuti» until a date: the slots are made for each week. */
@@ -23,6 +42,8 @@ export const PublishRecurringSlotsSchema = z
     until: DateSchema,
     capacity: z.number().int().min(1).max(50).default(1),
     location: z.string().trim().max(200).default(''),
+    /** The same video link for every block, as for a single slot. */
+    onlineUrl: MeetingLinkSchema.optional(),
   })
   .refine((v) => v.from < v.to, { message: 'from must precede to', path: ['to'] })
   .refine((v) => v.startsOn <= v.until, {
@@ -99,6 +120,8 @@ export const TeacherMeetingSlotSchema = z.object({
   durationMinutes: z.number(),
   capacity: z.number(),
   location: z.string(),
+  /** The video link of an online meeting, or null for one in presence. */
+  onlineUrl: z.string().nullable(),
   cancellation: CancellationSchema,
   bookings: z.array(MeetingBookingSchema),
 });
@@ -112,6 +135,10 @@ export const BookableMeetingSlotSchema = z.object({
   startsAt: z.string(),
   durationMinutes: z.number(),
   location: z.string(),
+  /** Whether the meeting is online. */
+  online: z.boolean(),
+  /** The video link: only to the family that booked this slot (`myBookingId`), else null. */
+  onlineUrl: z.string().nullable(),
   capacity: z.number(),
   booked: z.number(),
   /** My standing booking of this slot for this student, if any. */
