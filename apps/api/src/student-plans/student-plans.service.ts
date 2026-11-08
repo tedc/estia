@@ -35,6 +35,7 @@ import { SchoolActions } from '../common/actions';
 import { badRequest, forbidden, notFound, unprocessable } from '../common/api-errors';
 import type { SchoolContext } from '../school-context/school-context';
 import { approvalsOf, enrollmentInYear, planVersions } from './plan-queries';
+import { planSignatureViews } from './plan-signatures';
 
 /**
  * PEI, PDP and PFI: documents of one student, in versions. Every access, reads included, goes
@@ -219,6 +220,12 @@ export class StudentPlansService {
         subjectId,
       );
       const yearOf = new Map(rows.map((r) => [r.plan.id, r.plan.schoolYearId]));
+      // Whether each plan in force counts as signed by the family (HYB-6).
+      const views = await planSignatureViews(
+        tx,
+        studentId,
+        inForce.plans.map((p) => ({ id: p.id, kind: p.kind, approved: p.approved })),
+      );
       return {
         result: {
           studentId,
@@ -228,6 +235,7 @@ export class StudentPlansService {
             version: p.version,
             schoolYearId: yearOf.get(p.id) ?? '',
             approved: p.approved,
+            signed: views.get(p.id)?.signatureStatus?.signed ?? null,
           })),
           measures: inForce.measures,
         },

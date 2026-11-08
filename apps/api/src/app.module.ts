@@ -129,6 +129,8 @@ import { StructureController } from './structure/structure.controller';
 import { StructureService } from './structure/structure.service';
 import { PlanCycleController } from './student-plans/plan-cycle.controller';
 import { PlanCycleService } from './student-plans/plan-cycle.service';
+import { PlanSignaturesController } from './student-plans/plan-signatures.controller';
+import { PlanSignaturesService } from './student-plans/plan-signatures.service';
 import { StudentPlansController } from './student-plans/student-plans.controller';
 import { StudentPlansService } from './student-plans/student-plans.service';
 import { StudentOverviewService } from './students/student-overview.service';
@@ -211,6 +213,7 @@ export class AppModule implements OnApplicationShutdown {
         CompetencesController,
         CircularsController,
         PlanCycleController,
+        PlanSignaturesController,
         DeliberationsController,
         ProtocolController,
         PecController,
@@ -288,6 +291,7 @@ export class AppModule implements OnApplicationShutdown {
         CompetencesService,
         CircularsService,
         PlanCycleService,
+        PlanSignaturesService,
         DeliberationsService,
         ProtocolService,
         AlboService,

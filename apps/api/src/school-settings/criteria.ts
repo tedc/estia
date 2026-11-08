@@ -14,6 +14,7 @@ import type {
   MeetingReminderSettings,
   MeetingSettings,
   OrganisationSettings,
+  PlanSignatureSettings,
   RegisterSettings,
   ReligionJudgementSettings,
   RiskSettings,
@@ -56,6 +57,7 @@ import {
   DEFAULT_MEETING_REMINDER,
   DEFAULT_MINUTES_LABELS,
   DEFAULT_MINUTES_TEMPLATE,
+  DEFAULT_PLAN_SIGNATURE_POLICY,
   DEFAULT_PUBLIC_REGISTER_KINDS,
   DEFAULT_PUBLICATION_DAYS,
   DEFAULT_PUBLISH_POLICY,
@@ -77,9 +79,11 @@ import {
   MINUTES_PLACEHOLDERS,
   type MinutesLabels,
   PEOPLE_PUBLISH_RULES,
+  type PlanSignaturePolicy,
   type PublicNoticeKind,
   type PublishedOutcomeRules,
   type PublishPolicy,
+  planSignaturePolicyOf,
   publicationDaysByKind,
   type QuorumRule,
   type RiskThresholds,
@@ -475,6 +479,33 @@ export async function substitutionSignaturePolicyOf(
   return school
     ? SUBSTITUTION_SIGNATURES.read(school)
     : { ...DEFAULT_SUBSTITUTION_SIGNATURE_POLICY };
+}
+
+/**
+ * PEI, PDP and PFI between paper and register (HYB-6): where the families sign each kind of
+ * plan, and when a version counts as signed. Unknown stored values read as the defaults.
+ */
+export const PLAN_SIGNATURES: CriteriaGroup<PlanSignatureSettings> = {
+  action: 'school.plan_signature_settings',
+  read: (s) =>
+    planSignaturePolicyOf({
+      pei: s.planSignaturePei,
+      pdp: s.planSignaturePdp,
+      pfi: s.planSignaturePfi,
+      quorum: s.planSignatureQuorum,
+    }),
+  write: (i) => ({
+    planSignaturePei: i.pei,
+    planSignaturePdp: i.pdp,
+    planSignaturePfi: i.pfi,
+    planSignatureQuorum: i.quorum,
+  }),
+};
+
+/** The school's choice on paper and register for the plans, for `planSignatureStatus`. */
+export async function planSignaturePolicy(tx: TenantTransaction): Promise<PlanSignaturePolicy> {
+  const school = await schoolOf(tx);
+  return school ? PLAN_SIGNATURES.read(school) : { ...DEFAULT_PLAN_SIGNATURE_POLICY };
 }
 
 /** The window for correcting topics in the school of the transaction, for `checkTopicCorrection`. */

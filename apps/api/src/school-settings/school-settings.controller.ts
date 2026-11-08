@@ -33,6 +33,8 @@ import {
   MeetingSettingsSchema,
   type OrganisationSettings,
   OrganisationSettingsSchema,
+  type PlanSignatureSettings,
+  PlanSignatureSettingsSchema,
   type RegisterSettings,
   RegisterSettingsSchema,
   type ReligionJudgementSettings,
@@ -84,6 +86,7 @@ import {
   MEETING_REMINDER,
   MEETINGS,
   ORGANISATION,
+  PLAN_SIGNATURES,
   REGISTER,
   RELIGION_JUDGEMENTS,
   RISK,
@@ -512,6 +515,21 @@ export class SchoolSettingsController {
     @Body(new ZodValidationPipe(TabelloneSettingsSchema)) body: TabelloneSettings,
   ) {
     return this.settings.updateCriteria(ctx, TABELLONE, body);
+  }
+
+  /** PEI, PDP and PFI: the family signs in the register, on paper, or both (HYB-6). */
+  @Get('plan-signature-settings')
+  @ApiOkResponse({ schema: openApiSchema(PlanSignatureSettingsSchema) })
+  planSignatures(@CurrentSchool() ctx: SchoolContext) {
+    return this.settings.criteria(ctx, PLAN_SIGNATURES);
+  }
+
+  @Post('plan-signature-settings')
+  updatePlanSignatures(
+    @CurrentSchool() ctx: SchoolContext,
+    @Body(new ZodValidationPipe(PlanSignatureSettingsSchema)) body: PlanSignatureSettings,
+  ) {
+    return this.settings.updateCriteria(ctx, PLAN_SIGNATURES, body);
   }
 
   /** Supplenze: notice and signature in the register, on the paper sheet, or both (SUB-7). */

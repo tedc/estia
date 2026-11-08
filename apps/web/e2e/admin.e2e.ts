@@ -588,7 +588,11 @@ test('PFI: la segreteria nomina il tutor, il tutor scrive e registra l’approva
   await page.getByRole('button', { name: 'PFI v1' }).click();
   await page.getByRole('button', { name: 'Firmo' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Firma registrata' })).toBeVisible();
-  await expect(page.getByText(/Maria Verdi: firmato il/)).toBeVisible();
+  // HYB-6: each signer with where they signed, the plan «firmato» under the school's rule.
+  await expect(
+    page.getByRole('row', { name: /Maria Verdi.*firmato nel registro il/ }),
+  ).toBeVisible();
+  await expect(page.getByText(/: firmato\./)).toBeVisible();
   await expectAccessible(page);
 });
 

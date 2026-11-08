@@ -11,7 +11,13 @@ import {
   uniqueIndex,
 } from 'drizzle-orm/pg-core';
 import { bodyMeetings } from './bodies';
-import { cancellationColumns, sameSchool, tenantColumns, tenantKey } from './columns';
+import {
+  cancellationColumns,
+  paperRecordColumns,
+  sameSchool,
+  tenantColumns,
+  tenantKey,
+} from './columns';
 import { planApprovalStageEnum, planSignatureKindEnum, studentPlanKindEnum } from './enums';
 import { students } from './people';
 import { schoolYears } from './structure';
@@ -97,8 +103,9 @@ export const studentPlanApprovals = pgTable(
 );
 
 /**
- * A guardian (or the student, for their own PFI) acknowledging or signing an approved version:
- * who and when, once per person and version.
+ * A guardian (or the student, for their own PFI) acknowledging or signing an approved version
+ * in the register, with their own account: who and when. One standing signature per person and
+ * version; a signature given by mistake is cancelled with a reason (HYB-6), never deleted.
  */
 export const studentPlanSignatures = pgTable(
   'student_plan_signatures',
@@ -109,12 +116,52 @@ export const studentPlanSignatures = pgTable(
       .notNull()
       .references(() => users.id),
     kind: planSignatureKindEnum('kind').notNull(),
+    ...cancellationColumns(),
   },
   (t) => [
     tenantKey('student_plan_signatures', t),
-    unique('student_plan_signatures_unique').on(t.planId, t.userId),
+    uniqueIndex('student_plan_signatures_standing_unique')
+      .on(t.planId, t.userId)
+      .where(sql`${t.cancelledAt} is null`),
     sameSchool(
       'student_plan_signatures_plan_fk',
+      { schoolId: t.schoolId, column: t.planId },
+      studentPlans,
+    ),
+  ],
+);
+
+/**
+ * «Firmato su carta» (HYB-6): who keeps special-category data records that a guardian (or the
+ * student) signed the printed version, at the GLO table or at the front desk, on the date written
+ * on the sheet. A paper record of HYB-1 (`paperRecordColumns`): who recorded it and when are the
+ * row; cancelled with a reason, never deleted. One standing record per version and signer: the
+ * guardian's user, or the student (`signer_role = 'student'`, no user: they may have no account).
+ * The scanned sheet is an optional attachment of the plan (`student_plan`).
+ */
+export const studentPlanPaperSignatures = pgTable(
+  'student_plan_paper_signatures',
+  {
+    ...tenantColumns(),
+    planId: text('plan_id').notNull(),
+    signerRole: text('signer_role').notNull(),
+    signerUserId: text('signer_user_id').references(() => users.id),
+    kind: planSignatureKindEnum('kind').notNull(),
+    signedOn: date('signed_on').notNull(),
+    ...paperRecordColumns(),
+  },
+  (t) => [
+    tenantKey('student_plan_paper_signatures', t),
+    uniqueIndex('student_plan_paper_signatures_standing_unique')
+      .on(t.schoolId, t.planId, t.signerRole, sql`coalesce(${t.signerUserId}, '')`)
+      .where(sql`${t.cancelledAt} is null`),
+    index('student_plan_paper_signatures_plan_idx').on(t.planId),
+    check(
+      'student_plan_paper_signatures_signer_check',
+      sql`(${t.signerRole} = 'guardian' and ${t.signerUserId} is not null) or (${t.signerRole} = 'student' and ${t.signerUserId} is null)`,
+    ),
+    sameSchool(
+      'student_plan_paper_signatures_plan_fk',
       { schoolId: t.schoolId, column: t.planId },
       studentPlans,
     ),

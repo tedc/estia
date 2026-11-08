@@ -91,6 +91,7 @@ export const ID_PREFIX = {
   pfiTutor: 'ptr',
   planApproval: 'pap',
   planSignature: 'psg',
+  planPaperSignature: 'pps',
   deliberation: 'dlb',
   deliberationLink: 'dll',
   protocolEntry: 'prt',

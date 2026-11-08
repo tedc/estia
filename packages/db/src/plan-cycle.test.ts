@@ -94,7 +94,7 @@ describe.skipIf(!HAS_TEST_DATABASE)('plan cycle: approvals, signatures, GLO, PFI
     ).toBe('no error');
   });
 
-  it('takes a signature once per person, never changed', async () => {
+  it('takes a standing signature once per person, never changed, cancelled (HYB-6)', async () => {
     const signature = {
       id: newId('planSignature'),
       schoolId: a.school.id,
@@ -109,7 +109,7 @@ describe.skipIf(!HAS_TEST_DATABASE)('plan cycle: approvals, signatures, GLO, PFI
           .insert(studentPlanSignatures)
           .values({ ...signature, id: newId('planSignature'), kind: 'acknowledged' }),
       ),
-    ).toMatch(/student_plan_signatures_unique/);
+    ).toMatch(/student_plan_signatures_standing_unique/);
     expect(
       await run((tx) =>
         tx
@@ -118,6 +118,26 @@ describe.skipIf(!HAS_TEST_DATABASE)('plan cycle: approvals, signatures, GLO, PFI
           .where(eq(studentPlanSignatures.id, signature.id)),
       ),
     ).toMatch(/permission denied/);
+    expect(
+      await run((tx) =>
+        tx.delete(studentPlanSignatures).where(eq(studentPlanSignatures.id, signature.id)),
+      ),
+    ).toMatch(/permission denied/);
+    const cancel = () =>
+      run((tx) =>
+        tx
+          .update(studentPlanSignatures)
+          .set({ cancelledAt: new Date(), cancelledBy: a.teacher.id, cancellationReason: 'errore' })
+          .where(eq(studentPlanSignatures.id, signature.id)),
+      );
+    expect(await cancel()).toBe('no error');
+    expect(await cancel()).toMatch(/already cancelled/);
+    // Cancelled, the person may sign again.
+    expect(
+      await run((tx) =>
+        tx.insert(studentPlanSignatures).values({ ...signature, id: newId('planSignature') }),
+      ),
+    ).toBe('no error');
   });
 
   it('keeps one PFI tutor at a time', async () => {

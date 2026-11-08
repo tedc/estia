@@ -36,6 +36,7 @@ export * from './outcomes';
 export * from './paper-or-register';
 export * from './payments';
 export * from './permissions';
+export * from './plan-signatures';
 export * from './presence';
 export * from './protocol';
 export * from './published-outcomes';

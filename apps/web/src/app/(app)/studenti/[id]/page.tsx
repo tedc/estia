@@ -230,6 +230,19 @@ export default function StudentPage() {
               <p className="empty">Nessun PEI o PDP per questo studente.</p>
             ) : (
               <ul className="plain stack tight" style={{ marginTop: 10 }}>
+                {data.plans.plans.map((p) => (
+                  <li key={p.id}>
+                    <span className="tag accent">{PLAN_LABELS[p.kind]}</span> versione {p.version}
+                    {' — '}
+                    {!p.approved ? (
+                      <span className="tag amber">da approvare</span>
+                    ) : p.signed ? (
+                      <span className="tag green">firmato</span>
+                    ) : (
+                      <span className="tag amber">da firmare</span>
+                    )}
+                  </li>
+                ))}
                 {data.plans.measures.map((m, i) => (
                   // biome-ignore lint/suspicious/noArrayIndexKey: the list has no ids.
                   <li key={i}>

@@ -28,6 +28,7 @@ import { MeetingReminderBlock } from './meeting-reminder-block';
 import { MinutesModelBlock } from './minutes-model-block';
 import { NoteCategoriesBlock } from './note-categories-block';
 import { NotificationDefaultsBlock } from './notification-defaults-block';
+import { PlanSignaturesBlock } from './plan-signatures-block';
 import { RegisterSettingsBlock } from './register-settings-block';
 import { ReligionJudgementsBlock } from './religion-judgements-block';
 import { RiskSettingsBlock } from './risk-settings-block';
@@ -461,6 +462,7 @@ export default function SchoolSettingsPage() {
             </p>
           )}
         </Block>
+        <PlanSignaturesBlock />
         <NotificationDefaultsBlock />
         <MeetingReminderBlock />
         <NoteCategoriesBlock />

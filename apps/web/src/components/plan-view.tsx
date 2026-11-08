@@ -1,6 +1,8 @@
 'use client';
 
+import { PrinterIcon } from '@phosphor-icons/react';
 import {
+  type PlanSigner,
   PlanTemplatesSchema,
   SchoolYearSchema,
   type StudentPlan,
@@ -10,10 +12,19 @@ import {
 import { type FormEvent, useState } from 'react';
 import { z } from 'zod';
 import { DateField, SelectField } from '@/components/fields';
+import { PrintPage, PrintSheet, printSheet } from '@/components/print-sheet';
+import { CancelDialog } from '@/components/register/hours-table';
 import { formatDate, formatInstant, MEASURE_LABELS, PLAN_LABELS, todayIso } from '@/lib/format';
+import {
+  CHANNEL_TEXT,
+  type PlanSignatureStatus,
+  signedText,
+  signerName,
+  signerText,
+} from './plan-signers';
 import { useSession } from './session';
 import { useToast } from './toast';
-import { Block, Empty, ErrorNote, Loading } from './ui';
+import { Block, Dialog, Empty, ErrorNote, Loading } from './ui';
 import { useLoad } from './use-load';
 
 type Kind = 'pei' | 'pdp' | 'pfi';
@@ -24,11 +35,87 @@ const STAGE_LABELS: Record<string, string> = {
   final_review: 'Verifica finale',
 };
 
+type Status = PlanSignatureStatus;
+
+/**
+ * Who signs the version and where (HYB-6): signed in the register, on paper, not yet. Who keeps
+ * special-category data records a signed sheet and cancels a mistaken signature with a reason.
+ */
+function PlanSigners({
+  status,
+  office,
+  onPaper,
+  onCancel,
+}: {
+  status: Status;
+  office: boolean;
+  onPaper: (signer: PlanSigner) => void;
+  onCancel: (signer: PlanSigner) => void;
+}) {
+  if (status.signers.length === 0)
+    return (
+      <p className="empty" style={{ marginTop: 10 }}>
+        Nessun genitore registrato: aggiungilo nella scheda dello studente.
+      </p>
+    );
+  return (
+    <table className="table" style={{ marginTop: 10 }}>
+      <caption className="sr-only">Firme della versione</caption>
+      <thead>
+        <tr>
+          <th scope="col">Chi firma</th>
+          <th scope="col">Stato</th>
+          {office ? (
+            <th scope="col">
+              <span className="sr-only">Azioni</span>
+            </th>
+          ) : null}
+        </tr>
+      </thead>
+      <tbody>
+        {status.signers.map((x) => (
+          <tr key={x.key}>
+            <td>
+              {signerName(x)}
+              {x.expected ? null : <span className="label"> — non è più tra i firmatari</span>}
+            </td>
+            <td>
+              <span className={`tag ${x.where ? 'green' : 'amber'}`}>{signerText(x)}</span>
+              {x.paper ? (
+                <span className="label" style={{ display: 'block' }}>
+                  Registrata da {x.paper.recordedByName} il {formatInstant(x.paper.recordedAt)}
+                </span>
+              ) : null}
+            </td>
+            {office ? (
+              <td>
+                <div className="actions">
+                  {x.signOnPaper && x.expected ? (
+                    <button type="button" className="btn small line" onClick={() => onPaper(x)}>
+                      Firmato su carta
+                    </button>
+                  ) : null}
+                  {x.paper || x.registerSignatureId ? (
+                    <button type="button" className="btn small ghost" onClick={() => onCancel(x)}>
+                      Annulla la firma
+                    </button>
+                  ) : null}
+                </div>
+              </td>
+            ) : null}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
 /** Where a version is: written, approved, taken by the family; with the action that is due. */
 function PlanFlow({
   plan,
   canWrite,
   mySignature,
+  myKey,
   family,
   onApprove,
   onSign,
@@ -36,11 +123,19 @@ function PlanFlow({
   plan: StudentPlan;
   canWrite: boolean;
   mySignature: StudentPlan['signatures'][number] | null;
+  /** My key among the signers: my user id, or `student` for the student. */
+  myKey: string;
   family: boolean;
   onApprove: () => void;
   onSign: (kind: 'acknowledged' | 'signed') => void;
 }) {
   const a = plan.approval;
+  const status = plan.signatureStatus;
+  const signed = status ? status.signed : plan.signatures.length > 0;
+  // The register asks me when the school takes it and I have not signed, here or on paper.
+  const askMe = status
+    ? (status.signers.find((x) => x.key === myKey)?.askInRegister ?? false)
+    : !mySignature;
   return (
     <div className="card" style={{ marginTop: 12, padding: 14 }}>
       <ol className="steps" style={{ marginTop: 0 }}>
@@ -81,25 +176,28 @@ function PlanFlow({
             ) : null}
           </div>
         </li>
-        <li className={plan.signatures.length ? 'done' : a ? 'cur' : ''}>
+        <li className={signed ? 'done' : a ? 'cur' : ''}>
           <span className="n" aria-hidden="true">
-            {plan.signatures.length ? '✓' : '3'}
+            {signed ? '✓' : '3'}
           </span>
           <div>
             Condivisione con la famiglia
+            <span className="sr-only">{signed ? ': fatto' : ': da fare'}</span>
             <small>
-              {plan.signatures.length
-                ? plan.signatures
-                    .map(
-                      (x) =>
-                        `${x.displayName}: ${x.kind === 'signed' ? 'firmato' : 'presa visione'} il ${formatInstant(x.signedAt)}`,
-                    )
-                    .join('; ')
-                : a
-                  ? 'In attesa della firma o della presa visione'
-                  : 'Dopo l’approvazione'}
+              {!a
+                ? 'Dopo l’approvazione'
+                : status
+                  ? `${CHANNEL_TEXT[status.channel] ?? ''} ${signedText(status)}`
+                  : plan.signatures.length
+                    ? plan.signatures
+                        .map(
+                          (x) =>
+                            `${x.displayName}: ${x.kind === 'signed' ? 'firmato' : 'presa visione'} il ${formatInstant(x.signedAt)}`,
+                        )
+                        .join('; ')
+                    : 'In attesa della firma o della presa visione'}
             </small>
-            {family && a && !mySignature ? (
+            {family && a && askMe ? (
               <div className="actions" style={{ marginTop: 6 }}>
                 <button type="button" className="btn small accent" onClick={() => onSign('signed')}>
                   Firmo
@@ -112,6 +210,11 @@ function PlanFlow({
                   Prendo visione
                 </button>
               </div>
+            ) : null}
+            {family && a && status?.channel === 'paper' && !mySignature ? (
+              <p className="label" style={{ marginTop: 6 }}>
+                La scuola raccoglie la firma su carta: la trovi al GLO o in segreteria.
+              </p>
             ) : null}
           </div>
         </li>
@@ -134,9 +237,11 @@ export function PlanView({
   /** Which plans this page shows: PEI and PDP, or the PFI. */
   kinds?: Kind[];
 }) {
-  const { call, subjectName, directory, me, can } = useSession();
+  const { call, subjectName, directory, me, can, school } = useSession();
   const toast = useToast();
   const [chosen, setChosen] = useState<string | null>(null);
+  const [paperFor, setPaperFor] = useState<PlanSigner | null>(null);
+  const [cancelFor, setCancelFor] = useState<PlanSigner | null>(null);
   const [editing, setEditing] = useState<Kind | null>(null);
   const [approving, setApproving] = useState(false);
   const { data, error, reload } = useLoad(async () => {
@@ -154,6 +259,8 @@ export function PlanView({
   if (!data) return <Loading text="Apro il documento riservato…" />;
   const { plan, versions } = data;
   const canWrite = plan ? plan.access === 'write' : Boolean(directory);
+  // Who keeps special-category data records paper signatures and cancels mistaken ones (HYB-6).
+  const office = can.has('students.special');
 
   if (editing)
     return (
@@ -205,6 +312,9 @@ export function PlanView({
           plan={plan}
           canWrite={canWrite}
           mySignature={plan.signatures.find((x) => x.userId === me.user.id) ?? null}
+          myKey={
+            plan.access === 'read' && plan.kind === 'pfi' && can.student ? 'student' : me.user.id
+          }
           family={can.family && !can.staff}
           onApprove={() => setApproving(true)}
           onSign={async (kind) => {
@@ -215,6 +325,147 @@ export function PlanView({
               )
             )
               void reload();
+          }}
+        />
+      ) : null}
+      {plan?.signatureStatus ? (
+        <Block
+          title="Firme"
+          hint={CHANNEL_TEXT[plan.signatureStatus.channel]}
+          action={
+            <button type="button" className="btn small ghost" onClick={printSheet}>
+              <PrinterIcon aria-hidden="true" /> Stampa per la firma
+            </button>
+          }
+        >
+          <PlanSigners
+            status={plan.signatureStatus}
+            office={office}
+            onPaper={setPaperFor}
+            onCancel={setCancelFor}
+          />
+        </Block>
+      ) : null}
+      {plan?.signatureStatus && plan.approval ? (
+        <PrintSheet>
+          <PrintPage
+            school={school.schoolName}
+            title={`${PLAN_LABELS[plan.kind]}, versione ${plan.version}`}
+            date={plan.approval.decidedOn}
+            subtitle={`${STAGE_LABELS[plan.approval.stage]}: versione approvata`}
+            columns={['Chi firma']}
+            signature={plan.signatureStatus.channel !== 'register'}
+            rows={plan.signatureStatus.signers
+              .filter((x) => x.expected)
+              .map((x) => ({
+                key: x.key,
+                cells: [signerName(x)],
+                signed: x.where ? signerText(x) : null,
+              }))}
+            empty="Nessun genitore registrato per lo studente."
+          >
+            {Object.entries(plan.sections).map(([key, sec]) => (
+              <section key={key}>
+                <h3>{titleOf(key)}</h3>
+                <p style={{ whiteSpace: 'pre-wrap' }}>{sec.text || '—'}</p>
+              </section>
+            ))}
+            {plan.measures.length ? (
+              <>
+                <h3>Misure</h3>
+                <ul>
+                  {plan.measures.map((m, i) => (
+                    // biome-ignore lint/suspicious/noArrayIndexKey: measures have no ids.
+                    <li key={i}>
+                      {m.text} ({MEASURE_LABELS[m.kind]?.toLowerCase()},{' '}
+                      {m.subjectId ? subjectName(m.subjectId) : 'tutte le materie'})
+                    </li>
+                  ))}
+                </ul>
+              </>
+            ) : null}
+          </PrintPage>
+        </PrintSheet>
+      ) : null}
+      {paperFor && plan ? (
+        <Dialog
+          title={`Firmato su carta: ${signerName(paperFor)}`}
+          onClose={() => setPaperFor(null)}
+        >
+          <form
+            className="form"
+            onSubmit={async (e) => {
+              e.preventDefault();
+              const f = new FormData(e.currentTarget);
+              const body = {
+                signerRole: paperFor.role,
+                ...(paperFor.role === 'guardian' ? { signerUserId: paperFor.key } : {}),
+                kind: String(f.get('kind')),
+                signedOn: String(f.get('signedOn')),
+              };
+              if (
+                await toast.run(
+                  () =>
+                    call(`/student-plans/${plan.id}/paper-signatures`, { method: 'POST', body }),
+                  'Firma su carta registrata',
+                )
+              ) {
+                setPaperFor(null);
+                void reload();
+              }
+            }}
+          >
+            <p className="label">
+              Registra il foglio firmato al GLO o in segreteria. La scansione si può allegare al
+              documento, se serve.
+            </p>
+            <div className="form-row">
+              <SelectField
+                label="Che cosa"
+                name="kind"
+                options={[
+                  ['signed', 'Firma'],
+                  ['acknowledged', 'Presa visione'],
+                ]}
+              />
+              <DateField
+                label="Data scritta sul foglio"
+                name="signedOn"
+                defaultValue={todayIso()}
+                max={todayIso()}
+                required
+              />
+            </div>
+            <div className="actions">
+              <button type="submit" className="btn accent">
+                Registra
+              </button>
+              <button type="button" className="btn ghost" onClick={() => setPaperFor(null)}>
+                Annulla
+              </button>
+            </div>
+          </form>
+        </Dialog>
+      ) : null}
+      {cancelFor ? (
+        <CancelDialog
+          title={`Annulla la firma di ${signerName(cancelFor)}`}
+          hint="La firma resta nel registro, annullata, con il motivo, chi e quando."
+          confirm="Annulla la firma"
+          onClose={() => setCancelFor(null)}
+          onConfirm={async (reason) => {
+            const path = cancelFor.paper
+              ? `/student-plan-paper-signatures/${cancelFor.paper.id}/cancel`
+              : `/student-plan-signatures/${cancelFor.registerSignatureId}/cancel`;
+            if (
+              await toast.run(
+                () => call(path, { method: 'POST', body: { reason } }),
+                'Firma annullata',
+              )
+            ) {
+              setCancelFor(null);
+              void reload();
+            }
           }}
         />
       ) : null}
