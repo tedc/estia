@@ -67,26 +67,27 @@ volta; dopo una modifica di questi elenchi chiama `reload()` della sessione.
 
 ## Componenti da riusare
 
-| File                                   | Componenti                                                          |
-|----------------------------------------|---------------------------------------------------------------------|
-| `src/components/ui.tsx`                | `PageHead`, `Block`, `Empty`, `ErrorNote`, `Dialog`, `GradeChip`, … |
-| `src/components/fields.tsx`            | `SelectField`, `DateField`, `TimeField`, `Checkbox`                 |
-| `src/components/register/*`            | ore del giorno, appello, annotazioni, `NoteDialog`, `CancelDialog`  |
-| `src/components/agenda-week.tsx`       | settimana con verifiche e compiti                                   |
-| `src/components/timetable-grid.tsx`    | orario settimanale come tabella                                     |
-| `src/components/student-grades.tsx`    | voti per materia con media e andamento                              |
-| `src/components/plan-view.tsx`         | PEI, PDP e PFI con versioni, misure, approvazione e firma           |
-| `src/components/family.tsx`            | dati della famiglia, `JustifyForm`                                  |
-| `src/components/palette.tsx`           | `useCommands(comandi, parser)`: comandi della pagina in ⌘K          |
-| `src/components/coming-soon.tsx`       | pagina in attesa della sua API                                      |
-| `src/components/audience.tsx`          | destinatari di comunicazioni e circolari (`AudienceFields`)         |
-| `src/components/attachments.ts`        | allegati: carica, elenca, scarica il documento di un atto           |
-| `src/components/conversation.tsx`      | elenco e conversazione dei messaggi                                 |
-| `src/components/report-card.tsx`       | pagella stampabile                                                  |
-| `src/components/scrutiny-outcomes.tsx` | esiti, carenze, recupero e verbale dello scrutinio                  |
-| `src/components/use-year.ts`           | `useCurrentYear()`: l'anno scolastico in corso                      |
-| `src/components/public-link.tsx`       | collegamento alla pagina pubblica della scuola (albo, trasparenza)  |
-| `src/lib/format.ts`                    | date e numeri all'italiana, etichette dei valori enumerati          |
+| File                                   | Componenti                                                                       |
+|----------------------------------------|----------------------------------------------------------------------------------|
+| `src/components/ui.tsx`                | `PageHead`, `Block`, `Empty`, `ErrorNote`, `Dialog`, `GradeChip`, …              |
+| `src/components/fields.tsx`            | `SelectField`, `DateField`, `TimeField`, `Checkbox`                              |
+| `src/components/register/*`            | ore del giorno, appello, annotazioni, `NoteDialog`, `CancelDialog`               |
+| `src/components/agenda-week.tsx`       | settimana con verifiche e compiti                                                |
+| `src/components/timetable-grid.tsx`    | orario settimanale come tabella                                                  |
+| `src/components/student-grades.tsx`    | voti per materia con media e andamento                                           |
+| `src/components/plan-view.tsx`         | PEI, PDP e PFI con versioni, misure, approvazione e firma                        |
+| `src/components/family.tsx`            | dati della famiglia, `JustifyForm`                                               |
+| `src/components/palette.tsx`           | `useCommands(comandi, parser)`: comandi della pagina in ⌘K                       |
+| `src/components/coming-soon.tsx`       | pagina in attesa della sua API                                                   |
+| `src/components/audience.tsx`          | destinatari di comunicazioni e circolari (`AudienceFields`)                      |
+| `src/components/attachments.ts`        | allegati: carica, elenca, scarica il documento di un atto                        |
+| `src/components/conversation.tsx`      | elenco e conversazione dei messaggi                                              |
+| `src/components/report-card.tsx`       | pagella stampabile                                                               |
+| `src/components/print-sheet.tsx`       | fogli stampabili A4 dei flussi ibridi: `PrintSheet`, `PrintPage`, `printSheet()` |
+| `src/components/scrutiny-outcomes.tsx` | esiti, carenze, recupero e verbale dello scrutinio                               |
+| `src/components/use-year.ts`           | `useCurrentYear()`: l'anno scolastico in corso                                   |
+| `src/components/public-link.tsx`       | collegamento alla pagina pubblica della scuola (albo, trasparenza)               |
+| `src/lib/format.ts`                    | date e numeri all'italiana, etichette dei valori enumerati                       |
 
 ## Stile
 
