@@ -16,7 +16,7 @@ describe('effectiveMode and preferenceMatrix', () => {
     expect(effectiveMode(prefs, 'absence', 'email')).toBe('digest');
     expect(effectiveMode(prefs, 'absence', 'push')).toBe('immediate');
     const matrix = preferenceMatrix(prefs);
-    expect(matrix).toHaveLength(22);
+    expect(matrix).toHaveLength(24);
     expect(matrix[0]).toEqual({ kind: 'grade', channel: 'email', mode: 'immediate' });
   });
 
@@ -56,7 +56,7 @@ describe('effectiveMode and preferenceMatrix', () => {
       ),
     ).toBe('digest');
     const matrix = preferenceMatrix([], school);
-    expect(matrix).toHaveLength(22);
+    expect(matrix).toHaveLength(24);
     expect(matrix).toContainEqual({ kind: 'absence', channel: 'email', mode: 'immediate' });
     expect(matrix.some((p) => p.kind === 'invitation')).toBe(false);
   });

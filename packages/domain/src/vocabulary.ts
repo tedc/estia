@@ -389,6 +389,8 @@ export const NOTIFICATION_KINDS = [
    * decided. Never its kind, which can reveal health or a strike.
    */
   'staff_request',
+  /** A certificate or a declaration issued to the person (PERS-11): the id only. */
+  'staff_certificate',
 ] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 
@@ -586,8 +588,29 @@ export const STAFF_REQUEST_KINDS = [
   'leave',
   'illness',
   'strike',
+  /**
+   * A certificate of service or a declaration asked to the office (PERS-11): issued, not decided;
+   * the dates are the period it is about.
+   */
+  'certificate',
 ] as const;
 export type StaffRequestKind = (typeof STAFF_REQUEST_KINDS)[number];
+
+/**
+ * What the office of the personnel issues to a member of staff (PERS-11): the certificate of
+ * service (periods, qualification, hours, from the legal position) or a declaration written from
+ * one of the school's models.
+ */
+export const STAFF_CERTIFICATE_KINDS = ['service', 'declaration'] as const;
+export type StaffCertificateKind = (typeof STAFF_CERTIFICATE_KINDS)[number];
+
+/**
+ * The form of a certificate: a digital act (the PDF is the original, kept with its fingerprint and
+ * sent to the person) or a paper one (the PDF is printed, signed by hand and handed over). The
+ * school chooses (`StaffCertificatePolicy`).
+ */
+export const STAFF_CERTIFICATE_FORMS = ['digital', 'paper'] as const;
+export type StaffCertificateForm = (typeof STAFF_CERTIFICATE_FORMS)[number];
 
 /**
  * Where a request stands: waiting for the decision, approved or rejected (once), or recorded at

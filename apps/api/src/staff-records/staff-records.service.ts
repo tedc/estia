@@ -232,7 +232,7 @@ function requireOffice(ctx: SchoolContext) {
 }
 
 /** A member of the personnel of this school (RLS hides other schools), with their roles. */
-async function staffMember(tx: TenantTransaction, userId: string) {
+export async function staffMember(tx: TenantTransaction, userId: string) {
   const rows = await tx
     .select({ role: memberships.role, displayName: users.displayName })
     .from(memberships)

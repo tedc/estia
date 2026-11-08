@@ -30,6 +30,7 @@ import {
   absenceKindOf,
   checkStaffRequest,
   isEligibleDelegate,
+  issuedByOffice,
   leaveBalance,
   lessonDays,
   needsApproval,
@@ -65,6 +66,7 @@ import { cancellationBy, cancellationOf } from '../register/cancellation';
 import type { SchoolContext } from '../school-context/school-context';
 import {
   delegationPolicyOf,
+  staffCertificatePolicyOf,
   staffDeciderPolicyOf,
   staffLeaveRulesOf,
 } from '../school-settings/criteria';
@@ -169,12 +171,16 @@ export class StaffRequestsService {
         );
       if (input.communicationId) await this.requireStrikeCircular(tx, ctx, input.communicationId);
 
-      const classId = await titolarioClass(
-        tx,
-        ctx,
-        STAFF_REQUEST_CLASS_CODE,
-        'Assenze del personale',
-      );
+      // A request of a certificate is filed where the school files the certificates (PERS-11).
+      const byOffice = issuedByOffice(input.kind);
+      const classId = byOffice
+        ? await titolarioClass(
+            tx,
+            ctx,
+            (await staffCertificatePolicyOf(tx)).classCode,
+            'Certificati del personale',
+          )
+        : await titolarioClass(tx, ctx, STAFF_REQUEST_CLASS_CODE, 'Assenze del personale');
       const name = await displayName(tx, ctx.userId);
       const protocol = await registerProtocolEntry(tx, ctx, {
         direction: 'incoming',
@@ -208,12 +214,15 @@ export class StaffRequestsService {
       await notify(tx, ctx.userId, ctx.schoolId, {
         kind: 'staff_request',
         targetId: id,
-        userIds: [
-          ...(await holdersOf(tx, staffRequestNotifiedRoles(deciderRole, policy))),
-          ...(deciderRole === 'principal' && staffApplicantGroup(ctx.roles) === 'teachers'
-            ? await delegatesInForce(tx)
-            : []),
-        ],
+        // A request of a certificate goes to the office of the personnel, who issues it.
+        userIds: byOffice
+          ? await holdersOf(tx, rolesWith('staff.admin'))
+          : [
+              ...(await holdersOf(tx, staffRequestNotifiedRoles(deciderRole, policy))),
+              ...(deciderRole === 'principal' && staffApplicantGroup(ctx.roles) === 'teachers'
+                ? await delegatesInForce(tx)
+                : []),
+            ],
       });
       // The kind can reveal health or a strike: it stays out of the audit log.
       return {
@@ -334,6 +343,11 @@ export class StaffRequestsService {
   decide(ctx: SchoolContext, id: string, input: DecideStaffRequest): Promise<StaffRequestDecision> {
     return this.actions.write(ctx, async (tx) => {
       const row = await this.request(tx, id);
+      if (issuedByOffice(row.kind))
+        throw unprocessable(
+          'issued_by_office',
+          'Una richiesta di certificato la evade la segreteria rilasciando il certificato.',
+        );
       const today = todayInItaly();
       // A dated delegation of the principal counts on the day of the decision (PERS-5).
       const { ground, delegation } = await decisionGroundOf(tx, ctx, row, today);
@@ -478,6 +492,8 @@ export class StaffRequestsService {
           eq(staffRequests.status, 'pending'),
           isNull(staffRequests.cancelledAt),
           ne(staffRequests.applicantId, ctx.userId),
+          // The requests of certificates wait for the office, not for who decides (PERS-11).
+          ne(staffRequests.kind, 'certificate'),
         ),
       );
       // On a dated delegation the requests waiting for the principal are the delegate's only

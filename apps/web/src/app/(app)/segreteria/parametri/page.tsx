@@ -29,6 +29,7 @@ import { NoteCategoriesBlock } from './note-categories-block';
 import { NotificationDefaultsBlock } from './notification-defaults-block';
 import { RegisterSettingsBlock } from './register-settings-block';
 import { RiskSettingsBlock } from './risk-settings-block';
+import { StaffCertificatesSettingsBlock } from './staff-certificates-block';
 import { StaffDecidersBlock } from './staff-deciders-block';
 
 const DEADLINES = [
@@ -403,6 +404,7 @@ export default function SchoolSettingsPage() {
         <RegisterSettingsBlock />
         <RiskSettingsBlock />
         <StaffDecidersBlock />
+        <StaffCertificatesSettingsBlock />
         <DelegationSettingsBlock />
         <CommunicationSettingsBlock />
         <Block title="Scadenze di PEI, PDP e PFI" hint="Giorno e mese, ogni anno">

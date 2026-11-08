@@ -43,6 +43,10 @@ import {
   ScrutinySettingsSchema,
   type SignInSettings,
   SignInSettingsSchema,
+  type StaffCertificateSettings,
+  StaffCertificateSettingsSchema,
+  type StaffCertificateSettingsView,
+  StaffCertificateSettingsViewSchema,
   type StaffDeciderSettings,
   StaffDeciderSettingsSchema,
   type StaffLeaveSettings,
@@ -66,6 +70,7 @@ import {
   COVER,
   COVER_OPTIONS,
   DEFAULT_SCRUTINY_MINUTES,
+  DEFAULT_STAFF_CERTIFICATES,
   DELEGATIONS,
   DELIBERATIONS,
   GRADE_SCALE,
@@ -76,6 +81,7 @@ import {
   RISK,
   SCRUTINY,
   SCRUTINY_MINUTES,
+  STAFF_CERTIFICATES,
   STAFF_DECIDERS,
   STAFF_LEAVE,
   TEXTBOOK_CAPS,
@@ -449,5 +455,23 @@ export class SchoolSettingsController {
     @Body(new ZodValidationPipe(MeetingSettingsSchema)) body: MeetingSettings,
   ) {
     return this.settings.updateCriteria(ctx, MEETINGS, body);
+  }
+
+  /** Certificates of the personnel (PERS-11): form, signer, models, with the register's suggestion. */
+  @Get('staff-certificate-settings')
+  @ApiOkResponse({ schema: openApiSchema(StaffCertificateSettingsViewSchema) })
+  async staffCertificates(
+    @CurrentSchool() ctx: SchoolContext,
+  ): Promise<StaffCertificateSettingsView> {
+    const settings = await this.settings.criteria(ctx, STAFF_CERTIFICATES);
+    return { ...settings, defaults: DEFAULT_STAFF_CERTIFICATES };
+  }
+
+  @Post('staff-certificate-settings')
+  updateStaffCertificates(
+    @CurrentSchool() ctx: SchoolContext,
+    @Body(new ZodValidationPipe(StaffCertificateSettingsSchema)) body: StaffCertificateSettings,
+  ) {
+    return this.settings.updateCriteria(ctx, STAFF_CERTIFICATES, body);
   }
 }

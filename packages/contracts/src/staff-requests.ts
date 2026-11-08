@@ -13,6 +13,7 @@ export const STAFF_REQUEST_KINDS = [
   'leave',
   'illness',
   'strike',
+  'certificate',
 ] as const;
 export const STAFF_REQUEST_STATUSES = ['pending', 'approved', 'rejected', 'recorded'] as const;
 // Kept in sync with packages/domain/src/delegations.ts and staff-requests.ts (a test checks it).

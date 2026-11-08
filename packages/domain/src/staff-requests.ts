@@ -187,6 +187,14 @@ export function needsApproval(kind: StaffRequestKind): boolean {
   return kind !== 'illness' && kind !== 'strike';
 }
 
+/**
+ * A request of a certificate or a declaration (PERS-11) is not decided by the principal: the
+ * office of the personnel answers it by issuing the document. It never becomes an absence.
+ */
+export function issuedByOffice(kind: StaffRequestKind): boolean {
+  return kind === 'certificate';
+}
+
 /** The staff absence an approved (or recorded) request becomes. */
 export function absenceKindOf(kind: StaffRequestKind): StaffAbsenceKind {
   switch (kind) {
@@ -284,6 +292,7 @@ export function checkStaffRequest(
       draft.startsOn !== draft.endsOn)
   )
     return refuse('slots_invalid');
+  if (slots && issuedByOffice(draft.kind)) return refuse('slots_invalid');
   const short = draft.kind === 'short_permit';
   if (short && !slots) return refuse('slots_required');
   if (short && (draft.minutes === null || draft.minutes <= 0)) return refuse('minutes_required');

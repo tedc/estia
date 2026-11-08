@@ -10,6 +10,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { z } from 'zod';
 import { useSession } from '@/components/session';
+import { CertificateRequestsBlock } from '@/components/staff-certificates';
 import { StaffRequestFilesButton, StaffRequestFilesDialog } from '@/components/staff-request-files';
 import { periodOf } from '@/components/staff-requests';
 import { useToast } from '@/components/toast';
@@ -172,6 +173,7 @@ export default function DecideRequestsPage() {
           </Scroll>
         </Block>
       )}
+      {can.has('staff.admin') ? <CertificateRequestsBlock /> : null}
       {can.presidenza ? <DelegationsBlock /> : null}
       {files ? (
         <StaffRequestFilesDialog request={files} mayAttach={false} onClose={() => setFiles(null)} />
