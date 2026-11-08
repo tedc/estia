@@ -22,6 +22,8 @@ export const ATTACHMENT_OWNER_KINDS = [
   'assessment',
   /** A request of the personnel desk: for the applicant and who decides it, reserved. */
   'staff_request',
+  /** The signed signature sheet of a day's substitutions, scanned (SUB-7): for the office. */
+  'substitution_sheet',
 ] as const;
 
 /** Query of an upload: the bytes are the body (`application/octet-stream`). */

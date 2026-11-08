@@ -9,7 +9,8 @@ import { addDays, formatDate, ordinal, todayIso } from '@/lib/format';
 
 /**
  * The substitutions the presidenza gave me, today and in the next days, first in my day (SUB-1):
- * «Presa visione» tells the presidenza I know, so nobody has to call me.
+ * «Presa visione» tells the presidenza I know, so nobody has to call me. Where the school takes
+ * the notice only on the paper sheet (SUB-7) the register does not ask it: the sheet does.
  */
 export function MySubstitutions() {
   const { call, className, subjectName, personName } = useSession();
@@ -45,8 +46,12 @@ export function MySubstitutions() {
               {className(s.classGroupId)}, {subjectName(s.subjectId)}
               <small>Al posto di {personName(s.absentTeacherId)}</small>
             </div>
-            {s.seenAt ? (
-              <span className="tag green">Vista</span>
+            {s.progress.seen ? (
+              <span className="tag green">
+                {s.progress.seen === 'paper' ? 'Vista sul foglio' : 'Vista'}
+              </span>
+            ) : !s.progress.askAcknowledgement ? (
+              <span className="tag">Firma sul foglio in portineria</span>
             ) : (
               <button
                 type="button"

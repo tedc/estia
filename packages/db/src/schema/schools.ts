@@ -197,6 +197,10 @@ export const schools = pgTable(
     coverLateEntries: boolean('cover_late_entries').notNull().default(true),
     coverEarlyExits: boolean('cover_early_exits').notNull().default(true),
     coverNotifyFamilies: boolean('cover_notify_families').notNull().default(true),
+    // Supplenze between paper and register (SUB-7): where the substitute takes notice and where
+    // the hour is signed: 'register', 'paper' or 'both' (SignatureChannel of the domain).
+    substitutionAcknowledgement: text('substitution_acknowledgement').notNull().default('both'),
+    substitutionLessonSignature: text('substitution_lesson_signature').notNull().default('both'),
     // External tools of the school (PRV-2): minutes an access token lasts, and whether the points
     // of a grade proposal are kept for the teacher and the presidenza (never for families).
     clientTokenMinutes: smallint('client_token_minutes').notNull().default(480),

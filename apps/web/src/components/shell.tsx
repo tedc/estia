@@ -339,7 +339,8 @@ function navigation(session: Session, todo: number | null): NavGroup[] {
         ...(can.presidenza
           ? [{ href: '/segreteria/parametri', label: 'Parametri della scuola' }]
           : []),
-        ...(can.presidenza ? [{ href: '/segreteria/supplenze', label: 'Supplenze' }] : []),
+        // The office marks «firmato sul foglio» there (SUB-7); can.office is register.admin.
+        { href: '/segreteria/supplenze', label: 'Supplenze' },
         ...(can.teacher ? [] : [{ href: '/comunicazioni', label: 'Comunicazioni', prefix: true }]),
         { href: '/segreteria/colloqui', label: 'Colloqui generali' },
         { href: '/segreteria/moduli', label: 'Moduli e consensi' },

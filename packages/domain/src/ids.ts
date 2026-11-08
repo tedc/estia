@@ -38,6 +38,8 @@ export const ID_PREFIXES = {
   scrutiny: 'scr',
   studentPlan: 'pln',
   substitution: 'sub',
+  substitutionPaperSignature: 'sbp',
+  substitutionSheet: 'sbs',
   homeworkAssignment: 'hwk',
   lessonTopicRevision: 'ltr',
   slotTime: 'slt',

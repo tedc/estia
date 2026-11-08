@@ -5,6 +5,24 @@ Breve: i dettagli stanno nei commit e nei documenti.
 
 
 
+## 2026-11-08: supplenze ibride tra registro e foglio firme (SUB-7)
+
+Entrato: SUB-7. La scuola sceglie registro, foglio o tutti e due per presa visione e firma
+dell'ora (`/school/substitution-signature-settings`, blocco «Firme delle supplenze», `both`
+all'inizio); «firmato sul foglio» segnato e annullabile con motivo da segreteria e presidenza
+(`POST substitutions/:id/paper-signature`, `…/cancel`); `progress` in `/me/substitutions`, nelle
+supplenze di classe e nel cruscotto; il foglio segna le firme già fatte o diventa l'elenco per la
+portineria; scansione del foglio del giorno (`substitution_sheets`, allegati `substitution_sheet`).
+All'integrazione: la segreteria vede la voce «Supplenze» e lì solo le supplenze del giorno (il
+cruscotto resta della presidenza); `sheetSignatures` anche in `GET substitution-sheets`. Prefissi
+nuovi `sbp`, `sbs`. Migrazioni 0192-0193. `pnpm check` verde con il database (dominio 563, db 164,
+api 657, web 14); `sub-7.e2e.test.ts` (7), `substitution-signatures.test.ts` (4),
+`criteria.e2e.test.ts` verdi.
+Aperto: e2e web di `admin.e2e.ts` (scelte delle firme e segreteria che segna il foglio) scritti ma
+non lanciati (API di sviluppo spenta); la notifica `substitution` non dice dove firmare; gli altri
+flussi con un foglio (uscite, permessi, circolari) vogliono le loro schede; «Da verificare» in
+`docs/decisions.md`.
+
 ## 2026-11-08: lo studente maggiorenne sceglie che cosa vedono i genitori (FAM-1)
 
 Entrato: FAM-1. Lo studente maggiorenne sceglie per voce (registro, comunicazioni) che cosa vedono

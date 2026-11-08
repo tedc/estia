@@ -284,6 +284,7 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | CONF-9: il preavviso di convocazione si sceglie per tipo di organo (vuoto = quello della scuola) | 2026-11-08 |
 | SUB-4: cruscotto delle supplenze per plesso («verifica la sede») e ore a disposizione con il tipo (ora «D», potenziamento, progetto) | 2026-11-07 |
 | SUB-6: anticipi, entrate posticipate e uscite anticipate nel cruscotto delle supplenze, con avviso alle famiglie tramite il registro (tutto scelto dalla scuola) | 2026-11-08 |
+| SUB-7: supplenze ibride, la scuola sceglie registro, foglio o tutti e due per presa visione e firma dell'ora; «firmato sul foglio» segnato dalla segreteria, foglio che segna le firme già fatte, scansione del giorno | 2026-11-08 |
 | UI-2: cambiare classe senza uscire dalla sezione del registro (selettore e ⌘K «4B agenda», con e2e) | 2026-11-08 |
 | SUB-1: avviso al supplente (subito, anche email) con presa visione, visibile nel cruscotto | 2026-11-07 |
 | ORA-4: nella bozza dell'orario scambio a mano di due ore della stessa classe, ore bloccate, «Rigenera» che le tiene, bozze ferme «in corso» di nuovo in coda | 2026-11-08 |

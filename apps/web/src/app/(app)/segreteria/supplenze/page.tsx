@@ -13,6 +13,7 @@ import {
   CoverDashboardSchema,
   NamedSchema,
   SubstitutionSchema,
+  SubstitutionSheetSchema,
 } from '@registro/contracts';
 import { type FormEvent, useEffect, useState } from 'react';
 import { z } from 'zod';
@@ -34,6 +35,8 @@ import {
 import { AvailabilityBlock } from './availability-block';
 import { CoverOptionsBlock } from './cover-options-block';
 import { CoverSettingsBlock } from './cover-settings-block';
+import { SheetScanBlock } from './sheet-scan-block';
+import { SignatureSettingsBlock } from './signature-settings-block';
 import {
   type ClassChangeRow,
   changeText,
@@ -41,8 +44,10 @@ import {
   sheetText,
   sheetTitle,
   signatureSheets,
+  signatureText,
   substituteText,
 } from './signature-sheet';
+import { SignatureStatus } from './signature-status';
 
 type Uncovered = CoverDashboard['uncovered'][number];
 type Candidate = Uncovered['candidates'][number];
@@ -77,10 +82,13 @@ function reasonText(c: Candidate): string {
  * Supplenze: the presidenza covers the hours of an absent teacher. Choose the day and the absent
  * teacher, then a substitute for each of their hours; the substitute finds it in their cockpit.
  * On the dashboard a click on a name and a confirmation give the hour; a given hour stays, with
- * its substitute, and can be taken back with a reason.
+ * its substitute, and can be taken back with a reason. The office (`register.admin`) sees only
+ * the day's substitutions, marks «firmato sul foglio» and attaches the signed sheet (SUB-7).
  */
 export default function SubstitutionsPage() {
-  const { call, directory, personName, subjectName, className } = useSession();
+  const { call, can, directory, personName, subjectName, className } = useSession();
+  // The cover dashboard and giving the hours are the presidenza's; the office only marks the sheet.
+  const boss = can.presidenza;
   const toast = useToast();
   const [date, setDate] = useState(todayIso());
   const [absent, setAbsent] = useState('');
@@ -90,6 +98,8 @@ export default function SubstitutionsPage() {
   const [choosing, setChoosing] = useState<{ hour: Uncovered; candidate: Candidate } | null>(null);
   const [moving, setMoving] = useState<Moving | null>(null);
   const [takingBack, setTakingBack] = useState<string | null>(null);
+  // «Firmato sul foglio» taken back with a reason (SUB-7): the substitution's id.
+  const [unmarking, setUnmarking] = useState<string | null>(null);
   const teachers = (directory?.members ?? []).filter((m) => m.role === 'teacher');
 
   const { data, error, reload } = useLoad(async () => {
@@ -108,14 +118,24 @@ export default function SubstitutionsPage() {
         ),
       ),
     ]);
-    const [cover, campuses] = await Promise.all([
-      call(`/cover/dashboard?date=${date}${campus ? `&campusId=${campus}` : ''}`, {
-        schema: CoverDashboardSchema,
-      }),
+    const [cover, campuses, sheet] = await Promise.all([
+      boss
+        ? call(`/cover/dashboard?date=${date}${campus ? `&campusId=${campus}` : ''}`, {
+            schema: CoverDashboardSchema,
+          })
+        : null,
       call('/campuses', { schema: z.array(NamedSchema) }),
+      // Whether the sheet still has signatures: the API says it, also to the office (SUB-7).
+      call(`/substitution-sheets?date=${date}`, { schema: SubstitutionSheetSchema }),
     ]);
-    return { subs: subs.flat(), entries: timetables.flatMap((t) => t.entries), cover, campuses };
-  }, [call, directory, date, campus]);
+    return {
+      subs: subs.flat(),
+      entries: timetables.flatMap((t) => t.entries),
+      cover,
+      campuses,
+      sheetSignatures: sheet.sheetSignatures,
+    };
+  }, [call, directory, date, campus, boss]);
 
   // «Vedi le ore scoperte» from the personnel desk opens the day of the absence.
   useEffect(() => {
@@ -188,6 +208,17 @@ export default function SubstitutionsPage() {
       void reload();
   }
 
+  /** «Firmato sul foglio»: the substitute signed the paper sheet at the front desk (SUB-7). */
+  async function markPaper(substitutionId: string) {
+    if (
+      await toast.run(
+        () => call(`/substitutions/${substitutionId}/paper-signature`, { method: 'POST' }),
+        'Segnata come firmata sul foglio',
+      )
+    )
+      void reload();
+  }
+
   /** Prints only the signature sheet, then the page is back as it was. */
   function printSheet() {
     document.body.classList.add('printing-sheet');
@@ -224,8 +255,9 @@ export default function SubstitutionsPage() {
       substitute: s.substituteName,
       campus: campusOf(s.classGroupId),
       kind: s.kind === 'anticipation' ? ('anticipation' as const) : ('cover' as const),
+      progress: s.progress,
     })),
-    ...(data?.cover.resolved ?? []).map((r) => ({
+    ...(data?.cover?.resolved ?? []).map((r) => ({
       absent: r.absentTeacherName,
       className: r.className,
       slot: r.slot,
@@ -233,7 +265,7 @@ export default function SubstitutionsPage() {
       campus: campusOf(r.classGroupId),
       kind: r.kind,
     })),
-    ...(data?.cover.uncovered ?? []).map((u) => ({
+    ...(data?.cover?.uncovered ?? []).map((u) => ({
       absent: u.absentTeacherName,
       className: u.className,
       slot: u.slot,
@@ -241,17 +273,19 @@ export default function SubstitutionsPage() {
       campus: campusOf(u.classGroupId),
     })),
   ];
-  const sheetChanges: ClassChangeRow[] = (data?.cover.classChanges ?? []).map((c) => ({
+  const sheetChanges: ClassChangeRow[] = (data?.cover?.classChanges ?? []).map((c) => ({
     className: c.className,
     campus: campusOf(c.classGroupId),
     kind: c.kind,
     atSlot: c.atSlot,
   }));
   const sheets = signatureSheets(sheetRows, sheetChanges);
+  // With the register only, the sheet is a list for the front desk, without signatures (SUB-7).
+  const sheetSignatures = data?.sheetSignatures ?? true;
   // When the class of an anticipation leaves: the API's hour, which knows the gaps and the hours
   // already away (not simply the one before the moved lesson).
   const exitText = (classGroupId: string, movedSlot: number | null) => {
-    const exit = (data?.cover.classChanges ?? []).find(
+    const exit = (data?.cover?.classChanges ?? []).find(
       (c) => c.classGroupId === classGroupId && c.kind === 'early_exit' && c.fromSlot === movedSlot,
     );
     if (!exit) return '';
@@ -262,9 +296,9 @@ export default function SubstitutionsPage() {
   const sheetDay = `${longDate(date)} ${date.slice(0, 4)}`;
   // The hours nobody can take first, then every hour of the absences by hour, given or not.
   const rows = [
-    ...(data?.cover.uncovered ?? []).map((u) => ({ open: u, given: null, solved: null })),
-    ...(data?.cover.covered ?? []).map((c) => ({ open: null, given: c, solved: null })),
-    ...(data?.cover.resolved ?? []).map((r) => ({ open: null, given: null, solved: r })),
+    ...(data?.cover?.uncovered ?? []).map((u) => ({ open: u, given: null, solved: null })),
+    ...(data?.cover?.covered ?? []).map((c) => ({ open: null, given: c, solved: null })),
+    ...(data?.cover?.resolved ?? []).map((r) => ({ open: null, given: null, solved: r })),
   ]
     .map((r) => ({ ...r, hour: r.open ?? r.given ?? r.solved }))
     .filter((r): r is typeof r & { hour: NonNullable<typeof r.hour> } => r.hour !== null)
@@ -297,7 +331,7 @@ export default function SubstitutionsPage() {
               disabled={sheetRows.length === 0}
               onClick={printSheet}
             >
-              Foglio firme
+              {sheetSignatures ? 'Foglio firme' : 'Elenco per la portineria'}
             </button>
             <Stepper
               unit="Giorno"
@@ -331,7 +365,7 @@ export default function SubstitutionsPage() {
         }
       />
       {error ? <ErrorNote error={error} retry={reload} /> : null}
-      {data ? (
+      {data?.cover ? (
         <Block
           title="Ore scoperte"
           hint={
@@ -388,11 +422,14 @@ export default function SubstitutionsPage() {
                           ? `Anticipo di ${c.substituteName}${exitText(c.classGroupId, c.movedSlot)}`
                           : `Supplenza a ${c.substituteName}`}
                       </span>
-                      {c.seenAt ? (
-                        <span className="tag">Vista</span>
-                      ) : (
-                        <span className="tag amber">Non ancora vista</span>
-                      )}
+                      <SignatureStatus
+                        progress={c.progress}
+                        paperSigned={c.paperSignature !== null}
+                        paperUsed={sheetSignatures}
+                        where={`${ordinal(c.slot)} ora in ${c.className}`}
+                        onMark={() => void markPaper(c.substitutionId)}
+                        onUnmark={() => setUnmarking(c.substitutionId)}
+                      />
                       <button
                         type="button"
                         className="btn small ghost"
@@ -542,64 +579,66 @@ export default function SubstitutionsPage() {
         </Block>
       ) : null}
       <div className="cols">
-        <Block title="Docente assente senza assenza registrata" className="wide">
-          <div style={{ marginTop: 12, maxWidth: 360 }}>
-            <SelectField
-              label="Chi è assente"
-              value={absent}
-              onChange={setAbsent}
-              options={[
-                ['', 'Scegli il docente'],
-                ...teachers.map((t) => [t.userId, t.displayName] as const),
-              ]}
-            />
-          </div>
-          {!data ? (
-            <Loading />
-          ) : absent && hours.length === 0 ? (
-            <Empty title="Nessuna ora in orario per questo docente in questo giorno." />
-          ) : (
-            <ul className="plain todo-list">
-              {hours.map((h) => {
-                const covered = live.find(
-                  (s) => s.teachingId === h.teachingId && s.slot === h.slot,
-                );
-                return (
-                  <li key={h.id} className="todo">
-                    <strong style={{ width: 36 }}>{ordinal(h.slot)}</strong>
-                    <div className="what">
-                      {className(h.classGroupId)}, {h.subjectName}
-                      {covered ? <small>Coperta da {covered.substituteName}</small> : null}
-                    </div>
-                    {covered ? (
-                      <span className="tag green">Coperta</span>
-                    ) : (
-                      <form
-                        className="actions"
-                        onSubmit={(e) => void assign(e, h.teachingId, h.slot)}
-                      >
-                        <SelectField
-                          key={absent}
-                          name="substituteId"
-                          className="compact"
-                          required
-                          label={`Supplente della ${ordinal(h.slot)} ora`}
-                          hideLabel
-                          options={teachers
-                            .filter((t) => t.userId !== absent)
-                            .map((t) => [t.userId, t.displayName] as const)}
-                        />
-                        <button type="submit" className="btn small">
-                          Assegna
-                        </button>
-                      </form>
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </Block>
+        {boss ? (
+          <Block title="Docente assente senza assenza registrata" className="wide">
+            <div style={{ marginTop: 12, maxWidth: 360 }}>
+              <SelectField
+                label="Chi è assente"
+                value={absent}
+                onChange={setAbsent}
+                options={[
+                  ['', 'Scegli il docente'],
+                  ...teachers.map((t) => [t.userId, t.displayName] as const),
+                ]}
+              />
+            </div>
+            {!data ? (
+              <Loading />
+            ) : absent && hours.length === 0 ? (
+              <Empty title="Nessuna ora in orario per questo docente in questo giorno." />
+            ) : (
+              <ul className="plain todo-list">
+                {hours.map((h) => {
+                  const covered = live.find(
+                    (s) => s.teachingId === h.teachingId && s.slot === h.slot,
+                  );
+                  return (
+                    <li key={h.id} className="todo">
+                      <strong style={{ width: 36 }}>{ordinal(h.slot)}</strong>
+                      <div className="what">
+                        {className(h.classGroupId)}, {h.subjectName}
+                        {covered ? <small>Coperta da {covered.substituteName}</small> : null}
+                      </div>
+                      {covered ? (
+                        <span className="tag green">Coperta</span>
+                      ) : (
+                        <form
+                          className="actions"
+                          onSubmit={(e) => void assign(e, h.teachingId, h.slot)}
+                        >
+                          <SelectField
+                            key={absent}
+                            name="substituteId"
+                            className="compact"
+                            required
+                            label={`Supplente della ${ordinal(h.slot)} ora`}
+                            hideLabel
+                            options={teachers
+                              .filter((t) => t.userId !== absent)
+                              .map((t) => [t.userId, t.displayName] as const)}
+                          />
+                          <button type="submit" className="btn small">
+                            Assegna
+                          </button>
+                        </form>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </Block>
+        ) : null}
         <Block title="Supplenze del giorno" hint={`${live.length}`}>
           {live.length === 0 ? (
             <p className="empty">Nessuna supplenza.</p>
@@ -614,13 +653,23 @@ export default function SubstitutionsPage() {
                       {subjectName(s.subjectId)}
                     </small>
                   </div>
-                  <button
-                    type="button"
-                    className="btn small ghost"
-                    onClick={() => setCancelling(s.id)}
-                  >
-                    Annulla
-                  </button>
+                  <SignatureStatus
+                    progress={s.progress}
+                    paperSigned={s.paperSignature !== null}
+                    paperUsed={sheetSignatures}
+                    where={`${ordinal(s.slot)} ora in ${className(s.classGroupId)}`}
+                    onMark={() => void markPaper(s.id)}
+                    onUnmark={() => setUnmarking(s.id)}
+                  />
+                  {boss ? (
+                    <button
+                      type="button"
+                      className="btn small ghost"
+                      onClick={() => setCancelling(s.id)}
+                    >
+                      Annulla
+                    </button>
+                  ) : null}
                 </li>
               ))}
             </ul>
@@ -638,7 +687,7 @@ export default function SubstitutionsPage() {
                   <th scope="col">Classe</th>
                   <th scope="col">Ora</th>
                   <th scope="col">In sostituzione</th>
-                  <th scope="col">Firma</th>
+                  {sheetSignatures ? <th scope="col">Firma</th> : null}
                 </tr>
               </thead>
               <tbody>
@@ -648,7 +697,7 @@ export default function SubstitutionsPage() {
                     <td>{r.className}</td>
                     <td>{ordinal(r.slot)}</td>
                     <td>{substituteText(r)}</td>
-                    <td className="signature" />
+                    {sheetSignatures ? <td className="signature">{signatureText(r)}</td> : null}
                   </tr>
                 ))}
               </tbody>
@@ -760,6 +809,27 @@ export default function SubstitutionsPage() {
           }}
         />
       ) : null}
+      {unmarking ? (
+        <CancelDialog
+          title="Togli «firmato sul foglio»"
+          onClose={() => setUnmarking(null)}
+          onConfirm={async (reason) => {
+            if (
+              await toast.run(
+                () =>
+                  call(`/substitutions/${unmarking}/paper-signature/cancel`, {
+                    method: 'POST',
+                    body: { reason },
+                  }),
+                'Segno annullato: resta nella storia della supplenza',
+              )
+            ) {
+              setUnmarking(null);
+              void reload();
+            }
+          }}
+        />
+      ) : null}
       {cancelling ? (
         <CancelDialog
           title="Annulla la supplenza"
@@ -778,9 +848,15 @@ export default function SubstitutionsPage() {
           }}
         />
       ) : null}
-      <AvailabilityBlock onChanged={() => void reload()} />
-      <CoverSettingsBlock onChanged={() => void reload()} />
-      <CoverOptionsBlock onChanged={() => void reload()} />
+      {boss ? (
+        <>
+          <AvailabilityBlock onChanged={() => void reload()} />
+          <CoverSettingsBlock onChanged={() => void reload()} />
+          <CoverOptionsBlock onChanged={() => void reload()} />
+        </>
+      ) : null}
+      <SignatureSettingsBlock onChanged={() => void reload()} />
+      {sheetSignatures ? <SheetScanBlock date={date} /> : null}
     </>
   );
 }

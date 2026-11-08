@@ -99,6 +99,32 @@ export const CreateSubstitutionSchema = z.object({
   slot: z.number().int().min(1).max(12),
   substituteId: idOf('user'),
 });
+// Kept in sync with packages/domain/src/substitution-signatures.ts (a test in apps/api checks it).
+/** Where a step of a substitution is taken: the register, the paper sheet, or both (SUB-7). */
+export const SIGNATURE_CHANNELS = ['register', 'paper', 'both'] as const;
+
+/**
+ * Where a substitution stands under the school's choice (SUB-7), as the API computes it:
+ * `seen` and `signed` say where (`register`, `paper`; new values may be added), null = not yet;
+ * the `ask…` flags say what the register asks the substitute; `signOnSheet` whether the printed
+ * sheet still wants the substitute's signature.
+ */
+export const SubstitutionProgressSchema = z.object({
+  seen: z.string().nullable(),
+  signed: z.string().nullable(),
+  askAcknowledgement: z.boolean(),
+  askLessonSignature: z.boolean(),
+  signOnSheet: z.boolean(),
+});
+export type SubstitutionProgress = z.infer<typeof SubstitutionProgressSchema>;
+
+/** «Firmato sul foglio»: who recorded it in the register and when (SUB-7). */
+export const PaperSignatureSchema = z.object({
+  id: z.string(),
+  recordedAt: z.string(),
+  recordedBy: z.string(),
+});
+
 export const SubstitutionSchema = z.object({
   id: z.string(),
   classGroupId: z.string(),
@@ -119,7 +145,26 @@ export const SubstitutionSchema = z.object({
    */
   kind: z.string(),
   movedSlot: z.number().nullable(),
+  /** The standing «firmato sul foglio», if any (SUB-7). */
+  paperSignature: PaperSignatureSchema.nullable(),
+  /** When the substitute signed the hour in the class register (standing signature). */
+  lessonSignedAt: z.string().nullable(),
+  progress: SubstitutionProgressSchema,
 });
+
+/** The day's signature sheet, to attach its signed paper scanned (SUB-7); null = none yet. */
+/**
+ * The day's signature sheet (SUB-7): its id (null = none yet), and whether the school's choice
+ * still asks for signatures on paper (`false` = the register only, a list for the front desk).
+ */
+export const SubstitutionSheetSchema = z.object({
+  id: z.string().nullable(),
+  date: z.string(),
+  sheetSignatures: z.boolean(),
+});
+export type SubstitutionSheet = z.infer<typeof SubstitutionSheetSchema>;
+export const OpenSubstitutionSheetSchema = z.object({ date: DateSchema });
+export type OpenSubstitutionSheet = z.infer<typeof OpenSubstitutionSheetSchema>;
 
 export const CreateGradeSchema = z.object({
   studentId: idOf('student'),

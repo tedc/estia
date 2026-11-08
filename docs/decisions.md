@@ -2378,3 +2378,33 @@ restano registrate e tornano a valere se la riaccende.
 la maggiore età, 18 anni, c.c. art. 2); se una scuola possa davvero non far scegliere lo studente
 maggiorenne (per ora è un parametro, con il sì all'inizio); se servano altre voci separate (per
 esempio le assenze separate dai voti, o i colloqui separati dal registro).
+
+## 2026-11-08 — Supplenze ibride: la scuola sceglie registro, foglio o tutti e due (SUB-7)
+
+Ogni flusso con un foglio è ibrido carta/digitale e lo decide la scuola. Per le supplenze due
+scelte, nel gruppo `SUBSTITUTION_SIGNATURES` (`schools.substitution_acknowledgement`,
+`schools.substitution_lesson_signature`): dove si prende visione e dove si firma l'ora, `register`,
+`paper` o `both`; all'inizio `both`, come funzionava il registro (vale l'una o l'altra). Il foglio
+di carta resta e si parla con il registro: la segreteria o la presidenza segnano «firmato sul
+foglio» (`substitution_paper_signatures`, chi e quando, in `audit_log`, si annulla con motivo e non
+si cancella); il segno vale come presa visione e come firma dell'ora dove la scuola usa la carta.
+Il foglio stampato scrive nella casella le firme già fatte nel registro, così sulla carta firma
+solo chi non l'ha fatto; con il solo registro diventa l'elenco per la portineria senza colonna;
+con la sola carta il registro non chiede al docente né la presa visione né la firma (ma non la
+rifiuta: la lezione resta un atto del registro di classe). Che cosa è successo non si nasconde:
+una presa visione nel registro resta «nel registro» anche se poi la scuola sceglie la carta. La
+regola sta in `substitutionProgress` del dominio e l'API manda `progress` già calcolato. La
+scansione del foglio firmato è facoltativa e si allega al giorno (`substitution_sheets`, allegati
+`substitution_sheet`, per segreteria e presidenza). Una supplenza segnata firmata sul foglio non
+si annulla, come una firmata nel registro: prima si toglie il segno.
+
+La segreteria (`register.admin`) apre `/segreteria/supplenze` ma vede solo le supplenze del
+giorno, il segno sul foglio, la scansione e le scelte in lettura: il cruscotto delle ore scoperte,
+l'assegnazione e l'annullamento delle supplenze restano della presidenza. Se il foglio ha ancora
+le firme lo dice l'API (`sheetSignatures` in `GET substitution-sheets?date=`, oltre che nel
+cruscotto), così la web non ripete la regola.
+
+**Da verificare**: se, con la firma dell'ora «solo sul foglio», il registro debba anche rifiutare
+la firma della lezione del supplente (oggi non la chiede soltanto; sarebbe una terza voce del
+gruppo); il valore iniziale `both` per entrambe le scelte; chi segna «firmato sul foglio» (oggi
+`register.admin`: presidenza e segreteria).

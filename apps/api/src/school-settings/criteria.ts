@@ -21,6 +21,7 @@ import type {
   ScrutinySettings,
   StaffDeciderSettings,
   StaffLeaveSettings,
+  SubstitutionSignatureSettings,
   TabelloneSettings,
   TextbookCapsSettings,
   TripSettings,
@@ -64,6 +65,7 @@ import {
   DEFAULT_RISK_THRESHOLDS,
   DEFAULT_STAFF_DECIDER_POLICY,
   DEFAULT_STAFF_LEAVE_RULES,
+  DEFAULT_SUBSTITUTION_SIGNATURE_POLICY,
   DEFAULT_TIE_RULE,
   DEFAULT_TOPIC_CORRECTION_DAYS,
   DELEGATE_ROLES,
@@ -85,7 +87,9 @@ import {
   type StaffDeciderPolicy,
   type StaffLeaveRules,
   SUSPENSION_READINGS,
+  type SubstitutionSignaturePolicy,
   type SuspensionReading,
+  signatureChannelOf,
   type TieRule,
 } from '@registro/domain';
 import { badRequest } from '../common/api-errors';
@@ -441,6 +445,32 @@ export const REGISTER: CriteriaGroup<RegisterSettings> = {
   read: (s) => ({ topicCorrectionDays: s.topicCorrectionDays }),
   write: (i) => ({ topicCorrectionDays: i.topicCorrectionDays }),
 };
+
+/**
+ * Supplenze between paper and register (SUB-7): where the substitute takes notice and where the
+ * hour is signed. A value the register no longer knows reads as both, never narrower.
+ */
+export const SUBSTITUTION_SIGNATURES: CriteriaGroup<SubstitutionSignatureSettings> = {
+  action: 'school.substitution_signature_settings',
+  read: (s) => ({
+    acknowledgement: signatureChannelOf(s.substitutionAcknowledgement),
+    lessonSignature: signatureChannelOf(s.substitutionLessonSignature),
+  }),
+  write: (i) => ({
+    substitutionAcknowledgement: i.acknowledgement,
+    substitutionLessonSignature: i.lessonSignature,
+  }),
+};
+
+/** The school's choice on paper and register for substitutions, for `substitutionProgress`. */
+export async function substitutionSignaturePolicyOf(
+  tx: TenantTransaction,
+): Promise<SubstitutionSignaturePolicy> {
+  const school = await schoolOf(tx);
+  return school
+    ? SUBSTITUTION_SIGNATURES.read(school)
+    : { ...DEFAULT_SUBSTITUTION_SIGNATURE_POLICY };
+}
 
 /** The window for correcting topics in the school of the transaction, for `checkTopicCorrection`. */
 export async function topicCorrectionDaysOf(tx: TenantTransaction): Promise<number> {

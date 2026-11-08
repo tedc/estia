@@ -126,6 +126,53 @@ export const substitutions = pgTable(
 );
 
 /**
+ * «Firmato sul foglio» (SUB-7): the office or the presidenza records in the register that the
+ * substitute signed the paper sheet at the front desk for this substitution. Who and when are
+ * the row; an act: cancelled with a reason, never deleted. One standing mark per substitution.
+ */
+export const substitutionPaperSignatures = pgTable(
+  'substitution_paper_signatures',
+  {
+    ...tenantColumns(),
+    substitutionId: text('substitution_id').notNull(),
+    recordedBy: text('recorded_by')
+      .notNull()
+      .references(() => users.id),
+    ...cancellationColumns(),
+  },
+  (t) => [
+    tenantKey('substitution_paper_signatures', t),
+    uniqueIndex('substitution_paper_signatures_standing_unique')
+      .on(t.schoolId, t.substitutionId)
+      .where(sql`${t.cancelledAt} is null`),
+    sameSchool(
+      'substitution_paper_signatures_substitution_fk',
+      { schoolId: t.schoolId, column: t.substitutionId },
+      substitutions,
+    ),
+  ],
+);
+
+/**
+ * The signature sheet of a day (SUB-7), only so that its signed paper can be attached scanned
+ * (attachments of kind `substitution_sheet`). One per school and day, made on the first upload.
+ */
+export const substitutionSheets = pgTable(
+  'substitution_sheets',
+  {
+    ...tenantColumns(),
+    date: date('date').notNull(),
+    createdBy: text('created_by')
+      .notNull()
+      .references(() => users.id),
+  },
+  (t) => [
+    tenantKey('substitution_sheets', t),
+    uniqueIndex('substitution_sheets_day_unique').on(t.schoolId, t.date),
+  ],
+);
+
+/**
  * A teacher's signature on a lesson (several in co-teaching), with the role it was signed in.
  * A substitute's signature carries the substitution that authorised it.
  */

@@ -81,6 +81,11 @@ describe.skipIf(!HAS_TEST_DATABASE)('school criteria, end to end', () => {
       { daysBefore: 1, time: '18:00' },
       { daysBefore: 2, time: '09:30' },
     ],
+    [
+      'substitution-signature-settings',
+      { acknowledgement: 'both', lessonSignature: 'both' },
+      { acknowledgement: 'paper', lessonSignature: 'register' },
+    ],
   ] as const;
 
   it('reads the defaults of the law and the usual practice', async () => {

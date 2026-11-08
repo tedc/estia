@@ -4,6 +4,7 @@ import { PUBLIC_NOTICE_KINDS } from './albo';
 import { BODY_KINDS } from './bodies';
 import { ClockSchema } from './common';
 import { RoleSchema } from './me';
+import { SIGNATURE_CHANNELS } from './register';
 import { SUSPENSION_READINGS } from './scrutiny';
 import { DELEGATE_ROLES } from './staff-requests';
 
@@ -390,3 +391,15 @@ export const TabelloneSettingsSchema = z.object({
   visibleDays: z.number().int().min(1).max(366).nullable(),
 });
 export type TabelloneSettings = z.infer<typeof TabelloneSettingsSchema>;
+
+/**
+ * Supplenze between paper and register (SUB-7): where the substitute takes notice of a
+ * substitution and where the hour is signed, as the school decides: `register` only, `paper`
+ * only (the sheet at the front desk, marked in the register by the office), or `both`, the
+ * starting value (either one counts).
+ */
+export const SubstitutionSignatureSettingsSchema = z.object({
+  acknowledgement: z.enum(SIGNATURE_CHANNELS),
+  lessonSignature: z.enum(SIGNATURE_CHANNELS),
+});
+export type SubstitutionSignatureSettings = z.infer<typeof SubstitutionSignatureSettingsSchema>;
