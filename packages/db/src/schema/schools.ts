@@ -158,6 +158,9 @@ export const schools = pgTable(
     coverLateEntries: boolean('cover_late_entries').notNull().default(true),
     coverEarlyExits: boolean('cover_early_exits').notNull().default(true),
     coverNotifyFamilies: boolean('cover_notify_families').notNull().default(true),
+    // Colloqui generali (MEE-2): how many blocks with the same teacher a family may book for one
+    // child on a general meeting afternoon; each afternoon keeps the number it was published with.
+    meetingDayBlocksPerTeacher: smallint('meeting_day_blocks_per_teacher').notNull().default(1),
     // When families and staff may write messages (right to disconnect): weekdays and hours.
     messagingWeekdays: smallint('messaging_weekdays').array().notNull().default(sql`'{1,2,3,4,5}'`),
     messagingFrom: text('messaging_from').notNull().default('08:00'),
@@ -197,6 +200,10 @@ export const schools = pgTable(
       sql`${t.tripDisabilityCompanionRatio} is null or ${t.tripDisabilityCompanionRatio} > 0`,
     ),
     check('schools_trip_class_away_check', sql`${t.tripClassAwayPercent} between 1 and 100`),
+    check(
+      'schools_meeting_day_blocks_check',
+      sql`${t.meetingDayBlocksPerTeacher} between 1 and 10`,
+    ),
     check(
       'schools_messaging_check',
       sql`${t.messagingWeekdays} <@ '{1,2,3,4,5,6,7}'::smallint[] and ${t.messagingFrom} ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$' and ${t.messagingTo} ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$' and ${t.messagingFrom} <= ${t.messagingTo}`,

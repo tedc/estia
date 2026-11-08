@@ -21,6 +21,8 @@ import {
   GradeSettingsSchema,
   type HoursSettings,
   HoursSettingsSchema,
+  type MeetingSettings,
+  MeetingSettingsSchema,
   type OrganisationSettings,
   OrganisationSettingsSchema,
   type RiskSettings,
@@ -57,6 +59,7 @@ import {
   DELIBERATIONS,
   GRADE_SCALE,
   HOURS,
+  MEETINGS,
   ORGANISATION,
   RISK,
   SCRUTINY,
@@ -359,5 +362,20 @@ export class SchoolSettingsController {
     @Body(new ZodValidationPipe(CoverOptionsSettingsSchema)) body: CoverOptionsSettings,
   ) {
     return this.settings.updateCriteria(ctx, COVER_OPTIONS, body);
+  }
+
+  /** Colloqui generali: blocks with the same teacher a family may book for each child (MEE-2). */
+  @Get('meeting-settings')
+  @ApiOkResponse({ schema: openApiSchema(MeetingSettingsSchema) })
+  meetings(@CurrentSchool() ctx: SchoolContext) {
+    return this.settings.criteria(ctx, MEETINGS);
+  }
+
+  @Post('meeting-settings')
+  updateMeetings(
+    @CurrentSchool() ctx: SchoolContext,
+    @Body(new ZodValidationPipe(MeetingSettingsSchema)) body: MeetingSettings,
+  ) {
+    return this.settings.updateCriteria(ctx, MEETINGS, body);
   }
 }

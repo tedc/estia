@@ -13,7 +13,6 @@ import { addDays } from '../common/dates';
 
 const DAY = addDays(todayInItaly(), 14);
 
-// TASK MEE-2: togli lo skip e fallo passare
 /**
  * The general meetings (colloqui generali): the presidenza opens an afternoon for some classes
  * (`POST /meeting-days`), which publishes the blocks of every teacher of those classes; a family
@@ -43,7 +42,7 @@ describe.skipIf(!HAS_TEST_DATABASE)('general meetings afternoon (MEE-2)', () => 
     await h?.close();
   });
 
-  it.skip('publishes the blocks of every teacher of the class', async () => {
+  it('publishes the blocks of every teacher of the class', async () => {
     const day = {
       date: DAY,
       from: '15:00',
@@ -74,7 +73,7 @@ describe.skipIf(!HAS_TEST_DATABASE)('general meetings afternoon (MEE-2)', () => 
     ).id;
   });
 
-  it.skip('lets a family book one block per teacher that afternoon', async () => {
+  it('lets a family book one block per teacher that afternoon', async () => {
     await created(
       s.parent.client.post('/meeting-bookings', { slotId: ids.first, studentId: s.studentId }),
     );

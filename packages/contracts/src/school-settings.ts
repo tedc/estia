@@ -283,3 +283,13 @@ export const CoverOptionsSettingsSchema = z.object({
   notifyFamilies: z.boolean(),
 });
 export type CoverOptionsSettings = z.infer<typeof CoverOptionsSettingsSchema>;
+
+/**
+ * Colloqui generali (MEE-2): how many blocks with the same teacher a family may book for each
+ * child on a general meeting afternoon. One until the school chooses; each afternoon keeps the
+ * number it was published with.
+ */
+export const MeetingSettingsSchema = z.object({
+  meetingDayBlocksPerTeacher: z.number().int().min(1).max(10),
+});
+export type MeetingSettings = z.infer<typeof MeetingSettingsSchema>;

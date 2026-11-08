@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   type BookingRequest,
   bookingDecision,
+  DEFAULT_MEETING_DAY_BLOCKS_PER_TEACHER,
   italianInstant,
   meetingBlocks,
   overlaps,
@@ -108,21 +109,31 @@ describe('general meetings', () => {
     expect(meetingBlocks(900, 950, 15)).toEqual([900, 915, 930]);
   });
 
-  it('refuses a second booking with the same teacher that day', () => {
-    expect(
-      bookingDecision({
-        slot: {
-          startsAt: new Date('2030-01-01T15:00:00Z'),
-          durationMinutes: 10,
-          capacity: 1,
-          cancelled: false,
-        },
-        bookedCount: 0,
-        studentAlreadyBooked: false,
-        guardianBookings: [],
-        teacherBookedThatDay: true,
-        now: new Date('2029-12-01T00:00:00Z'),
-      }),
-    ).toEqual({ ok: false, reason: 'teacher_already_booked' });
+  const afternoon = (sameTeacherBookings: number, blocksPerTeacher: number) =>
+    bookingDecision({
+      slot: {
+        startsAt: new Date('2030-01-01T15:00:00Z'),
+        durationMinutes: 10,
+        capacity: 1,
+        cancelled: false,
+      },
+      bookedCount: 0,
+      studentAlreadyBooked: false,
+      guardianBookings: [],
+      meetingDay: { sameTeacherBookings, blocksPerTeacher },
+      now: new Date('2029-12-01T00:00:00Z'),
+    });
+
+  it('refuses a second block with the same teacher that afternoon, by default', () => {
+    expect(afternoon(0, DEFAULT_MEETING_DAY_BLOCKS_PER_TEACHER)).toEqual({ ok: true });
+    expect(afternoon(1, DEFAULT_MEETING_DAY_BLOCKS_PER_TEACHER)).toEqual({
+      ok: false,
+      reason: 'one_per_teacher',
+    });
+  });
+
+  it('allows as many blocks per teacher as the school chooses', () => {
+    expect(afternoon(1, 2)).toEqual({ ok: true });
+    expect(afternoon(2, 2)).toEqual({ ok: false, reason: 'one_per_teacher' });
   });
 });

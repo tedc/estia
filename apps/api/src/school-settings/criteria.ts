@@ -8,6 +8,7 @@ import type {
   DeliberationSettings,
   GradeScaleSettings,
   HoursSettings,
+  MeetingSettings,
   OrganisationSettings,
   RiskSettings,
   ScrutinyMinutesSettings,
@@ -37,6 +38,7 @@ import {
   DEFAULT_COVER_OPTIONS,
   DEFAULT_DISABILITY_COMPANION_RATIO,
   DEFAULT_HOURS_REQUIREMENTS,
+  DEFAULT_MEETING_DAY_BLOCKS_PER_TEACHER,
   DEFAULT_MINUTES_LABELS,
   DEFAULT_MINUTES_TEMPLATE,
   DEFAULT_PUBLIC_REGISTER_KINDS,
@@ -453,6 +455,22 @@ export async function staffLeaveRulesOf(tx: TenantTransaction): Promise<StaffLea
   return school
     ? { ...DEFAULT_STAFF_LEAVE_RULES, ...STAFF_LEAVE.read(school) }
     : DEFAULT_STAFF_LEAVE_RULES;
+}
+
+/**
+ * Colloqui generali (MEE-2): how many blocks with the same teacher a family may book for each
+ * child on a general meeting afternoon. Read when an afternoon is published, which keeps it.
+ */
+export const MEETINGS: CriteriaGroup<MeetingSettings> = {
+  action: 'school.meeting_settings',
+  read: (s) => ({ meetingDayBlocksPerTeacher: s.meetingDayBlocksPerTeacher }),
+  write: (i) => ({ meetingDayBlocksPerTeacher: i.meetingDayBlocksPerTeacher }),
+};
+
+/** The blocks per teacher of a new general meeting afternoon in the school of the transaction. */
+export async function meetingDayBlocksOf(tx: TenantTransaction): Promise<number> {
+  const school = await schoolOf(tx);
+  return school ? school.meetingDayBlocksPerTeacher : DEFAULT_MEETING_DAY_BLOCKS_PER_TEACHER;
 }
 
 async function schoolOf(tx: TenantTransaction): Promise<School | undefined> {

@@ -22,8 +22,12 @@ export interface BookingRequest {
   studentAlreadyBooked: boolean;
   /** The guardian's other standing bookings, to avoid being in two places at once. */
   guardianBookings: readonly TimeSlot[];
-  /** The student already has a booking with the same teacher that day (one per teacher). */
-  teacherBookedThatDay?: boolean;
+  /**
+   * On a general meeting afternoon (colloqui generali): the student's standing bookings with the
+   * same teacher that afternoon, and how many the afternoon allows (the school's choice, one by
+   * default). Absent for ordinary reception hours, where two blocks in a row are fine.
+   */
+  meetingDay?: { sameTeacherBookings: number; blocksPerTeacher: number };
   now: Date;
 }
 
@@ -33,7 +37,15 @@ export type BookingRefusal =
   | 'already_booked'
   | 'slot_full'
   | 'booking_overlaps'
-  | 'teacher_already_booked';
+  | 'one_per_teacher';
+
+/**
+ * How many blocks with the same teacher a family may book for one child on a general meeting
+ * afternoon, until the school chooses otherwise (`schools.meeting_day_blocks_per_teacher`).
+ */
+export const DEFAULT_MEETING_DAY_BLOCKS_PER_TEACHER = 1;
+/** The most a school may allow: more than this is a reception hour, not a general afternoon. */
+export const MAX_MEETING_DAY_BLOCKS_PER_TEACHER = 10;
 
 export type BookingDecision = { ok: true } | { ok: false; reason: BookingRefusal };
 
@@ -43,7 +55,11 @@ export function bookingDecision(request: BookingRequest): BookingDecision {
   if (slot.startsAt.getTime() <= request.now.getTime())
     return { ok: false, reason: 'slot_in_past' };
   if (request.studentAlreadyBooked) return { ok: false, reason: 'already_booked' };
-  if (request.teacherBookedThatDay) return { ok: false, reason: 'teacher_already_booked' };
+  if (
+    request.meetingDay &&
+    request.meetingDay.sameTeacherBookings >= request.meetingDay.blocksPerTeacher
+  )
+    return { ok: false, reason: 'one_per_teacher' };
   if (request.bookedCount >= slot.capacity) return { ok: false, reason: 'slot_full' };
   if (request.guardianBookings.some((other) => overlaps(other, slot)))
     return { ok: false, reason: 'booking_overlaps' };
