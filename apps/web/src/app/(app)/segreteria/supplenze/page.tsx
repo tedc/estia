@@ -34,6 +34,8 @@ import {
 import { AvailabilityBlock } from './availability-block';
 import { CoverOptionsBlock } from './cover-options-block';
 import { CoverSettingsBlock } from './cover-settings-block';
+import { SheetScanBlock } from './sheet-scan-block';
+import { SignatureSettingsBlock } from './signature-settings-block';
 import {
   type ClassChangeRow,
   changeText,
@@ -41,8 +43,10 @@ import {
   sheetText,
   sheetTitle,
   signatureSheets,
+  signatureText,
   substituteText,
 } from './signature-sheet';
+import { SignatureStatus } from './signature-status';
 
 type Uncovered = CoverDashboard['uncovered'][number];
 type Candidate = Uncovered['candidates'][number];
@@ -90,6 +94,8 @@ export default function SubstitutionsPage() {
   const [choosing, setChoosing] = useState<{ hour: Uncovered; candidate: Candidate } | null>(null);
   const [moving, setMoving] = useState<Moving | null>(null);
   const [takingBack, setTakingBack] = useState<string | null>(null);
+  // «Firmato sul foglio» taken back with a reason (SUB-7): the substitution's id.
+  const [unmarking, setUnmarking] = useState<string | null>(null);
   const teachers = (directory?.members ?? []).filter((m) => m.role === 'teacher');
 
   const { data, error, reload } = useLoad(async () => {
@@ -188,6 +194,17 @@ export default function SubstitutionsPage() {
       void reload();
   }
 
+  /** «Firmato sul foglio»: the substitute signed the paper sheet at the front desk (SUB-7). */
+  async function markPaper(substitutionId: string) {
+    if (
+      await toast.run(
+        () => call(`/substitutions/${substitutionId}/paper-signature`, { method: 'POST' }),
+        'Segnata come firmata sul foglio',
+      )
+    )
+      void reload();
+  }
+
   /** Prints only the signature sheet, then the page is back as it was. */
   function printSheet() {
     document.body.classList.add('printing-sheet');
@@ -224,6 +241,7 @@ export default function SubstitutionsPage() {
       substitute: s.substituteName,
       campus: campusOf(s.classGroupId),
       kind: s.kind === 'anticipation' ? ('anticipation' as const) : ('cover' as const),
+      progress: s.progress,
     })),
     ...(data?.cover.resolved ?? []).map((r) => ({
       absent: r.absentTeacherName,
@@ -248,6 +266,8 @@ export default function SubstitutionsPage() {
     atSlot: c.atSlot,
   }));
   const sheets = signatureSheets(sheetRows, sheetChanges);
+  // With the register only, the sheet is a list for the front desk, without signatures (SUB-7).
+  const sheetSignatures = data?.cover.sheetSignatures ?? true;
   // When the class of an anticipation leaves: the API's hour, which knows the gaps and the hours
   // already away (not simply the one before the moved lesson).
   const exitText = (classGroupId: string, movedSlot: number | null) => {
@@ -297,7 +317,7 @@ export default function SubstitutionsPage() {
               disabled={sheetRows.length === 0}
               onClick={printSheet}
             >
-              Foglio firme
+              {sheetSignatures ? 'Foglio firme' : 'Elenco per la portineria'}
             </button>
             <Stepper
               unit="Giorno"
@@ -388,11 +408,14 @@ export default function SubstitutionsPage() {
                           ? `Anticipo di ${c.substituteName}${exitText(c.classGroupId, c.movedSlot)}`
                           : `Supplenza a ${c.substituteName}`}
                       </span>
-                      {c.seenAt ? (
-                        <span className="tag">Vista</span>
-                      ) : (
-                        <span className="tag amber">Non ancora vista</span>
-                      )}
+                      <SignatureStatus
+                        progress={c.progress}
+                        paperSigned={c.paperSignature !== null}
+                        paperUsed={data.cover.sheetSignatures}
+                        where={`${ordinal(c.slot)} ora in ${c.className}`}
+                        onMark={() => void markPaper(c.substitutionId)}
+                        onUnmark={() => setUnmarking(c.substitutionId)}
+                      />
                       <button
                         type="button"
                         className="btn small ghost"
@@ -614,6 +637,14 @@ export default function SubstitutionsPage() {
                       {subjectName(s.subjectId)}
                     </small>
                   </div>
+                  <SignatureStatus
+                    progress={s.progress}
+                    paperSigned={s.paperSignature !== null}
+                    paperUsed={sheetSignatures}
+                    where={`${ordinal(s.slot)} ora in ${className(s.classGroupId)}`}
+                    onMark={() => void markPaper(s.id)}
+                    onUnmark={() => setUnmarking(s.id)}
+                  />
                   <button
                     type="button"
                     className="btn small ghost"
@@ -638,7 +669,7 @@ export default function SubstitutionsPage() {
                   <th scope="col">Classe</th>
                   <th scope="col">Ora</th>
                   <th scope="col">In sostituzione</th>
-                  <th scope="col">Firma</th>
+                  {sheetSignatures ? <th scope="col">Firma</th> : null}
                 </tr>
               </thead>
               <tbody>
@@ -648,7 +679,7 @@ export default function SubstitutionsPage() {
                     <td>{r.className}</td>
                     <td>{ordinal(r.slot)}</td>
                     <td>{substituteText(r)}</td>
-                    <td className="signature" />
+                    {sheetSignatures ? <td className="signature">{signatureText(r)}</td> : null}
                   </tr>
                 ))}
               </tbody>
@@ -760,6 +791,27 @@ export default function SubstitutionsPage() {
           }}
         />
       ) : null}
+      {unmarking ? (
+        <CancelDialog
+          title="Togli «firmato sul foglio»"
+          onClose={() => setUnmarking(null)}
+          onConfirm={async (reason) => {
+            if (
+              await toast.run(
+                () =>
+                  call(`/substitutions/${unmarking}/paper-signature/cancel`, {
+                    method: 'POST',
+                    body: { reason },
+                  }),
+                'Segno annullato: resta nella storia della supplenza',
+              )
+            ) {
+              setUnmarking(null);
+              void reload();
+            }
+          }}
+        />
+      ) : null}
       {cancelling ? (
         <CancelDialog
           title="Annulla la supplenza"
@@ -781,6 +833,8 @@ export default function SubstitutionsPage() {
       <AvailabilityBlock onChanged={() => void reload()} />
       <CoverSettingsBlock onChanged={() => void reload()} />
       <CoverOptionsBlock onChanged={() => void reload()} />
+      <SignatureSettingsBlock onChanged={() => void reload()} />
+      {sheetSignatures ? <SheetScanBlock date={date} /> : null}
     </>
   );
 }

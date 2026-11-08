@@ -47,6 +47,8 @@ import {
   StaffDeciderSettingsSchema,
   type StaffLeaveSettings,
   StaffLeaveSettingsSchema,
+  type SubstitutionSignatureSettings,
+  SubstitutionSignatureSettingsSchema,
   type TextbookCapsSettings,
   TextbookCapsSettingsSchema,
   type TripSettings,
@@ -78,6 +80,7 @@ import {
   SCRUTINY_MINUTES,
   STAFF_DECIDERS,
   STAFF_LEAVE,
+  SUBSTITUTION_SIGNATURES,
   TEXTBOOK_CAPS,
   TRIPS,
 } from './criteria';
@@ -449,5 +452,21 @@ export class SchoolSettingsController {
     @Body(new ZodValidationPipe(MeetingSettingsSchema)) body: MeetingSettings,
   ) {
     return this.settings.updateCriteria(ctx, MEETINGS, body);
+  }
+
+  /** Supplenze: notice and signature in the register, on the paper sheet, or both (SUB-7). */
+  @Get('substitution-signature-settings')
+  @ApiOkResponse({ schema: openApiSchema(SubstitutionSignatureSettingsSchema) })
+  substitutionSignatures(@CurrentSchool() ctx: SchoolContext) {
+    return this.settings.criteria(ctx, SUBSTITUTION_SIGNATURES);
+  }
+
+  @Post('substitution-signature-settings')
+  updateSubstitutionSignatures(
+    @CurrentSchool() ctx: SchoolContext,
+    @Body(new ZodValidationPipe(SubstitutionSignatureSettingsSchema))
+    body: SubstitutionSignatureSettings,
+  ) {
+    return this.settings.updateCriteria(ctx, SUBSTITUTION_SIGNATURES, body);
   }
 }

@@ -52,7 +52,7 @@ interface MyHour {
   subjectId: string;
   subjectName: string;
   lesson: Lesson | null;
-  substitution: { id: string; absentTeacherId: string } | null;
+  substitution: { id: string; absentTeacherId: string; askSignature: boolean } | null;
 }
 
 /** The teacher's cockpit: the day as a timeline, what to fix, how the classes are doing. */
@@ -143,12 +143,18 @@ export default function TodayPage() {
         subjectId: s.subjectId,
         subjectName: subjectName(s.subjectId),
         lesson: lessonAt(s.classGroupId, s.slot),
-        substitution: { id: s.id, absentTeacherId: s.absentTeacherId },
+        substitution: {
+          id: s.id,
+          absentTeacherId: s.absentTeacherId,
+          askSignature: s.progress.askLessonSignature,
+        },
       });
     hours.sort((a, b) => a.slot - b.slot);
     const bells = bellSchedule(data.slotTimes);
     const signedByMe = (h: MyHour) => Boolean(h.lesson?.signedBy.includes(me.user.id));
-    const subsToSign = hours.filter((h) => h.substitution && !signedByMe(h));
+    // Where the school takes the signature only on paper, or it is already marked signed on the
+    // sheet, the register does not ask it (SUB-7); the hour can still be signed from its row.
+    const subsToSign = hours.filter((h) => h.substitution?.askSignature && !signedByMe(h));
     return { hours, bells, signedByMe, subsToSign };
   }, [data, me.user.id, today, className, subjectName]);
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { sheetText, signatureSheets } from './signature-sheet';
+import { sheetText, signatureSheets, signatureText } from './signature-sheet';
 
 describe('signatureSheets', () => {
   it('makes one sheet per plesso, rows by absent and hour, the hours not given left empty', () => {
@@ -67,6 +67,41 @@ describe('signatureSheets', () => {
         'Entrate e uscite delle classi:',
         '- 4ª B entra alla 2ª ora',
         '- 4ª B esce dopo la 3ª ora',
+      ].join('\n'),
+    );
+  });
+});
+
+describe('signatureText', () => {
+  const row = { absent: 'Ferri', className: '4ª B', slot: 2, substitute: 'Rossi', campus: null };
+  it('leaves the box empty while the paper wants the signature, else says where it was done', () => {
+    expect(signatureText(row)).toBe('');
+    expect(
+      signatureText({ ...row, progress: { seen: 'register', signed: null, signOnSheet: true } }),
+    ).toBe('');
+    expect(
+      signatureText({
+        ...row,
+        progress: { seen: 'register', signed: 'register', signOnSheet: false },
+      }),
+    ).toBe('firmata nel registro');
+    expect(
+      signatureText({ ...row, progress: { seen: 'paper', signed: 'paper', signOnSheet: false } }),
+    ).toBe('firmata sul foglio');
+    // Register only: notice taken, the hour still to sign in the register.
+    expect(
+      signatureText({ ...row, progress: { seen: 'register', signed: null, signOnSheet: false } }),
+    ).toBe('vista nel registro');
+  });
+
+  it('marks in the copied text the hours already signed in the register', () => {
+    const sheets = signatureSheets([
+      { ...row, progress: { seen: 'register', signed: 'register', signOnSheet: false } },
+    ]);
+    expect(sheetText('giovedì 5 novembre', sheets)).toBe(
+      [
+        'Supplenze · giovedì 5 novembre',
+        'Ferri · 4ª B · 2ª ora → Rossi (firmata nel registro)',
       ].join('\n'),
     );
   });

@@ -4,31 +4,48 @@ import type {
   CreatedResponse,
   CreateSubstitution,
   Substitution,
+  SubstitutionSheet,
 } from '@registro/contracts';
 import {
   hourBankEntries,
   lessonSignatures,
   memberships,
   schoolYears,
+  substitutionPaperSignatures,
+  substitutionSheets,
   substitutions,
   type TenantTransaction,
   teachings,
   timetableEntries,
   users,
 } from '@registro/db';
-import { checkSubstitution, entriesOn, newId } from '@registro/domain';
+import { checkPaperSignature, checkSubstitution, entriesOn, newId } from '@registro/domain';
 import { and, asc, eq, gte, inArray, isNull, lte, or, type SQL } from 'drizzle-orm';
 import { cancelClassChange } from '../class-events/class-changes';
-import { PRESIDENZA_ROLES, requireAnyRole, requireClassRegisterAccess } from '../common/access';
+import {
+  ADMIN_ROLES,
+  PRESIDENZA_ROLES,
+  requireAnyRole,
+  requireClassRegisterAccess,
+} from '../common/access';
 import { type ActionRecord, SchoolActions } from '../common/actions';
 import { badRequest, notFound, unprocessable } from '../common/api-errors';
 import { notify } from '../common/notify';
 import { cancellationBy, cancellationOf } from '../register/cancellation';
 import type { SchoolContext } from '../school-context/school-context';
+import { substitutionSignaturePolicyOf } from '../school-settings/criteria';
+import { signatureTraces, withProgress } from './signature-traces';
 
 const REFUSALS = {
   substitute_is_absent_teacher: 'Il supplente non può essere il docente assente.',
   substitute_busy: 'Il supplente ha già una classe in quell’ora.',
+} as const;
+
+const PAPER_REFUSALS = {
+  paper_not_used:
+    'La scuola usa solo il registro per le supplenze: cambia la scelta in «Firme delle supplenze».',
+  substitution_cancelled: 'La supplenza è stata annullata.',
+  already_marked: 'La supplenza è già segnata come firmata sul foglio.',
 } as const;
 
 /**
@@ -74,6 +91,21 @@ export class SubstitutionsService {
         throw unprocessable(
           'substitution_signed',
           'Il supplente ha già firmato: annulla prima la firma o la lezione.',
+        );
+      const onPaper = await tx
+        .select({ id: substitutionPaperSignatures.id })
+        .from(substitutionPaperSignatures)
+        .where(
+          and(
+            eq(substitutionPaperSignatures.substitutionId, substitutionId),
+            isNull(substitutionPaperSignatures.cancelledAt),
+          ),
+        )
+        .limit(1);
+      if (onPaper.length > 0)
+        throw unprocessable(
+          'substitution_signed',
+          'Il supplente ha firmato sul foglio: annulla prima il segno «firmato sul foglio».',
         );
       await tx
         .update(substitutions)
@@ -133,6 +165,118 @@ export class SubstitutionsService {
     });
   }
 
+  /**
+   * «Firmato sul foglio» (SUB-7): the office or the presidenza records that the substitute signed
+   * the paper sheet. Where the school takes paper; once per substitution, until cancelled.
+   */
+  markPaperSigned(ctx: SchoolContext, substitutionId: string): Promise<CreatedResponse> {
+    requireAnyRole(ctx, ADMIN_ROLES);
+    return this.actions.write(ctx, async (tx) => {
+      const [row] = await tx
+        .select()
+        .from(substitutions)
+        .where(eq(substitutions.id, substitutionId));
+      if (!row) throw notFound('substitution_not_found', 'Supplenza inesistente.');
+      const standing = await tx
+        .select({ id: substitutionPaperSignatures.id })
+        .from(substitutionPaperSignatures)
+        .where(
+          and(
+            eq(substitutionPaperSignatures.substitutionId, substitutionId),
+            isNull(substitutionPaperSignatures.cancelledAt),
+          ),
+        )
+        .limit(1);
+      const check = checkPaperSignature(await substitutionSignaturePolicyOf(tx), {
+        cancelled: row.cancelledAt !== null,
+        marked: standing.length > 0,
+      });
+      if (!check.ok) throw unprocessable(check.reason, PAPER_REFUSALS[check.reason]);
+      const id = newId('substitutionPaperSignature');
+      // A second standing mark is refused by a unique index too (409).
+      await tx.insert(substitutionPaperSignatures).values({
+        id,
+        schoolId: ctx.schoolId,
+        substitutionId,
+        recordedBy: ctx.userId,
+      });
+      return {
+        result: { id },
+        record: {
+          action: 'substitution.paper_sign',
+          targetId: substitutionId,
+          details: { paperSignatureId: id },
+        },
+      };
+    });
+  }
+
+  /** The mark was wrong: it is cancelled with a reason, never deleted. */
+  cancelPaperSigned(
+    ctx: SchoolContext,
+    substitutionId: string,
+    input: CancelRequest,
+  ): Promise<CreatedResponse> {
+    requireAnyRole(ctx, ADMIN_ROLES);
+    return this.actions.write(ctx, async (tx) => {
+      const [mark] = await tx
+        .select({ id: substitutionPaperSignatures.id })
+        .from(substitutionPaperSignatures)
+        .where(
+          and(
+            eq(substitutionPaperSignatures.substitutionId, substitutionId),
+            isNull(substitutionPaperSignatures.cancelledAt),
+          ),
+        );
+      if (!mark)
+        throw notFound('paper_signature_not_found', 'La supplenza non è segnata come firmata.');
+      await tx
+        .update(substitutionPaperSignatures)
+        .set(cancellationBy(ctx, input.reason))
+        .where(eq(substitutionPaperSignatures.id, mark.id));
+      return {
+        result: { id: mark.id },
+        record: {
+          action: 'substitution.paper_sign_cancel',
+          targetId: substitutionId,
+          details: { paperSignatureId: mark.id, reason: input.reason },
+        },
+      };
+    });
+  }
+
+  /** The day's signature sheet, to attach its signed paper (SUB-7); id null = none yet. */
+  sheet(ctx: SchoolContext, date: string): Promise<SubstitutionSheet> {
+    requireAnyRole(ctx, ADMIN_ROLES);
+    return this.actions.read(ctx, async (tx) => {
+      const [row] = await tx
+        .select({ id: substitutionSheets.id })
+        .from(substitutionSheets)
+        .where(eq(substitutionSheets.date, date));
+      return { id: row?.id ?? null, date };
+    });
+  }
+
+  /** The day's sheet, made once: the second call answers the same id. */
+  openSheet(ctx: SchoolContext, date: string): Promise<CreatedResponse> {
+    requireAnyRole(ctx, ADMIN_ROLES);
+    return this.actions.write(ctx, async (tx) => {
+      const [row] = await tx
+        .select({ id: substitutionSheets.id })
+        .from(substitutionSheets)
+        .where(eq(substitutionSheets.date, date));
+      const id = row?.id ?? newId('substitutionSheet');
+      if (!row)
+        await tx
+          .insert(substitutionSheets)
+          .values({ id, schoolId: ctx.schoolId, date, createdBy: ctx.userId });
+      return {
+        result: { id },
+        record: { action: 'substitution.sheet_open', targetId: id, details: { date } },
+      };
+    });
+  }
+
   /** The hours the signed-in teacher covers. */
   mine(ctx: SchoolContext, from: string, to: string): Promise<Substitution[]> {
     return this.actions.read(ctx, (tx) =>
@@ -153,6 +297,11 @@ export class SubstitutionsService {
       .innerJoin(users, eq(users.id, substitutions.substituteId))
       .where(and(where, gte(substitutions.date, from), lte(substitutions.date, to)))
       .orderBy(asc(substitutions.date), asc(substitutions.slot));
+    const traceOf = await signatureTraces(
+      tx,
+      rows.map((r) => r.substitution.id),
+    );
+    const policy = await substitutionSignaturePolicyOf(tx);
     return rows.map((r) => ({
       id: r.substitution.id,
       classGroupId: r.substitution.classGroupId,
@@ -168,6 +317,7 @@ export class SubstitutionsService {
       cancellation: cancellationOf(r.substitution),
       kind: r.substitution.kind,
       movedSlot: r.substitution.movedSlot,
+      ...withProgress(traceOf(r.substitution.id), r.substitution.seenAt, policy),
     }));
   }
 }

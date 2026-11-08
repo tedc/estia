@@ -4,7 +4,9 @@
  * Hours not yet given keep the name empty, to write by hand. Hours solved without a substitute say
  * how (SUB-6), and below the rows the classes that enter later or leave earlier, with the hour,
  * for the front desk. Only names, classes and hours: never why someone is absent (it may be health
- * data).
+ * data). Between paper and register (SUB-7): a row already signed in the register (or marked as
+ * signed on paper) says so in the box, so on paper signs only who has not; when the school uses
+ * only the register the sheet is a list for the front desk, without the column.
  */
 export interface SheetRow {
   absent: string;
@@ -19,6 +21,12 @@ export interface SheetRow {
    * all because the class enters later or leaves earlier.
    */
   kind?: 'cover' | 'anticipation' | 'late_entry' | 'early_exit';
+  /**
+   * Where the substitution stands, as the API says (SUB-7): `seen` and `signed` are `register`,
+   * `paper` or null; `signOnSheet` whether the paper still wants the signature. Absent: no
+   * substitution yet, the box is to sign.
+   */
+  progress?: { seen: string | null; signed: string | null; signOnSheet: boolean };
 }
 
 /** A class that enters later or leaves earlier that day. */
@@ -42,6 +50,19 @@ export function substituteText(row: SheetRow): string {
   if (row.kind === 'early_exit') return 'uscita anticipata';
   if (row.kind === 'anticipation') return `${row.substitute} (anticipo)`;
   return row.substitute;
+}
+
+/**
+ * What the signature box says: empty while the paper wants the signature, else where it was done
+ * («firmata nel registro», «vista nel registro», «firmata sul foglio»).
+ */
+export function signatureText(row: SheetRow): string {
+  const p = row.progress;
+  if (!p || p.signOnSheet) return '';
+  if (p.signed === 'register') return 'firmata nel registro';
+  if (p.signed === 'paper' || p.seen === 'paper') return 'firmata sul foglio';
+  if (p.seen === 'register') return 'vista nel registro';
+  return '';
 }
 
 /** What the front desk reads: «4ª B entra alla 2ª ora», «5ª A esce dopo la 4ª ora». */
@@ -96,10 +117,10 @@ export function sheetText(day: string, sheets: readonly Sheet[]): string {
     .map((s) =>
       [
         sheetTitle(day, s.campus),
-        ...s.rows.map(
-          (r) =>
-            `${r.absent} · ${r.className} · ${r.slot}ª ora → ${substituteText(r) || 'da assegnare'}`,
-        ),
+        ...s.rows.map((r) => {
+          const done = signatureText(r);
+          return `${r.absent} · ${r.className} · ${r.slot}ª ora → ${substituteText(r) || 'da assegnare'}${done ? ` (${done})` : ''}`;
+        }),
         ...(s.changes.length
           ? ['Entrate e uscite delle classi:', ...s.changes.map((c) => `- ${changeText(c)}`)]
           : []),

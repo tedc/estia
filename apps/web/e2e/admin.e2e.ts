@@ -273,6 +273,28 @@ test('supplenze: la presidenza sceglie i criteri e i tipi di ora a disposizione'
   ).toBeVisible();
 });
 
+test('supplenze: la scuola sceglie registro, foglio o tutti e due per le firme (SUB-7)', async ({
+  page,
+}) => {
+  await signInWithPassword(page, demo().principalEmail);
+  await page.waitForURL(/\/(oggi|segreteria)$/);
+  await page.goto('/segreteria/supplenze');
+  await expect(page.getByRole('heading', { name: 'Firme delle supplenze' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Foglio firmato' })).toBeVisible();
+  await pick(page, 'Presa visione della supplenza', 'register');
+  await pick(page, 'Firma dell’ora', 'register');
+  await page.getByRole('button', { name: 'Salva le scelte' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Scelte salvate' })).toBeVisible();
+  // Register only: the sheet is a list for the front desk, nothing to attach.
+  await expect(page.getByRole('button', { name: 'Elenco per la portineria' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Foglio firmato' })).toHaveCount(0);
+  await expectAccessible(page);
+  await pick(page, 'Presa visione della supplenza', 'both');
+  await pick(page, 'Firma dell’ora', 'both');
+  await page.getByRole('button', { name: 'Salva le scelte' }).click();
+  await expect(page.getByRole('button', { name: 'Foglio firme' })).toBeVisible();
+});
+
 test('strumenti: la presidenza registra il compositore, il docente lo collega (PRV-2)', async ({
   page,
 }) => {

@@ -48,6 +48,7 @@ import {
   presenceAt,
   rankCandidates,
   rolesWith,
+  sheetHasSignatures,
 } from '@registro/domain';
 import { and, asc, eq, gte, inArray, isNull, lte, or } from 'drizzle-orm';
 import { classDayStatus } from '../calendar/school-calendar';
@@ -65,7 +66,12 @@ import { badRequest, notFound, unprocessable } from '../common/api-errors';
 import { enrolledOn, presenceInputs } from '../presence/day-presence';
 import { cancellationBy, cancellationOf } from '../register/cancellation';
 import type { SchoolContext } from '../school-context/school-context';
-import { coverCriteriaOf, coverOptionsOf } from '../school-settings/criteria';
+import {
+  coverCriteriaOf,
+  coverOptionsOf,
+  substitutionSignaturePolicyOf,
+} from '../school-settings/criteria';
+import { signatureTraces, withProgress } from '../substitutions/signature-traces';
 import { insertSubstitution, teacherBusy } from '../substitutions/substitutions.service';
 import { tripCompanionAbsences, tripHoursOfClasses } from '../trips/trip-days';
 import { activeTypeOf, rowsOf } from './availability-types.service';
@@ -354,6 +360,7 @@ export class CoverService {
       );
       const criteria = await coverCriteriaOf(tx);
       const options = await coverOptionsOf(tx);
+      const signaturePolicy = await substitutionSignaturePolicyOf(tx);
       const plan = await this.dayPlan(tx, date);
       const followedAway = this.followedAway(tx, date);
       for (const absentId of [...new Set(absences.map((a) => a.userId))]) {
@@ -454,6 +461,12 @@ export class CoverService {
               seenAt: given.seenAt?.toISOString() ?? null,
               kind: given.kind,
               movedSlot: given.movedSlot,
+              // Filled below for the whole list, under the school's choice (SUB-7).
+              ...withProgress(
+                { paperSignature: null, lessonSignedAt: null },
+                given.seenAt,
+                signaturePolicy,
+              ),
             });
             continue;
           }
@@ -539,9 +552,21 @@ export class CoverService {
         );
       covered.sort(byHour);
       resolved.sort(byHour);
+      const traceOf = await signatureTraces(
+        tx,
+        covered.map((c) => c.substitutionId),
+      );
       return {
         date,
-        covered,
+        covered: covered.map((c) => ({
+          ...c,
+          ...withProgress(
+            traceOf(c.substitutionId),
+            c.seenAt ? new Date(c.seenAt) : null,
+            signaturePolicy,
+          ),
+        })),
+        sheetSignatures: sheetHasSignatures(signaturePolicy),
         uncovered,
         resolved,
         classChanges: this.classChanges(plan, campusId),

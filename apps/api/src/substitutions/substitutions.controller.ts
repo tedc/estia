@@ -7,7 +7,10 @@ import {
   CreateSubstitutionSchema,
   DateSchema,
   idOf,
+  type OpenSubstitutionSheet,
+  OpenSubstitutionSheetSchema,
   SubstitutionSchema,
+  SubstitutionSheetSchema,
 } from '@registro/contracts';
 import { z } from 'zod';
 import { dateRange } from '../common/dates';
@@ -49,6 +52,42 @@ export class SubstitutionsController {
     @Param('id', new ZodValidationPipe(idOf('substitution'))) id: string,
   ) {
     return this.substitutions.acknowledge(ctx, id);
+  }
+
+  /** «Firmato sul foglio»: the office records the paper signature in the register (SUB-7). */
+  @Post('substitutions/:id/paper-signature')
+  markPaperSigned(
+    @CurrentSchool() ctx: SchoolContext,
+    @Param('id', new ZodValidationPipe(idOf('substitution'))) id: string,
+  ) {
+    return this.substitutions.markPaperSigned(ctx, id);
+  }
+
+  @Post('substitutions/:id/paper-signature/cancel')
+  cancelPaperSigned(
+    @CurrentSchool() ctx: SchoolContext,
+    @Param('id', new ZodValidationPipe(idOf('substitution'))) id: string,
+    @Body(new ZodValidationPipe(CancelRequestSchema)) body: CancelRequest,
+  ) {
+    return this.substitutions.cancelPaperSigned(ctx, id, body);
+  }
+
+  /** The day's signature sheet, to attach its signed paper scanned; id null = none yet. */
+  @Get('substitution-sheets')
+  @ApiOkResponse({ schema: openApiSchema(SubstitutionSheetSchema) })
+  sheet(
+    @CurrentSchool() ctx: SchoolContext,
+    @Query('date', new ZodValidationPipe(DateSchema)) date: string,
+  ) {
+    return this.substitutions.sheet(ctx, date);
+  }
+
+  @Post('substitution-sheets')
+  openSheet(
+    @CurrentSchool() ctx: SchoolContext,
+    @Body(new ZodValidationPipe(OpenSubstitutionSheetSchema)) body: OpenSubstitutionSheet,
+  ) {
+    return this.substitutions.openSheet(ctx, body.date);
   }
 
   /** Substitutions in a class; by default today. */

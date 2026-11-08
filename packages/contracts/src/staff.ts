@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { CancellationSchema, DateSchema, idOf } from './common';
+import { PaperSignatureSchema, SubstitutionProgressSchema } from './register';
 
 // Kept in sync with packages/domain/src/vocabulary.ts (a test in apps/api checks it).
 export const STAFF_ABSENCE_KINDS = [
@@ -156,8 +157,19 @@ export const CoverDashboardSchema = z.object({
        */
       kind: z.string(),
       movedSlot: z.number().nullable(),
+      /** The standing «firmato sul foglio», if any (SUB-7). */
+      paperSignature: PaperSignatureSchema.nullable(),
+      /** When the substitute signed the hour in the class register. */
+      lessonSignedAt: z.string().nullable(),
+      /** Notified, seen (register or paper), signed: under the school's choice (SUB-7). */
+      progress: SubstitutionProgressSchema,
     }),
   ),
+  /**
+   * Whether the printed sheet keeps the column for the signatures (SUB-7): false when the school
+   * uses only the register, and the sheet is a list for the front desk.
+   */
+  sheetSignatures: z.boolean(),
   /**
    * Hours of the absences solved without a substitute (SUB-6): the class enters later
    * (`late_entry`) or leaves earlier (`early_exit`), by an annotation of the class register.

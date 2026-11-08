@@ -15,6 +15,7 @@ import {
   scrutinyMinutes,
   staffRequests,
   studentPlans,
+  substitutionSheets,
   type TenantTransaction,
   transparencyItems,
 } from '@registro/db';
@@ -288,6 +289,17 @@ export async function requireOwnerAccess(
       if (row.status !== 'pending')
         throw unprocessable('already_decided', 'La domanda è già stata decisa.');
       return;
+    }
+    case 'substitution_sheet': {
+      const [row] = await tx
+        .select({ id: substitutionSheets.id })
+        .from(substitutionSheets)
+        .where(eq(substitutionSheets.id, ownerId));
+      if (!row) throw missing();
+      // The signed sheet of the day's substitutions: names, classes and hours, never why someone
+      // is absent. For the office and the presidenza, who mark it in the register (SUB-7).
+      if (isAdmin(ctx)) return;
+      throw denied();
     }
     case 'transparency_item': {
       const [row] = await tx
