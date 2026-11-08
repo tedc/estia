@@ -1939,10 +1939,39 @@ select:not([multiple]):not([size]):disabled,
   .print-page .signature {
     width: 35%;
   }
+  /* `PrintPage` (src/components/print-sheet.tsx, HYB-1): the sheets of the hybrid flows, on A4. */
+  .print-head {
+    margin: 0 0 10pt;
+  }
+  .print-school {
+    margin: 0 0 2pt;
+    font-size: 10pt;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .print-sub {
+    margin: -6pt 0 0;
+    font-size: 11pt;
+  }
+  .print-page .table th {
+    color: #000;
+  }
+  .print-foot {
+    margin-top: 14pt;
+    font-size: 9pt;
+    color: #333;
+  }
+}
+/* Only the sheets take the A4 page with its margins: the other prints keep the browser's. */
+@page sheet {
+  size: A4;
+  margin: 15mm;
 }
 /* The sheet printed on its own (`body.printing-sheet`): never on screen. */
 .print-sheet {
   display: none;
+  page: sheet;
 }
 .tags .tag {
   white-space: normal;
