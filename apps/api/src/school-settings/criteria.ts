@@ -1,4 +1,5 @@
 import type {
+  AlboSettings,
   CoverSettings,
   DeliberationSettings,
   GradeScaleSettings,
@@ -17,11 +18,14 @@ import {
   checkCoverCriteria,
   DEFAULT_COVER_CRITERIA,
   DEFAULT_HOURS_REQUIREMENTS,
+  DEFAULT_PUBLICATION_DAYS,
   DEFAULT_QUORUM_RULES,
   DEFAULT_RISK_THRESHOLDS,
   DEFAULT_STAFF_LEAVE_RULES,
   DEFAULT_TIE_RULE,
   type HoursRequirement,
+  type PublicNoticeKind,
+  publicationDaysByKind,
   type QuorumRule,
   type RiskThresholds,
   type StaffLeaveRules,
@@ -158,6 +162,24 @@ export const COVER: CriteriaGroup<CoverSettings> = {
   read: (s) => ({ criteria: knownCriteria(s.coverCriteria) }),
   write: (i) => ({ coverCriteria: [...i.criteria] }),
 };
+
+/**
+ * Days an act stays on the albo by kind (the regulation of the school's albo). A kind never set
+ * reads as the starting value of the domain; every kind is written, so the choice is explicit.
+ */
+export const ALBO: CriteriaGroup<AlboSettings> = {
+  action: 'school.albo_settings',
+  read: (s) => ({ daysByKind: publicationDaysByKind(s.alboPublicationDays ?? {}) }),
+  write: (i) => ({ alboPublicationDays: publicationDaysByKind(i.daysByKind) }),
+};
+
+/** The days by kind of the school of the transaction, for `publicationDays`. */
+export async function alboPublicationDaysOf(
+  tx: TenantTransaction,
+): Promise<Readonly<Record<PublicNoticeKind, number>>> {
+  const school = await schoolOf(tx);
+  return school ? ALBO.read(school).daysByKind : DEFAULT_PUBLICATION_DAYS;
+}
 
 function knownCriteria(stored: readonly string[]): CoverCriterion[] {
   const known = stored.filter((c) => checkCoverCriteria([c]).ok);

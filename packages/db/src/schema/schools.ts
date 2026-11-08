@@ -3,6 +3,7 @@ import {
   boolean,
   check,
   integer,
+  jsonb,
   numeric,
   pgTable,
   smallint,
@@ -96,6 +97,12 @@ export const schools = pgTable(
       .default(
         sql`'{support_for_support,same_campus,no_extra_cost,support_stays_in_class,teaches_class,same_section,availability_type,freed,owes_hours,at_school,fewest_substitutions}'`,
       ),
+    // Days an act stays on the albo by kind (regulation of the school's albo), e.g.
+    // {"call": 30}: a kind not set takes DEFAULT_PUBLICATION_DAYS of the domain (15).
+    alboPublicationDays: jsonb('albo_publication_days')
+      .$type<Record<string, number>>()
+      .notNull()
+      .default({}),
     // When families and staff may write messages (right to disconnect): weekdays and hours.
     messagingWeekdays: smallint('messaging_weekdays').array().notNull().default(sql`'{1,2,3,4,5}'`),
     messagingFrom: text('messaging_from').notNull().default('08:00'),

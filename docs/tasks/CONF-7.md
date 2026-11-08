@@ -10,3 +10,5 @@
 - Fatto quando: oggi la durata si cambia solo atto per atto; il regolamento dell'albo di solito fissa un valore per tipo. Giorni predefiniti per tipo di atto della scuola (gruppo `ALBO` con una colonna jsonb su `schools`, o una tabella); la costante resta solo come valore iniziale (15 giorni). La presidenza la cambia da una schermata, ogni modifica finisce in `audit_log`.
 
 Trovata dalla revisione dell'8/11 delle scelte della scuola fisse nel codice (`docs/decisions.md`).
+
+Fatto il 8/11: `schools.albo_publication_days` (gruppo `ALBO`, `GET`/`POST school/albo-settings`), `publicationDays` nel dominio, blocco «Giorni di pubblicazione per tipo di atto» nell'albo della segreteria.

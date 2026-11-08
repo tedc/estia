@@ -9,9 +9,10 @@ import type { PublicNoticeKind, PublicNoticeStatus } from './vocabulary';
  */
 
 /**
- * Days an act stays on the albo by kind, when the publisher does not say otherwise: fifteen
- * consecutive days is the usual rule for the acts of local and school administrations
- * (to be verified kind by kind: calls and rankings may follow their own rules).
+ * Days an act stays on the albo by kind before the school sets its own (the regulation of its
+ * albo, `schools.albo_publication_days`): fifteen consecutive days is the usual rule for the acts
+ * of local and school administrations (to be verified kind by kind: calls and rankings may follow
+ * their own rules). Only the starting value: see `publicationDaysByKind`.
  */
 export const DEFAULT_PUBLICATION_DAYS: Readonly<Record<PublicNoticeKind, number>> = {
   decree: 15,
@@ -24,6 +25,39 @@ export const DEFAULT_PUBLICATION_DAYS: Readonly<Record<PublicNoticeKind, number>
 
 /** The longest period accepted, in days: a year. */
 export const MAX_PUBLICATION_DAYS = 366;
+
+/**
+ * The school's days by kind: what it chose, and the starting value for a kind it never set or
+ * for a stored value no longer acceptable. Kinds the register does not know are dropped.
+ */
+export function publicationDaysByKind(
+  chosen: Readonly<Record<string, unknown>>,
+): Record<PublicNoticeKind, number> {
+  const days = { ...DEFAULT_PUBLICATION_DAYS };
+  for (const kind of Object.keys(days) as PublicNoticeKind[]) {
+    const value = chosen[kind];
+    if (
+      typeof value === 'number' &&
+      Number.isInteger(value) &&
+      value >= 1 &&
+      value <= MAX_PUBLICATION_DAYS
+    )
+      days[kind] = value;
+  }
+  return days;
+}
+
+/**
+ * How many days an act is published: the days the publisher asked for, otherwise the school's
+ * days for its kind (`publicationDaysByKind`).
+ */
+export function publicationDays(
+  kind: PublicNoticeKind,
+  schoolDays: Readonly<Record<PublicNoticeKind, number>>,
+  requested?: number,
+): number {
+  return requested ?? schoolDays[kind] ?? DEFAULT_PUBLICATION_DAYS[kind];
+}
 
 /** The period of publication: `days` consecutive days from `from`, both ends included. */
 export function publicationPeriod(from: string, days: number): { from: string; until: string } {

@@ -29,6 +29,7 @@ import {
 import { useLoad } from '@/components/use-load';
 import { sha256Of } from '@/lib/api';
 import { formatDate, NOTICE_KIND_LABELS, NOTICE_STATUS_LABELS, todayIso } from '@/lib/format';
+import { AlboSettingsBlock } from './albo-settings-block';
 
 type View = 'published' | 'scheduled' | 'archived' | 'all';
 const STATUS_TONE: Record<string, string> = {
@@ -198,6 +199,7 @@ export default function AlboPage() {
           </Scroll>
         )}
       </Block>
+      <AlboSettingsBlock />
 
       {publishing ? (
         <PublishDialog
@@ -318,7 +320,7 @@ function PublishDialog({
         <div className="form-row">
           <DateField label="Pubblicato dal (vuoto = oggi)" name="publishedFrom" min={todayIso()} />
           <label className="field">
-            Giorni di pubblicazione (vuoto = quelli previsti per il tipo)
+            Giorni di pubblicazione (vuoto = quelli della scuola per il tipo)
             <input type="number" name="days" min={1} max={366} />
           </label>
         </div>
