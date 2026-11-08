@@ -341,47 +341,8 @@ export class RegisterService {
 
   /** "6+" is read with this school's scale; the number is computed here, never by a client. */
   createGrade(ctx: SchoolContext, input: CreateGrade): Promise<CreatedResponse> {
-    const id = newId('grade');
     return this.actions.write(ctx, async (tx) => {
-      const classGroupId = await classOfStudent(tx, input.studentId, input.date);
-      if (!classGroupId)
-        throw badRequest(
-          'student_not_enrolled',
-          'Lo studente non è iscritto a una classe in quella data.',
-        );
-      await requireClassRegisterAccess(tx, ctx, classGroupId, input.date, input.subjectId);
-
-      const [school] = await tx.select().from(schools);
-      const scale = {
-        ...DEFAULT_GRADE_SCALE,
-        plusValue: Number(school?.gradePlusValue ?? DEFAULT_GRADE_SCALE.plusValue),
-        minusValue: Number(school?.gradeMinusValue ?? DEFAULT_GRADE_SCALE.minusValue),
-      };
-      const parsed = parseGrade(input.written, scale);
-      if (!parsed.ok)
-        throw unprocessable(`grade_${parsed.reason}`, GRADE_PARSE_MESSAGES[parsed.reason]);
-
-      await tx.insert(grades).values({
-        id,
-        schoolId: ctx.schoolId,
-        studentId: input.studentId,
-        subjectId: input.subjectId,
-        teacherId: ctx.userId,
-        date: input.date,
-        kind: input.kind,
-        written: parsed.written,
-        value: parsed.value.toFixed(2),
-        weight: input.weight.toFixed(2),
-        comment: input.comment ?? null,
-        visibleToFamily: input.visibleToFamily,
-      });
-      if (input.visibleToFamily)
-        await notify(tx, ctx.userId, ctx.schoolId, {
-          kind: 'grade',
-          targetId: id,
-          studentId: input.studentId,
-          userIds: await familyOf(tx, [input.studentId], input.date),
-        });
+      const id = await recordGrade(tx, ctx, input);
       return {
         result: { id },
         record: { action: 'grade.create', targetId: id, details: { studentId: input.studentId } },
@@ -1073,3 +1034,66 @@ export function toAttendanceEvent(
 }
 
 /** 18 years old on `date` (both YYYY-MM-DD). */
+
+/** The grade scale of the school of the transaction, to read "6+" as a number. */
+export async function gradeScaleOf(tx: Tx) {
+  const [school] = await tx.select().from(schools);
+  return {
+    ...DEFAULT_GRADE_SCALE,
+    plusValue: Number(school?.gradePlusValue ?? DEFAULT_GRADE_SCALE.plusValue),
+    minusValue: Number(school?.gradeMinusValue ?? DEFAULT_GRADE_SCALE.minusValue),
+  };
+}
+
+/** Reads a written grade with the school's scale, or the API error the teacher sees. */
+export function parseGradeOrThrow(
+  written: string,
+  scale: Awaited<ReturnType<typeof gradeScaleOf>>,
+) {
+  const parsed = parseGrade(written, scale);
+  if (!parsed.ok)
+    throw unprocessable(`grade_${parsed.reason}`, GRADE_PARSE_MESSAGES[parsed.reason]);
+  return parsed;
+}
+
+/**
+ * Writes a grade in the transaction of the caller (a grade of the register, or a confirmed
+ * proposal of PRV-2) after checking who may give it, and tells the family. The caller audits it.
+ */
+export async function recordGrade(
+  tx: Tx,
+  ctx: SchoolContext,
+  input: CreateGrade,
+  id: string = newId('grade'),
+): Promise<string> {
+  const classGroupId = await classOfStudent(tx, input.studentId, input.date);
+  if (!classGroupId)
+    throw badRequest(
+      'student_not_enrolled',
+      'Lo studente non è iscritto a una classe in quella data.',
+    );
+  await requireClassRegisterAccess(tx, ctx, classGroupId, input.date, input.subjectId);
+  const parsed = parseGradeOrThrow(input.written, await gradeScaleOf(tx));
+  await tx.insert(grades).values({
+    id,
+    schoolId: ctx.schoolId,
+    studentId: input.studentId,
+    subjectId: input.subjectId,
+    teacherId: ctx.userId,
+    date: input.date,
+    kind: input.kind,
+    written: parsed.written,
+    value: parsed.value.toFixed(2),
+    weight: input.weight.toFixed(2),
+    comment: input.comment ?? null,
+    visibleToFamily: input.visibleToFamily,
+  });
+  if (input.visibleToFamily)
+    await notify(tx, ctx.userId, ctx.schoolId, {
+      kind: 'grade',
+      targetId: id,
+      studentId: input.studentId,
+      userIds: await familyOf(tx, [input.studentId], input.date),
+    });
+  return id;
+}

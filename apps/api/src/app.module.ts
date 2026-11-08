@@ -17,6 +17,14 @@ import { CalendarController } from './calendar/calendar.controller';
 import { CalendarService } from './calendar/calendar.service';
 import { ClassEventsController } from './class-events/class-events.controller';
 import { ClassEventsService } from './class-events/class-events.service';
+import { ApiClientsController } from './client-access/api-clients.controller';
+import { ApiClientsService } from './client-access/api-clients.service';
+import { ClientActions } from './client-access/client-actions';
+import { ClientApiController } from './client-access/client-api.controller';
+import { ClientApiService } from './client-access/client-api.service';
+import { ClientTokenGuard } from './client-access/client-token.guard';
+import { OAuthController } from './client-access/oauth.controller';
+import { OAuthService } from './client-access/oauth.service';
 import { SchoolActions } from './common/actions';
 import { ApiExceptionFilter } from './common/api-exception.filter';
 import { JsonLogger } from './common/logger';
@@ -57,6 +65,8 @@ import { DocumentsController } from './documents/documents.controller';
 import { DocumentsService } from './documents/documents.service';
 import { FamiliesController } from './families/families.controller';
 import { FamiliesService } from './families/families.service';
+import { GradeProposalsController } from './grade-proposals/grade-proposals.controller';
+import { GradeProposalsService } from './grade-proposals/grade-proposals.service';
 import { HealthController } from './health/health.controller';
 import { MandatoryHoursController } from './mandatory-hours/mandatory-hours.controller';
 import { MandatoryHoursService } from './mandatory-hours/mandatory-hours.service';
@@ -157,6 +167,10 @@ export class AppModule implements OnApplicationShutdown {
         StructureController,
         PeopleController,
         RegisterController,
+        ApiClientsController,
+        OAuthController,
+        ClientApiController,
+        GradeProposalsController,
         StudentsController,
         TodayController,
         AgendaController,
@@ -223,6 +237,12 @@ export class AppModule implements OnApplicationShutdown {
         PecService,
         { provide: PAYMENT_GATEWAY, useValue: createPaymentGateway(config) },
         SchoolContextGuard,
+        ClientTokenGuard,
+        ClientActions,
+        ApiClientsService,
+        OAuthService,
+        ClientApiService,
+        GradeProposalsService,
         SchoolActions,
         StructureService,
         PeopleService,

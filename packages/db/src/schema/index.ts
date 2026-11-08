@@ -6,6 +6,7 @@ export * from './auth';
 export * from './bodies';
 export * from './calendar';
 export * from './class-events';
+export * from './client-access';
 export * from './communications';
 export * from './compensation';
 export * from './competences';

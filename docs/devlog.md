@@ -5,6 +5,24 @@ Breve: i dettagli stanno nei commit e nei documenti.
 
 
 
+## 2026-11-08: strumenti esterni con OAuth 2 e proposte di voto confermate dal docente (PRV-2)
+
+Entrato: PRV-2 (primo passo). Strumenti esterni con OAuth 2 + PKCE (`api_clients`,
+`client_grants`, `POST /oauth/token`, rotte Bearer `/client/…`: verifiche del docente, studenti,
+voti proposti), proposte di voto confermate dal docente (`grade_proposals`, `/strumenti`), consenso
+`/collega`, parametri `client-access-settings` (durata 480 min, punti conservati) in «Parametri
+della scuola»; ogni chiamata in `audit_log` con il client; e2e «mai i punti a studenti e famiglie».
+Correzioni dell'integrazione: un secondo invio dello strumento per uno studente con un voto
+confermato ancora valido è rifiutato (`student_already_graded`), le proposte di una verifica
+annullata spariscono da `/strumenti` e non si confermano (`assessment_cancelled`, si scartano),
+«Conferma tutti» conferma solo le proposte mostrate (`proposalIds`), il docente sceglie il peso dei
+voti confermati (0–10, 1 all'inizio, come a mano); il parser dei form del token endpoint passa da
+`useBodyParser` di Nest (prima l'API non partiva). Migrazioni 0171-0172. `pnpm check` verde con il
+database (dominio 520, db 138, api 592, web 12); Playwright «strumenti: …» verde in dev, la suite
+intera 50 su 52 con la macchina carica (il registro sul telefono, verde rilanciato da solo).
+Aperto: «Collega al registro» e «Manda al registro» in `tools/verifiche` (secondo passo, nel suo
+repository); la scheda «Voti» della classe non richiama le proposte in attesa.
+
 ## 2026-11-08: la prova del compositore allegata alla verifica (PRV-1)
 
 Entrato: PRV-1. La prova del compositore allegata alla verifica in agenda (`ownerKind=assessment`,

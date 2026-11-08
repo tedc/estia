@@ -1198,6 +1198,20 @@
       "when": 1794149325501,
       "tag": "0170_assessment_papers_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 171,
+      "version": "7",
+      "when": 1794150960010,
+      "tag": "0171_client_access",
+      "breakpoints": true
+    },
+    {
+      "idx": 172,
+      "version": "7",
+      "when": 1794150976763,
+      "tag": "0172_client_access_rls",
+      "breakpoints": true
     }
   ]
 }

@@ -124,6 +124,9 @@ export const ID_PREFIXES = {
   authSession: 'ses',
   authAccount: 'acc',
   authVerification: 'vrf',
+  apiClient: 'apc',
+  clientGrant: 'cgr',
+  gradeProposal: 'gpr',
 } as const;
 
 export type IdEntity = keyof typeof ID_PREFIXES;

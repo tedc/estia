@@ -2125,3 +2125,33 @@ riportato è quello dello studente più carico. Il gruppo deve avere studenti de
 - L'agenda della famiglia elenca le prove mostrate fino a un anno indietro (l'intervallo più lungo
   di `GET /classes/:id/agenda`), non una finestra scelta nella web: le famiglie non leggono gli anni
   scolastici per partire dal primo giorno di quello in corso. Migrazioni 0169-0170.
+
+## 2026-11-08 — Strumenti esterni: OAuth 2 con PKCE, proposte di voto, mai i punti alle famiglie (PRV-2)
+
+- Il compositore di `tools/verifiche` (e ogni altro strumento della scuola che lavora nel browser)
+  entra nel registro con l'accesso del docente: **OAuth 2 con codice e PKCE S256**, client pubblico
+  senza segreto registrato dalla presidenza (`api_clients`, indirizzi di ritorno esatti, https o
+  http solo su localhost). Il consenso è la pagina `/collega` della webapp (il docente vede lo
+  strumento e i permessi); il codice vale un minuto e una volta, il token Bearer (solo l'hash nel
+  database, con la scuola davanti per aprire la sua transazione) apre solo `/client/…` e non è una
+  sessione. Due permessi soli: `assessments.read` (le verifiche del docente e i nomi dei loro
+  studenti) e `grade_proposals.write`. Niente refresh token: finito il tempo il docente ricollega
+  lo strumento.
+- Ogni chiamata dello strumento è in `audit_log` con il docente come attore (`actorKind: 'human'`:
+  decide lui, lo strumento non è un agente AI) e `clientId`/`grantId` nei dettagli.
+- Quello che arriva è una **proposta** (`grade_proposals`): diventa voto solo con la conferma del
+  docente della verifica, una per una o tutte insieme (solo quelle che ha sullo schermo), con il
+  peso che sceglie come per un voto scritto a mano, e da lì è un atto come gli altri. Un voto per
+  studente e verifica dallo strumento: finché quello confermato vale, un nuovo invio è rifiutato
+  (`student_already_graded`); una verifica annullata non dà voti, le sue proposte si scartano.
+- Punti e massimo restano nella proposta, letti solo dal docente e dalla presidenza; il voto non li
+  ha e studenti e famiglie non hanno rotte verso le proposte (il test e2e lo controlla).
+- Scelte della scuola, con il comportamento iniziale come default: durata dell'accesso
+  (`client_token_minutes`, 480) e conservazione dei punti (`client_keep_points`, sì).
+- Gli errori del token endpoint sono nella forma `ApiErrorSchema` (`invalid_grant`), non in quella
+  di RFC 6749 § 5.2: il compositore è nostro e legge la forma del registro. Migrazioni 0171-0172.
+- Da verificare: la durata dell'accesso con il DPO e il referente della sicurezza (ISO 27001); la
+  conservazione dei punti nel registro dei trattamenti; la forma RFC degli errori se servirà un
+  client OAuth generico; il CORS di `/client/…` e `/oauth/token` (oggi ogni origine senza
+  credenziali, si potrebbe stringere agli indirizzi registrati); dichiarare come fornitore uno
+  strumento che un giorno trattasse dati fuori dal browser.

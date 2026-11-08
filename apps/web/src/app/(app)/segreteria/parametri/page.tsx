@@ -20,6 +20,7 @@ import { useLoad } from '@/components/use-load';
 import { useCurrentYear } from '@/components/use-year';
 import { ASSESSMENT_KIND_LABELS, BODY_KIND_LABELS, formatDate } from '@/lib/format';
 import { AssessmentPaperBlock } from './assessment-paper-block';
+import { ClientAccessBlock } from './client-access-block';
 import { CommunicationSettingsBlock } from './communication-settings-block';
 import { DeliberationSettingsBlock } from './deliberation-settings-block';
 import { MinutesModelBlock } from './minutes-model-block';
@@ -443,6 +444,7 @@ export default function SchoolSettingsPage() {
         <NoteCategoriesBlock />
         <DeliberationSettingsBlock />
         <MinutesModelBlock />
+        <ClientAccessBlock />
       </div>
     </>
   );

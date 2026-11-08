@@ -7,6 +7,8 @@ import {
   AssessmentPaperSettingsSchema,
   type AssessmentSettings,
   AssessmentSettingsSchema,
+  type ClientAccessSettings,
+  ClientAccessSettingsSchema,
   type CommunicationSettings,
   CommunicationSettingsSchema,
   type ConvocationSettings,
@@ -52,6 +54,7 @@ import {
   ALBO,
   ASSESSMENT_PAPERS,
   ASSESSMENTS,
+  CLIENT_ACCESS,
   COMMUNICATIONS,
   CONVOCATION,
   COVER,
@@ -362,6 +365,21 @@ export class SchoolSettingsController {
     @Body(new ZodValidationPipe(AssessmentPaperSettingsSchema)) body: AssessmentPaperSettings,
   ) {
     return this.settings.updateCriteria(ctx, ASSESSMENT_PAPERS, body);
+  }
+
+  /** External tools (PRV-2): minutes an access lasts, whether the points of proposals are kept. */
+  @Get('client-access-settings')
+  @ApiOkResponse({ schema: openApiSchema(ClientAccessSettingsSchema) })
+  clientAccess(@CurrentSchool() ctx: SchoolContext) {
+    return this.settings.criteria(ctx, CLIENT_ACCESS);
+  }
+
+  @Post('client-access-settings')
+  updateClientAccess(
+    @CurrentSchool() ctx: SchoolContext,
+    @Body(new ZodValidationPipe(ClientAccessSettingsSchema)) body: ClientAccessSettings,
+  ) {
+    return this.settings.updateCriteria(ctx, CLIENT_ACCESS, body);
   }
 
   /** What else the cover dashboard offers: anticipations, late entries, early exits (SUB-6). */

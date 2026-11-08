@@ -34,3 +34,5 @@ Deciso dall'umano il 7/11: **i due strumenti si collegano direttamente** (non co
 
 Da fare in due passi: prima l'accesso del client e le proposte nell'API (questo repository), poi
 nel repository del compositore il bottone «Manda al registro» in `Correggi.tsx`.
+
+Fatto il 8/11: primo passo nel registro (OAuth 2 + PKCE per gli strumenti della scuola, `/client/…`, proposte confermate dal docente in `/strumenti`, punti mai a studenti e famiglie); resta «Manda al registro» in `tools/verifiche`.

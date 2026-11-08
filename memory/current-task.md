@@ -18,8 +18,8 @@ Titillium Web, colori del Ministero (`#0066CC`, `#003366`), icone Phosphor, cont
 su React Aria in tutte le schermate (`apps/web/src/components/fields.tsx`; negli e2e `pick`,
 `fillDate`, `fillTime` di `apps/web/e2e/fixtures.ts`). Dettagli: `docs/ui-design.md`.
 
-Migrazioni fino a 0170. `pnpm check` verde l'8/11 con il database attivo: dominio 508, db 134,
-api 573, web 12. E2e della webapp rilanciati l'8/11 **in dev**, contro API e web già accesi sulla
+Migrazioni fino a 0172. `pnpm check` verde l'8/11 con il database attivo: dominio 520, db 138,
+api 592, web 12. E2e della webapp rilanciati l'8/11 **in dev**, contro API e web già accesi sulla
 3101/3100 (`reuseExistingServer`: la build non serve): 49 su 50 al primo giro con ORA-4 (il
 registro sul telefono di `phone.e2e.ts` ha fallito per lo scorrimento laterale con la macchina
 carica, verde rilanciato da solo). Il commit rilancia `pnpm check` da solo.
@@ -47,14 +47,16 @@ ORA-4 fatta l'8/11 (scambio a mano di due ore della stessa classe nella bozza, o
 «Rigenera» che le tiene, bozze ferme «in corso» di nuovo in coda; migrazioni 0167-0168; e2e web con
 `pnpm --filter @registro/api drafts:once <scuola>`). PRV-1 fatta l'8/11 (prova del compositore allegata alla verifica,
 riservata fino a quando il docente la mostra alla classe, scelta della scuola da quando; rilascio
-protetto da trigger; migrazioni 0169-0170). Il worker acceso va riavviato dopo la build: chiama
+protetto da trigger; migrazioni 0169-0170). PRV-2 fatta l'8/11 (primo passo: strumenti esterni con OAuth 2 + PKCE,
+voti proposti confermati dal docente in `/strumenti`, consenso `/collega`; migrazioni 0171-0172;
+resta «Manda al registro» in `tools/verifiche`, nel suo repository). Il worker acceso va riavviato dopo la build: chiama
 la funzione nuova della 0168.
 
 0. **Generatore dell'orario** (richiesta dell'umano del 4/11, `docs/plans/2026-11-04-generatore-orario.md`):
    motore (ORA-1), dati (ORA-2), bozze dal worker (ORA-3), schermata e pubblicazione
    (`/segreteria/orario/generatore`) e ritocchi a mano con ore bloccate (ORA-4) fatti. Ora ORA-5 e
    ORA-6. In sviluppo serve il worker acceso
-   (`docs/development.md`). SUB-1 e SUB-4 fatte il 7/11 (anticipi ed entrate/uscite in SUB-6: famiglie avvisate tramite il registro); prove: PRV-1 fatta (allegato alla verifica) e PRV-2 (collegamento diretto, scelto l'8/11); sottomodulo
+   (`docs/development.md`). SUB-1 e SUB-4 fatte il 7/11 (anticipi ed entrate/uscite in SUB-6: famiglie avvisate tramite il registro); prove: PRV-1 fatta (allegato alla verifica) e PRV-2 fatta lato registro (manca il secondo passo in `tools/verifiche`); sottomodulo
    `tools/verifiche` aggiornato a ab83a76 il 7/11.
 
 1. **Supplenze** (confronto con `teachers-table` del 28/10 fatto): il 29/10 fatte SUB-3 (ore

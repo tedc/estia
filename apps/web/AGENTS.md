@@ -42,6 +42,7 @@ browser con il cookie di sessione. Leggi questo file, poi solo i file della sche
 | `src/app/(app)/messaggi`, `uscite`, `recupero`, `pfi`, `documenti`              | messaggi, uscite e viaggi, recupero, PFI, documenti del docente                                                                |
 | `src/app/(app)/statistiche`, `prenotazioni`, `libri`, `competenze`, `notifiche` | statistiche, aule, libri di testo, certificazione, preferenze                                                                  |
 | `src/app/(app)/famiglia/[sid]/*`                                                | area di genitori e studenti, prima il telefono                                                                                 |
+| `src/app/(app)/collega`, `strumenti`                                            | consenso OAuth a uno strumento della scuola; voti proposti da confermare e accessi (PRV-2)                                     |
 | `src/app/scuole/[codice]/albo`, `trasparenza`                                   | pagine pubbliche, senza accesso                                                                                                |
 | `src/app/accedi`                                                                | accesso; `sviluppo` = SPID simulato, solo in `next dev`                                                                        |
 | `src/app/scegli-password`                                                       | scelta della password dal link dell’invito (`?token=`)                                                                         |

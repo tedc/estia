@@ -167,6 +167,10 @@ export const schools = pgTable(
     coverLateEntries: boolean('cover_late_entries').notNull().default(true),
     coverEarlyExits: boolean('cover_early_exits').notNull().default(true),
     coverNotifyFamilies: boolean('cover_notify_families').notNull().default(true),
+    // External tools of the school (PRV-2): minutes an access token lasts, and whether the points
+    // of a grade proposal are kept for the teacher and the presidenza (never for families).
+    clientTokenMinutes: smallint('client_token_minutes').notNull().default(480),
+    clientKeepPoints: boolean('client_keep_points').notNull().default(true),
     // When families and staff may write messages (right to disconnect): weekdays and hours.
     messagingWeekdays: smallint('messaging_weekdays').array().notNull().default(sql`'{1,2,3,4,5}'`),
     messagingFrom: text('messaging_from').notNull().default('08:00'),
@@ -211,6 +215,7 @@ export const schools = pgTable(
       sql`${t.messagingWeekdays} <@ '{1,2,3,4,5,6,7}'::smallint[] and ${t.messagingFrom} ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$' and ${t.messagingTo} ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$' and ${t.messagingFrom} <= ${t.messagingTo}`,
     ),
     check('schools_digest_time_check', sql`${t.digestTime} ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'`),
+    check('schools_client_token_minutes_check', sql`${t.clientTokenMinutes} between 15 and 1440`),
     check('schools_convocation_notice_check', sql`${t.convocationNoticeDays} between 0 and 60`),
     check(
       'schools_convocation_notice_by_kind_check',
