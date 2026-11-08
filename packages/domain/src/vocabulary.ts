@@ -518,6 +518,17 @@ export type PlanApprovalStage = (typeof PLAN_APPROVAL_STAGES)[number];
 export const PLAN_SIGNATURE_KINDS = ['acknowledged', 'signed'] as const;
 export type PlanSignatureKind = (typeof PLAN_SIGNATURE_KINDS)[number];
 
+/** On whose behalf a plan is signed: a guardian, or the student themselves (PFI, or of age). */
+export const PLAN_SIGNATURE_ROLES = ['guardian', 'self'] as const;
+export type PlanSignatureRole = (typeof PLAN_SIGNATURE_ROLES)[number];
+
+/**
+ * Who signs the plan of a student of age, as the school decides: the `student` alone, or the
+ * student and, besides, the guardians who still see their record (`student_and_guardians`).
+ */
+export const ADULT_PLAN_SIGNERS = ['student', 'student_and_guardians'] as const;
+export type AdultPlanSigners = (typeof ADULT_PLAN_SIGNERS)[number];
+
 /** Where a legal deadline of a plan stands: met, met late, still open, missed. */
 export const PLAN_DEADLINE_STATUSES = ['done', 'done_late', 'pending', 'overdue'] as const;
 export type PlanDeadlineStatus = (typeof PLAN_DEADLINE_STATUSES)[number];

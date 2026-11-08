@@ -100,6 +100,7 @@ export async function membersOf(
     id: m.id,
     userId: m.userId,
     displayName: m.displayName,
+    qualification: m.qualification,
     role: m.role,
     byRight: false,
   }));
@@ -125,6 +126,7 @@ export async function membersOf(
           displayName: t.displayName,
           role: cls?.coordinatorId === t.id ? 'chair' : 'teacher',
           byRight: true,
+          qualification: null,
         });
     for (const rep of await representativesOf(tx, body.schoolYearId, body.classGroupId))
       if (!rep.userId || !has(rep.userId))
@@ -134,6 +136,7 @@ export async function membersOf(
           displayName: rep.displayName,
           role: rep.category === 'student' ? 'student_rep' : 'parent_rep',
           byRight: true,
+          qualification: null,
         });
   }
   if (body.kind === 'glo' && body.studentId) {
@@ -180,6 +183,7 @@ export async function membersOf(
           displayName: t.displayName,
           role: 'teacher',
           byRight: true,
+          qualification: null,
         });
     for (const g of guardians)
       if (!has(g.id))
@@ -189,6 +193,7 @@ export async function membersOf(
           displayName: g.displayName,
           role: 'member',
           byRight: true,
+          qualification: null,
         });
   }
   if (body.kind === 'teachers_board') {
@@ -210,6 +215,7 @@ export async function membersOf(
           displayName: t.displayName,
           role: 'teacher',
           byRight: true,
+          qualification: null,
         });
       }
   }
@@ -335,6 +341,7 @@ export class BodiesService {
         bodyId,
         userId: input.userId ?? null,
         displayName: input.displayName,
+        qualification: input.qualification ?? null,
         role: input.role,
         startsOn: input.startsOn,
         endsOn: input.endsOn ?? null,
@@ -413,6 +420,7 @@ export class BodiesService {
             meetingId: id,
             userId: m.userId,
             displayName: m.displayName,
+            qualification: m.qualification,
             role: m.role,
           })),
         );
@@ -814,6 +822,7 @@ export async function meetingDetail(tx: TenantTransaction, id: string): Promise<
       id: a.id,
       userId: a.userId,
       displayName: a.displayName,
+      qualification: a.qualification,
       role: a.role,
       present: a.present,
       justified: a.justified,

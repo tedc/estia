@@ -294,7 +294,11 @@ export default function MeetingPage() {
                     <tr key={a.id}>
                       <th scope="row">
                         {a.displayName}
-                        <div className="label">{BODY_ROLE_LABELS[a.role]}</div>
+                        <div className="label">
+                          {BODY_ROLE_LABELS[a.role]}
+                          {a.qualification ? ` · ${a.qualification}` : ''}
+                          {a.userId ? '' : ' · senza account'}
+                        </div>
                       </th>
                       <td className="c">
                         {/* Not yet recorded: shown present, as members sign in on entering. */}

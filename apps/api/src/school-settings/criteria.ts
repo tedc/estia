@@ -14,6 +14,7 @@ import type {
   MeetingReminderSettings,
   MeetingSettings,
   OrganisationSettings,
+  PlanSignatureSettings,
   RegisterSettings,
   ReligionJudgementSettings,
   RiskSettings,
@@ -33,6 +34,7 @@ import {
   type AssessmentPaperPolicy,
   ATA_ROLES,
   type AttendanceOptions,
+  adultPlanSignersOf,
   type BodyKind,
   CAMPUS_PUBLISH_RULES,
   CLASS_PUBLISH_RULES,
@@ -56,6 +58,7 @@ import {
   DEFAULT_MEETING_REMINDER,
   DEFAULT_MINUTES_LABELS,
   DEFAULT_MINUTES_TEMPLATE,
+  DEFAULT_PLAN_SIGNATURE_POLICY,
   DEFAULT_PUBLIC_REGISTER_KINDS,
   DEFAULT_PUBLICATION_DAYS,
   DEFAULT_PUBLISH_POLICY,
@@ -76,6 +79,7 @@ import {
   MINUTES_PLACEHOLDERS,
   type MinutesLabels,
   PEOPLE_PUBLISH_RULES,
+  type PlanSignaturePolicy,
   type PublicNoticeKind,
   type PublishedOutcomeRules,
   type PublishPolicy,
@@ -461,6 +465,22 @@ export const SUBSTITUTION_SIGNATURES: CriteriaGroup<SubstitutionSignatureSetting
     substitutionLessonSignature: i.lessonSignature,
   }),
 };
+
+/**
+ * Who signs the plans of a student of age (PLAN-5): the student alone, or the student and the
+ * guardians who still see the record. A value the register no longer knows reads as the default.
+ */
+export const PLAN_SIGNATURES: CriteriaGroup<PlanSignatureSettings> = {
+  action: 'school.plan_signature_settings',
+  read: (s) => ({ adultSigners: adultPlanSignersOf(s.adultPlanSigners) }),
+  write: (i) => ({ adultPlanSigners: i.adultSigners }),
+};
+
+/** The school's choice on who signs for a student of age, for `planSignerRole`. */
+export async function planSignaturePolicyOf(tx: TenantTransaction): Promise<PlanSignaturePolicy> {
+  const school = await schoolOf(tx);
+  return school ? PLAN_SIGNATURES.read(school) : { ...DEFAULT_PLAN_SIGNATURE_POLICY };
+}
 
 /** The school's choice on paper and register for substitutions, for `substitutionProgress`. */
 export async function substitutionSignaturePolicyOf(

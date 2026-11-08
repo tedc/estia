@@ -7,6 +7,7 @@ import { RoleSchema } from './me';
 import { SIGNATURE_CHANNELS } from './register';
 import { SUSPENSION_READINGS } from './scrutiny';
 import { DELEGATE_ROLES } from './staff-requests';
+import { ADULT_PLAN_SIGNERS } from './student-plans';
 
 /**
  * Criteria of the school about grades, set by the presidenza after the collegio docenti decides.
@@ -403,3 +404,13 @@ export const SubstitutionSignatureSettingsSchema = z.object({
   lessonSignature: z.enum(SIGNATURE_CHANNELS),
 });
 export type SubstitutionSignatureSettings = z.infer<typeof SubstitutionSignatureSettingsSchema>;
+
+/**
+ * Who signs the PEI, PDP and PFI of a student of age (PLAN-5): the student alone (`student`), or
+ * the student and the guardians who still see their record (`student_and_guardians`, the starting
+ * value). The student of age always signs their own plans.
+ */
+export const PlanSignatureSettingsSchema = z.object({
+  adultSigners: z.enum(ADULT_PLAN_SIGNERS),
+});
+export type PlanSignatureSettings = z.infer<typeof PlanSignatureSettingsSchema>;

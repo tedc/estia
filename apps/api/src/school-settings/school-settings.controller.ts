@@ -33,6 +33,8 @@ import {
   MeetingSettingsSchema,
   type OrganisationSettings,
   OrganisationSettingsSchema,
+  type PlanSignatureSettings,
+  PlanSignatureSettingsSchema,
   type RegisterSettings,
   RegisterSettingsSchema,
   type ReligionJudgementSettings,
@@ -84,6 +86,7 @@ import {
   MEETING_REMINDER,
   MEETINGS,
   ORGANISATION,
+  PLAN_SIGNATURES,
   REGISTER,
   RELIGION_JUDGEMENTS,
   RISK,
@@ -528,5 +531,20 @@ export class SchoolSettingsController {
     body: SubstitutionSignatureSettings,
   ) {
     return this.settings.updateCriteria(ctx, SUBSTITUTION_SIGNATURES, body);
+  }
+
+  /** Who signs the plans of a student of age: the student alone, or with the guardians (PLAN-5). */
+  @Get('plan-signature-settings')
+  @ApiOkResponse({ schema: openApiSchema(PlanSignatureSettingsSchema) })
+  planSignatures(@CurrentSchool() ctx: SchoolContext) {
+    return this.settings.criteria(ctx, PLAN_SIGNATURES);
+  }
+
+  @Post('plan-signature-settings')
+  updatePlanSignatures(
+    @CurrentSchool() ctx: SchoolContext,
+    @Body(new ZodValidationPipe(PlanSignatureSettingsSchema)) body: PlanSignatureSettings,
+  ) {
+    return this.settings.updateCriteria(ctx, PLAN_SIGNATURES, body);
   }
 }

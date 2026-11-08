@@ -201,6 +201,8 @@ export const schools = pgTable(
     // the hour is signed: 'register', 'paper' or 'both' (SignatureChannel of the domain).
     substitutionAcknowledgement: text('substitution_acknowledgement').notNull().default('both'),
     substitutionLessonSignature: text('substitution_lesson_signature').notNull().default('both'),
+    // Who signs the plans of a student of age (PLAN-5): the student alone, or with the guardians.
+    adultPlanSigners: text('adult_plan_signers').notNull().default('student_and_guardians'),
     // External tools of the school (PRV-2): minutes an access token lasts, and whether the points
     // of a grade proposal are kept for the teacher and the presidenza (never for families).
     clientTokenMinutes: smallint('client_token_minutes').notNull().default(480),

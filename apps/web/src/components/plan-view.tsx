@@ -69,6 +69,16 @@ function PlanFlow({
                   ? 'Del GLO'
                   : 'Del consiglio di classe'}
             </small>
+            {a && a.presentMembers.length > 0 ? (
+              <small>
+                Presenti:{' '}
+                {a.presentMembers
+                  .map((p) =>
+                    p.qualification ? `${p.displayName} (${p.qualification})` : p.displayName,
+                  )
+                  .join(', ')}
+              </small>
+            ) : null}
             {!a && canWrite ? (
               <button
                 type="button"
@@ -86,13 +96,13 @@ function PlanFlow({
             {plan.signatures.length ? '✓' : '3'}
           </span>
           <div>
-            Condivisione con la famiglia
+            Firma della famiglia o dello studente
             <small>
               {plan.signatures.length
                 ? plan.signatures
                     .map(
                       (x) =>
-                        `${x.displayName}: ${x.kind === 'signed' ? 'firmato' : 'presa visione'} il ${formatInstant(x.signedAt)}`,
+                        `${x.displayName}${x.role === 'self' ? ' (studente)' : ''}: ${x.kind === 'signed' ? 'firmato' : 'presa visione'} il ${formatInstant(x.signedAt)}`,
                     )
                     .join('; ')
                 : a

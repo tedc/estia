@@ -86,6 +86,11 @@ describe.skipIf(!HAS_TEST_DATABASE)('school criteria, end to end', () => {
       { acknowledgement: 'both', lessonSignature: 'both' },
       { acknowledgement: 'paper', lessonSignature: 'register' },
     ],
+    [
+      'plan-signature-settings',
+      { adultSigners: 'student_and_guardians' },
+      { adultSigners: 'student' },
+    ],
   ] as const;
 
   it('reads the defaults of the law and the usual practice', async () => {

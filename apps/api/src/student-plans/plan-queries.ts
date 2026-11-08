@@ -3,14 +3,16 @@ import {
   classGroups,
   courses,
   enrollments,
+  meetingAttendance,
   schoolYears,
   studentPlanApprovals,
   studentPlanSignatures,
   studentPlans,
+  students,
   type TenantTransaction,
   users,
 } from '@registro/db';
-import { measuresInForce, type PlanMeasure } from '@registro/domain';
+import { isAdult, measuresInForce, type PlanMeasure } from '@registro/domain';
 import { and, asc, desc, eq, inArray, isNull } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 
@@ -54,6 +56,21 @@ export async function approvalsOf(tx: TenantTransaction, planIds: readonly strin
         isNull(studentPlanApprovals.cancelledAt),
       ),
     );
+  // Who was present at the meeting that approved it: its attendance, members without an account too.
+  const meetingIds = [...new Set(rows.flatMap(({ a }) => (a.meetingId ? [a.meetingId] : [])))];
+  const present =
+    meetingIds.length === 0
+      ? []
+      : await tx
+          .select()
+          .from(meetingAttendance)
+          .where(
+            and(
+              inArray(meetingAttendance.meetingId, meetingIds),
+              eq(meetingAttendance.present, true),
+            ),
+          )
+          .orderBy(asc(meetingAttendance.displayName));
   return new Map(
     rows.map(({ a, name }) => [
       a.planId,
@@ -65,9 +82,30 @@ export async function approvalsOf(tx: TenantTransaction, planIds: readonly strin
         approvedBy: a.approvedBy,
         approvedByName: name,
         recordedAt: a.createdAt.toISOString(),
+        presentMembers: present
+          .filter((p) => p.meetingId === a.meetingId)
+          .map((p) => ({
+            userId: p.userId,
+            displayName: p.displayName,
+            role: p.role,
+            qualification: p.qualification,
+          })),
       },
     ]),
   );
+}
+
+/** Whether the student is of age on `on` (from the birth date: the change happens by itself). */
+export async function studentIsAdult(
+  tx: TenantTransaction,
+  studentId: string,
+  on: string,
+): Promise<boolean> {
+  const [row] = await tx
+    .select({ birthDate: students.birthDate })
+    .from(students)
+    .where(eq(students.id, studentId));
+  return row ? isAdult(row.birthDate, on) : false;
 }
 
 /**
@@ -139,6 +177,7 @@ export async function planVersions(
         userId: s.userId,
         displayName: name,
         kind: s.kind,
+        role: s.role === 'self' ? ('self' as const) : ('guardian' as const),
         signedAt: s.createdAt.toISOString(),
       })),
     inForce: inForce.has(r.plan.id),

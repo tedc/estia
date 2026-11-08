@@ -85,6 +85,8 @@ export const bodyMembers = pgTable(
     bodyId: text('body_id').notNull(),
     userId: text('user_id').references(() => users.id),
     displayName: text('display_name').notNull(),
+    // What a member without an account is there as (PLAN-5): «Specialista ASL», «Esperto esterno».
+    qualification: text('qualification'),
     role: bodyMemberRoleEnum('role').notNull(),
     startsOn: date('starts_on').notNull(),
     endsOn: date('ends_on'),
@@ -93,6 +95,10 @@ export const bodyMembers = pgTable(
   (t) => [
     tenantKey('body_members', t),
     index('body_members_body_idx').on(t.bodyId),
+    check(
+      'body_members_qualification_check',
+      sql`${t.qualification} is null or btrim(${t.qualification}) <> ''`,
+    ),
     check('body_members_dates_check', sql`${t.endsOn} is null or ${t.endsOn} >= ${t.startsOn}`),
     sameSchool('body_members_body_fk', { schoolId: t.schoolId, column: t.bodyId }, collegialBodies),
   ],
@@ -155,6 +161,8 @@ export const meetingAttendance = pgTable(
     meetingId: text('meeting_id').notNull(),
     userId: text('user_id').references(() => users.id),
     displayName: text('display_name').notNull(),
+    // Taken from the member when convening, like the name (PLAN-5).
+    qualification: text('qualification'),
     role: bodyMemberRoleEnum('role').notNull(),
     present: boolean('present'),
     justified: boolean('justified').notNull().default(false),

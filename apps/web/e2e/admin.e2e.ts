@@ -392,6 +392,29 @@ test('parametri: la presidenza sceglie per quanti giorni si corregge l’argomen
   ).toBeVisible();
 });
 
+test('parametri: la presidenza sceglie chi firma i piani degli studenti maggiorenni (PLAN-5)', async ({
+  page,
+}) => {
+  await signInWithPassword(page, demo().principalEmail);
+  await page.waitForURL(/\/(oggi|segreteria)$/);
+  await page.goto('/segreteria/parametri');
+  await expect(
+    page.getByRole('heading', { name: 'Firma dei piani degli studenti maggiorenni' }),
+  ).toBeVisible();
+  const block = page.locator('form').filter({ hasText: 'figlio maggiorenne' });
+  await pick(block, 'Chi firma il piano di uno studente maggiorenne', 'student');
+  await block.getByRole('button', { name: 'Salva' }).click();
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Firma dei piani salvata' }),
+  ).toBeVisible();
+  await expectAccessible(page);
+  await pick(block, 'Chi firma il piano di uno studente maggiorenne', 'student_and_guardians');
+  await block.getByRole('button', { name: 'Salva' }).click();
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Firma dei piani salvata' }).last(),
+  ).toBeVisible();
+});
+
 test('colloqui generali: la presidenza sceglie la regola e apre un pomeriggio', async ({
   page,
 }) => {

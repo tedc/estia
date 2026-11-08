@@ -24,7 +24,6 @@ import {
 } from '@registro/domain';
 import { and, eq, inArray } from 'drizzle-orm';
 import {
-  relationToStudent,
   requireAnyRole,
   STAFF_ROLES,
   type StudentRelation,
@@ -34,7 +33,7 @@ import {
 import { SchoolActions } from '../common/actions';
 import { badRequest, forbidden, notFound, unprocessable } from '../common/api-errors';
 import type { SchoolContext } from '../school-context/school-context';
-import { approvalsOf, enrollmentInYear, planVersions } from './plan-queries';
+import { approvalsOf, enrollmentInYear, planVersions, studentIsAdult } from './plan-queries';
 
 /**
  * PEI, PDP and PFI: documents of one student, in versions. Every access, reads included, goes
@@ -66,7 +65,9 @@ export class StudentPlansService {
 
   private listPlans(ctx: SchoolContext, studentId: string): Promise<StudentPlanVersion[]> {
     return this.actions.write(ctx, async (tx) => {
-      const kinds = readableKinds(await this.relation(tx, ctx, studentId));
+      const relation = await this.relation(tx, ctx, studentId);
+      const adult = relation === 'self' && (await studentIsAdult(tx, studentId, todayInItaly()));
+      const kinds = readableKinds(relation, adult);
       if (kinds.length === 0)
         throw forbidden('plan_access_denied', 'Questo documento è riservato.');
       const rows = (await planVersions(tx, studentId))
@@ -92,7 +93,10 @@ export class StudentPlansService {
     return this.actions.write(ctx, async (tx) => {
       const [plan] = await tx.select().from(studentPlans).where(eq(studentPlans.id, planId));
       if (!plan) throw notFound('student_plan_not_found', 'Documento inesistente.');
-      const access = planAccess(await this.relation(tx, ctx, plan.studentId), plan.kind);
+      const relation = await this.relation(tx, ctx, plan.studentId);
+      const adult =
+        relation === 'self' && (await studentIsAdult(tx, plan.studentId, todayInItaly()));
+      const access = planAccess(relation, plan.kind, adult);
       if (access === 'none') throw forbidden('plan_access_denied', 'Questo documento è riservato.');
       const [found] = await planVersions(tx, plan.studentId, { planId });
       if (!found) throw notFound('student_plan_not_found', 'Documento inesistente.');
@@ -249,7 +253,7 @@ export class StudentPlansService {
   }
 }
 
-/** The kinds of plan this person may read for the student (the student: only the PFI). */
-function readableKinds(relation: StudentRelation): StudentPlanKind[] {
-  return STUDENT_PLAN_KINDS.filter((kind) => planAccess(relation, kind) !== 'none');
+/** The kinds of plan this person may read for the student (the student: the PFI, all once of age). */
+function readableKinds(relation: StudentRelation, studentIsAdult: boolean): StudentPlanKind[] {
+  return STUDENT_PLAN_KINDS.filter((kind) => planAccess(relation, kind, studentIsAdult) !== 'none');
 }

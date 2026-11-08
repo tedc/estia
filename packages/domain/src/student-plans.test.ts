@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  adultPlanSignersOf,
   checkPlanMeasures,
   checkPlanSections,
   DEFAULT_PLAN_DEADLINES,
@@ -13,6 +14,7 @@ import {
   planAccess,
   planDeadlines,
   planMilestones,
+  planSignerRole,
 } from './student-plans';
 
 describe('PLAN_SECTIONS', () => {
@@ -202,5 +204,42 @@ describe('plan deadlines', () => {
     expect(milestoneStatus('2026-10-31', '2026-11-03', '2026-12-01')).toBe('done_late');
     expect(milestoneStatus('2026-10-31', null, '2026-10-31')).toBe('pending');
     expect(milestoneStatus('2026-10-31', null, '2026-11-01')).toBe('overdue');
+  });
+});
+
+describe('planAccess of a student of age (PLAN-5)', () => {
+  it('lets the student of age read every plan of theirs', () => {
+    expect(planAccess('self', 'pei', true)).toBe('read');
+    expect(planAccess('self', 'pdp', true)).toBe('read');
+    expect(planAccess('self', 'pei', false)).toBe('none');
+  });
+});
+
+describe('planSignerRole', () => {
+  it('lets the guardians of a minor sign, never the minor for a PEI or a PDP', () => {
+    expect(planSignerRole('guardian', 'pei', false)).toBe('guardian');
+    expect(planSignerRole('self', 'pei', false)).toBeNull();
+    expect(planSignerRole('self', 'pfi', false)).toBe('self');
+  });
+
+  it('lets the student of age sign every plan of theirs', () => {
+    expect(planSignerRole('self', 'pei', true)).toBe('self');
+    expect(planSignerRole('self', 'pdp', true, { adultSigners: 'student' })).toBe('self');
+  });
+
+  it('follows the school on the guardians of a student of age', () => {
+    expect(planSignerRole('guardian', 'pei', true)).toBe('guardian');
+    expect(planSignerRole('guardian', 'pei', true, { adultSigners: 'student' })).toBeNull();
+    expect(planSignerRole('guardian', 'pei', false, { adultSigners: 'student' })).toBe('guardian');
+  });
+
+  it('keeps out who is neither the student nor a guardian', () => {
+    expect(planSignerRole('teacher', 'pei', true)).toBeNull();
+    expect(planSignerRole('admin', 'pfi', false)).toBeNull();
+  });
+
+  it('reads an unknown stored value as the starting one', () => {
+    expect(adultPlanSignersOf('student')).toBe('student');
+    expect(adultPlanSignersOf('parents')).toBe('student_and_guardians');
   });
 });

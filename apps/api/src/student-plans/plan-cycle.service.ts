@@ -37,13 +37,13 @@ import {
   PLAN_APPROVING_BODY,
   planDeadlines,
   planMilestones,
+  planSignerRole,
   type StudentPlanKind,
 } from '@registro/domain';
 import { and, asc, desc, eq, inArray, isNull, lte } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { meetingOf, requireBodyRole } from '../bodies/bodies.service';
 import {
-  ADMIN_ROLES,
   hasCapability,
   PRESIDENZA_ROLES,
   relationToStudent,
@@ -58,7 +58,8 @@ import { SchoolActions } from '../common/actions';
 import { badRequest, forbidden, notFound, unprocessable } from '../common/api-errors';
 import { cancellationBy, cancellationOf } from '../register/cancellation';
 import type { SchoolContext } from '../school-context/school-context';
-import { enrollmentInYear } from './plan-queries';
+import { planSignaturePolicyOf } from '../school-settings/criteria';
+import { enrollmentInYear, studentIsAdult } from './plan-queries';
 
 const DEADLINE_COLUMNS = {
   peiInitial: 'peiInitialDueOn',
@@ -161,15 +162,25 @@ export class PlanCycleService {
 
   /**
    * A guardian takes an approved version (acknowledges or signs it), once; the student does it for
-   * their own PFI. Who and when are kept.
+   * their own PFI and, once of age, for every plan of theirs (`role: 'self'`); the guardians of a
+   * student of age too if the school says so (`planSignerRole`). Who, on whose behalf and when are
+   * kept.
    */
   sign(ctx: SchoolContext, planId: string, input: SignStudentPlan): Promise<CreatedResponse> {
     const id = newId('planSignature');
     return this.actions.write(ctx, async (tx) => {
       const plan = await planOf(tx, planId);
-      const relation = await relationToStudent(tx, ctx, plan.studentId, todayInItaly());
-      if (relation !== 'guardian' && !(relation === 'self' && plan.kind === 'pfi'))
-        throw forbidden('plan_signature_denied', 'Firma la famiglia (lo studente per il suo PFI).');
+      const today = todayInItaly();
+      const relation = await relationToStudent(tx, ctx, plan.studentId, today);
+      const adult = await studentIsAdult(tx, plan.studentId, today);
+      const role = planSignerRole(relation, plan.kind, adult, await planSignaturePolicyOf(tx));
+      if (!role)
+        throw forbidden(
+          'plan_signature_denied',
+          adult
+            ? 'Firma lo studente maggiorenne (la famiglia, se la scuola lo prevede).'
+            : 'Firma la famiglia (lo studente per il suo PFI).',
+        );
       const [approval] = await tx
         .select({ id: studentPlanApprovals.id })
         .from(studentPlanApprovals)
@@ -193,13 +204,14 @@ export class PlanCycleService {
         planId,
         userId: ctx.userId,
         kind: input.kind,
+        role,
       });
       return {
         result: { id },
         record: {
           action: 'student_plan.sign',
           targetId: planId,
-          details: { studentId: plan.studentId, kind: plan.kind, signature: input.kind },
+          details: { studentId: plan.studentId, kind: plan.kind, signature: input.kind, role },
         },
       };
     });
