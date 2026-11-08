@@ -17,6 +17,18 @@
    l'applicazione non esistono `DELETE` né modifiche del contenuto: lo impongono i permessi del
    database e un trigger.
 
+**Flussi ibridi, carta e registro (HYB-1).** Ogni atto che una persona fa nel registro (presa
+visione, firma, consenso, giustificazione) si può fare anche su carta, se la scuola lo sceglie:
+per ogni passo `register`, `paper` o `both` (`ActChannel`, `packages/domain/src/paper-or-register.ts`,
+una colonna `text` della scuola con valore iniziale, letta con `actChannelOf`). La carta firmata
+la registra la segreteria in una tabella di **registrazioni su carta** per flusso, fatta come
+`substitution_paper_signatures`: `tenantColumns()`, l'atto a cui si riferisce, poi
+`paperRecordColumns()` (`recorded_by` e l'annullamento) e `standingRecordIndex()` (una sola riga
+valida per atto); grant `SELECT, INSERT` e `UPDATE` delle sole colonne di annullamento, con il
+trigger `guard_cancellation`. Quello che il flusso scrive in più (la data sul foglio, chi ha
+firmato) sono colonne sue. Lo stato di un atto è `actProgress`: fatto nel registro (vince sempre),
+su carta (solo dove la scuola usa la carta) o non ancora.
+
 ## Struttura della scuola
 
 | Tabella           | Prefisso | Cosa rappresenta                                                       |
@@ -211,6 +223,7 @@
 | Lettura dei voti («6+», «6½», «5/6», «7-») con la scala della scuola | `packages/domain/src/grades.ts`  |
 | Incarichi dell'organigramma: plesso del responsabile, classe del tutor PCTO, date nell'anno | `packages/domain/src/organization.ts` |
 | Media ponderata; `null` se nessun voto conta                 | `packages/domain/src/grades.ts`       |
+| Flussi ibridi: dove si fa un passo (registro, carta, entrambi), a che punto è un atto, quando la segreteria può registrare la carta firmata (HYB-1) | `packages/domain/src/paper-or-register.ts` |
 | Strumenti esterni: indirizzi di ritorno ammessi (https, http solo su localhost) e uguali a quelli registrati, permessi chiesti fra quelli dati dalla scuola, PKCE S256 (RFC 7636), codice di un minuto usato una volta, token che scade dopo i minuti della scuola, punti tenuti solo se la scuola li conserva | `packages/domain/src/client-access.ts` |
 | Validità dell'anno: almeno ¾ del monte ore personalizzato, deroghe escluse, soglia di attenzione configurabile (DPR 122/2009, art. 14, c. 7) | `packages/domain/src/attendance.ts` |
 | Cruscotto del docente: ore non firmate, motivi di rischio di uno studente (frequenza, media sotto la sufficienza) | `packages/domain/src/today.ts` |
