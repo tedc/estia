@@ -17,6 +17,7 @@ import {
   ReviewReportSchema,
   type SubmitReport,
   SubmitReportSchema,
+  SuggestedReportSchema,
 } from '@registro/contracts';
 import type { FastifyReply } from 'fastify';
 import { z } from 'zod';
@@ -35,6 +36,19 @@ export class AppointmentsController {
     private readonly appointments: AppointmentsService,
     private readonly reports: ReportsService,
   ) {}
+
+  /**
+   * The report the register proposes (COMP-4): hours and dates of what it knows the person did,
+   * of the kinds the line pays. To correct before sending it with `POST :id/report`.
+   */
+  @Get(':id/suggested-report')
+  @ApiOkResponse({ schema: openApiSchema(SuggestedReportSchema) })
+  suggestedReport(
+    @CurrentSchool() ctx: SchoolContext,
+    @Param('id', new ZodValidationPipe(idOf('staffAppointment'))) id: string,
+  ) {
+    return this.reports.suggested(ctx, id);
+  }
 
   /** The report of the activities done (rendiconto), by the person appointed. */
   @Post(':id/report')

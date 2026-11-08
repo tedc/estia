@@ -144,6 +144,9 @@ export const schools = pgTable(
       .default(
         sql`'{support_for_support,same_campus,no_extra_cost,support_stays_in_class,teaches_class,same_section,availability_type,freed,owes_hours,at_school,fewest_substitutions}'`,
       ),
+    // How the minutes the register knows become the whole hours of a proposed report (COMP-4):
+    // down, nearest or up (REPORT_HOUR_ROUNDINGS of the domain). Down: never an hour not done.
+    reportHourRounding: text('report_hour_rounding').notNull().default('down'),
     // Who decides the requests of the personnel desk (CONF-1): for the ATA the DSGA or the
     // principal (CCNL 2006-09, art. 13, c. 11), for the teachers the principal or the vicario by
     // delegation (`deputy`, D.Lgs. 165/2001, art. 25, c. 5), and which ATA roles pass through the
@@ -284,6 +287,10 @@ export const schools = pgTable(
       sql`${t.attendanceWarningShare} > 0 and ${t.attendanceWarningShare} <= 1`,
     ),
     check('schools_tie_rule_check', sql`${t.tieRule} in ('chair_prevails', 'rejected')`),
+    check(
+      'schools_report_hour_rounding_check',
+      sql`${t.reportHourRounding} in ('down', 'nearest', 'up')`,
+    ),
     check('schools_staff_ata_decider_check', sql`${t.staffAtaDecider} in ('dsga', 'principal')`),
     check(
       'schools_staff_teacher_decider_check',

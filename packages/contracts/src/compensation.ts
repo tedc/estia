@@ -14,6 +14,25 @@ export const MOF_FUND_KINDS = [
   'other',
 ] as const;
 export const COMPENSATION_BASES = ['hourly', 'lump_sum'] as const;
+/**
+ * What the register knows that a line pays (COMP-4): meetings of recovery courses, of help desks,
+ * of enrichment courses, PCTO activities as tutor, hours of cover beyond the timetable. Clients
+ * tolerate values they do not know.
+ */
+export const REPORT_SOURCES = [
+  'recovery_course',
+  'help_desk',
+  'enrichment',
+  'pcto_tutoring',
+  'cover_extra_hours',
+] as const;
+/** How the minutes of a proposed report become whole hours: the school's choice. */
+export const REPORT_HOUR_ROUNDINGS = ['down', 'nearest', 'up'] as const;
+
+const ReportSourcesSchema = z
+  .array(z.enum(REPORT_SOURCES))
+  .max(REPORT_SOURCES.length)
+  .refine((s) => new Set(s).size === s.length, 'each source once');
 
 /** Cents of euro: up to ten million euro, enough for any school fund. */
 const Cents = z.number().int().min(1).max(1_000_000_000);
@@ -50,8 +69,20 @@ export const CreateCompensationLineSchema = z.object({
   hours: z.number().int().min(1).max(100_000).optional(),
   hourlyRateCents: z.number().int().min(1).max(100_000).optional(),
   lumpSumCents: Cents.optional(),
+  /** What the register knows that the line pays: none when left out. */
+  reportSources: ReportSourcesSchema.optional(),
 });
 export type CreateCompensationLine = z.infer<typeof CreateCompensationLineSchema>;
+
+/** The school changes what the register knows that a line pays (replaces the whole list). */
+export const SetLineReportSourcesSchema = z.object({ reportSources: ReportSourcesSchema });
+export type SetLineReportSources = z.infer<typeof SetLineReportSourcesSchema>;
+
+/** How the school turns the minutes of a proposed report into whole hours. */
+export const CompensationReportSettingsSchema = z.object({
+  hourRounding: z.enum(REPORT_HOUR_ROUNDINGS),
+});
+export type CompensationReportSettings = z.infer<typeof CompensationReportSettingsSchema>;
 
 const Cancelled = z.boolean();
 
@@ -108,6 +139,8 @@ export const CompensationBudgetSchema = z.object({
           /** Of accepted appointments. */
           committedCents: z.number(),
           paidCents: z.number(),
+          /** What the register knows that the line pays (COMP-4). */
+          reportSources: z.array(z.string()),
           cancelled: Cancelled,
         }),
       ),
@@ -217,6 +250,36 @@ export const AppointmentSchema = z.object({
   report: AppointmentReportSchema.nullable(),
 });
 export type Appointment = z.infer<typeof AppointmentSchema>;
+
+/**
+ * The report the register proposes for an appointment (COMP-4), to correct before sending: the
+ * hours, whole by the school's rounding, and the dates of what the register knows the person did,
+ * of the kinds the line pays.
+ */
+export const SuggestedReportSchema = z.object({
+  /** What the line pays, as the school chose it: empty = the register proposes nothing. */
+  sources: z.array(z.string()),
+  hourRounding: z.enum(REPORT_HOUR_ROUNDINGS),
+  /** The period counted: from the start of the appointment to its end or today. */
+  from: z.string(),
+  to: z.string(),
+  /** Whole hours to propose; `null` for a lump sum (no hours are reported). */
+  hours: z.number().nullable(),
+  minutes: z.number(),
+  /** The proposal goes beyond the hours appointed: only those are paid. */
+  overAppointed: z.boolean(),
+  lines: z.array(
+    z.object({
+      source: z.string(),
+      label: z.string(),
+      dates: z.array(z.string()),
+      minutes: z.number(),
+    }),
+  ),
+  /** The lines as text, for «Attività svolte». Empty when the register knows nothing. */
+  activities: z.string(),
+});
+export type SuggestedReport = z.infer<typeof SuggestedReportSchema>;
 
 export const IssuedAppointmentsSchema = z.object({
   ids: z.array(z.string()),

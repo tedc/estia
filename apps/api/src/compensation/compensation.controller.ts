@@ -11,6 +11,8 @@ import {
   type CreateCompensationVariation,
   CreateCompensationVariationSchema,
   idOf,
+  type SetLineReportSources,
+  SetLineReportSourcesSchema,
 } from '@registro/contracts';
 import { openApiSchema } from '../common/openapi-schema';
 import { ZodValidationPipe } from '../common/zod-validation.pipe';
@@ -80,6 +82,16 @@ export class CompensationController {
     @Body(new ZodValidationPipe(CreateCompensationLineSchema)) body: CreateCompensationLine,
   ) {
     return this.compensation.createLine(ctx, id, body);
+  }
+
+  /** What the register knows that the line pays: the report of its appointments is proposed. */
+  @Post('lines/:id/report-sources')
+  setLineReportSources(
+    @CurrentSchool() ctx: SchoolContext,
+    @Param('id', new ZodValidationPipe(idOf('compensationLine'))) id: string,
+    @Body(new ZodValidationPipe(SetLineReportSourcesSchema)) body: SetLineReportSources,
+  ) {
+    return this.compensation.setLineReportSources(ctx, id, body);
   }
 
   @Post('lines/:id/cancel')

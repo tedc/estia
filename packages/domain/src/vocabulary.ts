@@ -653,6 +653,29 @@ export type MofFundKind = (typeof MOF_FUND_KINDS)[number];
 export const COMPENSATION_BASES = ['hourly', 'lump_sum'] as const;
 export type CompensationBasis = (typeof COMPENSATION_BASES)[number];
 
+/**
+ * What the register knows of the work paid by a line of the bargaining (COMP-4): the meetings
+ * held of the recovery courses, of the help desks (sportelli) and of the enrichment courses, the
+ * PCTO activities recorded as school tutor, the hours of cover beyond the timetable (ore
+ * eccedenti). Which of them a line pays, the school decides line by line (none by default): the
+ * report of an appointment on it is then proposed from them. Add at the end, never rename.
+ */
+export const REPORT_SOURCES = [
+  'recovery_course',
+  'help_desk',
+  'enrichment',
+  'pcto_tutoring',
+  'cover_extra_hours',
+] as const;
+export type ReportSource = (typeof REPORT_SOURCES)[number];
+
+/**
+ * How the minutes the register knows become the whole hours of a report: down (never an hour not
+ * done, the default), to the nearest, up. The school chooses. Add at the end, never rename.
+ */
+export const REPORT_HOUR_ROUNDINGS = ['down', 'nearest', 'up'] as const;
+export type ReportHourRounding = (typeof REPORT_HOUR_ROUNDINGS)[number];
+
 /** An appointment (nomina) of the principal: issued, then accepted or declined by the person. */
 export const APPOINTMENT_STATUSES = ['issued', 'accepted', 'declined'] as const;
 export type AppointmentStatus = (typeof APPOINTMENT_STATUSES)[number];

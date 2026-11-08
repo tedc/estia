@@ -6,6 +6,7 @@ import type {
   CreateCompensationLine,
   CreateCompensationVariation,
   CreatedResponse,
+  SetLineReportSources,
 } from '@registro/contracts';
 import {
   compensationFunds,
@@ -20,6 +21,7 @@ import {
   CCNL_HOURLY_RATES_CENTS,
   fundBalance,
   grossStateCents,
+  knownReportSources,
   type LineProblem,
   lineAmount,
   MOF_FUND_KINDS,
@@ -201,6 +203,7 @@ export class CompensationService {
         hours: input.hours ?? null,
         hourlyRateCents: input.hourlyRateCents ?? null,
         amountCents: amount.amountCents,
+        reportSources: knownReportSources(input.reportSources ?? []),
         recordedBy: ctx.userId,
       });
       return {
@@ -209,6 +212,33 @@ export class CompensationService {
           action: 'compensation_line.create',
           targetId: id,
           details: { fundId, title: input.title, amountCents: amount.amountCents },
+        },
+      };
+    });
+  }
+
+  /**
+   * What the register knows that a line pays (COMP-4), as the school decided in its bargaining:
+   * a setting of the line, changed in place (the change is in audit_log with the old value).
+   */
+  setLineReportSources(
+    ctx: SchoolContext,
+    id: string,
+    input: SetLineReportSources,
+  ): Promise<CreatedResponse> {
+    requireCompensation(ctx);
+    return this.actions.write(ctx, async (tx) => {
+      const [line] = await tx.select().from(compensationLines).where(eq(compensationLines.id, id));
+      if (!line) throw notFound('line_not_found', 'Voce inesistente.');
+      if (line.cancelledAt) throw unprocessable('line_cancelled', 'La voce è stata annullata.');
+      const reportSources = knownReportSources(input.reportSources);
+      await tx.update(compensationLines).set({ reportSources }).where(eq(compensationLines.id, id));
+      return {
+        result: { id },
+        record: {
+          action: 'compensation_line.report_sources',
+          targetId: id,
+          details: { before: knownReportSources(line.reportSources), after: reportSources },
         },
       };
     });
@@ -353,6 +383,7 @@ export class CompensationService {
             promisedCents: held(l.id, 'promised'),
             committedCents: held(l.id, 'committed'),
             paidCents: paid(l.id),
+            reportSources: knownReportSources(l.reportSources),
             cancelled: l.cancelledAt !== null,
           })),
         };

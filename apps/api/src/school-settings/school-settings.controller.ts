@@ -11,6 +11,8 @@ import {
   ClientAccessSettingsSchema,
   type CommunicationSettings,
   CommunicationSettingsSchema,
+  type CompensationReportSettings,
+  CompensationReportSettingsSchema,
   type ConvocationSettings,
   ConvocationSettingsSchema,
   type CoverOptionsSettings,
@@ -64,6 +66,7 @@ import {
   ASSESSMENTS,
   CLIENT_ACCESS,
   COMMUNICATIONS,
+  COMPENSATION_REPORTS,
   CONVOCATION,
   COVER,
   COVER_OPTIONS,
@@ -286,6 +289,21 @@ export class SchoolSettingsController {
     @Body(new ZodValidationPipe(CoverSettingsSchema)) body: CoverSettings,
   ) {
     return this.settings.updateCriteria(ctx, COVER, body);
+  }
+
+  /** How the minutes of a proposed report (rendiconto) become whole hours: DSGA and principal. */
+  @Get('compensation-report-settings')
+  @ApiOkResponse({ schema: openApiSchema(CompensationReportSettingsSchema) })
+  compensationReports(@CurrentSchool() ctx: SchoolContext) {
+    return this.settings.criteria(ctx, COMPENSATION_REPORTS);
+  }
+
+  @Post('compensation-report-settings')
+  updateCompensationReports(
+    @CurrentSchool() ctx: SchoolContext,
+    @Body(new ZodValidationPipe(CompensationReportSettingsSchema)) body: CompensationReportSettings,
+  ) {
+    return this.settings.updateCriteria(ctx, COMPENSATION_REPORTS, body);
   }
 
   /** Who decides the requests of the personnel desk: DSGA or principal, principal or vicario. */

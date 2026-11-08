@@ -24,8 +24,10 @@ import {
 import { useLoad } from '@/components/use-load';
 import { useCurrentYear } from '@/components/use-year';
 import { euro, formatDate, MOF_FUND_KIND_LABELS, parseEuro } from '@/lib/format';
+import { ReportSettingsBlock, ReportSourcesDialog, reportSourcesText } from './report-sources';
 
 type Fund = CompensationBudget['funds'][number];
+type Line = Fund['lines'][number];
 type Kind = (typeof MOF_FUND_KINDS)[number];
 type Cancelling = { path: string; title: string; hint: string; done: string };
 
@@ -43,6 +45,7 @@ export default function MofPage() {
   const [lineFor, setLineFor] = useState<Fund | null>(null);
   const [variationFor, setVariationFor] = useState<Fund | null>(null);
   const [cancelling, setCancelling] = useState<Cancelling | null>(null);
+  const [sourcesFor, setSourcesFor] = useState<Line | null>(null);
   useEffect(() => {
     if (year && !yearId) setYearId(year.id);
   }, [year, yearId]);
@@ -77,6 +80,7 @@ export default function MofPage() {
   const done = () => {
     setAdding(false);
     setLineFor(null);
+    setSourcesFor(null);
     setVariationFor(null);
     void reload();
   };
@@ -129,6 +133,7 @@ export default function MofPage() {
             fund={f}
             onLine={() => setLineFor(f)}
             onVariation={() => setVariationFor(f)}
+            onSources={setSourcesFor}
             onCancel={setCancelling}
           />
         ))
@@ -149,6 +154,10 @@ export default function MofPage() {
           onClose={() => setLineFor(null)}
           onDone={done}
         />
+      ) : null}
+      <ReportSettingsBlock />
+      {sourcesFor ? (
+        <ReportSourcesDialog line={sourcesFor} onClose={() => setSourcesFor(null)} onDone={done} />
       ) : null}
       {variationFor ? (
         <VariationDialog fund={variationFor} onClose={() => setVariationFor(null)} onDone={done} />
@@ -178,11 +187,13 @@ function FundBlock({
   fund: f,
   onLine,
   onVariation,
+  onSources,
   onCancel,
 }: {
   fund: Fund;
   onLine: () => void;
   onVariation: () => void;
+  onSources: (line: Line) => void;
   onCancel: (c: Cancelling) => void;
 }) {
   const lines = f.lines.filter((l) => !l.cancelled);
@@ -235,6 +246,7 @@ function FundBlock({
                 <th scope="col" className="r">
                   Lordo Stato
                 </th>
+                <th scope="col">Ore dal registro</th>
                 <th scope="col" className="r">
                   Azioni
                 </th>
@@ -251,7 +263,16 @@ function FundBlock({
                   </td>
                   <td className="num r">{euro(l.amountCents)}</td>
                   <td className="num r">{euro(l.amountStateCents)}</td>
+                  <td>{reportSourcesText(l.reportSources)}</td>
                   <td className="r">
+                    <button
+                      type="button"
+                      className="btn ghost small"
+                      onClick={() => onSources(l)}
+                      aria-label={`Ore dal registro per «${l.title}»`}
+                    >
+                      Ore dal registro
+                    </button>
                     <button
                       type="button"
                       className="btn ghost small"
