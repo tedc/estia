@@ -585,6 +585,41 @@ export const CAP_VERDICT_LABELS: Record<string, [string, string]> = {
   over_tolerance: ['Oltre lo sforamento ammesso', 'red'],
 };
 
+/** The state of a copy lent by the school (comodato d'uso). */
+export const TEXTBOOK_COPY_CONDITION_LABELS: Record<string, string> = {
+  new: 'Nuova',
+  good: 'Buona',
+  worn: 'Usurata',
+  damaged: 'Danneggiata',
+  lost: 'Persa',
+};
+
+export const TEXTBOOK_LOAN_REQUEST_STATUS_LABELS: Record<string, [label: string, tone: string]> = {
+  submitted: ['Presentata', 'amber'],
+  granted: ['Accolta', 'green'],
+  refused: ['Non accolta', 'red'],
+};
+
+export const TEXTBOOK_LOAN_CRITERION_LABELS: Record<string, { label: string; hint: string }> = {
+  isee: { label: 'ISEE più basso', hint: 'Chi non lo dichiara viene dopo' },
+  dependent_children: {
+    label: 'Più figli a carico',
+    hint: 'Chi non lo dichiara viene dopo',
+  },
+  first_year: { label: 'Prima classe', hint: 'Gli studenti del primo anno prima degli altri' },
+  submitted_at: { label: 'Ordine di arrivo', hint: 'Chi ha presentato prima la domanda' },
+};
+
+export const TEXTBOOK_AID_KIND_LABELS: Record<string, string> = {
+  contribution: 'Contributo',
+  voucher: 'Buono libri',
+};
+
+export const TEXTBOOK_NOT_ADMITTED_LABELS: Record<string, string> = {
+  over_isee: 'ISEE oltre la soglia della scuola',
+  isee_missing: 'ISEE non dichiarato',
+};
+
 export const STUDY_GROUP_LABELS: Record<string, string> = {
   religion: 'Religione cattolica',
   religion_alternative: 'Attività alternativa',

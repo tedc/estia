@@ -128,6 +128,17 @@ export const schools = pgTable(
       .notNull()
       .default(true),
     textbookActivationCodes: boolean('textbook_activation_codes').notNull().default(true),
+    // How the school lends its books (TXT-3): the ranking criteria of the requests, first to last
+    // (TEXTBOOK_LOAN_CRITERIA of the domain; the default is only a suggestion), the ISEE in cents
+    // above which a request is not admitted (null = none), the day `MM-DD` books go back by.
+    textbookLoanCriteria: text('textbook_loan_criteria')
+      .array()
+      .notNull()
+      .default(sql`'{isee,submitted_at}'`),
+    textbookLoanIseeMaxCents: integer('textbook_loan_isee_max_cents'),
+    // With a threshold, a request without ISEE: 'exclude' (out of the ranking) or 'last'.
+    textbookLoanMissingIsee: text('textbook_loan_missing_isee').notNull().default('exclude'),
+    textbookLoanReturnBy: text('textbook_loan_return_by').notNull().default('06-30'),
     // The average below which a subject is flagged during the year (cockpit, family, class
     // figures): the school's criterion, 6 by default. The scrutinio keeps the legal 6.
     passMark: numeric('pass_mark', { precision: 4, scale: 2 }).notNull().default('6'),
@@ -396,6 +407,10 @@ export const schools = pgTable(
     check(
       'schools_textbook_reductions_check',
       sql`${t.textbookMixedReductionPercent} between 0 and 100 and ${t.textbookDigitalReductionPercent} between 0 and 100`,
+    ),
+    check(
+      'schools_textbook_loan_check',
+      sql`${t.textbookLoanReturnBy} ~ '^(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$' and (${t.textbookLoanIseeMaxCents} is null or ${t.textbookLoanIseeMaxCents} > 0) and ${t.textbookLoanMissingIsee} in ('exclude', 'last')`,
     ),
     check('schools_pass_mark_check', sql`${t.passMark} between 1 and 10`),
     check(

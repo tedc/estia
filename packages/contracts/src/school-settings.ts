@@ -10,6 +10,7 @@ import { SUSPENSION_READINGS } from './scrutiny';
 import { DELEGATE_ROLES, STAFF_REQUEST_KINDS } from './staff-requests';
 import { ANNUAL_MINUTES_REASONS } from './student-annual-minutes';
 import { SUPPORT_COURSE_KINDS } from './support';
+import { TEXTBOOK_LOAN_CRITERIA, TEXTBOOK_LOAN_MISSING_ISEE } from './textbooks';
 
 /**
  * Criteria of the school about grades, set by the presidenza after the collegio docenti decides.
@@ -146,6 +147,24 @@ export const TextbookCapsSettingsSchema = z.object({
   mixedReductionPercent: z.number().int().min(0).max(100).optional(),
   digitalReductionPercent: z.number().int().min(0).max(100).optional(),
 });
+
+/**
+ * How the school lends its books (comodato d'uso, TXT-3), as its bodies deliberated: the
+ * ranking criteria of the requests, first to last (each once; none = order of arrival); the ISEE
+ * in cents above which a request is not admitted (`null` = none); with a threshold, whether a
+ * request without ISEE is left out (`exclude`) or ranked last (`last`); the day, `MM-DD`, by which
+ * a book on loan goes back.
+ */
+export const TextbookLoanSettingsSchema = z.object({
+  criteria: z
+    .array(z.enum(TEXTBOOK_LOAN_CRITERIA))
+    .max(TEXTBOOK_LOAN_CRITERIA.length)
+    .refine((c) => new Set(c).size === c.length, 'each criterion once'),
+  iseeMaxCents: z.number().int().min(1).max(100_000_000).nullable(),
+  missingIsee: z.enum(TEXTBOOK_LOAN_MISSING_ISEE),
+  returnBy: z.string().regex(/^\d{2}-\d{2}$/, 'expected MM-DD'),
+});
+export type TextbookLoanSettings = z.infer<typeof TextbookLoanSettingsSchema>;
 
 /** From what share of its students on a trip a class counts as away (TRIP-3), in percent. */
 export const TripSettingsSchema = z.object({

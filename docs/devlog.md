@@ -5,6 +5,21 @@ Breve: i dettagli stanno nei commit e nei documenti.
 
 
 
+## 2026-11-08: comodato d'uso dei libri e contributi (TXT-3)
+
+Entrato: TXT-3. Copie della scuola (ISBN, inventario, stato), domande delle famiglie in graduatoria
+con i criteri della scuola nel suo ordine (`GET/POST school/textbook-loan-settings`: criteri, soglia
+ISEE, domanda senza ISEE `exclude` o `last`, giorno di restituzione), consegne solo su una domanda
+accolta dello stesso anno, restituzioni con lo stato della copia, contributi e buoni libri per
+studente; la domanda la presenta la famiglia, lo studente maggiorenne o la segreteria, e lo studente
+minorenne non vede l'ISEE della famiglia. Webapp: `/libri/comodato` per la segreteria (blocco dei
+criteri per la presidenza), `/famiglia/[sid]/comodato` per famiglia e studente. Quattro tabelle
+(`textbook_copies`, `textbook_loan_requests`, `textbook_loans`, `textbook_aids`) e quattro colonne di
+`schools`: migrazioni 0221-0222. `pnpm check` verde con il database (`txt-3.e2e.test.ts` 7,
+`textbook-loans.test.ts` con RLS). Aperto: nessun Playwright delle due schermate, nessun
+risarcimento di una copia persa, nessuna notifica alla famiglia; «Da verificare» in
+`docs/decisions.md`.
+
 ## 2026-11-08: i libri dello studente e della classe (TXT-2)
 
 Entrato: TXT-2. `GET students/:id/textbooks` con totali di obbligatori e consigliati, formato e

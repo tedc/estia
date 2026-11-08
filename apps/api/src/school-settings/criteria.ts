@@ -33,6 +33,7 @@ import type {
   TabelloneSettings,
   TextbookCapsSettings,
   TextbookListSettings,
+  TextbookLoanSettings,
   TripSettings,
 } from '@registro/contracts';
 import { schools, type TenantTransaction } from '@registro/db';
@@ -53,6 +54,7 @@ import {
   type CoverOptions,
   checkCoverCriteria,
   checkJudgementScale,
+  checkLoanCriteria,
   checkMinutesTemplate,
   checkStaffAbsenceRules,
   checkStaffCertificatePolicy,
@@ -90,6 +92,7 @@ import {
   DEFAULT_STAFF_DECIDER_POLICY,
   DEFAULT_STAFF_LEAVE_RULES,
   DEFAULT_SUBSTITUTION_SIGNATURE_POLICY,
+  DEFAULT_TEXTBOOK_LOAN_POLICY,
   DEFAULT_TIE_RULE,
   DEFAULT_TOPIC_CORRECTION_DAYS,
   DELEGATE_ROLES,
@@ -97,6 +100,7 @@ import {
   type ExtraHoursRules,
   type HiringRules,
   type HoursRequirement,
+  isReturnByDay,
   knownAnticipationSignature,
   knownNoticeByKind,
   type MeetingReminderRule,
@@ -129,6 +133,7 @@ import {
   type SubstitutionSignaturePolicy,
   type SuspensionReading,
   signatureChannelOf,
+  type TextbookLoanPolicy,
   type TieRule,
 } from '@registro/domain';
 import { badRequest } from '../common/api-errors';
@@ -319,6 +324,37 @@ export async function bookListOptionsOf(tx: TenantTransaction): Promise<BookList
   const school = await schoolOf(tx);
   return school ? TEXTBOOK_LIST.read(school) : DEFAULT_BOOK_LIST_OPTIONS;
 }
+/**
+ * How the school lends its books (TXT-3): the ranking criteria its bodies deliberated, the ISEE
+ * above which a request is not admitted and what happens to one without ISEE, the day books go
+ * back by. A criterion the register no
+ * longer knows is skipped rather than breaking the ranking.
+ */
+export const TEXTBOOK_LOAN: CriteriaGroup<TextbookLoanSettings> = {
+  action: 'school.textbook_loan_settings',
+  read: (s) => ({
+    criteria: s.textbookLoanCriteria.filter(
+      (c) => checkLoanCriteria([c]).ok,
+    ) as TextbookLoanSettings['criteria'],
+    iseeMaxCents: s.textbookLoanIseeMaxCents,
+    // A value the register no longer knows reads as the default, 'exclude'.
+    missingIsee: s.textbookLoanMissingIsee === 'last' ? 'last' : 'exclude',
+    returnBy: s.textbookLoanReturnBy,
+  }),
+  write: (i) => ({
+    textbookLoanCriteria: [...i.criteria],
+    textbookLoanIseeMaxCents: i.iseeMaxCents,
+    textbookLoanMissingIsee: i.missingIsee,
+    textbookLoanReturnBy: i.returnBy,
+  }),
+  check: (i) => {
+    if (!isReturnByDay(i.returnBy))
+      throw badRequest(
+        'invalid_return_day',
+        'Il giorno di restituzione non esiste ogni anno: scegli un giorno e un mese validi (non il 29 febbraio).',
+      );
+  },
+};
 
 export const TRIPS: CriteriaGroup<TripSettings> = {
   action: 'school.trip_settings',
@@ -749,6 +785,12 @@ export async function textbookCapsOf(tx: TenantTransaction): Promise<TextbookCap
         mixedReductionPercent: DEFAULT_FORMAT_REDUCTIONS.mixedPercent,
         digitalReductionPercent: DEFAULT_FORMAT_REDUCTIONS.digitalPercent,
       };
+}
+
+/** How the school of the transaction lends its books. */
+export async function textbookLoanPolicyOf(tx: TenantTransaction): Promise<TextbookLoanPolicy> {
+  const school = await schoolOf(tx);
+  return school ? TEXTBOOK_LOAN.read(school) : DEFAULT_TEXTBOOK_LOAN_POLICY;
 }
 
 /** The quorum and tie rules of a kind of body in the school of the transaction. */

@@ -2768,3 +2768,39 @@ Da verificare:
 - **Privacy dei codici**: conservati in chiaro come il resto dei dati dello studente; se il DPO
   chiede cifratura a riposo, cancellazione quando la scuola spegne i codici o un tempo di
   conservazione (fine dell'anno scolastico), è un lavoro a parte.
+
+### 2026-11-08 — Comodato d'uso dei libri: criteri della scuola, non del registro (TXT-3)
+
+Il registro tiene le copie che la scuola presta (ISBN, inventario, stato), le domande delle
+famiglie, le consegne e le restituzioni con lo stato della copia, i contributi e i buoni libri per
+studente. La graduatoria non ha un ordine fisso: `rankLoanRequests` riceve i criteri deliberati
+dalla scuola nel loro ordine (`schools.textbook_loan_criteria`, tra ISEE più basso, più figli a
+carico, prima classe, ordine di arrivo) e la soglia ISEE facoltativa
+(`schools.textbook_loan_isee_max_cents`); con la soglia, la domanda senza ISEE resta fuori
+graduatoria o va in fondo come sceglie la scuola (`schools.textbook_loan_missing_isee`, `exclude`
+all'inizio, oppure `last`). A parità su tutti i criteri della scuola il posto è condiviso, perché
+nessun criterio della scuola li separa. Il giorno di restituzione è della scuola
+(`schools.textbook_loan_return_by`, 30 giugno all'inizio). La presidenza li cambia da «Libri in
+comodato». La domanda la presenta la famiglia, lo studente maggiorenne o la segreteria: lo studente
+minorenne non dichiara l'ISEE della famiglia e non lo legge (come per i pagamenti). L'ISEE resta
+nella domanda: non va nel registro delle azioni e non lo leggono i docenti. Una consegna collegata a
+una domanda vuole una domanda accolta dello stesso studente e dello stesso anno. La copia cambia solo
+lo stato, scritto a ogni restituzione; il prestito conserva lo stato in uscita e al rientro. Nulla si
+cancella: copie fuori inventario, domande ritirate, consegne e contributi registrati per errore si
+annullano con motivo.
+
+Da verificare:
+- **Criteri della graduatoria**: la normativa (L. 448/1998 art. 27, contributi regionali e
+  comunali) lascia i criteri ai bandi e alle delibere del consiglio d'istituto. Verificare con una
+  scuola vera se servono altri criteri (fratelli nella stessa scuola, disabilità) da aggiungere a
+  `TEXTBOOK_LOAN_CRITERIA` (solo aggiunte).
+- **Stati della copia** (`new`, `good`, `worn`, `damaged`, `lost`) sono un vocabolario fisso; una
+  copia `damaged` o `lost` non si presta. Se una scuola vuole prestare anche copie danneggiate, è
+  una scelta da rendere parametro.
+- **Anno della domanda della famiglia**: senza `schoolYearId` l'API usa l'ultimo anno della scuola
+  (le famiglie non leggono `GET school-years`). Se la scuola apre le domande per l'anno successivo
+  prima di crearlo, la domanda va all'anno in corso.
+- **«Prima classe»**: è l'anno di corso della classe in cui lo studente è iscritto nell'anno della
+  domanda; senza iscrizione in quell'anno il criterio non lo favorisce.
+- **Risarcimento** di una copia persa o danneggiata: non c'è; si potrebbe collegare ai pagamenti
+  pagoPA. Scheda nuova da aprire.

@@ -533,6 +533,42 @@ export const ADOPTION_STATUSES = ['proposed', 'approved', 'rejected'] as const;
 export type AdoptionStatus = (typeof ADOPTION_STATUSES)[number];
 
 /**
+ * The state of a copy the school lends (comodato d'uso): recorded when it enters the stock and
+ * at every return. A `damaged` or `lost` copy is not lent again.
+ */
+export const TEXTBOOK_COPY_CONDITIONS = ['new', 'good', 'worn', 'damaged', 'lost'] as const;
+export type TextbookCopyCondition = (typeof TEXTBOOK_COPY_CONDITIONS)[number];
+
+/** A family's request for books on loan: submitted, then granted or refused by the school. */
+export const TEXTBOOK_LOAN_REQUEST_STATUSES = ['submitted', 'granted', 'refused'] as const;
+export type TextbookLoanRequestStatus = (typeof TEXTBOOK_LOAN_REQUEST_STATUSES)[number];
+
+/**
+ * How the requests for books on loan are ranked: the criteria the school deliberated, first to
+ * last. `isee`: lower ISEE first (requests without it after); `dependent_children`: more children
+ * in the household first; `first_year`: students of the first year of course first;
+ * `submitted_at`: who asked first.
+ */
+export const TEXTBOOK_LOAN_CRITERIA = [
+  'isee',
+  'dependent_children',
+  'first_year',
+  'submitted_at',
+] as const;
+export type TextbookLoanCriterion = (typeof TEXTBOOK_LOAN_CRITERIA)[number];
+
+/**
+ * With an ISEE threshold, what happens to a request that does not declare the ISEE: left out of
+ * the ranking (`exclude`) or ranked after those that declare it (`last`). The school's choice.
+ */
+export const TEXTBOOK_LOAN_MISSING_ISEE = ['exclude', 'last'] as const;
+export type TextbookLoanMissingIsee = (typeof TEXTBOOK_LOAN_MISSING_ISEE)[number];
+
+/** Help with the books received for a student: a contribution in money or a book voucher. */
+export const TEXTBOOK_AID_KINDS = ['contribution', 'voucher'] as const;
+export type TextbookAidKind = (typeof TEXTBOOK_AID_KINDS)[number];
+
+/**
  * Which approval of a plan this is: the first of the year (PEI by the GLO, PDP and PFI by the
  * class council), the interim review, the final review of the year.
  */
