@@ -46,7 +46,8 @@
 
 | Tabella             | Prefisso | Cosa rappresenta                                                     |
 |---------------------|----------|----------------------------------------------------------------------|
-| `lessons`           | `lsn`    | ora di lezione: data, ora, durata, classe o gruppo, materia, argomento, compiti |
+| `lessons`           | `lsn`    | ora di lezione: data, ora, durata, classe o gruppo, materia, argomento, compiti. Si annulla; solo `topic` si corregge, e solo con la versione precedente in `lesson_topic_revisions` (REG-3) |
+| `lesson_topic_revisions` | `ltr` | correzione dell'argomento di una lezione: il testo sostituito, chi l'ha sostituito e quando; solo in aggiunta. Corregge chi ha firmato l'ora, entro i giorni scelti dalla scuola (`schools.topic_correction_days`, 0 = solo il giorno della lezione) |
 | `lesson_signatures` | —        | firma di un docente sulla lezione (più firme in compresenza)         |
 | `grades`            | `grd`    | voto come scritto («6+») e come numero (6,25 con la scala della scuola), tipo, peso, visibilità alle famiglie |
 | `attendance_events` | `abs`    | assenza, ritardo, uscita anticipata, assenza oraria (con minuti)    |
@@ -243,12 +244,13 @@
 | Albo e trasparenza: giorni di pubblicazione per tipo di atto come parametro della scuola (`publicationDaysByKind`, valore iniziale 15, da verificare), periodo con gli estremi inclusi, stato (programmato, in pubblicazione, in archivio, annullato) calcolato dalle date senza job, numero «12/2026», sezioni predefinite di Amministrazione trasparente per le scuole (da verificare) | `packages/domain/src/albo.ts` |
 | Sportello del personale: chi decide per ruolo (DS per docenti e DSGA, DSGA per gli ATA, nessuno per il DS), malattia e sciopero senza approvazione, tipo di assenza per domanda, limiti come parametri (ferie 32 giorni per anno scolastico, 3 giorni per motivi personali, 3 giorni al mese di L. 104, permesso breve fino a 120 minuti e 18 ore l'anno, preavviso; da verificare), giorni lavorativi da lunedì a sabato, oggetto di protocollo senza dati sanitari | `packages/domain/src/staff-requests.ts` |
 | Pagamenti pagoPA: debitore con codice fiscale valido, stato (da pagare, pagato, scaduto dal giorno dopo la scadenza, annullato), annullamento vietato dopo il pagamento, riepilogo per classe (conteggi, incassato, da incassare), IUV a 17 cifre con cifre di controllo modulo 93 per il codice avviso con cifra ausiliaria 3 | `packages/domain/src/payments.ts` |
-| Ruolo della firma dalla cattedra (prima quella della materia), supplente libero e diverso dall'assente, consegna dei compiti non prima della lezione | `packages/domain/src/lessons.ts` |
+| Ruolo della firma dalla cattedra (prima quella della materia), supplente libero e diverso dall'assente, consegna dei compiti non prima della lezione, correzione dell'argomento (chi ha firmato, entro la finestra della scuola, solo con un testo diverso) | `packages/domain/src/lessons.ts` |
 
 ## Scelte da raffinare con l'uso
 
-- **Argomenti e compiti non si correggono**: oggi una lezione si annulla e si riscrive. Se in
-  classe risulta scomodo, si valuta una correzione tracciata entro la giornata.
+- **Argomenti e compiti**: l'argomento si corregge con traccia (REG-3: la versione precedente
+  resta in `lesson_topic_revisions`), entro i giorni scelti dalla scuola; i compiti e il resto
+  della lezione no: si annullano e si riscrivono.
 - **Comportamento**: il voto lo attribuisce il consiglio di classe in sede di scrutinio
   (D.Lgs. 62/2017 e successive modifiche): è in `scrutiny_students`. Nel registro di tutti i
   giorni ci sono le note.

@@ -51,6 +51,9 @@ export const schools = pgTable(
     assessmentPaperClassTeachersRead: boolean('assessment_paper_class_teachers_read')
       .notNull()
       .default(false),
+    // Days after a lesson in which who signed it may still correct its topic (REG-3): 0 = only
+    // on the day of the lesson. Every correction keeps the previous text (lesson_topic_revisions).
+    topicCorrectionDays: smallint('topic_correction_days').notNull().default(0),
     // Scrutinio proposals: decimals from which the average rounds up (0.5 = usual rounding).
     gradeProposalThreshold: numeric('grade_proposal_threshold', { precision: 3, scale: 2 })
       .notNull()
@@ -210,6 +213,7 @@ export const schools = pgTable(
       sql`${t.tripDisabilityCompanionRatio} is null or ${t.tripDisabilityCompanionRatio} > 0`,
     ),
     check('schools_trip_class_away_check', sql`${t.tripClassAwayPercent} between 1 and 100`),
+    check('schools_topic_correction_days_check', sql`${t.topicCorrectionDays} between 0 and 30`),
     check(
       'schools_messaging_check',
       sql`${t.messagingWeekdays} <@ '{1,2,3,4,5,6,7}'::smallint[] and ${t.messagingFrom} ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$' and ${t.messagingTo} ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$' and ${t.messagingFrom} <= ${t.messagingTo}`,

@@ -2155,3 +2155,24 @@ riportato è quello dello studente più carico. Il gruppo deve avere studenti de
   client OAuth generico; il CORS di `/client/…` e `/oauth/token` (oggi ogni origine senza
   credenziali, si potrebbe stringere agli indirizzi registrati); dichiarare come fornitore uno
   strumento che un giorno trattasse dati fuori dal browser.
+
+## 2026-11-08 — L'argomento della lezione si corregge con traccia, entro i giorni scelti dalla scuola (REG-3)
+
+Correggere sì: un refuso nell'argomento non deve costringere ad annullare la lezione. Corregge
+solo chi ha una firma valida sull'ora (`not_your_lesson`, 403; anche la presidenza, che per
+cambiare un atto di un altro lo annulla), solo un testo diverso (`topic_unchanged`, 422), solo
+entro la finestra della scuola (`topic_correction_closed`, 422): `schools.topic_correction_days`,
+0–30 giorni dopo la lezione, 0 all'inizio (solo il giorno della lezione, come chiedeva la scheda),
+`GET`/`POST /school/register-settings`, presidenza, in «Parametri della scuola». Si corregge solo
+l'argomento: compiti, materia, ora e firme restano atti che si annullano e si riscrivono.
+L'atto non si perde: `lessons.topic` tiene il testo in vigore (così programma svolto, documenti e
+scheda dello studente leggono come prima) e ogni testo sostituito resta in
+`lesson_topic_revisions` (solo in aggiunta: testo precedente, chi, quando), restituito in
+`topicHistory` dalla versione più vecchia; un trigger (`registro_guard_topic_revision`, migrazione
+0174) rifiuta un nuovo argomento senza la sua versione precedente scritta nella stessa transazione
+e ogni cambio su una lezione annullata. Il servizio blocca la riga della lezione (`FOR UPDATE`)
+prima dei controlli: due correzioni insieme, o una correzione e un annullamento, si mettono in fila
+e la seconda vede il risultato della prima, con i codici stabili. `topicCorrectableUntil` dice al
+client fino a quando la correzione è aperta; decide sempre l'API. Ogni correzione è in `audit_log`
+(`lesson.correct_topic`, con il testo prima e dopo). Da verificare: il massimo di 30 giorni è una
+scelta prudente del registro, nessuna norma letta fissa un termine.

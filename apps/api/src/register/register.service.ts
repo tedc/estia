@@ -3,6 +3,7 @@ import type {
   AcceptJustification,
   AttendanceEvent,
   CancelRequest,
+  CorrectTopic,
   CreateAttendanceEvent,
   CreatedResponse,
   CreateGrade,
@@ -23,6 +24,7 @@ import {
   lessonSignatures,
   lessons,
   lessonTags,
+  lessonTopicRevisions,
   memberships,
   noteStudents,
   notes,
@@ -36,6 +38,7 @@ import {
 import {
   type AttendanceAuthorisation,
   checkHomeworkDue,
+  checkTopicCorrection,
   DEFAULT_GRADE_SCALE,
   formatClock,
   isAdult,
@@ -49,6 +52,7 @@ import {
   signatureRoleFor,
   slotAtClock,
   substituteMayRecord,
+  topicCorrectableUntil,
 } from '@registro/domain';
 import { and, asc, eq, gte, inArray, isNull, lte, or } from 'drizzle-orm';
 import { requireOpenDay } from '../calendar/school-calendar';
@@ -73,6 +77,7 @@ import { familyOf, notify } from '../common/notify';
 import { linkDeliberation, requireAuthorisingDeliberation } from '../deliberations/authorising';
 import { activeCategoryOf, categoriesById, toNote } from '../notes/note-categories.service';
 import type { SchoolContext } from '../school-context/school-context';
+import { topicCorrectionDaysOf } from '../school-settings/criteria';
 import { classHoursOn } from '../timetable/day-hours';
 import { tripHoursOfStudents } from '../trips/trip-days';
 import { cancellationBy, cancellationOf, type Tx } from './cancellation';
@@ -137,6 +142,14 @@ export class RegisterService {
             .where(inArray(homeworkAssignments.lessonId, lessonIds))
             .orderBy(asc(homeworkAssignments.dueOn))
         : [];
+      const revisions = rows.length
+        ? await tx
+            .select()
+            .from(lessonTopicRevisions)
+            .where(inArray(lessonTopicRevisions.lessonId, lessonIds))
+            .orderBy(asc(lessonTopicRevisions.revisedAt))
+        : [];
+      const windowDays = await topicCorrectionDaysOf(tx);
       return rows.map((row) => {
         const own = signatures.filter((s) => s.lessonId === row.id);
         return {
@@ -148,6 +161,14 @@ export class RegisterService {
           slot: row.slot,
           durationMinutes: row.durationMinutes,
           topic: row.topic,
+          topicHistory: revisions
+            .filter((r) => r.lessonId === row.id)
+            .map((r) => ({
+              topic: r.previousTopic,
+              changedBy: r.revisedBy,
+              changedAt: r.revisedAt.toISOString(),
+            })),
+          topicCorrectableUntil: topicCorrectableUntil(row.date, windowDays),
           homework: row.homework,
           signedBy: own.map((s) => s.teacherId),
           tags: tags.filter((t) => t.lessonId === row.id).map((t) => t.tag),
@@ -282,6 +303,64 @@ export class RegisterService {
       return {
         result: { id: assignmentId },
         record: { action: 'homework.cancel', targetId: assignmentId, details: input },
+      };
+    });
+  }
+
+  /**
+   * Corrects the topic of a lesson (REG-3): only a teacher whose signature stands, only within the
+   * school's window after the day of the lesson. The text replaced is kept, with who replaced it
+   * and when, in `lesson_topic_revisions`, written before the topic in the same transaction (a
+   * trigger refuses a new topic without its previous version).
+   */
+  correctTopic(
+    ctx: SchoolContext,
+    lessonId: string,
+    input: CorrectTopic,
+  ): Promise<CreatedResponse> {
+    return this.actions.write(ctx, async (tx) => {
+      // Locked: a concurrent correction or cancellation waits, then the checks see its result.
+      const lesson = await this.activeLesson(tx, lessonId, { forUpdate: true });
+      const signers = await tx
+        .select({ teacherId: lessonSignatures.teacherId })
+        .from(lessonSignatures)
+        .where(and(eq(lessonSignatures.lessonId, lessonId), isNull(lessonSignatures.cancelledAt)));
+      const check = checkTopicCorrection({
+        signedByCorrector: signers.some((s) => s.teacherId === ctx.userId),
+        lessonDate: lesson.date,
+        today: todayInItaly(),
+        windowDays: await topicCorrectionDaysOf(tx),
+        previousTopic: lesson.topic,
+        topic: input.topic,
+      });
+      if (!check.ok) {
+        if (check.reason === 'not_your_lesson')
+          throw forbidden(
+            'not_your_lesson',
+            'Può correggere l’argomento solo chi ha firmato l’ora.',
+          );
+        if (check.reason === 'topic_correction_closed')
+          throw unprocessable(
+            'topic_correction_closed',
+            'Il tempo per correggere l’argomento è finito: chiedi alla presidenza di annullare la lezione e riscriverla.',
+          );
+        throw unprocessable('topic_unchanged', 'L’argomento è già questo.');
+      }
+      await tx.insert(lessonTopicRevisions).values({
+        id: newId('lessonTopicRevision'),
+        schoolId: ctx.schoolId,
+        lessonId,
+        previousTopic: lesson.topic,
+        revisedBy: ctx.userId,
+      });
+      await tx.update(lessons).set({ topic: input.topic }).where(eq(lessons.id, lessonId));
+      return {
+        result: { id: lessonId },
+        record: {
+          action: 'lesson.correct_topic',
+          targetId: lessonId,
+          details: { previousTopic: lesson.topic, topic: input.topic },
+        },
       };
     });
   }
@@ -910,8 +989,9 @@ export class RegisterService {
     return signatureRoleFor(signer.posts, subjectId) ?? 'curricular';
   }
 
-  private async activeLesson(tx: Tx, lessonId: string) {
-    const [lesson] = await tx.select().from(lessons).where(eq(lessons.id, lessonId));
+  private async activeLesson(tx: Tx, lessonId: string, opts: { forUpdate?: boolean } = {}) {
+    const query = tx.select().from(lessons).where(eq(lessons.id, lessonId));
+    const [lesson] = await (opts.forUpdate ? query.for('update') : query);
     if (!lesson) throw notFound('lesson_not_found', 'Lezione inesistente.');
     if (lesson.cancelledAt) throw badRequest('lesson_cancelled', 'La lezione è annullata.');
     return lesson;

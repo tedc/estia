@@ -161,6 +161,33 @@ export const lessonSignatures = pgTable(
   ],
 );
 
+/**
+ * A correction of the topic of a lesson (REG-3): the text it replaced, who replaced it and when.
+ * `lessons.topic` holds the current text; this table, insert-only, holds every previous one, so
+ * the act is corrected but never lost. Written in the same transaction as the update of the topic.
+ */
+export const lessonTopicRevisions = pgTable(
+  'lesson_topic_revisions',
+  {
+    ...tenantColumns(),
+    lessonId: text('lesson_id').notNull(),
+    previousTopic: text('previous_topic').notNull(),
+    revisedBy: text('revised_by')
+      .notNull()
+      .references(() => users.id),
+    revisedAt: timestamp('revised_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    tenantKey('lesson_topic_revisions', t),
+    index('lesson_topic_revisions_lesson_idx').on(t.lessonId, t.revisedAt),
+    sameSchool(
+      'lesson_topic_revisions_lesson_fk',
+      { schoolId: t.schoolId, column: t.lessonId },
+      lessons,
+    ),
+  ],
+);
+
 /** Homework assigned with a lesson, due on a date (the agenda lists it by due date). */
 export const homeworkAssignments = pgTable(
   'homework_assignments',

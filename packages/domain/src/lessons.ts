@@ -1,3 +1,4 @@
+import { addDays } from './calendar';
 import type { SignatureRole, TeachingKind } from './vocabulary';
 
 /**
@@ -62,4 +63,40 @@ export function substituteMayRecord(
   lessonSubjectId: string,
 ): boolean {
   return lessonSubjectId === substitutionSubjectId || ownSubjectIds.includes(lessonSubjectId);
+}
+
+/**
+ * Days after the lesson in which who signed it may still correct its topic (REG-3): 0 = only on
+ * the day of the lesson. A choice of the school (`schools.topic_correction_days`).
+ */
+export const DEFAULT_TOPIC_CORRECTION_DAYS = 0;
+
+/** The last day (YYYY-MM-DD) the topic of a lesson held on `lessonDate` may be corrected. */
+export function topicCorrectableUntil(lessonDate: string, windowDays: number): string {
+  return addDays(lessonDate, Math.max(0, Math.trunc(windowDays)));
+}
+
+export type TopicCorrectionCheck =
+  | { ok: true }
+  | { ok: false; reason: 'not_your_lesson' | 'topic_correction_closed' | 'topic_unchanged' };
+
+/**
+ * A topic is corrected by a teacher who signed the lesson, within the school's window after the
+ * day of the lesson, and only to a different text. The previous text is kept by the caller.
+ */
+export function checkTopicCorrection(input: {
+  signedByCorrector: boolean;
+  lessonDate: string;
+  /** Today in the school's time zone (YYYY-MM-DD). */
+  today: string;
+  windowDays: number;
+  previousTopic: string;
+  topic: string;
+}): TopicCorrectionCheck {
+  if (!input.signedByCorrector) return { ok: false, reason: 'not_your_lesson' };
+  if (input.today > topicCorrectableUntil(input.lessonDate, input.windowDays))
+    return { ok: false, reason: 'topic_correction_closed' };
+  if (input.topic.trim() === input.previousTopic.trim())
+    return { ok: false, reason: 'topic_unchanged' };
+  return { ok: true };
 }

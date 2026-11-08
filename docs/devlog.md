@@ -5,6 +5,21 @@ Breve: i dettagli stanno nei commit e nei documenti.
 
 
 
+## 2026-11-08: correzione tracciata dell'argomento della lezione (REG-3)
+
+Entrato: REG-3. `POST /lessons/:id/topic` (solo chi ha una firma valida sull'ora, entro
+`schools.topic_correction_days`, 0–30, 0 = il giorno stesso; `not_your_lesson`,
+`topic_correction_closed`, `topic_unchanged`), versioni precedenti in `lesson_topic_revisions`
+(solo in aggiunta), `topicHistory` e `topicCorrectableUntil` in `GET classes/:id/lessons`;
+`GET`/`POST /school/register-settings` e blocco «Correzione degli argomenti» in
+`/segreteria/parametri`; «Correggi» e «Corretto (n versioni precedenti)» nel registro di classe.
+Correzione dell'integrazione: la correzione blocca la riga della lezione (`FOR UPDATE`) prima dei
+controlli, così due correzioni insieme o un annullamento a metà danno codici stabili e non l'errore
+del trigger. Migrazioni 0173-0174 (tabella, grant, trigger `registro_guard_topic_revision`).
+`pnpm check` verde con il database (dominio 527, db 142, api 597, web 12); Playwright in dev
+53 su 53. Aperto: famiglie e studenti vedono solo l'argomento in vigore, non le versioni
+precedenti; da confermare il massimo di 30 giorni.
+
 ## 2026-11-08: strumenti esterni con OAuth 2 e proposte di voto confermate dal docente (PRV-2)
 
 Entrato: PRV-2 (primo passo). Strumenti esterni con OAuth 2 + PKCE (`api_clients`,

@@ -11,6 +11,7 @@ import type {
   GradeScaleSettings,
   HoursSettings,
   OrganisationSettings,
+  RegisterSettings,
   RiskSettings,
   ScrutinyMinutesSettings,
   ScrutinySettings,
@@ -53,6 +54,7 @@ import {
   DEFAULT_STAFF_DECIDER_POLICY,
   DEFAULT_STAFF_LEAVE_RULES,
   DEFAULT_TIE_RULE,
+  DEFAULT_TOPIC_CORRECTION_DAYS,
   type HoursRequirement,
   knownNoticeByKind,
   MINUTES_PLACEHOLDERS,
@@ -377,6 +379,22 @@ export const COVER_OPTIONS: CriteriaGroup<CoverOptionsSettings> = {
     coverNotifyFamilies: i.notifyFamilies,
   }),
 };
+
+/**
+ * The register of the class (REG-3): the days after a lesson in which who signed it may still
+ * correct its topic. 0, the starting value, is the day of the lesson only.
+ */
+export const REGISTER: CriteriaGroup<RegisterSettings> = {
+  action: 'school.register_settings',
+  read: (s) => ({ topicCorrectionDays: s.topicCorrectionDays }),
+  write: (i) => ({ topicCorrectionDays: i.topicCorrectionDays }),
+};
+
+/** The window for correcting topics in the school of the transaction, for `checkTopicCorrection`. */
+export async function topicCorrectionDaysOf(tx: TenantTransaction): Promise<number> {
+  const school = await schoolOf(tx);
+  return school ? school.topicCorrectionDays : DEFAULT_TOPIC_CORRECTION_DAYS;
+}
 
 /** The cover options of the school of the transaction, for the dashboard. */
 export async function coverOptionsOf(tx: TenantTransaction): Promise<CoverOptions> {

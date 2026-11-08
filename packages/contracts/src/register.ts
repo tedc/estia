@@ -48,6 +48,10 @@ export const CreateLessonSchema = z.object({
   /** The lesson counts towards Educazione civica and/or orientation hours. */
   tags: z.array(z.enum(LESSON_TAGS)).max(2).default([]),
 });
+/** A new text for the topic of a lesson (REG-3); the previous one is kept in `topicHistory`. */
+export const CorrectTopicSchema = z.object({ topic: z.string().trim().min(1).max(2000) });
+export type CorrectTopic = z.infer<typeof CorrectTopicSchema>;
+
 export const LessonSchema = z.object({
   id: z.string(),
   classGroupId: z.string(),
@@ -57,6 +61,15 @@ export const LessonSchema = z.object({
   slot: z.number(),
   durationMinutes: z.number(),
   topic: z.string(),
+  /**
+   * The texts the topic had before each correction (REG-3), oldest first: the text replaced, who
+   * replaced it and when. Empty when the topic was never corrected.
+   */
+  topicHistory: z.array(
+    z.object({ topic: z.string(), changedBy: z.string(), changedAt: z.string() }),
+  ),
+  /** The last day (YYYY-MM-DD) who signed the lesson may correct its topic: the school's window. */
+  topicCorrectableUntil: z.string(),
   homework: z.string().nullable(),
   /** Teacher ids of the standing signatures; `signatures` adds the role of each. */
   signedBy: z.array(z.string()),
