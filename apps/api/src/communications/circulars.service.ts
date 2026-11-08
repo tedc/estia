@@ -29,14 +29,18 @@ import {
 import {
   adhesionDueOn,
   adhesionSummary,
+  adhesionsByChannel,
   CIRCULAR_CLASS_CODE,
   checkAdhesionAnswer,
   checkDeadlines,
+  checkRegisterAdhesion,
   entriesOn,
   isPastDue,
   latestAnswers,
   newId,
+  readProgress,
   strikeNoticeText,
+  toRemind,
   unguaranteedHours,
 } from '@registro/domain';
 import { and, asc, eq, gte, inArray, isNotNull, isNull, lte, max, sql } from 'drizzle-orm';
@@ -54,7 +58,9 @@ import { registerProtocolEntry } from '../protocol/register';
 import { titolarioClass } from '../protocol/titolario';
 import { cancellationOf } from '../register/cancellation';
 import type { SchoolContext } from '../school-context/school-context';
+import { circularPaperPolicyOf } from '../school-settings/criteria';
 import { resolveAudience } from './audience';
+import { standingPaperReads } from './circular-paper';
 import { toCommunication } from './communications.service';
 
 const DEADLINE_REFUSAL = 'Una scadenza non può essere già passata.';
@@ -257,6 +263,13 @@ export class CircularsService {
         todayInItaly(),
       );
       if (!check.ok) throw unprocessable(check.reason, ANSWER_REFUSALS[check.reason]);
+      // A circular whose adhesion the school collects only on paper is declared on the sheet.
+      const allowed = checkRegisterAdhesion((await circularPaperPolicyOf(tx)).adhesion);
+      if (!allowed.ok)
+        throw unprocessable(
+          allowed.reason,
+          'Questa adesione si dichiara sul foglio, in segreteria o in sala docenti.',
+        );
       const answeredAt = new Date();
       await tx.insert(communicationAdhesions).values({
         id: newId('communicationAdhesion'),
@@ -298,16 +311,20 @@ export class CircularsService {
           userId: communicationAdhesions.userId,
           choice: communicationAdhesions.choice,
           answeredAt: communicationAdhesions.createdAt,
+          recordedBy: communicationAdhesions.recordedBy,
         })
         .from(communicationAdhesions)
         .where(eq(communicationAdhesions.communicationId, id));
-      const latest = latestAnswers(answers);
+      const channeled = answers.map((a) => ({ ...a, onPaper: a.recordedBy !== null }));
+      const latest = latestAnswers(channeled);
       const list = recipients.map((r) => {
         const answer = latest.get(r.userId);
         return {
           ...r,
           choice: answer?.choice ?? null,
           answeredAt: answer?.answeredAt.toISOString() ?? null,
+          where: answer ? (answer.onPaper ? 'paper' : 'register') : null,
+          recordedBy: answer?.recordedBy ?? null,
         };
       });
       list.sort(
@@ -323,6 +340,14 @@ export class CircularsService {
           summary: adhesionSummary(
             recipients.map((r) => r.userId),
             answers,
+          ),
+          channel:
+            row.number !== null
+              ? (await circularPaperPolicyOf(tx)).adhesion
+              : ('register' as const),
+          byChannel: adhesionsByChannel(
+            recipients.map((r) => r.userId),
+            channeled,
           ),
           recipients: list,
         },
@@ -442,13 +467,16 @@ export class CircularsService {
     });
   }
 
-  /** A reminder (sollecito) to who has not acknowledged yet. */
+  /**
+   * A reminder (sollecito) to who has not acknowledged yet: in the register, or on the paper
+   * sheet where the school takes it (HYB-3).
+   */
   remind(ctx: SchoolContext, id: string): Promise<Reminded> {
     return this.actions.write(ctx, async (tx) => {
       const row = await this.managed(tx, ctx, id);
       if (row.cancelledAt)
         throw unprocessable('communication_withdrawn', 'La comunicazione è stata ritirata.');
-      const unread = await tx
+      const pending = await tx
         .select({ userId: communicationRecipients.userId })
         .from(communicationRecipients)
         .where(
@@ -457,6 +485,23 @@ export class CircularsService {
             isNull(communicationRecipients.readAt),
           ),
         );
+      const circular = row.number !== null;
+      const channel = (await circularPaperPolicyOf(tx)).acknowledgement;
+      const paperOf = await standingPaperReads(
+        tx,
+        id,
+        pending.map((r) => r.userId),
+      );
+      const unread = toRemind(
+        pending.map((r) => ({
+          userId: r.userId,
+          progress: readProgress(
+            { readAt: null, paperAt: paperOf(r.userId)?.recordedAt ?? null },
+            channel,
+            circular,
+          ),
+        })),
+      ).map((userId) => ({ userId }));
       const notified = await notify(tx, ctx.userId, ctx.schoolId, {
         kind: 'communication',
         targetId: id,
@@ -492,22 +537,30 @@ export class CircularsService {
     return found.row;
   }
 
-  /**
-   * A published communication I wrote, or one the administration follows; the office that drafts
-   * circulars follows the numbered circulars, not a teacher's message to the families of a class.
-   */
-  private async managed(tx: TenantTransaction, ctx: SchoolContext, id: string) {
-    const [row] = await tx.select().from(communications).where(eq(communications.id, id));
-    if (!row || row.status === 'draft')
-      throw notFound('communication_not_found', 'Comunicazione inesistente.');
-    const office = row.number !== null && hasCapability(ctx, 'circulars.draft');
-    if (!isAdmin(ctx) && row.authorId !== ctx.userId && !office)
-      throw forbidden(
-        'not_your_communication',
-        'La segue chi ha scritto la comunicazione o la presidenza.',
-      );
-    return row;
+  private managed(tx: TenantTransaction, ctx: SchoolContext, id: string) {
+    return managedCommunication(tx, ctx, id);
   }
+}
+
+/**
+ * A published communication I wrote, or one the administration follows; the office that drafts
+ * circulars follows the numbered circulars, not a teacher's message to the families of a class.
+ */
+export async function managedCommunication(
+  tx: TenantTransaction,
+  ctx: SchoolContext,
+  id: string,
+): Promise<typeof communications.$inferSelect> {
+  const [row] = await tx.select().from(communications).where(eq(communications.id, id));
+  if (!row || row.status === 'draft')
+    throw notFound('communication_not_found', 'Comunicazione inesistente.');
+  const office = row.number !== null && hasCapability(ctx, 'circulars.draft');
+  if (!isAdmin(ctx) && row.authorId !== ctx.userId && !office)
+    throw forbidden(
+      'not_your_communication',
+      'La segue chi ha scritto la comunicazione o la presidenza.',
+    );
+  return row;
 }
 
 function requireDrafter(ctx: SchoolContext) {

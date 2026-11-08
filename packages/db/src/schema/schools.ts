@@ -201,6 +201,10 @@ export const schools = pgTable(
     // the hour is signed: 'register', 'paper' or 'both' (SignatureChannel of the domain).
     substitutionAcknowledgement: text('substitution_acknowledgement').notNull().default('both'),
     substitutionLessonSignature: text('substitution_lesson_signature').notNull().default('both'),
+    // Circulars between paper and register (HYB-3): where the presa visione of a circular is
+    // taken and where its adhesion is declared: 'register', 'paper' or 'both' (ActChannel).
+    circularAcknowledgement: text('circular_acknowledgement').notNull().default('both'),
+    circularAdhesion: text('circular_adhesion').notNull().default('both'),
     // How who anticipates signs the hour they do now (SUB-8): 'own_subject' (their own subject,
     // in their own role) or 'substitute' (as the substitute); ANTICIPATION_SIGNATURES of the domain.
     coverAnticipationSignature: text('cover_anticipation_signature')

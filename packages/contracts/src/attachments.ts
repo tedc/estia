@@ -24,6 +24,11 @@ export const ATTACHMENT_OWNER_KINDS = [
   'staff_request',
   /** The signed signature sheet of a day's substitutions, scanned (SUB-7): for the office. */
   'substitution_sheet',
+  /**
+   * The signed sheet of a circular, scanned (HYB-3), attached to the circular: for the office and
+   * the presidenza (a strike's, with its adhesions: for who manages the personnel).
+   */
+  'circular_sheet',
 ] as const;
 
 /** Query of an upload: the bytes are the body (`application/octet-stream`). */

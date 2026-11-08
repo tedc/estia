@@ -33,8 +33,10 @@ import {
   type AssessmentPaperPolicy,
   ATA_ROLES,
   type AttendanceOptions,
+  actChannelOf,
   type BodyKind,
   CAMPUS_PUBLISH_RULES,
+  type CircularPaperPolicy,
   CLASS_PUBLISH_RULES,
   type ClientAccessOptions,
   type ConvocationNoticeRules,
@@ -45,6 +47,7 @@ import {
   checkMinutesTemplate,
   DEFAULT_ASSESSMENT_PAPER_POLICY,
   DEFAULT_ATTENDANCE_OPTIONS,
+  DEFAULT_CIRCULAR_PAPER_POLICY,
   DEFAULT_CLIENT_ACCESS_OPTIONS,
   DEFAULT_CONVOCATION_NOTICE_RULES,
   DEFAULT_COVER_CRITERIA,
@@ -333,7 +336,9 @@ export async function staffDeciderPolicyOf(tx: TenantTransaction): Promise<Staff
 
 /**
  * Who may publish communications to each scope besides the administration (CONF-4). A value the
- * register no longer knows reads as 'admin': the narrowest rule, never a wider one.
+ * register no longer knows reads as 'admin': the narrowest rule, never a wider one. With them,
+ * where the presa visione and the adhesion of a circular are taken (HYB-3): register, paper or
+ * both; a value the register no longer knows reads as both, never narrower.
  */
 export const COMMUNICATIONS: CriteriaGroup<CommunicationSettings> = {
   action: 'school.communication_settings',
@@ -342,14 +347,33 @@ export const COMMUNICATIONS: CriteriaGroup<CommunicationSettings> = {
     campus: oneOf(s.publishCampusRule, CAMPUS_PUBLISH_RULES),
     class: oneOf(s.publishClassRule, CLASS_PUBLISH_RULES),
     people: oneOf(s.publishPeopleRule, PEOPLE_PUBLISH_RULES),
+    ...circularPaperPolicy(s),
   }),
   write: (i) => ({
     publishSchoolRule: i.school,
     publishCampusRule: i.campus,
     publishClassRule: i.class,
     publishPeopleRule: i.people,
+    // Left out by an older client: stays as it is.
+    ...(i.circularAcknowledgement ? { circularAcknowledgement: i.circularAcknowledgement } : {}),
+    ...(i.circularAdhesion ? { circularAdhesion: i.circularAdhesion } : {}),
   }),
 };
+
+function circularPaperPolicy(s: School) {
+  return {
+    circularAcknowledgement: actChannelOf(s.circularAcknowledgement),
+    circularAdhesion: actChannelOf(s.circularAdhesion),
+  };
+}
+
+/** Where the school takes the presa visione and the adhesion of circulars (HYB-3). */
+export async function circularPaperPolicyOf(tx: TenantTransaction): Promise<CircularPaperPolicy> {
+  const school = await schoolOf(tx);
+  if (!school) return { ...DEFAULT_CIRCULAR_PAPER_POLICY };
+  const read = circularPaperPolicy(school);
+  return { acknowledgement: read.circularAcknowledgement, adhesion: read.circularAdhesion };
+}
 
 function oneOf<const T extends readonly string[]>(stored: string, allowed: T): T[number] | 'admin' {
   return (allowed as readonly string[]).includes(stored) ? (stored as T[number]) : 'admin';

@@ -12,7 +12,13 @@ import {
   timestamp,
   uniqueIndex,
 } from 'drizzle-orm/pg-core';
-import { cancellationColumns, sameSchool, tenantColumns, tenantKey } from './columns';
+import {
+  cancellationColumns,
+  paperRecordColumns,
+  sameSchool,
+  tenantColumns,
+  tenantKey,
+} from './columns';
 import { consentForms } from './consents';
 import {
   adhesionChoiceEnum,
@@ -130,6 +136,8 @@ export const communicationRecipients = pgTable(
 /**
  * An answer to the adhesion a circular asks for (for a strike: aderisco, non aderisco, non ho
  * ancora deciso). Only a recipient answers; answers are added, never edited: the latest counts.
+ * An answer collected on the paper sheet is added by the office (HYB-3): `recorded_by` is who
+ * recorded it; null = given by the recipient in the register.
  */
 export const communicationAdhesions = pgTable(
   'communication_adhesions',
@@ -140,6 +148,7 @@ export const communicationAdhesions = pgTable(
       .notNull()
       .references(() => users.id),
     choice: adhesionChoiceEnum('choice').notNull(),
+    recordedBy: text('recorded_by').references(() => users.id),
   },
   (t) => [
     tenantKey('communication_adhesions', t),
@@ -151,6 +160,40 @@ export const communicationAdhesions = pgTable(
     ),
     foreignKey({
       name: 'communication_adhesions_recipient_fk',
+      columns: [t.communicationId, t.userId],
+      foreignColumns: [communicationRecipients.communicationId, communicationRecipients.userId],
+    }),
+  ],
+);
+
+/**
+ * «Firmato sul foglio» (HYB-3): the office records that a recipient signed the paper sheet of a
+ * circular (in the staff room, at the front desk), so the presa visione counts where the school
+ * takes paper. An act: cancelled with a reason, never deleted; one standing record per recipient.
+ * A paper record of HYB-1 (`paperRecordColumns`), about a recipient of a communication.
+ */
+export const communicationPaperReads = pgTable(
+  'communication_paper_reads',
+  {
+    ...tenantColumns(),
+    communicationId: text('communication_id').notNull(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id),
+    ...paperRecordColumns(),
+  },
+  (t) => [
+    tenantKey('communication_paper_reads', t),
+    uniqueIndex('communication_paper_reads_standing_unique')
+      .on(t.schoolId, t.communicationId, t.userId)
+      .where(sql`${t.cancelledAt} is null`),
+    sameSchool(
+      'communication_paper_reads_communication_fk',
+      { schoolId: t.schoolId, column: t.communicationId },
+      communications,
+    ),
+    foreignKey({
+      name: 'communication_paper_reads_recipient_fk',
       columns: [t.communicationId, t.userId],
       foreignColumns: [communicationRecipients.communicationId, communicationRecipients.userId],
     }),

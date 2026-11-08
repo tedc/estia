@@ -95,6 +95,7 @@ export const ID_PREFIXES = {
   competenceModel: 'cpm',
   competenceCertificate: 'ccr',
   communicationAdhesion: 'cad',
+  communicationPaperRead: 'cpr',
   pfiTutor: 'ptr',
   planApproval: 'pap',
   planSignature: 'psg',

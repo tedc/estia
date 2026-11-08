@@ -21,8 +21,10 @@ export default function CommunicationsPage() {
     [call, filter === 'sent'],
   );
   const sentView = filter === 'sent';
-  const unread = sentView ? [] : (data ?? []).filter((c) => !c.readAt && !c.cancellation);
-  const list = (data ?? [])
+  // Signed on the paper sheet counts as read (HYB-3).
+  const items = (data ?? []).map((c) => ({ ...c, readAt: c.readAt ?? c.readOnPaperAt ?? null }));
+  const unread = sentView ? [] : items.filter((c) => !c.readAt && !c.cancellation);
+  const list = items
     .filter((c) => filter !== 'unread' || (!c.readAt && !c.cancellation))
     .sort(
       (a, b) =>

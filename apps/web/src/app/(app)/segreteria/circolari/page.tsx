@@ -16,6 +16,7 @@ import { useState } from 'react';
 import { z } from 'zod';
 import { AudienceFields, audienceOf, describeAudience } from '@/components/audience';
 import { DateField, SelectField } from '@/components/fields';
+import { CancelDialog } from '@/components/register/hours-table';
 import { useSession } from '@/components/session';
 import { useToast } from '@/components/toast';
 import {
@@ -38,10 +39,15 @@ import {
   formatInstant,
   plural,
 } from '@/lib/format';
+import { CircularSheetPrint } from './circular-sheet';
+import { PaperAdhesionForm, PaperReadsForm, PaperReadsList, SheetScan } from './paper-records';
+import { PaperSettingsBlock } from './paper-settings-block';
 
 /**
  * Circolari: the office drafts, the principal signs and publishes (which numbers them), then the
- * read receipts and the adhesions of the personnel, with who is missing and a reminder.
+ * read receipts and the adhesions of the personnel, with who is missing and a reminder. Between
+ * paper and register (HYB-3): the printable sheet, «firmato sul foglio», the adhesions collected
+ * on paper, the scan of the signed sheet, and where the school takes them.
  */
 export default function CircularsPage() {
   const { call, can, className } = useSession();
@@ -50,6 +56,8 @@ export default function CircularsPage() {
   const [writing, setWriting] = useState(false);
   const [openDraft, setOpenDraft] = useState<string | null>(null);
   const [detail, setDetail] = useState<{ id: string; kind: 'receipts' | 'adhesions' } | null>(null);
+  // The sheet to print: a new `at` prints again.
+  const [printing, setPrinting] = useState<{ id: string; at: number } | null>(null);
   const mayDraft = can.has('circulars.draft');
   const maySign = can.has('circulars.sign');
   const { data, error, reload } = useLoad(async () => {
@@ -186,6 +194,14 @@ export default function CircularsPage() {
                           >
                             Chi manca
                           </button>{' '}
+                          <button
+                            type="button"
+                            className="btn small ghost"
+                            aria-label={`Stampa il foglio firme: circolare n. ${c.number}`}
+                            onClick={() => setPrinting({ id: c.id, at: Date.now() })}
+                          >
+                            Foglio
+                          </button>{' '}
                           {c.adhesion ? (
                             <button
                               type="button"
@@ -205,7 +221,11 @@ export default function CircularsPage() {
             )}
           </Block>
         </div>
+        <div>
+          <PaperSettingsBlock />
+        </div>
       </div>
+      {printing ? <CircularSheetPrint key={printing.at} id={printing.id} /> : null}
 
       {writing && mayDraft ? (
         <Dialog title="Nuova circolare" wide onClose={() => setWriting(false)}>
@@ -282,10 +302,20 @@ export default function CircularsPage() {
         </Dialog>
       ) : null}
       {detail?.kind === 'receipts' ? (
-        <ReceiptsDialog id={detail.id} onClose={() => setDetail(null)} />
+        <ReceiptsDialog
+          id={detail.id}
+          withdrawn={Boolean(published.find((c) => c.id === detail.id)?.cancellation)}
+          onPrint={() => setPrinting({ id: detail.id, at: Date.now() })}
+          onClose={() => setDetail(null)}
+        />
       ) : null}
       {detail?.kind === 'adhesions' ? (
-        <AdhesionsDialog id={detail.id} onClose={() => setDetail(null)} />
+        <AdhesionsDialog
+          id={detail.id}
+          choices={published.find((c) => c.id === detail.id)?.adhesion?.choices ?? []}
+          withdrawn={Boolean(published.find((c) => c.id === detail.id)?.cancellation)}
+          onClose={() => setDetail(null)}
+        />
       ) : null}
     </>
   );
@@ -422,13 +452,48 @@ function DraftView({
   );
 }
 
-function ReceiptsDialog({ id, onClose }: { id: string; onClose: () => void }) {
+function ReceiptsDialog({
+  id,
+  withdrawn,
+  onPrint,
+  onClose,
+}: {
+  id: string;
+  withdrawn: boolean;
+  onPrint: () => void;
+  onClose: () => void;
+}) {
   const { call } = useSession();
   const toast = useToast();
-  const { data, error } = useLoad(
+  const [unmarking, setUnmarking] = useState<{ userId: string; name: string } | null>(null);
+  const { data, error, reload } = useLoad(
     () => call(`/communications/${id}/receipts`, { schema: ReceiptsSchema }),
     [call, id],
   );
+  if (unmarking)
+    return (
+      <CancelDialog
+        title={`Annulla «firmato sul foglio» di ${unmarking.name}`}
+        hint="Resta nel registro come annullata, con il motivo; torna tra chi deve prendere visione."
+        confirm="Annulla la registrazione"
+        onClose={() => setUnmarking(null)}
+        onConfirm={async (reason) => {
+          const ok = await toast.run(
+            () =>
+              call(`/communications/${id}/paper-reads/${unmarking.userId}/cancel`, {
+                method: 'POST',
+                body: { reason },
+              }),
+            'Registrazione annullata',
+          );
+          if (ok) {
+            setUnmarking(null);
+            void reload();
+          }
+        }}
+      />
+    );
+  const paper = data ? data.channel !== 'register' : false;
   return (
     <Dialog title="Presa visione" onClose={onClose}>
       {error ? <ErrorNote error={error} /> : null}
@@ -447,6 +512,16 @@ function ReceiptsDialog({ id, onClose }: { id: string; onClose: () => void }) {
             ratio={data.total ? data.read / data.total : 0}
             tone={data.pastDue ? 'red' : undefined}
           />
+          <div className="stats">
+            <Stat label="Nel registro" value={data.readInRegister} />
+            <Stat label="Sul foglio" value={data.readOnPaper} />
+            <Stat label="Mancano" value={data.unread} tone={data.unread ? 'amber' : undefined} />
+          </div>
+          <div className="actions">
+            <button type="button" className="btn small line" onClick={onPrint}>
+              {paper ? 'Stampa il foglio firme' : 'Stampa l’elenco'}
+            </button>
+          </div>
           {data.missing.length === 0 ? (
             <p className="label">Hanno preso visione tutti.</p>
           ) : (
@@ -454,11 +529,15 @@ function ReceiptsDialog({ id, onClose }: { id: string; onClose: () => void }) {
               <h3 className="label" style={{ fontWeight: 600 }}>
                 Mancano ({data.missing.length})
               </h3>
-              <ul className="plain stack tight" style={{ maxHeight: 280, overflowY: 'auto' }}>
-                {data.missing.map((m) => (
-                  <li key={m.userId}>{m.displayName}</li>
-                ))}
-              </ul>
+              {paper && !withdrawn ? (
+                <PaperReadsForm id={id} missing={data.missing} onRecorded={() => void reload()} />
+              ) : (
+                <ul className="plain stack tight" style={{ maxHeight: 280, overflowY: 'auto' }}>
+                  {data.missing.map((m) => (
+                    <li key={m.userId}>{m.displayName}</li>
+                  ))}
+                </ul>
+              )}
               <button
                 type="button"
                 className="btn accent"
@@ -480,15 +559,30 @@ function ReceiptsDialog({ id, onClose }: { id: string; onClose: () => void }) {
               </button>
             </>
           )}
+          <PaperReadsList
+            recipients={data.recipients}
+            onCancel={(userId, name) => setUnmarking({ userId, name })}
+          />
+          {paper ? <SheetScan id={id} /> : null}
         </div>
       )}
     </Dialog>
   );
 }
 
-function AdhesionsDialog({ id, onClose }: { id: string; onClose: () => void }) {
+function AdhesionsDialog({
+  id,
+  choices,
+  withdrawn,
+  onClose,
+}: {
+  id: string;
+  choices: readonly string[];
+  withdrawn: boolean;
+  onClose: () => void;
+}) {
   const { call } = useSession();
-  const { data, error } = useLoad(
+  const { data, error, reload } = useLoad(
     () => call(`/communications/${id}/adhesions`, { schema: AdhesionsSchema }),
     [call, id],
   );
@@ -514,6 +608,14 @@ function AdhesionsDialog({ id, onClose }: { id: string; onClose: () => void }) {
               tone={data.summary.noAnswer ? 'amber' : undefined}
             />
           </div>
+          {data.channel !== 'register' ? (
+            <p className="label">
+              Nel registro: {data.byChannel.register.join} aderiscono,{' '}
+              {data.byChannel.register.notJoin} no, {data.byChannel.register.undecided} da decidere.
+              Sul foglio: {data.byChannel.paper.join} aderiscono, {data.byChannel.paper.notJoin} no,{' '}
+              {data.byChannel.paper.undecided} da decidere.
+            </p>
+          ) : null}
           <Scroll style={{ maxHeight: 300 }}>
             <table className="table">
               <thead>
@@ -528,7 +630,15 @@ function AdhesionsDialog({ id, onClose }: { id: string; onClose: () => void }) {
                     <th scope="row">{r.displayName}</th>
                     <td>
                       {r.choice ? (
-                        `${ADHESION_CHOICE_LABELS[r.choice]}${r.answeredAt ? `, ${formatInstant(r.answeredAt)}` : ''}`
+                        <>
+                          {`${ADHESION_CHOICE_LABELS[r.choice]}${r.answeredAt ? `, ${formatInstant(r.answeredAt)}` : ''}`}
+                          {r.where === 'paper' ? (
+                            <>
+                              {' '}
+                              <span className="tag ink">sul foglio</span>
+                            </>
+                          ) : null}
+                        </>
                       ) : (
                         <span className="tag amber">Nessuna risposta</span>
                       )}
@@ -538,6 +648,14 @@ function AdhesionsDialog({ id, onClose }: { id: string; onClose: () => void }) {
               </tbody>
             </table>
           </Scroll>
+          {!withdrawn ? (
+            <PaperAdhesionForm
+              id={id}
+              data={data}
+              choices={choices}
+              onRecorded={() => void reload()}
+            />
+          ) : null}
         </div>
       )}
     </Dialog>
