@@ -90,7 +90,13 @@ export const PickupDelegationSchema = z.object({
   identityDocument: z.string(),
   validFrom: z.string(),
   validTo: z.string().nullable(),
+  /** Who entered it: the guardian in the register, the office for a paper form. */
   grantedBy: z.string(),
+  /**
+   * A paper form recorded by the office (HYB-5): the guardian who signed it and the date on it;
+   * null for a delegation given in the register. Absent from older servers.
+   */
+  paper: z.object({ signedBy: z.string(), signedOn: z.string() }).nullable().optional(),
   cancellation: CancellationSchema,
 });
 

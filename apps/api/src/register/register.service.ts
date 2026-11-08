@@ -76,6 +76,7 @@ import { badRequest, forbidden, notFound, unprocessable } from '../common/api-er
 import { guardianMayAct } from '../common/guardians';
 import { familyOf, notify } from '../common/notify';
 import { linkDeliberation, requireAuthorisingDeliberation } from '../deliberations/authorising';
+import { applyEarlyExitRequest } from '../family-requests/family-acts';
 import { activeCategoryOf, categoriesById, toNote } from '../notes/note-categories.service';
 import type { SchoolContext } from '../school-context/school-context';
 import { coverOptionsOf, topicCorrectionDaysOf } from '../school-settings/criteria';
@@ -517,6 +518,17 @@ export class RegisterService {
       await requireOpenDay(tx, classGroupId, input.date);
       const permission = input.standingPermissionId ? await this.permissionFor(tx, input) : null;
       if (permission && !input.clockTime) input.clockTime = permission.clockTime;
+      // An early exit asked by the family (HYB-5): authorised by who asked, at the asked time
+      // unless the clock says otherwise; a waiting request is accepted here.
+      if (input.earlyExitRequestId && (permission || input.authorisation))
+        throw badRequest(
+          'authorisation_mismatch',
+          'Con la richiesta della famiglia l’autorizzazione è la richiesta stessa.',
+        );
+      const familyRequest = input.earlyExitRequestId
+        ? await applyEarlyExitRequest(tx, ctx, input.earlyExitRequestId, input)
+        : null;
+      if (familyRequest && !input.clockTime) input.clockTime = familyRequest.clockTime;
       const timed = input.kind === 'late_entry' || input.kind === 'early_exit';
       if (input.kind === 'absence' && input.minutes !== undefined) {
         throw badRequest('minutes_not_allowed', 'Un’assenza giornaliera non ha minuti.');
@@ -531,7 +543,7 @@ export class RegisterService {
           'authorisation_not_allowed',
           'L’autorizzazione vale per ritardi e uscite anticipate.',
         );
-      if (input.strict && timed && !permission) {
+      if (input.strict && timed && !permission && !familyRequest) {
         if (input.clockTime === undefined)
           throw badRequest('clock_time_required', 'Indica l’ora dell’entrata o dell’uscita.');
         if (input.authorisation === undefined)
@@ -587,9 +599,11 @@ export class RegisterService {
         await this.requireDelegationOn(tx, input.studentId, input.pickupDelegationId, input);
       const authorisation = permission
         ? { kind: 'standing_permission' as const, by: permission.grantedBy }
-        : input.authorisation
-          ? await this.authoriser(tx, ctx, input.studentId, input.authorisation)
-          : null;
+        : familyRequest
+          ? { kind: 'guardian_request' as const, by: familyRequest.requestedBy }
+          : input.authorisation
+            ? await this.authoriser(tx, ctx, input.studentId, input.authorisation)
+            : null;
       await tx.insert(attendanceEvents).values({
         id,
         schoolId: ctx.schoolId,
@@ -603,6 +617,7 @@ export class RegisterService {
         authorisedBy: authorisation?.by ?? null,
         standingPermissionId: permission?.id ?? null,
         pickupDelegationId: input.pickupDelegationId ?? null,
+        earlyExitRequestId: input.earlyExitRequestId ?? null,
         recordedBy: ctx.userId,
       });
       await notify(tx, ctx.userId, ctx.schoolId, {
@@ -622,6 +637,7 @@ export class RegisterService {
             authorisation: authorisation?.kind ?? null,
             // The delegation by id only: the delegate's name and document stay out of the log.
             pickupDelegationId: input.pickupDelegationId ?? null,
+            earlyExitRequestId: input.earlyExitRequestId ?? null,
           },
         },
       };
@@ -1139,6 +1155,7 @@ export function toAttendanceEvent(
         : null,
     standingPermissionId: row.standingPermissionId,
     pickupDelegationId: row.pickupDelegationId,
+    earlyExitRequestId: row.earlyExitRequestId,
     requiresJustification: row.standingPermissionId === null,
     justified,
     cancellation: cancellationOf(row),

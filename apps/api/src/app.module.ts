@@ -65,6 +65,8 @@ import { DocumentsController } from './documents/documents.controller';
 import { DocumentsService } from './documents/documents.service';
 import { FamiliesController } from './families/families.controller';
 import { FamiliesService } from './families/families.service';
+import { FamilyRequestsController } from './family-requests/family-requests.controller';
+import { FamilyRequestsService } from './family-requests/family-requests.service';
 import { GradeProposalsController } from './grade-proposals/grade-proposals.controller';
 import { GradeProposalsService } from './grade-proposals/grade-proposals.service';
 import { HealthController } from './health/health.controller';
@@ -193,6 +195,7 @@ export class AppModule implements OnApplicationShutdown {
         OutcomesController,
         SupportController,
         FamiliesController,
+        FamilyRequestsController,
         ConsentsController,
         TripsController,
         CoverController,
@@ -270,6 +273,7 @@ export class AppModule implements OnApplicationShutdown {
         OutcomesService,
         SupportService,
         FamiliesService,
+        FamilyRequestsService,
         ConsentsService,
         TripsService,
         CoverService,

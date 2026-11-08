@@ -433,6 +433,9 @@ function navigation(session: Session, todo: number | null): NavGroup[] {
           ...(s.relation === 'guardian'
             ? [{ href: `${base}/deleghe`, label: 'Deleghe al ritiro' }]
             : []),
+          ...(s.relation === 'guardian' || s.isAdult
+            ? [{ href: `${base}/permessi`, label: 'Permessi e uscite' }]
+            : []),
           ...(s.relation === 'guardian' ? [{ href: `${base}/messaggi`, label: 'Messaggi' }] : []),
           ...(s.relation === 'self' && s.isAdult
             ? [{ href: `${base}/genitori`, label: 'Cosa vedono i genitori' }]

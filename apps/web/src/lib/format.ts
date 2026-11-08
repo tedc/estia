@@ -102,6 +102,21 @@ export const PERMISSION_LABELS: Record<string, string> = {
   late_entry: 'Entrata posticipata',
 };
 
+/** Where a request of the family stands (HYB-5): text and colour of its tag. */
+export const REQUEST_STATE_LABELS: Record<string, { label: string; tone: string }> = {
+  pending: { label: 'In attesa', tone: 'amber' },
+  granted: { label: 'Accolta', tone: 'green' },
+  refused: { label: 'Rifiutata', tone: 'red' },
+  withdrawn: { label: 'Ritirata', tone: 'ink' },
+};
+
+/** «Nel registro» or «Su carta, firmato il 08/11/2026»: how a request of the family came. */
+export function requestWhereText(r: { where: string; signedOn: string | null }): string {
+  return r.where === 'paper' && r.signedOn
+    ? `Modulo di carta firmato il ${formatDate(r.signedOn)}`
+    : 'Chiesta nel registro';
+}
+
 export const PRESENCE_LABELS: Record<string, string> = {
   present: 'In aula',
   absent: 'Assente',

@@ -9,6 +9,7 @@ import type {
   CoverSettings,
   DelegationSettings,
   DeliberationSettings,
+  FamilyActSettings,
   GradeScaleSettings,
   HoursSettings,
   MeetingReminderSettings,
@@ -33,6 +34,7 @@ import {
   type AssessmentPaperPolicy,
   ATA_ROLES,
   type AttendanceOptions,
+  actChannelOf,
   type BodyKind,
   CAMPUS_PUBLISH_RULES,
   CLASS_PUBLISH_RULES,
@@ -51,6 +53,7 @@ import {
   DEFAULT_COVER_OPTIONS,
   DEFAULT_DELEGATION_POLICY,
   DEFAULT_DISABILITY_COMPANION_RATIO,
+  DEFAULT_FAMILY_ACT_POLICY,
   DEFAULT_HOURS_REQUIREMENTS,
   DEFAULT_MEETING_DAY_BLOCKS_PER_TEACHER,
   DEFAULT_MEETING_REMINDER,
@@ -70,6 +73,8 @@ import {
   DEFAULT_TOPIC_CORRECTION_DAYS,
   DELEGATE_ROLES,
   type DelegationPolicy,
+  earlyExitDecidersOf,
+  type FamilyActPolicy,
   type HoursRequirement,
   knownAnticipationSignature,
   knownNoticeByKind,
@@ -466,6 +471,33 @@ export const SUBSTITUTION_SIGNATURES: CriteriaGroup<SubstitutionSignatureSetting
     substitutionLessonSignature: i.lessonSignature,
   }),
 };
+
+/**
+ * Three acts of the family between paper and register (HYB-5): the pickup delegation, the
+ * request of a standing permission, the request of an early exit; and who decides the early
+ * exit. A value the register no longer knows reads as the default, never narrower.
+ */
+export const FAMILY_ACTS: CriteriaGroup<FamilyActSettings> = {
+  action: 'school.family_act_settings',
+  read: (s) => ({
+    pickupDelegation: actChannelOf(s.pickupDelegationChannel),
+    standingPermission: actChannelOf(s.standingPermissionChannel),
+    earlyExit: actChannelOf(s.earlyExitChannel),
+    earlyExitDeciders: earlyExitDecidersOf(s.earlyExitDeciders),
+  }),
+  write: (i) => ({
+    pickupDelegationChannel: i.pickupDelegation,
+    standingPermissionChannel: i.standingPermission,
+    earlyExitChannel: i.earlyExit,
+    earlyExitDeciders: i.earlyExitDeciders,
+  }),
+};
+
+/** The school's choice for the acts of the family, for the requests and the delegations. */
+export async function familyActPolicyOf(tx: TenantTransaction): Promise<FamilyActPolicy> {
+  const school = await schoolOf(tx);
+  return school ? FAMILY_ACTS.read(school) : { ...DEFAULT_FAMILY_ACT_POLICY };
+}
 
 /** The school's choice on paper and register for substitutions, for `substitutionProgress`. */
 export async function substitutionSignaturePolicyOf(

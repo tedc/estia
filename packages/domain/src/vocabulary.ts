@@ -433,6 +433,15 @@ export const ATTACHMENT_OWNER_KINDS = [
   'staff_request',
   /** The signed signature sheet of a day's substitutions, scanned (SUB-7): for the office. */
   'substitution_sheet',
+  /**
+   * The paper form of a pickup delegation, scanned with the copy of the delegate's identity
+   * document (HYB-5): personal data, for the office and whoever checks the exit (the class).
+   */
+  'pickup_delegation',
+  /** The paper request of a standing permission signed by the family, scanned (HYB-5). */
+  'standing_permission_request',
+  /** The paper request of an early exit signed by the family, scanned (HYB-5). */
+  'early_exit_request',
 ] as const;
 export type AttachmentOwnerKind = (typeof ATTACHMENT_OWNER_KINDS)[number];
 

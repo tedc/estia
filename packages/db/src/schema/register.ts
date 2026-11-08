@@ -33,7 +33,7 @@ import {
   substitutionKindEnum,
 } from './enums';
 import { pickupDelegations, students } from './people';
-import { standingPermissions } from './presence';
+import { earlyExitRequests, standingPermissions } from './presence';
 import { classGroups, studyGroups, subjects, teachings } from './structure';
 import { users } from './users';
 
@@ -329,6 +329,8 @@ export const attendanceEvents = pgTable(
     standingPermissionId: text('standing_permission_id'),
     // An early exit of a minor: the pickup delegation of the person who collected them.
     pickupDelegationId: text('pickup_delegation_id'),
+    // An early exit asked by the family (HYB-5): the request it was recorded under.
+    earlyExitRequestId: text('early_exit_request_id'),
     recordedBy: text('recorded_by')
       .notNull()
       .references(() => users.id),
@@ -364,6 +366,19 @@ export const attendanceEvents = pgTable(
       { schoolId: t.schoolId, column: t.pickupDelegationId },
       pickupDelegations,
     ),
+    check(
+      'attendance_events_exit_request_check',
+      sql`${t.earlyExitRequestId} is null or ${t.kind} = 'early_exit'`,
+    ),
+    sameSchool(
+      'attendance_events_exit_request_fk',
+      { schoolId: t.schoolId, column: t.earlyExitRequestId },
+      earlyExitRequests,
+    ),
+    // One standing early exit per request.
+    uniqueIndex('attendance_events_exit_request_idx')
+      .on(t.schoolId, t.earlyExitRequestId)
+      .where(sql`${t.earlyExitRequestId} is not null and ${t.cancelledAt} is null`),
     sameSchool(
       'attendance_events_permission_fk',
       { schoolId: t.schoolId, column: t.standingPermissionId },

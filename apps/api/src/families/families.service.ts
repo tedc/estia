@@ -39,8 +39,10 @@ import {
   type StoredConsent,
   studentConsents,
 } from '../common/guardians';
+import { requireFamilyChannel } from '../family-requests/family-acts';
 import { cancellationBy, cancellationOf } from '../register/cancellation';
 import type { SchoolContext } from '../school-context/school-context';
+import { familyActPolicyOf } from '../school-settings/criteria';
 
 /**
  * Families and guardianship: the guardians of a student (an excluded one shown only to the
@@ -212,6 +214,14 @@ export class FamiliesService {
     const id = newId('pickupDelegation');
     return this.actions.write(ctx, async (tx) => {
       await this.requireDelegator(tx, ctx, studentId);
+      // The guardian delegates in the register only if the school takes it there (HYB-5); the
+      // office enters a paper form with `POST /students/:id/pickup-delegations/paper`.
+      if (!isAdmin(ctx))
+        requireFamilyChannel(
+          (await familyActPolicyOf(tx)).pickupDelegation,
+          'register',
+          'pickupDelegation',
+        );
       const [student] = await tx.select().from(students).where(eq(students.id, studentId));
       if (!student) throw notFound('student_not_found', 'Studente inesistente.');
       const check = checkPickupDelegation({
@@ -296,8 +306,8 @@ export class FamiliesService {
           ),
         )
         .orderBy(asc(pickupDelegations.validFrom));
-      // A delegation given by a guardian the court excluded no longer stands.
-      const rows = on ? all.filter((r) => !excluded.has(r.grantedBy)) : all;
+      // A delegation given by a guardian the court excluded no longer stands (on paper: signed).
+      const rows = on ? all.filter((r) => !excluded.has(r.signedBy ?? r.grantedBy)) : all;
       return rows.map((r) => ({
         id: r.id,
         studentId: r.studentId,
@@ -306,6 +316,7 @@ export class FamiliesService {
         validFrom: r.validFrom,
         validTo: r.validTo,
         grantedBy: r.grantedBy,
+        paper: r.signedBy && r.signedOn ? { signedBy: r.signedBy, signedOn: r.signedOn } : null,
         cancellation: cancellationOf(r),
       }));
     });
@@ -328,7 +339,10 @@ export class FamiliesService {
           .where(
             and(
               eq(pickupDelegations.studentId, row.studentId),
-              eq(pickupDelegations.grantedBy, row.userId),
+              or(
+                eq(pickupDelegations.grantedBy, row.userId),
+                eq(pickupDelegations.signedBy, row.userId),
+              ),
               isNull(pickupDelegations.cancelledAt),
             ),
           );

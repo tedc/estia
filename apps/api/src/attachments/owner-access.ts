@@ -5,15 +5,18 @@ import {
   communications,
   consentForms,
   consentRequests,
+  earlyExitRequests,
   homeworkAssignments,
   lessons,
   meetingMinutes,
+  pickupDelegations,
   protocolEntries,
   publicNotices,
   schoolDocuments,
   scrutinies,
   scrutinyMinutes,
   staffRequests,
+  standingPermissionRequests,
   studentPlans,
   substitutionSheets,
   type TenantTransaction,
@@ -25,6 +28,7 @@ import { paperReaderOf } from '../agenda/papers';
 import { isAlboReader } from '../albo/albo.service';
 import { requireMeetingAccess } from '../bodies/bodies.service';
 import {
+  classOfStudent,
   hasCapability,
   isAdmin,
   requireClassReadAccess,
@@ -301,6 +305,39 @@ export async function requireOwnerAccess(
       if (isAdmin(ctx)) return;
       throw denied();
     }
+    case 'pickup_delegation': {
+      const [row] = await tx
+        .select({ studentId: pickupDelegations.studentId })
+        .from(pickupDelegations)
+        .where(eq(pickupDelegations.id, ownerId));
+      if (!row) throw missing();
+      // The paper form with the copy of the delegate's identity document (HYB-5): personal data.
+      // The office attaches it; who checks the exit reads it: the office and the class teachers.
+      if (isAdmin(ctx)) return;
+      if (mode === 'write') throw denied();
+      return requireStudentClassTeacher(tx, ctx, row.studentId, today);
+    }
+    case 'standing_permission_request': {
+      const [row] = await tx
+        .select({ id: standingPermissionRequests.id })
+        .from(standingPermissionRequests)
+        .where(eq(standingPermissionRequests.id, ownerId));
+      if (!row) throw missing();
+      // The paper request signed by the family (HYB-5): for the office and the presidenza.
+      if (isAdmin(ctx)) return;
+      throw denied();
+    }
+    case 'early_exit_request': {
+      const [row] = await tx
+        .select({ studentId: earlyExitRequests.studentId, date: earlyExitRequests.date })
+        .from(earlyExitRequests)
+        .where(eq(earlyExitRequests.id, ownerId));
+      if (!row) throw missing();
+      // The libretto signed by the family (HYB-5): the office and the class teachers that day,
+      // who may also record it.
+      if (isAdmin(ctx)) return;
+      return requireStudentClassTeacher(tx, ctx, row.studentId, row.date);
+    }
     case 'transparency_item': {
       const [row] = await tx
         .select({ cancelledAt: transparencyItems.cancelledAt })
@@ -315,4 +352,18 @@ export async function requireOwnerAccess(
       return;
     }
   }
+}
+
+/** A teacher of the class the student is enrolled in on `date`; anyone else is refused. */
+async function requireStudentClassTeacher(
+  tx: TenantTransaction,
+  ctx: SchoolContext,
+  studentId: string,
+  date: string,
+): Promise<void> {
+  const classGroupId = await classOfStudent(tx, studentId, date);
+  if (!classGroupId) throw denied();
+  await requireClassTeacherAccess(tx, ctx, classGroupId, date).catch(() => {
+    throw denied();
+  });
 }

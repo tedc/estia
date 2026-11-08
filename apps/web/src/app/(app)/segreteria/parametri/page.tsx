@@ -24,6 +24,7 @@ import { ClientAccessBlock } from './client-access-block';
 import { CommunicationSettingsBlock } from './communication-settings-block';
 import { DelegationSettingsBlock } from './delegation-settings-block';
 import { DeliberationSettingsBlock } from './deliberation-settings-block';
+import { FamilyActsBlock } from './family-acts-block';
 import { MeetingReminderBlock } from './meeting-reminder-block';
 import { MinutesModelBlock } from './minutes-model-block';
 import { NoteCategoriesBlock } from './note-categories-block';
@@ -420,6 +421,7 @@ export default function SchoolSettingsPage() {
         <RiskSettingsBlock />
         <StaffDecidersBlock />
         <DelegationSettingsBlock />
+        <FamilyActsBlock />
         <CommunicationSettingsBlock />
         <Block title="Scadenze di PEI, PDP e PFI" hint="Giorno e mese, ogni anno">
           {data.deadlines ? (
