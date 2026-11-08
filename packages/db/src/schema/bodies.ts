@@ -158,6 +158,10 @@ export const meetingAttendance = pgTable(
     role: bodyMemberRoleEnum('role').notNull(),
     present: boolean('present'),
     justified: boolean('justified').notNull().default(false),
+    /** A present member who leaves during the meeting: absent from this item onwards (DEL-2). */
+    leftBeforeAgendaItemId: text('left_before_agenda_item_id'),
+    /** A present member who arrives during the meeting: present from this item onwards. */
+    arrivedAtAgendaItemId: text('arrived_at_agenda_item_id'),
     recordedBy: text('recorded_by').references(() => users.id),
     recordedAt: timestamp('recorded_at', { withTimezone: true }),
   },
@@ -165,10 +169,24 @@ export const meetingAttendance = pgTable(
     tenantKey('meeting_attendance', t),
     index('meeting_attendance_meeting_idx').on(t.meetingId),
     check('meeting_attendance_justified_check', sql`not ${t.justified} or ${t.present} = false`),
+    check(
+      'meeting_attendance_movement_check',
+      sql`${t.present} or (${t.leftBeforeAgendaItemId} is null and ${t.arrivedAtAgendaItemId} is null)`,
+    ),
     sameSchool(
       'meeting_attendance_meeting_fk',
       { schoolId: t.schoolId, column: t.meetingId },
       bodyMeetings,
+    ),
+    sameSchool(
+      'meeting_attendance_left_item_fk',
+      { schoolId: t.schoolId, column: t.leftBeforeAgendaItemId },
+      agendaItems,
+    ),
+    sameSchool(
+      'meeting_attendance_arrived_item_fk',
+      { schoolId: t.schoolId, column: t.arrivedAtAgendaItemId },
+      agendaItems,
     ),
   ],
 );

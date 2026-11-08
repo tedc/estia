@@ -24,10 +24,11 @@ import {
   deliberationReference,
   isPublicRegister,
   newId,
+  presentCountAtItem,
   voteOutcome,
 } from '@registro/domain';
 import { and, asc, desc, eq, isNotNull, max, sql } from 'drizzle-orm';
-import { meetingOf, membersOf, requireBodyRole } from '../bodies/bodies.service';
+import { itemAttendanceOf, meetingOf, membersOf, requireBodyRole } from '../bodies/bodies.service';
 import {
   hasAnyRole,
   isAdmin,
@@ -92,12 +93,21 @@ export class DeliberationsService {
       // committed with the deliberation, so numbers have no holes and no duplicates.
       await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`deliberations:${body.id}`}))`);
       const attendance = await tx
-        .select({ present: meetingAttendance.present })
+        .select({
+          present: meetingAttendance.present,
+          leftBeforeAgendaItemId: meetingAttendance.leftBeforeAgendaItemId,
+          arrivedAtAgendaItemId: meetingAttendance.arrivedAtAgendaItemId,
+        })
         .from(meetingAttendance)
         .where(eq(meetingAttendance.meetingId, meetingId));
+      const agenda = await tx
+        .select({ id: agendaItems.id, position: agendaItems.position })
+        .from(agendaItems)
+        .where(eq(agendaItems.meetingId, meetingId));
       const vote = voteOutcome({
         members: attendance.length,
-        present: attendance.filter((a) => a.present === true).length,
+        // Who was there for this item: one who left before it or arrived after it is not (DEL-2).
+        present: presentCountAtItem(itemAttendanceOf(attendance, agenda), item.position),
         votesFor: input.votesFor,
         votesAgainst: input.votesAgainst,
         abstentions: input.abstentions,

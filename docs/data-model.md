@@ -151,7 +151,7 @@
 | `body_members`         | `bmb`    | componente nominato (presidente, segretario, membri di un dipartimento o del consiglio d'istituto) con date; i docenti della classe, i rappresentanti eletti e, per il collegio, tutti i docenti sono componenti di diritto senza riga |
 | `body_meetings`        | `bmt`    | convocazione: data e ora, luogo, motivo dell'urgenza se il preavviso è breve; si annulla |
 | `agenda_items`         | `agi`    | punto dell'ordine del giorno, in ordine |
-| `meeting_attendance`   | `mat`    | convocato (fissato alla convocazione) e presenza, con assenza giustificata; bloccata quando il verbale è approvato |
+| `meeting_attendance`   | `mat`    | convocato (fissato alla convocazione) e presenza, con assenza giustificata; `left_before_agenda_item_id` e `arrived_at_agenda_item_id` (chi esce prima di un punto o entra a un punto: le delibere contano i presenti a quel punto, DEL-2); bloccata quando il verbale è approvato |
 | `meeting_minutes`      | `mmn`    | verbale della riunione in versioni, approvato una volta, poi niente più versioni |
 | `elections`            | `elc`    | risultati di un'elezione di rappresentanti (organo, classe, componente, seggi, data); niente voto online; si annulla |
 | `election_candidates`  | `ecd`    | candidato con i voti e se eletto (deciso dal dominio, sorteggio in caso di parità) |

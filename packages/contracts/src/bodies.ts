@@ -79,6 +79,13 @@ export const RecordAttendanceSchema = z.object({
         attendanceId: idOf('meetingAttendance'),
         present: z.boolean(),
         justified: z.boolean().default(false),
+        /**
+         * A present member who leaves during the meeting: the item they leave before. They do not
+         * count in the quorum of the deliberations from that item on (DEL-2). Left out: stayed.
+         */
+        leftBeforeAgendaItemId: idOf('agendaItem').nullable().optional(),
+        /** A present member who arrives late: the item they arrive at. Left out: on time. */
+        arrivedAtAgendaItemId: idOf('agendaItem').nullable().optional(),
       }),
     )
     .min(1)
@@ -120,7 +127,15 @@ export const BodyMeetingSchema = z.object({
   scheduledAt: z.string(),
   place: z.string(),
   urgentReason: z.string().nullable(),
-  agenda: z.array(z.object({ id: z.string(), position: z.number(), title: z.string() })),
+  agenda: z.array(
+    z.object({
+      id: z.string(),
+      position: z.number(),
+      title: z.string(),
+      /** Who was there for this item (entries and exits counted); null before the roll call. */
+      presentCount: z.number().nullable(),
+    }),
+  ),
   attendance: z.array(
     z.object({
       id: z.string(),
@@ -129,6 +144,10 @@ export const BodyMeetingSchema = z.object({
       role: z.enum(BODY_MEMBER_ROLES),
       present: z.boolean().nullable(),
       justified: z.boolean(),
+      /** The item the member left before, if they left during the meeting. */
+      leftBeforeAgendaItemId: z.string().nullable(),
+      /** The item the member arrived at, if they arrived late. */
+      arrivedAtAgendaItemId: z.string().nullable(),
     }),
   ),
   minutes: z.array(

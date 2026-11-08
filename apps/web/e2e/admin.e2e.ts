@@ -428,6 +428,8 @@ test('organi: consiglio di classe convocato, presenze, verbale per punto e delib
   await page.getByRole('button', { name: 'Convoca', exact: true }).click();
   await expect(page).toHaveURL(/\/organi\/sedute\//);
   await expect(page.getByRole('heading', { name: 'Presenti' })).toBeVisible();
+  // Who leaves early or arrives late is recorded at an item (DEL-2).
+  await expect(page.getByRole('columnheader', { name: 'Esce prima del punto' })).toBeVisible();
   await page.getByRole('button', { name: 'Registra le presenze' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Presenze registrate' })).toBeVisible();
 

@@ -36,16 +36,20 @@ import {
   users,
 } from '@registro/db';
 import {
+  type AttendanceMovementProblem,
+  attendanceMovementProblem,
   type BodyMemberRole,
   bodyRoleMay,
   checkConvocation,
   deliberationMinutesLine,
   electionOutcome,
+  type ItemAttendance,
   meetingMinutesDraft,
   minutesOfPoints,
   newId,
   noticeDaysFor,
   pointsOfMinutes,
+  presentCountAtItem,
 } from '@registro/domain';
 import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, lte, or } from 'drizzle-orm';
 import {
@@ -556,14 +560,45 @@ export class BodiesService {
         .select()
         .from(meetingAttendance)
         .where(eq(meetingAttendance.meetingId, id));
+      const agenda = await tx
+        .select({ id: agendaItems.id, position: agendaItems.position })
+        .from(agendaItems)
+        .where(eq(agendaItems.meetingId, id));
+      const positionOf = (itemId: string | null | undefined) => {
+        if (!itemId) return null;
+        const item = agenda.find((a) => a.id === itemId);
+        if (!item)
+          throw badRequest(
+            'agenda_item_not_in_meeting',
+            'Chi entra o esce lo fa a un punto dell’ordine del giorno della seduta.',
+          );
+        return item.position;
+      };
+      const movements: {
+        attendanceId: string;
+        leftBefore: string | null;
+        arrivedAt: string | null;
+      }[] = [];
       for (const entry of input.entries) {
         if (!rows.some((r) => r.id === entry.attendanceId))
           throw badRequest('not_convened', 'Una persona indicata non è tra i convocati.');
+        const leftBefore = entry.leftBeforeAgendaItemId ?? null;
+        const arrivedAt = entry.arrivedAtAgendaItemId ?? null;
+        const problem = attendanceMovementProblem({
+          present: entry.present,
+          leftBeforePosition: positionOf(leftBefore),
+          arrivedAtPosition: positionOf(arrivedAt),
+        });
+        if (problem) throw unprocessable(problem, MOVEMENT_REFUSALS[problem]);
+        if (leftBefore || arrivedAt)
+          movements.push({ attendanceId: entry.attendanceId, leftBefore, arrivedAt });
         await tx
           .update(meetingAttendance)
           .set({
             present: entry.present,
             justified: entry.present ? false : entry.justified,
+            leftBeforeAgendaItemId: leftBefore,
+            arrivedAtAgendaItemId: arrivedAt,
             recordedBy: ctx.userId,
             recordedAt: new Date(),
           })
@@ -574,7 +609,7 @@ export class BodiesService {
         record: {
           action: 'body.attendance',
           targetId: id,
-          details: { entries: input.entries.length },
+          details: { entries: input.entries.length, movements },
         },
       };
     });
@@ -623,6 +658,18 @@ export class BodiesService {
             .map((a) => `${a.displayName}${a.justified ? ' (giustificato)' : ''}`),
           agenda: detail.agenda.map((a) => a.title),
           deliberations: await deliberationLinesOf(tx, id, meeting.scheduledAt),
+          movements: detail.attendance.flatMap((a) => {
+            const at = (itemId: string | null) =>
+              detail.agenda.find((item) => item.id === itemId)?.position;
+            const left = at(a.leftBeforeAgendaItemId);
+            const arrived = at(a.arrivedAtAgendaItemId);
+            return [
+              ...(arrived
+                ? [{ name: a.displayName, position: arrived, kind: 'arrived' as const }]
+                : []),
+              ...(left ? [{ name: a.displayName, position: left, kind: 'left' as const }] : []),
+            ];
+          }),
         });
       }
       const version = (versions[0]?.version ?? 0) + 1;
@@ -777,6 +824,34 @@ async function deliberationLinesOf(tx: TenantTransaction, meetingId: string, at:
   }));
 }
 
+const MOVEMENT_REFUSALS: Record<AttendanceMovementProblem, string> = {
+  movement_needs_present: 'Entra o esce durante la seduta solo chi è segnato presente.',
+  left_before_first_item: 'Chi esce prima del primo punto è assente: togli la presenza.',
+  arrived_at_first_item: 'Chi arriva al primo punto è presente dall’inizio: togli l’entrata.',
+  left_before_arriving:
+    'Chi entra in ritardo esce a un punto successivo a quello in cui è entrato.',
+};
+
+/**
+ * The attendance of a meeting with the positions of the items each member entered at or left
+ * before: what `presentAtItem` counts for the quorum of one item.
+ */
+export function itemAttendanceOf(
+  attendance: readonly {
+    present: boolean | null;
+    leftBeforeAgendaItemId: string | null;
+    arrivedAtAgendaItemId: string | null;
+  }[],
+  agenda: readonly { id: string; position: number }[],
+): ItemAttendance[] {
+  const at = (itemId: string | null) => agenda.find((item) => item.id === itemId)?.position ?? null;
+  return attendance.map((a) => ({
+    present: a.present,
+    leftBeforePosition: at(a.leftBeforeAgendaItemId),
+    arrivedAtPosition: at(a.arrivedAtAgendaItemId),
+  }));
+}
+
 export async function meetingOf(tx: TenantTransaction, id: string) {
   const [row] = await tx
     .select({ meeting: bodyMeetings, body: collegialBodies })
@@ -809,7 +884,14 @@ export async function meetingDetail(tx: TenantTransaction, id: string): Promise<
     scheduledAt: meeting.scheduledAt.toISOString(),
     place: meeting.place,
     urgentReason: meeting.urgentReason,
-    agenda: agenda.map((a) => ({ id: a.id, position: a.position, title: a.title })),
+    agenda: agenda.map((a) => ({
+      id: a.id,
+      position: a.position,
+      title: a.title,
+      presentCount: attendance.some((m) => m.present !== null)
+        ? presentCountAtItem(itemAttendanceOf(attendance, agenda), a.position)
+        : null,
+    })),
     attendance: attendance.map((a) => ({
       id: a.id,
       userId: a.userId,
@@ -817,6 +899,8 @@ export async function meetingDetail(tx: TenantTransaction, id: string): Promise<
       role: a.role,
       present: a.present,
       justified: a.justified,
+      leftBeforeAgendaItemId: a.leftBeforeAgendaItemId,
+      arrivedAtAgendaItemId: a.arrivedAtAgendaItemId,
     })),
     minutes: minutes.map((m) => ({
       version: m.version,
