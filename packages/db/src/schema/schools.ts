@@ -156,6 +156,11 @@ export const schools = pgTable(
     // the act must carry its protocol number.
     delegateRoles: roleEnum('delegate_roles').array().notNull().default(sql`'{vice_principal}'`),
     delegationProtocolRequired: boolean('delegation_protocol_required').notNull().default(false),
+    // Whether the principal is told too of a request delegated to the vicario (PERS-1); by
+    // default only the vicario, who decides it.
+    staffPrincipalToldOfDelegated: boolean('staff_principal_told_of_delegated')
+      .notNull()
+      .default(false),
     // Who may publish communications to each scope besides the administration (PublishPolicy of
     // the domain, CONF-4). The defaults are the rule before 8/11: school and plesso from the
     // administration, a class from its teachers, named people from any member of the staff.

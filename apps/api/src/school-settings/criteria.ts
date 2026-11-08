@@ -264,11 +264,14 @@ export const STAFF_DECIDERS: CriteriaGroup<StaffDeciderSettings> = {
     dsgaRoles: ATA_ROLES.filter((r) =>
       s.staffDsgaRoles.includes(r),
     ) as StaffDeciderSettings['dsgaRoles'],
+    principalToldOfDelegated: s.staffPrincipalToldOfDelegated,
   }),
   write: (i) => ({
     staffAtaDecider: i.ata,
     staffTeacherDecider: i.teachers,
     staffDsgaRoles: ATA_ROLES.filter((r) => (i.dsgaRoles as readonly string[]).includes(r)),
+    // Left out by an older client: it stays as it is (undefined is not written).
+    staffPrincipalToldOfDelegated: i.principalToldOfDelegated,
   }),
 };
 
@@ -302,7 +305,9 @@ export async function delegationPolicyOf(tx: TenantTransaction): Promise<Delegat
 /** Who decides the requests of the personnel in the school of the transaction. */
 export async function staffDeciderPolicyOf(tx: TenantTransaction): Promise<StaffDeciderPolicy> {
   const school = await schoolOf(tx);
-  return school ? STAFF_DECIDERS.read(school) : DEFAULT_STAFF_DECIDER_POLICY;
+  if (!school) return DEFAULT_STAFF_DECIDER_POLICY;
+  const read = STAFF_DECIDERS.read(school);
+  return { ...read, principalToldOfDelegated: read.principalToldOfDelegated ?? false };
 }
 
 /**

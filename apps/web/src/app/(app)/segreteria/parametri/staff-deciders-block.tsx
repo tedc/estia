@@ -24,11 +24,15 @@ export function StaffDecidersBlock() {
     [call],
   );
   const [ata, setAta] = useState<Ata>('dsga');
+  const [teachers, setTeachers] = useState<Teachers>('principal');
   const [roles, setRoles] = useState<string[]>([]);
+  const [principalTold, setPrincipalTold] = useState(false);
   useEffect(() => {
     if (!data) return;
     setAta(data.ata);
+    setTeachers(data.teachers);
     setRoles([...data.dsgaRoles]);
+    setPrincipalTold(data.principalToldOfDelegated ?? false);
   }, [data]);
   // Only the principal delegates (D.Lgs. 165/2001, art. 25, c. 5); the API checks it too.
   const edit = can.roles.includes('principal');
@@ -47,12 +51,12 @@ export function StaffDecidersBlock() {
           style={{ marginTop: 12 }}
           onSubmit={(e) => {
             e.preventDefault();
-            const f = new FormData(e.currentTarget);
             const body = {
               ata,
-              teachers: String(f.get('teachers')) as Teachers,
+              teachers,
               // Kept even when the principal decides: they come back if the DSGA does again.
               dsgaRoles: ATA_ROLES.filter((r) => roles.includes(r)),
+              principalToldOfDelegated: principalTold,
             };
             void (async () => {
               if (
@@ -69,13 +73,25 @@ export function StaffDecidersBlock() {
             label="Domande dei docenti"
             name="teachers"
             disabled={!edit}
-            defaultValue={data.teachers}
+            value={teachers}
+            onChange={setTeachers}
             options={[
               ['principal', 'Il dirigente scolastico'],
               ['deputy', 'Il vicario, su delega del dirigente'],
             ]}
             hint="Il dirigente può sempre decidere anche quelle delegate; il vicario non decide le proprie."
           />
+          <Checkbox
+            checked={principalTold}
+            onChange={setPrincipalTold}
+            disabled={!edit || teachers !== 'deputy'}
+          >
+            Avvisa anche il dirigente delle domande delegate al vicario
+          </Checkbox>
+          <p className="label">
+            Chi decide riceve un avviso a ogni domanda nuova, chi l’ha presentata quando è decisa.
+            L’avviso non dice mai il tipo di domanda.
+          </p>
           <SelectField<Ata>
             label="Domande del personale ATA"
             name="ata"

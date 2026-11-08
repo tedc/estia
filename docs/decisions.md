@@ -2209,3 +2209,22 @@ scelta prudente del registro, nessuna norma letta fissa un termine.
   o ATA: si ricava dai ruoli nel giorno della decisione, e chi non ha più ruoli vale come docente.
   Altri poteri delegabili richiedono di allargare `principal_delegations_capability_check` con una
   migrazione.
+
+## 2026-11-08 — Sportello del personale: chi riceve le notifiche (PERS-1)
+
+Alla presentazione di una domanda (anche malattia e sciopero, che non si approvano ma servono per
+le supplenze) la notifica `staff_request` va a chi la può decidere, secondo il `decider_role`
+fissato sulla domanda: il DSGA, il dirigente, o il vicario per le domande delegate (scelta `deputy`
+di CONF-1). Per una domanda di un docente che aspetta il dirigente, la riceve anche chi ha in quel
+giorno una delega datata in vigore (PERS-5), perché la può decidere. Alla decisione va al
+richiedente. La notifica porta solo l'id della domanda: mai il tipo (può rivelare salute o
+sciopero) né l'esito, che restano dietro l'accesso; l'email dice solo «Una domanda allo sportello
+del personale». Chi riceve una domanda delegata al vicario è una scelta della scuola: il dirigente
+può sempre deciderla, ma molte scuole delegano proprio per non farlo avvisare;
+`principalToldOfDelegated` in `/school/staff-decider-settings` (colonna
+`schools.staff_principal_told_of_delegated`, `false` all'inizio), lo cambia solo il dirigente come
+il resto della delega. Il modo (subito, riepilogo, mai) segue le preferenze della persona e i
+predefiniti della scuola (CONF-3), come ogni tipo. Chi ha un ruolo «oggi» si conta sul giorno
+italiano, come nelle altre ricerche dei ruoli, non sul `current_date` del server. Da verificare: se
+le scuole vogliono avvisare anche il DSGA delle domande dei docenti decise o il richiedente al
+ritiro; oggi no, sarebbe un'altra opzione dello stesso gruppo.

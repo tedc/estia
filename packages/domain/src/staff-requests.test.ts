@@ -12,6 +12,7 @@ import {
   schoolYearBounds,
   staffDecisionSubject,
   staffRequestDecider,
+  staffRequestNotifiedRoles,
   staffRequestSubject,
   workingDaysIn,
 } from './staff-requests';
@@ -74,6 +75,24 @@ describe('checkStaffDeciderPolicy', () => {
     expect(
       checkStaffDeciderPolicy({ ...DEFAULT_STAFF_DECIDER_POLICY, dsgaRoles: ['teacher'] }),
     ).toEqual({ ok: false, reason: 'not_an_ata_role' });
+  });
+});
+
+describe('staffRequestNotifiedRoles', () => {
+  it('tells who may decide: the DSGA, the principal, the vicario', () => {
+    const policy = DEFAULT_STAFF_DECIDER_POLICY;
+    expect(staffRequestNotifiedRoles('dsga', policy)).toEqual(['dsga']);
+    expect(staffRequestNotifiedRoles('principal', policy)).toEqual(['principal']);
+    expect(staffRequestNotifiedRoles('vice_principal', policy)).toEqual(['vice_principal']);
+  });
+
+  it('tells the principal of the delegated requests only if the school wants it', () => {
+    expect(
+      staffRequestNotifiedRoles('vice_principal', {
+        ...DEFAULT_STAFF_DECIDER_POLICY,
+        principalToldOfDelegated: true,
+      }),
+    ).toEqual(['vice_principal', 'principal']);
   });
 });
 

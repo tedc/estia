@@ -5,6 +5,19 @@ Breve: i dettagli stanno nei commit e nei documenti.
 
 
 
+## 2026-11-08: notifiche dello sportello del personale (PERS-1)
+
+Entrato: PERS-1. Notifica `staff_request` (ultimo valore di `NOTIFICATION_KINDS`) a chi decide alla
+presentazione, anche per malattia e sciopero, e al richiedente alla decisione; porta solo l'id,
+mai il tipo né l'esito, email neutra. Chi la riceve: `staffRequestNotifiedRoles()` del dominio e
+chi ha quei ruoli oggi; la scuola sceglie se avvisare anche il dirigente delle domande delegate al
+vicario (`principalToldOfDelegated`, casella nel blocco «Chi decide ferie e permessi» di
+Parametri). Correzioni dell'integrazione: i ruoli in vigore si contano sul giorno italiano (non
+`current_date` del server) e con PERS-5 riceve la notifica anche chi ha una delega datata in
+vigore (test e2e in più). Migrazioni 0177-0178. `pnpm check` verde con il database (dominio 534, db
+145, api 609, web 12); Playwright in dev 54 su 54. Aperto: avviso al DSGA delle decisioni sui
+docenti e al ritiro (vedi `docs/decisions.md`).
+
 ## 2026-11-08: deleghe datate del dirigente (PERS-5)
 
 Entrato: PERS-5. Deleghe datate del dirigente (`principal_delegations`, `pdl_`;

@@ -29,6 +29,8 @@ const DEFAULTS = {
     'technical_assistant',
     'school_assistant',
   ],
+  // PERS-1: by default only the vicario hears of the requests delegated to him.
+  principalToldOfDelegated: false,
 };
 
 /** Who decides the requests of the personnel is the school's choice (CONF-1). */

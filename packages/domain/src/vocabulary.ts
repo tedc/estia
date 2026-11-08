@@ -384,6 +384,11 @@ export const NOTIFICATION_KINDS = [
   'appointment',
   /** An hour to cover for an absent colleague (supplenza), usually the same day. */
   'substitution',
+  /**
+   * A request of the personnel desk (PERS-1): to who decides when submitted, to the applicant when
+   * decided. Never its kind, which can reveal health or a strike.
+   */
+  'staff_request',
 ] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 

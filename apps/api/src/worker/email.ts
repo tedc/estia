@@ -15,6 +15,7 @@ const SUBJECTS: Record<NotificationKind, string> = {
   invitation: 'Il tuo accesso al registro',
   appointment: 'Una nomina da accettare',
   substitution: 'Una supplenza da fare',
+  staff_request: 'Una domanda allo sportello del personale',
 };
 
 /** The e-mail of one notification: a pointer to the registro, the details stay behind the login. */

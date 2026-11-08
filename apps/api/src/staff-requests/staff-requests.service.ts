@@ -17,6 +17,7 @@ import {
   communications,
   hourBankEntries,
   memberships,
+  principalDelegations,
   protocolEntries,
   schoolYears,
   staffAbsences,
@@ -28,11 +29,13 @@ import {
 import {
   absenceKindOf,
   checkStaffRequest,
+  isEligibleDelegate,
   leaveBalance,
   lessonDays,
   needsApproval,
   newId,
   personalLeaveRules,
+  type Role,
   rolesWith,
   STAFF_REQUEST_CLASS_CODE,
   type StaffApplicantGroup,
@@ -45,20 +48,26 @@ import {
   staffDecisionSubject,
   staffDecisionSubjectOnDelegation,
   staffRequestDecider,
+  staffRequestNotifiedRoles,
   staffRequestSubject,
 } from '@registro/domain';
-import { and, desc, eq, gte, inArray, isNull, lte, ne, type SQL, sql } from 'drizzle-orm';
+import { and, desc, eq, gte, inArray, isNull, lte, ne, or, type SQL, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { lessonCalendar } from '../calendar/school-calendar';
 import { hasCapability, todayInItaly } from '../common/access';
 import { SchoolActions } from '../common/actions';
 import { badRequest, forbidden, notFound, unprocessable } from '../common/api-errors';
+import { notify } from '../common/notify';
 import { delegationOf, rolesBetween } from '../principal-delegations/in-force';
 import { registerProtocolEntry } from '../protocol/register';
 import { titolarioClass } from '../protocol/titolario';
 import { cancellationBy, cancellationOf } from '../register/cancellation';
 import type { SchoolContext } from '../school-context/school-context';
-import { staffDeciderPolicyOf, staffLeaveRulesOf } from '../school-settings/criteria';
+import {
+  delegationPolicyOf,
+  staffDeciderPolicyOf,
+  staffLeaveRulesOf,
+} from '../school-settings/criteria';
 import { fileForStaff } from '../staff-records/personal-file';
 
 const REFUSALS: Record<StaffRequestRefusal, string> = {
@@ -104,7 +113,8 @@ export class StaffRequestsService {
     const id = newId('staffRequest');
     return this.actions.write(ctx, async (tx) => {
       // Who decides is the school's choice, fixed on the request when it is submitted (CONF-1).
-      const deciderRole = staffRequestDecider(ctx.roles, await staffDeciderPolicyOf(tx));
+      const policy = await staffDeciderPolicyOf(tx);
+      const deciderRole = staffRequestDecider(ctx.roles, policy);
       if (!deciderRole)
         throw unprocessable(
           'principal_request',
@@ -191,6 +201,18 @@ export class StaffRequestsService {
         status: recorded ? 'recorded' : 'pending',
         protocolEntryId: protocol.id,
         staffAbsenceId,
+      });
+      // Who decides hears of it (an illness or a strike too, for the cover): the id only, never
+      // the kind, which can reveal health or a strike (PERS-1).
+      await notify(tx, ctx.userId, ctx.schoolId, {
+        kind: 'staff_request',
+        targetId: id,
+        userIds: [
+          ...(await holdersOf(tx, staffRequestNotifiedRoles(deciderRole, policy))),
+          ...(deciderRole === 'principal' && staffApplicantGroup(ctx.roles) === 'teachers'
+            ? await delegatesInForce(tx)
+            : []),
+        ],
       });
       // The kind can reveal health or a strike: it stays out of the audit log.
       return {
@@ -386,6 +408,12 @@ export class StaffRequestsService {
           decisionDelegationId: delegationId,
         })
         .where(eq(staffRequests.id, id));
+      // The applicant hears it was decided: the id only, the outcome is behind the login.
+      await notify(tx, ctx.userId, ctx.schoolId, {
+        kind: 'staff_request',
+        targetId: id,
+        userIds: [row.applicantId],
+      });
       return {
         result: {
           id,
@@ -569,6 +597,50 @@ const NOT_YOUR_DECISION: Partial<Record<string, string>> = {
   principal: 'Questa domanda la decide il dirigente scolastico.',
   vice_principal: 'Le domande dei docenti le decide il vicario, su delega del dirigente.',
 };
+
+/** The people holding one of these roles in the school today. */
+async function holdersOf(tx: TenantTransaction, roles: readonly Role[]): Promise<string[]> {
+  if (roles.length === 0) return [];
+  // The Italian day, as every other membership lookup: the server's current_date is UTC.
+  const today = todayInItaly();
+  const rows = await tx
+    .selectDistinct({ userId: memberships.userId })
+    .from(memberships)
+    .where(
+      and(
+        inArray(memberships.role, [...roles]),
+        or(isNull(memberships.startsOn), lte(memberships.startsOn, today)),
+        or(isNull(memberships.endsOn), gte(memberships.endsOn, today)),
+      ),
+    );
+  return rows.map((r) => r.userId);
+}
+
+/**
+ * The people a dated delegation of the principal in force today lets decide the teachers'
+ * requests waiting for the principal (PERS-5): they may decide it, so they hear of it too.
+ */
+async function delegatesInForce(tx: TenantTransaction): Promise<string[]> {
+  const today = todayInItaly();
+  const rows = await tx
+    .selectDistinct({ delegateId: principalDelegations.delegateId })
+    .from(principalDelegations)
+    .where(
+      and(
+        eq(principalDelegations.capability, 'staff_requests.decide_teachers'),
+        lte(principalDelegations.startsOn, today),
+        gte(principalDelegations.endsOn, today),
+        isNull(principalDelegations.cancelledAt),
+      ),
+    );
+  if (rows.length === 0) return [];
+  const policy = await delegationPolicyOf(tx);
+  const eligible: string[] = [];
+  for (const { delegateId } of rows)
+    if (isEligibleDelegate(await rolesBetween(tx, delegateId, today, today), policy))
+      eligible.push(delegateId);
+  return eligible;
+}
 
 async function displayName(tx: TenantTransaction, userId: string): Promise<string> {
   const [user] = await tx
