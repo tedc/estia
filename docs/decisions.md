@@ -2176,3 +2176,36 @@ e la seconda vede il risultato della prima, con i codici stabili. `topicCorrecta
 client fino a quando la correzione è aperta; decide sempre l'API. Ogni correzione è in `audit_log`
 (`lesson.correct_topic`, con il testo prima e dopo). Da verificare: il massimo di 30 giorni è una
 scelta prudente del registro, nessuna norma letta fissa un termine.
+
+## 2026-11-08 — Deleghe datate del dirigente (PERS-5)
+
+- **Una delega è un atto** (`principal_delegations`, `pdl_`): il dirigente, e solo lui, delega a
+  una persona nominata un potere (`capability`, oggi `staff_requests.decide_teachers`) dal giorno al
+  giorno, con il numero di protocollo dell'atto se c'è (D.Lgs. 165/2001, art. 25, c. 5). Non si
+  modifica: si revoca annullandola con il motivo; ciò che il delegato ha deciso resta.
+- **Integrata con CONF-1, non duplicata.** `schools.staff_teacher_decider = 'deputy'` resta la
+  scelta stabile della scuola di instradare le domande dei docenti al vicario (fondamento
+  `standing`); la delega datata vale per la persona e per il periodo, e raggiunge anche le domande
+  dei docenti che aspettano il dirigente (fondamento `delegation`). Il dirigente conserva sempre il
+  potere (`own`). Il dominio decide il fondamento (`staffDecisionGround`), l'API lo salva sulla
+  domanda (`decision_ground`, `decision_delegation_id`), lo restituisce (`decidedBy`,
+  `decisionGround`, una stringa: i client tollerano fondamenti nuovi) e lo scrive nel registro
+  delle azioni («per delega»); l'oggetto del protocollo in uscita dice «per delega del dirigente
+  scolastico».
+- **La delega vale nel giorno della decisione** e solo se il delegato ha ancora un ruolo ammesso:
+  un vicario che non è più vicario non decide con una delega vecchia. Anche `inForce` di
+  `GET principal-delegations` segue la stessa regola, così la webapp non mostra «In vigore» una
+  delega che la decisione rifiuterebbe. Copre le domande dei docenti, non quelle del DSGA né quelle
+  degli ATA che la scuola manda al dirigente. Il delegato non decide mai le proprie
+  (`own_request`).
+- **Scelte della scuola** (gruppo `DELEGATIONS`, `GET`/`POST school/delegation-settings`, solo il
+  dirigente): a chi si può delegare (`delegate_roles`, tra vicario e collaboratori del DS; all'inizio
+  solo il vicario) e se l'atto vuole il numero di protocollo (`delegation_protocol_required`,
+  all'inizio no). Migrazioni 0175-0176.
+- **Da verificare.** L'art. 25, c. 5, parla di «docenti individuati» dal dirigente: se una scuola
+  volesse delegare a un altro docente serve un valore in più in `DELEGATE_ROLES` (si aggiunge, non
+  si rinomina). Con la scelta `deputy` il vicario decide anche senza atto datato (comportamento di
+  CONF-1 mantenuto). Le domande che aspettano il dirigente non salvano se il richiedente era docente
+  o ATA: si ricava dai ruoli nel giorno della decisione, e chi non ha più ruoli vale come docente.
+  Altri poteri delegabili richiedono di allargare `principal_delegations_capability_check` con una
+  migrazione.

@@ -18,9 +18,9 @@ Titillium Web, colori del Ministero (`#0066CC`, `#003366`), icone Phosphor, cont
 su React Aria in tutte le schermate (`apps/web/src/components/fields.tsx`; negli e2e `pick`,
 `fillDate`, `fillTime` di `apps/web/e2e/fixtures.ts`). Dettagli: `docs/ui-design.md`.
 
-Migrazioni fino a 0174. `pnpm check` verde l'8/11 con il database attivo: dominio 527, db 142,
-api 597, web 12. E2e della webapp rilanciati l'8/11 **in dev**, contro API e web già accesi sulla
-3101/3100 (`reuseExistingServer`: la build non serve): 53 su 53 con REG-3 (il registro sul
+Migrazioni fino a 0176. `pnpm check` verde l'8/11 con il database attivo: dominio 532, db 144,
+api 605, web 12. E2e della webapp rilanciati l'8/11 **in dev**, contro API e web già accesi sulla
+3101/3100 (`reuseExistingServer`: la build non serve): 54 su 54 con PERS-5 (il registro sul
 telefono di `phone.e2e.ts` a volte fallisce per lo scorrimento laterale con la macchina carica:
 si rilancia da solo). Il commit rilancia `pnpm check` da solo.
 
@@ -51,7 +51,9 @@ protetto da trigger; migrazioni 0169-0170). PRV-2 fatta l'8/11 (primo passo: str
 voti proposti confermati dal docente in `/strumenti`, consenso `/collega`; migrazioni 0171-0172;
 resta «Manda al registro» in `tools/verifiche`, nel suo repository). REG-3 fatta l'8/11 (chi ha firmato
 corregge l'argomento entro i giorni della scuola, versioni precedenti in `lesson_topic_revisions`,
-trigger di guardia; migrazioni 0173-0174; aperto: le famiglie vedono solo l'argomento in vigore). Il worker acceso va riavviato dopo la build: chiama
+trigger di guardia; migrazioni 0173-0174; aperto: le famiglie vedono solo l'argomento in vigore). PERS-5 fatta l'8/11 (deleghe datate del
+dirigente al vicario o ai collaboratori, revoca con motivo, fondamento della decisione salvato e
+protocollato «per delega»; migrazioni 0175-0176; punti «Da verificare» in `docs/decisions.md`). Il worker acceso va riavviato dopo la build: chiama
 la funzione nuova della 0168.
 
 0. **Generatore dell'orario** (richiesta dell'umano del 4/11, `docs/plans/2026-11-04-generatore-orario.md`):

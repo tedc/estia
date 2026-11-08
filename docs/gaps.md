@@ -47,7 +47,6 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | [FAM-1](tasks/FAM-1.md) | Consenso dello studente maggiorenne per area | difficile | — |
 | [PERS-1](tasks/PERS-1.md) | Sportello del personale: notifiche a richiedente e a chi decide | difficile | — |
 | [PERS-2](tasks/PERS-2.md) | Sportello del personale: allegati alla domanda | difficile | — |
-| [PERS-5](tasks/PERS-5.md) | Delega del DS al vicario | difficile | — |
 | [ADM-1](tasks/ADM-1.md) | Un DSGA rilegge i flussi della segreteria digitale | umano | — (serve l'umano: un DSGA) |
 | [ORA-7](tasks/ORA-7.md) | Generatore dell'orario per chi usa Argo o Spaggiari: importa ed esporta | difficile | — (all'umano: file di esempio e contatti con Argo e Spaggiari) |
 | [PERS-9](tasks/PERS-9.md) | Graduatorie d'istituto e convocazioni dei supplenti | difficile | — |
@@ -296,6 +295,7 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | UI-2: cambiare classe senza uscire dalla sezione del registro (selettore e ⌘K «4B agenda», con e2e) | 2026-11-08 |
 | SUB-1: avviso al supplente (subito, anche email) con presa visione, visibile nel cruscotto | 2026-11-07 |
 | ORA-4: nella bozza dell'orario scambio a mano di due ore della stessa classe, ore bloccate, «Rigenera» che le tiene, bozze ferme «in corso» di nuovo in coda | 2026-11-08 |
+| PERS-5: deleghe datate del dirigente (`principal_delegations`, revoca con motivo), integrate con la scelta `deputy` di CONF-1; fondamento della decisione salvato, nel registro delle azioni e nel protocollo; la scuola sceglie a chi delegare e se serve il protocollo | 2026-11-08 |
 | REG-3: chi ha firmato la lezione corregge l'argomento entro i giorni scelti dalla scuola (0 = il giorno stesso), il testo precedente resta in `lesson_topic_revisions`                | 2026-11-08 |
 | PRV-2: strumenti esterni con OAuth 2 e PKCE, voti proposti dal compositore confermati dal docente, mai i punti a studenti e famiglie (resta «Manda al registro» in `tools/verifiche`) | 2026-11-08 |
 | PRV-1: la prova del compositore allegata alla verifica in agenda, riservata a docente e presidenza finché il docente non la mostra alla classe (da quando lo sceglie la scuola) | 2026-11-08 |

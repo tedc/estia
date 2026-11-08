@@ -22,6 +22,7 @@ import { ASSESSMENT_KIND_LABELS, BODY_KIND_LABELS, formatDate } from '@/lib/form
 import { AssessmentPaperBlock } from './assessment-paper-block';
 import { ClientAccessBlock } from './client-access-block';
 import { CommunicationSettingsBlock } from './communication-settings-block';
+import { DelegationSettingsBlock } from './delegation-settings-block';
 import { DeliberationSettingsBlock } from './deliberation-settings-block';
 import { MinutesModelBlock } from './minutes-model-block';
 import { NoteCategoriesBlock } from './note-categories-block';
@@ -402,6 +403,7 @@ export default function SchoolSettingsPage() {
         <RegisterSettingsBlock />
         <RiskSettingsBlock />
         <StaffDecidersBlock />
+        <DelegationSettingsBlock />
         <CommunicationSettingsBlock />
         <Block title="Scadenze di PEI, PDP e PFI" hint="Giorno e mese, ogni anno">
           {data.deadlines ? (

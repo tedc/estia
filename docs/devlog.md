@@ -5,6 +5,22 @@ Breve: i dettagli stanno nei commit e nei documenti.
 
 
 
+## 2026-11-08: deleghe datate del dirigente (PERS-5)
+
+Entrato: PERS-5. Deleghe datate del dirigente (`principal_delegations`, `pdl_`;
+`POST`/`GET principal-delegations`, revoca con motivo `POST principal-delegations/:id/cancel`),
+integrate con la scelta `deputy` di CONF-1; fondamento della decisione (`own`/`standing`/`delegation`)
+su `staff_requests`, nelle risposte (`decidedBy`, `decisionGround`, `decisionDelegationId`), nel
+registro delle azioni («per delega») e nel protocollo in uscita; parametri `delegation-settings`
+(ruoli ammessi, protocollo obbligatorio); blocchi web in Parametri e in Ferie e permessi.
+Correzioni dell'integrazione: `inForce` dell'elenco tiene conto anche del ruolo in vigore del
+delegato e delle scelte della scuola (come la decisione), `decisionGround` della risposta è una
+stringa (i client tollerano valori nuovi), e il caso della domanda propria del vicario delegato
+aspetta `own_request`. Migrazioni 0175-0176. `pnpm check` verde con il database (dominio 532, db
+144, api 605, web 12); Playwright in dev 54 su 54. Aperto: chi può ricevere una delega (la legge
+dice «docenti individuati»), `deputy` senza atto datato, gruppo del richiedente ricavato alla
+decisione, altri poteri delegabili (vedi `docs/decisions.md`).
+
 ## 2026-11-08: correzione tracciata dell'argomento della lezione (REG-3)
 
 Entrato: REG-3. `POST /lessons/:id/topic` (solo chi ha una firma valida sull'ora, entro

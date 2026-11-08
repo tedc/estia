@@ -15,6 +15,10 @@ export const STAFF_REQUEST_KINDS = [
   'strike',
 ] as const;
 export const STAFF_REQUEST_STATUSES = ['pending', 'approved', 'rejected', 'recorded'] as const;
+// Kept in sync with packages/domain/src/delegations.ts and staff-requests.ts (a test checks it).
+export const DELEGABLE_CAPABILITIES = ['staff_requests.decide_teachers'] as const;
+export const STAFF_DECISION_GROUNDS = ['own', 'standing', 'delegation'] as const;
+export const DELEGATE_ROLES = ['vice_principal', 'ds_collaborator'] as const;
 
 const SlotSchema = z.number().int().min(1).max(12);
 
@@ -79,6 +83,14 @@ export const StaffRequestDecisionSchema = z.object({
   protocolSignature: z.string(),
   staffAbsenceId: z.string().nullable(),
   hourBankEntryId: z.string().nullable(),
+  /** Who decided, and on what ground (PERS-5): see `StaffRequestSchema`. */
+  decidedBy: z.string(),
+  /**
+   * One of `STAFF_DECISION_GROUNDS` (`own`, `standing`, `delegation`) today; a string so clients
+   * tolerate grounds added later (golden rule 5).
+   */
+  decisionGround: z.string(),
+  decisionDelegationId: z.string().nullable(),
 });
 
 export const StaffRequestSchema = z.object({
@@ -102,7 +114,16 @@ export const StaffRequestSchema = z.object({
   status: z.enum(STAFF_REQUEST_STATUSES),
   protocolSignature: z.string(),
   submittedAt: z.string(),
+  /** Who decided it: the principal, the DSGA, or the vicario on delegation (PERS-5). */
+  decidedBy: z.string().nullable(),
   decidedAt: z.string().nullable(),
+  /**
+   * On what ground (PERS-5): `own` power, the school's `standing` choice of the vicario,
+   * a dated `delegation` of the principal (`decisionDelegationId`). Null before 8/11. Clients
+   * tolerate values added later.
+   */
+  decisionGround: z.string().nullable(),
+  decisionDelegationId: z.string().nullable(),
   decisionReason: z.string().nullable(),
   decisionProtocolSignature: z.string().nullable(),
   staffAbsenceId: z.string().nullable(),
@@ -165,3 +186,42 @@ export type StaffRequest = z.infer<typeof StaffRequestSchema>;
 export type RecordStaffContract = z.infer<typeof RecordStaffContractSchema>;
 export type LeaveBalanceQuery = z.infer<typeof LeaveBalanceQuerySchema>;
 export type LeaveBalance = z.infer<typeof LeaveBalanceSchema>;
+
+/**
+ * A delegation of the principal (D.Lgs. 165/2001, art. 25, c. 5, PERS-5): to a named person, for
+ * one power, between two dates (inclusive), with the protocol number of the act if there is one.
+ * Given by the principal only; revoked by cancellation.
+ */
+export const GivePrincipalDelegationSchema = z
+  .object({
+    delegateId: idOf('user'),
+    capability: z.enum(DELEGABLE_CAPABILITIES),
+    startsOn: DateSchema,
+    endsOn: DateSchema,
+    /** The protocol number of the written act, «0000042/2026». */
+    protocolSignature: z.string().trim().min(1).max(40).optional(),
+  })
+  .refine((v) => v.endsOn >= v.startsOn, {
+    message: 'the end cannot come before the start',
+    path: ['endsOn'],
+  });
+
+export const PrincipalDelegationSchema = z.object({
+  id: z.string(),
+  principalId: z.string(),
+  delegateId: z.string(),
+  delegateName: z.string(),
+  /** Clients tolerate values added later. */
+  capability: z.string(),
+  startsOn: z.string(),
+  endsOn: z.string(),
+  protocolSignature: z.string().nullable(),
+  /** In force today: not revoked and today between its dates. */
+  inForce: z.boolean(),
+  createdAt: z.string(),
+  /** The revocation. */
+  cancellation: CancellationSchema,
+});
+
+export type GivePrincipalDelegation = z.infer<typeof GivePrincipalDelegationSchema>;
+export type PrincipalDelegation = z.infer<typeof PrincipalDelegationSchema>;

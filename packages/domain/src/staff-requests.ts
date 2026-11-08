@@ -1,4 +1,5 @@
 import { addDays } from './calendar';
+import { can } from './permissions';
 import type { Role, StaffAbsenceKind, StaffRequestKind } from './vocabulary';
 
 /**
@@ -90,6 +91,20 @@ export function checkStaffDeciderPolicy(
 }
 
 /**
+ * Whose requests these are, for who decides them: the principal's (decided outside the school),
+ * the DSGA's, the ATA personnel's or the teachers' (anyone else of the staff, the presidenza too).
+ */
+export type StaffApplicantGroup = 'principal' | 'dsga' | 'ata' | 'teachers';
+
+export function staffApplicantGroup(roles: readonly Role[]): StaffApplicantGroup {
+  if (roles.includes('principal')) return 'principal';
+  if (roles.includes('dsga')) return 'dsga';
+  const ata = roles.some((r) => ATA_ROLES.includes(r));
+  const teaches = roles.some((r) => !ATA_ROLES.includes(r) && r !== 'guardian' && r !== 'student');
+  return ata && !teaches ? 'ata' : 'teachers';
+}
+
+/**
  * Who decides the requests of a person with these roles, by the school's policy: for the ATA
  * personnel the DSGA (if one of their roles passes through the DSGA) or the principal; for the
  * teachers the principal or the vicario, who never decides his own; the principal for the DSGA.
@@ -99,17 +114,50 @@ export function staffRequestDecider(
   roles: readonly Role[],
   policy: StaffDeciderPolicy,
 ): StaffRequestDeciderRole | null {
-  if (roles.includes('principal')) return null;
-  if (roles.includes('dsga')) return 'principal';
-  const ata = roles.filter((r) => ATA_ROLES.includes(r));
-  const teaches = roles.some((r) => !ATA_ROLES.includes(r) && r !== 'guardian' && r !== 'student');
-  if (ata.length > 0 && !teaches)
-    return policy.ata === 'dsga' && ata.some((r) => policy.dsgaRoles.includes(r))
+  const group = staffApplicantGroup(roles);
+  if (group === 'principal') return null;
+  if (group === 'dsga') return 'principal';
+  if (group === 'ata')
+    return policy.ata === 'dsga' && roles.some((r) => policy.dsgaRoles.includes(r))
       ? 'dsga'
       : 'principal';
   return policy.teachers === 'deputy' && !roles.includes('vice_principal')
     ? 'vice_principal'
     : 'principal';
+}
+
+/**
+ * On what ground a person decides a request: `own` the power of their role (the DSGA, the
+ * principal); `standing` the school's choice that the vicario decides the teachers (CONF-1, an
+ * act of the principal in the parameters); `delegation` a dated delegation of the principal in
+ * force (PERS-5), which also reaches the teachers' requests waiting for the principal. `null`:
+ * not this person's decision. Whether the person is the applicant is checked apart.
+ */
+export const STAFF_DECISION_GROUNDS = ['own', 'standing', 'delegation'] as const;
+export type StaffDecisionGround = (typeof STAFF_DECISION_GROUNDS)[number];
+
+export function staffDecisionGround(
+  request: { deciderRole: string; applicantGroup: StaffApplicantGroup },
+  decider: { roles: readonly Role[]; delegated: boolean },
+): StaffDecisionGround | null {
+  const { deciderRole, applicantGroup } = request;
+  if (deciderRole === 'dsga') return can(decider.roles, 'staff_requests.decide_ata') ? 'own' : null;
+  if (deciderRole !== 'principal' && deciderRole !== 'vice_principal') return null;
+  if (can(decider.roles, 'staff_requests.decide_teachers')) return 'own';
+  if (decider.delegated && applicantGroup === 'teachers') return 'delegation';
+  if (deciderRole === 'vice_principal' && decider.roles.includes('vice_principal'))
+    return 'standing';
+  return null;
+}
+
+/** The subject of the outgoing decision, which says when it is taken on the principal's delegation. */
+export function staffDecisionSubjectOnDelegation(
+  subject: string,
+  delegationSignature: string | null,
+) {
+  return delegationSignature
+    ? `${subject} (per delega del dirigente scolastico, prot. n. ${delegationSignature})`
+    : `${subject} (per delega del dirigente scolastico)`;
 }
 
 /** An illness notice and a strike are communicated, not asked for: nobody approves them. */

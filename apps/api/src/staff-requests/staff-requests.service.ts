@@ -17,7 +17,6 @@ import {
   communications,
   hourBankEntries,
   memberships,
-  protocolClasses,
   protocolEntries,
   schoolYears,
   staffAbsences,
@@ -29,29 +28,32 @@ import {
 import {
   absenceKindOf,
   checkStaffRequest,
-  DEFAULT_TITOLARIO,
   leaveBalance,
   lessonDays,
   needsApproval,
   newId,
-  parentTitolarioCode,
   personalLeaveRules,
   rolesWith,
   STAFF_REQUEST_CLASS_CODE,
+  type StaffApplicantGroup,
   type StaffContract,
   type StaffRequestDeciderRole,
   type StaffRequestRefusal,
   schoolYearBounds,
+  staffApplicantGroup,
+  staffDecisionGround,
   staffDecisionSubject,
+  staffDecisionSubjectOnDelegation,
   staffRequestDecider,
   staffRequestSubject,
 } from '@registro/domain';
-import { and, desc, eq, gte, inArray, isNull, lte, type SQL, sql } from 'drizzle-orm';
+import { and, desc, eq, gte, inArray, isNull, lte, ne, type SQL, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { lessonCalendar } from '../calendar/school-calendar';
-import { hasAnyRole, hasCapability, todayInItaly } from '../common/access';
+import { hasCapability, todayInItaly } from '../common/access';
 import { SchoolActions } from '../common/actions';
 import { badRequest, forbidden, notFound, unprocessable } from '../common/api-errors';
+import { delegationOf, rolesBetween } from '../principal-delegations/in-force';
 import { registerProtocolEntry } from '../protocol/register';
 import { titolarioClass } from '../protocol/titolario';
 import { cancellationBy, cancellationOf } from '../register/cancellation';
@@ -309,8 +311,19 @@ export class StaffRequestsService {
   decide(ctx: SchoolContext, id: string, input: DecideStaffRequest): Promise<StaffRequestDecision> {
     return this.actions.write(ctx, async (tx) => {
       const row = await this.request(tx, id);
-      if (!mayDecide(ctx, row.deciderRole))
+      const today = todayInItaly();
+      // A dated delegation of the principal counts on the day of the decision (PERS-5).
+      const delegation = await delegationOf(tx, ctx, 'staff_requests.decide_teachers', today);
+      const applicantGroup = staffApplicantGroup(
+        await rolesBetween(tx, row.applicantId, today, today),
+      );
+      const ground = staffDecisionGround(
+        { deciderRole: row.deciderRole, applicantGroup },
+        { roles: ctx.effectiveRoles, delegated: delegation !== null },
+      );
+      if (!ground)
         throw forbidden('not_your_decision', NOT_YOUR_DECISION[row.deciderRole] ?? NOT_YOURS);
+      const delegationId = ground === 'delegation' ? (delegation?.id ?? null) : null;
       if (row.applicantId === ctx.userId)
         throw forbidden('own_request', 'Non si decide una propria domanda.');
       if (row.cancelledAt) throw unprocessable('request_withdrawn', 'La domanda è stata ritirata.');
@@ -327,13 +340,18 @@ export class StaffRequestsService {
         .from(protocolEntries)
         .where(eq(protocolEntries.id, row.protocolEntryId));
       if (!incoming) throw notFound('protocol_entry_not_found', 'Registrazione inesistente.');
+      const subject = staffDecisionSubject(
+        approved,
+        `${String(incoming.number).padStart(7, '0')}/${incoming.year}`,
+      );
       const protocol = await registerProtocolEntry(tx, ctx, {
         direction: 'outgoing',
         correspondent: await displayName(tx, row.applicantId),
-        subject: staffDecisionSubject(
-          approved,
-          `${String(incoming.number).padStart(7, '0')}/${incoming.year}`,
-        ),
+        // Signed by the vicario, the act says on whose behalf (per delega del dirigente).
+        subject:
+          ground === 'own'
+            ? subject
+            : staffDecisionSubjectOnDelegation(subject, delegation?.protocolSignature ?? null),
         classId: incoming.classId,
         reserved: true,
         reservedFor: [row.applicantId],
@@ -364,6 +382,8 @@ export class StaffRequestsService {
           decisionProtocolEntryId: protocol.id,
           staffAbsenceId,
           hourBankEntryId,
+          decisionGround: ground,
+          decisionDelegationId: delegationId,
         })
         .where(eq(staffRequests.id, id));
       return {
@@ -373,11 +393,19 @@ export class StaffRequestsService {
           protocolSignature: protocol.signature,
           staffAbsenceId,
           hourBankEntryId,
+          decidedBy: ctx.userId,
+          decisionGround: ground,
+          decisionDelegationId: delegationId,
         },
         record: {
           action: 'staff_request.decide',
           targetId: id,
-          details: { status: input.status, protocol: protocol.signature },
+          details: {
+            status: input.status,
+            protocol: protocol.signature,
+            ground,
+            ...(ground === 'own' ? {} : { onBehalf: 'per delega', delegationId }),
+          },
         },
       };
     });
@@ -410,19 +438,47 @@ export class StaffRequestsService {
 
   /** The pending requests this person decides: the principal's, the vicario's or the DSGA's. */
   toDecide(ctx: SchoolContext): Promise<StaffRequest[]> {
-    const roles = DECIDER_ROLES.filter((role) => mayDecide(ctx, role));
-    if (roles.length === 0)
-      throw forbidden('role_required', 'Il tuo ruolo non permette questa operazione.');
-    return this.actions.read(ctx, (tx) =>
-      this.rows(
+    return this.actions.read(ctx, async (tx) => {
+      const today = todayInItaly();
+      const delegation = await delegationOf(tx, ctx, 'staff_requests.decide_teachers', today);
+      const decider = { roles: ctx.effectiveRoles, delegated: delegation !== null };
+      // The teachers' requests are the widest a person may decide: a role that cannot decide
+      // those cannot decide any request waiting for it.
+      const roles = DECIDER_ROLES.filter((role) =>
+        staffDecisionGround({ deciderRole: role, applicantGroup: 'teachers' }, decider),
+      );
+      if (roles.length === 0)
+        throw forbidden('role_required', 'Il tuo ruolo non permette questa operazione.');
+      const rows = await this.rows(
         tx,
         and(
           inArray(staffRequests.deciderRole, roles),
           eq(staffRequests.status, 'pending'),
           isNull(staffRequests.cancelledAt),
+          ne(staffRequests.applicantId, ctx.userId),
         ),
-      ),
-    );
+      );
+      // On a dated delegation the requests waiting for the principal are the delegate's only
+      // when they are the teachers' (not the DSGA's, nor the ATA's the school sends there).
+      const groups = new Map<string, StaffApplicantGroup>();
+      const mine: StaffRequest[] = [];
+      for (const r of rows) {
+        // Decided by the role itself, whoever applied: no need to look at the applicant.
+        if (staffDecisionGround({ deciderRole: r.deciderRole, applicantGroup: 'ata' }, decider)) {
+          mine.push(r);
+          continue;
+        }
+        if (!groups.has(r.applicantId))
+          groups.set(
+            r.applicantId,
+            staffApplicantGroup(await rolesBetween(tx, r.applicantId, today, today)),
+          );
+        const applicantGroup = groups.get(r.applicantId) ?? 'teachers';
+        if (staffDecisionGround({ deciderRole: r.deciderRole, applicantGroup }, decider))
+          mine.push(r);
+      }
+      return mine;
+    });
   }
 
   private async request(tx: TenantTransaction, id: string): Promise<Row> {
@@ -491,7 +547,10 @@ export class StaffRequestsService {
       status: r.status,
       protocolSignature: signature(inNumber, inYear),
       submittedAt: r.createdAt.toISOString(),
+      decidedBy: r.decidedBy,
       decidedAt: r.decidedAt?.toISOString() ?? null,
+      decisionGround: r.decisionGround,
+      decisionDelegationId: r.decisionDelegationId,
       decisionReason: r.decisionReason,
       decisionProtocolSignature:
         outNumber !== null && outYear !== null ? signature(outNumber, outYear) : null,
@@ -510,21 +569,6 @@ const NOT_YOUR_DECISION: Partial<Record<string, string>> = {
   principal: 'Questa domanda la decide il dirigente scolastico.',
   vice_principal: 'Le domande dei docenti le decide il vicario, su delega del dirigente.',
 };
-
-/**
- * Who may decide a request waiting for `deciderRole`: the DSGA his own, the principal his own and
- * those he delegated to the vicario (the delegation does not take the power away from him), the
- * vicario (by his effective role, not a capability: the delegation is personal, PERS-5 may make
- * it dated) the delegated ones.
- */
-function mayDecide(ctx: SchoolContext, deciderRole: string): boolean {
-  if (deciderRole === 'dsga') return hasCapability(ctx, 'staff_requests.decide_ata');
-  if (deciderRole === 'vice_principal')
-    return (
-      hasAnyRole(ctx, ['vice_principal']) || hasCapability(ctx, 'staff_requests.decide_teachers')
-    );
-  return hasCapability(ctx, 'staff_requests.decide_teachers');
-}
 
 async function displayName(tx: TenantTransaction, userId: string): Promise<string> {
   const [user] = await tx

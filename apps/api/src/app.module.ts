@@ -94,6 +94,8 @@ import { ArrangementsController } from './presence/arrangements.controller';
 import { ArrangementsService } from './presence/arrangements.service';
 import { PresenceController } from './presence/presence.controller';
 import { PresenceService } from './presence/presence.service';
+import { PrincipalDelegationsController } from './principal-delegations/principal-delegations.controller';
+import { PrincipalDelegationsService } from './principal-delegations/principal-delegations.service';
 import { ProtocolFilesService } from './protocol/files.service';
 import { PecController } from './protocol/pec.controller';
 import { PecService } from './protocol/pec.service';
@@ -214,6 +216,7 @@ export class AppModule implements OnApplicationShutdown {
         AlboController,
         PublicPagesController,
         StaffRequestsController,
+        PrincipalDelegationsController,
         PaymentsController,
         SchoolSettingsController,
         OfficeController,
@@ -290,6 +293,7 @@ export class AppModule implements OnApplicationShutdown {
         TransparencyService,
         PublicPagesService,
         StaffRequestsService,
+        PrincipalDelegationsService,
         PaymentsService,
         SchoolSettingsService,
         OfficeService,
