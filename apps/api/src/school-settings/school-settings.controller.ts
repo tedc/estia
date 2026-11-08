@@ -1,6 +1,8 @@
 import { Body, Controller, Get, Post, UseGuards } from '@nestjs/common';
 import { ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import {
+  type AlboSettings,
+  AlboSettingsSchema,
   type CommunicationSettings,
   CommunicationSettingsSchema,
   type CoverSettings,
@@ -35,6 +37,7 @@ import { ZodValidationPipe } from '../common/zod-validation.pipe';
 import type { SchoolContext } from '../school-context/school-context';
 import { CurrentSchool, SchoolContextGuard } from '../school-context/school-context.guard';
 import {
+  ALBO,
   COMMUNICATIONS,
   COVER,
   DELIBERATIONS,
@@ -265,5 +268,20 @@ export class SchoolSettingsController {
     @Body(new ZodValidationPipe(CommunicationSettingsSchema)) body: CommunicationSettings,
   ) {
     return this.settings.updateCriteria(ctx, COMMUNICATIONS, body);
+  }
+
+  /** Days an act stays on the albo by kind, when the publisher does not say otherwise. */
+  @Get('albo-settings')
+  @ApiOkResponse({ schema: openApiSchema(AlboSettingsSchema) })
+  albo(@CurrentSchool() ctx: SchoolContext) {
+    return this.settings.criteria(ctx, ALBO);
+  }
+
+  @Post('albo-settings')
+  updateAlbo(
+    @CurrentSchool() ctx: SchoolContext,
+    @Body(new ZodValidationPipe(AlboSettingsSchema)) body: AlboSettings,
+  ) {
+    return this.settings.updateCriteria(ctx, ALBO, body);
   }
 }

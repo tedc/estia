@@ -156,6 +156,26 @@ test('albo: la segreteria pubblica, il pubblico legge senza accesso, il DS annul
   ).toBeVisible();
 });
 
+test('albo: la presidenza sceglie i giorni di pubblicazione per tipo di atto', async ({ page }) => {
+  await signInWithPassword(page, demo().principalEmail);
+  await page.waitForURL(/\/(oggi|segreteria)$/);
+  await page.goto('/segreteria/albo');
+  const block = page.getByRole('region', { name: 'Giorni di pubblicazione per tipo di atto' });
+  const call = block.getByLabel('Bando o avviso (giorni)');
+  await expect(call).toHaveValue('15');
+  await call.fill('30');
+  await expectAccessible(page);
+  await block.getByRole('button', { name: 'Salva i giorni' }).click();
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Giorni di pubblicazione salvati' }),
+  ).toBeVisible();
+  await expect(call).toHaveValue('30');
+  // Back to the starting value, for the other tests.
+  await call.fill('15');
+  await block.getByRole('button', { name: 'Salva i giorni' }).click();
+  await expect(block.getByRole('button', { name: 'Salva i giorni' })).toBeHidden();
+});
+
 test('trasparenza: il DS carica le sezioni e le aggiorna con la data', async ({ page }) => {
   await signInWithPassword(page, demo().principalEmail);
   await page.waitForURL(/\/(oggi|segreteria)$/);

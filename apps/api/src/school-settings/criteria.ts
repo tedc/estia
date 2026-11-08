@@ -1,4 +1,5 @@
 import type {
+  AlboSettings,
   CommunicationSettings,
   CoverSettings,
   DeliberationSettings,
@@ -25,6 +26,7 @@ import {
   DEFAULT_COVER_CRITERIA,
   DEFAULT_DISABILITY_COMPANION_RATIO,
   DEFAULT_HOURS_REQUIREMENTS,
+  DEFAULT_PUBLICATION_DAYS,
   DEFAULT_PUBLISH_POLICY,
   DEFAULT_QUORUM_RULES,
   DEFAULT_RISK_THRESHOLDS,
@@ -33,7 +35,9 @@ import {
   DEFAULT_TIE_RULE,
   type HoursRequirement,
   PEOPLE_PUBLISH_RULES,
+  type PublicNoticeKind,
   type PublishPolicy,
+  publicationDaysByKind,
   type QuorumRule,
   type RiskThresholds,
   type Role,
@@ -242,6 +246,24 @@ function oneOf<const T extends readonly string[]>(stored: string, allowed: T): T
 export async function publishPolicyOf(tx: TenantTransaction): Promise<PublishPolicy> {
   const school = await schoolOf(tx);
   return school ? COMMUNICATIONS.read(school) : DEFAULT_PUBLISH_POLICY;
+}
+
+/**
+ * Days an act stays on the albo by kind (the regulation of the school's albo). A kind never set
+ * reads as the starting value of the domain; every kind is written, so the choice is explicit.
+ */
+export const ALBO: CriteriaGroup<AlboSettings> = {
+  action: 'school.albo_settings',
+  read: (s) => ({ daysByKind: publicationDaysByKind(s.alboPublicationDays ?? {}) }),
+  write: (i) => ({ alboPublicationDays: publicationDaysByKind(i.daysByKind) }),
+};
+
+/** The days by kind of the school of the transaction, for `publicationDays`. */
+export async function alboPublicationDaysOf(
+  tx: TenantTransaction,
+): Promise<Readonly<Record<PublicNoticeKind, number>>> {
+  const school = await schoolOf(tx);
+  return school ? ALBO.read(school).daysByKind : DEFAULT_PUBLICATION_DAYS;
 }
 
 function knownCriteria(stored: readonly string[]): CoverCriterion[] {

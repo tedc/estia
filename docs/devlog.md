@@ -5,6 +5,17 @@ Breve: i dettagli stanno nei commit e nei documenti.
 
 
 
+## 2026-11-08: i giorni di pubblicazione all'albo per tipo di atto li sceglie la scuola (CONF-7)
+
+Entrato: CONF-7. Giorni di pubblicazione all'albo per tipo di atto scelti dalla scuola
+(`schools.albo_publication_days`, `GET`/`POST school/albo-settings`, `publicationDays` e
+`publicationDaysByKind` nel dominio, blocco nella pagina dell'albo della segreteria; 15 resta il
+valore iniziale, migrazioni 0155-0156). `pnpm check` con il database: api 540 (e2e dell'albo e
+dei nuovi parametri verdi), e2e web della scheda verde. Aperto: i giorni reali per bandi e
+graduatorie da verificare sulle norme (ora li imposta la scuola); il blocco usa input numerici
+nativi (`fields.tsx` non ha un campo numerico); l'e2e web «il docente di religione firma la
+lezione solo per il suo gruppo» fallisce anche da solo, estraneo all'albo.
+
 ## 2026-11-08: gli accompagnatori in più per gli studenti con disabilità li sceglie la scuola (CONF-6)
 
 Entrato: CONF-6. Accompagnatori in più per gli studenti con disabilità nelle uscite scelti dalla

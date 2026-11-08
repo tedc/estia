@@ -1970,3 +1970,17 @@ va), nel gruppo `ORGANISATION` (`/school/organisation-settings`, campo
 mandano). Predefinito 1, cioè il comportamento di prima. `checkTripApproval` la riceve in
 `ApprovalDraft.disabilityCompanionRatio`. La cambia la presidenza da «Parametri della scuola»,
 ogni modifica in `audit_log` (`school.organisation_settings`). Migrazioni 0153-0154.
+
+## 2026-11-08 — Giorni di pubblicazione all'albo: li sceglie la scuola, per tipo di atto (CONF-7)
+
+Il regolamento dell'albo di ogni scuola fissa per quanti giorni resta pubblicato un atto, e può
+distinguere bandi, graduatorie, decreti. Prima il registro aveva 15 giorni fissi nel codice
+(`DEFAULT_PUBLICATION_DAYS`) e si potevano cambiare solo atto per atto. Ora i giorni per tipo
+sono un parametro della scuola: colonna jsonb `schools.albo_publication_days` (gruppo `ALBO` di
+`criteria.ts`, `GET`/`POST school/albo-settings`), scritta dalla presidenza con una riga in
+`audit_log`, letta dal personale. La costante resta solo come valore iniziale: un tipo che la
+scuola non ha mai impostato, o un valore salvato non più valido, vale 15. Chi pubblica può
+ancora indicare i giorni del singolo atto, che prevalgono. Una colonna jsonb e non una tabella:
+sono sei numeri, letti a ogni pubblicazione con la riga della scuola, e un tipo di atto nuovo
+non richiede di riscrivere i dati (vale il valore iniziale finché la scuola non sceglie).
+Migrazioni 0155-0156.

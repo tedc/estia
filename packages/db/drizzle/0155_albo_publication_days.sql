@@ -1,0 +1,1 @@
+ALTER TABLE "schools" ADD COLUMN "albo_publication_days" jsonb DEFAULT '{}'::jsonb NOT NULL;

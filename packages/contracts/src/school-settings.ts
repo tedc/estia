@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { PUBLIC_NOTICE_KINDS } from './albo';
 import { BODY_KINDS } from './bodies';
 import { RoleSchema } from './me';
 
@@ -183,3 +184,14 @@ export const CommunicationSettingsSchema = z.object({
   people: z.enum(PEOPLE_PUBLISH_RULES),
 });
 export type CommunicationSettings = z.infer<typeof CommunicationSettingsSchema>;
+
+const PublicationDays = z.number().int().min(1).max(366);
+
+/**
+ * Days an act stays on the albo by kind, when the publisher does not say otherwise: the
+ * regulation of the school's albo. Every kind has its value (the register starts from 15).
+ */
+export const AlboSettingsSchema = z.object({
+  daysByKind: z.record(z.enum(PUBLIC_NOTICE_KINDS), PublicationDays),
+});
+export type AlboSettings = z.infer<typeof AlboSettingsSchema>;

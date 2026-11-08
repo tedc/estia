@@ -4,6 +4,8 @@ import {
   DEFAULT_TRANSPARENCY_SECTIONS,
   isTransparencySlug,
   parentTransparencySlug,
+  publicationDays,
+  publicationDaysByKind,
   publicationPeriod,
   publicationReport,
   publicNoticeSignature,
@@ -22,6 +24,29 @@ describe('albo online', () => {
     });
     expect(publicationPeriod('2026-12-25', 15).until).toBe('2027-01-08');
     expect(publicationPeriod('2026-10-21', 1).until).toBe('2026-10-21');
+  });
+
+  it('uses the days the school chose for the kind, unless the publisher says otherwise', () => {
+    const school = publicationDaysByKind({ call: 30, ranking: 10 });
+    expect(school).toEqual({ ...DEFAULT_PUBLICATION_DAYS, call: 30, ranking: 10 });
+    expect(publicationDays('call', school)).toBe(30);
+    expect(publicationDays('decree', school)).toBe(15);
+    expect(publicationDays('call', school, 7)).toBe(7);
+    expect(publicationDays('ranking', DEFAULT_PUBLICATION_DAYS)).toBe(15);
+  });
+
+  it('keeps the starting value where the stored choice is missing or not acceptable', () => {
+    expect(publicationDaysByKind({})).toEqual(DEFAULT_PUBLICATION_DAYS);
+    const school = publicationDaysByKind({
+      decree: 0,
+      call: 400,
+      ranking: 2.5,
+      award: '20',
+      other: 366,
+      unknown: 12,
+    });
+    expect(school).toEqual({ ...DEFAULT_PUBLICATION_DAYS, other: 366 });
+    expect(Object.keys(school)).not.toContain('unknown');
   });
 
   it('derives the state from the dates: archived the day after the period', () => {

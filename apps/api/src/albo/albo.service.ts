@@ -21,10 +21,10 @@ import {
   users,
 } from '@registro/db';
 import {
-  DEFAULT_PUBLICATION_DAYS,
   deliberationReference,
   newId,
   protocolYearOf,
+  publicationDays,
   publicationPeriod,
   publicationReport,
   publicNoticeSignature,
@@ -39,6 +39,7 @@ import { STORAGE } from '../common/tokens';
 import { mayReadReserved } from '../protocol/reserved';
 import { cancellationBy, cancellationOf } from '../register/cancellation';
 import type { SchoolContext } from '../school-context/school-context';
+import { alboPublicationDaysOf } from '../school-settings/criteria';
 import type { FileStorage } from '../storage/file-storage';
 
 /**
@@ -145,9 +146,11 @@ export class AlboService {
         'publication_in_the_past',
         'La pubblicazione non può iniziare prima di oggi.',
       );
-    const period = publicationPeriod(from, input.days ?? DEFAULT_PUBLICATION_DAYS[input.kind]);
     return this.actions.write(ctx, async (tx) => {
       await requireReferences(tx, input);
+      // The school's days for the kind (regulation of its albo), unless the publisher says.
+      const days = publicationDays(input.kind, await alboPublicationDaysOf(tx), input.days);
+      const period = publicationPeriod(from, days);
       // A deliberation goes on the albo once (an annulled act may be published again).
       if (input.deliberationId) {
         await lockAct(tx, 'albo_deliberation', input.deliberationId);
