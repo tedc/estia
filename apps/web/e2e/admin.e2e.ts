@@ -564,6 +564,24 @@ test('calendario e parametri: la presidenza aggiunge una chiusura e vede i param
   await expectAccessible(page);
 });
 
+test('parametri: la presidenza sceglie chi decide ferie e permessi del personale', async ({
+  page,
+}) => {
+  await signInWithPassword(page, demo().principalEmail);
+  await page.waitForURL(/\/(oggi|segreteria)$/);
+  await page.goto('/segreteria/parametri');
+  const block = page.getByRole('region', { name: 'Chi decide ferie e permessi' });
+  await expect(block.getByText('Profili ATA che passano dal DSGA')).toBeVisible();
+  await pick(block, 'Domande del personale ATA', 'principal');
+  await expect(block.getByText('Il dirigente decide per tutto il personale ATA.')).toBeVisible();
+  await block.getByRole('button', { name: 'Salva' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Scelta salvata' })).toBeVisible();
+  await expectAccessible(page);
+  await pick(block, 'Domande del personale ATA', 'dsga');
+  await block.getByRole('button', { name: 'Salva' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Scelta salvata' }).last()).toBeVisible();
+});
+
 test('recupero: la segreteria crea uno sportello, il docente registra un incontro, la famiglia lo vede', async ({
   page,
   context,

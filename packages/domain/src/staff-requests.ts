@@ -4,7 +4,7 @@ import type { Role, StaffAbsenceKind, StaffRequestKind } from './vocabulary';
 /**
  * The personnel desk (sportello del personale): a member of staff asks for ferie, permits and
  * leaves, notifies an illness or the participation in a strike. A request is decided once by the
- * principal (teachers) or the DSGA (ATA personnel); an illness notice and a strike are recorded
+ * principal, the vicario or the DSGA, as the school chose (`StaffDeciderPolicy`); an illness notice and a strike are recorded
  * at once. The approval becomes a staff absence, so the hours left uncovered reach the cover
  * dashboard; a short permit also becomes minutes owed in the hour bank.
  */
@@ -44,7 +44,7 @@ export const DEFAULT_STAFF_LEAVE_RULES: StaffLeaveRules = {
   teacherHolidayLessonDays: 6,
 };
 
-/** The ATA personnel (administrative, technical, auxiliary), whose requests the DSGA decides. */
+/** The ATA personnel (administrative, technical, auxiliary). */
 export const ATA_ROLES: readonly Role[] = [
   'secretary',
   'admin_assistant_students',
@@ -53,17 +53,63 @@ export const ATA_ROLES: readonly Role[] = [
   'school_assistant',
 ];
 
+/** Who a request waits for: the principal, the DSGA, or the vicario on the principal's delegation. */
+export type StaffRequestDeciderRole = 'principal' | 'dsga' | 'vice_principal';
+
 /**
- * Who decides the requests of a person with these roles: the DSGA for the ATA personnel, the
- * principal for the teachers and for the DSGA. `null` for the principal, whose absences are not
- * decided inside the school.
+ * Who decides the requests of the personnel in this school: a choice of the school. The CCNL
+ * 2006-09 (art. 13, c. 11) has the ferie of the ATA granted by the principal after hearing the
+ * DSGA, and many schools leave the decision to the DSGA; the principal may delegate the teachers'
+ * requests to the vicario (D.Lgs. 165/2001, art. 25, c. 5).
  */
-export function staffRequestDecider(roles: readonly Role[]): 'principal' | 'dsga' | null {
+export interface StaffDeciderPolicy {
+  /** Who decides the requests of the ATA personnel. */
+  ata: 'dsga' | 'principal';
+  /** Who decides the requests of the teachers: the principal or the vicario (`deputy`). */
+  teachers: 'principal' | 'deputy';
+  /** The ATA roles whose requests pass through the DSGA, when `ata` is `dsga`. */
+  dsgaRoles: readonly Role[];
+}
+
+/** The register's starting point: the DSGA for every ATA role, the principal for the teachers. */
+export const DEFAULT_STAFF_DECIDER_POLICY: StaffDeciderPolicy = {
+  ata: 'dsga',
+  teachers: 'principal',
+  dsgaRoles: ATA_ROLES,
+};
+
+export type StaffDeciderPolicyRefusal = 'not_an_ata_role';
+
+/** Only ATA roles can pass through the DSGA. */
+export function checkStaffDeciderPolicy(
+  policy: StaffDeciderPolicy,
+): { ok: true } | { ok: false; reason: StaffDeciderPolicyRefusal } {
+  return policy.dsgaRoles.every((r) => ATA_ROLES.includes(r))
+    ? { ok: true }
+    : { ok: false, reason: 'not_an_ata_role' };
+}
+
+/**
+ * Who decides the requests of a person with these roles, by the school's policy: for the ATA
+ * personnel the DSGA (if one of their roles passes through the DSGA) or the principal; for the
+ * teachers the principal or the vicario, who never decides his own; the principal for the DSGA.
+ * `null` for the principal, whose absences are not decided inside the school.
+ */
+export function staffRequestDecider(
+  roles: readonly Role[],
+  policy: StaffDeciderPolicy,
+): StaffRequestDeciderRole | null {
   if (roles.includes('principal')) return null;
   if (roles.includes('dsga')) return 'principal';
-  const ata = roles.some((r) => ATA_ROLES.includes(r));
+  const ata = roles.filter((r) => ATA_ROLES.includes(r));
   const teaches = roles.some((r) => !ATA_ROLES.includes(r) && r !== 'guardian' && r !== 'student');
-  return ata && !teaches ? 'dsga' : 'principal';
+  if (ata.length > 0 && !teaches)
+    return policy.ata === 'dsga' && ata.some((r) => policy.dsgaRoles.includes(r))
+      ? 'dsga'
+      : 'principal';
+  return policy.teachers === 'deputy' && !roles.includes('vice_principal')
+    ? 'vice_principal'
+    : 'principal';
 }
 
 /** An illness notice and a strike are communicated, not asked for: nobody approves them. */

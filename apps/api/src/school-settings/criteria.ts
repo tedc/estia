@@ -6,12 +6,14 @@ import type {
   OrganisationSettings,
   RiskSettings,
   ScrutinySettings,
+  StaffDeciderSettings,
   StaffLeaveSettings,
   TextbookCapsSettings,
   TripSettings,
 } from '@registro/contracts';
 import { schools, type TenantTransaction } from '@registro/db';
 import {
+  ATA_ROLES,
   type BodyKind,
   type CoverCriterion,
   checkCoverCriteria,
@@ -19,11 +21,13 @@ import {
   DEFAULT_HOURS_REQUIREMENTS,
   DEFAULT_QUORUM_RULES,
   DEFAULT_RISK_THRESHOLDS,
+  DEFAULT_STAFF_DECIDER_POLICY,
   DEFAULT_STAFF_LEAVE_RULES,
   DEFAULT_TIE_RULE,
   type HoursRequirement,
   type QuorumRule,
   type RiskThresholds,
+  type StaffDeciderPolicy,
   type StaffLeaveRules,
   type TieRule,
 } from '@registro/domain';
@@ -158,6 +162,32 @@ export const COVER: CriteriaGroup<CoverSettings> = {
   read: (s) => ({ criteria: knownCriteria(s.coverCriteria) }),
   write: (i) => ({ coverCriteria: [...i.criteria] }),
 };
+
+/**
+ * Who decides the requests of the personnel desk: the school's choice (CONF-1). A request keeps
+ * the decider it had when submitted; a role the register no longer counts as ATA is skipped.
+ */
+export const STAFF_DECIDERS: CriteriaGroup<StaffDeciderSettings> = {
+  action: 'school.staff_decider_settings',
+  read: (s) => ({
+    ata: s.staffAtaDecider === 'principal' ? 'principal' : 'dsga',
+    teachers: s.staffTeacherDecider === 'deputy' ? 'deputy' : 'principal',
+    dsgaRoles: ATA_ROLES.filter((r) =>
+      s.staffDsgaRoles.includes(r),
+    ) as StaffDeciderSettings['dsgaRoles'],
+  }),
+  write: (i) => ({
+    staffAtaDecider: i.ata,
+    staffTeacherDecider: i.teachers,
+    staffDsgaRoles: ATA_ROLES.filter((r) => (i.dsgaRoles as readonly string[]).includes(r)),
+  }),
+};
+
+/** Who decides the requests of the personnel in the school of the transaction. */
+export async function staffDeciderPolicyOf(tx: TenantTransaction): Promise<StaffDeciderPolicy> {
+  const school = await schoolOf(tx);
+  return school ? STAFF_DECIDERS.read(school) : DEFAULT_STAFF_DECIDER_POLICY;
+}
 
 function knownCriteria(stored: readonly string[]): CoverCriterion[] {
   const known = stored.filter((c) => checkCoverCriteria([c]).ok);

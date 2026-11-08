@@ -16,7 +16,8 @@ import { useLoad } from '@/components/use-load';
 import { formatInstant, STAFF_REQUEST_KIND_LABELS } from '@/lib/format';
 
 /**
- * The requests of the personnel desk to decide: the principal decides those of the teachers and
+ * The requests of the personnel desk to decide, as the school chose who decides (CONF-1); by
+ * default the principal decides those of the teachers and
  * of the DSGA, the DSGA those of the ATA personnel. An approved absence leaves hours to cover,
  * which the presidenza assigns in «Supplenze».
  */
@@ -25,7 +26,10 @@ export default function DecideRequestsPage() {
   const toast = useToast();
   const [rejecting, setRejecting] = useState<StaffRequest | null>(null);
   const [approved, setApproved] = useState<StaffRequest | null>(null);
-  const decides = can.has('staff_requests.decide_teachers') || can.has('staff_requests.decide_ata');
+  const decides =
+    can.has('staff_requests.decide_teachers') ||
+    can.has('staff_requests.decide_ata') ||
+    can.roles.includes('vice_principal');
   const { data, error, reload } = useLoad(
     () =>
       decides
@@ -93,8 +97,8 @@ export default function DecideRequestsPage() {
       ) : null}
       {!decides ? (
         <Empty title="Non decidi domande del personale.">
-          Le decide il dirigente (docenti e DSGA) o il DSGA (personale ATA). Le tue domande sono in
-          «Le mie domande».
+          Le decide chi ha scelto la scuola in «Parametri»: il dirigente, il vicario o il DSGA. Le
+          tue domande sono in «Le mie domande».
         </Empty>
       ) : queue.length === 0 ? (
         <Empty title="Nessuna domanda da decidere.">
