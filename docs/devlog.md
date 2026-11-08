@@ -5,6 +5,15 @@ Breve: i dettagli stanno nei commit e nei documenti.
 
 
 
+## 2026-11-08: il preavviso di convocazione si sceglie per tipo di organo (CONF-9)
+
+Entrato: CONF-9. Preavviso di convocazione per tipo di organo (`schools.convocation_notice_by_kind`,
+`GET/POST school/convocation-settings`, `noticeDaysFor` nel dominio; un tipo assente usa il
+preavviso della scuola), blocco «Preavviso delle convocazioni» in `/segreteria/parametri`;
+migrazioni 0159-0160. `pnpm check` con il database verde (api 546 test), e2e web di
+`admin.e2e.ts` e di tutta la suite verdi (42). Aperto: il modulo di convocazione in `organi` dice
+ancora «meno preavviso di quello della scuola» invece dei giorni del tipo di organo.
+
 ## 2026-11-08: quali registri delle delibere legge tutto il personale lo sceglie la scuola (CONF-8)
 
 Entrato: CONF-8. Registri delle delibere letti da tutto il personale scelti dalla scuola

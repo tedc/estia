@@ -149,7 +149,7 @@
 | `meeting_minutes`      | `mmn`    | verbale della riunione in versioni, approvato una volta, poi niente più versioni |
 | `elections`            | `elc`    | risultati di un'elezione di rappresentanti (organo, classe, componente, seggi, data); niente voto online; si annulla |
 | `election_candidates`  | `ecd`    | candidato con i voti e se eletto (deciso dal dominio, sorteggio in caso di parità) |
-| `schools`              | —        | in più `convocation_notice_days` (giorni di preavviso, default 5) |
+| `schools`              | —        | in più `convocation_notice_days` (giorni di preavviso, default 5) e `convocation_notice_by_kind` (preavviso per tipo di organo, `{"school_council": 7}`; un tipo assente usa quello della scuola) |
 | `enrollments`          | —        | in più `end_reason` (trasferimento, ritiro, cambio di classe, fine anno, altro), `destination` e `end_note`; un cambio di classe chiude l'iscrizione il giorno prima e ne apre una nuova: lo storico resta e appelli, validità e scrutini seguono le date |
 | `resources`            | `res`    | aula o risorsa prenotabile (laboratorio, palestra, dispositivi), con plesso e capienza; si ritira con un annullamento |
 | `resource_bookings`    | `rbk`    | prenotazione [inizio, fine) con scopo e classe; due prenotazioni valide della stessa risorsa non si sovrappongono (exclusion constraint con `btree_gist`); si annulla |

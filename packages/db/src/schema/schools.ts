@@ -143,6 +143,12 @@ export const schools = pgTable(
     digestTime: text('digest_time').notNull().default('18:00'),
     // Days of notice for convening a collegial body (school regulations).
     convocationNoticeDays: smallint('convocation_notice_days').notNull().default(5),
+    // The notice by kind of body where the regulations set another ({"school_council": 7}); a
+    // kind left out uses convocation_notice_days.
+    convocationNoticeByKind: jsonb('convocation_notice_by_kind')
+      .$type<Record<string, number>>()
+      .notNull()
+      .default({}),
     // Deadlines of PEI, PDP and PFI as MM-DD; null = the default of the domain
     // (packages/domain/src/student-plans.ts › DEFAULT_PLAN_DEADLINES).
     peiInitialDueOn: text('pei_initial_due_on'),
@@ -174,6 +180,10 @@ export const schools = pgTable(
     ),
     check('schools_digest_time_check', sql`${t.digestTime} ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'`),
     check('schools_convocation_notice_check', sql`${t.convocationNoticeDays} between 0 and 60`),
+    check(
+      'schools_convocation_notice_by_kind_check',
+      sql`jsonb_typeof(${t.convocationNoticeByKind}) = 'object'`,
+    ),
     check(
       'schools_plan_deadlines_check',
       sql`${sql.join(

@@ -5,6 +5,8 @@ import {
   AlboSettingsSchema,
   type CommunicationSettings,
   CommunicationSettingsSchema,
+  type ConvocationSettings,
+  ConvocationSettingsSchema,
   type CoverSettings,
   CoverSettingsSchema,
   type DeliberationSettings,
@@ -39,6 +41,7 @@ import { CurrentSchool, SchoolContextGuard } from '../school-context/school-cont
 import {
   ALBO,
   COMMUNICATIONS,
+  CONVOCATION,
   COVER,
   DELIBERATIONS,
   GRADE_SCALE,
@@ -118,6 +121,21 @@ export class SchoolSettingsController {
     @Body(new ZodValidationPipe(OrganisationSettingsSchema)) body: OrganisationSettings,
   ) {
     return this.settings.updateCriteria(ctx, ORGANISATION, body);
+  }
+
+  /** Notice of the regulations by kind of body; a kind left out uses the school's notice. */
+  @Get('convocation-settings')
+  @ApiOkResponse({ schema: openApiSchema(ConvocationSettingsSchema) })
+  convocation(@CurrentSchool() ctx: SchoolContext) {
+    return this.settings.criteria(ctx, CONVOCATION);
+  }
+
+  @Post('convocation-settings')
+  updateConvocation(
+    @CurrentSchool() ctx: SchoolContext,
+    @Body(new ZodValidationPipe(ConvocationSettingsSchema)) body: ConvocationSettings,
+  ) {
+    return this.settings.updateCriteria(ctx, CONVOCATION, body);
   }
 
   /** Thresholds of the dropout-risk signals. */

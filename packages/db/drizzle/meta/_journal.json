@@ -1114,6 +1114,20 @@
       "when": 1794142401500,
       "tag": "0158_school_public_registers_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 159,
+      "version": "7",
+      "when": 1794142832167,
+      "tag": "0159_convocation_notice_by_kind",
+      "breakpoints": true
+    },
+    {
+      "idx": 160,
+      "version": "7",
+      "when": 1794142834211,
+      "tag": "0160_convocation_notice_by_kind_rls",
+      "breakpoints": true
     }
   ]
 }

@@ -2,7 +2,9 @@
 
 import {
   AssessmentLimitsSchema,
+  BODY_KINDS,
   BodySchema,
+  ConvocationSettingsSchema,
   DeliberationSchema,
   GuardianSettingsSchema,
   OrganisationSettingsSchema,
@@ -15,7 +17,7 @@ import { useToast } from '@/components/toast';
 import { Block, ErrorNote, Loading, PageHead } from '@/components/ui';
 import { useLoad } from '@/components/use-load';
 import { useCurrentYear } from '@/components/use-year';
-import { formatDate } from '@/lib/format';
+import { BODY_KIND_LABELS, formatDate } from '@/lib/format';
 import { CommunicationSettingsBlock } from './communication-settings-block';
 import { DeliberationSettingsBlock } from './deliberation-settings-block';
 import { NoteCategoriesBlock } from './note-categories-block';
@@ -38,7 +40,8 @@ const DEADLINES = [
  * absences and dropping out are flagged, who decides ferie and permits, who publishes
  * communications to whom, the deadlines of PEI, PDP and PFI, how the register notifies whoever
  * has not chosen, the categories of note, the regulations of the collegial bodies (who reads
- * which register of deliberations).
+ * which register of deliberations), the notice for convening the collegial bodies (one for the
+ * school, another for a kind of body).
  * The calendar and the hours for messages have their own pages.
  */
 export default function SchoolSettingsPage() {
@@ -46,11 +49,12 @@ export default function SchoolSettingsPage() {
   const toast = useToast();
   const { year } = useCurrentYear();
   const { data, error, reload } = useLoad(async () => {
-    const [deadlines, limits, guardians, organisation, bodies] = await Promise.all([
+    const [deadlines, limits, guardians, organisation, convocation, bodies] = await Promise.all([
       call('/school/plan-deadlines', { schema: PlanDeadlinesSchema }).catch(() => null),
       call('/school/assessment-limits', { schema: AssessmentLimitsSchema }),
       call('/school/guardian-settings', { schema: GuardianSettingsSchema }),
       call('/school/organisation-settings', { schema: OrganisationSettingsSchema }),
+      call('/school/convocation-settings', { schema: ConvocationSettingsSchema }),
       year
         ? call(`/bodies?schoolYearId=${year.id}`, { schema: z.array(BodySchema) })
         : Promise.resolve([]),
@@ -67,11 +71,35 @@ export default function SchoolSettingsPage() {
     )
       .flat()
       .filter((d) => d.outcome === 'approved' && !d.cancellation);
-    return { deadlines, limits, guardians, organisation, deliberations };
+    return { deadlines, limits, guardians, organisation, convocation, deliberations };
   }, [call, year?.id]);
 
   async function post(path: string, body: unknown, done: string) {
     if (await toast.run(() => call(path, { method: 'POST', body }), done)) void reload();
+  }
+
+  /** The school's notice, then the notice of each kind (blank: the school's). */
+  async function saveNotice(f: FormData) {
+    if (!data) return;
+    const schoolDays = Number(f.get('convocationNoticeDays'));
+    const noticeDaysByKind = Object.fromEntries(
+      BODY_KINDS.flatMap((kind) => {
+        const v = String(f.get(`notice-${kind}`) ?? '').trim();
+        return v ? [[kind, Number(v)]] : [];
+      }),
+    );
+    const saved = await toast.run(async () => {
+      if (schoolDays !== data.organisation.convocationNoticeDays)
+        await call('/school/organisation-settings', {
+          method: 'POST',
+          body: { ...data.organisation, convocationNoticeDays: schoolDays },
+        });
+      return call('/school/convocation-settings', {
+        method: 'POST',
+        body: { noticeDaysByKind },
+      });
+    }, 'Preavviso delle convocazioni salvato');
+    if (saved) void reload();
   }
 
   if (error) return <ErrorNote error={error} retry={reload} />;
@@ -258,6 +286,60 @@ export default function SchoolSettingsPage() {
               disabled={!can.presidenza}
             >
               Salva
+            </button>
+          </form>
+        </Block>
+        <Block
+          title="Preavviso delle convocazioni"
+          hint="Giorni prima della seduta, come nel regolamento; meno solo con il motivo dell’urgenza"
+        >
+          <form
+            className="form"
+            style={{ marginTop: 12 }}
+            onSubmit={(e) => {
+              e.preventDefault();
+              void saveNotice(new FormData(e.currentTarget));
+            }}
+          >
+            <label className="field">
+              Preavviso della scuola, in giorni
+              <input
+                type="number"
+                name="convocationNoticeDays"
+                min={0}
+                max={60}
+                required
+                defaultValue={data.organisation.convocationNoticeDays}
+              />
+            </label>
+            <fieldset className="form" style={{ border: 0, padding: 0, margin: 0 }}>
+              <legend className="label">
+                Per tipo di organo, se il regolamento ne fissa un altro (vuoto = quello della
+                scuola)
+              </legend>
+              <div className="form-row">
+                {BODY_KINDS.map((kind) => (
+                  <label key={kind} className="field">
+                    {BODY_KIND_LABELS[kind] ?? kind}
+                    <input
+                      type="number"
+                      name={`notice-${kind}`}
+                      min={0}
+                      max={60}
+                      placeholder={String(data.organisation.convocationNoticeDays)}
+                      defaultValue={data.convocation.noticeDaysByKind[kind] ?? ''}
+                    />
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+            <button
+              type="submit"
+              className="btn small"
+              style={{ width: 'fit-content' }}
+              disabled={!can.presidenza}
+            >
+              Salva il preavviso
             </button>
           </form>
         </Block>

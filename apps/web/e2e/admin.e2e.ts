@@ -582,6 +582,17 @@ test('calendario e parametri: la presidenza aggiunge una chiusura e vede i param
   await page.goto('/segreteria/parametri');
   await expect(page.getByRole('heading', { name: 'Scadenze di PEI, PDP e PFI' })).toBeVisible();
   await expectAccessible(page);
+  // CONF-9: the regulations set another notice for the Consiglio d’istituto; then back to none.
+  const notice = page.locator('form').filter({ hasText: 'Preavviso della scuola, in giorni' });
+  const councilNotice = notice.getByLabel('Consiglio d’istituto', { exact: true });
+  for (const value of ['7', '']) {
+    await councilNotice.fill(value);
+    await notice.getByRole('button', { name: 'Salva il preavviso' }).click();
+    await expect(
+      page.getByRole('status').filter({ hasText: 'Preavviso delle convocazioni salvato' }).last(),
+    ).toBeVisible();
+    await expect(councilNotice).toHaveValue(value);
+  }
   // CONF-3: the school decides how whoever has not chosen is notified, then goes back.
   const absenceByEmail = 'Un’assenza, un ritardo o un’uscita, Email';
   await pick(page, absenceByEmail, 'immediate');

@@ -1,6 +1,7 @@
 import type {
   AlboSettings,
   CommunicationSettings,
+  ConvocationSettings,
   CoverSettings,
   DeliberationSettings,
   GradeScaleSettings,
@@ -20,9 +21,11 @@ import {
   type BodyKind,
   CAMPUS_PUBLISH_RULES,
   CLASS_PUBLISH_RULES,
+  type ConvocationNoticeRules,
   type CoverCriterion,
   checkCoverCriteria,
   DEFAULT_ATTENDANCE_OPTIONS,
+  DEFAULT_CONVOCATION_NOTICE_RULES,
   DEFAULT_COVER_CRITERIA,
   DEFAULT_DISABILITY_COMPANION_RATIO,
   DEFAULT_HOURS_REQUIREMENTS,
@@ -35,6 +38,7 @@ import {
   DEFAULT_STAFF_LEAVE_RULES,
   DEFAULT_TIE_RULE,
   type HoursRequirement,
+  knownNoticeByKind,
   PEOPLE_PUBLISH_RULES,
   type PublicNoticeKind,
   type PublishPolicy,
@@ -90,6 +94,26 @@ export const ORGANISATION: CriteriaGroup<OrganisationSettings> = {
     tripDisabilityCompanionRatio: i.tripDisabilityCompanionRatio,
   }),
 };
+
+/**
+ * The notice of the regulations by kind of body: a kind left out uses the school's notice
+ * (ORGANISATION). Writing replaces the whole map.
+ */
+export const CONVOCATION: CriteriaGroup<ConvocationSettings> = {
+  action: 'school.convocation_settings',
+  read: (s) => ({ noticeDaysByKind: knownNoticeByKind(s.convocationNoticeByKind) }),
+  write: (i) => ({ convocationNoticeByKind: knownNoticeByKind(i.noticeDaysByKind) }),
+};
+
+/** The notice of convocations in the school of the transaction, for `noticeDaysFor`. */
+export async function convocationNoticeOf(tx: TenantTransaction): Promise<ConvocationNoticeRules> {
+  const school = await schoolOf(tx);
+  if (!school) return DEFAULT_CONVOCATION_NOTICE_RULES;
+  return {
+    defaultDays: school.convocationNoticeDays,
+    byKind: CONVOCATION.read(school).noticeDaysByKind,
+  };
+}
 
 export const RISK: CriteriaGroup<RiskSettings> = {
   action: 'school.risk_settings',

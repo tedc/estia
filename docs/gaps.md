@@ -89,7 +89,6 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | ID | Scheda | Livello | Chi |
 |----|--------|---------|-----|
 | [SUB-6](tasks/SUB-6.md) | Anticipi, entrate posticipate e uscite anticipate nel cruscotto delle supplenze | difficile | — |
-| [CONF-9](tasks/CONF-9.md) | Preavviso di convocazione per tipo di organo | facile | — |
 | [CONF-10](tasks/CONF-10.md) | Modello del verbale di scrutinio ed etichette degli esiti | media | — |
 | [TXT-3](tasks/TXT-3.md) | Comodato d'uso dei libri e contributi | difficile | — |
 | [TXT-4](tasks/TXT-4.md) | Pubblicazione delle adozioni ed esportazione per librerie ed editori | media | — |
@@ -297,6 +296,7 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | CONF-6: gli accompagnatori in più per gli studenti con disabilità nelle uscite li sceglie la scuola (1 per studente predefinito, vuoto = nessuno in automatico) | 2026-11-08 |
 | CONF-7: i giorni di pubblicazione all'albo per tipo di atto li sceglie la scuola (15 predefinito, chi pubblica può ancora indicarli per il singolo atto) | 2026-11-08 |
 | CONF-8: quali registri delle delibere legge tutto il personale lo sceglie la scuola (collegio, consiglio e giunta predefiniti; mai il GLO) | 2026-11-08 |
+| CONF-9: il preavviso di convocazione si sceglie per tipo di organo (vuoto = quello della scuola) | 2026-11-08 |
 | SUB-4: cruscotto delle supplenze per plesso («verifica la sede») e ore a disposizione con il tipo (ora «D», potenziamento, progetto) | 2026-11-07 |
 | SUB-1: avviso al supplente (subito, anche email) con presa visione, visibile nel cruscotto | 2026-11-07 |
 | ORA-4 (prima parte): schermata `/segreteria/orario/generatore` con dati, bozze per classe, docente e aula, pubblicazione | 2026-11-07 |

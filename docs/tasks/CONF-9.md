@@ -10,3 +10,5 @@
 - Fatto quando: oggi un solo preavviso per tutta la scuola, mentre i regolamenti ne fissano uno per organo. Colonna facoltativa `collegial_bodies.notice_days` che, vuota, ricade sul valore della scuola (o una mappa per tipo su `schools`), passata a `checkConvocation`. La presidenza la cambia da una schermata, ogni modifica finisce in `audit_log`.
 
 Trovata dalla revisione dell'8/11 delle scelte della scuola fisse nel codice (`docs/decisions.md`).
+
+Fatto il 8/11: mappa per tipo `schools.convocation_notice_by_kind` (un tipo assente usa il preavviso della scuola), `noticeDaysFor` passato a `checkConvocation`, `GET/POST school/convocation-settings`, blocco in «Parametri della scuola».

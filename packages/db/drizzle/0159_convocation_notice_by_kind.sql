@@ -1,0 +1,2 @@
+ALTER TABLE "schools" ADD COLUMN "convocation_notice_by_kind" jsonb DEFAULT '{}'::jsonb NOT NULL;--> statement-breakpoint
+ALTER TABLE "schools" ADD CONSTRAINT "schools_convocation_notice_by_kind_check" CHECK (jsonb_typeof("schools"."convocation_notice_by_kind") = 'object');

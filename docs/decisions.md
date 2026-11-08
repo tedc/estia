@@ -1999,3 +1999,16 @@ non cancella la scelta. Il GLO resta sempre fuori dalla scelta: i suoi atti rigu
 disabilità di un solo studente (D.I. 182/2020, GDPR art. 9), quindi il contratto lo rifiuta
 (400), il dominio (`isPublicRegister`) non lo apre mai e un vincolo del database lo esclude.
 Migrazioni 0157-0158.
+
+## 2026-11-08 — Il preavviso di convocazione si sceglie per tipo di organo (CONF-9)
+
+Un solo preavviso per la scuola non bastava: i regolamenti ne fissano spesso uno per organo
+(sette giorni per il consiglio d'istituto, cinque per il collegio, meno per i consigli di
+classe). La scuola tiene il suo preavviso (`schools.convocation_notice_days`) e ne aggiunge uno
+per tipo di organo dove il regolamento ne fissa un altro (`schools.convocation_notice_by_kind`,
+una mappa `{"school_council": 7}`); un tipo assente usa quello della scuola. Scartata la colonna
+`collegial_bodies.notice_days`: andrebbe ripetuta su ogni consiglio di classe di ogni anno. Il
+dominio sceglie il preavviso (`noticeDaysFor`) e lo passa a `checkConvocation`; la presidenza lo
+cambia in «Parametri della scuola» (`GET/POST school/convocation-settings`), ogni modifica in
+`audit_log` (`school.convocation_settings`). Un tipo che il registro non conosce più si ignora.
+Migrazioni 0159-0160.

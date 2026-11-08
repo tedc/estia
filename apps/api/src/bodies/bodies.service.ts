@@ -30,7 +30,6 @@ import {
   meetingAttendance,
   meetingMinutes,
   memberships,
-  schools,
   students,
   type TenantTransaction,
   teachings,
@@ -45,6 +44,7 @@ import {
   meetingMinutesDraft,
   minutesOfPoints,
   newId,
+  noticeDaysFor,
   pointsOfMinutes,
 } from '@registro/domain';
 import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, lte, or } from 'drizzle-orm';
@@ -64,6 +64,7 @@ import { lockAct } from '../common/locks';
 import { notify } from '../common/notify';
 import { cancellationBy, cancellationOf } from '../register/cancellation';
 import type { SchoolContext } from '../school-context/school-context';
+import { convocationNoticeOf } from '../school-settings/criteria';
 
 type BodyRow = typeof collegialBodies.$inferSelect;
 
@@ -377,11 +378,10 @@ export class BodiesService {
     return this.actions.write(ctx, async (tx) => {
       const body = await this.body(tx, bodyId);
       await requireBodyRole(tx, ctx, body, 'convene');
-      const [school] = await tx.select({ notice: schools.convocationNoticeDays }).from(schools);
       const check = checkConvocation({
         now: new Date(),
         scheduledAt: new Date(input.scheduledAt),
-        noticeDays: school?.notice ?? 5,
+        noticeDays: noticeDaysFor(body.kind, await convocationNoticeOf(tx)),
         urgent: Boolean(input.urgentReason),
         agendaItems: input.agenda.length,
       });
