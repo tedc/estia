@@ -38,7 +38,6 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | [AUTH-7](tasks/AUTH-7.md) | Nomina del dirigente senza un dirigente uscente | umano | — (serve l'umano: amministrazione della piattaforma) |
 | [REG-3](tasks/REG-3.md) | Correzione tracciata degli argomenti di lezione | difficile | — |
 | [REG-6](tasks/REG-6.md) | Verifiche: tipi che contano e verifiche per gruppo | difficile | — |
-| [CONF-1](tasks/CONF-1.md) | Chi decide le richieste del personale | media | — |
 | [PRV-1](tasks/PRV-1.md) | La prova del compositore (`tools/verifiche`) allegata alla verifica in calendario | media | — |
 | [PRV-2](tasks/PRV-2.md) | I punteggi di «Correggi» come proposte di voto nel registro | difficile | — |
 | [REG-8](tasks/REG-8.md) | Provvedimenti: Statuto vigente dopo la L. 150/2024 | umano | — (serve un esperto: il testo vigente dello Statuto) |
@@ -297,6 +296,7 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | COMP-1: budget del MOF (assegnazioni, variazioni motivate, voci della contrattazione) | 2026-11-03 |
 | COMP-2: nomine del DS sul budget, protocollate, accettate o rifiutate dal personale nel registro | 2026-11-03 |
 | PERS-8: fascicolo del personale (stato giuridico con la storia, titoli, fascicolo personale nel protocollo) | 2026-11-04 |
+| CONF-1: chi decide ferie e permessi lo sceglie la scuola (ATA: DSGA o dirigente; docenti: dirigente o vicario su delega del solo dirigente) | 2026-11-08 |
 | SUB-4: cruscotto delle supplenze per plesso («verifica la sede») e ore a disposizione con il tipo (ora «D», potenziamento, progetto) | 2026-11-07 |
 | SUB-1: avviso al supplente (subito, anche email) con presa visione, visibile nel cruscotto | 2026-11-07 |
 | ORA-4 (prima parte): schermata `/segreteria/orario/generatore` con dati, bozze per classe, docente e aula, pubblicazione | 2026-11-07 |

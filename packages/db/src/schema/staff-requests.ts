@@ -41,7 +41,8 @@ export const staffRequests = pgTable(
     certificateProtocol: text('certificate_protocol'),
     // A strike: the circular that asked for the adhesion.
     communicationId: text('communication_id'),
-    // Fixed at submission: the principal for teachers (and the DSGA), the DSGA for the ATA.
+    // Fixed at submission by the school's choice (schools.staff_*_decider): the principal, the
+    // DSGA, or the vicario on the principal's delegation.
     deciderRole: roleEnum('decider_role').notNull(),
     status: staffRequestStatusEnum('status').notNull().default('pending'),
     protocolEntryId: text('protocol_entry_id').notNull(),
@@ -79,7 +80,10 @@ export const staffRequests = pgTable(
       'staff_requests_communication_check',
       sql`${t.communicationId} is null or ${t.kind} = 'strike'`,
     ),
-    check('staff_requests_decider_check', sql`${t.deciderRole} in ('principal', 'dsga')`),
+    check(
+      'staff_requests_decider_check',
+      sql`${t.deciderRole} in ('principal', 'dsga', 'vice_principal')`,
+    ),
     check(
       'staff_requests_status_check',
       sql`(${t.kind} in ('illness', 'strike')) = (${t.status} = 'recorded')`,

@@ -18,16 +18,17 @@ Titillium Web, colori del Ministero (`#0066CC`, `#003366`), icone Phosphor, cont
 su React Aria in tutte le schermate (`apps/web/src/components/fields.tsx`; negli e2e `pick`,
 `fillDate`, `fillTime` di `apps/web/e2e/fixtures.ts`). Dettagli: `docs/ui-design.md`.
 
-Migrazioni fino a 0142. `pnpm check` verde l'8/11 con il database attivo: dominio 441, db 119,
-api 508, web 9. E2e della webapp rilanciati l'8/11 **in dev**, contro API e web già accesi sulla
+Migrazioni fino a 0144. `pnpm check` verde l'8/11 con il database attivo: dominio 445, db 121,
+api 514, web 9. E2e della webapp rilanciati l'8/11 **in dev**, contro API e web già accesi sulla
 3101/3100 (`reuseExistingServer`: la build non serve): tutti verdi; `/organigramma` non ha ancora
 un e2e. Il commit rilancia `pnpm check` da solo.
 
 ## Prossima azione
 
 **Regola dell'umano (8/11): niente scelte della scuola fisse nel codice** (`AGENTS.md` §7). Il
-cruscotto delle supplenze ora si configura (tipi di ora e criteri in ordine). Prossimo: le schede
-`CONF-1`…`CONF-10` (scelte fisse trovate dalla revisione), una alla volta, poi SUB-6.
+cruscotto delle supplenze ora si configura (tipi di ora e criteri in ordine). CONF-1 fatta l'8/11 (chi decide
+ferie e permessi, lo cambia solo il dirigente; migrazioni 0143-0144). Prossimo: le schede
+`CONF-2`…`CONF-10` (scelte fisse trovate dalla revisione), una alla volta, poi SUB-6.
 
 0. **Generatore dell'orario** (richiesta dell'umano del 4/11, `docs/plans/2026-11-04-generatore-orario.md`):
    motore (ORA-1), dati (ORA-2), bozze dal worker (ORA-3), schermata e pubblicazione

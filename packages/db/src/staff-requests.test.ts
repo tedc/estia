@@ -12,6 +12,7 @@ import {
 import {
   protocolClasses,
   protocolEntries,
+  schools,
   staffAbsences,
   staffContracts,
   staffRequests,
@@ -173,6 +174,35 @@ describe.skipIf(!HAS_TEST_DATABASE)('staff requests', () => {
           .where(eq(staffRequests.id, withdrawn.id)),
       ),
     ).toMatch(/permission denied/);
+  });
+
+  it('waits for the vicario when the school delegates the teachers to him (CONF-1)', async () => {
+    expect(
+      await run((tx) =>
+        tx.insert(staffRequests).values(request({ deciderRole: 'vice_principal' })),
+      ),
+    ).toBe('no error');
+  });
+
+  it('lets the school choose who decides, within the known choices (CONF-1)', async () => {
+    const choose = (set: Partial<typeof schools.$inferInsert>) =>
+      run((tx) => tx.update(schools).set(set).where(eq(schools.id, a.school.id)));
+    expect(
+      await choose({
+        staffAtaDecider: 'principal',
+        staffTeacherDecider: 'deputy',
+        staffDsgaRoles: ['school_assistant'],
+      }),
+    ).toBe('no error');
+    expect(await choose({ staffAtaDecider: 'secretary' })).toMatch(
+      /schools_staff_ata_decider_check/,
+    );
+    expect(await choose({ staffTeacherDecider: 'dsga' })).toMatch(
+      /schools_staff_teacher_decider_check/,
+    );
+    expect(await choose({ staffAtaDecider: 'dsga', staffTeacherDecider: 'principal' })).toBe(
+      'no error',
+    );
   });
 
   it('stays inside its school', async () => {

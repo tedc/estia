@@ -1873,3 +1873,25 @@ chiunque vuole codare per la scuola». Supera la voce del 7/11 sulle ore a dispo
 - Regola per chi scrive codice: prima di fissare un ordine, una categoria o una soglia, chiedersi
   se un'altra scuola potrebbe sceglierla diversamente; se sì, è un parametro della scuola con un
   valore iniziale. La revisione dell'8/11 ha trovato altre 11 scelte fisse: schede `CONF-1`…`CONF-10`, più REG-6 (i tipi di verifica che contano), che c'era già.
+
+## 2026-11-08 — Chi decide ferie e permessi lo sceglie la scuola (CONF-1)
+
+Fino a oggi le domande dello sportello del personale andavano sempre al DSGA per gli ATA e al
+dirigente per docenti e DSGA. Il CCNL 2006-09 (art. 13, c. 11) fa però concedere le ferie ATA
+al dirigente sentito il DSGA, e la delega del dirigente al vicario (D.Lgs. 165/2001, art. 25,
+c. 5) è una scelta della scuola. Ora sono parametri della scuola (`schools.staff_ata_decider`
+`dsga`|`principal`, `staff_teacher_decider` `principal`|`deputy`, `staff_dsga_roles`), con
+predefinito il comportamento di prima; ogni modifica va in `audit_log`
+(`school.staff_decider_settings`). `staffRequestDecider(roles, policy)` li riceve come parametro.
+Chi decide resta fissato sulla domanda alla presentazione: cambiare la scelta non sposta le domande
+già presentate. Con la delega le domande dei docenti aspettano il vicario (`decider_role =
+vice_principal`, deciso da chi ha il ruolo effettivo di vicario); il dirigente può sempre deciderle
+(la delega non gli toglie il potere) e il vicario non decide le proprie, che vanno al dirigente.
+
+- **Le cambia solo il dirigente**, non tutta la presidenza: la delega è un atto suo, e il vicario
+  non deve potersela dare da solo né un collaboratore spostare chi decide gli ATA. Per questo un
+  gruppo di `criteria.ts` può restringere chi lo scrive (`writers`, predefinito la presidenza);
+  `STAFF_DECIDERS` ha `writers: ['principal']`. Nella web il blocco «Chi decide ferie e permessi»
+  si modifica solo con il ruolo di dirigente.
+- La delega datata e protocollata di PERS-5 resta da fare e potrà sostituire o affiancare questa
+  scelta permanente.

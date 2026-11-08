@@ -12,3 +12,5 @@
 Da coordinare con PERS-5 (delega al vicario, oggi in `describe.skip`).
 
 Trovata dalla revisione dell'8/11 delle scelte della scuola fisse nel codice (`docs/decisions.md`).
+
+Fatto l’8/11: `staffRequestDecider(roles, policy)`, gruppo `STAFF_DECIDERS` (`GET`/`POST school/staff-decider-settings`) su tre colonne di `schools`, il vicario decide su delega (`decider_role = vice_principal`), blocco «Chi decide ferie e permessi» in Parametri; lo cambia solo il dirigente (la delega è un atto suo); migrazioni 0143-0144.

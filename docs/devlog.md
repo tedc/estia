@@ -5,6 +5,19 @@ Breve: i dettagli stanno nei commit e nei documenti.
 
 
 
+## 2026-11-08: chi decide ferie e permessi lo sceglie la scuola (CONF-1)
+
+Entrato: CONF-1. Colonne `schools.staff_ata_decider` (`dsga`|`principal`), `staff_teacher_decider`
+(`principal`|`deputy`) e `staff_dsga_roles`, `decider_role` anche `vice_principal` (0143-0144);
+`staffRequestDecider(roles, policy)`, gruppo `STAFF_DECIDERS` con `GET`/`POST
+school/staff-decider-settings` che **scrive solo il dirigente** (correzione della revisione: il
+vicario non può darsi la delega da solo; nuovo `writers` nei gruppi di `criteria.ts`); il vicario
+decide le domande delegate per ruolo effettivo; blocco «Chi decide ferie e permessi» in Parametri.
+`pnpm check` con il database: dominio 445, db 121, api 514, web 9; e2e web del blocco verde in dev.
+Aperto: «sentito il DSGA» non registrato; PERS-5 (delega datata) da conciliare con `deputy`; il
+vicario vede la voce di menu anche senza delega (coda vuota); e2e web «il docente di religione firma
+la lezione solo per il suo gruppo» rosso in dev oggi (domenica), non toccato da CONF-1.
+
 ## 2026-11-08: il cruscotto delle supplenze lo configura la scuola; revisione delle scelte fisse
 
 Entrato: tipi di ora a disposizione della scuola (`availability_types`, 0141-0142: nome, ordine,

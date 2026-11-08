@@ -94,8 +94,11 @@ export const StaffRequestSchema = z.object({
   reason: z.string().nullable(),
   certificateProtocol: z.string().nullable(),
   communicationId: z.string().nullable(),
-  /** Who decides: the principal (teachers, DSGA) or the DSGA (ATA personnel). */
-  deciderRole: z.enum(['principal', 'dsga']),
+  /**
+   * Who decides, as the school chose when the request was submitted: the principal, the DSGA or
+   * the vicario on the principal's delegation. Clients tolerate values added later.
+   */
+  deciderRole: z.enum(['principal', 'dsga', 'vice_principal']),
   status: z.enum(STAFF_REQUEST_STATUSES),
   protocolSignature: z.string(),
   submittedAt: z.string(),

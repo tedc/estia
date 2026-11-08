@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   absenceKindOf,
+  checkStaffDeciderPolicy,
   checkStaffRequest,
+  DEFAULT_STAFF_DECIDER_POLICY,
   DEFAULT_STAFF_LEAVE_RULES,
   leaveBalance,
   needsApproval,
@@ -26,13 +28,52 @@ const draft = (extra: Partial<StaffRequestDraft> = {}): StaffRequestDraft => ({
 const TODAY = '2026-10-21';
 
 describe('staffRequestDecider', () => {
-  it('sends teachers and the DSGA to the principal, the ATA personnel to the DSGA', () => {
-    expect(staffRequestDecider(['teacher'])).toBe('principal');
-    expect(staffRequestDecider(['vice_principal', 'teacher'])).toBe('principal');
-    expect(staffRequestDecider(['school_assistant'])).toBe('dsga');
-    expect(staffRequestDecider(['admin_assistant_staff', 'guardian'])).toBe('dsga');
-    expect(staffRequestDecider(['dsga'])).toBe('principal');
-    expect(staffRequestDecider(['principal'])).toBeNull();
+  const policy = DEFAULT_STAFF_DECIDER_POLICY;
+
+  it('by default sends teachers and the DSGA to the principal, the ATA personnel to the DSGA', () => {
+    expect(staffRequestDecider(['teacher'], policy)).toBe('principal');
+    expect(staffRequestDecider(['vice_principal', 'teacher'], policy)).toBe('principal');
+    expect(staffRequestDecider(['school_assistant'], policy)).toBe('dsga');
+    expect(staffRequestDecider(['admin_assistant_staff', 'guardian'], policy)).toBe('dsga');
+    expect(staffRequestDecider(['dsga'], policy)).toBe('principal');
+    expect(staffRequestDecider(['principal'], policy)).toBeNull();
+  });
+
+  it('sends the ATA personnel to the principal when the school chooses so', () => {
+    const principal = { ...policy, ata: 'principal' as const };
+    expect(staffRequestDecider(['school_assistant'], principal)).toBe('principal');
+    expect(staffRequestDecider(['secretary'], principal)).toBe('principal');
+    expect(staffRequestDecider(['teacher'], principal)).toBe('principal');
+    expect(staffRequestDecider(['dsga'], principal)).toBe('principal');
+  });
+
+  it('passes through the DSGA only the ATA roles the school lists', () => {
+    const some = { ...policy, dsgaRoles: ['school_assistant'] as const };
+    expect(staffRequestDecider(['school_assistant'], some)).toBe('dsga');
+    expect(staffRequestDecider(['secretary'], some)).toBe('principal');
+    expect(staffRequestDecider(['secretary', 'school_assistant'], some)).toBe('dsga');
+    expect(staffRequestDecider(['technical_assistant'], { ...policy, dsgaRoles: [] })).toBe(
+      'principal',
+    );
+  });
+
+  it('sends the teachers to the vicario on delegation, never the vicario his own', () => {
+    const deputy = { ...policy, teachers: 'deputy' as const };
+    expect(staffRequestDecider(['teacher'], deputy)).toBe('vice_principal');
+    expect(staffRequestDecider(['class_coordinator', 'teacher'], deputy)).toBe('vice_principal');
+    expect(staffRequestDecider(['vice_principal', 'teacher'], deputy)).toBe('principal');
+    expect(staffRequestDecider(['school_assistant'], deputy)).toBe('dsga');
+    expect(staffRequestDecider(['dsga'], deputy)).toBe('principal');
+    expect(staffRequestDecider(['principal'], deputy)).toBeNull();
+  });
+});
+
+describe('checkStaffDeciderPolicy', () => {
+  it('accepts only ATA roles through the DSGA', () => {
+    expect(checkStaffDeciderPolicy(DEFAULT_STAFF_DECIDER_POLICY)).toEqual({ ok: true });
+    expect(
+      checkStaffDeciderPolicy({ ...DEFAULT_STAFF_DECIDER_POLICY, dsgaRoles: ['teacher'] }),
+    ).toEqual({ ok: false, reason: 'not_an_ata_role' });
   });
 });
 

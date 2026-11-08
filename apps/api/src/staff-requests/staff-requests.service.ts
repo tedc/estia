@@ -39,6 +39,7 @@ import {
   rolesWith,
   STAFF_REQUEST_CLASS_CODE,
   type StaffContract,
+  type StaffRequestDeciderRole,
   type StaffRequestRefusal,
   schoolYearBounds,
   staffDecisionSubject,
@@ -48,14 +49,14 @@ import {
 import { and, desc, eq, gte, inArray, isNull, lte, type SQL, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { lessonCalendar } from '../calendar/school-calendar';
-import { hasCapability, todayInItaly } from '../common/access';
+import { hasAnyRole, hasCapability, todayInItaly } from '../common/access';
 import { SchoolActions } from '../common/actions';
 import { badRequest, forbidden, notFound, unprocessable } from '../common/api-errors';
 import { registerProtocolEntry } from '../protocol/register';
 import { titolarioClass } from '../protocol/titolario';
 import { cancellationBy, cancellationOf } from '../register/cancellation';
 import type { SchoolContext } from '../school-context/school-context';
-import { staffLeaveRulesOf } from '../school-settings/criteria';
+import { staffDeciderPolicyOf, staffLeaveRulesOf } from '../school-settings/criteria';
 import { fileForStaff } from '../staff-records/personal-file';
 
 const REFUSALS: Record<StaffRequestRefusal, string> = {
@@ -85,7 +86,7 @@ type Row = typeof staffRequests.$inferSelect;
 
 /**
  * The personnel desk (sportello): a member of staff submits a request, registered at once in the
- * incoming protocol; the principal (teachers, DSGA) or the DSGA (ATA personnel) decides it once,
+ * incoming protocol; who the school chose (principal, vicario or DSGA) decides it once,
  * with an outgoing protocol entry, and the approval becomes the staff absence of the cover
  * dashboard (and minutes owed in the hour bank, for a short permit). An illness notice or a
  * strike needs no approval: the absence is recorded with the submission. The kind and every
@@ -98,14 +99,15 @@ export class StaffRequestsService {
   submit(ctx: SchoolContext, input: SubmitStaffRequest): Promise<SubmittedStaffRequest> {
     if (!hasCapability(ctx, 'staff.member'))
       throw forbidden('role_required', 'Il tuo ruolo non permette questa operazione.');
-    const deciderRole = staffRequestDecider(ctx.roles);
-    if (!deciderRole)
-      throw unprocessable(
-        'principal_request',
-        'Le assenze del dirigente scolastico non si decidono nella scuola.',
-      );
     const id = newId('staffRequest');
     return this.actions.write(ctx, async (tx) => {
+      // Who decides is the school's choice, fixed on the request when it is submitted (CONF-1).
+      const deciderRole = staffRequestDecider(ctx.roles, await staffDeciderPolicyOf(tx));
+      if (!deciderRole)
+        throw unprocessable(
+          'principal_request',
+          'Le assenze del dirigente scolastico non si decidono nella scuola.',
+        );
       const draft = {
         kind: input.kind,
         startsOn: input.startsOn,
@@ -308,12 +310,7 @@ export class StaffRequestsService {
     return this.actions.write(ctx, async (tx) => {
       const row = await this.request(tx, id);
       if (!mayDecide(ctx, row.deciderRole))
-        throw forbidden(
-          'not_your_decision',
-          row.deciderRole === 'dsga'
-            ? 'Le domande del personale ATA le decide il DSGA.'
-            : 'Le domande dei docenti e del DSGA le decide il dirigente scolastico.',
-        );
+        throw forbidden('not_your_decision', NOT_YOUR_DECISION[row.deciderRole] ?? NOT_YOURS);
       if (row.applicantId === ctx.userId)
         throw forbidden('own_request', 'Non si decide una propria domanda.');
       if (row.cancelledAt) throw unprocessable('request_withdrawn', 'La domanda è stata ritirata.');
@@ -411,11 +408,9 @@ export class StaffRequestsService {
     return this.actions.read(ctx, (tx) => this.rows(tx, eq(staffRequests.applicantId, ctx.userId)));
   }
 
-  /** The pending requests this person decides: the principal's or the DSGA's. */
+  /** The pending requests this person decides: the principal's, the vicario's or the DSGA's. */
   toDecide(ctx: SchoolContext): Promise<StaffRequest[]> {
-    const roles: ('principal' | 'dsga')[] = [];
-    if (hasCapability(ctx, 'staff_requests.decide_teachers')) roles.push('principal');
-    if (hasCapability(ctx, 'staff_requests.decide_ata')) roles.push('dsga');
+    const roles = DECIDER_ROLES.filter((role) => mayDecide(ctx, role));
     if (roles.length === 0)
       throw forbidden('role_required', 'Il tuo ruolo non permette questa operazione.');
     return this.actions.read(ctx, (tx) =>
@@ -492,7 +487,7 @@ export class StaffRequestsService {
       reason: r.reason,
       certificateProtocol: r.certificateProtocol,
       communicationId: r.communicationId,
-      deciderRole: r.deciderRole === 'dsga' ? 'dsga' : 'principal',
+      deciderRole: DECIDER_ROLES.find((role) => role === r.deciderRole) ?? 'principal',
       status: r.status,
       protocolSignature: signature(inNumber, inYear),
       submittedAt: r.createdAt.toISOString(),
@@ -507,11 +502,28 @@ export class StaffRequestsService {
   }
 }
 
+const DECIDER_ROLES: readonly StaffRequestDeciderRole[] = ['principal', 'dsga', 'vice_principal'];
+
+const NOT_YOURS = 'Questa domanda la decide un altro.';
+const NOT_YOUR_DECISION: Partial<Record<string, string>> = {
+  dsga: 'Le domande del personale ATA le decide il DSGA.',
+  principal: 'Questa domanda la decide il dirigente scolastico.',
+  vice_principal: 'Le domande dei docenti le decide il vicario, su delega del dirigente.',
+};
+
+/**
+ * Who may decide a request waiting for `deciderRole`: the DSGA his own, the principal his own and
+ * those he delegated to the vicario (the delegation does not take the power away from him), the
+ * vicario (by his effective role, not a capability: the delegation is personal, PERS-5 may make
+ * it dated) the delegated ones.
+ */
 function mayDecide(ctx: SchoolContext, deciderRole: string): boolean {
-  return hasCapability(
-    ctx,
-    deciderRole === 'dsga' ? 'staff_requests.decide_ata' : 'staff_requests.decide_teachers',
-  );
+  if (deciderRole === 'dsga') return hasCapability(ctx, 'staff_requests.decide_ata');
+  if (deciderRole === 'vice_principal')
+    return (
+      hasAnyRole(ctx, ['vice_principal']) || hasCapability(ctx, 'staff_requests.decide_teachers')
+    );
+  return hasCapability(ctx, 'staff_requests.decide_teachers');
 }
 
 async function displayName(tx: TenantTransaction, userId: string): Promise<string> {

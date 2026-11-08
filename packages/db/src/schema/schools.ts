@@ -96,6 +96,18 @@ export const schools = pgTable(
       .default(
         sql`'{support_for_support,same_campus,no_extra_cost,support_stays_in_class,teaches_class,same_section,availability_type,freed,owes_hours,at_school,fewest_substitutions}'`,
       ),
+    // Who decides the requests of the personnel desk (CONF-1): for the ATA the DSGA or the
+    // principal (CCNL 2006-09, art. 13, c. 11), for the teachers the principal or the vicario by
+    // delegation (`deputy`, D.Lgs. 165/2001, art. 25, c. 5), and which ATA roles pass through the
+    // DSGA. The defaults are the register's behaviour before the choice existed.
+    staffAtaDecider: text('staff_ata_decider').notNull().default('dsga'),
+    staffTeacherDecider: text('staff_teacher_decider').notNull().default('principal'),
+    staffDsgaRoles: roleEnum('staff_dsga_roles')
+      .array()
+      .notNull()
+      .default(
+        sql`'{secretary,admin_assistant_students,admin_assistant_staff,technical_assistant,school_assistant}'`,
+      ),
     // When families and staff may write messages (right to disconnect): weekdays and hours.
     messagingWeekdays: smallint('messaging_weekdays').array().notNull().default(sql`'{1,2,3,4,5}'`),
     messagingFrom: text('messaging_from').notNull().default('08:00'),
@@ -156,6 +168,11 @@ export const schools = pgTable(
       sql`${t.riskAbsenceShare} > 0 and ${t.riskAbsenceShare} <= 1 and ${t.riskGradeDrop} > 0 and ${t.riskDisciplinaryNotes} > 0 and ${t.riskInsufficientSubjects} > 0`,
     ),
     check('schools_tie_rule_check', sql`${t.tieRule} in ('chair_prevails', 'rejected')`),
+    check('schools_staff_ata_decider_check', sql`${t.staffAtaDecider} in ('dsga', 'principal')`),
+    check(
+      'schools_staff_teacher_decider_check',
+      sql`${t.staffTeacherDecider} in ('principal', 'deputy')`,
+    ),
     check(
       'schools_staff_limits_check',
       sql`${t.staffHolidayDays} >= 0 and ${t.staffPersonalDays} >= 0 and ${t.staffLaw104DaysPerMonth} >= 0 and ${t.staffShortPermitMaxMinutes} > 0 and ${t.staffShortPermitMinutesPerYear} >= 0 and ${t.staffNoticeDays} >= 0`,

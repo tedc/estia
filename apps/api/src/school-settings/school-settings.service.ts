@@ -30,7 +30,7 @@ export class SchoolSettingsService {
     group: CriteriaGroup<T>,
     input: T,
   ): Promise<CreatedResponse> {
-    requireAnyRole(ctx, PRESIDENZA_ROLES);
+    requireAnyRole(ctx, group.writers ?? PRESIDENZA_ROLES);
     return this.actions.write(ctx, async (tx) => {
       await tx.update(schools).set(group.write(input)).where(eq(schools.id, ctx.schoolId));
       return {

@@ -19,6 +19,8 @@ import {
   ScrutinySettingsSchema,
   type SignInSettings,
   SignInSettingsSchema,
+  type StaffDeciderSettings,
+  StaffDeciderSettingsSchema,
   type StaffLeaveSettings,
   StaffLeaveSettingsSchema,
   type TextbookCapsSettings,
@@ -38,6 +40,7 @@ import {
   ORGANISATION,
   RISK,
   SCRUTINY,
+  STAFF_DECIDERS,
   STAFF_LEAVE,
   TEXTBOOK_CAPS,
   TRIPS,
@@ -229,5 +232,20 @@ export class SchoolSettingsController {
     @Body(new ZodValidationPipe(CoverSettingsSchema)) body: CoverSettings,
   ) {
     return this.settings.updateCriteria(ctx, COVER, body);
+  }
+
+  /** Who decides the requests of the personnel desk: DSGA or principal, principal or vicario. */
+  @Get('staff-decider-settings')
+  @ApiOkResponse({ schema: openApiSchema(StaffDeciderSettingsSchema) })
+  staffDeciders(@CurrentSchool() ctx: SchoolContext) {
+    return this.settings.criteria(ctx, STAFF_DECIDERS);
+  }
+
+  @Post('staff-decider-settings')
+  updateStaffDeciders(
+    @CurrentSchool() ctx: SchoolContext,
+    @Body(new ZodValidationPipe(StaffDeciderSettingsSchema)) body: StaffDeciderSettings,
+  ) {
+    return this.settings.updateCriteria(ctx, STAFF_DECIDERS, body);
   }
 }

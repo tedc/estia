@@ -129,3 +129,28 @@ export const CoverSettingsSchema = z.object({
     .refine((c) => new Set(c).size === c.length, 'each criterion once'),
 });
 export type CoverSettings = z.infer<typeof CoverSettingsSchema>;
+
+// Kept in sync with packages/domain/src/staff-requests.ts (a test in apps/api checks it).
+export const ATA_ROLES = [
+  'secretary',
+  'admin_assistant_students',
+  'admin_assistant_staff',
+  'technical_assistant',
+  'school_assistant',
+] as const;
+
+/**
+ * Who decides the requests of the personnel desk (CONF-1): for the ATA personnel the DSGA or the
+ * principal (CCNL 2006-09, art. 13, c. 11); for the teachers the principal or the vicario on the
+ * principal's delegation (D.Lgs. 165/2001, art. 25, c. 5); the ATA roles that pass through the
+ * DSGA. A request keeps the decider it had when it was submitted.
+ */
+export const StaffDeciderSettingsSchema = z.object({
+  ata: z.enum(['dsga', 'principal']),
+  teachers: z.enum(['principal', 'deputy']),
+  dsgaRoles: z
+    .array(z.enum(ATA_ROLES))
+    .max(ATA_ROLES.length)
+    .refine((r) => new Set(r).size === r.length, 'each role once'),
+});
+export type StaffDeciderSettings = z.infer<typeof StaffDeciderSettingsSchema>;

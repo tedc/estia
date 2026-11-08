@@ -380,7 +380,9 @@ function navigation(session: Session, todo: number | null): NavGroup[] {
   if (admin.length > 0) groups.push({ title: 'Amministrazione', items: admin });
   if (can.member) {
     const decides =
-      can.has('staff_requests.decide_teachers') || can.has('staff_requests.decide_ata');
+      can.has('staff_requests.decide_teachers') ||
+      can.has('staff_requests.decide_ata') ||
+      can.roles.includes('vice_principal');
     groups.push({
       title: 'Personale',
       items: [
