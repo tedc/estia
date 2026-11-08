@@ -74,3 +74,76 @@ function assertNonNegative(totals: AttendanceTotals): void {
     throw new RangeError('derogatedMinutes cannot exceed absentMinutes');
   }
 }
+
+/**
+ * Why a student has their own monte ore (TT-2): a reduced timetable (PEI, PDP, decided by the
+ * class council), the hours of religion of a student who does not take it and leaves school, an
+ * exemption that takes the student out of some lessons, another act. Which of these reduce the
+ * monte ore by law is to be verified; the school chooses which it admits (`PersonalMinutesPolicy`).
+ */
+export const ANNUAL_MINUTES_REASONS = [
+  'reduced_timetable',
+  'religion_opt_out',
+  'exemption',
+  'other',
+] as const;
+export type AnnualMinutesReason = (typeof ANNUAL_MINUTES_REASONS)[number];
+
+/** The school's choice (`schools.personal_minutes_*`), not the law's. */
+export interface PersonalMinutesPolicy {
+  /** The reasons the school admits for a personal monte ore. */
+  reasons: readonly AnnualMinutesReason[];
+  /** Whether the act that decided it (a deliberation, a PEI) must be named. */
+  referenceRequired: boolean;
+}
+
+export const DEFAULT_PERSONAL_MINUTES_POLICY: PersonalMinutesPolicy = {
+  reasons: ANNUAL_MINUTES_REASONS,
+  referenceRequired: true,
+};
+
+export interface PersonalAnnualMinutes {
+  annualMinutes: number;
+  reason: string;
+  reference?: string | null;
+}
+
+export type PersonalMinutesError =
+  | 'not_positive'
+  | 'above_class_minutes'
+  | 'reason_not_allowed'
+  | 'reference_required';
+
+/**
+ * Whether a personal monte ore may be recorded: whole minutes above zero, never above the class
+ * one (when the class has one), for a reason the school admits, with the act when it asks for it.
+ */
+export function checkPersonalAnnualMinutes(
+  input: PersonalAnnualMinutes,
+  classMinutes: number | null,
+  policy: PersonalMinutesPolicy = DEFAULT_PERSONAL_MINUTES_POLICY,
+): { ok: true } | { ok: false; error: PersonalMinutesError } {
+  if (!Number.isInteger(input.annualMinutes) || input.annualMinutes <= 0)
+    return { ok: false, error: 'not_positive' };
+  if (classMinutes !== null && input.annualMinutes > classMinutes)
+    return { ok: false, error: 'above_class_minutes' };
+  if (!(policy.reasons as readonly string[]).includes(input.reason))
+    return { ok: false, error: 'reason_not_allowed' };
+  if (policy.referenceRequired && !input.reference?.trim())
+    return { ok: false, error: 'reference_required' };
+  return { ok: true };
+}
+
+/**
+ * The monte ore the absence limit is computed on: the student's own when there is one, never
+ * above the class one (the class timetable may have shrunk after it was recorded).
+ */
+export function effectiveAnnualMinutes(
+  classMinutes: number | null,
+  personalMinutes: number | null,
+): { minutes: number | null; source: 'class' | 'personal' } {
+  if (personalMinutes === null) return { minutes: classMinutes, source: 'class' };
+  if (classMinutes !== null && classMinutes < personalMinutes)
+    return { minutes: classMinutes, source: 'class' };
+  return { minutes: personalMinutes, source: 'personal' };
+}

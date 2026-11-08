@@ -2494,3 +2494,26 @@ materie con ore diverse e non tutte vanno alla stessa ora: si scelgono le catted
 Da verificare: se una scuola vuole poter spegnere la regola fissa «stesso gruppo di studio e stessa
 materia = sempre insieme» (gruppi di studio «di comodo»); se l'ora di religione va messa in prima o
 ultima ora per chi esce da scuola (sarebbe una preferenza del motore, non fatta).
+
+## 2026-11-08 — Monte ore personale dello studente (TT-2)
+
+Il monte ore personale è una riga di `student_annual_minutes` per studente e anno (minuti
+dell'anno, motivo, atto che lo ha deciso, chi l'ha registrato), non colonne sull'iscrizione né ore
+settimanali con date: l'atto (PEI, PDP, delibera del consiglio di classe) fissa di solito un monte
+ore dell'anno, e la classe può cambiare durante l'anno senza che l'atto cambi. Vale l'ultima riga
+non annullata dell'anno; un cambio è una riga nuova, un errore si annulla con il motivo. Lo
+registra solo l'amministrazione (`register.admin`), mai oltre il monte ore della classe
+(`above_class_minutes`); se il monte ore della classe poi scende sotto, il limite si calcola su
+quello della classe (`effectiveAnnualMinutes`). Sullo stesso monte ore si calcolano anche la quota
+delle assenze nelle statistiche della classe e nel rischio di dispersione. Quali motivi la scuola
+ammette (orario ridotto, religione non svolta con uscita da scuola, esonero, altro atto) e se l'atto
+è obbligatorio sono scelte della scuola (`schools.personal_minutes_*`, «Parametri della scuola»,
+all'inizio tutti i motivi e atto obbligatorio). Gli esoneri che esistono (`exemptions`, pratica di
+educazione fisica) non lo riducono: lo studente è presente.
+
+Da verificare: quali motivi riducano il monte ore per legge (DPR 122/2009 art. 14 c. 7; la
+religione non svolta con uscita da scuola dalla C.M. 20/2011, da confermare); un monte ore personale
+per uno studente senza classe nell'anno è accettato senza confronto; le uscite fisse di ogni giorno
+dell'orario ridotto vanno coperte dai permessi permanenti, non registrate come assenze; motivo e atto
+possono rivelare dati di salute (PEI): l'elenco è solo dell'amministrazione, valutare se la sua
+lettura vada in `audit_log`.

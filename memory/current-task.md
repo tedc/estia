@@ -18,8 +18,8 @@ Titillium Web, colori del Ministero (`#0066CC`, `#003366`), icone Phosphor, cont
 su React Aria in tutte le schermate (`apps/web/src/components/fields.tsx`; negli e2e `pick`,
 `fillDate`, `fillTime` di `apps/web/e2e/fixtures.ts`). Dettagli: `docs/ui-design.md`.
 
-Migrazioni fino a 0199. `pnpm check` verde l'8/11 con il database attivo: dominio 593, db 166,
-api 674, web 14. E2e della webapp rilanciati l'8/11 **in dev**, contro API e web già accesi sulla
+Migrazioni fino a 0201. `pnpm check` verde l'8/11 con il database attivo: dominio 598, db 169,
+api 681, web 14. E2e della webapp rilanciati l'8/11 **in dev**, contro API e web già accesi sulla
 3101/3100 (`reuseExistingServer`: la build non serve): 60 su 60 con FAM-1 (il registro sul
 telefono di `phone.e2e.ts` a volte fallisce per lo scorrimento laterale con la macchina carica:
 si rilancia da solo). Il commit rilancia `pnpm check` da solo.
@@ -93,7 +93,11 @@ verificare» in `docs/decisions.md`). ORA-6 fatta l'8/11 (lezioni contemporanee 
 classi nel generatore, gruppi della scuola in `timetable_parallel_sets` nel blocco «Lezioni
 contemporanee»; migrazioni 0198-0199; aperti: e2e web «lezioni contemporanee» di `admin.e2e.ts` da
 lanciare dopo aver riavviato l'API di sviluppo, che sulla 3101 serve un `dist` vecchio; cattedre con
-compresenza nei gruppi e articolazioni con ore diverse in `docs/tasks/ORA-6.md`). Il worker acceso va riavviato dopo la build: chiama
+compresenza nei gruppi e articolazioni con ore diverse in `docs/tasks/ORA-6.md`). TT-2 fatta l'8/11 (monte ore
+personale dello studente, `student_annual_minutes`, registrato dall'amministrazione con motivo e atto;
+limite delle assenze, quota nelle statistiche e rischio calcolati su di esso; motivi e atto obbligatorio
+scelti dalla scuola in `/school/personal-minutes-settings`; migrazioni 0200-0201; aperti: e2e web dei
+due blocchi, `audit_log` della lettura, «Da verificare» in `docs/decisions.md`). Il worker acceso va riavviato dopo la build: chiama
 la funzione nuova della 0168.
 
 0. **Generatore dell'orario** (richiesta dell'umano del 4/11, `docs/plans/2026-11-04-generatore-orario.md`):

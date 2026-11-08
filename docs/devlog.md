@@ -5,6 +5,20 @@ Breve: i dettagli stanno nei commit e nei documenti.
 
 
 
+## 2026-11-08: monte ore personale dello studente (TT-2)
+
+Entrato: TT-2. Monte ore personale dello studente (`student_annual_minutes`, `POST/GET
+students/:id/annual-minutes`, annullamento), limite delle assenze calcolato su di esso
+(`validity.annualMinutesSource`), motivi ammessi e atto obbligatorio scelti dalla scuola (`GET`/`POST
+school/personal-minutes-settings`); blocchi in «Parametri della scuola» e nella scheda dello studente
+della segreteria. All'integrazione: anche la quota delle assenze delle statistiche di classe
+(`share`) e del rischio di dispersione (`absenceShare`) si calcolano sul monte ore personale (nuovo
+caso nell'e2e TT-2). 5 test di dominio nuovi, `tt-2.e2e.test.ts` (6 casi) e
+`packages/db/src/student-annual-minutes.test.ts` (3) verdi con il database; `pnpm check` verde
+(dominio 598, db 169, api 681). Migrazioni 0200-0201.
+Aperto: quali motivi riducono il monte ore per legge; nessun e2e web dei due blocchi; se la lettura
+dell'elenco (motivo e atto, possibili dati di salute) vada in `audit_log`.
+
 ## 2026-11-08: lezioni contemporanee fra classi nel generatore (ORA-6)
 
 Entrato: ORA-6. Motore: insiemi `parallel` di lezioni di classi diverse, riempiti nelle ore comuni,

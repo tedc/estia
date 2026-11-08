@@ -28,6 +28,7 @@ import { MeetingReminderBlock } from './meeting-reminder-block';
 import { MinutesModelBlock } from './minutes-model-block';
 import { NoteCategoriesBlock } from './note-categories-block';
 import { NotificationDefaultsBlock } from './notification-defaults-block';
+import { PersonalMinutesBlock } from './personal-minutes-block';
 import { RegisterSettingsBlock } from './register-settings-block';
 import { ReligionJudgementsBlock } from './religion-judgements-block';
 import { RiskSettingsBlock } from './risk-settings-block';
@@ -47,7 +48,7 @@ const DEADLINES = [
 /**
  * The parameters the presidenza decides: limits on assessments (with the deliberation of the
  * teachers' board) and which kinds of assessment count in them, what guardians of an adult student see, the companions of a trip, when
- * absences and dropping out are flagged, who decides ferie and permits, who publishes
+ * absences and dropping out are flagged, for which reasons a student has their own monte ore, who decides ferie and permits, who publishes
  * communications to whom, the deadlines of PEI, PDP and PFI, how the register notifies whoever
  * has not chosen, the reminder of a booked meeting, the categories of note, the regulations of the collegial bodies (who reads
  * which register of deliberations), the notice for convening the collegial bodies (one for the
@@ -418,6 +419,7 @@ export default function SchoolSettingsPage() {
         </Block>
         <RegisterSettingsBlock />
         <RiskSettingsBlock />
+        <PersonalMinutesBlock />
         <StaffDecidersBlock />
         <DelegationSettingsBlock />
         <CommunicationSettingsBlock />

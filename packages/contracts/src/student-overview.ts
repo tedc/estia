@@ -16,6 +16,10 @@ export const AttendanceValiditySchema = z.object({
   remainingMinutes: z.number().nullable(),
   /** Withdrawn after 15 March: the year is not valid (SEG-3). */
   withdrawnOn: z.string().optional(),
+  /** The monte ore the limit is computed on, in minutes (null: unknown). */
+  annualMinutes: z.number().nullable().optional(),
+  /** `personal`: the student's own monte ore (TT-2); `class`: the class one. */
+  annualMinutesSource: z.enum(['class', 'personal']).optional(),
 });
 
 /** What a family, the student or a teacher sees of one student. Hidden entries are filtered out. */

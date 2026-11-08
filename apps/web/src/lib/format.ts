@@ -325,6 +325,20 @@ export const END_REASON_LABELS: Record<string, string> = {
   other: 'Altro motivo',
 };
 
+/** Why a student has their own monte ore (TT-2). */
+export const ANNUAL_MINUTES_REASON_LABELS: Record<string, string> = {
+  reduced_timetable: 'Orario ridotto (PEI, PDP, delibera del consiglio di classe)',
+  religion_opt_out: 'Non si avvale della religione cattolica ed esce da scuola',
+  exemption: 'Esonero da alcune lezioni',
+  other: 'Altro atto',
+};
+
+/** Minutes as hours, «600 ore» or «600,5 ore». */
+export function formatHours(minutes: number): string {
+  const hours = Math.round((minutes / 60) * 10) / 10;
+  return `${String(hours).replace('.', ',')} ore`;
+}
+
 export const ADHESION_KIND_LABELS: Record<string, string> = {
   strike: 'Sciopero',
   union_assembly: 'Assemblea sindacale',

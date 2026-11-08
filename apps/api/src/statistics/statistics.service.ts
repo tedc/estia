@@ -74,6 +74,8 @@ export class StatisticsService {
         const status = v?.status ?? 'unknown';
         summary[status]++;
         const counted = v?.countedAbsentMinutes ?? 0;
+        // The student's own monte ore when there is one (TT-2), the class one otherwise.
+        const own = v?.annualMinutes ?? null;
         return {
           studentId: s.id,
           givenName: s.givenName,
@@ -81,7 +83,7 @@ export class StatisticsService {
           status,
           countedAbsentMinutes: counted,
           allowedAbsentMinutes: v?.allowedAbsentMinutes ?? null,
-          share: annual ? Math.round((counted / annual) * 1000) / 1000 : null,
+          share: own ? Math.round((counted / own) * 1000) / 1000 : null,
         };
       });
       return { classGroupId, annualMinutes: annual, summary, students: rows };
@@ -276,7 +278,6 @@ export class StatisticsService {
     if (enrolled.length === 0) return [];
     const ids = enrolled.map((s) => s.id);
     const validity = await yearValidity(tx, classGroupId, ids);
-    const annual = (await annualMinutesOf(tx, cls)).minutes;
     const gradeRows = await tx
       .select({
         studentId: grades.studentId,
@@ -329,6 +330,8 @@ export class StatisticsService {
         return avg !== null && avg < passMark;
       }).length;
       const counted = validity.get(s.id)?.countedAbsentMinutes ?? 0;
+      // Measured on the student's own monte ore when there is one (TT-2).
+      const annual = validity.get(s.id)?.annualMinutes ?? null;
       const risk = dropoutRisk(
         {
           absenceShare: annual ? counted / annual : null,

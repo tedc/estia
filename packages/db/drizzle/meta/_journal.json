@@ -1401,6 +1401,20 @@
       "when": 1794167207332,
       "tag": "0199_timetable_parallel_sets_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 200,
+      "version": "7",
+      "when": 1794167933332,
+      "tag": "0200_student_annual_minutes",
+      "breakpoints": true
+    },
+    {
+      "idx": 201,
+      "version": "7",
+      "when": 1794167946074,
+      "tag": "0201_student_annual_minutes_rls",
+      "breakpoints": true
     }
   ]
 }

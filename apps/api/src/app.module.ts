@@ -131,6 +131,8 @@ import { PlanCycleController } from './student-plans/plan-cycle.controller';
 import { PlanCycleService } from './student-plans/plan-cycle.service';
 import { StudentPlansController } from './student-plans/student-plans.controller';
 import { StudentPlansService } from './student-plans/student-plans.service';
+import { StudentAnnualMinutesController } from './students/annual-minutes.controller';
+import { StudentAnnualMinutesService } from './students/annual-minutes.service';
 import { StudentOverviewService } from './students/student-overview.service';
 import { StudentsController } from './students/students.controller';
 import { SubstitutionsController } from './substitutions/substitutions.controller';
@@ -175,6 +177,7 @@ export class AppModule implements OnApplicationShutdown {
         ClientApiController,
         GradeProposalsController,
         StudentsController,
+        StudentAnnualMinutesController,
         TodayController,
         AgendaController,
         CommunicationsController,
@@ -252,6 +255,7 @@ export class AppModule implements OnApplicationShutdown {
         PeopleService,
         RegisterService,
         StudentOverviewService,
+        StudentAnnualMinutesService,
         TodayService,
         AgendaService,
         CommunicationsService,

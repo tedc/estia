@@ -32,6 +32,7 @@ export * from './scrutiny';
 export * from './staff';
 export * from './staff-requests';
 export * from './structure';
+export * from './student-annual-minutes';
 export * from './student-plans';
 export * from './support';
 export * from './textbooks';
