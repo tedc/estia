@@ -273,6 +273,43 @@ test('supplenze: la presidenza sceglie i criteri e i tipi di ora a disposizione'
   ).toBeVisible();
 });
 
+// After «sportello»: the teacher's holiday leaves hours of 4ª B to cover on the next school day.
+test('supplenze: un’ora senza supplente e le scelte delle ore senza supplente (SUB-8)', async ({
+  page,
+}) => {
+  await signInWithPassword(page, demo().principalEmail);
+  await page.waitForURL(/\/(oggi|segreteria)$/);
+  await page.goto(`/segreteria/supplenze?data=${nextSchoolDay()}`);
+  await expect(page.getByRole('heading', { name: 'Ore scoperte' })).toBeVisible();
+
+  // «Senza supplente»: an anticipation, a late entry or an early exit, confirmed in a dialog.
+  const without = page.getByRole('group', { name: 'Senza supplente' }).first();
+  await expect(without).toBeVisible();
+  await expectAccessible(page);
+  await without.getByRole('button').first().click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByText(/le famiglie e gli studenti della classe/)).toBeVisible();
+  await dialog.getByRole('button', { name: 'Conferma' }).click();
+  await expect(page.getByRole('status').filter({ hasText: /confermat/ })).toBeVisible();
+  // The hour is solved: it stays in the list, with its button to take it back.
+  await expect(
+    page.getByRole('button', { name: /^Togli (la supplenza|la entrata|la uscita)/ }).first(),
+  ).toBeVisible();
+
+  // «Ore senza supplente»: the presidenza changes the choices and puts them back.
+  const block = page.getByRole('region', { name: 'Ore senza supplente' });
+  await block.getByRole('checkbox', { name: /Uscite anticipate/ }).uncheck({ force: true });
+  await pick(block, 'Chi anticipa firma l’ora', 'substitute');
+  await page.getByRole('button', { name: 'Salva le scelte' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Scelte salvate' })).toBeVisible();
+  await expect(block.getByRole('checkbox', { name: /Uscite anticipate/ })).not.toBeChecked();
+  await expectAccessible(page);
+  await block.getByRole('checkbox', { name: /Uscite anticipate/ }).check({ force: true });
+  await pick(block, 'Chi anticipa firma l’ora', 'own_subject');
+  await page.getByRole('button', { name: 'Salva le scelte' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Scelte salvate' }).last()).toBeVisible();
+});
+
 test('strumenti: la presidenza registra il compositore, il docente lo collega (PRV-2)', async ({
   page,
 }) => {

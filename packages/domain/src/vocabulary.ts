@@ -368,6 +368,14 @@ export type HourBankKind = (typeof HOUR_BANK_KINDS)[number];
 export const SUBSTITUTION_KINDS = ['cover', 'anticipation'] as const;
 export type SubstitutionKind = (typeof SUBSTITUTION_KINDS)[number];
 
+/**
+ * How who anticipates signs the hour they do now (SUB-8): their own subject, in their own role
+ * (`own_subject`, the starting value), or as the substitute of the absent teacher (`substitute`).
+ * A choice of the school. Add at the end, never rename.
+ */
+export const ANTICIPATION_SIGNATURES = ['own_subject', 'substitute'] as const;
+export type AnticipationSignature = (typeof ANTICIPATION_SIGNATURES)[number];
+
 /** What the school notifies people about. Add at the end, never rename. */
 export const NOTIFICATION_KINDS = [
   'grade',

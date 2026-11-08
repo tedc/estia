@@ -4,8 +4,15 @@ import {
   communicationRecipients,
   communications,
   type TenantTransaction,
+  timetableEntries,
 } from '@registro/db';
-import { classChangeNotice, newId } from '@registro/domain';
+import {
+  classChangeCancelledNotice,
+  classChangeHour,
+  classChangeNotice,
+  entriesOn,
+  newId,
+} from '@registro/domain';
 import { and, eq, inArray, isNull } from 'drizzle-orm';
 import { unprocessable } from '../common/api-errors';
 import { notify } from '../common/notify';
@@ -57,7 +64,7 @@ export async function recordClassChange(
  * The notice of a late entry or an early exit to the families and the students of the class, with
  * read receipts; withdraws the earlier ones of the same kind that day. Null with nobody to tell.
  */
-async function sendClassChangeNotice(
+function sendClassChangeNotice(
   tx: TenantTransaction,
   ctx: SchoolContext,
   change: {
@@ -68,6 +75,21 @@ async function sendClassChangeNotice(
     atSlot: number;
   },
 ): Promise<string | null> {
+  return sendClassNotice(tx, ctx, change, classChangeNotice(change), true);
+}
+
+/**
+ * A notice to the families and the students of the class, with read receipts and a notification:
+ * of a change (withdrawing the earlier ones of its kind that day), or of a change taken back
+ * (SUB-8). Null with nobody to tell.
+ */
+async function sendClassNotice(
+  tx: TenantTransaction,
+  ctx: SchoolContext,
+  change: { classGroupId: string; date: string; kind: ClassChangeKind },
+  notice: { title: string; body: string },
+  withdrawEarlier: boolean,
+): Promise<string | null> {
   const include = ['guardians', 'students'] as const;
   const recipients = await resolveAudience(
     tx,
@@ -75,9 +97,8 @@ async function sendClassChangeNotice(
     change.date,
   );
   if (recipients.length === 0) return null;
-  await withdrawEarlierNotices(tx, ctx, change);
+  if (withdrawEarlier) await withdrawEarlierNotices(tx, ctx, change);
   const noticeId = newId('communication');
-  const notice = classChangeNotice(change);
   await tx.insert(communications).values({
     id: noticeId,
     schoolId: ctx.schoolId,
@@ -98,6 +119,70 @@ async function sendClassChangeNotice(
     targetId: noticeId,
     userIds: recipients,
   });
+  return noticeId;
+}
+
+/** The hours of the class in its weekly timetable on `date`, for `classChangeHour`. */
+async function timetableSlotsOf(tx: TenantTransaction, classGroupId: string, date: string) {
+  const entries = await tx
+    .select()
+    .from(timetableEntries)
+    .where(eq(timetableEntries.classGroupId, classGroupId));
+  return entriesOn(entries, date).map((e) => e.slot);
+}
+
+/** The standing late entries (or early exits) of the class that day. */
+function standingChanges(
+  tx: TenantTransaction,
+  change: { classGroupId: string; date: string; kind: ClassChangeKind },
+) {
+  return tx
+    .select()
+    .from(classEvents)
+    .where(
+      and(
+        eq(classEvents.classGroupId, change.classGroupId),
+        eq(classEvents.date, change.date),
+        eq(classEvents.kind, change.kind),
+        isNull(classEvents.cancelledAt),
+      ),
+    );
+}
+
+const spanOf = (e: { fromSlot: number | null; toSlot: number | null }) => ({
+  fromSlot: e.fromSlot ?? 1,
+  toSlot: e.toSlot ?? e.fromSlot ?? 12,
+});
+
+/**
+ * A late entry or an early exit written from the list of the class's annotations (`POST
+ * class-events`), not from the cover dashboard (SUB-8): the families and the students get the
+ * same notice, with the hour the class now enters at or leaves after, if the school tells them.
+ * The annotation is already inserted (`classEventId`); the notice is linked to it. Inside the
+ * caller's transaction; null when nobody is told.
+ */
+export async function noticeOfClassChange(
+  tx: TenantTransaction,
+  ctx: SchoolContext,
+  classEventId: string,
+): Promise<string | null> {
+  const [row] = await tx.select().from(classEvents).where(eq(classEvents.id, classEventId));
+  if (!row || !isClassChange(row.kind)) return null;
+  if (!(await coverOptionsOf(tx)).notifyFamilies) return null;
+  const [cls] = await tx.select().from(classGroups).where(eq(classGroups.id, row.classGroupId));
+  if (!cls) return null;
+  const change = { classGroupId: row.classGroupId, date: row.date, kind: row.kind };
+  const spans = (await standingChanges(tx, change)).map(spanOf);
+  const noticeId = await sendClassChangeNotice(tx, ctx, {
+    ...change,
+    className: `${cls.level}ª ${cls.section}`,
+    atSlot: classChangeHour(
+      row.kind,
+      spans,
+      await timetableSlotsOf(tx, row.classGroupId, row.date),
+    ),
+  });
+  if (noticeId) await tx.update(classEvents).set({ noticeId }).where(eq(classEvents.id, row.id));
   return noticeId;
 }
 
@@ -137,19 +222,22 @@ const isClassChange = (kind: string): kind is ClassChangeKind =>
  * still standing. They build on each other, so only the outermost of the day goes back (the
  * latest hour of entry, the earliest of exit): otherwise the class would enter, leave and come
  * back. If earlier ones still stand, the families get a new notice with the hour that now holds
- * (the one just given back), when the school tells them. Inside the caller's transaction.
+ * (the one just given back), when the school tells them; if none is left and they had been told,
+ * they get a notice that the change is taken back (SUB-8). Inside the caller's transaction; the
+ * new notice, if any, for the caller's audit row.
  */
 export async function cancelClassChange(
   tx: TenantTransaction,
   ctx: SchoolContext,
   classEventId: string,
   reason: string,
-) {
+): Promise<{ noticeId: string | null }> {
+  const none = { noticeId: null };
   const [row] = await tx
     .select()
     .from(classEvents)
     .where(and(eq(classEvents.id, classEventId), isNull(classEvents.cancelledAt)));
-  if (!row) return;
+  if (!row) return none;
   const kind = row.kind;
   const others = isClassChange(kind)
     ? (
@@ -185,10 +273,23 @@ export async function cancelClassChange(
       .update(communications)
       .set(cancellationBy(ctx, reason))
       .where(and(eq(communications.id, row.noticeId), isNull(communications.cancelledAt)));
-  if (!isClassChange(kind) || others.length === 0) return;
-  if (!(await coverOptionsOf(tx)).notifyFamilies) return;
+  if (!isClassChange(kind)) return none;
+  if (!(await coverOptionsOf(tx)).notifyFamilies) return none;
   const [cls] = await tx.select().from(classGroups).where(eq(classGroups.id, row.classGroupId));
-  if (!cls) return;
+  if (!cls) return none;
+  const className = `${cls.level}ª ${cls.section}`;
+  if (others.length === 0) {
+    // The families had been told: now they are told the class keeps its timetable (SUB-8).
+    if (!row.noticeId) return none;
+    const noticeId = await sendClassNotice(
+      tx,
+      ctx,
+      { classGroupId: row.classGroupId, date: row.date, kind },
+      classChangeCancelledNotice({ kind, className, date: row.date }),
+      false,
+    );
+    return { noticeId };
+  }
   // The new outermost change carries the notice that now holds.
   const outermost = others.reduce((a, b) =>
     kind === 'late_entry'
@@ -201,11 +302,17 @@ export async function cancelClassChange(
   );
   const noticeId = await sendClassChangeNotice(tx, ctx, {
     classGroupId: row.classGroupId,
-    className: `${cls.level}ª ${cls.section}`,
+    className,
     date: row.date,
     kind,
-    atSlot: slot,
+    // The hour that now holds, by the hours still away and the class's timetable.
+    atSlot: classChangeHour(
+      kind,
+      others.map(spanOf),
+      await timetableSlotsOf(tx, row.classGroupId, row.date),
+    ),
   });
   if (noticeId)
     await tx.update(classEvents).set({ noticeId }).where(eq(classEvents.id, outermost.id));
+  return { noticeId };
 }
