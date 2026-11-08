@@ -32,6 +32,7 @@ import { RegisterSettingsBlock } from './register-settings-block';
 import { RiskSettingsBlock } from './risk-settings-block';
 import { ScrutinySettingsBlock } from './scrutiny-settings-block';
 import { StaffDecidersBlock } from './staff-deciders-block';
+import { TextbookCapsBlock } from './textbook-caps-block';
 
 const DEADLINES = [
   ['peiInitial', 'PEI, approvazione iniziale'],
@@ -405,6 +406,7 @@ export default function SchoolSettingsPage() {
         <RegisterSettingsBlock />
         <RiskSettingsBlock />
         <StaffDecidersBlock />
+        <TextbookCapsBlock />
         <DelegationSettingsBlock />
         <CommunicationSettingsBlock />
         <Block title="Scadenze di PEI, PDP e PFI" hint="Giorno e mese, ogni anno">

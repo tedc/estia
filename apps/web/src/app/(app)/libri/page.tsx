@@ -7,6 +7,7 @@ import {
   BodySchema,
   DeliberationSchema,
   NamedSchema,
+  TEXTBOOK_FORMATS,
 } from '@registro/contracts';
 import { useState } from 'react';
 import { z } from 'zod';
@@ -17,7 +18,14 @@ import { useToast } from '@/components/toast';
 import { Block, Dialog, Empty, ErrorNote, Loading, PageHead, Scroll, Stat } from '@/components/ui';
 import { useLoad } from '@/components/use-load';
 import { useCurrentYear } from '@/components/use-year';
-import { ADOPTION_KIND_LABELS, euro, formatDate, todayIso } from '@/lib/format';
+import {
+  ADOPTION_KIND_LABELS,
+  euro,
+  formatDate,
+  TEXTBOOK_FORMAT_LABELS,
+  todayIso,
+} from '@/lib/format';
+import { CostsBlock } from './costs-block';
 
 const STATUS: Record<string, [string, string]> = {
   proposed: ['Proposto', 'amber'],
@@ -123,7 +131,8 @@ export default function TextbooksPage() {
                           {b.title}
                           <div className="label">
                             {b.authors}, {b.publisher}. ISBN {b.isbn}.{' '}
-                            {ADOPTION_KIND_LABELS[b.kind]}
+                            {ADOPTION_KIND_LABELS[b.kind]},{' '}
+                            {TEXTBOOK_FORMAT_LABELS[b.format] ?? b.format}
                             {b.required ? '' : ', consigliato'}
                           </div>
                         </td>
@@ -170,6 +179,9 @@ export default function TextbooksPage() {
           );
         })
       )}
+      {year && live.length > 0 ? (
+        <CostsBlock key={live.map((a) => `${a.id}${a.status}`).join()} schoolYearId={year.id} />
+      ) : null}
       {proposing && year ? (
         <ProposeDialog
           schoolYearId={year.id}
@@ -254,6 +266,7 @@ function ProposeDialog({
                     ...(s('courseId') ? { courseId: s('courseId') } : {}),
                     subjectId: s('subjectId'),
                     kind: s('kind'),
+                    format: s('format'),
                     isbn: s('isbn'),
                     title: s('title'),
                     authors: s('authors'),
@@ -317,9 +330,15 @@ function ProposeDialog({
             Editore
             <input name="publisher" required minLength={2} maxLength={200} />
           </label>
+          <SelectField
+            label="Formato"
+            name="format"
+            defaultValue={TEXTBOOK_FORMATS[0]}
+            options={TEXTBOOK_FORMATS.map((f) => [f, TEXTBOOK_FORMAT_LABELS[f] ?? f] as const)}
+          />
           <label className="field">
             Prezzo in euro
-            <input name="price" inputMode="decimal" />
+            <input name="price" inputMode="decimal" required />
           </label>
         </div>
         <Checkbox name="required" defaultChecked>

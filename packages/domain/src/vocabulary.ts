@@ -501,6 +501,14 @@ export type ResourceKind = (typeof RESOURCE_KINDS)[number];
 export const ADOPTION_KINDS = ['new_adoption', 'confirmation'] as const;
 export type AdoptionKind = (typeof ADOPTION_KINDS)[number];
 
+/**
+ * The format of a textbook (DM 781/2013, allegato): printed with digital content (tipo a),
+ * printed and digital with digital content (mixed, tipo b), digital only with digital content
+ * (tipo c). The mixed and digital formats lower the spending cap of the class.
+ */
+export const TEXTBOOK_FORMATS = ['print_with_digital', 'mixed', 'digital'] as const;
+export type TextbookFormat = (typeof TEXTBOOK_FORMATS)[number];
+
 /** Proposed by the teachers, approved or rejected by the teachers' board (collegio). */
 export const ADOPTION_STATUSES = ['proposed', 'approved', 'rejected'] as const;
 export type AdoptionStatus = (typeof ADOPTION_STATUSES)[number];
@@ -533,6 +541,8 @@ export const DELIBERATION_LINK_KINDS = [
   'standing_permission',
   'textbook_adoption',
   'assessment_limits',
+  /** The motivated deliberation that lets the books of a year of course go over the cap. */
+  'textbook_cap_motivation',
 ] as const;
 export type DeliberationLinkKind = (typeof DELIBERATION_LINK_KINDS)[number];
 

@@ -8,6 +8,7 @@ export const DELIBERATION_LINK_KINDS = [
   'standing_permission',
   'textbook_adoption',
   'assessment_limits',
+  'textbook_cap_motivation',
 ] as const;
 export const VOTE_CHOICES = ['for', 'against', 'abstain'] as const;
 

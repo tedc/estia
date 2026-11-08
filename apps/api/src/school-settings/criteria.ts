@@ -47,6 +47,7 @@ import {
   DEFAULT_COVER_OPTIONS,
   DEFAULT_DELEGATION_POLICY,
   DEFAULT_DISABILITY_COMPANION_RATIO,
+  DEFAULT_FORMAT_REDUCTIONS,
   DEFAULT_HOURS_REQUIREMENTS,
   DEFAULT_MEETING_DAY_BLOCKS_PER_TEACHER,
   DEFAULT_MEETING_REMINDER,
@@ -234,10 +235,19 @@ export const TEXTBOOK_CAPS: CriteriaGroup<TextbookCapsSettings> = {
   read: (s) => ({
     capsCents: s.textbookCapsCents.map((c) => (c > 0 ? c : null)),
     tolerancePercent: s.textbookCapTolerancePercent,
+    mixedReductionPercent: s.textbookMixedReductionPercent,
+    digitalReductionPercent: s.textbookDigitalReductionPercent,
   }),
   write: (i) => ({
     textbookCapsCents: i.capsCents.map((c) => c ?? 0),
     textbookCapTolerancePercent: i.tolerancePercent,
+    // Left out by an older client: the reductions stay as they are.
+    ...(i.mixedReductionPercent !== undefined
+      ? { textbookMixedReductionPercent: i.mixedReductionPercent }
+      : {}),
+    ...(i.digitalReductionPercent !== undefined
+      ? { textbookDigitalReductionPercent: i.digitalReductionPercent }
+      : {}),
   }),
 };
 
@@ -532,7 +542,12 @@ export async function textbookCapsOf(tx: TenantTransaction): Promise<TextbookCap
   const school = await schoolOf(tx);
   return school
     ? TEXTBOOK_CAPS.read(school)
-    : { capsCents: [null, null, null, null, null], tolerancePercent: 10 };
+    : {
+        capsCents: [null, null, null, null, null],
+        tolerancePercent: 10,
+        mixedReductionPercent: DEFAULT_FORMAT_REDUCTIONS.mixedPercent,
+        digitalReductionPercent: DEFAULT_FORMAT_REDUCTIONS.digitalPercent,
+      };
 }
 
 /** The quorum and tie rules of a kind of body in the school of the transaction. */

@@ -93,7 +93,11 @@ describe.skipIf(!HAS_TEST_DATABASE)('textbook adoptions, end to end', () => {
       'role_required',
     ]);
     await created(principal.client.post('/school/textbook-caps-settings', caps));
-    expect((await s.teacher.client.get('/school/textbook-caps-settings')).json()).toEqual(caps);
+    expect((await s.teacher.client.get('/school/textbook-caps-settings')).json()).toEqual({
+      ...caps,
+      mixedReductionPercent: 10,
+      digitalReductionPercent: 30,
+    });
     // Over the cap, within the 10% the board may motivate.
     const list = (await s.parent.client.get(`/classes/${s.classId}/textbooks`)).json();
     expect(list).toMatchObject({
@@ -115,16 +119,23 @@ describe.skipIf(!HAS_TEST_DATABASE)('textbook adoptions, end to end', () => {
     const costs = (
       await s.teacher.client.get(`/textbook-adoptions/costs?schoolYearId=${s.yearId}`)
     ).json();
-    expect(costs.find((c: { classGroupId: string }) => c.classGroupId === s.classId)).toEqual({
-      classGroupId: s.classId,
-      level: 4,
-      section: 'B',
-      totalCents: 4150,
-      capCents: 3000,
-      overCap: true,
-      overTolerance: true,
-      unpricedBooks: 0,
-    });
+    expect(costs.find((c: { classGroupId: string }) => c.classGroupId === s.classId)).toMatchObject(
+      {
+        classGroupId: s.classId,
+        level: 4,
+        section: 'B',
+        totalCents: 4150,
+        capCents: 3000,
+        baseCapCents: 3000,
+        reductionPercent: 0,
+        excessCents: 1150,
+        overCap: true,
+        overTolerance: true,
+        verdict: 'over_tolerance',
+        motivationReference: null,
+        unpricedBooks: 0,
+      },
+    );
   });
 
   // TEST-1: who must be refused.
@@ -142,5 +153,132 @@ describe.skipIf(!HAS_TEST_DATABASE)('textbook adoptions, end to end', () => {
         }),
       ),
     ).toEqual([403, 'not_your_proposal']);
+  });
+});
+
+/** The format of the books lowers the cap; the motivated deliberation covers the excess (TXT-1). */
+describe.skipIf(!HAS_TEST_DATABASE)('textbook formats and the motivated deliberation', () => {
+  let h: Harness;
+  let s: SchoolFixture;
+  let principal: { userId: string; client: Client };
+  const book = (isbn: string, format: string, priceCents: number) => ({
+    schoolYearId: s.yearId,
+    level: 4,
+    section: 'B',
+    subjectId: s.subjectId,
+    kind: 'new_adoption',
+    format,
+    isbn,
+    title: `Libro ${isbn}`,
+    authors: 'Autori Vari',
+    publisher: 'Editore di prova',
+    priceCents,
+  });
+  const ofClass = async () =>
+    (
+      (await s.teacher.client.get(`/textbook-adoptions/costs?schoolYearId=${s.yearId}`)).json() as {
+        classGroupId: string;
+      }[]
+    ).find((c) => c.classGroupId === s.classId);
+
+  beforeAll(async () => {
+    h = await startHarness();
+    s = await setUpSchool(h);
+    principal = await addMember(s, 'principal', 'Dirigente');
+    await created(
+      principal.client.post('/school/textbook-caps-settings', {
+        capsCents: [null, null, null, 10_000, null],
+        tolerancePercent: 10,
+      }),
+    );
+  });
+
+  afterAll(async () => {
+    await h?.close();
+  });
+
+  it('lowers the cap of the class when every required book is digital or mixed', async () => {
+    expect(
+      error(await s.teacher.client.post('/textbook-adoptions', book('9788808182272', 'paper', 1))),
+    ).toEqual([400, 'validation_failed']);
+    await created(
+      s.teacher.client.post('/textbook-adoptions', book('9788808182272', 'digital', 3000)),
+    );
+    await created(
+      s.teacher.client.post('/textbook-adoptions', book('9780306406157', 'digital', 3500)),
+    );
+    expect(await ofClass()).toMatchObject({
+      totalCents: 6500,
+      baseCapCents: 10_000,
+      reductionPercent: 30,
+      capCents: 7000,
+      verdict: 'within',
+    });
+    await created(
+      s.teacher.client.post('/textbook-adoptions', book('9780131103627', 'mixed', 1000)),
+    );
+    expect(await ofClass()).toMatchObject({ reductionPercent: 10, capCents: 9000 });
+    const list = (
+      await s.teacher.client.get(`/textbook-adoptions?schoolYearId=${s.yearId}`)
+    ).json();
+    expect(list.map((b: { format: string }) => b.format).sort()).toEqual([
+      'digital',
+      'digital',
+      'mixed',
+    ]);
+  });
+
+  it('says the excess needs the motivated deliberation, then that it is covered', async () => {
+    await created(
+      s.teacher.client.post(
+        '/textbook-adoptions',
+        book('9788808000002', 'print_with_digital', 3000),
+      ),
+    );
+    expect(await ofClass()).toMatchObject({
+      totalCents: 10_500,
+      capCents: 10_000,
+      excessCents: 500,
+      verdict: 'needs_motivation',
+    });
+    const motivation = {
+      schoolYearId: s.yearId,
+      level: 4,
+      motivation: 'Nuovo atlante di laboratorio per tutte le quarte.',
+      reference: 'Delibera n. 4 del 15/05/2027',
+    };
+    expect(error(await s.teacher.client.post('/textbook-cap-motivations', motivation))).toEqual([
+      403,
+      'role_required',
+    ]);
+    const id = await created(principal.client.post('/textbook-cap-motivations', motivation));
+    expect(error(await principal.client.post('/textbook-cap-motivations', motivation))).toEqual([
+      409,
+      'already_exists',
+    ]);
+    expect(await ofClass()).toMatchObject({
+      verdict: 'covered',
+      motivationId: id,
+      motivationReference: 'Delibera n. 4 del 15/05/2027',
+    });
+    const csv = await s.teacher.client.get(
+      `/textbook-adoptions/costs.csv?schoolYearId=${s.yearId}`,
+    );
+    expect(csv.headers['content-type']).toContain('text/csv');
+    expect(csv.body).toContain('Coperto dalla delibera motivata');
+    expect(
+      error(await s.parent.client.get(`/textbook-adoptions/costs.csv?schoolYearId=${s.yearId}`)),
+    ).toEqual([403, 'role_required']);
+    await created(
+      principal.client.post(`/textbook-cap-motivations/${id}/cancel`, {
+        reason: 'Delibera errata',
+      }),
+    );
+    expect(await ofClass()).toMatchObject({ verdict: 'needs_motivation', motivationId: null });
+    const all = (
+      await s.teacher.client.get(`/textbook-cap-motivations?schoolYearId=${s.yearId}`)
+    ).json();
+    expect(all).toHaveLength(1);
+    expect(all[0].cancellation.reason).toBe('Delibera errata');
   });
 });
