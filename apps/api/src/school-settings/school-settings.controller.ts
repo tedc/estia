@@ -57,6 +57,8 @@ import {
   TabelloneSettingsSchema,
   type TextbookCapsSettings,
   TextbookCapsSettingsSchema,
+  type TextbookLoanSettings,
+  TextbookLoanSettingsSchema,
   type TripSettings,
   TripSettingsSchema,
 } from '@registro/contracts';
@@ -91,6 +93,7 @@ import {
   STAFF_LEAVE,
   TABELLONE,
   TEXTBOOK_CAPS,
+  TEXTBOOK_LOAN,
   TRIPS,
 } from './criteria';
 import { SchoolSettingsService } from './school-settings.service';
@@ -265,6 +268,21 @@ export class SchoolSettingsController {
     @Body(new ZodValidationPipe(TextbookCapsSettingsSchema)) body: TextbookCapsSettings,
   ) {
     return this.settings.updateCriteria(ctx, TEXTBOOK_CAPS, body);
+  }
+
+  /** How the school lends its books: ranking criteria, ISEE threshold, return day (TXT-3). */
+  @Get('textbook-loan-settings')
+  @ApiOkResponse({ schema: openApiSchema(TextbookLoanSettingsSchema) })
+  textbookLoan(@CurrentSchool() ctx: SchoolContext) {
+    return this.settings.criteria(ctx, TEXTBOOK_LOAN);
+  }
+
+  @Post('textbook-loan-settings')
+  updateTextbookLoan(
+    @CurrentSchool() ctx: SchoolContext,
+    @Body(new ZodValidationPipe(TextbookLoanSettingsSchema)) body: TextbookLoanSettings,
+  ) {
+    return this.settings.updateCriteria(ctx, TEXTBOOK_LOAN, body);
   }
 
   /** From what share of its students on a trip a class counts as away. */

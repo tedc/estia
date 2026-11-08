@@ -68,6 +68,9 @@ import {
   SUPPORT_COURSE_KINDS,
   SUPPORT_OUTCOMES,
   TEACHING_KINDS,
+  TEXTBOOK_AID_KINDS,
+  TEXTBOOK_COPY_CONDITIONS,
+  TEXTBOOK_LOAN_REQUEST_STATUSES,
   TIMETABLE_DRAFT_STATUSES,
   VOTE_CHOICES,
 } from '@registro/domain';
@@ -135,6 +138,15 @@ export const enrollmentEndReasonEnum = pgEnum('enrollment_end_reason', ENROLLMEN
 export const resourceKindEnum = pgEnum('resource_kind', RESOURCE_KINDS);
 export const adoptionKindEnum = pgEnum('adoption_kind', ADOPTION_KINDS);
 export const adoptionStatusEnum = pgEnum('adoption_status', ADOPTION_STATUSES);
+export const textbookCopyConditionEnum = pgEnum(
+  'textbook_copy_condition',
+  TEXTBOOK_COPY_CONDITIONS,
+);
+export const textbookLoanRequestStatusEnum = pgEnum(
+  'textbook_loan_request_status',
+  TEXTBOOK_LOAN_REQUEST_STATUSES,
+);
+export const textbookAidKindEnum = pgEnum('textbook_aid_kind', TEXTBOOK_AID_KINDS);
 export const communicationStatusEnum = pgEnum('communication_status', COMMUNICATION_STATUSES);
 export const adhesionKindEnum = pgEnum('adhesion_kind', ADHESION_KINDS);
 export const adhesionChoiceEnum = pgEnum('adhesion_choice', ADHESION_CHOICES);

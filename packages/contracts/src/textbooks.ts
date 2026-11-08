@@ -95,3 +95,159 @@ export type ProposeAdoption = z.infer<typeof ProposeAdoptionSchema>;
 export type DecideAdoption = z.infer<typeof DecideAdoptionSchema>;
 export type Adoption = z.infer<typeof AdoptionSchema>;
 export type ClassBookList = z.infer<typeof ClassBookListSchema>;
+
+// Books lent by the school (comodato d'uso). Kept in sync with packages/domain/src/vocabulary.ts.
+export const TEXTBOOK_COPY_CONDITIONS = ['new', 'good', 'worn', 'damaged', 'lost'] as const;
+export const TEXTBOOK_LOAN_REQUEST_STATUSES = ['submitted', 'granted', 'refused'] as const;
+export const TEXTBOOK_LOAN_CRITERIA = [
+  'isee',
+  'dependent_children',
+  'first_year',
+  'submitted_at',
+] as const;
+export const TEXTBOOK_AID_KINDS = ['contribution', 'voucher'] as const;
+
+/** A copy enters the school's stock with its inventory number and its state. */
+export const CreateTextbookCopySchema = z.object({
+  /** ISBN-10 or ISBN-13, with or without hyphens: checked, kept as ISBN-13. */
+  isbn: z.string().trim().min(10).max(17),
+  title: z.string().trim().min(2).max(300),
+  /** The school's inventory number, once per school among the copies in the stock. */
+  inventoryNumber: z.string().trim().min(1).max(40),
+  condition: z.enum(TEXTBOOK_COPY_CONDITIONS).default('good'),
+  notes: z.string().trim().max(500).optional(),
+});
+
+export const TextbookCopySchema = z.object({
+  id: z.string(),
+  isbn: z.string(),
+  title: z.string(),
+  inventoryNumber: z.string(),
+  condition: z.enum(TEXTBOOK_COPY_CONDITIONS),
+  notes: z.string().nullable(),
+  /** The loan it is out on, if any. */
+  loanId: z.string().nullable(),
+  /** Taken out of the stock (worn out, lost and paid), with the reason. */
+  cancellation: CancellationSchema,
+});
+
+/** A family (or the student of age, or the office on paper) asks for the books on loan. */
+export const CreateTextbookLoanRequestSchema = z.object({
+  studentId: idOf('student'),
+  /** Left out (the family does not list the years): the latest school year of the school. */
+  schoolYearId: idOf('schoolYear').optional(),
+  /** The ISEE of the household, in cents, if the family declares it. */
+  iseeCents: z.number().int().min(0).max(100_000_000).optional(),
+  dependentChildren: z.number().int().min(0).max(30).optional(),
+  notes: z.string().trim().max(1000).optional(),
+});
+
+export const DecideTextbookLoanRequestSchema = z.object({
+  status: z.enum(['granted', 'refused']),
+  /** Why, for the family: required when refused. */
+  note: z.string().trim().min(3).max(500).optional(),
+});
+
+export const TextbookLoanRequestSchema = z.object({
+  id: z.string(),
+  studentId: z.string(),
+  studentName: z.string(),
+  schoolYearId: z.string(),
+  /** The year of course of the student's class, `null` when not in a class. */
+  level: z.number().nullable(),
+  iseeCents: z.number().nullable(),
+  dependentChildren: z.number().nullable(),
+  notes: z.string().nullable(),
+  submittedAt: z.string(),
+  status: z.enum(TEXTBOOK_LOAN_REQUEST_STATUSES),
+  decisionNote: z.string().nullable(),
+  decidedAt: z.string().nullable(),
+  /** In the ranking by the school's criteria: 1 = first, shared on a tie; `null` if not admitted. */
+  position: z.number().nullable(),
+  admitted: z.boolean(),
+  /** Why not admitted: `over_isee`, `isee_missing`. Clients tolerate new values. */
+  notAdmittedReason: z.string().nullable(),
+  cancellation: CancellationSchema,
+});
+
+/** The office hands a copy to a student; `dueOn` defaults from the school's return day. */
+export const CreateTextbookLoanSchema = z.object({
+  copyId: idOf('textbookCopy'),
+  studentId: idOf('student'),
+  schoolYearId: idOf('schoolYear'),
+  requestId: idOf('textbookLoanRequest').optional(),
+  deliveredOn: DateSchema,
+  dueOn: DateSchema.optional(),
+});
+
+/** The copy comes back, with the state it comes back in (which becomes the copy's state). */
+export const ReturnTextbookLoanSchema = z.object({
+  returnedOn: DateSchema,
+  condition: z.enum(TEXTBOOK_COPY_CONDITIONS),
+  notes: z.string().trim().max(500).optional(),
+});
+
+export const TextbookLoanSchema = z.object({
+  id: z.string(),
+  copyId: z.string(),
+  isbn: z.string(),
+  title: z.string(),
+  inventoryNumber: z.string(),
+  studentId: z.string(),
+  studentName: z.string(),
+  schoolYearId: z.string(),
+  requestId: z.string().nullable(),
+  deliveredOn: z.string(),
+  conditionOut: z.enum(TEXTBOOK_COPY_CONDITIONS),
+  dueOn: z.string(),
+  returnedOn: z.string().nullable(),
+  conditionIn: z.enum(TEXTBOOK_COPY_CONDITIONS).nullable(),
+  returnNotes: z.string().nullable(),
+  /** Still out after the day it was due. */
+  overdue: z.boolean(),
+  cancellation: CancellationSchema,
+});
+
+/** A contribution or a book voucher received for a student (Comune, Regione, the school). */
+export const CreateTextbookAidSchema = z.object({
+  studentId: idOf('student'),
+  schoolYearId: idOf('schoolYear'),
+  kind: z.enum(TEXTBOOK_AID_KINDS),
+  amountCents: z.number().int().min(1).max(10_000_000),
+  /** Who gives it, e.g. «Comune di Bari, buono libri 2026/27». */
+  source: z.string().trim().min(2).max(200),
+  receivedOn: DateSchema,
+  reference: z.string().trim().max(200).optional(),
+});
+
+export const TextbookAidSchema = z.object({
+  id: z.string(),
+  studentId: z.string(),
+  studentName: z.string(),
+  schoolYearId: z.string(),
+  kind: z.enum(TEXTBOOK_AID_KINDS),
+  amountCents: z.number(),
+  source: z.string(),
+  receivedOn: z.string(),
+  reference: z.string().nullable(),
+  cancellation: CancellationSchema,
+});
+
+/** What a student has on loan, asked for and received: for the family and the student. */
+export const StudentTextbookLoansSchema = z.object({
+  loans: z.array(TextbookLoanSchema),
+  requests: z.array(TextbookLoanRequestSchema),
+  aids: z.array(TextbookAidSchema),
+});
+
+export type CreateTextbookCopy = z.infer<typeof CreateTextbookCopySchema>;
+export type TextbookCopy = z.infer<typeof TextbookCopySchema>;
+export type CreateTextbookLoanRequest = z.infer<typeof CreateTextbookLoanRequestSchema>;
+export type DecideTextbookLoanRequest = z.infer<typeof DecideTextbookLoanRequestSchema>;
+export type TextbookLoanRequest = z.infer<typeof TextbookLoanRequestSchema>;
+export type CreateTextbookLoan = z.infer<typeof CreateTextbookLoanSchema>;
+export type ReturnTextbookLoan = z.infer<typeof ReturnTextbookLoanSchema>;
+export type TextbookLoan = z.infer<typeof TextbookLoanSchema>;
+export type CreateTextbookAid = z.infer<typeof CreateTextbookAidSchema>;
+export type TextbookAid = z.infer<typeof TextbookAidSchema>;
+export type StudentTextbookLoans = z.infer<typeof StudentTextbookLoansSchema>;

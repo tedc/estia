@@ -6,6 +6,7 @@ import {
   BellIcon,
   BookBookmarkIcon,
   BookOpenIcon,
+  BooksIcon,
   BriefcaseIcon,
   BusIcon,
   CalendarBlankIcon,
@@ -358,6 +359,7 @@ function navigation(session: Session, todo: number | null): NavGroup[] {
               { href: '/libri', label: 'Libri di testo' },
               { href: '/competenze', label: 'Competenze' },
             ]),
+        { href: '/libri/comodato', label: 'Libri in comodato' },
       ],
     });
   }
@@ -425,6 +427,7 @@ function navigation(session: Session, todo: number | null): NavGroup[] {
           ...(s.relation === 'guardian' ? [{ href: `${base}/pagamenti`, label: 'Pagamenti' }] : []),
           { href: `${base}/pagelle`, label: 'Pagelle' },
           { href: `${base}/corsi`, label: 'Corsi e sportelli' },
+          { href: `${base}/comodato`, label: 'Libri in comodato' },
           ...(s.relation === 'guardian'
             ? [{ href: `${base}/deleghe`, label: 'Deleghe al ritiro' }]
             : []),
@@ -480,6 +483,7 @@ const NAV_ICONS: [prefix: string, icon: PhosphorIcon][] = [
   ['/pfi', GraduationCapIcon],
   ['/documenti', FolderOpenIcon],
   ['/prenotazioni', DoorIcon],
+  ['/libri/comodato', BooksIcon],
   ['/libri', BookOpenIcon],
   ['/competenze', MedalIcon],
   ['/statistiche', ChartBarIcon],

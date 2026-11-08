@@ -34,6 +34,7 @@ export * from './staff-requests';
 export * from './structure';
 export * from './student-plans';
 export * from './support';
+export * from './textbook-loans';
 export * from './textbooks';
 export * from './timetable';
 export * from './timetable-planning';

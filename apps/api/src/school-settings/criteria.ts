@@ -23,6 +23,7 @@ import type {
   StaffLeaveSettings,
   TabelloneSettings,
   TextbookCapsSettings,
+  TextbookLoanSettings,
   TripSettings,
 } from '@registro/contracts';
 import { schools, type TenantTransaction } from '@registro/db';
@@ -41,6 +42,7 @@ import {
   type CoverOptions,
   checkCoverCriteria,
   checkJudgementScale,
+  checkLoanCriteria,
   checkMinutesTemplate,
   DEFAULT_ASSESSMENT_PAPER_POLICY,
   DEFAULT_ATTENDANCE_OPTIONS,
@@ -64,11 +66,13 @@ import {
   DEFAULT_RISK_THRESHOLDS,
   DEFAULT_STAFF_DECIDER_POLICY,
   DEFAULT_STAFF_LEAVE_RULES,
+  DEFAULT_TEXTBOOK_LOAN_POLICY,
   DEFAULT_TIE_RULE,
   DEFAULT_TOPIC_CORRECTION_DAYS,
   DELEGATE_ROLES,
   type DelegationPolicy,
   type HoursRequirement,
+  isReturnByDay,
   knownNoticeByKind,
   type MeetingReminderRule,
   MINUTES_PLACEHOLDERS,
@@ -86,6 +90,7 @@ import {
   type StaffLeaveRules,
   SUSPENSION_READINGS,
   type SuspensionReading,
+  type TextbookLoanPolicy,
   type TieRule,
 } from '@registro/domain';
 import { badRequest } from '../common/api-errors';
@@ -247,6 +252,34 @@ export const TEXTBOOK_CAPS: CriteriaGroup<TextbookCapsSettings> = {
     textbookCapsCents: i.capsCents.map((c) => c ?? 0),
     textbookCapTolerancePercent: i.tolerancePercent,
   }),
+};
+
+/**
+ * How the school lends its books (TXT-3): the ranking criteria its bodies deliberated, the ISEE
+ * above which a request is not admitted, the day books go back by. A criterion the register no
+ * longer knows is skipped rather than breaking the ranking.
+ */
+export const TEXTBOOK_LOAN: CriteriaGroup<TextbookLoanSettings> = {
+  action: 'school.textbook_loan_settings',
+  read: (s) => ({
+    criteria: s.textbookLoanCriteria.filter(
+      (c) => checkLoanCriteria([c]).ok,
+    ) as TextbookLoanSettings['criteria'],
+    iseeMaxCents: s.textbookLoanIseeMaxCents,
+    returnBy: s.textbookLoanReturnBy,
+  }),
+  write: (i) => ({
+    textbookLoanCriteria: [...i.criteria],
+    textbookLoanIseeMaxCents: i.iseeMaxCents,
+    textbookLoanReturnBy: i.returnBy,
+  }),
+  check: (i) => {
+    if (!isReturnByDay(i.returnBy))
+      throw badRequest(
+        'invalid_return_day',
+        'Il giorno di restituzione non esiste ogni anno: scegli un giorno e un mese validi (non il 29 febbraio).',
+      );
+  },
 };
 
 export const TRIPS: CriteriaGroup<TripSettings> = {
@@ -591,6 +624,12 @@ export async function textbookCapsOf(tx: TenantTransaction): Promise<TextbookCap
   return school
     ? TEXTBOOK_CAPS.read(school)
     : { capsCents: [null, null, null, null, null], tolerancePercent: 10 };
+}
+
+/** How the school of the transaction lends its books. */
+export async function textbookLoanPolicyOf(tx: TenantTransaction): Promise<TextbookLoanPolicy> {
+  const school = await schoolOf(tx);
+  return school ? TEXTBOOK_LOAN.read(school) : DEFAULT_TEXTBOOK_LOAN_POLICY;
 }
 
 /** The quorum and tie rules of a kind of body in the school of the transaction. */

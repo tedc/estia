@@ -6,6 +6,7 @@ import { ClockSchema } from './common';
 import { RoleSchema } from './me';
 import { SUSPENSION_READINGS } from './scrutiny';
 import { DELEGATE_ROLES } from './staff-requests';
+import { TEXTBOOK_LOAN_CRITERIA } from './textbooks';
 
 /**
  * Criteria of the school about grades, set by the presidenza after the collegio docenti decides.
@@ -136,6 +137,22 @@ export const TextbookCapsSettingsSchema = z.object({
   capsCents: z.array(z.number().int().min(1).max(200_000).nullable()).length(5),
   tolerancePercent: z.number().int().min(0).max(100),
 });
+
+/**
+ * How the school lends its books (comodato d'uso, TXT-3), as its bodies deliberated: the
+ * ranking criteria of the requests, first to last (each once; none = order of arrival); the ISEE
+ * in cents above which a request is not admitted (`null` = none; with one, a request without ISEE
+ * is not admitted either); the day, `MM-DD`, by which a book on loan goes back.
+ */
+export const TextbookLoanSettingsSchema = z.object({
+  criteria: z
+    .array(z.enum(TEXTBOOK_LOAN_CRITERIA))
+    .max(TEXTBOOK_LOAN_CRITERIA.length)
+    .refine((c) => new Set(c).size === c.length, 'each criterion once'),
+  iseeMaxCents: z.number().int().min(1).max(100_000_000).nullable(),
+  returnBy: z.string().regex(/^\d{2}-\d{2}$/, 'expected MM-DD'),
+});
+export type TextbookLoanSettings = z.infer<typeof TextbookLoanSettingsSchema>;
 
 /** From what share of its students on a trip a class counts as away (TRIP-3), in percent. */
 export const TripSettingsSchema = z.object({
