@@ -134,6 +134,9 @@ export const ID_PREFIXES = {
   apiClient: 'apc',
   clientGrant: 'cgr',
   gradeProposal: 'gpr',
+  consentPaperAnswer: 'cpa',
+  tripCompanionCommitment: 'tcc',
+  tripCompanionPaperCommitment: 'tcp',
 } as const;
 
 export type IdEntity = keyof typeof ID_PREFIXES;

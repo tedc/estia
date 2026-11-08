@@ -4,6 +4,7 @@ import type {
   AssessmentSettings,
   ClientAccessSettings,
   CommunicationSettings,
+  ConsentChannelSettings,
   ConvocationSettings,
   CoverOptionsSettings,
   CoverSettings,
@@ -28,15 +29,18 @@ import type {
 } from '@registro/contracts';
 import { schools, type TenantTransaction } from '@registro/db';
 import {
+  type ActChannel,
   ASSESSMENT_KINDS,
   type AssessmentKind,
   type AssessmentPaperPolicy,
   ATA_ROLES,
   type AttendanceOptions,
+  actChannelOf,
   type BodyKind,
   CAMPUS_PUBLISH_RULES,
   CLASS_PUBLISH_RULES,
   type ClientAccessOptions,
+  type CompanionCommitmentPolicy,
   type ConvocationNoticeRules,
   type CoverCriterion,
   type CoverOptions,
@@ -46,6 +50,8 @@ import {
   DEFAULT_ASSESSMENT_PAPER_POLICY,
   DEFAULT_ATTENDANCE_OPTIONS,
   DEFAULT_CLIENT_ACCESS_OPTIONS,
+  DEFAULT_COMPANION_COMMITMENT_POLICY,
+  DEFAULT_CONSENT_ANSWER_CHANNEL,
   DEFAULT_CONVOCATION_NOTICE_RULES,
   DEFAULT_COVER_CRITERIA,
   DEFAULT_COVER_OPTIONS,
@@ -256,9 +262,46 @@ export const TEXTBOOK_CAPS: CriteriaGroup<TextbookCapsSettings> = {
 
 export const TRIPS: CriteriaGroup<TripSettings> = {
   action: 'school.trip_settings',
-  read: (s) => ({ classAwayPercent: s.tripClassAwayPercent }),
-  write: (i) => ({ tripClassAwayPercent: i.classAwayPercent }),
+  read: (s) => ({
+    classAwayPercent: s.tripClassAwayPercent,
+    companionCommitment: actChannelOf(s.tripCompanionCommitment),
+    approvalNeedsCommitment: s.tripApprovalNeedsCommitment,
+  }),
+  // Left out by an older client: the school's choice stays (undefined is not written).
+  write: (i) => ({
+    tripClassAwayPercent: i.classAwayPercent,
+    tripCompanionCommitment: i.companionCommitment,
+    tripApprovalNeedsCommitment: i.approvalNeedsCommitment,
+  }),
 };
+
+/** Where the companions take on the duty of supervision, and whether the approval waits (HYB-2). */
+export async function companionCommitmentPolicyOf(
+  tx: TenantTransaction,
+): Promise<CompanionCommitmentPolicy> {
+  const school = await schoolOf(tx);
+  if (!school) return { ...DEFAULT_COMPANION_COMMITMENT_POLICY };
+  return {
+    channel: actChannelOf(school.tripCompanionCommitment),
+    beforeApproval: school.tripApprovalNeedsCommitment,
+  };
+}
+
+/**
+ * Forms between paper and register (HYB-2): where the families answer, in the register, on the
+ * printed slip recorded by the office, or both. A value the register no longer knows reads as both.
+ */
+export const CONSENT_CHANNELS: CriteriaGroup<ConsentChannelSettings> = {
+  action: 'school.consent_channel_settings',
+  read: (s) => ({ answer: actChannelOf(s.consentAnswerChannel) }),
+  write: (i) => ({ consentAnswerChannel: i.answer }),
+};
+
+/** Where the forms of the school are answered (HYB-2). */
+export async function consentAnswerChannelOf(tx: TenantTransaction): Promise<ActChannel> {
+  const school = await schoolOf(tx);
+  return school ? actChannelOf(school.consentAnswerChannel) : DEFAULT_CONSENT_ANSWER_CHANNEL;
+}
 
 /**
  * How the cover dashboard ranks candidates: the school's criteria, first to last. A value the

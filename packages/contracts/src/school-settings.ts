@@ -4,6 +4,7 @@ import { PUBLIC_NOTICE_KINDS } from './albo';
 import { BODY_KINDS } from './bodies';
 import { ClockSchema } from './common';
 import { RoleSchema } from './me';
+import { ActChannelSchema } from './paper-or-register';
 import { ANTICIPATION_SIGNATURES, SIGNATURE_CHANNELS } from './register';
 import { SUSPENSION_READINGS } from './scrutiny';
 import { DELEGATE_ROLES } from './staff-requests';
@@ -141,7 +142,22 @@ export const TextbookCapsSettingsSchema = z.object({
 /** From what share of its students on a trip a class counts as away (TRIP-3), in percent. */
 export const TripSettingsSchema = z.object({
   classAwayPercent: z.number().int().min(1).max(100),
+  /**
+   * Where the accompanying teachers take on the duty of supervision (HYB-2): `register` (a tap),
+   * `paper` (the signed sheet, recorded by the office) or `both`, the starting value. Optional
+   * when writing: left out, it stays as it is (older clients).
+   */
+  companionCommitment: ActChannelSchema.optional(),
+  /** The presidenza approves a trip only once the companions needed have committed (HYB-2). */
+  approvalNeedsCommitment: z.boolean().optional(),
 });
+
+/**
+ * Where the forms (also the authorisations of the trips) are answered (HYB-2): in the `register`
+ * by the families, on the `paper` slip recorded by the office, or `both`, the starting value.
+ */
+export const ConsentChannelSettingsSchema = z.object({ answer: ActChannelSchema });
+export type ConsentChannelSettings = z.infer<typeof ConsentChannelSettingsSchema>;
 
 export type TripSettings = z.infer<typeof TripSettingsSchema>;
 export type TextbookCapsSettings = z.infer<typeof TextbookCapsSettingsSchema>;

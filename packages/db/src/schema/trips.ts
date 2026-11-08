@@ -10,7 +10,14 @@ import {
   timestamp,
   uniqueIndex,
 } from 'drizzle-orm/pg-core';
-import { cancellationColumns, sameSchool, tenantColumns, tenantKey } from './columns';
+import {
+  cancellationColumns,
+  paperRecordColumns,
+  sameSchool,
+  standingRecordIndex,
+  tenantColumns,
+  tenantKey,
+} from './columns';
 import { consentForms } from './consents';
 import { fieldTripKindEnum } from './enums';
 import { students } from './people';
@@ -164,6 +171,54 @@ export const tripCompanionHours = pgTable(
     check('trip_companion_hours_note_check', sql`${t.note} is null or btrim(${t.note}) <> ''`),
     sameSchool(
       'trip_companion_hours_companion_fk',
+      { schoolId: t.schoolId, column: t.companionId },
+      tripCompanions,
+    ),
+  ],
+);
+
+/**
+ * An accompanying teacher takes on the duty of supervision (HYB-2, C.M. 291/1992) with a tap in
+ * the register: written by the teacher, withdrawn by cancellation before the approval. One
+ * standing per companion.
+ */
+export const tripCompanionCommitments = pgTable(
+  'trip_companion_commitments',
+  {
+    ...tenantColumns(),
+    companionId: text('companion_id').notNull(),
+    ...cancellationColumns(),
+  },
+  (t) => [
+    tenantKey('trip_companion_commitments', t),
+    uniqueIndex('trip_companion_commitments_standing_unique')
+      .on(t.schoolId, t.companionId)
+      .where(sql`${t.cancelledAt} is null`),
+    sameSchool(
+      'trip_companion_commitments_companion_fk',
+      { schoolId: t.schoolId, column: t.companionId },
+      tripCompanions,
+    ),
+  ],
+);
+
+/**
+ * The companion signed the sheet of the duty of supervision, and the office recorded it (HYB-2):
+ * with the date written on the sheet. Cancelled with a reason, never deleted.
+ */
+export const tripCompanionPaperCommitments = pgTable(
+  'trip_companion_paper_commitments',
+  {
+    ...tenantColumns(),
+    companionId: text('companion_id').notNull(),
+    signedOn: date('signed_on').notNull(),
+    ...paperRecordColumns(),
+  },
+  (t) => [
+    tenantKey('trip_companion_paper_commitments', t),
+    standingRecordIndex('trip_companion_paper_commitments_standing_unique', t, t.companionId),
+    sameSchool(
+      'trip_companion_paper_commitments_companion_fk',
       { schoolId: t.schoolId, column: t.companionId },
       tripCompanions,
     ),

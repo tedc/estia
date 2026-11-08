@@ -51,6 +51,8 @@ import { ReportsService } from './compensation/reports.service';
 import { CompetencesController } from './competences/competences.controller';
 import { CompetencesService } from './competences/competences.service';
 import type { AppConfig } from './config';
+import { ConsentPaperController } from './consents/consent-paper.controller';
+import { ConsentPaperService } from './consents/consent-paper.service';
 import { ConsentsController } from './consents/consents.controller';
 import { ConsentsService } from './consents/consents.service';
 import { AvailabilityTypesController } from './cover/availability-types.controller';
@@ -147,6 +149,8 @@ import { TimetablePlanningService } from './timetable-planning/timetable-plannin
 import { TimetableWishesService } from './timetable-planning/wishes.service';
 import { TodayController } from './today/today.controller';
 import { TodayService } from './today/today.service';
+import { TripCommitmentsController } from './trips/trip-commitments.controller';
+import { TripCommitmentsService } from './trips/trip-commitments.service';
 import { TripsController } from './trips/trips.controller';
 import { TripsService } from './trips/trips.service';
 
@@ -194,7 +198,9 @@ export class AppModule implements OnApplicationShutdown {
         SupportController,
         FamiliesController,
         ConsentsController,
+        ConsentPaperController,
         TripsController,
+        TripCommitmentsController,
         CoverController,
         AvailabilityTypesController,
         NoteCategoriesController,
@@ -271,7 +277,9 @@ export class AppModule implements OnApplicationShutdown {
         SupportService,
         FamiliesService,
         ConsentsService,
+        ConsentPaperService,
         TripsService,
+        TripCommitmentsService,
         CoverService,
         AvailabilityTypesService,
         NoteCategoriesService,

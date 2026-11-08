@@ -72,7 +72,12 @@ export default function FamilyTodayPage() {
   const consents = (extra.data?.consents ?? []).filter(
     (r) => r.studentId === sid && !r.form.cancellation,
   );
-  const toAnswer = consents.filter((r) => r.canAnswer && !r.answer);
+  // A form the school takes only on the paper slip (HYB-2) is shown, without the buttons.
+  const toAnswer = consents.filter(
+    (r) =>
+      !r.answer &&
+      (r.canAnswer || (r.answerOnPaper && (!r.form.deadline || r.form.deadline >= today))),
+  );
   const answered = consents.filter((r) => r.answer);
   const recent = o.grades
     .filter((g) => !g.cancellation && g.date >= addDays(today, -7))
@@ -169,26 +174,38 @@ export default function FamilyTodayPage() {
               </div>
               <strong>{r.form.title}</strong>
               <p style={{ whiteSpace: 'pre-wrap', marginTop: 6 }}>{r.form.body}</p>
-              <fieldset className="actions" style={{ border: 0, padding: 0, margin: '10px 0 0' }}>
-                <legend className="sr-only">La tua risposta: {r.form.title}</legend>
-                <button
-                  type="button"
-                  className="btn line"
-                  onClick={() => void answer(r.requestId, 'refused')}
-                >
-                  Non autorizzo
-                </button>
-                <button
-                  type="button"
-                  className="btn accent"
-                  onClick={() => void answer(r.requestId, 'accepted')}
-                >
-                  Autorizzo
-                </button>
-              </fieldset>
-              <p className="label" style={{ marginTop: 6 }}>
-                Firmi con il tuo accesso SPID o CIE: non serve il modulo di carta.
-              </p>
+              {r.canAnswer ? (
+                <>
+                  <fieldset
+                    className="actions"
+                    style={{ border: 0, padding: 0, margin: '10px 0 0' }}
+                  >
+                    <legend className="sr-only">La tua risposta: {r.form.title}</legend>
+                    <button
+                      type="button"
+                      className="btn line"
+                      onClick={() => void answer(r.requestId, 'refused')}
+                    >
+                      Non autorizzo
+                    </button>
+                    <button
+                      type="button"
+                      className="btn accent"
+                      onClick={() => void answer(r.requestId, 'accepted')}
+                    >
+                      Autorizzo
+                    </button>
+                  </fieldset>
+                  <p className="label" style={{ marginTop: 6 }}>
+                    Firmi con il tuo accesso SPID o CIE: non serve il modulo di carta.
+                  </p>
+                </>
+              ) : (
+                <p className="label" style={{ marginTop: 6 }}>
+                  La scuola raccoglie questo modulo sul tagliando di carta: firmalo e consegnalo a
+                  scuola, la segreteria lo registra qui.
+                </p>
+              )}
             </div>
           ))}
           {toJustify.map((a) => (
@@ -276,7 +293,12 @@ export default function FamilyTodayPage() {
                 </span>
                 <div className="what">
                   {r.form.title}
-                  <small>{r.respondedAt ? `Il ${formatInstant(r.respondedAt)}` : ''}</small>
+                  <small>
+                    {r.respondentRole === 'paper' ? 'Sul tagliando di carta, registrato ' : ''}
+                    {r.respondedAt
+                      ? `${r.respondentRole === 'paper' ? 'il' : 'Il'} ${formatInstant(r.respondedAt)}`
+                      : ''}
+                  </small>
                 </div>
                 {r.responseId && r.canAnswer ? (
                   <button

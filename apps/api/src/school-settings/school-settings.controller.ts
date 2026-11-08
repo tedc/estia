@@ -11,6 +11,8 @@ import {
   ClientAccessSettingsSchema,
   type CommunicationSettings,
   CommunicationSettingsSchema,
+  type ConsentChannelSettings,
+  ConsentChannelSettingsSchema,
   type ConvocationSettings,
   ConvocationSettingsSchema,
   type CoverOptionsSettings,
@@ -73,6 +75,7 @@ import {
   ASSESSMENTS,
   CLIENT_ACCESS,
   COMMUNICATIONS,
+  CONSENT_CHANNELS,
   CONVOCATION,
   COVER,
   COVER_OPTIONS,
@@ -528,5 +531,20 @@ export class SchoolSettingsController {
     body: SubstitutionSignatureSettings,
   ) {
     return this.settings.updateCriteria(ctx, SUBSTITUTION_SIGNATURES, body);
+  }
+
+  /** Forms: answered in the register, on the paper slip recorded by the office, or both (HYB-2). */
+  @Get('consent-channel-settings')
+  @ApiOkResponse({ schema: openApiSchema(ConsentChannelSettingsSchema) })
+  consentChannels(@CurrentSchool() ctx: SchoolContext) {
+    return this.settings.criteria(ctx, CONSENT_CHANNELS);
+  }
+
+  @Post('consent-channel-settings')
+  updateConsentChannels(
+    @CurrentSchool() ctx: SchoolContext,
+    @Body(new ZodValidationPipe(ConsentChannelSettingsSchema)) body: ConsentChannelSettings,
+  ) {
+    return this.settings.updateCriteria(ctx, CONSENT_CHANNELS, body);
   }
 }

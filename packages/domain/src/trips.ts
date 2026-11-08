@@ -69,16 +69,28 @@ export interface ApprovalDraft {
   withDisability?: number;
   /** The school's choice: participants with a disability per extra companion; `null` = none. */
   disabilityCompanionRatio: number | null;
+  /**
+   * Companions who took on the duty of supervision (HYB-2), when the school approves only after
+   * the commitments; absent: not counted (the school's choice, or an older caller).
+   */
+  committed?: number;
 }
 
 export type ApprovalCheck =
   | { ok: true }
   | {
       ok: false;
-      reason: 'no_authorised_participants' | 'not_enough_companions' | 'extra_companion_required';
+      reason:
+        | 'no_authorised_participants'
+        | 'not_enough_companions'
+        | 'extra_companion_required'
+        | 'companion_commitment_missing';
     };
 
-/** The presidenza approves a trip with authorised participants and enough companions for them. */
+/**
+ * The presidenza approves a trip with authorised participants and enough companions for them;
+ * when the school asks it (HYB-2), enough of them must have taken on the duty of supervision.
+ */
 export function checkTripApproval(draft: ApprovalDraft): ApprovalCheck {
   if (draft.authorised === 0) return { ok: false, reason: 'no_authorised_participants' };
   const base = requiredCompanions(draft.authorised, draft.studentsPerCompanion);
@@ -88,6 +100,8 @@ export function checkTripApproval(draft: ApprovalDraft): ApprovalCheck {
     draft.disabilityCompanionRatio,
   );
   if (draft.companions < base + extra) return { ok: false, reason: 'extra_companion_required' };
+  if (draft.committed !== undefined && draft.committed < base + extra)
+    return { ok: false, reason: 'companion_commitment_missing' };
   return { ok: true };
 }
 

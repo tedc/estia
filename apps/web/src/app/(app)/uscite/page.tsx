@@ -3,13 +3,15 @@
 import {
   CreatedResponseSchema,
   FIELD_TRIP_KINDS,
+  type FieldTrip,
   FieldTripSchema,
   FieldTripSummarySchema,
 } from '@registro/contracts';
 import Link from 'next/link';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { z } from 'zod';
 import { Checkbox, DateField, SelectField } from '@/components/fields';
+import { printSheet } from '@/components/print-sheet';
 import { CancelDialog } from '@/components/register/hours-table';
 import { useSession } from '@/components/session';
 import { useToast } from '@/components/toast';
@@ -17,6 +19,8 @@ import { Block, Dialog, Empty, ErrorNote, Loading, PageHead, Scroll, Stat } from
 import { useLoad } from '@/components/use-load';
 import { useCurrentYear } from '@/components/use-year';
 import { addDays, FIELD_TRIP_KIND_LABELS, formatDate, ordinal, todayIso } from '@/lib/format';
+import { CommitmentSettingsBlock } from './commitment-settings-block';
+import { commitmentText, TripListSheet } from './trip-list-sheet';
 
 /**
  * Uscite didattiche and viaggi d'istruzione: a teacher of the classes proposes, the presidenza
@@ -24,10 +28,15 @@ import { addDays, FIELD_TRIP_KIND_LABELS, formatDate, ordinal, todayIso } from '
  * students who go are out of class, not absent; the companions' hours are covered.
  */
 export default function TripsPage() {
-  const { call, myClasses, className } = useSession();
+  const { call, myClasses, className, school, can } = useSession();
   const { year } = useCurrentYear();
   const [open, setOpen] = useState<string | null>(null);
   const [proposing, setProposing] = useState(false);
+  // The list for the agency and the coach (HYB-2), printed on its own.
+  const [printing, setPrinting] = useState<FieldTrip | null>(null);
+  useEffect(() => {
+    if (printing) printSheet();
+  }, [printing]);
   const { data, error, reload } = useLoad(async () => {
     const lists = await Promise.all(
       myClasses.map((c) =>
@@ -117,7 +126,12 @@ export default function TripsPage() {
         </Block>
         <div className="wide">
           {open ? (
-            <TripDetail key={open} id={open} onChanged={() => void reload()} />
+            <TripDetail
+              key={open}
+              id={open}
+              onChanged={() => void reload()}
+              onPrint={(trip) => setPrinting({ ...trip })}
+            />
           ) : (
             <p className="empty" style={{ marginTop: 32 }}>
               Apri un’uscita per vedere partecipanti, autorizzazioni e accompagnatori.
@@ -125,6 +139,10 @@ export default function TripsPage() {
           )}
         </div>
       </div>
+      {can.presidenza ? <CommitmentSettingsBlock onChanged={() => void reload()} /> : null}
+      {printing ? (
+        <TripListSheet school={school.schoolName} trip={printing} className={className} />
+      ) : null}
       {proposing && year ? (
         <Dialog title="Proponi un’uscita" wide onClose={() => setProposing(false)}>
           <ProposeForm
@@ -234,10 +252,19 @@ function ProposeForm({
   );
 }
 
-function TripDetail({ id, onChanged }: { id: string; onChanged: () => void }) {
-  const { call, can, directory, className } = useSession();
+function TripDetail({
+  id,
+  onChanged,
+  onPrint,
+}: {
+  id: string;
+  onChanged: () => void;
+  onPrint: (trip: FieldTrip) => void;
+}) {
+  const { call, can, directory, className, me } = useSession();
   const toast = useToast();
   const [dialog, setDialog] = useState<'ask' | 'companion' | 'cancel' | null>(null);
+  const [signing, setSigning] = useState<FieldTrip['companions'][number] | null>(null);
   const [removing, setRemoving] = useState<{
     path: string;
     title: string;
@@ -288,6 +315,14 @@ function TripDetail({ id, onChanged }: { id: string; onChanged: () => void }) {
           of={t.requiredCompanions}
           tone={t.companions.length < t.requiredCompanions ? 'red' : undefined}
         />
+        {t.committedCompanions !== undefined ? (
+          <Stat
+            label="Obbligo di vigilanza"
+            value={t.committedCompanions}
+            of={t.companions.length}
+            tone={t.committedCompanions < t.companions.length ? 'amber' : 'green'}
+          />
+        ) : null}
       </div>
       <p className="label" style={{ marginTop: 6 }}>
         Uno ogni {t.studentsPerCompanion} studenti autorizzati. Classi:{' '}
@@ -314,6 +349,9 @@ function TripDetail({ id, onChanged }: { id: string; onChanged: () => void }) {
           <button type="button" className="btn line" onClick={() => setDialog('companion')}>
             Aggiungi un accompagnatore
           </button>
+          <button type="button" className="btn line" onClick={() => onPrint(t)}>
+            Elenco per l’agenzia
+          </button>
           {can.has('payments.manage') ? (
             <Link className="btn line" href="/segreteria/pagamenti">
               Avvisi di pagamento
@@ -325,29 +363,104 @@ function TripDetail({ id, onChanged }: { id: string; onChanged: () => void }) {
         </div>
       ) : null}
       {t.companions.length > 0 ? (
-        <p style={{ marginTop: 12 }}>
-          Accompagnatori:{' '}
-          {t.companions.map((c, i) => (
-            <span key={c.id}>
-              {i > 0 ? ', ' : ''}
-              {c.displayName}{' '}
-              <button
-                type="button"
-                className="btn small ghost"
-                aria-label={`Togli l’accompagnatore ${c.displayName}`}
-                onClick={() =>
-                  setRemoving({
-                    path: `/trip-companions/${c.id}/cancel`,
-                    title: `${c.displayName} non accompagna più`,
-                    confirm: 'Togli l’accompagnatore',
-                    done: 'Accompagnatore tolto',
-                  })
-                }
-              >
-                Togli
-              </button>
-            </span>
-          ))}
+        <ul className="plain todo-list" style={{ marginTop: 12 }} aria-label="Accompagnatori">
+          {t.companions.map((c) => {
+            const editable = !t.cancellation && !t.approvedAt;
+            const mine = c.teacherId === me.user.id;
+            return (
+              <li key={c.id} className="todo">
+                <span className={`tag ${c.commitment?.where ? 'green' : 'amber'}`}>
+                  {c.commitment?.where ? 'Impegno preso' : 'Impegno da prendere'}
+                </span>
+                <div className="what">
+                  {c.displayName}
+                  <small>{commitmentText(c)}</small>
+                </div>
+                <span className="actions">
+                  {editable && mine && c.commitment?.askInRegister ? (
+                    <button
+                      type="button"
+                      className="btn small accent"
+                      onClick={() =>
+                        void act(
+                          `/trip-companions/${c.id}/commitment`,
+                          'Hai assunto l’obbligo di vigilanza',
+                        )
+                      }
+                    >
+                      Assumo l’obbligo di vigilanza
+                    </button>
+                  ) : null}
+                  {editable && mine && c.commitment?.where === 'register' ? (
+                    <button
+                      type="button"
+                      className="btn small ghost"
+                      onClick={() =>
+                        setRemoving({
+                          path: `/trip-companions/${c.id}/commitment/withdraw`,
+                          title: 'Ritira l’impegno di vigilanza',
+                          confirm: 'Ritira l’impegno',
+                          done: 'Impegno ritirato',
+                        })
+                      }
+                    >
+                      Ritira l’impegno
+                    </button>
+                  ) : null}
+                  {editable && can.office && c.commitment?.signOnPaper ? (
+                    <button
+                      type="button"
+                      className="btn small line"
+                      aria-label={`Foglio firmato da ${c.displayName}`}
+                      onClick={() => setSigning(c)}
+                    >
+                      Foglio firmato
+                    </button>
+                  ) : null}
+                  {editable && can.office && c.paperCommitment ? (
+                    <button
+                      type="button"
+                      className="btn small ghost"
+                      aria-label={`Annulla il foglio di ${c.displayName}`}
+                      onClick={() =>
+                        setRemoving({
+                          path: `/trip-companions/${c.id}/paper-commitment/cancel`,
+                          title: `Annulla il foglio firmato da ${c.displayName}`,
+                          confirm: 'Annulla il foglio',
+                          done: 'Foglio annullato',
+                        })
+                      }
+                    >
+                      Annulla il foglio
+                    </button>
+                  ) : null}
+                  {editable ? (
+                    <button
+                      type="button"
+                      className="btn small ghost"
+                      aria-label={`Togli l’accompagnatore ${c.displayName}`}
+                      onClick={() =>
+                        setRemoving({
+                          path: `/trip-companions/${c.id}/cancel`,
+                          title: `${c.displayName} non accompagna più`,
+                          confirm: 'Togli l’accompagnatore',
+                          done: 'Accompagnatore tolto',
+                        })
+                      }
+                    >
+                      Togli
+                    </button>
+                  ) : null}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      ) : null}
+      {t.commitment?.beforeApproval && !t.approvedAt ? (
+        <p className="label" style={{ marginTop: 6 }}>
+          La presidenza approva quando gli accompagnatori richiesti hanno assunto l’obbligo di
+          vigilanza{t.commitment.channel === 'paper' ? ' sul foglio firmato' : ''}.
         </p>
       ) : null}
       <Scroll style={{ marginTop: 12 }}>
@@ -481,6 +594,38 @@ function TripDetail({ id, onChanged }: { id: string; onChanged: () => void }) {
             await act(`/field-trips/${id}/cancel`, 'Uscita annullata', { reason });
           }}
         />
+      ) : null}
+      {signing ? (
+        <Dialog title={`Foglio firmato da ${signing.displayName}`} onClose={() => setSigning(null)}>
+          <form
+            className="form"
+            onSubmit={(e) => {
+              e.preventDefault();
+              const signedOn = String(new FormData(e.currentTarget).get('signedOn'));
+              void act(
+                `/trip-companions/${signing.id}/paper-commitment`,
+                'Foglio registrato: obbligo di vigilanza assunto',
+                { signedOn },
+              ).then((ok) => {
+                if (ok) setSigning(null);
+              });
+            }}
+          >
+            <p className="label">
+              L’accompagnatore ha firmato il foglio con cui assume l’obbligo di vigilanza.
+            </p>
+            <DateField
+              label="Data scritta sul foglio"
+              name="signedOn"
+              required
+              defaultValue={todayIso()}
+              max={todayIso()}
+            />
+            <button type="submit" className="btn accent" style={{ width: 'fit-content' }}>
+              Registra il foglio
+            </button>
+          </form>
+        </Dialog>
       ) : null}
       {removing ? (
         <CancelDialog
