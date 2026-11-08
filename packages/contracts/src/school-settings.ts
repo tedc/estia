@@ -6,7 +6,7 @@ import { ClockSchema } from './common';
 import { RoleSchema } from './me';
 import { ANTICIPATION_SIGNATURES, SIGNATURE_CHANNELS } from './register';
 import { SUSPENSION_READINGS } from './scrutiny';
-import { DELEGATE_ROLES } from './staff-requests';
+import { DELEGATE_ROLES, STAFF_REQUEST_KINDS } from './staff-requests';
 import { ANNUAL_MINUTES_REASONS } from './student-annual-minutes';
 
 /**
@@ -148,6 +148,54 @@ export type TripSettings = z.infer<typeof TripSettingsSchema>;
 export type TextbookCapsSettings = z.infer<typeof TextbookCapsSettingsSchema>;
 export type DeliberationSettings = z.infer<typeof DeliberationSettingsSchema>;
 export type StaffLeaveSettings = z.infer<typeof StaffLeaveSettingsSchema>;
+
+// Kept in sync with packages/domain/src/staff-absences.ts (a test in apps/api checks it).
+export const STAFF_EMPLOYMENT_GROUPS = ['permanent', 'fixed_term', 'short_term'] as const;
+
+/** The illness of one group of contracts: the post kept in a window, paid band after band. */
+const IllnessRuleSchema = z.object({
+  /** The window before each day: 36 months, the triennio. */
+  windowMonths: z.number().int().min(1).max(120),
+  /** Days the post is kept (comporto): 540 = 18 months of 30 days. */
+  protectedDays: z.number().int().min(0).max(3650),
+  /** Paid slices in order, each a number of days at a percent of the salary. */
+  payBands: z
+    .array(
+      z.object({
+        days: z.number().int().min(1).max(3650),
+        percent: z.number().int().min(1).max(100),
+      }),
+    )
+    .max(6),
+});
+
+const KindsSchema = z
+  .array(z.enum(STAFF_REQUEST_KINDS))
+  .max(STAFF_REQUEST_KINDS.length)
+  .refine((k) => new Set(k).size === k.length, 'each kind once');
+
+/**
+ * How the absences of the personnel count by kind of contract, and the decree (PERS-12): comporto
+ * and pay of the illness for each group of contracts, the first days of an illness withheld, the
+ * kinds not paid, those reducing ferie and seniority, and the «VISTO…» lines of the decree.
+ * The register's reading of the CCNL is the default; the school changes it.
+ */
+export const StaffAbsenceSettingsSchema = z.object({
+  illness: z.object({
+    permanent: IllnessRuleSchema,
+    fixed_term: IllnessRuleSchema,
+    short_term: IllnessRuleSchema,
+  }),
+  illnessFirstDaysWithheld: z.number().int().min(0).max(60),
+  withheldKinds: KindsSchema,
+  holidayReducingKinds: KindsSchema,
+  seniorityReducingKinds: KindsSchema,
+  unpaidIllnessReduces: z.boolean(),
+  /** Whether the decree is issued with the approval; otherwise the office issues it. */
+  decreeOnApproval: z.boolean(),
+  decreePreamble: z.array(z.string().trim().min(3).max(300)).max(12),
+});
+export type StaffAbsenceSettings = z.infer<typeof StaffAbsenceSettingsSchema>;
 
 // Kept in sync with packages/domain/src/vocabulary.ts (a test in apps/api checks it).
 export const COVER_CRITERIA = [

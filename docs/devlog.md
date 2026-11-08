@@ -5,6 +5,20 @@ Breve: i dettagli stanno nei commit e nei documenti.
 
 
 
+## 2026-11-08: decreti di assenza e conteggi per tipo di contratto (PERS-12)
+
+Entrato: PERS-12. Decreti di assenza (`staff_decrees`, `dcr_`: PDF protocollato in uscita,
+riservato al richiedente, nel fascicolo; `POST /staff-requests/:id/decree`, `GET …/decree/pdf`,
+`GET staff-requests/decrees/to-issue`) e conteggi per tipo di contratto nel saldo (comporto, fasce
+di retribuzione, primi giorni trattenuti, giorni non retribuiti, ferie e anzianità perse) con le
+regole della scuola in `/school/staff-absence-settings` e il blocco in «Parametri»; saldo visibile
+in `/personale` e nel fascicolo. All'integrazione: le richieste `certificate` (PERS-11) escluse da
+conteggi e decreti; la schermata mostra fino a sei fasce, sempre una vuota in più. Migrazioni
+0209-0210. `pnpm check` verde con il database (suite RLS `staff-decrees.test.ts` e
+`pers-12.e2e.test.ts` comprese; dominio 637, db 184, api 718, web 14). Aperto: firma digitale del decreto e numero di
+protocollo nel testo, rettifica di un decreto, assenze inserite senza domanda non contate, PDF
+orfano se la transazione fallisce, nessun e2e web.
+
 ## 2026-11-08: certificati di servizio e dichiarazioni del personale (PERS-11)
 
 Entrato: PERS-11. Dal fascicolo la segreteria del personale rilascia il certificato di servizio

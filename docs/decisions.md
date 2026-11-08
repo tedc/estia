@@ -2612,3 +2612,37 @@ va anche sulle dichiarazioni (oggi su tutti e due); la classe `VII.2` anche per 
 entrata invece di `VII.4`; l'imposta di bollo, che il registro non gestisce; il rilascio chiede
 solo `staff.admin`, non `protocol.register`.
 
+## 2026-11-08 — Decreti di assenza e conteggi per tipo di contratto (PERS-12)
+
+- **Le regole sono della scuola**, con la lettura del CCNL come proposta
+  (`packages/domain/src/staff-absences.ts`, `DEFAULT_STAFF_ABSENCE_RULES`; colonna jsonb
+  `schools.staff_absence_rules`, `NULL` = proposta; `/school/staff-absence-settings`, scrive la
+  presidenza): per tre gruppi di rapporto (tempo indeterminato; determinato annuale o fino al 30
+  giugno; supplenza breve) il periodo in mesi, i giorni di conservazione del posto e le fasce di
+  retribuzione (fino a sei; la schermata mostra sempre una colonna vuota in più, così salvarla non
+  perde mai una fascia); i primi giorni di ogni malattia con la trattenuta (D.L. 112/2008, art. 71:
+  10); i tipi non retribuiti (sciopero), quelli che riducono le ferie e quelli non utili per
+  l'anzianità (nessuno, finché la scuola non sceglie); se i giorni di malattia senza retribuzione
+  riducono ferie e anzianità (sì); se il decreto si emette con l'accoglimento (no); i «VISTO…».
+- **Giorni di calendario**: comporto, trattenute e riduzioni contano i giorni di calendario, festivi
+  compresi; il periodo di comporto è quello che precede ogni giorno di malattia (36 mesi). Un
+  rapporto non registrato si legge come tempo indeterminato (il più tutelato).
+- **Ferie perse in proporzione**: ferie dell'anno × giorni che le riducono / giorni dell'anno
+  scolastico, arrotondato; tolte sia dal saldo sia dal controllo delle domande nuove di ferie.
+- **Il decreto è un atto a sé**: PDF (pdf-lib) salvato nello storage (`<scuola>/<dcr_…>`), una
+  registrazione di protocollo in uscita riservata al richiedente con lo SHA-256 del PDF
+  (`document_sha256`), nel fascicolo personale; uno per domanda (`staff_decrees`, mai modificato).
+  L'oggetto del protocollo non dice il tipo («Decreto di assenza relativo alla prot. n. …»); il PDF
+  sì, perché è riservato. Lo emette chi segue il personale (`staff.admin`); lo legge il richiedente.
+- **Conteggi solo sulle assenze avvenute**: domande accolte e comunicazioni registrate, non quelle
+  in attesa. All'integrazione: una richiesta `certificate` evasa (PERS-11) non è un'assenza, quindi
+  non conta, non è tra i decreti da emettere e il decreto si rifiuta con `not_an_absence`.
+
+Da verificare con un DSGA: comporto e fasce (tempo indeterminato 540 giorni in 36 mesi, 270 al
+100%, 90 al 90%, 180 al 50%, CCNL 2006-09 art. 17; determinato 270 giorni, 30 al 100% e 60 al 50%,
+art. 19 c. 3; supplenza breve 30 giorni al 50%, art. 19 c. 10, qui in 12 mesi anziché nell'anno
+scolastico); le eccezioni alla trattenuta del D.L. 112/2008 (ricovero, day hospital, gravi
+patologie, infortunio) non sono distinte; se domande consecutive di malattia sono lo stesso evento;
+quali tipi riducono ferie e anzianità (il tipo `leave` mescola congedi retribuiti e non: forse un
+tipo `unpaid_leave`); i riferimenti normativi per tipo (`STAFF_DECREE_KIND_RULES`) al CCNL in
+vigore.

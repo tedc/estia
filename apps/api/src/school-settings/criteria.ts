@@ -22,6 +22,7 @@ import type {
   RiskSettings,
   ScrutinyMinutesSettings,
   ScrutinySettings,
+  StaffAbsenceSettings,
   StaffCertificateSettings,
   StaffDeciderSettings,
   StaffLeaveSettings,
@@ -48,6 +49,7 @@ import {
   checkCoverCriteria,
   checkJudgementScale,
   checkMinutesTemplate,
+  checkStaffAbsenceRules,
   checkStaffCertificatePolicy,
   DECLARATION_PLACEHOLDERS,
   DEFAULT_ASSESSMENT_PAPER_POLICY,
@@ -73,6 +75,7 @@ import {
   DEFAULT_RECOVERY_OPT_OUT_POLICY,
   DEFAULT_RELIGION_JUDGEMENT_SCALE,
   DEFAULT_RISK_THRESHOLDS,
+  DEFAULT_STAFF_ABSENCE_RULES,
   DEFAULT_STAFF_CERTIFICATE_POLICY,
   DEFAULT_STAFF_DECIDER_POLICY,
   DEFAULT_STAFF_LEAVE_RULES,
@@ -101,6 +104,9 @@ import {
   SCHOOL_PUBLISH_RULES,
   STAFF_CERTIFICATE_FORMS,
   STAFF_CERTIFICATE_SIGNERS,
+  STAFF_EMPLOYMENT_GROUPS,
+  STAFF_REQUEST_KINDS,
+  type StaffAbsenceRules,
   type StaffCertificatePolicy,
   type StaffDeciderPolicy,
   type StaffLeaveRules,
@@ -701,6 +707,83 @@ export async function staffLeaveRulesOf(tx: TenantTransaction): Promise<StaffLea
   return school
     ? { ...DEFAULT_STAFF_LEAVE_RULES, ...STAFF_LEAVE.read(school) }
     : DEFAULT_STAFF_LEAVE_RULES;
+}
+
+const STAFF_ABSENCE_REFUSALS = {
+  illness_in_kinds:
+    'La malattia ha regole proprie: non si mette tra i tipi trattenuti o che riducono.',
+  bands_beyond_protection:
+    'I giorni retribuiti non possono superare i giorni di conservazione del posto.',
+} as const;
+
+/** Kinds the register still knows, each once, in the register's order. */
+const knownKinds = (value: unknown, fallback: readonly string[]) =>
+  Array.isArray(value)
+    ? STAFF_REQUEST_KINDS.filter((k) => value.includes(k))
+    : STAFF_REQUEST_KINDS.filter((k) => fallback.includes(k));
+
+/**
+ * How the absences of the personnel count by kind of contract, and the decree (PERS-12): a
+ * jsonb of `schools`, null until the presidenza changes it. A key missing or malformed reads as
+ * the register's default, never as an error that would stop the personnel desk.
+ */
+export const STAFF_ABSENCES: CriteriaGroup<StaffAbsenceSettings> = {
+  action: 'school.staff_absence_settings',
+  read: (s) => staffAbsenceRulesFrom(s.staffAbsenceRules),
+  write: (i) => ({ staffAbsenceRules: { ...i } }),
+  check: (i) => {
+    const check = checkStaffAbsenceRules(i);
+    if (!check.ok) throw badRequest(check.reason, STAFF_ABSENCE_REFUSALS[check.reason]);
+  },
+};
+
+function staffAbsenceRulesFrom(stored: Record<string, unknown> | null): StaffAbsenceSettings {
+  const d = DEFAULT_STAFF_ABSENCE_RULES;
+  const v = stored ?? {};
+  const num = (x: unknown, fallback: number) =>
+    typeof x === 'number' && Number.isInteger(x) && x >= 0 ? x : fallback;
+  const storedIllness = (v.illness ?? {}) as Record<string, Record<string, unknown> | undefined>;
+  const illness = Object.fromEntries(
+    STAFF_EMPLOYMENT_GROUPS.map((g) => {
+      const base = d.illness[g];
+      const r = storedIllness[g] ?? {};
+      const bands = Array.isArray(r.payBands)
+        ? r.payBands.filter(
+            (b): b is { days: number; percent: number } =>
+              typeof b?.days === 'number' && typeof b?.percent === 'number',
+          )
+        : base.payBands;
+      return [
+        g,
+        {
+          windowMonths: num(r.windowMonths, base.windowMonths) || base.windowMonths,
+          protectedDays: num(r.protectedDays, base.protectedDays),
+          payBands: bands.map((b) => ({ days: b.days, percent: b.percent })),
+        },
+      ];
+    }),
+  ) as StaffAbsenceSettings['illness'];
+  const preamble = Array.isArray(v.decreePreamble)
+    ? v.decreePreamble.filter((l): l is string => typeof l === 'string')
+    : [...d.decreePreamble];
+  return {
+    illness,
+    illnessFirstDaysWithheld: num(v.illnessFirstDaysWithheld, d.illnessFirstDaysWithheld),
+    withheldKinds: knownKinds(v.withheldKinds, d.withheldKinds),
+    holidayReducingKinds: knownKinds(v.holidayReducingKinds, d.holidayReducingKinds),
+    seniorityReducingKinds: knownKinds(v.seniorityReducingKinds, d.seniorityReducingKinds),
+    unpaidIllnessReduces:
+      typeof v.unpaidIllnessReduces === 'boolean' ? v.unpaidIllnessReduces : d.unpaidIllnessReduces,
+    decreeOnApproval:
+      typeof v.decreeOnApproval === 'boolean' ? v.decreeOnApproval : d.decreeOnApproval,
+    decreePreamble: preamble,
+  };
+}
+
+/** The counts and the decree of the school of the transaction, for `staffAbsenceCounts`. */
+export async function staffAbsenceRulesOf(tx: TenantTransaction): Promise<StaffAbsenceRules> {
+  const school = await schoolOf(tx);
+  return school ? STAFF_ABSENCES.read(school) : DEFAULT_STAFF_ABSENCE_RULES;
 }
 
 /**

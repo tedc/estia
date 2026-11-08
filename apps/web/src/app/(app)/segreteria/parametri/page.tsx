@@ -34,6 +34,7 @@ import { RegisterSettingsBlock } from './register-settings-block';
 import { ReligionJudgementsBlock } from './religion-judgements-block';
 import { RiskSettingsBlock } from './risk-settings-block';
 import { ScrutinySettingsBlock } from './scrutiny-settings-block';
+import { StaffAbsencesBlock } from './staff-absences-block';
 import { StaffCertificatesSettingsBlock } from './staff-certificates-block';
 import { StaffDecidersBlock } from './staff-deciders-block';
 import { TabelloneSettingsBlock } from './tabellone-settings-block';
@@ -424,6 +425,7 @@ export default function SchoolSettingsPage() {
         <PersonalMinutesBlock />
         <StaffDecidersBlock />
         <StaffCertificatesSettingsBlock />
+        <StaffAbsencesBlock />
         <DelegationSettingsBlock />
         <CommunicationSettingsBlock />
         <Block title="Scadenze di PEI, PDP e PFI" hint="Giorno e mese, ogni anno">

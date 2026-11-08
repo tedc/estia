@@ -20,6 +20,7 @@ import {
 import { DateField, SelectField } from './fields';
 import { CancelDialog } from './register/hours-table';
 import { useSession } from './session';
+import { StaffBalance } from './staff-balance';
 import { StaffCertificatesBlock } from './staff-certificates';
 import { useToast } from './toast';
 import { Block, Dialog, Empty, ErrorNote, Loading, PageHead, Scroll } from './ui';
@@ -79,6 +80,7 @@ export function StaffRecordView({
           ) : null
         }
       />
+      {editable ? <StaffBalance userId={userId} /> : null}
       <div className="cols">
         <Block title="Stato giuridico" hint={c ? `dal ${formatDate(c.validFrom)}` : undefined}>
           {c ? (

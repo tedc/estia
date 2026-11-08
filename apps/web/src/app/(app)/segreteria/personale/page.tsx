@@ -17,6 +17,7 @@ import { useToast } from '@/components/toast';
 import { Block, Dialog, Empty, ErrorNote, Loading, PageHead, Scroll, Stat } from '@/components/ui';
 import { useLoad } from '@/components/use-load';
 import { formatInstant, STAFF_REQUEST_KIND_LABELS } from '@/lib/format';
+import { DecreesBlock } from './decrees-block';
 import { DelegationsBlock } from './delegations-block';
 
 /**
@@ -174,6 +175,7 @@ export default function DecideRequestsPage() {
         </Block>
       )}
       {can.has('staff.admin') ? <CertificateRequestsBlock /> : null}
+      {can.has('staff.admin') ? <DecreesBlock /> : null}
       {can.presidenza ? <DelegationsBlock /> : null}
       {files ? (
         <StaffRequestFilesDialog request={files} mayAttach={false} onClose={() => setFiles(null)} />

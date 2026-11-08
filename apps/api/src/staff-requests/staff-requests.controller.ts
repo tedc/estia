@@ -1,5 +1,5 @@
-import { Body, Controller, Get, Param, Post, Query, UseGuards } from '@nestjs/common';
-import { ApiOkResponse, ApiTags } from '@nestjs/swagger';
+import { Body, Controller, Get, Param, Post, Query, Res, UseGuards } from '@nestjs/common';
+import { ApiOkResponse, ApiProduces, ApiTags } from '@nestjs/swagger';
 import {
   type CancelRequest,
   CancelRequestSchema,
@@ -12,12 +12,14 @@ import {
   LeaveBalanceSchema,
   type RecordStaffContract,
   RecordStaffContractSchema,
+  StaffDecreeIssuedSchema,
   StaffRequestDecisionSchema,
   StaffRequestSchema,
   type SubmitStaffRequest,
   SubmitStaffRequestSchema,
   SubmittedStaffRequestSchema,
 } from '@registro/contracts';
+import type { FastifyReply } from 'fastify';
 import { z } from 'zod';
 import { openApiSchema } from '../common/openapi-schema';
 import { ZodValidationPipe } from '../common/zod-validation.pipe';
@@ -74,6 +76,36 @@ export class StaffRequestsController {
   @ApiOkResponse({ schema: openApiSchema(z.array(StaffRequestSchema)) })
   toDecide(@CurrentSchool() ctx: SchoolContext) {
     return this.requests.toDecide(ctx);
+  }
+
+  /** The approved and recorded absences still without a decree (PERS-12), for the office. */
+  @Get('decrees/to-issue')
+  @ApiOkResponse({ schema: openApiSchema(z.array(StaffRequestSchema)) })
+  decreesToIssue(@CurrentSchool() ctx: SchoolContext) {
+    return this.requests.decreesToIssue(ctx);
+  }
+
+  /** The decree of an absence: a PDF protocolled outgoing and filed in the personal file. */
+  @Post(':id/decree')
+  @ApiOkResponse({ schema: openApiSchema(StaffDecreeIssuedSchema) })
+  issueDecree(@CurrentSchool() ctx: SchoolContext, @Param('id', requestId) id: string) {
+    return this.requests.issueDecree(ctx, id);
+  }
+
+  /** The PDF of the decree, for the applicant and who handles personnel matters. */
+  @Get(':id/decree/pdf')
+  @ApiProduces('application/pdf')
+  async decreePdf(
+    @CurrentSchool() ctx: SchoolContext,
+    @Param('id', requestId) id: string,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ) {
+    const body = await this.requests.decreePdf(ctx, id);
+    void reply
+      .header('content-type', 'application/pdf')
+      .header('content-disposition', 'attachment; filename="decreto.pdf"')
+      .header('cache-control', 'no-store');
+    return body;
   }
 
   @Post(':id/decide')

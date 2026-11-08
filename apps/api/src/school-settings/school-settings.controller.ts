@@ -55,6 +55,8 @@ import {
   ScrutinySettingsSchema,
   type SignInSettings,
   SignInSettingsSchema,
+  type StaffAbsenceSettings,
+  StaffAbsenceSettingsSchema,
   type StaffCertificateSettings,
   StaffCertificateSettingsSchema,
   type StaffCertificateSettingsView,
@@ -103,6 +105,7 @@ import {
   RISK,
   SCRUTINY,
   SCRUTINY_MINUTES,
+  STAFF_ABSENCES,
   STAFF_CERTIFICATES,
   STAFF_DECIDERS,
   STAFF_LEAVE,
@@ -268,6 +271,21 @@ export class SchoolSettingsController {
     @Body(new ZodValidationPipe(StaffLeaveSettingsSchema)) body: StaffLeaveSettings,
   ) {
     return this.settings.updateCriteria(ctx, STAFF_LEAVE, body);
+  }
+
+  /** How the absences of the personnel count by kind of contract, and the decree (PERS-12). */
+  @Get('staff-absence-settings')
+  @ApiOkResponse({ schema: openApiSchema(StaffAbsenceSettingsSchema) })
+  staffAbsences(@CurrentSchool() ctx: SchoolContext) {
+    return this.settings.criteria(ctx, STAFF_ABSENCES);
+  }
+
+  @Post('staff-absence-settings')
+  updateStaffAbsences(
+    @CurrentSchool() ctx: SchoolContext,
+    @Body(new ZodValidationPipe(StaffAbsenceSettingsSchema)) body: StaffAbsenceSettings,
+  ) {
+    return this.settings.updateCriteria(ctx, STAFF_ABSENCES, body);
   }
 
   /** Spending caps of the required books by year of course (DM 43/2012 and following). */

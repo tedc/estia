@@ -130,6 +130,7 @@ export const ID_PREFIX = {
   hiringPostClass: 'hpc',
   hiringConvocation: 'hcv',
   staffCertificate: 'scf',
+  staffDecree: 'dcr',
 } as const;
 
 /** A public id of one entity, e.g. `idOf('student')` accepts `stu_…` only. */
