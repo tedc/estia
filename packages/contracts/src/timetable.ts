@@ -10,6 +10,8 @@ export const CreateTimetableEntrySchema = z
     durationMinutes: z.number().int().min(1).max(240).default(60),
     validFrom: DateSchema,
     validTo: DateSchema.optional(),
+    /** The room or laboratory where the hour is held: then it cannot be booked. */
+    resourceId: idOf('resource').optional(),
   })
   .refine((v) => !v.validTo || v.validFrom <= v.validTo, {
     message: 'validFrom must not follow validTo',
@@ -31,6 +33,7 @@ export const TimetableEntrySchema = z.object({
   durationMinutes: z.number(),
   validFrom: z.string(),
   validTo: z.string().nullable(),
+  resourceId: z.string().nullable(),
 });
 
 /** A teacher's own week across their classes, valid on a date. */

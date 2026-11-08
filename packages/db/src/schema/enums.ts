@@ -52,6 +52,7 @@ import {
   PROTOCOL_DIRECTIONS,
   PUBLIC_NOTICE_KINDS,
   RELIGION_CHOICES,
+  RESOURCE_BOOKING_STATUSES,
   RESOURCE_KINDS,
   ROLES,
   SCHOOL_PROFILES,
@@ -133,6 +134,10 @@ export const bodyMemberRoleEnum = pgEnum('body_member_role', BODY_MEMBER_ROLES);
 export const electoralCategoryEnum = pgEnum('electoral_category', ELECTORAL_CATEGORIES);
 export const enrollmentEndReasonEnum = pgEnum('enrollment_end_reason', ENROLLMENT_END_REASONS);
 export const resourceKindEnum = pgEnum('resource_kind', RESOURCE_KINDS);
+export const resourceBookingStatusEnum = pgEnum(
+  'resource_booking_status',
+  RESOURCE_BOOKING_STATUSES,
+);
 export const adoptionKindEnum = pgEnum('adoption_kind', ADOPTION_KINDS);
 export const adoptionStatusEnum = pgEnum('adoption_status', ADOPTION_STATUSES);
 export const communicationStatusEnum = pgEnum('communication_status', COMMUNICATION_STATUSES);

@@ -2,6 +2,7 @@ import type {
   AlboSettings,
   AssessmentPaperSettings,
   AssessmentSettings,
+  BookingSettings,
   ClientAccessSettings,
   CommunicationSettings,
   ConvocationSettings,
@@ -32,7 +33,10 @@ import {
   type AssessmentPaperPolicy,
   ATA_ROLES,
   type AttendanceOptions,
+  BOOKING_APPROVERS,
   type BodyKind,
+  type BookingApprovers,
+  type BookingRules,
   CAMPUS_PUBLISH_RULES,
   CLASS_PUBLISH_RULES,
   type ClientAccessOptions,
@@ -44,6 +48,7 @@ import {
   checkMinutesTemplate,
   DEFAULT_ASSESSMENT_PAPER_POLICY,
   DEFAULT_ATTENDANCE_OPTIONS,
+  DEFAULT_BOOKING_RULES,
   DEFAULT_CLIENT_ACCESS_OPTIONS,
   DEFAULT_CONVOCATION_NOTICE_RULES,
   DEFAULT_COVER_CRITERIA,
@@ -254,6 +259,37 @@ export const TRIPS: CriteriaGroup<TripSettings> = {
   read: (s) => ({ classAwayPercent: s.tripClassAwayPercent }),
   write: (i) => ({ tripClassAwayPercent: i.classAwayPercent }),
 };
+
+/**
+ * The rules of bookings of rooms and resources (RES-1): the longest one, the most weeks of a
+ * weekly one, whether the timetable blocks a resource, and who approves. An unknown approver
+ * (written by a newer register) reads as the default.
+ */
+export const BOOKINGS: CriteriaGroup<BookingSettings> = {
+  action: 'school.booking_settings',
+  read: (s) => ({
+    maxMinutes: s.bookingMaxMinutes,
+    maxRepeatWeeks: s.bookingMaxRepeatWeeks,
+    timetableBlocks: s.bookingTimetableBlocks,
+    unknownBellBlocksDay: s.bookingUnknownBellBlocksDay,
+    approvers: (BOOKING_APPROVERS as readonly string[]).includes(s.bookingApprovers)
+      ? (s.bookingApprovers as BookingApprovers)
+      : DEFAULT_BOOKING_RULES.approvers,
+  }),
+  write: (i) => ({
+    bookingMaxMinutes: i.maxMinutes,
+    bookingMaxRepeatWeeks: i.maxRepeatWeeks,
+    bookingTimetableBlocks: i.timetableBlocks,
+    bookingUnknownBellBlocksDay: i.unknownBellBlocksDay,
+    bookingApprovers: i.approvers,
+  }),
+};
+
+/** The booking rules of the school of the transaction, for `checkResourceBooking` and the rest. */
+export async function bookingRulesOf(tx: TenantTransaction): Promise<BookingRules> {
+  const school = await schoolOf(tx);
+  return school ? BOOKINGS.read(school) : DEFAULT_BOOKING_RULES;
+}
 
 /**
  * How the cover dashboard ranks candidates: the school's criteria, first to last. A value the

@@ -148,6 +148,14 @@ export const schools = pgTable(
     // From what share of its students on a trip a class counts as away (its hours not taught):
     // 100 = all of them; below that, who stays at school keeps the lesson (TRIP-3, to be verified).
     tripClassAwayPercent: smallint('trip_class_away_percent').notNull().default(100),
+    // Bookings of rooms and resources (RES-1): the longest booking, the most weeks of a weekly one,
+    // whether a lesson of the timetable in the resource blocks it, whether a lesson without a bell
+    // time takes the whole day, and who approves the resources that need it (office | presidenza).
+    bookingMaxMinutes: smallint('booking_max_minutes').notNull().default(480),
+    bookingMaxRepeatWeeks: smallint('booking_max_repeat_weeks').notNull().default(40),
+    bookingTimetableBlocks: boolean('booking_timetable_blocks').notNull().default(true),
+    bookingUnknownBellBlocksDay: boolean('booking_unknown_bell_blocks_day').notNull().default(true),
+    bookingApprovers: text('booking_approvers').notNull().default('office'),
     // How the cover dashboard ranks candidates: the school's criteria, first to last (COVER_CRITERIA
     // of the domain; one left out does not count). The default is only the suggested order.
     coverCriteria: text('cover_criteria')
@@ -247,6 +255,11 @@ export const schools = pgTable(
       sql`${t.tripDisabilityCompanionRatio} is null or ${t.tripDisabilityCompanionRatio} > 0`,
     ),
     check('schools_trip_class_away_check', sql`${t.tripClassAwayPercent} between 1 and 100`),
+    check('schools_booking_max_minutes_check', sql`${t.bookingMaxMinutes} between 15 and 1440`),
+    check(
+      'schools_booking_max_repeat_weeks_check',
+      sql`${t.bookingMaxRepeatWeeks} between 1 and 60`,
+    ),
     check('schools_topic_correction_days_check', sql`${t.topicCorrectionDays} between 0 and 30`),
     check(
       'schools_meeting_day_blocks_check',

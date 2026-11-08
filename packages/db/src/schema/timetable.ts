@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm';
 import { check, date, foreignKey, index, pgTable, smallint, text, time } from 'drizzle-orm/pg-core';
 import { sameSchool, tenantColumns, tenantKey } from './columns';
+import { resources } from './resources';
 import { campuses, classGroups, teachings } from './structure';
 
 /**
@@ -21,9 +22,12 @@ export const timetableEntries = pgTable(
     durationMinutes: smallint('duration_minutes').notNull().default(60),
     validFrom: date('valid_from').notNull(),
     validTo: date('valid_to'),
+    // The room or laboratory where the hour is held: not bookable then (RES-1); null = the class.
+    resourceId: text('resource_id'),
   },
   (t) => [
     tenantKey('timetable_entries', t),
+    index('timetable_entries_resource_idx').on(t.resourceId),
     index('timetable_entries_class_idx').on(t.classGroupId),
     index('timetable_entries_teaching_idx').on(t.teachingId),
     check('timetable_entries_weekday_check', sql`${t.weekday} between 1 and 7`),
@@ -37,6 +41,11 @@ export const timetableEntries = pgTable(
       'timetable_entries_class_group_fk',
       { schoolId: t.schoolId, column: t.classGroupId },
       classGroups,
+    ),
+    sameSchool(
+      'timetable_entries_resource_fk',
+      { schoolId: t.schoolId, column: t.resourceId },
+      resources,
     ),
     foreignKey({
       name: 'timetable_entries_teaching_fk',

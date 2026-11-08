@@ -14,6 +14,7 @@ import type {
 import {
   classGroups,
   memberships,
+  resources,
   schoolYears,
   slotTimes,
   subjects,
@@ -92,6 +93,7 @@ export class TimetableService {
             : 'Il docente ha già un’altra classe in quell’ora.',
         );
       }
+      if (input.resourceId) await this.checkResourceHour(tx, input, range);
       await tx.insert(timetableEntries).values({
         id,
         schoolId: ctx.schoolId,
@@ -100,6 +102,7 @@ export class TimetableService {
         weekday: input.weekday,
         slot: input.slot,
         durationMinutes: input.durationMinutes,
+        resourceId: input.resourceId ?? null,
         ...range,
       });
       return {
@@ -111,10 +114,49 @@ export class TimetableService {
             classGroupId: post.teaching.classGroupId,
             weekday: input.weekday,
             slot: input.slot,
+            ...(input.resourceId ? { resourceId: input.resourceId } : {}),
           },
         },
       };
     });
+  }
+
+  /** A room or laboratory of the school, free in that hour of the timetable. */
+  private async checkResourceHour(
+    tx: TenantTransaction,
+    input: CreateTimetableEntry,
+    range: { validFrom: string; validTo: string | null },
+  ): Promise<void> {
+    const resourceId = input.resourceId as string;
+    const [resource] = await tx.select().from(resources).where(eq(resources.id, resourceId));
+    if (!resource) throw notFound('resource_not_found', 'Risorsa inesistente.');
+    if (resource.cancelledAt)
+      throw unprocessable('resource_retired', 'La risorsa non è più in uso.');
+    const sameHour = await tx
+      .select()
+      .from(timetableEntries)
+      .where(
+        and(
+          eq(timetableEntries.resourceId, resourceId),
+          eq(timetableEntries.weekday, input.weekday),
+          eq(timetableEntries.slot, input.slot),
+        ),
+      );
+    // Co-teaching (two posts of the same class in the same hour) shares the room.
+    const clash = sameHour.find(
+      (e) => rangesOverlap(e, range) && e.teachingId !== input.teachingId,
+    );
+    if (clash) {
+      const [post] = await tx
+        .select({ classGroupId: teachings.classGroupId })
+        .from(teachings)
+        .where(eq(teachings.id, input.teachingId));
+      if (post?.classGroupId !== clash.classGroupId)
+        throw unprocessable(
+          'resource_double_booked',
+          'In quell’ora la risorsa è già usata da un’altra classe.',
+        );
+    }
   }
 
   /** Ends an entry (only earlier, never later: the database refuses rewriting the past). */
@@ -245,6 +287,7 @@ export class TimetableService {
           durationMinutes: r.entry.durationMinutes,
           validFrom: r.entry.validFrom,
           validTo: r.entry.validTo,
+          resourceId: r.entry.resourceId,
         })),
         weeklyMinutes: weeklyMinutes(valid.map((r) => r.entry)),
       };
@@ -291,6 +334,7 @@ export class TimetableService {
           durationMinutes: r.entry.durationMinutes,
           validFrom: r.entry.validFrom,
           validTo: r.entry.validTo,
+          resourceId: r.entry.resourceId,
         })),
         weeklyMinutes: weeklyMinutes(valid.map((r) => r.entry)),
         annualMinutes: annual.minutes,
