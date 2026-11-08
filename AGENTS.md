@@ -32,6 +32,7 @@ apps/
 packages/
   domain/       L0  regole pure (voti, medie, id): solo built-in di Node
   contracts/    L0  schemi zod delle richieste/risposte API: solo zod
+  client/       L0  client TypeScript generato dall'OpenAPI (`/docs-json`): solo fetch
   db/           L1  Drizzle + Postgres: schema, migrazioni SQL, RLS, withTenant()
 docker/             inizializzazione di Postgres (ruoli)
 scripts/            controlli di repository (percorsi citati nei documenti)

@@ -1,0 +1,19 @@
+{
+  "name": "@registro/client",
+  "version": "0.0.0",
+  "private": true,
+  "license": "AGPL-3.0-or-later",
+  "description": "TypeScript client of the Registro API, generated from its OpenAPI document (/docs-json).",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "generate": "pnpm --filter @registro/api openapi ../../packages/client/openapi.json && tsc -p tsconfig.build.json && node dist/cli.js --file openapi.json",
+    "generate:from": "tsc -p tsconfig.build.json && node dist/cli.js"
+  },
+  "devDependencies": {
+    "vitest": "5.0.5"
+  }
+}

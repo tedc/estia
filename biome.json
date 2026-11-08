@@ -15,7 +15,9 @@
       "!**/playwright-report",
       "!docs/design/mockup",
       "!**/e2e/.demo-school.json",
-      "!tools"
+      "!tools",
+      "!packages/client/src/paths.ts",
+      "!packages/client/openapi.json"
     ]
   },
   "formatter": {

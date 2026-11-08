@@ -21,3 +21,6 @@ next-env.d.ts
 apps/web/e2e/.demo-school.json
 apps/web/test-results/
 apps/web/playwright-report/
+
+# The OpenAPI document written to generate the client (pnpm --filter @registro/client generate)
+packages/client/openapi.json

@@ -92,9 +92,35 @@ lezioni e supplenze: `substitution_subject_mismatch`, `due_before_assigned`,
 `note_not_linkable` (400); PCTO: `invalid_hours` (400); sicurezza: `slot_required` (400), `outside_school_hours` (422),
 `health_access_denied` (403).
 
+## Client TypeScript
+
+`packages/client` (`@registro/client`) è generato dall'OpenAPI che l'API serve su `/docs-json`:
+un tipo per ogni rotta, con parametri di percorso e di query, corpo e risposta. I corpi e le
+query validati con `ZodValidationPipe` sono descritti nell'OpenAPI con lo stesso schema zod
+(`apps/api/src/common/openapi-document.ts`); le risposte senza `@ApiOkResponse` restano `unknown`.
+
+```ts
+import { createClient } from '@registro/client';
+
+const api = createClient({ baseUrl: 'https://api.scuola.example.it', schoolId: 'sch_…', token });
+const year = await api.post('/school-years', {
+  body: { label: '2026/27', startsOn: '2026-09-01', endsOn: '2027-08-31' },
+});
+if (!year.ok) console.log(year.error.code); // codici stabili, sotto
+```
+
+Non lancia per una risposta dell'API: `ok` dice se c'è `data` o `error` (`code`, `message`,
+`requestId`); un errore di rete rifiuta come `fetch`. `token` è l'accesso Bearer di uno strumento
+collegato (PRV-2); nel browser della webapp la sessione va con `credentials: 'include'`. Nelle
+risposte i valori enumerati restano aperti (`'active' | (string & {})`), perché l'API ne
+aggiunge. Si rigenera con `pnpm --filter @registro/client generate` (dal codice, senza API né
+database) o `pnpm --filter @registro/client generate:from -- --url http://localhost:3001`;
+`apps/api/src/common/openapi-client.test.ts` fallisce se `packages/client/src/paths.ts` non è
+aggiornato.
+
 ## Previsto
 
 - Autenticazione per applicazioni di terzi (token con ambiti limitati, revocabili, legati a una
   scuola). Quella per le persone c'è già: `docs/auth.md`.
-- Un client TypeScript generato dall'OpenAPI e pubblicato su npm.
+- Il client TypeScript pubblicato su npm (oggi è nel repository, `packages/client`).
 - Webhook per gli eventi (voto inserito, assenza da giustificare), firmati.
