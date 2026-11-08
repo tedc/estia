@@ -4,6 +4,8 @@ import type {
   BookMeeting,
   CancelRequest,
   CreatedResponse,
+  MeetingDay,
+  MeetingDayResult,
   PublishMeetingDay,
   PublishMeetingSlot,
   PublishRecurringSlots,
@@ -13,6 +15,7 @@ import type {
 import {
   guardianships,
   meetingBookings,
+  meetingDays,
   meetingSlots,
   schoolYears,
   students,
@@ -24,6 +27,7 @@ import {
 import {
   type BookingRefusal,
   bookingDecision,
+  DEFAULT_MEETING_DAY_BLOCKS_PER_TEACHER,
   dayStatus,
   italianInstant,
   meetingBlocks,
@@ -32,13 +36,14 @@ import {
   parseClock,
   recurringSlots,
 } from '@registro/domain';
-import { and, asc, eq, gt, gte, inArray, isNull, lte, or, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gt, gte, inArray, isNull, lte, or, sql } from 'drizzle-orm';
 import { lessonCalendar } from '../calendar/school-calendar';
 import {
   ADMIN_ROLES,
   classOfStudent,
   hasAnyRole,
   isAdmin,
+  PRESIDENZA_ROLES,
   relationToStudent,
   requireAnyRole,
   teachesClass,
@@ -50,6 +55,7 @@ import { guardianMayAct } from '../common/guardians';
 import { notify } from '../common/notify';
 import { cancellationBy, cancellationOf } from '../register/cancellation';
 import type { SchoolContext } from '../school-context/school-context';
+import { meetingDayBlocksOf } from '../school-settings/criteria';
 
 const TEACHER_ROLES = ['teacher', 'class_coordinator'] as const;
 const BOOKING_REFUSALS: Record<BookingRefusal, string> = {
@@ -58,7 +64,8 @@ const BOOKING_REFUSALS: Record<BookingRefusal, string> = {
   already_booked: 'Hai già prenotato questo orario per questo studente.',
   slot_full: 'Orario al completo: scegline un altro.',
   booking_overlaps: 'Hai già un colloquio in quell’orario.',
-  teacher_already_booked: 'Hai già un colloquio con questo docente in quel giorno.',
+  one_per_teacher:
+    'Hai già prenotato con questo docente in questo pomeriggio di colloqui generali: scegli un altro docente.',
 };
 
 /** The calendar day of an instant in the school's time zone, for date-range filters. */
@@ -195,13 +202,15 @@ export class MeetingsService {
 
   /**
    * Colloqui generali: one afternoon with every teacher of the classes chosen (all the classes
-   * of the year by default), the same blocks for each. Families then book one block per teacher.
-   * The presidenza or the office organise it; blocks a teacher already has are left out.
+   * of the year by default), the same blocks for each. The afternoon is a row of its own, so its
+   * booking rule (`blocksPerTeacher`, the school's choice unless the presidenza gives another) applies to its blocks
+   * only. The presidenza or the office organise it; blocks a teacher already has are left out.
    */
-  publishMeetingDay(ctx: SchoolContext, input: PublishMeetingDay): Promise<RecurringSlotsResult> {
+  publishMeetingDay(ctx: SchoolContext, input: PublishMeetingDay): Promise<MeetingDayResult> {
     requireAnyRole(ctx, ADMIN_ROLES);
     if (input.date <= todayInItaly())
       throw unprocessable('slot_in_past', 'Il pomeriggio dei colloqui deve essere nel futuro.');
+    const dayId = newId('meetingDay');
     return this.actions.write(ctx, async (tx) => {
       const posts = await tx
         .select({ teacherId: teachings.teacherId })
@@ -229,6 +238,24 @@ export class MeetingsService {
               and(inArray(meetingSlots.teacherId, teacherIds), isNull(meetingSlots.cancelledAt)),
             )
         : [];
+      // The number is the school's choice, which only the presidenza makes: the office publishes
+      // with the school's number, the presidenza may give the afternoon another one.
+      const schoolBlocks = await meetingDayBlocksOf(tx);
+      if (input.blocksPerTeacher !== undefined && input.blocksPerTeacher !== schoolBlocks)
+        requireAnyRole(ctx, PRESIDENZA_ROLES);
+      const blocksPerTeacher = input.blocksPerTeacher ?? schoolBlocks;
+      await tx.insert(meetingDays).values({
+        id: dayId,
+        schoolId: ctx.schoolId,
+        date: input.date,
+        fromTime: input.from,
+        toTime: input.to,
+        blockMinutes: input.blockMinutes,
+        location: input.location,
+        classGroupIds: input.classGroupIds ?? null,
+        blocksPerTeacher,
+        createdBy: ctx.userId,
+      });
       const starts = meetingBlocks(
         parseClock(input.from) as number,
         parseClock(input.to) as number,
@@ -253,17 +280,82 @@ export class MeetingsService {
             durationMinutes: input.blockMinutes,
             capacity: input.capacity,
             location: input.location,
+            meetingDayId: dayId,
           });
           ids.push(id);
         }
       return {
-        result: { ids, skippedDays: [], overlapping },
+        result: {
+          id: dayId,
+          ids,
+          skippedDays: [],
+          overlapping,
+          teachers: teacherIds.length,
+          slots: ids.length,
+          blocksPerTeacher,
+        },
         record: {
           action: 'meeting_day.publish',
-          targetId: null,
-          details: { date: input.date, teachers: teacherIds.length, slots: ids.length },
+          targetId: dayId,
+          details: {
+            date: input.date,
+            teachers: teacherIds.length,
+            slots: ids.length,
+            blocksPerTeacher,
+          },
         },
       };
+    });
+  }
+
+  /** The general meeting afternoons between two dates, for the presidenza and the office. */
+  meetingDays(ctx: SchoolContext, from: string, to: string): Promise<MeetingDay[]> {
+    requireAnyRole(ctx, ADMIN_ROLES);
+    return this.actions.read(ctx, async (tx) => {
+      const days = await tx
+        .select()
+        .from(meetingDays)
+        .where(and(gte(meetingDays.date, from), lte(meetingDays.date, to)))
+        .orderBy(desc(meetingDays.date), asc(meetingDays.fromTime));
+      if (days.length === 0) return [];
+      const dayIds = days.map((d) => d.id);
+      const slots = await tx
+        .select({
+          dayId: meetingSlots.meetingDayId,
+          teachers: sql<number>`count(distinct ${meetingSlots.teacherId})::int`,
+          slots: count(),
+        })
+        .from(meetingSlots)
+        .where(and(inArray(meetingSlots.meetingDayId, dayIds), isNull(meetingSlots.cancelledAt)))
+        .groupBy(meetingSlots.meetingDayId);
+      const booked = await tx
+        .select({ dayId: meetingSlots.meetingDayId, booked: count() })
+        .from(meetingBookings)
+        .innerJoin(meetingSlots, eq(meetingSlots.id, meetingBookings.slotId))
+        .where(
+          and(
+            inArray(meetingSlots.meetingDayId, dayIds),
+            isNull(meetingSlots.cancelledAt),
+            isNull(meetingBookings.cancelledAt),
+          ),
+        )
+        .groupBy(meetingSlots.meetingDayId);
+      return days.map((d) => {
+        const own = slots.find((x) => x.dayId === d.id);
+        return {
+          id: d.id,
+          date: d.date,
+          from: d.fromTime,
+          to: d.toTime,
+          blockMinutes: d.blockMinutes,
+          location: d.location,
+          classGroupIds: d.classGroupIds,
+          blocksPerTeacher: d.blocksPerTeacher,
+          teachers: own?.teachers ?? 0,
+          slots: own?.slots ?? 0,
+          booked: booked.find((x) => x.dayId === d.id)?.booked ?? 0,
+        };
+      });
     });
   }
 
@@ -372,6 +464,7 @@ export class MeetingsService {
           booked: own.length,
           myBookingId:
             own.find((b) => b.studentId === studentId && b.guardianId === ctx.userId)?.id ?? null,
+          meetingDayId: slot.meetingDayId,
         };
       });
     });
@@ -415,6 +508,9 @@ export class MeetingsService {
         bookedCount: slotBookings.length,
         studentAlreadyBooked: slotBookings.some((b) => b.studentId === input.studentId),
         guardianBookings,
+        meetingDay: slot.meetingDayId
+          ? await this.meetingDayBookings(tx, slot.meetingDayId, slot.teacherId, input.studentId)
+          : undefined,
         now: new Date(),
       });
       if (!decision.ok) throw unprocessable(decision.reason, BOOKING_REFUSALS[decision.reason]);
@@ -492,6 +588,44 @@ export class MeetingsService {
         record: { action: 'meeting_slot.cancel', targetId: slotId, details: input },
       };
     });
+  }
+
+  /**
+   * The rule of a general meeting afternoon for a booking: the child's standing bookings with
+   * the teacher among the afternoon's blocks, by any guardian, and how many the afternoon allows.
+   */
+  private async meetingDayBookings(
+    tx: TenantTransaction,
+    meetingDayId: string,
+    teacherId: string,
+    studentId: string,
+  ) {
+    // Two bookings of the same child with the same teacher at once (two blocks, two guardians)
+    // are counted one after the other.
+    await tx.execute(
+      sql`select pg_advisory_xact_lock(hashtext(${`meeting_day:${meetingDayId}:${teacherId}:${studentId}`}))`,
+    );
+    const [day] = await tx
+      .select({ blocksPerTeacher: meetingDays.blocksPerTeacher })
+      .from(meetingDays)
+      .where(eq(meetingDays.id, meetingDayId));
+    const [row] = await tx
+      .select({ n: count() })
+      .from(meetingBookings)
+      .innerJoin(meetingSlots, eq(meetingSlots.id, meetingBookings.slotId))
+      .where(
+        and(
+          eq(meetingSlots.meetingDayId, meetingDayId),
+          eq(meetingSlots.teacherId, teacherId),
+          isNull(meetingSlots.cancelledAt),
+          eq(meetingBookings.studentId, studentId),
+          isNull(meetingBookings.cancelledAt),
+        ),
+      );
+    return {
+      sameTeacherBookings: row?.n ?? 0,
+      blocksPerTeacher: day?.blocksPerTeacher ?? DEFAULT_MEETING_DAY_BLOCKS_PER_TEACHER,
+    };
   }
 
   private async bookingsOf(tx: TenantTransaction, slotIds: string[]) {

@@ -41,6 +41,11 @@ export const PublishMeetingDaySchema = z
     classGroupIds: z.array(idOf('classGroup')).min(1).max(200).optional(),
     capacity: z.number().int().min(1).max(50).default(1),
     location: z.string().trim().max(200).default(''),
+    /**
+     * Blocks with the same teacher a family may book for each child that afternoon. Default: the
+     * school's choice (`GET /school/meeting-settings`); the afternoon keeps the number it had.
+     */
+    blocksPerTeacher: z.number().int().min(1).max(10).optional(),
   })
   .refine((v) => v.from < v.to, { message: 'from must precede to', path: ['to'] });
 
@@ -50,6 +55,31 @@ export const RecurringSlotsResultSchema = z.object({
   skippedDays: z.array(z.string()),
   /** Blocks left out because they overlap a slot already published. */
   overlapping: z.number(),
+});
+
+/** The afternoon published: its id, the blocks made and for how many teachers. */
+export const MeetingDayResultSchema = RecurringSlotsResultSchema.extend({
+  id: z.string(),
+  teachers: z.number(),
+  slots: z.number(),
+  blocksPerTeacher: z.number(),
+});
+
+/** A general meeting afternoon, as the presidenza and the office see it. */
+export const MeetingDaySchema = z.object({
+  id: z.string(),
+  date: z.string(),
+  from: z.string(),
+  to: z.string(),
+  blockMinutes: z.number(),
+  location: z.string(),
+  /** Null = every class of the school year. */
+  classGroupIds: z.array(z.string()).nullable(),
+  blocksPerTeacher: z.number(),
+  teachers: z.number(),
+  slots: z.number(),
+  /** Standing bookings of its blocks. */
+  booked: z.number(),
 });
 
 export const MeetingBookingSchema = z.object({
@@ -86,6 +116,8 @@ export const BookableMeetingSlotSchema = z.object({
   booked: z.number(),
   /** My standing booking of this slot for this student, if any. */
   myBookingId: z.string().nullable(),
+  /** The general meeting afternoon of the slot (null = an ordinary reception hour). */
+  meetingDayId: z.string().nullable(),
 });
 
 export const BookMeetingSchema = z.object({
@@ -101,3 +133,5 @@ export type BookMeeting = z.infer<typeof BookMeetingSchema>;
 export type PublishRecurringSlots = z.infer<typeof PublishRecurringSlotsSchema>;
 export type RecurringSlotsResult = z.infer<typeof RecurringSlotsResultSchema>;
 export type PublishMeetingDay = z.infer<typeof PublishMeetingDaySchema>;
+export type MeetingDayResult = z.infer<typeof MeetingDayResultSchema>;
+export type MeetingDay = z.infer<typeof MeetingDaySchema>;

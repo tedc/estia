@@ -5,6 +5,18 @@ Breve: i dettagli stanno nei commit e nei documenti.
 
 
 
+## 2026-11-08: colloqui generali (MEE-2)
+
+Entrato: MEE-2. `meeting_days` (RLS, solo in aggiunta: niente UPDATE né DELETE) e
+`meeting_slots.meeting_day_id`; `book()` rifiuta con `one_per_teacher` oltre `blocks_per_teacher`
+colloqui per figlio e docente nel pomeriggio (lock consultivo; i ricevimenti ordinari non cambiano);
+scelta della scuola `meeting_day_blocks_per_teacher` (1) in `/school/meeting-settings`; `GET
+/meeting-days`; schermata `/segreteria/colloqui`, etichetta «colloqui generali» nella pagina della
+famiglia. Correzione dell'integrazione: un numero diverso da quello della scuola lo dà solo la
+presidenza (la segreteria riceve 403 `role_required`; nella web il campo è disabilitato). Migrazioni
+0180-0181. `pnpm check` verde con il database (dominio 535, db 148, api 620, web 12); e2e web
+«colloqui generali» verde in dev. Aperto: annullare un pomeriggio intero in blocco.
+
 ## 2026-11-08: allegati alla domanda del personale (PERS-2)
 
 Entrato: PERS-2. Allegati `staff_request` (ultimo valore di `ATTACHMENT_OWNER_KINDS`): allega e

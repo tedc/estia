@@ -2248,3 +2248,23 @@ oggi si allega solo prima della decisione; sarebbe un parametro in `STAFF_LEAVE`
 prima»); l'ufficio del personale che legge gli allegati per il fascicolo (parametro con default
 «no», da valutare con il DPO); un delegato la cui delega è scaduta non legge più gli allegati
 delle domande che ha deciso.
+
+## 2026-11-08 — Colloqui generali: un pomeriggio è un atto a sé, la regola la sceglie la scuola (MEE-2)
+
+Un pomeriggio di colloqui generali è una riga di `meeting_days` e i suoi orari la indicano
+(`meeting_slots.meeting_day_id`): così la regola «al più un colloquio per docente e per figlio»
+vale solo per quei blocchi e non tocca i ricevimenti ordinari, dove due blocchi di fila con lo
+stesso docente restano possibili. Quanti colloqui con lo stesso docente sono ammessi è una scelta
+della scuola (`schools.meeting_day_blocks_per_teacher`, 1 all'inizio, `GET`/`POST
+/school/meeting-settings`, presidenza). Solo la presidenza può pubblicare un pomeriggio con un
+altro numero: la segreteria pubblica con quello della scuola (un numero diverso risponde 403
+`role_required`), così la scelta della presidenza non dipende dall'ufficio. Il pomeriggio tiene il
+numero con cui è nato, anche se la scuola cambia idea dopo. Il conteggio è per figlio, con
+qualunque genitore o tutore, sulle prenotazioni valide (una disdetta libera il posto), sotto un
+lock consultivo perché due prenotazioni insieme si contino una dopo l'altra. Il codice d'errore è
+`one_per_teacher` (quello della scheda); `teacher_already_booked`, mai risposto dall'API, è
+sparito dal dominio. Il pomeriggio non si annulla in blocco: si annullano i suoi orari.
+
+Da verificare: il limite è contato per figlio; una scuola che volesse contarlo per famiglia
+(fratelli con lo stesso docente) oggi non può, e sarebbe un'altra scelta della scuola. Il massimo
+di 10 colloqui per docente in un pomeriggio è un tetto tecnico, non normativo.

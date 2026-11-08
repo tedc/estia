@@ -1,8 +1,49 @@
 import { sql } from 'drizzle-orm';
-import { check, index, pgTable, smallint, text, timestamp, uniqueIndex } from 'drizzle-orm/pg-core';
+import {
+  check,
+  date,
+  index,
+  pgTable,
+  smallint,
+  text,
+  timestamp,
+  uniqueIndex,
+} from 'drizzle-orm/pg-core';
 import { cancellationColumns, sameSchool, tenantColumns, tenantKey } from './columns';
 import { students } from './people';
 import { users } from './users';
+
+/**
+ * A general meeting afternoon (colloqui generali, MEE-2): the presidenza or the office publish the
+ * same blocks for every teacher of some classes. Its slots point at it, so the booking rule of the
+ * afternoon (at most `blocks_per_teacher` blocks with a teacher for each child) applies to them
+ * only. The number is the school's choice when the afternoon is published, kept as it was.
+ */
+export const meetingDays = pgTable(
+  'meeting_days',
+  {
+    ...tenantColumns(),
+    date: date('date').notNull(),
+    // Local clock, HH:MM.
+    fromTime: text('from_time').notNull(),
+    toTime: text('to_time').notNull(),
+    blockMinutes: smallint('block_minutes').notNull(),
+    location: text('location').notNull().default(''),
+    // The classes chosen; null = every class of the school year.
+    classGroupIds: text('class_group_ids').array(),
+    blocksPerTeacher: smallint('blocks_per_teacher').notNull().default(1),
+    createdBy: text('created_by')
+      .notNull()
+      .references(() => users.id),
+  },
+  (t) => [
+    tenantKey('meeting_days', t),
+    index('meeting_days_date_idx').on(t.schoolId, t.date),
+    check('meeting_days_block_check', sql`${t.blockMinutes} between 5 and 60`),
+    check('meeting_days_blocks_per_teacher_check', sql`${t.blocksPerTeacher} between 1 and 10`),
+    check('meeting_days_times_check', sql`${t.fromTime} < ${t.toTime}`),
+  ],
+);
 
 /** A time a teacher offers for parent-teacher meetings (colloqui), with how many may book it. */
 export const meetingSlots = pgTable(
@@ -17,10 +58,18 @@ export const meetingSlots = pgTable(
     capacity: smallint('capacity').notNull().default(1),
     // Room or "online": free text, shown to families.
     location: text('location').notNull().default(''),
+    // The general meeting afternoon the slot belongs to; null = an ordinary reception hour.
+    meetingDayId: text('meeting_day_id'),
     ...cancellationColumns(),
   },
   (t) => [
     tenantKey('meeting_slots', t),
+    index('meeting_slots_day_idx').on(t.meetingDayId),
+    sameSchool(
+      'meeting_slots_day_fk',
+      { schoolId: t.schoolId, column: t.meetingDayId },
+      meetingDays,
+    ),
     index('meeting_slots_teacher_time_idx').on(t.teacherId, t.startsAt),
     check('meeting_slots_duration_check', sql`${t.durationMinutes} between 5 and 240`),
     check('meeting_slots_capacity_check', sql`${t.capacity} > 0`),

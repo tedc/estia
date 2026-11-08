@@ -67,7 +67,8 @@
 | `grade_proposals`   | `gpr`    | voto proposto da uno strumento per uno studente di una verifica: voto scritto e numero, commento, punti e massimo (solo se la scuola li conserva, mai nel voto, mai a studenti e famiglie); una sola in attesa per studente e verifica; diventa voto con la conferma del docente (`grade_id`, `confirmed_at`), si scarta con motivo |
 | `communications`    | `com`    | comunicazione o circolare: ambito (scuola, classe, persone), selezione dell'autore, testo; si ritira, non si modifica |
 | `communication_recipients` | — | destinatario risolto alla pubblicazione, con la presa visione (`read_at`, scritta una volta) |
-| `meeting_slots`     | `mts`    | orario di ricevimento di un docente: inizio, durata, capienza, luogo; si annulla |
+| `meeting_slots`     | `mts`    | orario di ricevimento di un docente: inizio, durata, capienza, luogo, `meeting_day_id` (vuoto = ricevimento ordinario); si annulla |
+| `meeting_days`      | `mtd`    | pomeriggio di colloqui generali: giorno, dalle–alle, minuti del blocco, luogo, classi (vuoto = tutte), `blocks_per_teacher` (dalla scelta della scuola, `schools.meeting_day_blocks_per_teacher`, 1 all'inizio, fissato alla pubblicazione); solo in aggiunta |
 | `meeting_bookings`  | `mtb`    | prenotazione di un genitore per un figlio; una sola valida per studente e orario; capienza imposta da un trigger |
 | `timetable_entries` | `tte`    | ora dell'orario settimanale: cattedra della classe, giorno (1 = lunedì), ora, durata, validità; si chiude, non si modifica |
 | `scrutinies`        | `scr`    | scrutinio di una classe per un periodo; finale se è l'ultimo periodo; chiuso una volta, poi congelato |
@@ -209,7 +210,7 @@
 | Prova della verifica: chi la legge prima e dopo che il docente la mostra alla classe, da quando si può mostrare (scelta della scuola), il `.json` del compositore tra i tipi ammessi | `packages/domain/src/assessment-papers.ts` |
 | Limite di verifiche al giorno e alla settimana (lunedì–domenica), configurabile per scuola, solo per i tipi che la scuola conta e per studente (le verifiche di gruppo pesano solo sui membri) | `packages/domain/src/assessments.ts` |
 | Chi pubblica a chi (scuola, classe, persone); conteggio delle prese visione | `packages/domain/src/communications.ts` |
-| Prenotazione di un colloquio: orario annullato o passato, capienza, doppia prenotazione, sovrapposizioni | `packages/domain/src/meetings.ts` |
+| Prenotazione di un colloquio: orario annullato o passato, capienza, doppia prenotazione, sovrapposizioni; nei colloqui generali al più `blocksPerTeacher` colloqui per figlio con lo stesso docente | `packages/domain/src/meetings.ts` |
 | Orario: ore di un giorno, minuti settimanali (compresenza contata una volta), monte ore annuale = settimanale × 33 | `packages/domain/src/timetable.ts` |
 | Scrutini: proposta dalla media con soglia della scuola, media M con il comportamento, credito scolastico (D.Lgs. 62/2017, Allegato A; massimo della fascia con comportamento ≥ 9) | `packages/domain/src/scrutiny.ts` |
 | PEI e PDP: sezioni dei modelli, versione successiva, chi scrive e chi legge | `packages/domain/src/student-plans.ts` |

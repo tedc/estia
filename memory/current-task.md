@@ -18,8 +18,8 @@ Titillium Web, colori del Ministero (`#0066CC`, `#003366`), icone Phosphor, cont
 su React Aria in tutte le schermate (`apps/web/src/components/fields.tsx`; negli e2e `pick`,
 `fillDate`, `fillTime` di `apps/web/e2e/fixtures.ts`). Dettagli: `docs/ui-design.md`.
 
-Migrazioni fino a 0179. `pnpm check` verde l'8/11 con il database attivo: dominio 534, db 145,
-api 613, web 12. E2e della webapp rilanciati l'8/11 **in dev**, contro API e web già accesi sulla
+Migrazioni fino a 0181. `pnpm check` verde l'8/11 con il database attivo: dominio 535, db 148,
+api 620, web 12. E2e della webapp rilanciati l'8/11 **in dev**, contro API e web già accesi sulla
 3101/3100 (`reuseExistingServer`: la build non serve): 54 su 54 con PERS-5 (il registro sul
 telefono di `phone.e2e.ts` a volte fallisce per lo scorrimento laterale con la macchina carica:
 si rilancia da solo). Il commit rilancia `pnpm check` da solo.
@@ -57,7 +57,10 @@ protocollato «per delega»; migrazioni 0175-0176; punti «Da verificare» in `d
 decide, anche al delegato in vigore, e al richiedente, solo l'id; casella `principalToldOfDelegated`
 in Parametri; migrazioni 0177-0178). PERS-2 fatta l'8/11 (allegati alla domanda del personale, riservati al
 richiedente e a chi decide, regola condivisa in `apps/api/src/staff-requests/decider.ts`; migrazione 0179; manca
-l'e2e web del dialogo «Allegati»). Il worker acceso va riavviato dopo la build: chiama
+l'e2e web del dialogo «Allegati»). MEE-2 fatta l'8/11 (colloqui generali: `meeting_days`, al più
+`blocks_per_teacher` colloqui per figlio e docente, `one_per_teacher`, scelta della scuola in
+`/school/meeting-settings`, schermata `/segreteria/colloqui`; migrazioni 0180-0181; aperto: annullare
+un pomeriggio in blocco). Il worker acceso va riavviato dopo la build: chiama
 la funzione nuova della 0168.
 
 0. **Generatore dell'orario** (richiesta dell'umano del 4/11, `docs/plans/2026-11-04-generatore-orario.md`):

@@ -26,6 +26,7 @@ export const ID_PREFIX = {
   communication: 'com',
   meetingSlot: 'mts',
   meetingBooking: 'mtb',
+  meetingDay: 'mtd',
   timetableEntry: 'tte',
   scrutiny: 'scr',
   studentPlan: 'pln',

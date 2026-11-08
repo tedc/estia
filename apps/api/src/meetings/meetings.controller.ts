@@ -8,6 +8,8 @@ import {
   CancelRequestSchema,
   DateSchema,
   idOf,
+  MeetingDayResultSchema,
+  MeetingDaySchema,
   type PublishMeetingDay,
   PublishMeetingDaySchema,
   type PublishMeetingSlot,
@@ -46,12 +48,25 @@ export class MeetingsController {
 
   /** Colloqui generali: an afternoon of blocks for every teacher of the classes. */
   @Post('meeting-days')
-  @ApiOkResponse({ schema: openApiSchema(RecurringSlotsResultSchema) })
+  @ApiOkResponse({ schema: openApiSchema(MeetingDayResultSchema) })
   publishMeetingDay(
     @CurrentSchool() ctx: SchoolContext,
     @Body(new ZodValidationPipe(PublishMeetingDaySchema)) body: PublishMeetingDay,
   ) {
     return this.meetings.publishMeetingDay(ctx, body);
+  }
+
+  /** The general meeting afternoons; by default from today for the next 120 days. */
+  @Get('meeting-days')
+  @ApiOkResponse({ schema: openApiSchema(z.array(MeetingDaySchema)) })
+  meetingDays(
+    @CurrentSchool() ctx: SchoolContext,
+    @Query('from', optionalDatePipe) from?: string,
+    @Query('to', optionalDatePipe) to?: string,
+  ) {
+    const start = from ?? todayInItaly();
+    const range = dateRange(start, to ?? addDays(start, 120));
+    return this.meetings.meetingDays(ctx, range.from, range.to);
   }
 
   /** A weekly reception hour in blocks until a date, skipping the days the school is closed. */

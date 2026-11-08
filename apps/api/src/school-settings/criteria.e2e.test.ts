@@ -75,6 +75,7 @@ describe.skipIf(!HAS_TEST_DATABASE)('school criteria, end to end', () => {
       { release: 'assessment_day', classTeachersRead: true },
     ],
     ['register-settings', { topicCorrectionDays: 0 }, { topicCorrectionDays: 3 }],
+    ['meeting-settings', { meetingDayBlocksPerTeacher: 1 }, { meetingDayBlocksPerTeacher: 2 }],
   ] as const;
 
   it('reads the defaults of the law and the usual practice', async () => {

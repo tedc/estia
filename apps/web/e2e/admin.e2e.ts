@@ -342,6 +342,31 @@ test('parametri: la presidenza sceglie per quanti giorni si corregge l’argomen
   ).toBeVisible();
 });
 
+test('colloqui generali: la presidenza sceglie la regola e apre un pomeriggio', async ({
+  page,
+}) => {
+  await signInWithPassword(page, demo().principalEmail);
+  await page.waitForURL(/\/(oggi|segreteria)$/);
+  await page.goto('/segreteria/colloqui');
+  await page
+    .getByLabel('Colloqui con lo stesso docente, per ogni figlio, in un pomeriggio')
+    .fill('2');
+  await page.getByRole('button', { name: 'Salva', exact: true }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Scelta salvata' })).toBeVisible();
+  await expect(page.getByLabel('Colloqui per docente e per figlio')).toHaveValue('2');
+  await page.getByRole('button', { name: 'Pubblica' }).click();
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Pomeriggio dei colloqui pubblicato' }),
+  ).toBeVisible();
+  await expect(page.getByText('al più 2 colloqui con lo stesso docente')).toBeVisible();
+  await expectAccessible(page);
+  await page
+    .getByLabel('Colloqui con lo stesso docente, per ogni figlio, in un pomeriggio')
+    .fill('1');
+  await page.getByRole('button', { name: 'Salva', exact: true }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Scelta salvata' }).last()).toBeVisible();
+});
+
 test('pagamenti: avviso per la classe, un pagamento, la famiglia vede il suo', async ({
   page,
   context,

@@ -184,6 +184,9 @@ export const schools = pgTable(
     // of a grade proposal are kept for the teacher and the presidenza (never for families).
     clientTokenMinutes: smallint('client_token_minutes').notNull().default(480),
     clientKeepPoints: boolean('client_keep_points').notNull().default(true),
+    // Colloqui generali (MEE-2): how many blocks with the same teacher a family may book for one
+    // child on a general meeting afternoon; each afternoon keeps the number it was published with.
+    meetingDayBlocksPerTeacher: smallint('meeting_day_blocks_per_teacher').notNull().default(1),
     // When families and staff may write messages (right to disconnect): weekdays and hours.
     messagingWeekdays: smallint('messaging_weekdays').array().notNull().default(sql`'{1,2,3,4,5}'`),
     messagingFrom: text('messaging_from').notNull().default('08:00'),
@@ -224,6 +227,10 @@ export const schools = pgTable(
     ),
     check('schools_trip_class_away_check', sql`${t.tripClassAwayPercent} between 1 and 100`),
     check('schools_topic_correction_days_check', sql`${t.topicCorrectionDays} between 0 and 30`),
+    check(
+      'schools_meeting_day_blocks_check',
+      sql`${t.meetingDayBlocksPerTeacher} between 1 and 10`,
+    ),
     check(
       'schools_messaging_check',
       sql`${t.messagingWeekdays} <@ '{1,2,3,4,5,6,7}'::smallint[] and ${t.messagingFrom} ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$' and ${t.messagingTo} ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$' and ${t.messagingFrom} <= ${t.messagingTo}`,

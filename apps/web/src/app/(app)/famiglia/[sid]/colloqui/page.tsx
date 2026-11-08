@@ -56,6 +56,7 @@ export default function FamilyMeetingsPage() {
                   <small>
                     {capitalize(longDate(dateOfInstant(s.startsAt)))} alle {clockOf(s.startsAt)}
                     {s.location ? `, ${s.location}` : ''}
+                    {s.meetingDayId ? ', colloqui generali' : ''}
                   </small>
                 </div>
                 <button type="button" className="btn small ghost" onClick={() => setCancelling(s)}>

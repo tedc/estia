@@ -335,3 +335,13 @@ export const RegisterSettingsSchema = z.object({
   topicCorrectionDays: z.number().int().min(0).max(30),
 });
 export type RegisterSettings = z.infer<typeof RegisterSettingsSchema>;
+
+/**
+ * Colloqui generali (MEE-2): how many blocks with the same teacher a family may book for each
+ * child on a general meeting afternoon. One until the school chooses; each afternoon keeps the
+ * number it was published with.
+ */
+export const MeetingSettingsSchema = z.object({
+  meetingDayBlocksPerTeacher: z.number().int().min(1).max(10),
+});
+export type MeetingSettings = z.infer<typeof MeetingSettingsSchema>;
