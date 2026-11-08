@@ -35,6 +35,24 @@ Le stesse ricette, passo per passo, come comandi per OpenCode e Claude Code in `
    falliscono se manca la RLS; aggiungi lì i casi specifici della tabella.
 5. Aggiorna `docs/data-model.md`.
 
+### Rendere ibrido un flusso (carta e registro)
+
+Modello: le supplenze (SUB-7, `docs/tasks/SUB-7.md`), sopra i mattoni di HYB-1.
+
+1. **La scelta della scuola**: una colonna `text` di `schools` per passo (valore iniziale `both`,
+   o quello che il flusso faceva prima), letta con `actChannelOf` in un gruppo di
+   `apps/api/src/school-settings/criteria.ts`, schema con `ActChannelSchema`, blocco nella pagina
+   del flusso.
+2. **La carta firmata**: una tabella per flusso con `paperRecordColumns()` e
+   `standingRecordIndex()` di `packages/db/src/schema/columns.ts`; nell'API
+   `standingPaperRecords`, `requirePaperRecord` (con `checkPaperRecord` del dominio) e
+   `cancelStandingPaperRecord` di `apps/api/src/common/paper-records.ts`; azione in `audit_log`.
+3. **Lo stato**: `actProgress(trace, channel)` per ogni atto; la risposta usa `PaperRecordSchema` e
+   `ActProgressSchema` di `packages/contracts/src/paper-or-register.ts`.
+4. **Il foglio**: `PrintSheet` e `PrintPage` di `apps/web/src/components/print-sheet.tsx`, con
+   `signedInRegisterText` sulle righe già fatte nel registro e senza colonna «Firma» se la scuola
+   usa solo il registro; la scansione del foglio è un allegato facoltativo.
+
 ### Aggiungere un endpoint
 
 1. Schemi di richiesta e risposta in `packages/contracts/src/<area>.ts`.
