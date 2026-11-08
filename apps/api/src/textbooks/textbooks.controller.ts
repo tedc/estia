@@ -10,6 +10,11 @@ import {
   idOf,
   type ProposeAdoption,
   ProposeAdoptionSchema,
+  type SetActivationCode,
+  SetActivationCodeSchema,
+  type SetDigitalLink,
+  SetDigitalLinkSchema,
+  StudentBookListSchema,
   TextbookCostsSchema,
 } from '@registro/contracts';
 import { z } from 'zod';
@@ -20,6 +25,7 @@ import { CurrentSchool, SchoolContextGuard } from '../school-context/school-cont
 import { TextbooksService } from './textbooks.service';
 
 const adoptionId = new ZodValidationPipe(idOf('textbookAdoption'));
+const studentId = new ZodValidationPipe(idOf('student'));
 
 @ApiTags('textbooks')
 @Controller()
@@ -71,6 +77,34 @@ export class TextbooksController {
     @Body(new ZodValidationPipe(CancelRequestSchema)) body: CancelRequest,
   ) {
     return this.textbooks.withdraw(ctx, id, body);
+  }
+
+  /** The digital version or the publisher's platform, also after the decision (TXT-2). */
+  @Post('textbook-adoptions/:id/digital-link')
+  setDigitalLink(
+    @CurrentSchool() ctx: SchoolContext,
+    @Param('id', adoptionId) id: string,
+    @Body(new ZodValidationPipe(SetDigitalLinkSchema)) body: SetDigitalLink,
+  ) {
+    return this.textbooks.setDigitalLink(ctx, id, body);
+  }
+
+  /** The books of the student's class, with the activation codes for the student and family. */
+  @Get('students/:id/textbooks')
+  @ApiOkResponse({ schema: openApiSchema(StudentBookListSchema) })
+  forStudent(@CurrentSchool() ctx: SchoolContext, @Param('id', studentId) id: string) {
+    return this.textbooks.forStudent(ctx, id);
+  }
+
+  /** The activation code of a book, kept by the student or the family; `null` removes it. */
+  @Post('students/:id/textbooks/:adoptionId/activation-code')
+  setActivationCode(
+    @CurrentSchool() ctx: SchoolContext,
+    @Param('id', studentId) id: string,
+    @Param('adoptionId', adoptionId) adoption: string,
+    @Body(new ZodValidationPipe(SetActivationCodeSchema)) body: SetActivationCode,
+  ) {
+    return this.textbooks.setActivationCode(ctx, id, adoption, body);
   }
 
   @Get('classes/:id/textbooks')

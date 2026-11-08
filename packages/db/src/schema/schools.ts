@@ -109,6 +109,12 @@ export const schools = pgTable(
       .default(sql`'{0,0,0,0,0}'::integer[]`),
     // How far above the cap a list may go with a motivated deliberation (10% by default).
     textbookCapTolerancePercent: smallint('textbook_cap_tolerance_percent').notNull().default(10),
+    // The book list of students and families (TXT-2): whether they see the recommended books
+    // too, and whether they may keep the activation codes of the books in the register.
+    textbookFamiliesSeeRecommended: boolean('textbook_families_see_recommended')
+      .notNull()
+      .default(true),
+    textbookActivationCodes: boolean('textbook_activation_codes').notNull().default(true),
     // The average below which a subject is flagged during the year (cockpit, family, class
     // figures): the school's criterion, 6 by default. The scrutinio keeps the legal 6.
     passMark: numeric('pass_mark', { precision: 4, scale: 2 }).notNull().default('6'),

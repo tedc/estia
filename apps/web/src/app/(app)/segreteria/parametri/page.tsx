@@ -32,6 +32,7 @@ import { RegisterSettingsBlock } from './register-settings-block';
 import { RiskSettingsBlock } from './risk-settings-block';
 import { ScrutinySettingsBlock } from './scrutiny-settings-block';
 import { StaffDecidersBlock } from './staff-deciders-block';
+import { TextbookListBlock } from './textbook-list-block';
 
 const DEADLINES = [
   ['peiInitial', 'PEI, approvazione iniziale'],
@@ -453,6 +454,7 @@ export default function SchoolSettingsPage() {
         <DeliberationSettingsBlock />
         <ScrutinySettingsBlock />
         <MinutesModelBlock />
+        <TextbookListBlock />
         <ClientAccessBlock />
       </div>
     </>

@@ -1,5 +1,6 @@
 'use client';
 
+import { LinkIcon } from '@phosphor-icons/react';
 import {
   ADOPTION_KINDS,
   type Adoption,
@@ -41,6 +42,7 @@ export default function TextbooksPage() {
   const [proposing, setProposing] = useState(false);
   const [deciding, setDeciding] = useState<Adoption | null>(null);
   const [withdrawing, setWithdrawing] = useState<Adoption | null>(null);
+  const [linking, setLinking] = useState<Adoption | null>(null);
   const { data, error, reload } = useLoad(
     () =>
       year
@@ -126,6 +128,17 @@ export default function TextbooksPage() {
                             {ADOPTION_KIND_LABELS[b.kind]}
                             {b.required ? '' : ', consigliato'}
                           </div>
+                          {b.digitalUrl ? (
+                            <a
+                              className="label"
+                              href={b.digitalUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                            >
+                              Versione digitale
+                              <span className="sr-only"> (si apre in una nuova scheda)</span>
+                            </a>
+                          ) : null}
                         </td>
                         <td className="r num">
                           {b.priceCents !== null ? euro(b.priceCents) : '–'}
@@ -160,6 +173,18 @@ export default function TextbooksPage() {
                               Ritira
                             </button>
                           ) : null}
+                          {/* Who may set it (the proposer, the subject's teachers, the office) the API decides. */}
+                          {b.status !== 'rejected' && (can.teacher || can.office) ? (
+                            <button
+                              type="button"
+                              className="btn small ghost"
+                              aria-label={`Collegamento digitale: ${b.title}`}
+                              onClick={() => setLinking(b)}
+                            >
+                              <LinkIcon size={14} aria-hidden="true" />
+                              Collegamento
+                            </button>
+                          ) : null}
                         </td>
                       </tr>
                     ))}
@@ -188,6 +213,16 @@ export default function TextbooksPage() {
           onClose={() => setDeciding(null)}
           onDone={() => {
             setDeciding(null);
+            void reload();
+          }}
+        />
+      ) : null}
+      {linking ? (
+        <DigitalLinkDialog
+          adoption={linking}
+          onClose={() => setLinking(null)}
+          onDone={() => {
+            setLinking(null);
             void reload();
           }}
         />
@@ -260,6 +295,7 @@ function ProposeDialog({
                     publisher: s('publisher'),
                     ...(price ? { priceCents: Math.round(Number(price) * 100) } : {}),
                     required: f.get('required') === 'on',
+                    ...(s('digitalUrl') ? { digitalUrl: s('digitalUrl') } : {}),
                   },
                 }),
               'Libro proposto: lo delibera il collegio',
@@ -322,11 +358,72 @@ function ProposeDialog({
             <input name="price" inputMode="decimal" />
           </label>
         </div>
+        <label className="field">
+          Versione digitale o piattaforma dell’editore (facoltativo)
+          <input name="digitalUrl" type="url" maxLength={500} placeholder="https://" />
+        </label>
         <Checkbox name="required" defaultChecked>
           Obbligatorio (non solo consigliato)
         </Checkbox>
         <button type="submit" className="btn accent" style={{ width: 'fit-content' }}>
           Proponi
+        </button>
+      </form>
+    </Dialog>
+  );
+}
+
+/**
+ * The link to the digital version or the publisher's platform (TXT-2): it can change after the
+ * decision, as it is not part of what the board decided. Empty removes it.
+ */
+function DigitalLinkDialog({
+  adoption,
+  onClose,
+  onDone,
+}: {
+  adoption: Adoption;
+  onClose: () => void;
+  onDone: () => void;
+}) {
+  const { call } = useSession();
+  const toast = useToast();
+  return (
+    <Dialog title={`Collegamento digitale di «${adoption.title}»`} onClose={onClose}>
+      <form
+        className="form"
+        onSubmit={async (e) => {
+          e.preventDefault();
+          const url = String(new FormData(e.currentTarget).get('digitalUrl') ?? '').trim();
+          if (
+            await toast.run(
+              () =>
+                call(`/textbook-adoptions/${adoption.id}/digital-link`, {
+                  method: 'POST',
+                  body: { digitalUrl: url || null },
+                }),
+              url ? 'Collegamento salvato' : 'Collegamento tolto',
+            )
+          )
+            onDone();
+        }}
+      >
+        <label className="field">
+          Versione digitale o piattaforma dell’editore
+          <input
+            name="digitalUrl"
+            type="url"
+            maxLength={500}
+            placeholder="https://"
+            defaultValue={adoption.digitalUrl ?? ''}
+            aria-describedby="digital-link-hint"
+          />
+        </label>
+        <p id="digital-link-hint" className="label">
+          Studenti e famiglie lo aprono dall’elenco dei libri. Lascia vuoto per toglierlo.
+        </p>
+        <button type="submit" className="btn accent" style={{ width: 'fit-content' }}>
+          Salva
         </button>
       </form>
     </Dialog>

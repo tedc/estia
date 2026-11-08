@@ -21,6 +21,7 @@ import type {
   StaffDeciderSettings,
   StaffLeaveSettings,
   TextbookCapsSettings,
+  TextbookListSettings,
   TripSettings,
 } from '@registro/contracts';
 import { schools, type TenantTransaction } from '@registro/db';
@@ -31,6 +32,7 @@ import {
   ATA_ROLES,
   type AttendanceOptions,
   type BodyKind,
+  type BookListOptions,
   CAMPUS_PUBLISH_RULES,
   CLASS_PUBLISH_RULES,
   type ClientAccessOptions,
@@ -41,6 +43,7 @@ import {
   checkMinutesTemplate,
   DEFAULT_ASSESSMENT_PAPER_POLICY,
   DEFAULT_ATTENDANCE_OPTIONS,
+  DEFAULT_BOOK_LIST_OPTIONS,
   DEFAULT_CLIENT_ACCESS_OPTIONS,
   DEFAULT_CONVOCATION_NOTICE_RULES,
   DEFAULT_COVER_CRITERIA,
@@ -240,6 +243,25 @@ export const TEXTBOOK_CAPS: CriteriaGroup<TextbookCapsSettings> = {
     textbookCapTolerancePercent: i.tolerancePercent,
   }),
 };
+
+/** The book list of students and families (TXT-2). */
+export const TEXTBOOK_LIST: CriteriaGroup<TextbookListSettings> = {
+  action: 'school.textbook_list_settings',
+  read: (s) => ({
+    familiesSeeRecommended: s.textbookFamiliesSeeRecommended,
+    activationCodes: s.textbookActivationCodes,
+  }),
+  write: (i) => ({
+    textbookFamiliesSeeRecommended: i.familiesSeeRecommended,
+    textbookActivationCodes: i.activationCodes,
+  }),
+};
+
+/** What the school chose about the book list of students and families. */
+export async function bookListOptionsOf(tx: TenantTransaction): Promise<BookListOptions> {
+  const school = await schoolOf(tx);
+  return school ? TEXTBOOK_LIST.read(school) : DEFAULT_BOOK_LIST_OPTIONS;
+}
 
 export const TRIPS: CriteriaGroup<TripSettings> = {
   action: 'school.trip_settings',
