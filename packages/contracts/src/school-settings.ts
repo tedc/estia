@@ -4,6 +4,7 @@ import { PUBLIC_NOTICE_KINDS } from './albo';
 import { BODY_KINDS } from './bodies';
 import { ClockSchema } from './common';
 import { RoleSchema } from './me';
+import { ActChannelSchema } from './paper-or-register';
 import { ANTICIPATION_SIGNATURES, SIGNATURE_CHANNELS } from './register';
 import { SUSPENSION_READINGS } from './scrutiny';
 import { DELEGATE_ROLES } from './staff-requests';
@@ -127,6 +128,14 @@ export const StaffLeaveSettingsSchema = z.object({
   shortPermitMinutesPerYear: z.number().int().min(0).max(10_000),
   /** Days in advance a holiday or a short permit is asked. */
   noticeDays: z.number().int().min(0).max(60),
+  /**
+   * Where the requests are submitted (HYB-9): in the `register` by who asks, on the `paper` form
+   * handed in at the office (which records it), or `both`, the starting value. Left out by an
+   * older client: the school's choice stays.
+   */
+  submissionChannel: ActChannelSchema.optional(),
+  /** Where they are decided: in the register, on the paper form recorded by the office, or both. */
+  decisionChannel: ActChannelSchema.optional(),
 });
 
 /**

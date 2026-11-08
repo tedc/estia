@@ -33,6 +33,7 @@ import { ReligionJudgementsBlock } from './religion-judgements-block';
 import { RiskSettingsBlock } from './risk-settings-block';
 import { ScrutinySettingsBlock } from './scrutiny-settings-block';
 import { StaffDecidersBlock } from './staff-deciders-block';
+import { StaffRequestChannelsBlock } from './staff-request-channels-block';
 import { TabelloneSettingsBlock } from './tabellone-settings-block';
 
 const DEADLINES = [
@@ -419,6 +420,7 @@ export default function SchoolSettingsPage() {
         <RegisterSettingsBlock />
         <RiskSettingsBlock />
         <StaffDecidersBlock />
+        <StaffRequestChannelsBlock />
         <DelegationSettingsBlock />
         <CommunicationSettingsBlock />
         <Block title="Scadenze di PEI, PDP e PFI" hint="Giorno e mese, ogni anno">

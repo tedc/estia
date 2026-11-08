@@ -17,6 +17,7 @@ import { Block, Dialog, Empty, ErrorNote, Loading, PageHead, Scroll, Stat } from
 import { useLoad } from '@/components/use-load';
 import { formatInstant, STAFF_REQUEST_KIND_LABELS } from '@/lib/format';
 import { DelegationsBlock } from './delegations-block';
+import { PaperRequestsBlock } from './paper-requests-block';
 
 /**
  * The requests of the personnel desk to decide, as the school chose who decides (CONF-1); by
@@ -172,6 +173,7 @@ export default function DecideRequestsPage() {
           </Scroll>
         </Block>
       )}
+      {can.has('staff.admin') ? <PaperRequestsBlock /> : null}
       {can.presidenza ? <DelegationsBlock /> : null}
       {files ? (
         <StaffRequestFilesDialog request={files} mayAttach={false} onClose={() => setFiles(null)} />

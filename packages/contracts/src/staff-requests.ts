@@ -128,7 +128,22 @@ export const StaffRequestSchema = z.object({
   decisionProtocolSignature: z.string().nullable(),
   staffAbsenceId: z.string().nullable(),
   hourBankEntryId: z.string().nullable(),
-  /** A withdrawal by the applicant before the decision. */
+  /**
+   * Where it was submitted (HYB-9): `register` or `paper` (the form handed in at the office);
+   * clients tolerate values added later. On paper, `submittedOn` is the day it was handed in and
+   * `recordedBy` who recorded it.
+   */
+  channel: z.string(),
+  submittedOn: z.string(),
+  recordedBy: z.string().nullable(),
+  /**
+   * Where it was decided: `register`, `paper` (written on the form, `decidedOn` the day on it,
+   * recorded by `decisionRecordedBy`), null when not decided or decided before 8/11.
+   */
+  decisionChannel: z.string().nullable(),
+  decidedOn: z.string().nullable(),
+  decisionRecordedBy: z.string().nullable(),
+  /** A withdrawal by the applicant (or, for a paper request, by the office) before the decision. */
   cancellation: CancellationSchema,
 });
 
@@ -178,6 +193,30 @@ export const LeaveBalanceSchema = z.object({
   shortPermitMinutes: Allowance,
 });
 
+/**
+ * A request handed in on the paper form at the office (HYB-9), recorded for `applicantId` with the
+ * day it was handed in (that day counts for the notice); protocolled and decided as the others.
+ */
+export const RecordPaperStaffRequestSchema = SubmitStaffRequestSchema.and(
+  z.object({
+    applicantId: idOf('user'),
+    submittedOn: DateSchema,
+  }),
+);
+
+/**
+ * A decision written on the paper form (HYB-9): who decided (`deciderId`, who holds the power on
+ * `decidedOn`) and the day written on it; recorded by the office, protocolled as the others.
+ */
+export const RecordPaperDecisionSchema = DecideStaffRequestSchema.and(
+  z.object({
+    deciderId: idOf('user'),
+    decidedOn: DateSchema,
+  }),
+);
+
+export type RecordPaperStaffRequest = z.infer<typeof RecordPaperStaffRequestSchema>;
+export type RecordPaperDecision = z.infer<typeof RecordPaperDecisionSchema>;
 export type SubmitStaffRequest = z.infer<typeof SubmitStaffRequestSchema>;
 export type SubmittedStaffRequest = z.infer<typeof SubmittedStaffRequestSchema>;
 export type DecideStaffRequest = z.infer<typeof DecideStaffRequestSchema>;

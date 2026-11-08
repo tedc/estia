@@ -271,12 +271,20 @@ export async function requireOwnerAccess(
           applicantId: staffRequests.applicantId,
           deciderRole: staffRequests.deciderRole,
           status: staffRequests.status,
+          channel: staffRequests.channel,
           cancelledAt: staffRequests.cancelledAt,
         })
         .from(staffRequests)
         .where(eq(staffRequests.id, ownerId));
       if (!row) throw missing();
       const applicant = row.applicantId === ctx.userId;
+      // A request handed in on paper (HYB-9): the office that records it keeps the scan of the
+      // form (and of the decision written on it), optional, also after the decision.
+      if (row.channel === 'paper' && !applicant && hasCapability(ctx, 'staff.admin')) {
+        if (mode === 'write' && upload && row.cancelledAt)
+          throw unprocessable('request_withdrawn', 'La domanda è stata annullata.');
+        return;
+      }
       // Reserved as the request's protocol entry: the applicant and who decides it (the role the
       // school's choice fixed on the request), not the office nor the other staff.
       if (mode === 'read') {

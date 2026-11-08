@@ -1,24 +1,30 @@
 'use client';
 
+import { PrinterIcon } from '@phosphor-icons/react';
 import {
+  LeaveBalanceSchema,
   STAFF_REQUEST_KINDS,
+  StaffLeaveSettingsSchema,
   type StaffRequest,
   StaffRequestSchema,
   SubmittedStaffRequestSchema,
 } from '@registro/contracts';
 import Link from 'next/link';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { z } from 'zod';
 import { MyAppointments } from '@/components/appointments';
 import { DateField, SelectField } from '@/components/fields';
+import { printSheet } from '@/components/print-sheet';
 import { CancelDialog } from '@/components/register/hours-table';
 import { useSession } from '@/components/session';
 import { StaffRequestFilesButton, StaffRequestFilesDialog } from '@/components/staff-request-files';
+import { type StaffRequestFormData, StaffRequestFormSheet } from '@/components/staff-request-form';
 import { periodOf, STATUS_TONE } from '@/components/staff-requests';
 import { useToast } from '@/components/toast';
 import { Block, Empty, ErrorNote, Loading, PageHead, Scroll, Stat } from '@/components/ui';
 import { useLoad } from '@/components/use-load';
 import {
+  formatDate,
   formatInstant,
   STAFF_REQUEST_KIND_LABELS,
   STAFF_REQUEST_STATUS_LABELS,
@@ -30,9 +36,21 @@ import {
  * Every request is protocolled when submitted; the principal (or the DSGA, for ATA) decides.
  */
 export default function MyRequestsPage() {
-  const { call, can } = useSession();
+  const { call, can, me, school } = useSession();
   const toast = useToast();
   const today = todayIso();
+  const formRef = useRef<HTMLFormElement>(null);
+  const [printing, setPrinting] = useState<StaffRequestFormData | null>(null);
+  // Printed once the sheet is on the page; then the page is back as it was.
+  useEffect(() => {
+    if (printing) printSheet();
+  }, [printing]);
+  // Where the school takes the requests (HYB-9): in the register, on paper, or both.
+  const { data: settings } = useLoad(
+    () => call('/school/staff-leave-settings', { schema: StaffLeaveSettingsSchema }),
+    [call],
+  );
+  const paperOnly = settings?.submissionChannel === 'paper';
   const [kind, setKind] = useState<(typeof STAFF_REQUEST_KINDS)[number]>('holiday');
   const [withdrawing, setWithdrawing] = useState<StaffRequest | null>(null);
   const [files, setFiles] = useState<StaffRequest | null>(null);
@@ -40,6 +58,30 @@ export default function MyRequestsPage() {
     () => call('/staff-requests/mine', { schema: z.array(StaffRequestSchema) }),
     [call],
   );
+
+  /** The paper form, filled in with what is in the form now and the balance of the person. */
+  async function printForm() {
+    const form = formRef.current;
+    if (!form) return;
+    const f = new FormData(form);
+    const text = (k: string) => String(f.get(k) ?? '').trim() || null;
+    const num = (k: string) => (text(k) ? Number(text(k)) : null);
+    const startsOn = text('startsOn');
+    const balance = await call(`/staff-requests/balance${startsOn ? `?date=${startsOn}` : ''}`, {
+      schema: LeaveBalanceSchema,
+    }).catch(() => null);
+    setPrinting({
+      applicantName: me.user.displayName,
+      kind,
+      startsOn,
+      endsOn: text('endsOn') ?? startsOn,
+      fromSlot: num('fromSlot'),
+      toSlot: num('toSlot'),
+      minutes: num('minutes'),
+      reason: text('reason'),
+      balance,
+    });
+  }
 
   if (error) return <ErrorNote error={error} retry={reload} />;
   if (!data) return <Loading />;
@@ -73,7 +115,14 @@ export default function MyRequestsPage() {
       <MyAppointments />
       <div className="cols">
         <Block title="Nuova domanda">
+          {paperOnly ? (
+            <p className="callout" style={{ marginTop: 12 }}>
+              La scuola riceve le domande solo su carta: compila, stampa il modulo, firmalo e
+              consegnalo in segreteria. Lo trovi poi qui fra le tue domande.
+            </p>
+          ) : null}
           <form
+            ref={formRef}
             className="form"
             style={{ marginTop: 12 }}
             onSubmit={async (e) => {
@@ -161,9 +210,18 @@ export default function MyRequestsPage() {
                 <input name="reason" maxLength={1000} />
               </label>
             )}
-            <button type="submit" className="btn accent" style={{ width: 'fit-content' }}>
-              Invia la domanda
-            </button>
+            <div className="actions">
+              {paperOnly ? null : (
+                <button type="submit" className="btn accent" style={{ width: 'fit-content' }}>
+                  Invia la domanda
+                </button>
+              )}
+              {settings?.submissionChannel !== 'register' ? (
+                <button type="button" className="btn line" onClick={() => void printForm()}>
+                  <PrinterIcon aria-hidden="true" /> Stampa il modulo
+                </button>
+              ) : null}
+            </div>
           </form>
         </Block>
         <Block title="Le mie domande" className="wide" hint={`${mine.length}`}>
@@ -195,7 +253,11 @@ export default function MyRequestsPage() {
                       <td className="num">{periodOf(r)}</td>
                       <td className="num">
                         {r.protocolSignature}
-                        <div className="label">{formatInstant(r.submittedAt)}</div>
+                        <div className="label">
+                          {r.channel === 'paper'
+                            ? `su carta, consegnata il ${formatDate(r.submittedOn)}`
+                            : formatInstant(r.submittedAt)}
+                        </div>
                       </td>
                       <td>
                         {r.cancellation ? (
@@ -206,6 +268,9 @@ export default function MyRequestsPage() {
                           </span>
                         )}
                         {r.decisionReason ? <div className="label">{r.decisionReason}</div> : null}
+                        {r.decisionChannel === 'paper' && r.decidedOn ? (
+                          <div className="label">decisa su carta il {formatDate(r.decidedOn)}</div>
+                        ) : null}
                       </td>
                       <td className="r" style={{ whiteSpace: 'nowrap' }}>
                         <StaffRequestFilesButton request={r} onOpen={() => setFiles(r)} />{' '}
@@ -228,6 +293,7 @@ export default function MyRequestsPage() {
           )}
         </Block>
       </div>
+      {printing ? <StaffRequestFormSheet school={school.schoolName} form={printing} /> : null}
       {files ? (
         <StaffRequestFilesDialog
           request={files}

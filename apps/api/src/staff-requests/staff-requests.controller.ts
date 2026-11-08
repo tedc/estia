@@ -10,6 +10,10 @@ import {
   type LeaveBalanceQuery,
   LeaveBalanceQuerySchema,
   LeaveBalanceSchema,
+  type RecordPaperDecision,
+  RecordPaperDecisionSchema,
+  type RecordPaperStaffRequest,
+  RecordPaperStaffRequestSchema,
   type RecordStaffContract,
   RecordStaffContractSchema,
   StaffRequestDecisionSchema,
@@ -41,6 +45,23 @@ export class StaffRequestsController {
     @Body(new ZodValidationPipe(SubmitStaffRequestSchema)) body: SubmitStaffRequest,
   ) {
     return this.requests.submit(ctx, body);
+  }
+
+  /** A request handed in on the paper form, recorded by the office for the applicant (HYB-9). */
+  @Post('paper')
+  @ApiOkResponse({ schema: openApiSchema(SubmittedStaffRequestSchema) })
+  recordPaper(
+    @CurrentSchool() ctx: SchoolContext,
+    @Body(new ZodValidationPipe(RecordPaperStaffRequestSchema)) body: RecordPaperStaffRequest,
+  ) {
+    return this.requests.recordPaper(ctx, body);
+  }
+
+  /** The requests recorded from paper, for who handles personnel matters (HYB-9). */
+  @Get('paper')
+  @ApiOkResponse({ schema: openApiSchema(z.array(StaffRequestSchema)) })
+  onPaper(@CurrentSchool() ctx: SchoolContext) {
+    return this.requests.onPaper(ctx);
   }
 
   @Get('mine')
@@ -84,6 +105,27 @@ export class StaffRequestsController {
     @Body(new ZodValidationPipe(DecideStaffRequestSchema)) body: DecideStaffRequest,
   ) {
     return this.requests.decide(ctx, id, body);
+  }
+
+  /** A decision written on the paper form, recorded by the office with who decided and when. */
+  @Post(':id/paper-decision')
+  @ApiOkResponse({ schema: openApiSchema(StaffRequestDecisionSchema) })
+  recordPaperDecision(
+    @CurrentSchool() ctx: SchoolContext,
+    @Param('id', requestId) id: string,
+    @Body(new ZodValidationPipe(RecordPaperDecisionSchema)) body: RecordPaperDecision,
+  ) {
+    return this.requests.recordPaperDecision(ctx, id, body);
+  }
+
+  /** The office cancels a paper request it recorded, while pending, with a reason (HYB-9). */
+  @Post(':id/cancel-paper')
+  cancelPaper(
+    @CurrentSchool() ctx: SchoolContext,
+    @Param('id', requestId) id: string,
+    @Body(new ZodValidationPipe(CancelRequestSchema)) body: CancelRequest,
+  ) {
+    return this.requests.cancelPaper(ctx, id, body);
   }
 
   @Post(':id/withdraw')

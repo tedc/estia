@@ -1,3 +1,129 @@
+# HYB-9: note per l'integrazione
+
+Ramo card/hyb-9, sopra card/hyb-1 (unito con `git merge`). Nessun file in `packages/db/drizzle/`:
+la migrazione va generata dall'integratore dallo schema Drizzle (`packages/db/src/schema/schools.ts`,
+`packages/db/src/schema/staff-requests.ts`) e confrontata con lo SQL qui sotto.
+
+## Migrazione (solo additiva)
+
+Due file, come 0192/0193. Numeri da assegnare (dopo 0199 su `main`).
+
+### `NNNN_staff_requests_on_paper.sql` (generata da drizzle-kit, attesa così)
+
+```sql
+ALTER TABLE "schools" ADD COLUMN "staff_request_submission" text DEFAULT 'both' NOT NULL;--> statement-breakpoint
+ALTER TABLE "schools" ADD COLUMN "staff_request_decision" text DEFAULT 'both' NOT NULL;--> statement-breakpoint
+ALTER TABLE "staff_requests" ADD COLUMN "channel" text DEFAULT 'register' NOT NULL;--> statement-breakpoint
+ALTER TABLE "staff_requests" ADD COLUMN "submitted_on" date;--> statement-breakpoint
+ALTER TABLE "staff_requests" ADD COLUMN "recorded_by" text;--> statement-breakpoint
+ALTER TABLE "staff_requests" ADD COLUMN "decision_channel" text;--> statement-breakpoint
+ALTER TABLE "staff_requests" ADD COLUMN "decided_on" date;--> statement-breakpoint
+ALTER TABLE "staff_requests" ADD COLUMN "decision_recorded_by" text;--> statement-breakpoint
+ALTER TABLE "staff_requests" ADD CONSTRAINT "staff_requests_recorded_by_users_id_fk" FOREIGN KEY ("recorded_by") REFERENCES "public"."users"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "staff_requests" ADD CONSTRAINT "staff_requests_decision_recorded_by_users_id_fk" FOREIGN KEY ("decision_recorded_by") REFERENCES "public"."users"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "staff_requests" ADD CONSTRAINT "staff_requests_channel_check" CHECK (("staff_requests"."channel" = 'register' and "staff_requests"."submitted_on" is null and "staff_requests"."recorded_by" is null)
+        or ("staff_requests"."channel" = 'paper' and "staff_requests"."submitted_on" is not null and "staff_requests"."recorded_by" is not null));--> statement-breakpoint
+ALTER TABLE "staff_requests" ADD CONSTRAINT "staff_requests_decision_channel_check" CHECK (("staff_requests"."decision_channel" is null and "staff_requests"."decided_on" is null and "staff_requests"."decision_recorded_by" is null)
+        or ("staff_requests"."decision_channel" = 'register' and "staff_requests"."status" in ('approved', 'rejected') and "staff_requests"."decided_on" is null and "staff_requests"."decision_recorded_by" is null)
+        or ("staff_requests"."decision_channel" = 'paper' and "staff_requests"."status" in ('approved', 'rejected') and "staff_requests"."decided_on" is not null and "staff_requests"."decision_recorded_by" is not null));
+```
+
+Le righe esistenti passano i due vincoli: `channel` prende `register` e le altre colonne restano
+null (le domande decise prima dell'8/11 hanno `decision_channel` null, ammesso).
+
+### `NNNN_staff_requests_on_paper_rls.sql` (scritta a mano)
+
+```sql
+-- Requests of the personnel between paper and register (HYB-9, NNNN): no new table, so no new
+-- RLS (staff_requests has it since 0083). The insert grant on the table covers the new columns;
+-- the decision writes three more, and the school's choice is two columns of schools.
+GRANT UPDATE (decision_channel, decided_on, decision_recorded_by) ON staff_requests TO registro_app;--> statement-breakpoint
+GRANT UPDATE (staff_request_submission, staff_request_decision) ON schools TO registro_app;
+```
+
+`registro_enable_tenant_rls` non serve: nessuna tabella nuova. Il trigger
+`registro_guard_staff_request` (0083) continua a rifiutare ogni modifica dopo la decisione o
+l'annullamento, quindi anche l'annullamento della segreteria vale solo in attesa.
+
+## Test da lanciare con il database
+
+- `apps/api/src/staff-requests/hyb-9.e2e.test.ts` (nuovo): modulo registrato dalla segreteria con la
+  data di consegna, protocollato, nel saldo, visto dal richiedente, scansione allegata, deciso nel
+  registro; decisione su carta con il decisore e la data (`not_the_decider`,
+  `decided_before_submission`, `already_decided`); annullamento della segreteria; rifiuti
+  `paper_not_used` / `register_not_used` secondo la scelta della scuola.
+- Restano da far girare verdi: `staff-requests.e2e.test.ts`, `pers-1`, `pers-2` (la segreteria
+  continua a non leggere gli allegati delle domande presentate nel registro), `pers-5`, `conf-1`,
+  `concurrency.e2e.test.ts`, `attachments.e2e.test.ts`, `packages/db/src/rls.test.ts`.
+- Senza database: `packages/db/src/staff-request-channels.test.ts` controlla colonne e vincoli dello
+  schema; `packages/domain/src/staff-request-channels.test.ts`; `apps/web/src/components/staff-request-form.test.tsx`.
+
+## Voce per `docs/decisions.md`
+
+```markdown
+### 2026-11-08 — Domande del personale su carta (HYB-9)
+
+Ferie, permessi, congedi, malattia e sciopero si presentano nel registro da chi li chiede oppure
+sul modulo di carta consegnato in segreteria, che la segreteria registra per conto della persona
+con la data di consegna (`staff_requests.channel = 'paper'`, `submitted_on`, `recorded_by`): è
+quella data, non il giorno della registrazione, che conta per il preavviso del CCNL. La domanda di
+carta è protocollata, notificata e decisa come le altre; il richiedente la vede fra le sue. La
+decisione si dà nel registro come prima oppure si registra «decisa su carta» con chi ha firmato
+(`decided_by`, che quel giorno doveva averne il potere: la scelta della scuola o una delega in
+vigore) e la data scritta sul modulo (`decided_on`), registrata da `decision_recorded_by`. La scuola
+sceglie dove si presentano e dove si decidono (`schools.staff_request_submission`,
+`schools.staff_request_decision`: registro, carta o entrambi; iniziale entrambi) nel gruppo
+`STAFF_LEAVE` (`/school/staff-leave-settings`), con un blocco in `/segreteria/parametri`. Nessuna
+tabella nuova: la domanda di carta è la domanda stessa, non una registrazione accanto all'atto
+come le firme delle supplenze; dai mattoni di HYB-1 si riusano `ActChannel`, `actChannelOf`,
+`checkPaperRecord` e `PrintSheet` (modulo stampabile per tipo con il saldo residuo). La segreteria
+annulla con motivo una domanda di carta solo finché attende la decisione, come il ritiro del
+richiedente; la scansione è un allegato `staff_request` che la segreteria mette e legge solo sulle
+domande di carta.
+```
+
+## Riga per `docs/devlog.md`
+
+```markdown
+- 2026-11-08 — HYB-9: domande del personale su carta. `POST staff-requests/paper` (la segreteria
+  registra il modulo per la persona con la data di consegna), `GET staff-requests/paper`,
+  `POST staff-requests/:id/paper-decision` (decisa su carta con decisore e data), `cancel-paper`;
+  scelta della scuola `submissionChannel`/`decisionChannel` in `staff-leave-settings` (iniziale
+  entrambi) con blocco in `/segreteria/parametri`; modulo stampabile per tipo con il saldo in
+  `/personale` e `/segreteria/personale`; dominio `staff-request-channels.ts` (6 test), schema
+  (2 test), web (3 test), e2e `hyb-9.e2e.test.ts` (5 casi, da far girare con il database).
+  Migrazione additiva da generare: 6 colonne di `staff_requests`, 2 di `schools`, grant.
+```
+
+## `docs/gaps.md`
+
+Segnare HYB-9 come fatta (scheda `docs/tasks/HYB-9.md` già aggiornata).
+
+## Da verificare / aperto
+
+- **Da verificare**: se la decisione «su carta» debba avere un proprio numero di protocollo in uscita
+  (oggi sì, come quella nel registro, registrato dalla segreteria al momento della registrazione) o
+  il numero già scritto a mano sul modulo. Se la scuola protocolla a mano, servirà un campo per il
+  numero esistente (stesso problema di `principal_delegations.protocol_signature`).
+- **Da verificare**: la data di consegna nel passato non ha un limite (solo «non dopo oggi»). Se la
+  scuola vuole un limite (per esempio entro l'anno scolastico o N giorni), è un parametro nuovo del
+  gruppo `STAFF_LEAVE`.
+- **Aperto**: una malattia o uno sciopero registrati da carta per errore (stato `recorded`) non si
+  annullano: il trigger 0083 e il vincolo `staff_requests_withdrawal_check` lo vietano dopo la
+  registrazione. Oggi si annulla l'assenza del personale nella sua schermata; un annullamento della
+  domanda registrata richiede di allargare il vincolo (non additivo) e va deciso dall'umano.
+- **Aperto**: il modulo stampabile del docente si stampa con i dati del form ancora da inviare; non
+  c'è (ancora) la stampa di una domanda già presentata con il suo protocollo (utile per la firma su
+  carta di una domanda nata nel registro). Piccola scheda facile.
+- **Aperto**: la decisione su carta si registra dalla lista delle domande di carta; l'API la accetta
+  anche per una domanda nata nel registro (`POST staff-requests/:id/paper-decision`), ma la webapp
+  non la offre ancora lì.
+- Sovrapposizioni: PERS-12 (decreti di assenza) potrà usare `decision_channel` e `decided_on`.
+
+---
+
+Note di HYB-1, arrivate con il merge di card/hyb-1 (restano valide):
+
 # INTEGRATION-NOTES — HYB-1 (mattoni comuni dei flussi ibridi)
 
 Ramo card/hyb-1. Scheda: `docs/tasks/HYB-1.md`.

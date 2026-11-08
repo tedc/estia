@@ -1,0 +1,14 @@
+# HYB-9 — Richieste del personale presentate su carta
+
+- Priorità: P1
+- Area: Personale › Ferie, permessi e assenze
+- Livello: difficile
+- Chi: —
+- File: `packages/db/src/schema/staff-requests.ts`, `apps/api/src/staff-requests/staff-requests.service.ts` (oggi la domanda la presenta solo il richiedente, `applicantId = ctx.userId`), `apps/api/src/school-settings/criteria.ts` (gruppo `STAFF_LEAVE`), `apps/web/src/app/(app)/personale/page.tsx`, `apps/web/src/app/(app)/segreteria/personale/page.tsx`
+- Esempio: SUB-7 (`docs/tasks/SUB-7.md`); l'allegato `staff_request` in `packages/contracts/src/attachments.ts`; la registrazione «per delega» già nella decisione (`onBehalf: 'per delega'` in `staff-requests.service.ts`); i mattoni di HYB-1
+- Controllo: e2e `apps/api/src/staff-requests/hyb-9.e2e.test.ts` (domanda di carta registrata dalla segreteria per un docente con la data di presentazione, protocollata, decisa come le altre; rifiutata se la scuola usa solo il registro; i saldi di ferie e permessi tornano), poi `pnpm check`
+- Fatto quando: oggi ferie, permessi, congedi, malattia e sciopero si chiedono solo nel registro, da chi li chiede; il modulo di carta consegnato in segreteria (o il docente senza account attivo, o la malattia comunicata per telefono) non ha dove entrare se non come assenza inserita a mano, senza domanda, senza protocollo e senza decisione. (1) **La scuola sceglie** dove si presentano le domande: registro, carta, entrambi (iniziale: entrambi), nel gruppo `STAFF_LEAVE` con un blocco in `/segreteria/parametri`. (2) **Modulo stampabile** precompilato per tipo (dati della persona, date, saldo residuo, spazio firma del richiedente e del decisore). (3) **Su carta**: la segreteria registra la domanda per conto della persona con la data di presentazione e il canale `paper` (colonna nuova, valore aggiunto); autore in `audit_log`, protocollata come le altre, scansione facoltativa (allegato `staff_request`), annullabile con motivo; il richiedente la vede fra le sue. (4) La decisione si dà nel registro come oggi oppure si registra «decisa su carta» con il decisore e la data.
+
+Trovata dalla revisione dell'8/11 dei flussi ibridi carta/registro. I decreti di assenza sono in PERS-12.
+
+Fatto il 8/11: `POST staff-requests/paper` (la segreteria registra il modulo con la data di consegna, protocollato e deciso come gli altri), `POST staff-requests/:id/paper-decision` («decisa su carta» con chi ha deciso e la data), `cancel-paper` con motivo, scansione come allegato `staff_request`; la scuola sceglie dove si presentano e dove si decidono (`submissionChannel`, `decisionChannel` in `staff-leave-settings`, iniziale entrambi; blocco in `/segreteria/parametri`); modulo stampabile per tipo in `/personale` e `/segreteria/personale`. Dominio in `packages/domain/src/staff-request-channels.ts`. Migrazione da generare (vedi le note d'integrazione).
