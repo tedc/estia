@@ -125,6 +125,10 @@ export const schools = pgTable(
     // (packages/domain/src/outcomes.ts › DEFAULT_MINUTES_TEMPLATE, DEFAULT_MINUTES_LABELS).
     scrutinyMinutesTemplate: text('scrutiny_minutes_template'),
     scrutinyMinutesLabels: jsonb('scrutiny_minutes_labels').$type<Record<string, string>>(),
+    // The scale of the judgements of religion and of the alternative activity, from the lowest
+    // voice (SCR-2, a criterion of the collegio docenti); null = the register's suggestion
+    // (packages/domain/src/scrutiny.ts › DEFAULT_RELIGION_JUDGEMENT_SCALE).
+    religionJudgementScale: text('religion_judgement_scale').array(),
     // What the guardians of a student of age still see, and whether they may justify.
     adultGuardianAccess: adultGuardianAccessEnum('adult_guardian_access').notNull().default('full'),
     adultGuardiansCanJustify: boolean('adult_guardians_can_justify').notNull().default(false),
@@ -270,6 +274,10 @@ export const schools = pgTable(
       )}`,
     ),
     check('schools_max_debt_subjects_check', sql`${t.maxDebtSubjects} >= 0`),
+    check(
+      'schools_religion_judgement_scale_check',
+      sql`${t.religionJudgementScale} is null or cardinality(${t.religionJudgementScale}) between 2 and 12`,
+    ),
     check(
       'schools_textbook_caps_check',
       sql`cardinality(${t.textbookCapsCents}) = 5 and 0 <= all(${t.textbookCapsCents}) and ${t.textbookCapTolerancePercent} between 0 and 100`,

@@ -29,6 +29,7 @@ import { MinutesModelBlock } from './minutes-model-block';
 import { NoteCategoriesBlock } from './note-categories-block';
 import { NotificationDefaultsBlock } from './notification-defaults-block';
 import { RegisterSettingsBlock } from './register-settings-block';
+import { ReligionJudgementsBlock } from './religion-judgements-block';
 import { RiskSettingsBlock } from './risk-settings-block';
 import { ScrutinySettingsBlock } from './scrutiny-settings-block';
 import { StaffDecidersBlock } from './staff-deciders-block';
@@ -50,7 +51,8 @@ const DEADLINES = [
  * has not chosen, the reminder of a booked meeting, the categories of note, the regulations of the collegial bodies (who reads
  * which register of deliberations), the notice for convening the collegial bodies (one for the
  * school, another for a kind of body), the model of the minutes of a scrutinio, for how many days
- * the topic of a lesson may be corrected.
+ * the topic of a lesson may be corrected, the scale of the judgements of religion and of the
+ * alternative activity.
  * The calendar and the hours for messages have their own pages.
  */
 export default function SchoolSettingsPage() {
@@ -454,6 +456,7 @@ export default function SchoolSettingsPage() {
         <ScrutinySettingsBlock />
         <MinutesModelBlock />
         <ClientAccessBlock />
+        <ReligionJudgementsBlock />
       </div>
     </>
   );

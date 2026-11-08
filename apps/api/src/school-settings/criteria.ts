@@ -15,6 +15,7 @@ import type {
   MeetingSettings,
   OrganisationSettings,
   RegisterSettings,
+  ReligionJudgementSettings,
   RiskSettings,
   ScrutinyMinutesSettings,
   ScrutinySettings,
@@ -38,6 +39,7 @@ import {
   type CoverCriterion,
   type CoverOptions,
   checkCoverCriteria,
+  checkJudgementScale,
   checkMinutesTemplate,
   DEFAULT_ASSESSMENT_PAPER_POLICY,
   DEFAULT_ATTENDANCE_OPTIONS,
@@ -56,6 +58,7 @@ import {
   DEFAULT_PUBLICATION_DAYS,
   DEFAULT_PUBLISH_POLICY,
   DEFAULT_QUORUM_RULES,
+  DEFAULT_RELIGION_JUDGEMENT_SCALE,
   DEFAULT_RISK_THRESHOLDS,
   DEFAULT_STAFF_DECIDER_POLICY,
   DEFAULT_STAFF_LEAVE_RULES,
@@ -492,6 +495,32 @@ export const CLIENT_ACCESS: CriteriaGroup<ClientAccessSettings> = {
 export async function clientAccessOf(tx: TenantTransaction): Promise<ClientAccessOptions> {
   const school = await schoolOf(tx);
   return school ? CLIENT_ACCESS.read(school) : DEFAULT_CLIENT_ACCESS_OPTIONS;
+}
+
+/**
+ * The school's scale of the judgements of religion and of the alternative activity (SCR-2).
+ * Not yet chosen (null): the register's suggestion. Judgements already written keep their words.
+ */
+export const RELIGION_JUDGEMENTS: CriteriaGroup<ReligionJudgementSettings> = {
+  action: 'school.religion_judgement_settings',
+  read: (s) => ({ scale: s.religionJudgementScale ?? [...DEFAULT_RELIGION_JUDGEMENT_SCALE] }),
+  write: (i) => {
+    const check = checkJudgementScale(i.scale);
+    return { religionJudgementScale: check.ok ? check.scale : i.scale };
+  },
+  check: (i) => {
+    const check = checkJudgementScale(i.scale);
+    if (check.ok) return;
+    if (check.reason === 'duplicate')
+      throw badRequest('duplicate_judgement', `Il giudizio «${check.voice}» è ripetuto.`);
+    throw badRequest('judgement_scale_too_short', 'La scala ha almeno due giudizi.');
+  },
+};
+
+/** The scale of the judgements of religion in the school of the transaction. */
+export async function religionJudgementScaleOf(tx: TenantTransaction): Promise<readonly string[]> {
+  const school = await schoolOf(tx);
+  return school ? RELIGION_JUDGEMENTS.read(school).scale : DEFAULT_RELIGION_JUDGEMENT_SCALE;
 }
 
 /** The register's suggested model, shown next to the school's one to go back to it. */

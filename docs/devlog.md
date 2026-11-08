@@ -5,6 +5,22 @@ Breve: i dettagli stanno nei commit e nei documenti.
 
 
 
+## 2026-11-08: giudizi di religione e dell'attività alternativa (SCR-2)
+
+Entrato: SCR-2. `POST scrutinies/:id/religion-judgements` (docente di religione della classe per
+chi si avvale dell'IRC, docente del gruppo `religion_alternative` per l'attività alternativa, o la
+presidenza; un giudizio della scala, mai un numero, fuori dalla media e congelato con lo scrutinio),
+`religion` per studente in `GET scrutinies/:id`, scala per scuola (`schools.religion_judgement_scale`,
+`GET/POST school/religion-judgement-settings`, blocco in Parametri), colonna «Religione o
+alternativa» nel tabellone; dominio `religionJudgementKind`, `judgementInScale`, `checkJudgementScale`;
+le cattedre sui gruppi dell'attività alternativa non sono più materie a voto. Correzioni
+dell'integrazione: chi scrive deve avere la classe prima di ogni ricerca sullo studente, così un
+docente di un'altra classe riceve sempre 403 `not_your_class` e non scopre chi si avvale dell'IRC
+(e2e nuovo); il vincolo `scrutiny_students_religion_check` lasciava passare un giudizio senza tipo
+(NULL nel CHECK), ora no. Migrazioni 0186-0187. `pnpm check` verde: dominio 548, db 155, api 637,
+web 12; e2e web del blocco in Parametri e del telefono verdi in dev.
+Aperto: il giudizio non è ancora nella pagella né nel PDF; la chiusura non lo richiede.
+
 ## 2026-11-08: ricalcolo delle proposte dello scrutinio (SCR-1)
 
 Entrato: SCR-1. `POST scrutinies/:id/recompute` (chi presiede; `scrutiny_closed` dopo la chiusura)

@@ -104,11 +104,20 @@ export const scrutinyStudents = pgTable(
     // Final scrutinio only: the council's decision, with its motivation when the law asks one.
     outcome: finalOutcomeEnum('outcome'),
     outcomeMotivation: text('outcome_motivation'),
+    // Religion (IRC) or the alternative activity: a judgement of the school's scale, never a
+    // grade nor part of the average (DPR 122/2009, art. 2, c. 4-5); the kind is the student's
+    // choice of the year when it was written (SCR-2).
+    religionKind: text('religion_kind'),
+    religionJudgement: text('religion_judgement'),
     updatedBy: text('updated_by').references(() => users.id),
     updatedAt: timestamp('updated_at', { withTimezone: true }),
   },
   (t) => [
     primaryKey({ columns: [t.scrutinyId, t.studentId] }),
+    check(
+      'scrutiny_students_religion_check',
+      sql`(${t.religionKind} is null and ${t.religionJudgement} is null) or (${t.religionKind} is not null and ${t.religionJudgement} is not null and ${t.religionKind} in ('catholic_religion', 'alternative_activity') and btrim(${t.religionJudgement}) <> '')`,
+    ),
     check(
       'scrutiny_students_behaviour_check',
       sql`${t.behaviourGrade} is null or ${t.behaviourGrade} between 1 and 10`,

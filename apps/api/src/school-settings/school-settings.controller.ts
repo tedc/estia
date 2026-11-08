@@ -35,6 +35,10 @@ import {
   OrganisationSettingsSchema,
   type RegisterSettings,
   RegisterSettingsSchema,
+  type ReligionJudgementSettings,
+  ReligionJudgementSettingsSchema,
+  type ReligionJudgementSettingsView,
+  ReligionJudgementSettingsViewSchema,
   type RiskSettings,
   RiskSettingsSchema,
   type ScrutinyMinutesSettings,
@@ -54,6 +58,7 @@ import {
   type TripSettings,
   TripSettingsSchema,
 } from '@registro/contracts';
+import { DEFAULT_RELIGION_JUDGEMENT_SCALE } from '@registro/domain';
 import { openApiSchema } from '../common/openapi-schema';
 import { ZodValidationPipe } from '../common/zod-validation.pipe';
 import type { SchoolContext } from '../school-context/school-context';
@@ -76,6 +81,7 @@ import {
   MEETINGS,
   ORGANISATION,
   REGISTER,
+  RELIGION_JUDGEMENTS,
   RISK,
   SCRUTINY,
   SCRUTINY_MINUTES,
@@ -362,6 +368,24 @@ export class SchoolSettingsController {
     @Body(new ZodValidationPipe(ScrutinyMinutesSettingsSchema)) body: ScrutinyMinutesSettings,
   ) {
     return this.settings.updateCriteria(ctx, SCRUTINY_MINUTES, body);
+  }
+
+  /** The scale of the judgements of religion and the alternative activity, with the suggestion. */
+  @Get('religion-judgement-settings')
+  @ApiOkResponse({ schema: openApiSchema(ReligionJudgementSettingsViewSchema) })
+  async religionJudgements(
+    @CurrentSchool() ctx: SchoolContext,
+  ): Promise<ReligionJudgementSettingsView> {
+    const settings = await this.settings.criteria(ctx, RELIGION_JUDGEMENTS);
+    return { ...settings, defaults: { scale: [...DEFAULT_RELIGION_JUDGEMENT_SCALE] } };
+  }
+
+  @Post('religion-judgement-settings')
+  updateReligionJudgements(
+    @CurrentSchool() ctx: SchoolContext,
+    @Body(new ZodValidationPipe(ReligionJudgementSettingsSchema)) body: ReligionJudgementSettings,
+  ) {
+    return this.settings.updateCriteria(ctx, RELIGION_JUDGEMENTS, body);
   }
 
   /** The kinds of assessment that count in the daily and weekly limits of the agenda. */

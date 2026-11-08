@@ -1,11 +1,46 @@
 import { describe, expect, it } from 'vitest';
 import {
+  checkJudgementScale,
   creditBand,
   creditFor,
+  DEFAULT_RELIGION_JUDGEMENT_SCALE,
+  judgementInScale,
   proposeGrade,
   recomputeProposal,
+  religionJudgementKind,
   scrutinyAverage,
 } from './scrutiny';
+
+describe('religion judgements (SCR-2)', () => {
+  it('go to who attends IRC or the alternative activity, never to the others', () => {
+    expect(religionJudgementKind('catholic_religion')).toBe('catholic_religion');
+    expect(religionJudgementKind('alternative_activity')).toBe('alternative_activity');
+    for (const choice of ['assisted_study', 'unassisted_study', 'leave_school'] as const)
+      expect(religionJudgementKind(choice)).toBeNull();
+    expect(religionJudgementKind(null)).toBeNull();
+  });
+
+  it('are a voice of the school’s scale, spelt as the scale spells it', () => {
+    expect(judgementInScale(DEFAULT_RELIGION_JUDGEMENT_SCALE, ' Buono ')).toBe('buono');
+    expect(judgementInScale(DEFAULT_RELIGION_JUDGEMENT_SCALE, '8')).toBeNull();
+    expect(judgementInScale(DEFAULT_RELIGION_JUDGEMENT_SCALE, '  ')).toBeNull();
+    // Another school, another scale: «discreto» is not one of its voices.
+    const other = ['non sufficiente', 'sufficiente', 'buono', 'molto', 'moltissimo'];
+    expect(judgementInScale(other, 'discreto')).toBeNull();
+    expect(judgementInScale(other, 'Moltissimo')).toBe('moltissimo');
+  });
+
+  it('come from a scale of at least two voices, none repeated', () => {
+    expect(checkJudgementScale([' sì ', 'no', ''])).toEqual({ ok: true, scale: ['sì', 'no'] });
+    expect(checkJudgementScale(['ottimo'])).toEqual({ ok: false, reason: 'too_few' });
+    expect(checkJudgementScale(['buono', 'Buono'])).toEqual({
+      ok: false,
+      reason: 'duplicate',
+      voice: 'Buono',
+    });
+    expect(checkJudgementScale(DEFAULT_RELIGION_JUDGEMENT_SCALE)).toMatchObject({ ok: true });
+  });
+});
 
 describe('proposeGrade', () => {
   it.each([

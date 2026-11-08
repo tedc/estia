@@ -363,3 +363,18 @@ export const MeetingReminderSettingsSchema = z.object({
   time: ClockSchema,
 });
 export type MeetingReminderSettings = z.infer<typeof MeetingReminderSettingsSchema>;
+
+/**
+ * The scale of the judgements of Catholic religion and the alternative activity (SCR-2), from
+ * the lowest voice: a criterion of the collegio docenti. At least two voices, none repeated.
+ */
+export const ReligionJudgementSettingsSchema = z.object({
+  scale: z.array(z.string().trim().min(1).max(40)).min(2).max(12),
+});
+export type ReligionJudgementSettings = z.infer<typeof ReligionJudgementSettingsSchema>;
+
+/** As read: the school's scale and the register's suggested one, to go back to it. */
+export const ReligionJudgementSettingsViewSchema = ReligionJudgementSettingsSchema.extend({
+  defaults: ReligionJudgementSettingsSchema,
+});
+export type ReligionJudgementSettingsView = z.infer<typeof ReligionJudgementSettingsViewSchema>;

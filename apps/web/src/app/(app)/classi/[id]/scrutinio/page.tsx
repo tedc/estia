@@ -4,6 +4,7 @@ import { ArrowsClockwiseIcon } from '@phosphor-icons/react';
 import {
   PeriodSchema,
   RecomputeScrutinyResultSchema,
+  ReligionJudgementSettingsViewSchema,
   type Scrutiny,
   ScrutinySchema,
   ScrutinySummarySchema,
@@ -12,14 +13,14 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { type KeyboardEvent, useState } from 'react';
 import { z } from 'zod';
-import { Checkbox } from '@/components/fields';
+import { Checkbox, SelectField } from '@/components/fields';
 import { ReportCardDialog } from '@/components/report-card';
 import { ScrutinyMinutes, ScrutinyOutcomes } from '@/components/scrutiny-outcomes';
 import { useSession } from '@/components/session';
 import { useToast } from '@/components/toast';
 import { Block, Dialog, Empty, ErrorNote, Loading, Scroll, Stat } from '@/components/ui';
 import { useLoad } from '@/components/use-load';
-import { formatAverage, formatInstant } from '@/lib/format';
+import { formatAverage, formatInstant, RELIGION_LABELS } from '@/lib/format';
 
 /**
  * The scrutiny board: averages computed by the API when it opened (and again when the chair
@@ -150,6 +151,16 @@ function Board({
     familyName: string;
   } | null>(null);
   const closed = Boolean(board.closedAt);
+  const withReligion = board.students.some((s) => s.religion);
+  const { data: judgements } = useLoad(
+    () =>
+      withReligion && !closed
+        ? call('/school/religion-judgement-settings', {
+            schema: ReligionJudgementSettingsViewSchema,
+          })
+        : Promise.resolve(null),
+    [call, withReligion, closed],
+  );
   const total = board.students.length * board.subjects.length;
   const proposed = board.students.reduce(
     (n, s) => n + s.grades.filter((g) => g.proposedGrade !== null).length,
@@ -260,6 +271,11 @@ function Board({
                   {s.name}
                 </th>
               ))}
+              {withReligion ? (
+                <th scope="col" className="c" style={{ whiteSpace: 'normal', minWidth: 120 }}>
+                  Religione o alternativa
+                </th>
+              ) : null}
               <th scope="col" className="c">
                 Comport.
               </th>
@@ -354,6 +370,17 @@ function Board({
                     </td>
                   );
                 })}
+                {withReligion ? (
+                  <td className="c">
+                    <ReligionCell
+                      scrutinyId={board.id}
+                      student={st}
+                      closed={closed}
+                      scale={judgements?.scale ?? null}
+                      onChanged={onChanged}
+                    />
+                  </td>
+                ) : null}
                 <td className="c">
                   {closed ? (
                     <strong>{st.behaviourGrade ?? '–'}</strong>
@@ -411,6 +438,9 @@ function Board({
         I voti messi dopo l’apertura entrano solo quando chi presiede il consiglio ricalcola le
         proposte; quelle già scritte dal docente le tiene o le sostituisce secondo la scelta della
         scuola (Parametri › Scrutini).
+        {withReligion
+          ? ' Religione e attività alternativa hanno un giudizio, fuori dalla media: lo scrive il loro docente.'
+          : ''}
       </p>
       {card ? (
         <ReportCardDialog
@@ -421,6 +451,69 @@ function Board({
         />
       ) : null}
     </Block>
+  );
+}
+
+/**
+ * The judgement of religion or of the alternative activity: chosen from the school's scale by the
+ * teacher of the student's religion or alternative group (the API says who may).
+ */
+function ReligionCell({
+  scrutinyId,
+  student,
+  closed,
+  scale,
+  onChanged,
+}: {
+  scrutinyId: string;
+  student: Scrutiny['students'][number];
+  closed: boolean;
+  scale: readonly string[] | null;
+  onChanged: () => void;
+}) {
+  const { call } = useSession();
+  const toast = useToast();
+  const religion = student.religion;
+  const name = `${student.familyName} ${student.givenName}`;
+  if (!religion)
+    return (
+      <span className="label" title="Non si avvale né della religione né dell’attività alternativa">
+        –<span className="sr-only">nessun giudizio</span>
+      </span>
+    );
+  const kind = RELIGION_LABELS[religion.kind] ?? 'Giudizio';
+  if (closed || !scale)
+    return (
+      <>
+        <div className="label">{kind}</div>
+        <strong>{religion.judgement ?? '–'}</strong>
+      </>
+    );
+  const voices =
+    religion.judgement && !scale.includes(religion.judgement)
+      ? [...scale, religion.judgement]
+      : scale;
+  return (
+    <SelectField
+      label={`${kind}, giudizio di ${name}`}
+      hideLabel
+      hint={kind}
+      options={voices.map((v) => [v, v] as const)}
+      value={religion.judgement}
+      placeholder="Giudizio…"
+      onChange={async (judgement) => {
+        if (judgement === religion.judgement) return;
+        const ok = await toast.run(
+          () =>
+            call(`/scrutinies/${scrutinyId}/religion-judgements`, {
+              method: 'POST',
+              body: { studentId: student.studentId, judgement },
+            }),
+          'Giudizio salvato',
+        );
+        if (ok) onChanged();
+      }}
+    />
   );
 }
 

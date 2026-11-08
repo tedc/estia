@@ -18,8 +18,8 @@ Titillium Web, colori del Ministero (`#0066CC`, `#003366`), icone Phosphor, cont
 su React Aria in tutte le schermate (`apps/web/src/components/fields.tsx`; negli e2e `pick`,
 `fillDate`, `fillTime` di `apps/web/e2e/fixtures.ts`). Dettagli: `docs/ui-design.md`.
 
-Migrazioni fino a 0185. `pnpm check` verde l'8/11 con il database attivo: dominio 545, db 153,
-api 631, web 12. E2e della webapp rilanciati l'8/11 **in dev**, contro API e web già accesi sulla
+Migrazioni fino a 0187. `pnpm check` verde l'8/11 con il database attivo: dominio 548, db 155,
+api 637, web 12. E2e della webapp rilanciati l'8/11 **in dev**, contro API e web già accesi sulla
 3101/3100 (`reuseExistingServer`: la build non serve): 54 su 54 con PERS-5 (il registro sul
 telefono di `phone.e2e.ts` a volte fallisce per lo scorrimento laterale con la macchina carica:
 si rilancia da solo). Il commit rilancia `pnpm check` da solo.
@@ -65,7 +65,10 @@ prenotato; promemoria a chi prenota con `notification_outbox.scheduled_for`, qua
 scuola in `/school/meeting-reminder-settings`; migrazioni 0182-0183). SCR-1 fatta l'8/11 (ricalcolo delle proposte dello scrutinio aperto da chi presiede,
 `POST scrutinies/:id/recompute`; la scuola sceglie se le proposte scritte dal docente restano,
 `recomputeKeepsEdited`; blocco «Scrutini» in Parametri; migrazioni 0184-0185; manca il rilancio
-dell'e2e web del blocco «Scrutini»). Il worker acceso va riavviato dopo la build: chiama
+dell'e2e web del blocco «Scrutini»). SCR-2 fatta l'8/11 (giudizi di religione e dell'attività
+alternativa nello scrutinio con la scala della scuola, `POST scrutinies/:id/religion-judgements`;
+migrazioni 0186-0187; aperti: giudizio nella pagella e nel PDF, obbligo alla chiusura; «Da
+verificare» scala di legge e GDPR art. 9 in `docs/decisions.md`). Il worker acceso va riavviato dopo la build: chiama
 la funzione nuova della 0168.
 
 0. **Generatore dell'orario** (richiesta dell'umano del 4/11, `docs/plans/2026-11-04-generatore-orario.md`):

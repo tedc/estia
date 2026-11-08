@@ -2320,3 +2320,23 @@ Da verificare: se il ricalcolo debba tenere le proposte già scritte dal docente
 come nella scheda; la scuola può scegliere di sostituirle); studenti iscritti o cattedre aggiunte
 dopo l'apertura non entrano nel ricalcolo (servirebbe una scheda nuova); le medie contano tutti i
 voti del periodo, di ogni tipo di verifica (come all'apertura).
+
+## 2026-11-08 — Giudizi di religione e dell'attività alternativa (SCR-2)
+
+Religione cattolica e attività alternativa hanno un giudizio, non un voto (DPR 122/2009, art. 2,
+c. 4-5, e art. 4, c. 1): due colonne di `scrutiny_students` (`religion_kind`, `religion_judgement`),
+congelate con lo scrutinio, fuori da `scrutiny_grades` e dalla media. Lo scrive il docente di
+religione della classe per chi si avvale dell'IRC, il docente della cattedra sul gruppo
+`religion_alternative` per i membri del gruppo, oppure la presidenza; per studio assistito, studio
+individuale e uscita nessun giudizio (`religion_judgement_not_applicable`). Prima di guardare lo
+studente si controlla che chi scrive abbia la classe: a un docente di un'altra classe l'errore non
+dice chi è nello scrutinio né chi si avvale dell'IRC (dato di categoria particolare). **Cambio di
+comportamento**: le cattedre sui gruppi `religion_alternative` non entrano più fra le materie a voto
+dello scrutinio. Il tipo è la scelta dell'anno al momento della scrittura: se la scelta cambia a
+scrutinio aperto, il giudizio dell'altro tipo non si mostra più e va riscritto.
+La scala è un parametro della scuola (`schools.religion_judgement_scale`, `GET/POST
+school/religion-judgement-settings`, vuoto = proposta del registro «insufficiente, sufficiente,
+discreto, buono, distinto, ottimo»). I giudizi già scritti restano con le loro parole.
+**Da verificare**: la scala di legge e quella in uso (DPR 122/2009, art. 2; C.M. sulla nota
+separata), con il collegio docenti; e se basta mostrare nel tabellone ai docenti della classe chi si
+avvale dell'IRC (dato di categoria particolare, GDPR art. 9) o se va limitato: da confermare con il DPO.

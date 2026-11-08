@@ -1,0 +1,5 @@
+ALTER TABLE "schools" ADD COLUMN "religion_judgement_scale" text[];--> statement-breakpoint
+ALTER TABLE "scrutiny_students" ADD COLUMN "religion_kind" text;--> statement-breakpoint
+ALTER TABLE "scrutiny_students" ADD COLUMN "religion_judgement" text;--> statement-breakpoint
+ALTER TABLE "schools" ADD CONSTRAINT "schools_religion_judgement_scale_check" CHECK ("schools"."religion_judgement_scale" is null or cardinality("schools"."religion_judgement_scale") between 2 and 12);--> statement-breakpoint
+ALTER TABLE "scrutiny_students" ADD CONSTRAINT "scrutiny_students_religion_check" CHECK (("scrutiny_students"."religion_kind" is null and "scrutiny_students"."religion_judgement" is null) or ("scrutiny_students"."religion_kind" is not null and "scrutiny_students"."religion_judgement" is not null and "scrutiny_students"."religion_kind" in ('catholic_religion', 'alternative_activity') and btrim("scrutiny_students"."religion_judgement") <> ''));

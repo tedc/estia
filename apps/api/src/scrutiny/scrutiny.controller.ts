@@ -11,6 +11,8 @@ import {
   ScrutinySummarySchema,
   type SetBehaviour,
   SetBehaviourSchema,
+  type SetReligionJudgement,
+  SetReligionJudgementSchema,
   type SetScrutinyGrade,
   SetScrutinyGradeSchema,
 } from '@registro/contracts';
@@ -76,6 +78,16 @@ export class ScrutinyController {
   @ApiCreatedResponse({ schema: openApiSchema(RecomputeScrutinyResultSchema) })
   recompute(@CurrentSchool() ctx: SchoolContext, @Param('id', idPipe) id: string) {
     return this.scrutiny.recompute(ctx, id);
+  }
+
+  /** Religion or the alternative activity: a judgement of the school's scale (SCR-2). */
+  @Post('scrutinies/:id/religion-judgements')
+  setReligionJudgement(
+    @CurrentSchool() ctx: SchoolContext,
+    @Param('id', idPipe) id: string,
+    @Body(new ZodValidationPipe(SetReligionJudgementSchema)) body: SetReligionJudgement,
+  ) {
+    return this.scrutiny.setReligionJudgement(ctx, id, body);
   }
 
   @Post('scrutinies/:id/close')

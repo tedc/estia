@@ -28,6 +28,19 @@ export const SetBehaviourSchema = z.object({
   grade: FinalGradeSchema,
 });
 
+// Kept in sync with packages/domain/src/scrutiny.ts (a test in apps/api checks it).
+export const RELIGION_JUDGEMENT_KINDS = ['catholic_religion', 'alternative_activity'] as const;
+
+/**
+ * The judgement of Catholic religion or of the alternative activity (SCR-2): a voice of the
+ * school's scale (`GET /school/religion-judgement-settings`), never a number.
+ */
+export const SetReligionJudgementSchema = z.object({
+  studentId: idOf('student'),
+  judgement: z.string().trim().min(1).max(40),
+});
+export type SetReligionJudgement = z.infer<typeof SetReligionJudgementSchema>;
+
 export const CloseScrutinySchema = z.object({
   /** Students to whom the council assigns the upper end of the credit band. */
   upperBandStudentIds: z.array(idOf('student')).default([]),
@@ -55,6 +68,17 @@ export const ScrutinySchema = ScrutinySummarySchema.extend({
       /** Final scrutinio: the council's decision, `null` until decided. */
       outcome: z.enum(FINAL_OUTCOMES).nullable(),
       outcomeMotivation: z.string().nullable(),
+      /**
+       * Religion or the alternative activity: a judgement, outside the grades and the average;
+       * `null` for who attends neither. Older servers leave it out.
+       */
+      religion: z
+        .object({
+          kind: z.enum(RELIGION_JUDGEMENT_KINDS),
+          judgement: z.string().nullable(),
+        })
+        .nullable()
+        .optional(),
       grades: z.array(
         z.object({
           subjectId: z.string(),
