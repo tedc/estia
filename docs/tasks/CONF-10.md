@@ -12,3 +12,9 @@
 Bassa perché il testo è una bozza che il consiglio corregge e approva.
 
 Trovata dalla revisione dell'8/11 delle scelte della scuola fisse nel codice (`docs/decisions.md`).
+
+Fatto il 8/11: `scrutinyMinutesDraft(facts, template, labels)` e `checkMinutesTemplate` nel dominio,
+`GET/POST school/scrutiny-minutes-settings` (in lettura anche `defaults`), colonne
+`schools.scrutiny_minutes_template` e `scrutiny_minutes_labels` (vuote = proposta del registro),
+blocco «Verbale dello scrutinio» in `/segreteria/parametri`; test in
+`apps/api/src/scrutiny/conf-10.e2e.test.ts` e `packages/db/src/scrutiny-minutes-model.test.ts`.

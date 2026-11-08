@@ -80,6 +80,7 @@ describe('contracts repeat the domain vocabularies of the modules', () => {
     ['CAMPUS_PUBLISH_RULES', contracts.CAMPUS_PUBLISH_RULES, domain.CAMPUS_PUBLISH_RULES],
     ['CLASS_PUBLISH_RULES', contracts.CLASS_PUBLISH_RULES, domain.CLASS_PUBLISH_RULES],
     ['PEOPLE_PUBLISH_RULES', contracts.PEOPLE_PUBLISH_RULES, domain.PEOPLE_PUBLISH_RULES],
+    ['MINUTES_PLACEHOLDERS', contracts.MINUTES_PLACEHOLDERS, domain.MINUTES_PLACEHOLDERS],
     [
       'TIMETABLE_DRAFT_STATUSES',
       contracts.TIMETABLE_DRAFT_STATUSES,

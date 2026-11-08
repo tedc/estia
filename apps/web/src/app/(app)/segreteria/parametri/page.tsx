@@ -20,6 +20,7 @@ import { useCurrentYear } from '@/components/use-year';
 import { BODY_KIND_LABELS, formatDate } from '@/lib/format';
 import { CommunicationSettingsBlock } from './communication-settings-block';
 import { DeliberationSettingsBlock } from './deliberation-settings-block';
+import { MinutesModelBlock } from './minutes-model-block';
 import { NoteCategoriesBlock } from './note-categories-block';
 import { NotificationDefaultsBlock } from './notification-defaults-block';
 import { RiskSettingsBlock } from './risk-settings-block';
@@ -41,7 +42,7 @@ const DEADLINES = [
  * communications to whom, the deadlines of PEI, PDP and PFI, how the register notifies whoever
  * has not chosen, the categories of note, the regulations of the collegial bodies (who reads
  * which register of deliberations), the notice for convening the collegial bodies (one for the
- * school, another for a kind of body).
+ * school, another for a kind of body), the model of the minutes of a scrutinio.
  * The calendar and the hours for messages have their own pages.
  */
 export default function SchoolSettingsPage() {
@@ -389,6 +390,7 @@ export default function SchoolSettingsPage() {
         <NotificationDefaultsBlock />
         <NoteCategoriesBlock />
         <DeliberationSettingsBlock />
+        <MinutesModelBlock />
       </div>
     </>
   );

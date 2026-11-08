@@ -1128,6 +1128,20 @@
       "when": 1794142834211,
       "tag": "0160_convocation_notice_by_kind_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 161,
+      "version": "7",
+      "when": 1794143344945,
+      "tag": "0161_scrutiny_minutes_model",
+      "breakpoints": true
+    },
+    {
+      "idx": 162,
+      "version": "7",
+      "when": 1794143350834,
+      "tag": "0162_scrutiny_minutes_model_rls",
+      "breakpoints": true
     }
   ]
 }

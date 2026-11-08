@@ -21,6 +21,10 @@ import {
   OrganisationSettingsSchema,
   type RiskSettings,
   RiskSettingsSchema,
+  type ScrutinyMinutesSettings,
+  ScrutinyMinutesSettingsSchema,
+  type ScrutinyMinutesSettingsView,
+  ScrutinyMinutesSettingsViewSchema,
   type ScrutinySettings,
   ScrutinySettingsSchema,
   type SignInSettings,
@@ -43,12 +47,14 @@ import {
   COMMUNICATIONS,
   CONVOCATION,
   COVER,
+  DEFAULT_SCRUTINY_MINUTES,
   DELIBERATIONS,
   GRADE_SCALE,
   HOURS,
   ORGANISATION,
   RISK,
   SCRUTINY,
+  SCRUTINY_MINUTES,
   STAFF_DECIDERS,
   STAFF_LEAVE,
   TEXTBOOK_CAPS,
@@ -301,5 +307,21 @@ export class SchoolSettingsController {
     @Body(new ZodValidationPipe(AlboSettingsSchema)) body: AlboSettings,
   ) {
     return this.settings.updateCriteria(ctx, ALBO, body);
+  }
+
+  /** The school's model of the minutes of a scrutinio, with the register's suggested one. */
+  @Get('scrutiny-minutes-settings')
+  @ApiOkResponse({ schema: openApiSchema(ScrutinyMinutesSettingsViewSchema) })
+  async scrutinyMinutes(@CurrentSchool() ctx: SchoolContext): Promise<ScrutinyMinutesSettingsView> {
+    const settings = await this.settings.criteria(ctx, SCRUTINY_MINUTES);
+    return { ...settings, defaults: DEFAULT_SCRUTINY_MINUTES };
+  }
+
+  @Post('scrutiny-minutes-settings')
+  updateScrutinyMinutes(
+    @CurrentSchool() ctx: SchoolContext,
+    @Body(new ZodValidationPipe(ScrutinyMinutesSettingsSchema)) body: ScrutinyMinutesSettings,
+  ) {
+    return this.settings.updateCriteria(ctx, SCRUTINY_MINUTES, body);
   }
 }

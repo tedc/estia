@@ -217,3 +217,42 @@ export const AlboSettingsSchema = z.object({
   daysByKind: z.record(z.enum(PUBLIC_NOTICE_KINDS), PublicationDays),
 });
 export type AlboSettings = z.infer<typeof AlboSettingsSchema>;
+// Kept in sync with packages/domain/src/outcomes.ts (a test in apps/api checks it).
+export const MINUTES_PLACEHOLDERS = [
+  'className',
+  'schoolYear',
+  'periodName',
+  'date',
+  'students',
+] as const;
+
+const MinutesLabelSchema = z.string().trim().min(1).max(120);
+
+/**
+ * The words of the draft minutes for each outcome of the law, for a student still to decide
+ * (`undecided`) and before the list of debts (`debts`).
+ */
+export const MinutesLabelsSchema = z.object({
+  admitted: MinutesLabelSchema,
+  not_admitted: MinutesLabelSchema,
+  suspended_judgement: MinutesLabelSchema,
+  year_not_valid: MinutesLabelSchema,
+  undecided: MinutesLabelSchema,
+  debts: MinutesLabelSchema,
+});
+
+/**
+ * The school's model of the minutes of a scrutinio (CONF-10): a text with placeholders
+ * (`MINUTES_PLACEHOLDERS`, `{students}` required) and the words of the outcomes.
+ */
+export const ScrutinyMinutesSettingsSchema = z.object({
+  template: z.string().trim().min(1).max(10_000),
+  labels: MinutesLabelsSchema,
+});
+export type ScrutinyMinutesSettings = z.infer<typeof ScrutinyMinutesSettingsSchema>;
+
+/** As read: the school's model and the register's suggested one, to go back to it. */
+export const ScrutinyMinutesSettingsViewSchema = ScrutinyMinutesSettingsSchema.extend({
+  defaults: ScrutinyMinutesSettingsSchema,
+});
+export type ScrutinyMinutesSettingsView = z.infer<typeof ScrutinyMinutesSettingsViewSchema>;

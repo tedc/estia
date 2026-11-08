@@ -2012,3 +2012,18 @@ dominio sceglie il preavviso (`noticeDaysFor`) e lo passa a `checkConvocation`; 
 cambia in «Parametri della scuola» (`GET/POST school/convocation-settings`), ogni modifica in
 `audit_log` (`school.convocation_settings`). Un tipo che il registro non conosce più si ignora.
 Migrazioni 0159-0160.
+
+## 2026-11-08 — Il verbale dello scrutinio è un documento della scuola (CONF-10)
+
+Gli esiti dello scrutinio sono di legge e restano valori enumerati fissi (`FINAL_OUTCOMES`); la
+formulazione del verbale invece è della scuola. Ogni scuola ha un modello con segnaposto
+(`{className}`, `{schoolYear}`, `{periodName}`, `{date}`, `{students}`) e le parole di ogni esito,
+di «da deliberare» e di «carenze» (`schools.scrutiny_minutes_template`,
+`schools.scrutiny_minutes_labels`); la presidenza li cambia in «Parametri della scuola», ogni
+modifica va in `audit_log` (`school.scrutiny_minutes_settings`). Colonne vuote = la proposta del
+registro, che è il testo di prima: chi non sceglie segue i miglioramenti futuri della proposta.
+Un segnaposto sconosciuto è rifiutato (resterebbe nel testo) e `{students}` è obbligatorio
+(il verbale di uno scrutinio è prima di tutto i suoi esiti). I segnaposto si riempiono in un solo
+passaggio: un nome con le graffe resta com'è. Un'etichetta che il registro aggiungerà in futuro e
+la scuola non ha scelto prende la proposta del registro. La bozza resta una bozza: il consiglio la
+corregge e la approva come prima. Migrazioni 0161-0162.

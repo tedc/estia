@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
   checkDeferredOutcome,
+  checkMinutesTemplate,
   checkOutcome,
+  DEFAULT_MINUTES_LABELS,
+  DEFAULT_MINUTES_TEMPLATE,
+  type MinutesFacts,
   needsCitizenshipEssay,
   type OutcomeInput,
   proposeOutcome,
@@ -120,19 +124,67 @@ describe('checkDeferredOutcome', () => {
 });
 
 describe('scrutinyMinutesDraft', () => {
-  it('lists the outcomes and the debts', () => {
-    const text = scrutinyMinutesDraft({
-      className: '3ª A',
-      schoolYear: '2026/27',
-      periodName: 'finale',
-      date: '2027-06-12',
-      students: [
-        { name: 'Rossi Anna', outcome: 'admitted', debts: [] },
-        { name: 'Bianchi Luca', outcome: 'suspended_judgement', debts: ['Matematica'] },
-      ],
+  const facts: MinutesFacts = {
+    className: '3ª A',
+    schoolYear: '2026/27',
+    periodName: 'finale',
+    date: '2027-06-12',
+    students: [
+      { name: 'Rossi Anna', outcome: 'admitted', debts: [] },
+      { name: 'Bianchi Luca', outcome: 'suspended_judgement', debts: ['Matematica'] },
+      { name: 'Verdi {date}', outcome: null, debts: [] },
+    ],
+  };
+
+  it('lists the outcomes and the debts in the suggested template and words', () => {
+    const text = scrutinyMinutesDraft(facts, DEFAULT_MINUTES_TEMPLATE, DEFAULT_MINUTES_LABELS);
+    expect(text).toBe(
+      [
+        'Scrutinio finale, classe 3ª A, anno scolastico 2026/27.',
+        'Data: 2027-06-12.',
+        '',
+        'Esiti:',
+        '- Rossi Anna: ammesso/a',
+        '- Bianchi Luca: giudizio sospeso (carenze: Matematica)',
+        // A placeholder inside a name is not filled: one pass over the template only.
+        '- Verdi {date}: da deliberare',
+      ].join('\n'),
+    );
+  });
+
+  it('follows the template and the words the school chose', () => {
+    const text = scrutinyMinutesDraft(
+      facts,
+      'Verbale della classe {className} ({schoolYear})\n{students}\nFirmato {unknown}',
+      {
+        ...DEFAULT_MINUTES_LABELS,
+        admitted: 'AMMESSO/A alla classe successiva',
+        undecided: 'in attesa',
+        debts: 'debiti formativi',
+      },
+    );
+    expect(text).toBe(
+      [
+        'Verbale della classe 3ª A (2026/27)',
+        '- Rossi Anna: AMMESSO/A alla classe successiva',
+        '- Bianchi Luca: giudizio sospeso (debiti formativi: Matematica)',
+        '- Verdi {date}: in attesa',
+        'Firmato {unknown}',
+      ].join('\n'),
+    );
+  });
+
+  it('checks a template: known placeholders and the list of outcomes', () => {
+    expect(checkMinutesTemplate(DEFAULT_MINUTES_TEMPLATE)).toEqual({ ok: true });
+    expect(checkMinutesTemplate('Classe {classe}\n{students}')).toEqual({
+      ok: false,
+      reason: 'unknown_placeholder',
+      placeholder: 'classe',
     });
-    expect(text).toContain('- Rossi Anna: ammesso/a');
-    expect(text).toContain('- Bianchi Luca: giudizio sospeso (carenze: Matematica)');
+    expect(checkMinutesTemplate('Classe {className}')).toEqual({
+      ok: false,
+      reason: 'students_required',
+    });
   });
 });
 

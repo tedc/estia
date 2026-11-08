@@ -105,7 +105,7 @@
 | `deferred_outcomes`    | `dfo`    | completamento dello scrutinio a settembre: ammesso o non ammesso (con motivazione), nuova media e credito (III e IV); uno valido per studente; si annulla |
 | `scrutiny_minutes`     | `vrb`    | verbale dello scrutinio, una riga per versione; una versione si approva una volta, poi niente più versioni |
 | `class_groups`         | —        | in più `coordinator_id`: il coordinatore della classe (presiede il consiglio su delega) |
-| `schools`              | —        | in più `max_debt_subjects`: oltre quante insufficienze la proposta è la non ammissione (criterio del collegio) |
+| `schools`              | —        | in più `max_debt_subjects`: oltre quante insufficienze la proposta è la non ammissione (criterio del collegio); `scrutiny_minutes_template` e `scrutiny_minutes_labels`: il modello del verbale con i segnaposto e le parole degli esiti (vuoto = proposta del registro, CONF-10) |
 | `support_courses`      | `spc`    | corso di recupero, sportello didattico o potenziamento: materia (obbligatoria per recupero e sportello), docente, date, capienza; si annulla |
 | `support_enrollments`  | `spe`    | studente iscritto a un corso, eventualmente per una carenza dello scrutinio (`debt_id`); esito del corso scritto una volta; il ritiro è un annullamento |
 | `support_sessions`     | `sps`    | incontro del corso: data, durata, argomento; si annulla |

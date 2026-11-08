@@ -200,28 +200,91 @@ export interface MinutesFacts {
   students: readonly { name: string; outcome: FinalOutcome | null; debts: readonly string[] }[];
 }
 
-const OUTCOME_WORDS: Record<FinalOutcome, string> = {
+/**
+ * The words of the draft for each outcome, for a student still to decide (`undecided`) and before
+ * the list of debts (`debts`). The outcomes are of the law; how the minutes name them is the
+ * school's document, so the school words them its own way.
+ */
+export type MinutesLabels = Record<FinalOutcome | 'undecided' | 'debts', string>;
+
+/** The register's suggested words, until the school chooses its own. */
+export const DEFAULT_MINUTES_LABELS: MinutesLabels = {
   admitted: 'ammesso/a',
   not_admitted: 'non ammesso/a',
   suspended_judgement: 'giudizio sospeso',
   year_not_valid: 'anno non valido (frequenza)',
+  undecided: 'da deliberare',
+  debts: 'carenze',
 };
 
+/** The placeholders a template of the minutes may use; `{students}` is the list of outcomes. */
+export const MINUTES_PLACEHOLDERS = [
+  'className',
+  'schoolYear',
+  'periodName',
+  'date',
+  'students',
+] as const;
+export type MinutesPlaceholder = (typeof MINUTES_PLACEHOLDERS)[number];
+
+/** The register's suggested template: the text of the draft before the school chose its own. */
+export const DEFAULT_MINUTES_TEMPLATE = [
+  'Scrutinio {periodName}, classe {className}, anno scolastico {schoolYear}.',
+  'Data: {date}.',
+  '',
+  'Esiti:',
+  '{students}',
+].join('\n');
+
+const PLACEHOLDER = /\{([A-Za-z]+)\}/g;
+
+const isPlaceholder = (name: string): name is MinutesPlaceholder =>
+  (MINUTES_PLACEHOLDERS as readonly string[]).includes(name);
+
+export type MinutesTemplateCheck =
+  | { ok: true }
+  | { ok: false; reason: 'unknown_placeholder'; placeholder: string }
+  | { ok: false; reason: 'students_required' };
+
 /**
- * A first draft of the minutes (verbale) from the data of the scrutinio: the council edits and
- * approves it. Only facts the register holds, no legal formulas invented.
+ * A template the draft can fill: only known placeholders (a typo would stay in the text), and the
+ * list of the outcomes somewhere, since the minutes of a scrutinio are first of all its outcomes.
  */
-export function scrutinyMinutesDraft(facts: MinutesFacts): string {
-  const lines = [
-    `Scrutinio ${facts.periodName}, classe ${facts.className}, anno scolastico ${facts.schoolYear}.`,
-    `Data: ${facts.date}.`,
-    '',
-    'Esiti:',
-    ...facts.students.map((s) => {
-      const outcome = s.outcome ? OUTCOME_WORDS[s.outcome] : 'da deliberare';
-      const debts = s.debts.length ? ` (carenze: ${s.debts.join(', ')})` : '';
+export function checkMinutesTemplate(template: string): MinutesTemplateCheck {
+  for (const match of template.matchAll(PLACEHOLDER)) {
+    const name = match[1] ?? '';
+    if (!isPlaceholder(name))
+      return { ok: false, reason: 'unknown_placeholder', placeholder: name };
+  }
+  if (!template.includes('{students}')) return { ok: false, reason: 'students_required' };
+  return { ok: true };
+}
+
+/**
+ * A first draft of the minutes (verbale) from the data of the scrutinio, in the school's template
+ * and words: the council edits and approves it. Only facts the register holds, no legal formulas
+ * invented. The placeholders are filled in one pass, so a name with braces stays as it is.
+ */
+export function scrutinyMinutesDraft(
+  facts: MinutesFacts,
+  template: string,
+  labels: MinutesLabels,
+): string {
+  const students = facts.students
+    .map((s) => {
+      const outcome = s.outcome ? labels[s.outcome] : labels.undecided;
+      const debts = s.debts.length ? ` (${labels.debts}: ${s.debts.join(', ')})` : '';
       return `- ${s.name}: ${outcome}${debts}`;
-    }),
-  ];
-  return lines.join('\n');
+    })
+    .join('\n');
+  const values: Record<MinutesPlaceholder, string> = {
+    className: facts.className,
+    schoolYear: facts.schoolYear,
+    periodName: facts.periodName,
+    date: facts.date,
+    students,
+  };
+  return template.replace(PLACEHOLDER, (whole, name: string) =>
+    isPlaceholder(name) ? values[name] : whole,
+  );
 }

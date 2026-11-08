@@ -721,6 +721,25 @@ test('parametri: la presidenza sceglie gli accompagnatori in più per gli studen
   await saveRatio('1');
 });
 
+test('parametri: la presidenza cambia il modello del verbale dello scrutinio', async ({ page }) => {
+  await signInWithPassword(page, demo().principalEmail);
+  await page.waitForURL(/\/(oggi|segreteria)$/);
+  await page.goto('/segreteria/parametri');
+  await expect(page.getByRole('heading', { name: 'Verbale dello scrutinio' })).toBeVisible();
+  const restore = page.getByRole('button', { name: 'Torna al modello del registro' });
+  await expect(restore).toBeDisabled();
+  await page.getByLabel('Esito non ancora deliberato').fill('in attesa di delibera');
+  await page.getByRole('button', { name: 'Salva il modello' }).click();
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Modello del verbale salvato' }),
+  ).toBeVisible();
+  await expect(restore).toBeEnabled();
+  await expectAccessible(page);
+  await restore.click();
+  await page.getByRole('button', { name: 'Salva il modello' }).click();
+  await expect(restore).toBeDisabled();
+});
+
 test('recupero: la segreteria crea uno sportello, il docente registra un incontro, la famiglia lo vede', async ({
   page,
   context,

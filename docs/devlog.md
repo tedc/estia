@@ -5,6 +5,16 @@ Breve: i dettagli stanno nei commit e nei documenti.
 
 
 
+## 2026-11-08: il modello del verbale dello scrutinio lo sceglie la scuola (CONF-10)
+
+Entrato: CONF-10. Modello del verbale di scrutinio e parole degli esiti della scuola
+(`schools.scrutiny_minutes_template`/`_labels`, `GET/POST school/scrutiny-minutes-settings`,
+`scrutinyMinutesDraft(facts, template, labels)` nel dominio; vuoto = il testo di prima), blocco
+«Verbale dello scrutinio» in `/segreteria/parametri`; `CriteriaGroup.check?` per le regole oltre
+lo schema; migrazioni 0161-0162. `pnpm check` con il database verde (api 550 test), e2e web nuovo verde (la
+suite intera 42 su 43: «il docente di religione firma» fallisce solo nella corsa completa, da
+solo passa). Aperto: `{date}` resta in formato ISO; un modello solo per tutti i tipi di scrutinio.
+
 ## 2026-11-08: il preavviso di convocazione si sceglie per tipo di organo (CONF-9)
 
 Entrato: CONF-9. Preavviso di convocazione per tipo di organo (`schools.convocation_notice_by_kind`,
