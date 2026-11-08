@@ -13,6 +13,7 @@ import type {
   HoursSettings,
   MeetingSettings,
   OrganisationSettings,
+  RecoveryOptOutSettings,
   RegisterSettings,
   RiskSettings,
   ScrutinyMinutesSettings,
@@ -54,6 +55,7 @@ import {
   DEFAULT_PUBLICATION_DAYS,
   DEFAULT_PUBLISH_POLICY,
   DEFAULT_QUORUM_RULES,
+  DEFAULT_RECOVERY_OPT_OUT_POLICY,
   DEFAULT_RISK_THRESHOLDS,
   DEFAULT_STAFF_DECIDER_POLICY,
   DEFAULT_STAFF_LEAVE_RULES,
@@ -70,6 +72,7 @@ import {
   type PublishPolicy,
   publicationDaysByKind,
   type QuorumRule,
+  type RecoveryOptOutPolicy,
   type RiskThresholds,
   type Role,
   SCHOOL_PUBLISH_RULES,
@@ -571,6 +574,28 @@ export const MEETINGS: CriteriaGroup<MeetingSettings> = {
 export async function meetingDayBlocksOf(tx: TenantTransaction): Promise<number> {
   const school = await schoolOf(tx);
   return school ? school.meetingDayBlocksPerTeacher : DEFAULT_MEETING_DAY_BLOCKS_PER_TEACHER;
+}
+
+/**
+ * Not using the recovery course (REC-2, O.M. 92/2007, art. 7): whether a student of age declares
+ * on their own, and the days after the final scrutinio within which a declaration is accepted.
+ */
+export const RECOVERY_OPT_OUT: CriteriaGroup<RecoveryOptOutSettings> = {
+  action: 'school.recovery_opt_out_settings',
+  read: (s) => ({
+    adultStudentDeclares: s.recoveryOptOutByAdultStudent,
+    deadlineDays: s.recoveryOptOutDeadlineDays,
+  }),
+  write: (i) => ({
+    recoveryOptOutByAdultStudent: i.adultStudentDeclares,
+    recoveryOptOutDeadlineDays: i.deadlineDays,
+  }),
+};
+
+/** The school's rules for declaring not to use a recovery course, for `checkRecoveryOptOut`. */
+export async function recoveryOptOutPolicyOf(tx: TenantTransaction): Promise<RecoveryOptOutPolicy> {
+  const school = await schoolOf(tx);
+  return school ? RECOVERY_OPT_OUT.read(school) : { ...DEFAULT_RECOVERY_OPT_OUT_POLICY };
 }
 
 async function schoolOf(tx: TenantTransaction): Promise<School | undefined> {

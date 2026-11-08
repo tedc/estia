@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { DateSchema, idOf } from './common';
 
 // Kept in sync with packages/domain/src/vocabulary.ts (a test in apps/api checks it).
+export const RECOVERY_OPT_OUT_DECLARERS = ['guardian', 'student', 'office'] as const;
 export const FINAL_OUTCOMES = [
   'admitted',
   'not_admitted',
@@ -94,6 +95,24 @@ export const ScrutinyDebtSchema = z.object({
   recovery: z
     .object({ id: z.string(), heldOn: z.string(), grade: z.number(), note: z.string().nullable() })
     .nullable(),
+  /** The family declared it will not use the school's recovery course (REC-2). */
+  optedOut: z.boolean(),
+  optOut: z
+    .object({
+      id: z.string(),
+      declaredOn: z.string(),
+      declaredBy: z.string(),
+      declarer: z.enum(RECOVERY_OPT_OUT_DECLARERS),
+    })
+    .nullable(),
+});
+
+/**
+ * The declaration of not using the recovery course of a debt (O.M. 92/2007, art. 7): by a
+ * guardian, the student of age, or the office for one delivered on paper. Today when not given.
+ */
+export const DeclareRecoveryOptOutSchema = z.object({
+  declaredOn: DateSchema.optional(),
 });
 
 /** Tabellone: the class at a glance, for the council. */
@@ -224,6 +243,7 @@ export type ReportCard = z.infer<typeof ReportCardSchema>;
 export type CreateMinutes = z.infer<typeof CreateMinutesSchema>;
 export type MinutesVersion = z.infer<typeof MinutesVersionSchema>;
 export type RecordRecoveryResult = z.infer<typeof RecordRecoveryResultSchema>;
+export type DeclareRecoveryOptOut = z.infer<typeof DeclareRecoveryOptOutSchema>;
 export type RecordCitizenshipEssay = z.infer<typeof RecordCitizenshipEssaySchema>;
 export type CompleteOutcome = z.infer<typeof CompleteOutcomeSchema>;
 export type OpenScrutiny = z.infer<typeof OpenScrutinySchema>;

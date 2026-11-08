@@ -31,6 +31,8 @@ import {
   MeetingSettingsSchema,
   type OrganisationSettings,
   OrganisationSettingsSchema,
+  type RecoveryOptOutSettings,
+  RecoveryOptOutSettingsSchema,
   type RegisterSettings,
   RegisterSettingsSchema,
   type RiskSettings,
@@ -72,6 +74,7 @@ import {
   HOURS,
   MEETINGS,
   ORGANISATION,
+  RECOVERY_OPT_OUT,
   REGISTER,
   RISK,
   SCRUTINY,
@@ -449,5 +452,20 @@ export class SchoolSettingsController {
     @Body(new ZodValidationPipe(MeetingSettingsSchema)) body: MeetingSettings,
   ) {
     return this.settings.updateCriteria(ctx, MEETINGS, body);
+  }
+
+  /** Not using the recovery course: who declares when of age, and the deadline (REC-2). */
+  @Get('recovery-opt-out-settings')
+  @ApiOkResponse({ schema: openApiSchema(RecoveryOptOutSettingsSchema) })
+  recoveryOptOut(@CurrentSchool() ctx: SchoolContext) {
+    return this.settings.criteria(ctx, RECOVERY_OPT_OUT);
+  }
+
+  @Post('recovery-opt-out-settings')
+  updateRecoveryOptOut(
+    @CurrentSchool() ctx: SchoolContext,
+    @Body(new ZodValidationPipe(RecoveryOptOutSettingsSchema)) body: RecoveryOptOutSettings,
+  ) {
+    return this.settings.updateCriteria(ctx, RECOVERY_OPT_OUT, body);
   }
 }

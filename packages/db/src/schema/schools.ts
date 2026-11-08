@@ -187,6 +187,12 @@ export const schools = pgTable(
     // Colloqui generali (MEE-2): how many blocks with the same teacher a family may book for one
     // child on a general meeting afternoon; each afternoon keeps the number it was published with.
     meetingDayBlocksPerTeacher: smallint('meeting_day_blocks_per_teacher').notNull().default(1),
+    // Not using the recovery course (REC-2): whether a student of age declares on their own, and
+    // the days after the final scrutinio closed within which it is accepted (null: no deadline).
+    recoveryOptOutByAdultStudent: boolean('recovery_opt_out_by_adult_student')
+      .notNull()
+      .default(true),
+    recoveryOptOutDeadlineDays: smallint('recovery_opt_out_deadline_days'),
     // When families and staff may write messages (right to disconnect): weekdays and hours.
     messagingWeekdays: smallint('messaging_weekdays').array().notNull().default(sql`'{1,2,3,4,5}'`),
     messagingFrom: text('messaging_from').notNull().default('08:00'),
@@ -230,6 +236,10 @@ export const schools = pgTable(
     check(
       'schools_meeting_day_blocks_check',
       sql`${t.meetingDayBlocksPerTeacher} between 1 and 10`,
+    ),
+    check(
+      'schools_recovery_opt_out_deadline_check',
+      sql`${t.recoveryOptOutDeadlineDays} is null or ${t.recoveryOptOutDeadlineDays} between 1 and 120`,
     ),
     check(
       'schools_messaging_check',

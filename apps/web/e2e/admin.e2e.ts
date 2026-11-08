@@ -342,6 +342,27 @@ test('parametri: la presidenza sceglie per quanti giorni si corregge l’argomen
   ).toBeVisible();
 });
 
+test('parametri: la presidenza sceglie le regole della rinuncia ai corsi di recupero', async ({
+  page,
+}) => {
+  await signInWithPassword(page, demo().principalEmail);
+  await page.waitForURL(/\/(oggi|segreteria)$/);
+  await page.goto('/segreteria/parametri');
+  const days = page.getByLabel('Giorni dalla chiusura dello scrutinio finale per dichiarare');
+  await expect(days).toHaveValue('');
+  await days.fill('15');
+  await days.press('Enter');
+  const saved = page
+    .getByRole('status')
+    .filter({ hasText: 'Regole della rinuncia al corso salvate' });
+  await expect(saved).toBeVisible();
+  await expect(days).toHaveValue('15');
+  await expectAccessible(page);
+  await days.fill('');
+  await days.press('Enter');
+  await expect(saved.last()).toBeVisible();
+});
+
 test('colloqui generali: la presidenza sceglie la regola e apre un pomeriggio', async ({
   page,
 }) => {

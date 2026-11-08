@@ -27,6 +27,7 @@ import { DeliberationSettingsBlock } from './deliberation-settings-block';
 import { MinutesModelBlock } from './minutes-model-block';
 import { NoteCategoriesBlock } from './note-categories-block';
 import { NotificationDefaultsBlock } from './notification-defaults-block';
+import { RecoveryOptOutBlock } from './recovery-opt-out-block';
 import { RegisterSettingsBlock } from './register-settings-block';
 import { RiskSettingsBlock } from './risk-settings-block';
 import { StaffDecidersBlock } from './staff-deciders-block';
@@ -449,6 +450,7 @@ export default function SchoolSettingsPage() {
         <NoteCategoriesBlock />
         <DeliberationSettingsBlock />
         <MinutesModelBlock />
+        <RecoveryOptOutBlock />
         <ClientAccessBlock />
       </div>
     </>

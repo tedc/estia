@@ -76,6 +76,11 @@ describe.skipIf(!HAS_TEST_DATABASE)('school criteria, end to end', () => {
     ],
     ['register-settings', { topicCorrectionDays: 0 }, { topicCorrectionDays: 3 }],
     ['meeting-settings', { meetingDayBlocksPerTeacher: 1 }, { meetingDayBlocksPerTeacher: 2 }],
+    [
+      'recovery-opt-out-settings',
+      { adultStudentDeclares: true, deadlineDays: null },
+      { adultStudentDeclares: false, deadlineDays: 15 },
+    ],
   ] as const;
 
   it('reads the defaults of the law and the usual practice', async () => {
