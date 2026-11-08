@@ -1030,6 +1030,20 @@
       "when": 1794137842166,
       "tag": "0146_attendance_warning_share_grants",
       "breakpoints": true
+    },
+    {
+      "idx": 147,
+      "version": "7",
+      "when": 1794138290243,
+      "tag": "0147_school_notification_defaults",
+      "breakpoints": true
+    },
+    {
+      "idx": 148,
+      "version": "7",
+      "when": 1794138295269,
+      "tag": "0148_school_notification_defaults_rls",
+      "breakpoints": true
     }
   ]
 }

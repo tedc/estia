@@ -2,6 +2,7 @@ import {
   guardianships,
   notificationOutbox,
   notificationPreferences,
+  schoolNotificationDefaults,
   schools,
   students,
   type TenantTransaction,
@@ -12,6 +13,7 @@ import {
   isAdult,
   NOTIFICATION_CHANNELS,
   type NotificationKind,
+  type NotificationPreference,
   newId,
 } from '@registro/domain';
 import { inArray } from 'drizzle-orm';
@@ -27,8 +29,25 @@ export interface NotificationEvent {
 }
 
 /**
+ * The modes the school of the transaction chose for whoever has not chosen (CONF-3): only the
+ * kinds and channels it decided; for the others the register's suggestion applies.
+ */
+export async function schoolNotificationDefaultsOf(
+  tx: TenantTransaction,
+): Promise<NotificationPreference[]> {
+  return tx
+    .select({
+      kind: schoolNotificationDefaults.kind,
+      channel: schoolNotificationDefaults.channel,
+      mode: schoolNotificationDefaults.mode,
+    })
+    .from(schoolNotificationDefaults);
+}
+
+/**
  * Queues a notification for some people, in the caller's transaction: one outbox row per person
- * and channel, as their preferences say (off, now, or in the daily digest). Never the author.
+ * and channel, as their preferences say (off, now, or in the daily digest), else as the school
+ * decided, else as the register suggests. Never the author.
  */
 export async function notify(
   tx: TenantTransaction,
@@ -42,6 +61,7 @@ export async function notify(
     .select()
     .from(notificationPreferences)
     .where(inArray(notificationPreferences.userId, userIds));
+  const schoolDefaults = await schoolNotificationDefaultsOf(tx);
   const [school] = await tx.select({ digestTime: schools.digestTime }).from(schools);
   const now = new Date();
   const digestOn = digestDate(todayInItaly(now), clockInItaly(now), school?.digestTime ?? '18:00');
@@ -51,6 +71,7 @@ export async function notify(
         preferences.filter((p) => p.userId === userId),
         event.kind,
         channel,
+        schoolDefaults,
       );
       if (mode === 'off') return [];
       return [

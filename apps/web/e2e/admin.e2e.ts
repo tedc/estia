@@ -562,6 +562,21 @@ test('calendario e parametri: la presidenza aggiunge una chiusura e vede i param
   await page.goto('/segreteria/parametri');
   await expect(page.getByRole('heading', { name: 'Scadenze di PEI, PDP e PFI' })).toBeVisible();
   await expectAccessible(page);
+  // CONF-3: the school decides how whoever has not chosen is notified, then goes back.
+  const absenceByEmail = 'Un’assenza, un ritardo o un’uscita, Email';
+  await pick(page, absenceByEmail, 'immediate');
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Notifiche della scuola salvate' }),
+  ).toBeVisible();
+  await expect(page.getByRole('button', { name: new RegExp(`${absenceByEmail}$`) })).toContainText(
+    'Subito',
+  );
+  await expect(page.getByText('Suggerito: Nel riepilogo del giorno')).toBeVisible();
+  await expectAccessible(page);
+  await page.getByRole('button', { name: 'Torna ai suggerimenti del registro' }).click();
+  await expect(page.getByRole('button', { name: new RegExp(`${absenceByEmail}$`) })).toContainText(
+    'Nel riepilogo del giorno',
+  );
 });
 
 test('parametri: il dirigente sceglie chi decide ferie e permessi del personale', async ({

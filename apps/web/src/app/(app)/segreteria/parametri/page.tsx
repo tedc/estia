@@ -15,6 +15,7 @@ import { Block, ErrorNote, Loading, PageHead } from '@/components/ui';
 import { useLoad } from '@/components/use-load';
 import { useCurrentYear } from '@/components/use-year';
 import { formatDate } from '@/lib/format';
+import { NotificationDefaultsBlock } from './notification-defaults-block';
 import { RiskSettingsBlock } from './risk-settings-block';
 import { StaffDecidersBlock } from './staff-deciders-block';
 
@@ -30,7 +31,8 @@ const DEADLINES = [
 /**
  * The parameters the presidenza decides: limits on assessments (with the deliberation of the
  * teachers' board), what guardians of an adult student see, when absences and dropping out are
- * flagged, who decides ferie and permits, the deadlines of PEI, PDP and PFI.
+ * flagged, who decides ferie and permits, the deadlines of PEI, PDP and PFI, how the register
+ * notifies whoever has not chosen.
  * The calendar and the hours for messages have their own pages.
  */
 export default function SchoolSettingsPage() {
@@ -236,6 +238,7 @@ export default function SchoolSettingsPage() {
             </p>
           )}
         </Block>
+        <NotificationDefaultsBlock />
       </div>
     </>
   );

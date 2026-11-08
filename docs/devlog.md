@@ -5,6 +5,17 @@ Breve: i dettagli stanno nei commit e nei documenti.
 
 
 
+## 2026-11-08: la scuola sceglie come avvisa chi non ha scelto (CONF-3)
+
+Entrato: CONF-3. Tabella `school_notification_defaults` (RLS, chiave scuola-tipo-canale, niente
+`DELETE`; migrazioni 0147-0148), `effectiveMode`/`preferenceMatrix` con la scelta della scuola come
+parametro (persona, poi scuola, poi suggerimento del registro), `GET`/`POST
+school/notification-defaults` (scrive la presidenza, in `audit_log`), blocco «Notifiche alle
+persone» in `/segreteria/parametri` con ritorno ai suggerimenti. `pnpm check` con il database:
+dominio 452, db 125, api 522, web 9; e2e web «calendario e parametri» verde in dev. Aperto: le
+righe non si cancellano (il ritorno ai suggerimenti salva il modo suggerito); l'invito resta fisso
+(email subito); e2e «il docente di religione…» rosso nel giro completo, verde da solo.
+
 ## 2026-11-08: la soglia «vicino al limite di assenze» la sceglie la scuola (CONF-2)
 
 Entrato: CONF-2. Colonna `schools.attendance_warning_share` (0,80, fra 0 escluso e 1) nel gruppo

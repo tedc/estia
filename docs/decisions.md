@@ -1911,3 +1911,18 @@ Migrazioni 0145-0146.
 
 **Compatibilità.** Nel corpo del `POST` il campo è facoltativo: un client che non lo manda lascia
 la soglia della scuola com'è. Nella risposta c'è sempre.
+
+## 2026-11-08 — Le notifiche di chi non ha scelto le decide la scuola (CONF-3)
+
+**Contesto.** Fino a oggi il modo di una notifica era la scelta della persona o, in mancanza, una
+costante del registro (push subito, email nel riepilogo; la supplenza subito su entrambi). Una
+scuola però può volere, per esempio, che assenze e ritardi arrivino subito alle famiglie per email.
+
+**Decisione.** L'ordine è: la scelta della persona, poi quella della scuola
+(`school_notification_defaults`, una riga per tipo e canale, con RLS), poi il suggerimento del
+registro. `effectiveMode` e `preferenceMatrix` ricevono la scelta della scuola come parametro; le
+costanti restano solo come suggerimento iniziale (`registerDefaultMode`). La presidenza la cambia da
+«Parametri della scuola» con `POST school/notification-defaults`; ogni modifica finisce in
+`audit_log` (`school.notification_defaults`). L'invito non è una scelta e resta fuori. Le righe si
+cambiano, non si cancellano: per tornare al suggerimento si salva il modo suggerito. Una scuola che
+ha salvato un modo lo tiene anche se il suggerimento del registro cambia. Migrazioni 0147-0148.
