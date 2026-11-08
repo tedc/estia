@@ -1,0 +1,128 @@
+# Installation of one school on its own server (docs/deploy.md › Installazione in proprio).
+# Not the development services (those are in docker-compose.yml at the root).
+#   cp docker/production.env.example .env.production   # then put real values in it
+#   docker compose -f docker/compose.production.yml --env-file .env.production up -d --build
+# Checked without Docker by `pnpm docker:check` (scripts/check-dockerfiles.mjs).
+name: registro
+
+# migrate, api and worker share one image: the same build, served from the cache after the first.
+x-api-build: &api-build
+  context: ..
+  dockerfile: docker/api/Dockerfile
+  args:
+    APP_VERSION: ${REGISTRO_VERSION:-local}
+
+x-app-env: &app-env
+  NODE_ENV: production
+  DATABASE_URL: postgres://registro_app:${REGISTRO_APP_PASSWORD:?}@postgres:5432/registro
+  AUTH_DATABASE_URL: postgres://registro_auth:${REGISTRO_AUTH_PASSWORD:?}@postgres:5432/registro
+  AUTH_SECRET: ${AUTH_SECRET:?}
+  PUBLIC_API_URL: ${PUBLIC_API_URL:?}
+  WEB_ORIGIN: ${WEB_ORIGIN:?}
+  TRUST_PROXY: ${TRUST_PROXY:-true}
+  STORAGE_DRIVER: ${STORAGE_DRIVER:-local}
+  S3_ENDPOINT: ${S3_ENDPOINT:-}
+  S3_REGION: ${S3_REGION:-}
+  S3_BUCKET: ${S3_BUCKET:-}
+  S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:-}
+  S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:-}
+  VIRUS_SCANNER: clamd
+  CLAMD_HOST: clamav
+  CLAMD_PORT: 3310
+  NOTIFY_TRANSPORT: ${NOTIFY_TRANSPORT:-log}
+  SMTP_HOST: ${SMTP_HOST:-}
+  SMTP_PORT: ${SMTP_PORT:-587}
+  SMTP_SECURE: ${SMTP_SECURE:-false}
+  SMTP_USER: ${SMTP_USER:-}
+  SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+  SMTP_FROM: ${SMTP_FROM:-}
+  SPID_OIDC_DISCOVERY_URL: ${SPID_OIDC_DISCOVERY_URL:-}
+  SPID_OIDC_CLIENT_ID: ${SPID_OIDC_CLIENT_ID:-}
+  SPID_OIDC_CLIENT_SECRET: ${SPID_OIDC_CLIENT_SECRET:-}
+  CIE_OIDC_DISCOVERY_URL: ${CIE_OIDC_DISCOVERY_URL:-}
+  CIE_OIDC_CLIENT_ID: ${CIE_OIDC_CLIENT_ID:-}
+  CIE_OIDC_CLIENT_SECRET: ${CIE_OIDC_CLIENT_SECRET:-}
+  PAYMENTS_DRIVER: none
+  LOG_LEVEL: ${LOG_LEVEL:-info}
+
+services:
+  postgres:
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: registro
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+      POSTGRES_DB: registro
+      REGISTRO_APP_PASSWORD: ${REGISTRO_APP_PASSWORD:?}
+      REGISTRO_AUTH_PASSWORD: ${REGISTRO_AUTH_PASSWORD:?}
+    volumes:
+      - postgres-data:/var/lib/postgresql
+      - ./postgres-init-production:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U registro"]
+      interval: 5s
+      retries: 20
+
+  # Applies the migrations as the schema owner, then exits: the API starts only after it.
+  migrate:
+    image: registro-api:${REGISTRO_VERSION:-local}
+    build: *api-build
+    command: ["node", "/app/packages/db/dist/migrate.js"]
+    environment:
+      MIGRATION_DATABASE_URL: postgres://registro:${POSTGRES_PASSWORD:?}@postgres:5432/registro
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  api:
+    image: registro-api:${REGISTRO_VERSION:-local}
+    build: *api-build
+    restart: unless-stopped
+    environment: *app-env
+    volumes:
+      - attachments:/app/apps/api/storage
+    ports:
+      - "127.0.0.1:3001:3001"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      clamav:
+        condition: service_started
+
+  worker:
+    image: registro-api:${REGISTRO_VERSION:-local}
+    build: *api-build
+    restart: unless-stopped
+    command: ["node", "dist/worker.js"]
+    environment: *app-env
+    healthcheck:
+      disable: true
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  web:
+    image: registro-web:${REGISTRO_VERSION:-local}
+    build:
+      context: ..
+      dockerfile: docker/web/Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: ${PUBLIC_API_URL:?}
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      - api
+
+  # Antivirus on attachments (docs/decisions.md, 2026-10-21): signatures updated by freshclam.
+  clamav:
+    image: clamav/clamav:1.4
+    restart: unless-stopped
+    volumes:
+      - clamav-data:/var/lib/clamav
+
+volumes:
+  postgres-data:
+  attachments:
+  clamav-data:

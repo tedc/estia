@@ -15,7 +15,8 @@
     "format": "biome format --write .",
     "layers": "depcruise apps/*/src packages/*/src --config .dependency-cruiser.cjs",
     "docs:check": "node scripts/check-doc-paths.mjs",
-    "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm layers && pnpm docs:check",
+    "docker:check": "node scripts/check-dockerfiles.mjs",
+    "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm layers && pnpm docs:check && pnpm docker:check",
     "prepare": "git config core.hooksPath .githooks || true"
   },
   "devDependencies": {
