@@ -90,6 +90,9 @@ export const schools = pgTable(
     adultGuardiansCanJustify: boolean('adult_guardians_can_justify').notNull().default(false),
     // Students per accompanying teacher on a field trip (C.M. 291/1992, to be verified).
     studentsPerCompanion: smallint('students_per_companion').notNull().default(15),
+    // Participants with a disability (PEI) per extra companion on a trip; null = none added
+    // automatically (C.M. 291/1992 art. 8.2 asks for a qualified companion, not a ratio).
+    tripDisabilityCompanionRatio: smallint('trip_disability_companion_ratio').default(1),
     // From what share of its students on a trip a class counts as away (its hours not taught):
     // 100 = all of them; below that, who stays at school keeps the lesson (TRIP-3, to be verified).
     tripClassAwayPercent: smallint('trip_class_away_percent').notNull().default(100),
@@ -148,6 +151,10 @@ export const schools = pgTable(
       sql`cardinality(${t.lessonWeekdays}) > 0 and ${t.lessonWeekdays} <@ '{1,2,3,4,5,6,7}'::smallint[]`,
     ),
     check('schools_students_per_companion_check', sql`${t.studentsPerCompanion} > 0`),
+    check(
+      'schools_trip_disability_companion_ratio_check',
+      sql`${t.tripDisabilityCompanionRatio} is null or ${t.tripDisabilityCompanionRatio} > 0`,
+    ),
     check('schools_trip_class_away_check', sql`${t.tripClassAwayPercent} between 1 and 100`),
     check(
       'schools_messaging_check',

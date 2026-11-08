@@ -641,6 +641,32 @@ test('parametri: la presidenza sceglie da quando uno studente è vicino al limit
   await expectAccessible(page);
 });
 
+test('parametri: la presidenza sceglie gli accompagnatori in più per gli studenti con disabilità', async ({
+  page,
+}) => {
+  await signInWithPassword(page, demo().principalEmail);
+  await page.waitForURL(/\/(oggi|segreteria)$/);
+  await page.goto('/segreteria/parametri');
+  // The extra companions for students with a disability: the school's choice, saved and kept.
+  const ratio = page.getByLabel(/Studenti con disabilità per accompagnatore in più/);
+  const saveRatio = async (value: string) => {
+    await ratio.fill(value);
+    await page
+      .locator('form')
+      .filter({ has: ratio })
+      .getByRole('button', { name: 'Salva' })
+      .click();
+    await expect(
+      page.getByRole('status').filter({ hasText: 'Regole delle uscite salvate' }).last(),
+    ).toBeVisible();
+  };
+  await expect(ratio).toHaveValue('1');
+  await saveRatio('2');
+  await page.reload();
+  await expect(ratio).toHaveValue('2');
+  await saveRatio('1');
+});
+
 test('recupero: la segreteria crea uno sportello, il docente registra un incontro, la famiglia lo vede', async ({
   page,
   context,

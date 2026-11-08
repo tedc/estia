@@ -12,3 +12,5 @@
 Poi, se serve, una deroga per uscita decisa dalla presidenza.
 
 Trovata dalla revisione dell'8/11 delle scelte della scuola fisse nel codice (`docs/decisions.md`).
+
+Fatto il 8/11: `schools.trip_disability_companion_ratio` (default 1, vuoto = nessuno in automatico) in `organisation-settings`, passata a `checkTripApproval`; blocco «Uscite didattiche» in `/segreteria/parametri`. La deroga per uscita resta aperta.

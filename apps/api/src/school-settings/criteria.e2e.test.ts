@@ -37,8 +37,8 @@ describe.skipIf(!HAS_TEST_DATABASE)('school criteria, end to end', () => {
     ],
     [
       'organisation-settings',
-      { convocationNoticeDays: 5, studentsPerCompanion: 15 },
-      { convocationNoticeDays: 1, studentsPerCompanion: 10 },
+      { convocationNoticeDays: 5, studentsPerCompanion: 15, tripDisabilityCompanionRatio: 1 },
+      { convocationNoticeDays: 1, studentsPerCompanion: 10, tripDisabilityCompanionRatio: 2 },
     ],
     [
       'risk-settings',

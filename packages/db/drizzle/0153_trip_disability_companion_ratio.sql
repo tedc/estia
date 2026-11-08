@@ -1,0 +1,2 @@
+ALTER TABLE "schools" ADD COLUMN "trip_disability_companion_ratio" smallint DEFAULT 1;--> statement-breakpoint
+ALTER TABLE "schools" ADD CONSTRAINT "schools_trip_disability_companion_ratio_check" CHECK ("schools"."trip_disability_companion_ratio" is null or "schools"."trip_disability_companion_ratio" > 0);

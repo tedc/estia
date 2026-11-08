@@ -44,13 +44,31 @@ export function requiredCompanions(
   return Math.max(1, Math.ceil(participants / studentsPerCompanion));
 }
 
+/**
+ * Participants with a disability per extra companion, as the register asked until the school
+ * chose (one each). The C.M. 291/1992 art. 8.2 asks for a qualified companion to be designated,
+ * not a fixed ratio: the school decides (`schools.trip_disability_companion_ratio`).
+ */
+export const DEFAULT_DISABILITY_COMPANION_RATIO = 1;
+
+/**
+ * Extra companions for the participants with a disability: one every `ratio` of them, at least
+ * one if any; `null` = none added automatically (the presidenza designates who goes).
+ */
+export function extraCompanionsForDisability(withDisability: number, ratio: number | null): number {
+  if (ratio === null || withDisability <= 0) return 0;
+  return Math.ceil(withDisability / Math.max(1, ratio));
+}
+
 export interface ApprovalDraft {
   /** Participants with an accepted authorisation (or of age and consenting). */
   authorised: number;
   companions: number;
   studentsPerCompanion: number;
-  /** Authorised participants with a PEI (disability): each needs one more companion. */
+  /** Authorised participants with a PEI (disability). */
   withDisability?: number;
+  /** The school's choice: participants with a disability per extra companion; `null` = none. */
+  disabilityCompanionRatio: number | null;
 }
 
 export type ApprovalCheck =
@@ -65,9 +83,11 @@ export function checkTripApproval(draft: ApprovalDraft): ApprovalCheck {
   if (draft.authorised === 0) return { ok: false, reason: 'no_authorised_participants' };
   const base = requiredCompanions(draft.authorised, draft.studentsPerCompanion);
   if (draft.companions < base) return { ok: false, reason: 'not_enough_companions' };
-  // One more companion for each participant with a disability (C.M. 291/1992, to be verified).
-  if (draft.companions < base + (draft.withDisability ?? 0))
-    return { ok: false, reason: 'extra_companion_required' };
+  const extra = extraCompanionsForDisability(
+    draft.withDisability ?? 0,
+    draft.disabilityCompanionRatio,
+  );
+  if (draft.companions < base + extra) return { ok: false, reason: 'extra_companion_required' };
   return { ok: true };
 }
 

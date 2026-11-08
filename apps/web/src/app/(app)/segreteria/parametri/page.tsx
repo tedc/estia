@@ -5,6 +5,7 @@ import {
   BodySchema,
   DeliberationSchema,
   GuardianSettingsSchema,
+  OrganisationSettingsSchema,
   PlanDeadlinesSchema,
 } from '@registro/contracts';
 import { z } from 'zod';
@@ -32,9 +33,10 @@ const DEADLINES = [
 
 /**
  * The parameters the presidenza decides: limits on assessments (with the deliberation of the
- * teachers' board), what guardians of an adult student see, when absences and dropping out are
- * flagged, who decides ferie and permits, who publishes communications to whom, the deadlines of
- * PEI, PDP and PFI, how the register notifies whoever has not chosen, the categories of note.
+ * teachers' board), what guardians of an adult student see, the companions of a trip, when
+ * absences and dropping out are flagged, who decides ferie and permits, who publishes
+ * communications to whom, the deadlines of PEI, PDP and PFI, how the register notifies whoever
+ * has not chosen, the categories of note.
  * The calendar and the hours for messages have their own pages.
  */
 export default function SchoolSettingsPage() {
@@ -42,10 +44,11 @@ export default function SchoolSettingsPage() {
   const toast = useToast();
   const { year } = useCurrentYear();
   const { data, error, reload } = useLoad(async () => {
-    const [deadlines, limits, guardians, bodies] = await Promise.all([
+    const [deadlines, limits, guardians, organisation, bodies] = await Promise.all([
       call('/school/plan-deadlines', { schema: PlanDeadlinesSchema }).catch(() => null),
       call('/school/assessment-limits', { schema: AssessmentLimitsSchema }),
       call('/school/guardian-settings', { schema: GuardianSettingsSchema }),
+      call('/school/organisation-settings', { schema: OrganisationSettingsSchema }),
       year
         ? call(`/bodies?schoolYearId=${year.id}`, { schema: z.array(BodySchema) })
         : Promise.resolve([]),
@@ -62,7 +65,7 @@ export default function SchoolSettingsPage() {
     )
       .flat()
       .filter((d) => d.outcome === 'approved' && !d.cancellation);
-    return { deadlines, limits, guardians, deliberations };
+    return { deadlines, limits, guardians, organisation, deliberations };
   }, [call, year?.id]);
 
   async function post(path: string, body: unknown, done: string) {
@@ -188,6 +191,64 @@ export default function SchoolSettingsPage() {
             >
               I genitori possono ancora giustificare
             </Checkbox>
+            <button
+              type="submit"
+              className="btn small"
+              style={{ width: 'fit-content' }}
+              disabled={!can.presidenza}
+            >
+              Salva
+            </button>
+          </form>
+        </Block>
+        <Block
+          title="Uscite didattiche"
+          hint="Accompagnatori che l’approvazione della presidenza richiede"
+        >
+          <form
+            className="form"
+            style={{ marginTop: 12 }}
+            onSubmit={(e) => {
+              e.preventDefault();
+              const f = new FormData(e.currentTarget);
+              const ratio = String(f.get('tripDisabilityCompanionRatio') ?? '');
+              void post(
+                '/school/organisation-settings',
+                {
+                  convocationNoticeDays: data.organisation.convocationNoticeDays,
+                  studentsPerCompanion: Number(f.get('studentsPerCompanion')),
+                  tripDisabilityCompanionRatio: ratio ? Number(ratio) : null,
+                },
+                'Regole delle uscite salvate',
+              );
+            }}
+          >
+            <label className="field">
+              Studenti autorizzati per accompagnatore
+              <input
+                type="number"
+                name="studentsPerCompanion"
+                min={1}
+                max={50}
+                required
+                defaultValue={data.organisation.studentsPerCompanion}
+              />
+            </label>
+            <label className="field">
+              Studenti con disabilità per accompagnatore in più (vuoto = nessuno in automatico)
+              <input
+                type="number"
+                name="tripDisabilityCompanionRatio"
+                min={1}
+                max={50}
+                aria-describedby="disability-companion-note"
+                defaultValue={data.organisation.tripDisabilityCompanionRatio ?? ''}
+              />
+            </label>
+            <p className="label" id="disability-companion-note">
+              La C.M. 291/1992 (art. 8.2) chiede di designare un accompagnatore qualificato, non un
+              rapporto fisso: con il campo vuoto la presidenza sceglie chi va, uscita per uscita.
+            </p>
             <button
               type="submit"
               className="btn small"

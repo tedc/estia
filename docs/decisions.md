@@ -1958,3 +1958,15 @@ prima. Predefinito: nessuna categoria; le due di oggi solo se la presidenza le c
 (`POST note-categories/suggested`). I client che mandano solo `kind` continuano a funzionare. Se
 la nuova nota non riesce a leggere le categorie della scuola mostra l'errore e non registra: non
 ripiega sui due tipi, che salterebbero la scelta della scuola. Migrazioni 0151-0152.
+
+## 2026-11-08 — Accompagnatori in più per gli studenti con disabilità: scelta della scuola (CONF-6)
+
+Il registro chiedeva un accompagnatore in più per ogni partecipante con PEI, con un «da
+verificare» nel codice: la C.M. 291/1992 art. 8.2 chiede di designare un accompagnatore
+qualificato, non un rapporto fisso. Ora è `schools.trip_disability_companion_ratio` (studenti con
+disabilità per accompagnatore in più; vuoto = nessuno in automatico, la presidenza designa chi
+va), nel gruppo `ORGANISATION` (`/school/organisation-settings`, campo
+`tripDisabilityCompanionRatio`, facoltativo in scrittura per non rompere i client che non lo
+mandano). Predefinito 1, cioè il comportamento di prima. `checkTripApproval` la riceve in
+`ApprovalDraft.disabilityCompanionRatio`. La cambia la presidenza da «Parametri della scuola»,
+ogni modifica in `audit_log` (`school.organisation_settings`). Migrazioni 0153-0154.

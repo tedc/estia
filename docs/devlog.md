@@ -5,6 +5,16 @@ Breve: i dettagli stanno nei commit e nei documenti.
 
 
 
+## 2026-11-08: gli accompagnatori in più per gli studenti con disabilità li sceglie la scuola (CONF-6)
+
+Entrato: CONF-6. Accompagnatori in più per gli studenti con disabilità nelle uscite scelti dalla
+scuola (`schools.trip_disability_companion_ratio`, default 1, vuoto = nessuno automatico,
+migrazioni 0153-0154) in `organisation-settings`, blocco «Uscite didattiche» in
+`/segreteria/parametri`. `pnpm check` con il database: api 537 (e2e di CONF-6 e dei criteri
+verdi). Aperto: la deroga per singola uscita; `requiredCompanions` non conta gli accompagnatori
+in più (il rifiuto arriva all'approvazione); e2e web dei parametri da lanciare (API di sviluppo
+spenta all'integrazione).
+
 ## 2026-11-08: le categorie di nota le sceglie la scuola (CONF-5)
 
 Entrato: CONF-5. Categorie di nota della scuola (`note_categories` con RLS, `notes.category_id`,
