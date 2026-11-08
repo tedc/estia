@@ -30,6 +30,12 @@ export const ScrutinySettingsSchema = z.object({
   gradeProposalThreshold: z.number().min(0).max(1).multipleOf(0.05),
   /** Most insufficient subjects for a suspended judgement instead of a non-admission. */
   maxDebtSubjects: z.number().int().min(0).max(14),
+  /**
+   * Recalculating the proposals of an open scrutinio (SCR-1): `true` keeps the proposals a
+   * teacher changed by hand, `false` replaces them with the computed ones. Always in the answer;
+   * a client that does not send it keeps the school's choice.
+   */
+  recomputeKeepsEdited: z.boolean().optional(),
 });
 
 /** Rules of the school's regulations on bodies and trips (CAL-5). */

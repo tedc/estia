@@ -1,7 +1,9 @@
 'use client';
 
+import { ArrowsClockwiseIcon } from '@phosphor-icons/react';
 import {
   PeriodSchema,
+  RecomputeScrutinyResultSchema,
   type Scrutiny,
   ScrutinySchema,
   ScrutinySummarySchema,
@@ -20,8 +22,9 @@ import { useLoad } from '@/components/use-load';
 import { formatAverage, formatInstant } from '@/lib/format';
 
 /**
- * The scrutiny board: averages computed by the API when it opened, proposals written in the
- * cell, behaviour, final average and credit; the coordinator or the presidenza closes it.
+ * The scrutiny board: averages computed by the API when it opened (and again when the chair
+ * recalculates them), proposals written in the cell, behaviour, final average and credit; the
+ * coordinator or the presidenza closes it.
  */
 export default function ScrutinyPage() {
   const { id: classId } = useParams<{ id: string }>();
@@ -152,6 +155,31 @@ function Board({
     (n, s) => n + s.grades.filter((g) => g.proposedGrade !== null).length,
     0,
   );
+  const recomputedAt = board.students
+    .flatMap((s) => s.grades.map((g) => g.recomputedAt))
+    .reduce<string | null>((last, at) => (at && (!last || at > last) ? at : last), null);
+
+  async function recompute() {
+    try {
+      const result = await call(`/scrutinies/${board.id}/recompute`, {
+        method: 'POST',
+        body: {},
+        schema: RecomputeScrutinyResultSchema,
+      });
+      toast.ok(
+        result.changed === 0
+          ? 'Proposte ricalcolate: nessun voto nuovo o annullato dall’apertura'
+          : `Proposte ricalcolate: ${result.changed} cambiate${
+              result.keptByHand
+                ? `, ${result.keptByHand} restano come le ha scritte il docente`
+                : ''
+            }`,
+      );
+      onChanged();
+    } catch (e) {
+      toast.error(e);
+    }
+  }
 
   async function save(path: string, body: unknown, input: HTMLInputElement) {
     const ok = await toast.run(() => call(path, { method: 'POST', body }), 'Proposta salvata');
@@ -182,13 +210,25 @@ function Board({
       hint={
         closed
           ? `Chiuso il ${formatInstant(board.closedAt ?? '')} da ${personName(board.closedBy ?? '')}`
-          : 'Proposte modificabili fino alla chiusura'
+          : recomputedAt
+            ? `Proposte modificabili fino alla chiusura; ricalcolate il ${formatInstant(recomputedAt)}`
+            : 'Proposte modificabili fino alla chiusura'
       }
       action={
         <div className="actions">
           <div className="stats">
             <Stat label="Proposte" value={proposed} of={total} />
           </div>
+          {!closed && canClose ? (
+            <button
+              type="button"
+              className="btn small line no-print"
+              onClick={() => void recompute()}
+              title="Ricalcola medie e proposte con i voti messi o annullati dopo l’apertura"
+            >
+              <ArrowsClockwiseIcon size={14} aria-hidden="true" /> Ricalcola le proposte
+            </button>
+          ) : null}
           {!closed && canClose ? (
             <button type="button" className="btn small accent" onClick={onClose}>
               Chiudi lo scrutinio
@@ -368,6 +408,9 @@ function Board({
       <p className="label" style={{ marginTop: 10 }}>
         Sopra ogni proposta c’è la media del periodo calcolata dal registro. Scrivi la proposta e
         premi Invio; le frecce spostano tra le celle. Media finale e credito li calcola il registro.
+        I voti messi dopo l’apertura entrano solo quando chi presiede il consiglio ricalcola le
+        proposte; quelle già scritte dal docente le tiene o le sostituisce secondo la scelta della
+        scuola (Parametri › Scrutini).
       </p>
       {card ? (
         <ReportCardDialog

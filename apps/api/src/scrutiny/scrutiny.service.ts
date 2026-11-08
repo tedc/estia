@@ -3,6 +3,7 @@ import type {
   CloseScrutiny,
   CreatedResponse,
   OpenScrutiny,
+  RecomputeScrutinyResult,
   Scrutiny,
   ScrutinySummary,
   SetBehaviour,
@@ -22,12 +23,20 @@ import {
   type TenantTransaction,
   teachings,
 } from '@registro/db';
-import { creditFor, newId, proposeGrade, scrutinyAverage, weightedAverage } from '@registro/domain';
+import {
+  creditFor,
+  newId,
+  proposeGrade,
+  recomputeProposal,
+  scrutinyAverage,
+  weightedAverage,
+} from '@registro/domain';
 import { and, asc, eq, gte, inArray, isNull, lte, notInArray, or } from 'drizzle-orm';
 import { requireClassRegisterAccess, requireCouncilChair, todayInItaly } from '../common/access';
 import { SchoolActions } from '../common/actions';
 import { badRequest, notFound, unprocessable } from '../common/api-errors';
 import type { SchoolContext } from '../school-context/school-context';
+import { SCRUTINY, schoolOf } from '../school-settings/criteria';
 import { lateWithdrawals } from '../students/withdrawals';
 
 // Not graded with a number in the scrutinio (IRC) or not a subject of their own (sostegno).
@@ -91,25 +100,7 @@ export class ScrutinyService {
 
       const [school] = await tx.select().from(schools);
       const threshold = Number(school?.gradeProposalThreshold ?? 0.5);
-      const periodGrades = subjectIds.length
-        ? await tx
-            .select({
-              studentId: grades.studentId,
-              subjectId: grades.subjectId,
-              value: grades.value,
-              weight: grades.weight,
-            })
-            .from(grades)
-            .where(
-              and(
-                inArray(grades.studentId, studentIds),
-                inArray(grades.subjectId, subjectIds),
-                gte(grades.date, period.startsOn),
-                lte(grades.date, period.endsOn),
-                isNull(grades.cancelledAt),
-              ),
-            )
-        : [];
+      const averageOf = await periodAverages(tx, period, studentIds, subjectIds);
 
       await tx.insert(scrutinies).values({
         id,
@@ -126,11 +117,7 @@ export class ScrutinyService {
         );
       const proposals = studentIds.flatMap((studentId) =>
         subjectIds.map((subjectId) => {
-          const average = weightedAverage(
-            periodGrades
-              .filter((g) => g.studentId === studentId && g.subjectId === subjectId)
-              .map((g) => ({ value: Number(g.value), weight: Number(g.weight) })),
-          );
+          const average = averageOf(studentId, subjectId);
           return {
             schoolId: ctx.schoolId,
             scrutinyId: id,
@@ -212,8 +199,94 @@ export class ScrutinyService {
               proposedGrade: p.proposedGrade,
               updatedBy: p.updatedBy,
               updatedAt: p.updatedAt?.toISOString() ?? null,
+              recomputedAt: p.recomputedAt?.toISOString() ?? null,
             })),
         })),
+      };
+    });
+  }
+
+  /**
+   * The council chair recalculates the proposals from the period's grades as they are now (SCR-1):
+   * the averages follow the grades recorded or cancelled since the opening; a proposal a teacher
+   * changed by hand stays, unless the school chose to replace it. Refused once closed.
+   */
+  recompute(ctx: SchoolContext, id: string): Promise<RecomputeScrutinyResult> {
+    return this.actions.write(ctx, async (tx) => {
+      const [locked] = await tx
+        .select()
+        .from(scrutinies)
+        .where(eq(scrutinies.id, id))
+        .for('update');
+      if (!locked) throw notFound('scrutiny_not_found', 'Scrutinio inesistente.');
+      if (locked.closedAt) throw unprocessable('scrutiny_closed', 'Lo scrutinio è chiuso.');
+      await requireCouncilChair(tx, ctx, locked.classGroupId);
+      const [period] = await tx.select().from(periods).where(eq(periods.id, locked.periodId));
+      if (!period) throw notFound('period_not_found', 'Periodo inesistente.');
+      const school = await schoolOf(tx);
+      const settings = school ? SCRUTINY.read(school) : undefined;
+      const rules = {
+        threshold: settings?.gradeProposalThreshold ?? 0.5,
+        keepChangedByHand: settings?.recomputeKeepsEdited ?? true,
+      };
+      const rows = await tx.select().from(scrutinyGrades).where(eq(scrutinyGrades.scrutinyId, id));
+      const averageOf = await periodAverages(
+        tx,
+        period,
+        [...new Set(rows.map((r) => r.studentId))],
+        [...new Set(rows.map((r) => r.subjectId))],
+      );
+      const now = new Date();
+      const changes: {
+        studentId: string;
+        subjectId: string;
+        average: { from: number | null; to: number | null };
+        proposedGrade: { from: number | null; to: number | null };
+      }[] = [];
+      let keptByHand = 0;
+      for (const row of rows) {
+        const stored = {
+          average: row.average === null ? null : Number(row.average),
+          proposedGrade: row.proposedGrade,
+          changedByHand: row.updatedBy !== null,
+        };
+        const next = recomputeProposal(stored, averageOf(row.studentId, row.subjectId), rules);
+        if (!next) continue;
+        if (stored.changedByHand && !next.resetsHand) keptByHand++;
+        changes.push({
+          studentId: row.studentId,
+          subjectId: row.subjectId,
+          average: { from: stored.average, to: next.average },
+          proposedGrade: { from: stored.proposedGrade, to: next.proposedGrade },
+        });
+        await tx
+          .update(scrutinyGrades)
+          .set({
+            average: next.average === null ? null : next.average.toFixed(2),
+            proposedGrade: next.proposedGrade,
+            // Replaced by the computed proposal: it is no longer the teacher's.
+            ...(next.resetsHand ? { updatedBy: null, updatedAt: null } : {}),
+          })
+          .where(
+            and(
+              eq(scrutinyGrades.scrutinyId, id),
+              eq(scrutinyGrades.studentId, row.studentId),
+              eq(scrutinyGrades.subjectId, row.subjectId),
+            ),
+          );
+      }
+      if (rows.length)
+        await tx
+          .update(scrutinyGrades)
+          .set({ recomputedAt: now })
+          .where(eq(scrutinyGrades.scrutinyId, id));
+      return {
+        result: { id, changed: changes.length, keptByHand },
+        record: {
+          action: 'scrutiny.recompute',
+          targetId: id,
+          details: { keepChangedByHand: rules.keepChangedByHand, changes },
+        },
       };
     });
   }
@@ -395,6 +468,44 @@ export class ScrutinyService {
     if (scrutiny.closedAt) throw unprocessable('scrutiny_closed', 'Lo scrutinio è chiuso.');
     return scrutiny;
   }
+}
+
+/**
+ * The weighted average of each student in each subject over the period, from the grades not
+ * cancelled: the source of the proposals, at the opening and at every recalculation.
+ */
+async function periodAverages(
+  tx: TenantTransaction,
+  period: { startsOn: string; endsOn: string },
+  studentIds: readonly string[],
+  subjectIds: readonly string[],
+): Promise<(studentId: string, subjectId: string) => number | null> {
+  const rows =
+    studentIds.length && subjectIds.length
+      ? await tx
+          .select({
+            studentId: grades.studentId,
+            subjectId: grades.subjectId,
+            value: grades.value,
+            weight: grades.weight,
+          })
+          .from(grades)
+          .where(
+            and(
+              inArray(grades.studentId, [...studentIds]),
+              inArray(grades.subjectId, [...subjectIds]),
+              gte(grades.date, period.startsOn),
+              lte(grades.date, period.endsOn),
+              isNull(grades.cancelledAt),
+            ),
+          )
+      : [];
+  return (studentId, subjectId) =>
+    weightedAverage(
+      rows
+        .filter((g) => g.studentId === studentId && g.subjectId === subjectId)
+        .map((g) => ({ value: Number(g.value), weight: Number(g.weight) })),
+    );
 }
 
 function toSummary(row: typeof scrutinies.$inferSelect): ScrutinySummary {

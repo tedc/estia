@@ -57,11 +57,15 @@ export const scrutinyGrades = pgTable(
     scrutinyId: text('scrutiny_id').notNull(),
     studentId: text('student_id').notNull(),
     subjectId: text('subject_id').notNull(),
-    // Weighted average of the period's grades when the scrutinio was opened; null = no grades.
+    // Weighted average of the period's grades when the scrutinio was opened or last recalculated
+    // by the council chair (SCR-1); null = no grades.
     average: numeric('average', { precision: 4, scale: 2 }),
     proposedGrade: smallint('proposed_grade'),
+    // The teacher who confirmed or changed the proposal by hand; null = the computed one.
     updatedBy: text('updated_by').references(() => users.id),
     updatedAt: timestamp('updated_at', { withTimezone: true }),
+    // When the chair last recalculated the proposals; null = as computed at the opening.
+    recomputedAt: timestamp('recomputed_at', { withTimezone: true }),
   },
   (t) => [
     primaryKey({ columns: [t.scrutinyId, t.studentId, t.subjectId] }),

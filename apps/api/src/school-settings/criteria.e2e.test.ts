@@ -34,8 +34,8 @@ describe.skipIf(!HAS_TEST_DATABASE)('school criteria, end to end', () => {
   const groups = [
     [
       'scrutiny-settings',
-      { gradeProposalThreshold: 0.5, maxDebtSubjects: 3 },
-      { gradeProposalThreshold: 0.8, maxDebtSubjects: 2 },
+      { gradeProposalThreshold: 0.5, maxDebtSubjects: 3, recomputeKeepsEdited: true },
+      { gradeProposalThreshold: 0.8, maxDebtSubjects: 2, recomputeKeepsEdited: false },
     ],
     [
       'organisation-settings',

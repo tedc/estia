@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { type Harness, startHarness } from '../../test/harness';
+import { HAS_TEST_DATABASE, type Harness, startHarness } from '../../test/harness';
 import {
   addMember,
   type Client,
@@ -9,11 +9,11 @@ import {
   setUpSchool,
 } from '../../test/school';
 
-// TASK SCR-1: togli lo skip e fallo passare.
-// Proposals are computed when the scrutinio opens; a grade recorded afterwards changes them only
+// SCR-1: proposals are computed when the scrutinio opens; a grade recorded afterwards changes them only
 // with an explicit recalculation by the council chair (`POST /scrutinies/:id/recompute`), which
-// keeps the proposals a teacher already changed by hand and is refused once the scrutinio closed.
-describe.skip('scrutinio: recalculating the proposals (SCR-1)', () => {
+// keeps the proposals a teacher already changed by hand (unless the school chose to replace them)
+// and is refused once the scrutinio closed.
+describe.skipIf(!HAS_TEST_DATABASE)('scrutinio: recalculating the proposals (SCR-1)', () => {
   let h: Harness;
   let s: SchoolFixture;
   let coordinator: { userId: string; client: Client };
@@ -113,3 +113,77 @@ describe.skip('scrutinio: recalculating the proposals (SCR-1)', () => {
     ).toEqual([422, 'scrutiny_closed']);
   });
 });
+
+describe.skipIf(!HAS_TEST_DATABASE)(
+  'scrutinio: the school replaces the teachers’ proposals (SCR-1)',
+  () => {
+    let h: Harness;
+    let s: SchoolFixture;
+    let principal: { userId: string; client: Client };
+    let coordinator: { userId: string; client: Client };
+    let scrutinyId: string;
+    const path = '/school/scrutiny-settings';
+    const grade = (date: string, written: string) =>
+      created(
+        s.teacher.client.post('/grades', {
+          studentId: s.studentId,
+          subjectId: s.subjectId,
+          date,
+          kind: 'written',
+          written,
+        }),
+      );
+
+    beforeAll(async () => {
+      h = await startHarness();
+      s = await setUpSchool(h);
+      principal = await addMember(s, 'principal', 'Dirigente');
+      coordinator = await addMember(s, 'class_coordinator', 'Prof. Gialli');
+      const periodId = await created(
+        s.secretary.post(`/school-years/${s.yearId}/periods`, {
+          kind: 'other',
+          ordinal: 1,
+          name: 'Anno',
+          startsOn: '2026-09-14',
+          endsOn: '2027-06-10',
+        }),
+      );
+      await grade('2027-03-01', '6');
+      scrutinyId = await created(
+        coordinator.client.post('/scrutinies', { periodId, classGroupId: s.classId }),
+      );
+    });
+
+    afterAll(async () => {
+      await h?.close();
+    });
+
+    it('keeps them by default, and an older client leaves the choice as it is', async () => {
+      const settings = (await s.teacher.client.get(path)).json();
+      expect(settings.recomputeKeepsEdited).toBe(true);
+      await created(principal.client.post(path, { ...settings, recomputeKeepsEdited: false }));
+      const { recomputeKeepsEdited: _, ...older } = settings;
+      await created(principal.client.post(path, older));
+      expect((await s.teacher.client.get(path)).json().recomputeKeepsEdited).toBe(false);
+    });
+
+    it('replaces a proposal changed by hand with the computed one', async () => {
+      await created(
+        s.teacher.client.post(`/scrutinies/${scrutinyId}/grades`, {
+          studentId: s.studentId,
+          subjectId: s.subjectId,
+          grade: 9,
+        }),
+      );
+      await grade('2027-03-10', '8');
+      const answer = await coordinator.client.post(`/scrutinies/${scrutinyId}/recompute`, {});
+      expect(answer.json()).toMatchObject({ id: scrutinyId, changed: 1, keptByHand: 0 });
+      const scrutiny = (await s.teacher.client.get(`/scrutinies/${scrutinyId}`)).json();
+      const row = scrutiny.students[0].grades.find(
+        (g: { subjectId: string }) => g.subjectId === s.subjectId,
+      );
+      expect(row).toMatchObject({ average: 7, proposedGrade: 7, updatedBy: null });
+      expect(row.recomputedAt).toEqual(expect.any(String));
+    });
+  },
+);

@@ -58,16 +58,29 @@ export const ScrutinySchema = ScrutinySummarySchema.extend({
       grades: z.array(
         z.object({
           subjectId: z.string(),
-          /** Weighted average of the period, computed when the scrutinio was opened. */
+          /** Weighted average of the period, at the opening or at the last recalculation. */
           average: z.number().nullable(),
           proposedGrade: z.number().nullable(),
+          /** The teacher who confirmed or changed the proposal; `null` = the computed one. */
           updatedBy: z.string().nullable(),
           updatedAt: z.string().nullable(),
+          /** When the chair last recalculated the proposals (SCR-1); `null` = since the opening. */
+          recomputedAt: z.string().nullable(),
         }),
       ),
     }),
   ),
 });
+
+/** What a recalculation of the proposals changed (SCR-1). */
+export const RecomputeScrutinyResultSchema = z.object({
+  id: z.string(),
+  /** Proposals whose average or grade changed. */
+  changed: z.number().int(),
+  /** Proposals changed by hand that kept the teacher's grade (only the average moved). */
+  keptByHand: z.number().int(),
+});
+export type RecomputeScrutinyResult = z.infer<typeof RecomputeScrutinyResultSchema>;
 
 export const SetCoordinatorSchema = z.object({ teacherId: idOf('user') });
 

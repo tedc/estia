@@ -740,6 +740,30 @@ test('parametri: la presidenza cambia il modello del verbale dello scrutinio', a
   await expect(restore).toBeDisabled();
 });
 
+test('parametri: la presidenza sceglie cosa fa il ricalcolo delle proposte dello scrutinio', async ({
+  page,
+}) => {
+  await signInWithPassword(page, demo().principalEmail);
+  await page.waitForURL(/\/(oggi|segreteria)$/);
+  await page.goto('/segreteria/parametri');
+  await expect(page.getByRole('heading', { name: 'Scrutini', exact: true })).toBeVisible();
+  const label = 'Quando chi presiede ricalcola le proposte, quelle scritte dal docente';
+  const block = page.locator('form').filter({ hasText: label });
+  const save = async () => {
+    await block.getByRole('button', { name: 'Salva' }).click();
+    await expect(
+      page.getByRole('status').filter({ hasText: 'Criteri degli scrutini salvati' }).last(),
+    ).toBeVisible();
+  };
+  await pick(block, label, 'replace');
+  await save();
+  await page.reload();
+  await expect(block.locator('select[name=recompute]')).toHaveValue('replace');
+  await expectAccessible(page);
+  await pick(block, label, 'keep');
+  await save();
+});
+
 test('recupero: la segreteria crea uno sportello, il docente registra un incontro, la famiglia lo vede', async ({
   page,
   context,

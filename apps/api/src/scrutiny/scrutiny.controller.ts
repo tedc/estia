@@ -1,11 +1,12 @@
 import { Body, Controller, Get, Param, Post, UseGuards } from '@nestjs/common';
-import { ApiOkResponse, ApiTags } from '@nestjs/swagger';
+import { ApiCreatedResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import {
   type CloseScrutiny,
   CloseScrutinySchema,
   idOf,
   type OpenScrutiny,
   OpenScrutinySchema,
+  RecomputeScrutinyResultSchema,
   ScrutinySchema,
   ScrutinySummarySchema,
   type SetBehaviour,
@@ -68,6 +69,13 @@ export class ScrutinyController {
     @Body(new ZodValidationPipe(SetBehaviourSchema)) body: SetBehaviour,
   ) {
     return this.scrutiny.setBehaviour(ctx, id, body);
+  }
+
+  /** The council chair recalculates the proposals from the grades recorded since the opening. */
+  @Post('scrutinies/:id/recompute')
+  @ApiCreatedResponse({ schema: openApiSchema(RecomputeScrutinyResultSchema) })
+  recompute(@CurrentSchool() ctx: SchoolContext, @Param('id', idPipe) id: string) {
+    return this.scrutiny.recompute(ctx, id);
   }
 
   @Post('scrutinies/:id/close')
