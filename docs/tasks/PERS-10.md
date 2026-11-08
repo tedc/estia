@@ -13,3 +13,10 @@
   in PERS-9; informativa privacy e conservazione per un periodo deciso dalla scuola
 
 Da verificare: periodo di conservazione delle MAD e campi obbligatori (con il DPO).
+
+Fatto il 8/11: modulo pubblico `/scuole/[codice]/mad` (dati, classi di concorso, titoli, curriculum,
+conferma dall'email, protocollo riservato), schermata `/segreteria/mad` (ricerca per classe di
+concorso, convocazioni per email, risposte), scelte della scuola in GET/POST school/mad-settings
+(aperto/chiuso, mesi di conservazione, campi, ordine, informativa, dichiarazione, protocollo) e
+cancellazione dei dati scaduti dal worker. Restano: collegare l'accettazione al contratto di PERS-9
+e i punti «Da verificare» con il DPO.

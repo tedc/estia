@@ -133,6 +133,9 @@ export const ID_PREFIXES = {
   apiClient: 'apc',
   clientGrant: 'cgr',
   gradeProposal: 'gpr',
+  madApplication: 'mad',
+  madConvocation: 'mdc',
+  madMail: 'mdm',
 } as const;
 
 export type IdEntity = keyof typeof ID_PREFIXES;

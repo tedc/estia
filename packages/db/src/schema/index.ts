@@ -16,6 +16,7 @@ export * from './discipline';
 export * from './documents';
 export * from './enums';
 export * from './health';
+export * from './mad';
 export * from './meetings';
 export * from './messages';
 export * from './notifications';

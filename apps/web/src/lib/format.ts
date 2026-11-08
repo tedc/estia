@@ -687,3 +687,33 @@ export const NOTE_KIND_LABELS: Record<string, string> = {
 export function noteLabel(note: { kind: string; category: { label: string } | null }): string {
   return note.category?.label ?? NOTE_KIND_LABELS[note.kind] ?? note.kind;
 }
+
+/** Where a messa a disposizione stands (PERS-10). */
+export const MAD_STATE_LABELS: Record<string, string> = {
+  unconfirmed: 'Da confermare',
+  lapsed: 'Mai confermata',
+  active: 'Valida',
+  superseded: 'Sostituita',
+  expired: 'Scaduta',
+  erased: 'Dati cancellati',
+  cancelled: 'Annullata',
+};
+
+export const MAD_CONVOCATION_STATE_LABELS: Record<string, string> = {
+  pending: 'In attesa di risposta',
+  expired: 'Scaduta senza risposta',
+  accepted: 'Accettata',
+  refused: 'Rinuncia',
+  withdrawn: 'Ritirata',
+};
+
+export const MAD_MAIL_LABELS: Record<string, string> = {
+  pending: 'Email in partenza',
+  sent: 'Email inviata',
+  failed: 'Email non recapitata',
+};
+
+export const MAD_ORDER_LABELS: Record<string, { label: string; hint: string }> = {
+  received: { label: 'In ordine di arrivo', hint: 'Prima chi ha confermato prima (protocollo).' },
+  family_name: { label: 'Per cognome', hint: 'In ordine alfabetico.' },
+};

@@ -89,7 +89,16 @@ export async function createApp(
       callback(
         null,
         isPublic(request.url ?? '')
-          ? { origin: '*', methods: ['GET', 'HEAD'], credentials: false }
+          ? isPublicForm(request.url ?? '')
+            ? // The form of the messe a disposizione (PERS-10) is sent from the school's pages,
+              // still without cookies: JSON and the bytes of the curriculum.
+              {
+                origin: '*',
+                methods: ['GET', 'HEAD', 'POST'],
+                allowedHeaders: ['content-type'],
+                credentials: false,
+              }
+            : { origin: '*', methods: ['GET', 'HEAD'], credentials: false }
           : // External tools are browser apps of other origins with a Bearer token and no
             // cookie (PRV-2): any origin, never credentials, so the session cannot be used.
             isClientRoute(request.url ?? '')
@@ -119,9 +128,17 @@ export async function createApp(
   return app;
 }
 
-/** The routes anyone may call without signing in: `src/albo/public.controller.ts`. */
+/**
+ * The routes anyone may call without signing in: `src/albo/public.controller.ts` and the form of
+ * the messe a disposizione (`src/staff-hiring/mad.controller.ts`).
+ */
 function isPublic(url: string): boolean {
   return url.startsWith('/public/');
+}
+
+/** The public form of the messe a disposizione (`src/staff-hiring/mad.controller.ts`). */
+function isPublicForm(url: string): boolean {
+  return /^\/public\/schools\/[^/?]+\/mad(?:[/?]|$)/.test(url);
 }
 
 /** The token endpoint of external tools (`src/client-access/oauth.controller.ts`). */

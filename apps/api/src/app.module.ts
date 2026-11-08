@@ -117,6 +117,9 @@ import { ScrutinyController } from './scrutiny/scrutiny.controller';
 import { ScrutinyService } from './scrutiny/scrutiny.service';
 import { SecretariatController } from './secretariat/secretariat.controller';
 import { SecretariatService } from './secretariat/secretariat.service';
+import { MadController, MadPublicController } from './staff-hiring/mad.controller';
+import { MadService } from './staff-hiring/mad.service';
+import { MadPublicService } from './staff-hiring/mad-public.service';
 import { StaffRecordsController } from './staff-records/staff-records.controller';
 import { StaffRecordsService } from './staff-records/staff-records.service';
 import { StaffRequestsController } from './staff-requests/staff-requests.controller';
@@ -215,6 +218,8 @@ export class AppModule implements OnApplicationShutdown {
         PecController,
         AlboController,
         PublicPagesController,
+        MadPublicController,
+        MadController,
         StaffRequestsController,
         PrincipalDelegationsController,
         PaymentsController,
@@ -292,6 +297,8 @@ export class AppModule implements OnApplicationShutdown {
         AlboService,
         TransparencyService,
         PublicPagesService,
+        MadPublicService,
+        MadService,
         StaffRequestsService,
         PrincipalDelegationsService,
         PaymentsService,

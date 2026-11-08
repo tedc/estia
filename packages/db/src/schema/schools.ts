@@ -201,6 +201,23 @@ export const schools = pgTable(
     // the hour is signed: 'register', 'paper' or 'both' (SignatureChannel of the domain).
     substitutionAcknowledgement: text('substitution_acknowledgement').notNull().default('both'),
     substitutionLessonSignature: text('substitution_lesson_signature').notNull().default('both'),
+    // Messe a disposizione (PERS-10): whether the public form takes them (closed until the school
+    // opens it), months they are kept after confirmation, hours to confirm the e-mail and to answer
+    // a convocation, what is asked, the office's order ('received' or 'family_name'), the privacy
+    // notice and the declaration (null = the register's suggested text), the titolario class and
+    // who the automatic protocol entries are registered for (null = the principal in office).
+    madOpen: boolean('mad_open').notNull().default(false),
+    madRetentionMonths: smallint('mad_retention_months').notNull().default(12),
+    madConfirmHours: smallint('mad_confirm_hours').notNull().default(48),
+    madResponseHours: smallint('mad_response_hours').notNull().default(24),
+    madCurriculumRequired: boolean('mad_curriculum_required').notNull().default(true),
+    madPhoneRequired: boolean('mad_phone_required').notNull().default(false),
+    madBirthDateRequired: boolean('mad_birth_date_required').notNull().default(true),
+    madOrder: text('mad_order').notNull().default('received'),
+    madPrivacyNotice: text('mad_privacy_notice'),
+    madDeclaration: text('mad_declaration'),
+    madProtocolClassCode: text('mad_protocol_class_code').notNull().default('VII.1'),
+    madRegistrarId: text('mad_registrar_id'),
     // External tools of the school (PRV-2): minutes an access token lasts, and whether the points
     // of a grade proposal are kept for the teacher and the presidenza (never for families).
     clientTokenMinutes: smallint('client_token_minutes').notNull().default(480),
@@ -299,6 +316,10 @@ export const schools = pgTable(
       sql`cardinality(${t.textbookCapsCents}) = 5 and 0 <= all(${t.textbookCapsCents}) and ${t.textbookCapTolerancePercent} between 0 and 100`,
     ),
     check('schools_pass_mark_check', sql`${t.passMark} between 1 and 10`),
+    check(
+      'schools_mad_check',
+      sql`${t.madRetentionMonths} between 1 and 120 and ${t.madConfirmHours} between 1 and 720 and ${t.madResponseHours} between 1 and 720 and ${t.madOrder} in ('received', 'family_name')`,
+    ),
     check(
       'schools_risk_check',
       sql`${t.riskAbsenceShare} > 0 and ${t.riskAbsenceShare} <= 1 and ${t.riskGradeDrop} > 0 and ${t.riskDisciplinaryNotes} > 0 and ${t.riskInsufficientSubjects} > 0`,

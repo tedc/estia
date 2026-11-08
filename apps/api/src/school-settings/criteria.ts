@@ -11,6 +11,7 @@ import type {
   DeliberationSettings,
   GradeScaleSettings,
   HoursSettings,
+  MadSettings,
   MeetingReminderSettings,
   MeetingSettings,
   OrganisationSettings,
@@ -26,7 +27,7 @@ import type {
   TextbookCapsSettings,
   TripSettings,
 } from '@registro/contracts';
-import { schools, type TenantTransaction } from '@registro/db';
+import { memberships, schools, type TenantTransaction } from '@registro/db';
 import {
   ASSESSMENT_KINDS,
   type AssessmentKind,
@@ -42,6 +43,7 @@ import {
   type CoverOptions,
   checkCoverCriteria,
   checkJudgementScale,
+  checkMadPolicy,
   checkMinutesTemplate,
   DEFAULT_ASSESSMENT_PAPER_POLICY,
   DEFAULT_ATTENDANCE_OPTIONS,
@@ -52,6 +54,9 @@ import {
   DEFAULT_DELEGATION_POLICY,
   DEFAULT_DISABILITY_COMPANION_RATIO,
   DEFAULT_HOURS_REQUIREMENTS,
+  DEFAULT_MAD_DECLARATION,
+  DEFAULT_MAD_POLICY,
+  DEFAULT_MAD_PRIVACY_NOTICE,
   DEFAULT_MEETING_DAY_BLOCKS_PER_TEACHER,
   DEFAULT_MEETING_REMINDER,
   DEFAULT_MINUTES_LABELS,
@@ -72,6 +77,9 @@ import {
   type DelegationPolicy,
   type HoursRequirement,
   knownNoticeByKind,
+  MAD_ORDERS,
+  type MadOrder,
+  type MadPolicy,
   type MeetingReminderRule,
   MINUTES_PLACEHOLDERS,
   type MinutesLabels,
@@ -83,6 +91,7 @@ import {
   type QuorumRule,
   type RiskThresholds,
   type Role,
+  rolesWith,
   SCHOOL_PUBLISH_RULES,
   type StaffDeciderPolicy,
   type StaffLeaveRules,
@@ -92,7 +101,8 @@ import {
   signatureChannelOf,
   type TieRule,
 } from '@registro/domain';
-import { badRequest } from '../common/api-errors';
+import { and, eq, inArray } from 'drizzle-orm';
+import { badRequest, unprocessable } from '../common/api-errors';
 
 type School = typeof schools.$inferSelect;
 type SchoolUpdate = Partial<typeof schools.$inferInsert>;
@@ -110,6 +120,8 @@ export interface CriteriaGroup<T> {
   write: (input: T) => SchoolUpdate;
   /** A rule of the domain the input must meet beyond its schema: throws an API error. */
   check?: (input: T) => void;
+  /** A check that reads the school (a person named must be of the school): throws an API error. */
+  verify?: (tx: TenantTransaction, input: T) => Promise<void>;
 }
 
 export const SCRUTINY: CriteriaGroup<ScrutinySettings> = {
@@ -718,6 +730,80 @@ export const MEETING_REMINDER: CriteriaGroup<MeetingReminderSettings> = {
 export async function meetingReminderOf(tx: TenantTransaction): Promise<MeetingReminderRule> {
   const school = await schoolOf(tx);
   return school ? MEETING_REMINDER.read(school) : DEFAULT_MEETING_REMINDER;
+}
+
+/**
+ * Messe a disposizione (PERS-10): whether the public form takes them, how long they are kept,
+ * what is asked, the office's order, the privacy notice and the declaration (null = the
+ * register's suggestion; a text equal to it is stored as null, so it follows the register), the
+ * titolario class and who the automatic protocol entries are registered for.
+ */
+export const MAD: CriteriaGroup<MadSettings> = {
+  action: 'school.mad_settings',
+  read: (s) => ({
+    open: s.madOpen,
+    retentionMonths: s.madRetentionMonths,
+    confirmHours: s.madConfirmHours,
+    responseHours: s.madResponseHours,
+    curriculumRequired: s.madCurriculumRequired,
+    phoneRequired: s.madPhoneRequired,
+    birthDateRequired: s.madBirthDateRequired,
+    order: (MAD_ORDERS as readonly string[]).includes(s.madOrder)
+      ? (s.madOrder as MadOrder)
+      : DEFAULT_MAD_POLICY.order,
+    privacyNotice: s.madPrivacyNotice ?? DEFAULT_MAD_PRIVACY_NOTICE,
+    declaration: s.madDeclaration ?? DEFAULT_MAD_DECLARATION,
+    protocolClassCode: s.madProtocolClassCode,
+    registrarId: s.madRegistrarId as MadSettings['registrarId'],
+  }),
+  write: (i) => ({
+    madOpen: i.open,
+    madRetentionMonths: i.retentionMonths,
+    madConfirmHours: i.confirmHours,
+    madResponseHours: i.responseHours,
+    madCurriculumRequired: i.curriculumRequired,
+    madPhoneRequired: i.phoneRequired,
+    madBirthDateRequired: i.birthDateRequired,
+    madOrder: i.order,
+    madPrivacyNotice: i.privacyNotice === DEFAULT_MAD_PRIVACY_NOTICE ? null : i.privacyNotice,
+    madDeclaration: i.declaration === DEFAULT_MAD_DECLARATION ? null : i.declaration,
+    madProtocolClassCode: i.protocolClassCode,
+    madRegistrarId: i.registrarId,
+  }),
+  check: (i) => {
+    const check = checkMadPolicy(i);
+    if (check.ok) return;
+    throw badRequest(
+      check.reason,
+      check.reason === 'retention_out_of_range'
+        ? 'La conservazione va da 1 a 120 mesi.'
+        : 'Le ore vanno da 1 a 720.',
+    );
+  },
+  verify: async (tx, i) => {
+    if (!i.registrarId) return;
+    const [member] = await tx
+      .select({ id: memberships.id })
+      .from(memberships)
+      .where(
+        and(
+          eq(memberships.userId, i.registrarId),
+          inArray(memberships.role, [...rolesWith('protocol.register')]),
+        ),
+      )
+      .limit(1);
+    if (!member)
+      throw unprocessable(
+        'mad_registrar_not_staff',
+        'Chi protocolla le messe a disposizione è una persona della scuola che tiene il protocollo.',
+      );
+  },
+};
+
+/** The school's choices about offers, for the public form and the office. */
+export async function madPolicyOf(tx: TenantTransaction): Promise<MadPolicy> {
+  const school = await schoolOf(tx);
+  return school ? MAD.read(school) : { ...DEFAULT_MAD_POLICY };
 }
 
 export { schoolOf };

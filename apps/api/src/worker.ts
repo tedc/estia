@@ -10,6 +10,7 @@ import {
 } from './worker/deliver';
 import { EmailTransport } from './worker/email';
 import { invitationIssuer } from './worker/invitations';
+import { deliverMadMails, eraseDueMad, madMailerOf } from './worker/mad';
 import { generateQueuedDrafts } from './worker/timetable-drafts';
 
 /**
@@ -25,6 +26,7 @@ async function main(): Promise<void> {
   const authDb = createDatabase(config.AUTH_DATABASE_URL);
   const invitations = invitationIssuer(config, authDb.db);
   const transport = transportOf(config, authDb.db);
+  const madMailer = madMailerOf(config);
   const log = new JsonLogger(config.LOG_LEVEL);
   const every = Number(process.env.WORKER_INTERVAL_MS ?? 5000);
   let stopping = false;
@@ -40,6 +42,14 @@ async function main(): Promise<void> {
     } catch (error) {
       // A database hiccup: the rows stay pending, the next round tries again.
       log.write('error', 'worker_round_failed', errorFields(error));
+    }
+    try {
+      // Messe a disposizione (PERS-10): e-mails to people without an account, then the erasure
+      // of the offers past the school's keeping time or never confirmed.
+      await deliverMadMails(db.db, madMailer, config.WEB_ORIGIN);
+      await eraseDueMad(db.db);
+    } catch (error) {
+      log.write('error', 'worker_mad_failed', errorFields(error));
     }
     await new Promise((resolve) => setTimeout(resolve, every));
   }

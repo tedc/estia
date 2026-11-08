@@ -16,6 +16,7 @@ export * from './documents';
 export * from './errors';
 export * from './families';
 export * from './health';
+export * from './mad';
 export * from './mandatory-hours';
 export * from './me';
 export * from './meetings';
