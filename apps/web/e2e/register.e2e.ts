@@ -67,6 +67,12 @@ test('il docente di religione firma la lezione solo per il suo gruppo', async ({
   await expect(
     page.locator('#sign-7').getByText('Per il gruppo Religione cattolica 4ª B'),
   ).toBeVisible();
+  // With no timetable Galli is offered all his subjects (Matematica first): pick Religione.
+  const subject = page.locator('#sign-7').getByRole('button', { name: /Materia$/ });
+  if (await subject.count()) {
+    await subject.click();
+    await page.getByRole('option', { name: 'Religione cattolica' }).click();
+  }
   const topic = page.getByLabel('Argomento della 7ª ora');
   await topic.fill('Le parabole');
   await topic.press('Enter');
