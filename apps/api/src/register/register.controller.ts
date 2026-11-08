@@ -5,6 +5,8 @@ import {
   AcceptJustificationSchema,
   type CancelRequest,
   CancelRequestSchema,
+  type CorrectTopic,
+  CorrectTopicSchema,
   type CreateAttendanceEvent,
   CreateAttendanceEventSchema,
   type CreateGrade,
@@ -59,6 +61,16 @@ export class RegisterController {
     @Param('id', new ZodValidationPipe(idOf('lesson'))) id: string,
   ) {
     return this.register.signLesson(ctx, id);
+  }
+
+  /** Who signed the lesson corrects its topic within the school's window; the old text is kept. */
+  @Post('lessons/:id/topic')
+  correctTopic(
+    @CurrentSchool() ctx: SchoolContext,
+    @Param('id', new ZodValidationPipe(idOf('lesson'))) id: string,
+    @Body(new ZodValidationPipe(CorrectTopicSchema)) body: CorrectTopic,
+  ) {
+    return this.register.correctTopic(ctx, id, body);
   }
 
   @Post('lessons/:id/cancel')

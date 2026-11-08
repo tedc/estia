@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest';
 import {
   checkHomeworkDue,
   checkSubstitution,
+  checkTopicCorrection,
   signatureRoleFor,
   substituteMayRecord,
+  topicCorrectableUntil,
 } from './lessons';
 
 describe('signatureRoleFor', () => {
@@ -60,5 +62,46 @@ describe('substituteMayRecord', () => {
     expect(substituteMayRecord('sbj_art', ['sbj_maths'], 'sbj_art')).toBe(true);
     expect(substituteMayRecord('sbj_art', ['sbj_maths'], 'sbj_maths')).toBe(true);
     expect(substituteMayRecord('sbj_art', ['sbj_maths'], 'sbj_latin')).toBe(false);
+  });
+});
+
+describe('checkTopicCorrection', () => {
+  const base = {
+    signedByCorrector: true,
+    lessonDate: '2026-11-06',
+    today: '2026-11-06',
+    windowDays: 0,
+    previousTopic: 'Il Partenone',
+    topic: 'Il Partenone e l’Eretteo',
+  };
+
+  it('lets who signed correct the topic on the day of the lesson', () => {
+    expect(checkTopicCorrection(base)).toEqual({ ok: true });
+  });
+
+  it('refuses who did not sign, before looking at the day', () => {
+    expect(
+      checkTopicCorrection({ ...base, signedByCorrector: false, today: '2026-12-01' }),
+    ).toEqual({ ok: false, reason: 'not_your_lesson' });
+  });
+
+  it.each([
+    [0, '2026-11-07', false],
+    [2, '2026-11-08', true],
+    [2, '2026-11-09', false],
+  ])('window of %i days, corrected on %s: %s', (windowDays, today, ok) => {
+    expect(checkTopicCorrection({ ...base, windowDays, today }).ok).toBe(ok);
+  });
+
+  it('refuses a correction that changes nothing', () => {
+    expect(checkTopicCorrection({ ...base, topic: ' Il Partenone ' })).toEqual({
+      ok: false,
+      reason: 'topic_unchanged',
+    });
+  });
+
+  it('reads a negative or fractional window as whole days from zero', () => {
+    expect(topicCorrectableUntil('2026-11-06', -3)).toBe('2026-11-06');
+    expect(topicCorrectableUntil('2026-11-30', 1.7)).toBe('2026-12-01');
   });
 });

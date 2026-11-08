@@ -15,6 +15,15 @@ test.describe('registro di classe', () => {
     await topic.fill('Le equazioni di secondo grado');
     await topic.press('Enter');
     await expect(page.getByRole('status').filter({ hasText: '5ª ora firmata' })).toBeVisible();
+    // The same day, who signed corrects the topic: the previous text stays (REG-3).
+    await page.getByRole('button', { name: 'Correggi l’argomento della 5ª ora' }).click();
+    await page.getByRole('dialog').getByLabel('Argomento').fill('Le disequazioni di secondo grado');
+    await page.getByRole('button', { name: 'Salva la correzione' }).click();
+    await expect(page.getByRole('status').filter({ hasText: 'Argomento corretto' })).toBeVisible();
+    await page.getByRole('button', { name: /^Corretto \(1 versione/ }).click();
+    await expect(page.getByRole('dialog').getByText('Le equazioni di secondo grado')).toBeVisible();
+    await expectAccessible(page);
+    await page.getByRole('dialog').press('Escape');
     await page.getByRole('button', { name: /^Annulla il compito per/ }).click();
     await page.getByLabel('Motivo').fill('Assegnato alla classe sbagliata');
     await page.getByRole('button', { name: 'Annulla l’atto' }).click();

@@ -12,3 +12,5 @@
 Test di permesso negato che devono restare verdi: `apps/api/src/register/register.e2e.test.ts` (`not_your_class`, `not_your_lesson`).
 
 **Serve una migrazione (2026-10-21).** Conservare la versione precedente dell'argomento corretto vuol dire una tabella nuova (per esempio `lesson_topic_revisions`, con autore, data e testo precedente) o colonne nuove su `lessons`: oggi la lezione si annulla e si riscrive (`apps/api/src/register/cancellation.ts`). Prima serve la decisione dell'umano «correggere sì o no»; se sì, è un lavoro da `difficile`.
+
+Fatto il 8/11: `POST /lessons/:id/topic` (chi ha firmato, entro i giorni scelti dalla scuola: `topic_correction_closed`, `not_your_lesson`), versioni precedenti in `lesson_topic_revisions` e `topicHistory`; `POST /school/register-settings` (`topicCorrectionDays`, 0 = solo il giorno, schermata in «Parametri»); «Correggi» nel registro di classe; specifica senza skip. Migrazione da generare (vedi `INTEGRATION-NOTES.md`).

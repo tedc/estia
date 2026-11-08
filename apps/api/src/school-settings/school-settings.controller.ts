@@ -23,6 +23,8 @@ import {
   HoursSettingsSchema,
   type OrganisationSettings,
   OrganisationSettingsSchema,
+  type RegisterSettings,
+  RegisterSettingsSchema,
   type RiskSettings,
   RiskSettingsSchema,
   type ScrutinyMinutesSettings,
@@ -58,6 +60,7 @@ import {
   GRADE_SCALE,
   HOURS,
   ORGANISATION,
+  REGISTER,
   RISK,
   SCRUTINY,
   SCRUTINY_MINUTES,
@@ -359,5 +362,20 @@ export class SchoolSettingsController {
     @Body(new ZodValidationPipe(CoverOptionsSettingsSchema)) body: CoverOptionsSettings,
   ) {
     return this.settings.updateCriteria(ctx, COVER_OPTIONS, body);
+  }
+
+  /** The register of the class: the days in which who signed a lesson may correct its topic. */
+  @Get('register-settings')
+  @ApiOkResponse({ schema: openApiSchema(RegisterSettingsSchema) })
+  register(@CurrentSchool() ctx: SchoolContext) {
+    return this.settings.criteria(ctx, REGISTER);
+  }
+
+  @Post('register-settings')
+  updateRegister(
+    @CurrentSchool() ctx: SchoolContext,
+    @Body(new ZodValidationPipe(RegisterSettingsSchema)) body: RegisterSettings,
+  ) {
+    return this.settings.updateCriteria(ctx, REGISTER, body);
   }
 }

@@ -38,6 +38,7 @@ export const ID_PREFIXES = {
   studentPlan: 'pln',
   substitution: 'sub',
   homeworkAssignment: 'hwk',
+  lessonTopicRevision: 'ltr',
   slotTime: 'slt',
   outOfClass: 'ooc',
   religionChoice: 'rlc',

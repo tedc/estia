@@ -1,6 +1,6 @@
 'use client';
 
-import { SignatureIcon } from '@phosphor-icons/react';
+import { ClockCounterClockwiseIcon, PencilSimpleIcon, SignatureIcon } from '@phosphor-icons/react';
 import { type Lesson, StudyGroupSchema } from '@registro/contracts';
 import { type FormEvent, useState } from 'react';
 import { z } from 'zod';
@@ -13,10 +13,12 @@ import {
   addDays,
   CLASS_EVENT_LABELS,
   formatDate,
+  formatInstant,
   ordinal,
   SIGNATURE_ROLE_LABELS,
   shortDate,
   TAG_LABELS,
+  todayIso,
   weekdayOf,
 } from '@/lib/format';
 import type { DayData } from './day-data';
@@ -48,6 +50,8 @@ export function HoursTable({
     path: string;
     done: string;
   } | null>(null);
+  const [topicOf, setTopicOf] = useState<{ lesson: Lesson; correct: boolean } | null>(null);
+  const today = todayIso();
   const cancelLesson = (lesson: Lesson) =>
     setCancelling({
       title: `Annulla la ${ordinal(lesson.slot)} ora del ${formatDate(lesson.date)}`,
@@ -181,6 +185,9 @@ export function HoursTable({
                 ? planned.filter((p) => p.teacherId === me.user.id).map((p) => p.subjectId)
                 : mySubjects;
             const signedByMe = lesson?.signedBy.includes(me.user.id) ?? false;
+            // The API decides; the window it reports only hides a button that would be refused.
+            const canCorrect =
+              lesson !== null && signedByMe && today <= lesson.topicCorrectableUntil;
             const iTeachHere = myPosts.length > 0 || mySub;
             return (
               <tr
@@ -249,6 +256,33 @@ export function HoursTable({
                   {lesson ? (
                     <>
                       {lesson.topic || <span className="label">Senza argomento</span>}
+                      {lesson.topicHistory.length > 0 || canCorrect ? (
+                        <div className="actions" style={{ marginTop: 4 }}>
+                          {lesson.topicHistory.length > 0 ? (
+                            <button
+                              type="button"
+                              className="btn small ghost"
+                              onClick={() => setTopicOf({ lesson, correct: false })}
+                            >
+                              <ClockCounterClockwiseIcon size={15} aria-hidden="true" />
+                              Corretto ({lesson.topicHistory.length}{' '}
+                              {lesson.topicHistory.length === 1 ? 'versione' : 'versioni'}{' '}
+                              precedenti)
+                            </button>
+                          ) : null}
+                          {canCorrect ? (
+                            <button
+                              type="button"
+                              className="btn small ghost"
+                              aria-label={`Correggi l’argomento della ${ordinal(lesson.slot)} ora`}
+                              onClick={() => setTopicOf({ lesson, correct: true })}
+                            >
+                              <PencilSimpleIcon size={15} aria-hidden="true" />
+                              Correggi
+                            </button>
+                          ) : null}
+                        </div>
+                      ) : null}
                       {lesson.tags.length > 0 ? (
                         <div className="tags" style={{ marginTop: 4 }}>
                           {lesson.tags.map((t) => (
@@ -407,6 +441,25 @@ export function HoursTable({
           })}
         </tbody>
       </table>
+      {topicOf ? (
+        <TopicDialog
+          lesson={topicOf.lesson}
+          correct={topicOf.correct}
+          personName={personName}
+          onClose={() => setTopicOf(null)}
+          onConfirm={async (topic) => {
+            const ok = await toast.run(
+              () =>
+                call(`/lessons/${topicOf.lesson.id}/topic`, { method: 'POST', body: { topic } }),
+              'Argomento corretto',
+            );
+            if (ok) {
+              setTopicOf(null);
+              onChanged();
+            }
+          }}
+        />
+      ) : null}
       {cancelling ? (
         <CancelDialog
           title={cancelling.title}
@@ -425,6 +478,87 @@ export function HoursTable({
         />
       ) : null}
     </Scroll>
+  );
+}
+
+/**
+ * The topic of a lesson with its previous versions (REG-3); who signed it corrects it within the
+ * school's window. The previous text stays in the register, with who replaced it and when.
+ */
+function TopicDialog({
+  lesson,
+  correct,
+  personName,
+  onClose,
+  onConfirm,
+}: {
+  lesson: Lesson;
+  correct: boolean;
+  personName: (id: string) => string;
+  onClose: () => void;
+  onConfirm: (topic: string) => Promise<void>;
+}) {
+  const [busy, setBusy] = useState(false);
+  return (
+    <Dialog
+      title={`Argomento della ${ordinal(lesson.slot)} ora del ${formatDate(lesson.date)}`}
+      onClose={onClose}
+    >
+      {correct ? (
+        <form
+          className="form"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            setBusy(true);
+            await onConfirm(String(new FormData(e.currentTarget).get('topic') ?? '').trim());
+            setBusy(false);
+          }}
+        >
+          <p className="label">
+            Puoi correggerlo fino al {formatDate(lesson.topicCorrectableUntil)}. Il testo di prima
+            resta nel registro, con il tuo nome e l’ora della correzione.
+          </p>
+          <label className="field">
+            Argomento
+            <textarea
+              name="topic"
+              required
+              minLength={1}
+              maxLength={2000}
+              rows={3}
+              defaultValue={lesson.topic}
+            />
+          </label>
+          <div className="actions">
+            <button type="submit" className="btn accent" disabled={busy}>
+              Salva la correzione
+            </button>
+            <button type="button" className="btn ghost" onClick={onClose}>
+              Lascia com’è
+            </button>
+          </div>
+        </form>
+      ) : (
+        <p className="doc">{lesson.topic || 'Senza argomento'}</p>
+      )}
+      {lesson.topicHistory.length > 0 ? (
+        <>
+          <h3 className="label" style={{ marginTop: 16 }}>
+            Versioni precedenti
+          </h3>
+          <ol className="todo-list">
+            {[...lesson.topicHistory].reverse().map((v) => (
+              <li key={v.changedAt} className="todo">
+                <span>{v.topic || 'Senza argomento'}</span>
+                <span className="label">
+                  Sostituito da {personName(v.changedBy)} il {formatInstant(v.changedAt)}
+                </span>
+              </li>
+            ))}
+          </ol>
+        </>
+      ) : null}
+    </Dialog>
   );
 }
 

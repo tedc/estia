@@ -270,6 +270,28 @@ test('supplenze: la presidenza sceglie i criteri e i tipi di ora a disposizione'
   ).toBeVisible();
 });
 
+test('parametri: la presidenza sceglie per quanti giorni si corregge l’argomento', async ({
+  page,
+}) => {
+  await signInWithPassword(page, demo().principalEmail);
+  await page.waitForURL(/\/(oggi|segreteria)$/);
+  await page.goto('/segreteria/parametri');
+  const days = page.getByLabel('Giorni dopo la lezione in cui si può ancora correggere');
+  await expect(days).toHaveValue('0');
+  await days.fill('2');
+  await days.press('Enter');
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Correzione degli argomenti salvata' }),
+  ).toBeVisible();
+  await expect(days).toHaveValue('2');
+  await expectAccessible(page);
+  await days.fill('0');
+  await days.press('Enter');
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Correzione degli argomenti salvata' }).last(),
+  ).toBeVisible();
+});
+
 test('pagamenti: avviso per la classe, un pagamento, la famiglia vede il suo', async ({
   page,
   context,
