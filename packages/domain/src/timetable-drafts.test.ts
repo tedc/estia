@@ -1,14 +1,20 @@
 import { describe, expect, it } from 'vitest';
 import {
+  carryLocks,
+  type DraftHour,
+  describeLostLock,
   describePreparation,
   describeSetup,
+  describeSwapRefusal,
   describeViolation,
+  evaluateTimetable,
   type PlanningPost,
   type PlanningSettings,
   prepareSolverInput,
   type ReportNames,
+  swapHours,
 } from './timetable-drafts';
-import { solveTimetable } from './timetable-solver';
+import { type SolverInput, solveTimetable } from './timetable-solver';
 
 const settings: PlanningSettings = {
   days: [1, 2, 3, 4, 5],
@@ -149,5 +155,93 @@ describe('the report in Italian', () => {
     expect(
       describeViolation({ kind: 'teacher_clash', teacherId: 'x', day: 3, slot: 2 }, names),
     ).toBe('docente x in due classi mercoledì alla 2ª ora.');
+  });
+});
+
+describe('changes by hand and locked hours (ORA-4)', () => {
+  // One morning of two hours; t1 teaches in A and B.
+  const input: SolverInput = {
+    week: { days: [1], morningSlots: 2 },
+    profile: 'liceo',
+    classes: [{ id: 'A' }, { id: 'B' }, { id: 'C' }],
+    lessons: [
+      { id: 'Ax', classId: 'A', subjectId: 'x', teacherIds: ['t1'], hours: 1 },
+      { id: 'Ay', classId: 'A', subjectId: 'y', teacherIds: ['t2'], hours: 1 },
+      { id: 'Bx', classId: 'B', subjectId: 'x', teacherIds: ['t1'], hours: 1 },
+      { id: 'Bz', classId: 'B', subjectId: 'z', teacherIds: ['t3'], hours: 1 },
+      { id: 'Cp', classId: 'C', subjectId: 'p', teacherIds: ['t4'], hours: 1 },
+      { id: 'Cq', classId: 'C', subjectId: 'q', teacherIds: ['t5'], hours: 1 },
+    ],
+    teachers: ['t1', 't2', 't3', 't4', 't5'].map((id) => ({ id })),
+    respectWishes: false,
+    iterations: 0,
+  };
+  const at = (lessonId: string, slot: number) => ({ lessonId, day: 1, slot, roomId: null });
+  const placements = [at('Ax', 1), at('Ay', 2), at('Bz', 1), at('Bx', 2), at('Cp', 1), at('Cq', 2)];
+  const c1 = { classId: 'C', day: 1, slot: 1 };
+  const slot2 = { day: 1, slot: 2 };
+
+  it('checks a draft as it is', () => {
+    expect(evaluateTimetable(input, placements).ok).toBe(true);
+  });
+
+  it('swaps two hours of a class when no hard rule breaks', () => {
+    const outcome = swapHours(input, placements, [], c1, slot2);
+    expect(outcome.ok).toBe(true);
+    if (!outcome.ok) return;
+    expect(outcome.result.placements).toContainEqual(at('Cq', 1));
+    expect(outcome.result.placements).toContainEqual(at('Cp', 2));
+  });
+
+  it('refuses a swap that breaks a hard rule, explained as in the report', () => {
+    const outcome = swapHours(input, placements, [], { classId: 'A', day: 1, slot: 1 }, slot2);
+    expect(outcome).toEqual({
+      ok: false,
+      problem: 'breaks_rules',
+      broken: [{ kind: 'teacher_clash', teacherId: 't1', day: 1, slot: 2 }],
+    });
+    if (outcome.ok) return;
+    expect(describeSwapRefusal(outcome, names)).toBe(
+      'Lo scambio rompe una regola rigida: docente t1 in due classi lunedì alla 2ª ora.',
+    );
+  });
+
+  it('refuses locked hours, missing hours and swaps that change nothing', () => {
+    expect(swapHours(input, placements, [c1], c1, slot2)).toEqual({
+      ok: false,
+      problem: 'hour_locked',
+    });
+    expect(swapHours(input, placements, [], c1, { day: 1, slot: 3 })).toEqual({
+      ok: false,
+      problem: 'hour_not_found',
+    });
+    expect(swapHours(input, [at('Cp', 1), at('Cp', 2)], [], c1, slot2)).toEqual({
+      ok: false,
+      problem: 'same_lesson',
+    });
+  });
+
+  it('carries the locked hours to a new input by their teaching posts', () => {
+    const { fixed, lost } = carryLocks(
+      {
+        input,
+        lessonPosts: {
+          Ax: ['pAx'],
+          Ay: ['pAy'],
+          Bx: ['pBx'],
+          Bz: ['pBz'],
+          Cp: ['pCp'],
+          Cq: ['pCq'],
+        },
+        placements,
+        locked: [{ classId: 'A', day: 1, slot: 2 }, c1],
+      },
+      { L1: ['pAy'], L2: ['pAx'] },
+    );
+    expect(fixed).toEqual([{ lessonId: 'L1', day: 1, slot: 2 }]);
+    expect(lost).toEqual([c1]);
+    expect(describeLostLock(lost[0] as DraftHour, names)).toBe(
+      'classe C, lunedì alla 1ª ora: la lezione bloccata non c’è più nei dati, sbloccala.',
+    );
   });
 });

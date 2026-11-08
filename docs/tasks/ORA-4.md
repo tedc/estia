@@ -16,3 +16,5 @@ Già fatto il 7/11: la schermata con settimana, ore delle cattedre, ore assenti 
 docenti, bozze con i costi, vista per classe, docente e aula, pubblicazione da una data. Le aule
 non passano all'orario in vigore: `timetable_entries` non ha la colonna (vedi `docs/decisions.md`,
 7/11).
+
+Fatto il 8/11: «Sposta» e «Scambia» due ore della stessa classe (rifiutato con le regole rigide come nel resoconto), ore bloccate e «Rigenera» che le tiene ferme (`fixed` del motore), bozza «in corso» da oltre 10 minuti di nuovo in coda. Restano l’e2e web del ritocco (serve il worker) e la migrazione (`INTEGRATION-NOTES.md`).

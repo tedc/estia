@@ -194,4 +194,52 @@ describe.skipIf(!HAS_TEST_DATABASE)('the data of the timetable generator', () =>
       await withTenant(dbs.app.db, b.school.id, (tx) => tx.select().from(timetableDrafts)),
     ).toEqual([]);
   });
+
+  it('changes a draft by hand and locks its hours; a regenerated draft points inside its school', async () => {
+    const draft = {
+      id: newId('timetableDraft'),
+      schoolId: a.school.id,
+      schoolYearId: a.year.id,
+      seed: 1,
+      iterations: 5000,
+      input: { lessons: [] },
+      lessonPosts: {},
+      requestedBy: a.teacher.id,
+    };
+    expect(await run((tx) => tx.insert(timetableDrafts).values(draft))).toBe('no error');
+    expect(
+      await run((tx) =>
+        tx
+          .update(timetableDrafts)
+          .set({
+            result: { placements: [] },
+            locked: [{ classId: a.classGroup.id, day: 1, slot: 1 }],
+            editedAt: new Date(),
+            editedBy: a.teacher.id,
+          })
+          .where(eq(timetableDrafts.id, draft.id)),
+      ),
+    ).toBe('no error');
+    const next = { ...draft, id: newId('timetableDraft'), basedOn: draft.id };
+    expect(await run((tx) => tx.insert(timetableDrafts).values(next))).toBe('no error');
+    expect(
+      await run((tx) =>
+        tx.update(timetableDrafts).set({ basedOn: null }).where(eq(timetableDrafts.id, next.id)),
+      ),
+    ).toMatch(/permission denied/);
+    expect(
+      await run(
+        (tx) =>
+          tx.insert(timetableDrafts).values({
+            ...draft,
+            id: newId('timetableDraft'),
+            schoolId: b.school.id,
+            schoolYearId: b.year.id,
+            requestedBy: b.teacher.id,
+            basedOn: draft.id,
+          }),
+        () => b,
+      ),
+    ).toMatch(/timetable_drafts_based_on_fk/);
+  });
 });

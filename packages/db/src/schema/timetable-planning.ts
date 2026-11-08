@@ -182,10 +182,19 @@ export const timetableDrafts = pgTable(
     // Published as the timetable in force from this date (ORA-4): its hours are in timetable_entries.
     publishedFrom: date('published_from'),
     publishedBy: text('published_by').references(() => users.id),
+    // Hours locked by the presidenza (ORA-4): [{classId, day, slot}], kept when it regenerates.
+    locked: jsonb('locked').notNull().default(sql`'[]'`),
+    // The draft this one was regenerated from, with its locked hours as fixed hours.
+    basedOn: text('based_on'),
+    // The last change by hand (two hours swapped): the result holds the hours as they are now.
+    editedAt: timestamp('edited_at', { withTimezone: true }),
+    editedBy: text('edited_by').references(() => users.id),
   },
   (t) => [
     tenantKey('timetable_drafts', t),
+    sameSchool('timetable_drafts_based_on_fk', { schoolId: t.schoolId, column: t.basedOn }, t),
     index('timetable_drafts_year_idx').on(t.schoolYearId),
+    index('timetable_drafts_running_idx').on(t.startedAt).where(sql`${t.status} = 'running'`),
     index('timetable_drafts_queued_idx').on(t.status).where(sql`${t.status} = 'queued'`),
     check('timetable_drafts_iterations_check', sql`${t.iterations} between 1000 and 5000000`),
     sameSchool(

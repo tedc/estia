@@ -1,6 +1,12 @@
 'use client';
 
 import {
+  ArrowClockwiseIcon,
+  ArrowsLeftRightIcon,
+  LockSimpleIcon,
+  LockSimpleOpenIcon,
+} from '@phosphor-icons/react';
+import {
   SCHOOL_PROFILES,
   type TimetableDraft,
   type TimetableDraftList,
@@ -27,13 +33,14 @@ import {
 } from '@/components/ui';
 import { useLoad } from '@/components/use-load';
 import { useCurrentYear } from '@/components/use-year';
-import { formatDate, todayIso, WEEKDAYS } from '@/lib/format';
+import { formatDate, formatInstant, todayIso, WEEKDAYS } from '@/lib/format';
 
 type Post = TimetablePlanning['posts'][number];
 type Teacher = TimetablePlanning['teachers'][number];
 type Settings = NonNullable<TimetablePlanning['settings']>;
 type Profile = (typeof SCHOOL_PROFILES)[number];
 type View = 'class' | 'teacher' | 'room';
+type DraftPlacement = TimetableDraft['placements'][number];
 
 const PROFILE_LABELS: Record<Profile, string> = {
   liceo: 'Liceo: materie distribuite nella settimana',
@@ -814,6 +821,8 @@ function DraftsBlock({
                           In vigore dal {formatDate(d.publishedFrom)}
                         </span>
                       ) : null}
+                      {d.basedOnId ? <span className="tag ink">Rigenerata</span> : null}
+                      {d.editedAt ? <span className="tag ink">Ritoccata a mano</span> : null}
                     </td>
                     <td className="r num">{d.costs?.teacherGaps ?? '–'}</td>
                     <td className="r num">{d.costs?.blocksBroken ?? '–'}</td>
@@ -847,6 +856,7 @@ function DraftsBlock({
               : undefined
           }
           onChanged={onChanged}
+          onOpen={onOpen}
         />
       ) : null}
     </Block>
@@ -858,17 +868,21 @@ function DraftView({
   days,
   slots,
   onChanged,
+  onOpen,
 }: {
   id: string;
   days: number[];
   slots: number | undefined;
   onChanged: () => void;
+  onOpen: (id: string | null) => void;
 }) {
   const { call, can } = useSession();
   const toast = useToast();
   const [view, setView] = useState<View>('class');
   const [who, setWho] = useState('');
   const [publishing, setPublishing] = useState(false);
+  // The hour picked to be swapped: the next one picked in the same class takes its lesson.
+  const [moving, setMoving] = useState<DraftPlacement | null>(null);
   const { data, error, reload } = useLoad(
     () => call(`/timetable-generator/drafts/${id}`, { schema: TimetableDraftSchema }),
     [call, id],
@@ -891,6 +905,61 @@ function DraftView({
         ? p.teachers.some((t) => t.id === current)
         : p.roomId === current,
   );
+
+  const draft = data;
+  // Changes by hand: only the presidenza, only in the class view; a published draft keeps its hours.
+  const editable = can.presidenza && view === 'class';
+  const swappable = editable && !draft.publishedFrom;
+  const hourName = (p: DraftPlacement) => `${WEEKDAYS[p.day]} ${p.slot}ª ora, ${p.subjectName}`;
+
+  async function swapWith(target: DraftPlacement) {
+    if (!moving) return;
+    const ok = await toast.run(
+      () =>
+        call(`/timetable-generator/drafts/${id}/swap`, {
+          method: 'POST',
+          body: {
+            classGroupId: moving.classGroupId,
+            from: { day: moving.day, slot: moving.slot },
+            to: { day: target.day, slot: target.slot },
+          },
+        }),
+      'Ore scambiate',
+    );
+    setMoving(null);
+    if (ok) {
+      void reload();
+      onChanged();
+    }
+  }
+
+  async function toggleLock(p: DraftPlacement) {
+    const same = (h: { classGroupId: string; day: number; slot: number }) =>
+      h.classGroupId === p.classGroupId && h.day === p.day && h.slot === p.slot;
+    const hours = p.locked
+      ? draft.locked.filter((h) => !same(h))
+      : [...draft.locked, { classGroupId: p.classGroupId, day: p.day, slot: p.slot }];
+    const ok = await toast.run(
+      () => call(`/timetable-generator/drafts/${id}/locks`, { method: 'POST', body: { hours } }),
+      p.locked ? 'Ora sbloccata' : 'Ora bloccata',
+    );
+    if (ok) void reload();
+  }
+
+  async function regenerate() {
+    const ok = await toast.run(
+      () =>
+        call(`/timetable-generator/drafts/${id}/regenerate`, {
+          method: 'POST',
+          body: {},
+        }),
+      'Nuova bozza in preparazione',
+    );
+    if (ok) {
+      onOpen(null);
+      onChanged();
+    }
+  }
 
   async function publish(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -942,12 +1011,38 @@ function DraftView({
             options={options.map(([k, v]) => [k, v] as const)}
           />
         ) : null}
+        {can.presidenza ? (
+          <button type="button" className="btn line" onClick={() => void regenerate()}>
+            <ArrowClockwiseIcon aria-hidden="true" />
+            {data.locked.length > 0
+              ? `Rigenera tenendo ${data.locked.length === 1 ? 'l’ora bloccata' : `le ${data.locked.length} ore bloccate`}`
+              : 'Rigenera'}
+          </button>
+        ) : null}
         {can.presidenza && data.ok && !data.publishedFrom ? (
           <button type="button" className="btn accent" onClick={() => setPublishing(true)}>
             Pubblica
           </button>
         ) : null}
       </div>
+      {data.editedAt ? (
+        <p className="label">Ritoccata a mano, l’ultima volta il {formatInstant(data.editedAt)}.</p>
+      ) : null}
+      {editable ? (
+        <p className="label">
+          {swappable
+            ? '«Sposta» su un’ora e poi «Scambia» su un’altra della stessa classe: le due lezioni si scambiano, se nessuna regola rigida si rompe. Le ore bloccate restano ferme anche quando rigeneri.'
+            : 'La bozza è in vigore: blocca le ore da tenere e rigenera per cambiarla.'}
+        </p>
+      ) : null}
+      {moving ? (
+        <div className="callout" role="status">
+          <strong>Sposti {hourName(moving)}</strong>: scegli l’ora con cui scambiarla.{' '}
+          <button type="button" className="btn small ghost" onClick={() => setMoving(null)}>
+            Annulla
+          </button>
+        </div>
+      ) : null}
       {options.length === 0 ? (
         <p className="empty">Nessuna lezione in un’aula speciale in questa bozza.</p>
       ) : (
@@ -968,6 +1063,25 @@ function DraftView({
                   {view === 'teacher' ? p.subjectName : p.teachers.map((t) => t.name).join(', ')}
                   {p.roomName && view !== 'room' ? `, ${p.roomName}` : ''}
                 </span>
+                {p.locked ? (
+                  <>
+                    <br />
+                    <span className="tag ink">
+                      <LockSimpleIcon aria-hidden="true" /> Bloccata
+                    </span>
+                  </>
+                ) : null}
+                {editable ? (
+                  <HourActions
+                    placement={p}
+                    name={hourName(p)}
+                    swappable={swappable}
+                    moving={moving}
+                    onMove={setMoving}
+                    onSwap={(target) => void swapWith(target)}
+                    onLock={(target) => void toggleLock(target)}
+                  />
+                ) : null}
               </>
             ),
           }))}
@@ -993,5 +1107,73 @@ function DraftView({
         </Dialog>
       ) : null}
     </div>
+  );
+}
+
+/** The buttons of an hour of a draft: pick it to swap, swap with the picked one, lock it. */
+function HourActions({
+  placement: p,
+  name,
+  swappable,
+  moving,
+  onMove,
+  onSwap,
+  onLock,
+}: {
+  placement: DraftPlacement;
+  name: string;
+  swappable: boolean;
+  moving: DraftPlacement | null;
+  onMove: (p: DraftPlacement | null) => void;
+  onSwap: (p: DraftPlacement) => void;
+  onLock: (p: DraftPlacement) => void;
+}) {
+  const picked = moving?.day === p.day && moving.slot === p.slot;
+  return (
+    <span className="actions" style={{ marginTop: 4 }}>
+      {swappable && !p.locked ? (
+        moving ? (
+          picked ? (
+            <button type="button" className="btn small ghost" onClick={() => onMove(null)}>
+              Annulla
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="btn small line"
+              aria-label={`Scambia con ${name}`}
+              onClick={() => onSwap(p)}
+            >
+              <ArrowsLeftRightIcon aria-hidden="true" /> Scambia
+            </button>
+          )
+        ) : (
+          <button
+            type="button"
+            className="btn small line"
+            aria-label={`Sposta ${name}`}
+            onClick={() => onMove(p)}
+          >
+            <ArrowsLeftRightIcon aria-hidden="true" /> Sposta
+          </button>
+        )
+      ) : null}
+      {!moving ? (
+        <button
+          type="button"
+          className="btn small ghost"
+          aria-pressed={p.locked}
+          aria-label={p.locked ? `Sblocca ${name}` : `Blocca ${name}`}
+          onClick={() => onLock(p)}
+        >
+          {p.locked ? (
+            <LockSimpleOpenIcon aria-hidden="true" />
+          ) : (
+            <LockSimpleIcon aria-hidden="true" />
+          )}
+          {p.locked ? 'Sblocca' : 'Blocca'}
+        </button>
+      ) : null}
+    </span>
   );
 }

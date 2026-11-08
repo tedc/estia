@@ -1,11 +1,19 @@
 import { type Database, timetableDrafts, withTenant } from '@registro/db';
 import { type Id, type SolverInput, solveTimetable } from '@registro/domain';
-import { and, eq, sql } from 'drizzle-orm';
+import { and, eq, lt, sql } from 'drizzle-orm';
 
 export interface DraftReport {
   done: number;
   failed: number;
+  /** Drafts left running by a worker that stopped, put back in the queue. */
+  requeued: number;
 }
+
+/**
+ * A draft takes seconds (5 000 000 moves ≈ 30 s for 20 classes): one still running after this
+ * long was left by a worker that stopped, and goes back in the queue (ORA-4).
+ */
+export const STALE_DRAFT_MS = 10 * 60 * 1000;
 
 /**
  * Generates the timetable drafts waiting in the queue (ORA-3), school by school inside
@@ -14,9 +22,36 @@ export interface DraftReport {
  */
 export async function generateQueuedDrafts(
   db: Database,
-  options: { onlySchools?: readonly string[]; limit?: number } = {},
+  options: {
+    onlySchools?: readonly string[];
+    limit?: number;
+    staleAfterMs?: number;
+    now?: Date;
+  } = {},
 ): Promise<DraftReport> {
-  const report: DraftReport = { done: 0, failed: 0 };
+  const report: DraftReport = { done: 0, failed: 0, requeued: 0 };
+  const startedBefore = new Date(
+    (options.now ?? new Date()).getTime() - (options.staleAfterMs ?? STALE_DRAFT_MS),
+  );
+  const stale = (
+    await db.execute<{ id: string }>(
+      sql`select registro_schools_with_stale_timetable_drafts(${startedBefore.toISOString()}::timestamptz) as id`,
+    )
+  ).rows
+    .map((r) => r.id)
+    .filter((id) => !options.onlySchools || options.onlySchools.includes(id));
+  for (const schoolId of stale) {
+    const back = await withTenant(db, schoolId as Id<'school'>, (tx) =>
+      tx
+        .update(timetableDrafts)
+        .set({ status: 'queued', startedAt: null })
+        .where(
+          and(eq(timetableDrafts.status, 'running'), lt(timetableDrafts.startedAt, startedBefore)),
+        )
+        .returning({ id: timetableDrafts.id }),
+    );
+    report.requeued += back.length;
+  }
   const schools = (
     await db.execute<{ id: string }>(
       sql`select registro_schools_with_queued_timetable_drafts() as id`,

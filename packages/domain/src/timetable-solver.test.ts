@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   dayLengths,
   matchRooms,
@@ -6,6 +6,9 @@ import {
   type SolverLesson,
   solveTimetable,
 } from './timetable-solver';
+
+// Seconds of search each: on a busy machine (tests of every package side by side) 5 s is short.
+vi.setConfig({ testTimeout: 30_000 });
 
 /**
  * An invented vocational school (alberghiero): three classes of 32 hours, short week with two
@@ -212,6 +215,59 @@ describe('solveTimetable', () => {
     expect(result.ok).toBe(false);
     expect(result.setup).toEqual([
       { kind: 'rooms_insufficient', roomIds: ['lab1'], hours: 8, capacity: 4 },
+    ]);
+  });
+});
+
+describe('solveTimetable with fixed hours (ORA-4)', () => {
+  it('keeps the fixed hours where they are and still builds a valid timetable', () => {
+    const fixed = [
+      { lessonId: '1A_ita', day: 1, slot: 1 },
+      { lessonId: '1A_ita', day: 3, slot: 2 },
+      { lessonId: '1B_mat', day: 2, slot: 4 },
+    ];
+    const r = solveTimetable(school({ fixed, iterations: 40_000 }));
+    expect(r.setup).toEqual([]);
+    expect(r.ok).toBe(true);
+    for (const f of fixed) expect(r.placements).toContainEqual(expect.objectContaining(f));
+    expect(r.placements.filter((p) => p.lessonId === '1A_ita')).toHaveLength(4);
+  });
+
+  it('checks a timetable as it is with every hour fixed and no moves', () => {
+    const first = solveTimetable(school({ iterations: 10_000 }));
+    const again = solveTimetable(
+      school({
+        iterations: 0,
+        fixed: first.placements.map((p) => ({ lessonId: p.lessonId, day: p.day, slot: p.slot })),
+      }),
+    );
+    expect(again.placements.map((p) => [p.lessonId, p.day, p.slot])).toEqual(
+      first.placements.map((p) => [p.lessonId, p.day, p.slot]),
+    );
+    expect(again.violations).toEqual(first.violations);
+    expect(again.costs).toEqual(first.costs);
+  });
+
+  it('says before generating when fixed hours do not fit', () => {
+    const r = solveTimetable(
+      school({
+        fixed: [
+          { lessonId: 'nope', day: 1, slot: 1 },
+          { lessonId: '1A_rel', day: 1, slot: 8 },
+          { lessonId: '1A_rel', day: 1, slot: 2 },
+          { lessonId: '1A_ita', day: 1, slot: 2 },
+          { lessonId: '1A_sto', day: 1, slot: 3 },
+          { lessonId: '1A_sto', day: 1, slot: 4 },
+          { lessonId: '1A_sto', day: 1, slot: 5 },
+        ],
+      }),
+    );
+    expect(r.ok).toBe(false);
+    expect(r.setup).toEqual([
+      { kind: 'fixed_unknown_lesson', lessonId: 'nope' },
+      { kind: 'fixed_outside_day', lessonId: '1A_rel', day: 1, slot: 8 },
+      { kind: 'fixed_twice', lessonId: '1A_ita', day: 1, slot: 2 },
+      { kind: 'fixed_over_hours', lessonId: '1A_sto', fixed: 3, hours: 2 },
     ]);
   });
 });

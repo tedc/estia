@@ -3,19 +3,35 @@ import { Injectable } from '@nestjs/common';
 import type {
   CreatedResponse,
   CreateTimetableDraft,
+  LockTimetableHours,
   PublishTimetableDraft,
+  RegenerateTimetableDraft,
+  SwapTimetableHours,
   TimetableDraft,
   TimetableDraftList,
   TimetableDraftSummary,
 } from '@registro/contracts';
-import { schoolYears, teachings, timetableDrafts, timetableEntries, users } from '@registro/db';
+import {
+  schoolYears,
+  type TenantTransaction,
+  teachings,
+  timetableDrafts,
+  timetableEntries,
+  users,
+} from '@registro/db';
 import {
   addDays,
+  carryLocks,
+  type DraftHour,
+  describeLostLock,
   describeSetup,
+  describeSwapRefusal,
   describeViolation,
   newId,
   type SolverInput,
   type SolverResult,
+  solveTimetable,
+  swapHours,
 } from '@registro/domain';
 import { and, desc, eq, gte, inArray, isNull, lte, notInArray, or } from 'drizzle-orm';
 import { ADMIN_ROLES, hasCapability, requireAnyRole } from '../common/access';
@@ -26,6 +42,7 @@ import { namesOf, prepareFrom } from './prepare';
 import { readPlanning } from './timetable-planning.service';
 
 type DraftRow = typeof timetableDrafts.$inferSelect;
+type Tx = TenantTransaction;
 
 /**
  * Drafts of the timetable (ORA-3): the presidenza asks, the worker generates, everyone in the
@@ -40,18 +57,7 @@ export class TimetableDraftsService {
     const id = newId('timetableDraft');
     const seed = input.seed ?? randomInt(0, 2_147_483_647);
     return this.actions.write(ctx, async (tx) => {
-      const planning = await readPlanning(tx, input.schoolYearId);
-      const prepared = prepareFrom(planning, { seed, iterations: input.iterations });
-      if (!prepared)
-        throw unprocessable(
-          'settings_required',
-          'Prima imposta la settimana della scuola per il generatore dell’orario.',
-        );
-      if (prepared.problems.length > 0)
-        throw unprocessable(
-          'data_incomplete',
-          `Completa prima i dati del generatore (${prepared.problems.length} da sistemare).`,
-        );
+      const { prepared } = await prepareDraft(tx, input.schoolYearId, seed, input.iterations);
       await tx.insert(timetableDrafts).values({
         id,
         schoolId: ctx.schoolId,
@@ -68,6 +74,156 @@ export class TimetableDraftsService {
           action: 'timetable_draft.create',
           targetId: id,
           details: { schoolYearId: input.schoolYearId, seed, iterations: input.iterations },
+        },
+      };
+    });
+  }
+
+  /**
+   * «Rigenera» (ORA-4): a new draft from today's data, the locked hours of this one fixed where
+   * they are. Locked hours whose lesson is gone, or that no longer fit the week, are refused with
+   * their reasons, before the worker starts.
+   */
+  regenerate(
+    ctx: SchoolContext,
+    id: string,
+    input: RegenerateTimetableDraft,
+  ): Promise<CreatedResponse> {
+    requirePresidenza(ctx);
+    const nextId = newId('timetableDraft');
+    const seed = input.seed ?? randomInt(0, 2_147_483_647);
+    return this.actions.write(ctx, async (tx) => {
+      const [from] = await tx.select().from(timetableDrafts).where(eq(timetableDrafts.id, id));
+      if (!from) throw notFound('draft_not_found', 'Bozza inesistente.');
+      const result = from.result as SolverResult | null;
+      if (from.status !== 'done' || !result)
+        throw unprocessable('draft_not_ready', 'La bozza non è ancora stata generata.');
+      const iterations = input.iterations ?? from.iterations;
+      const { planning, prepared } = await prepareDraft(tx, from.schoolYearId, seed, iterations);
+      const locked = from.locked as DraftHour[];
+      const { fixed, lost } = carryLocks(
+        {
+          input: from.input as SolverInput,
+          lessonPosts: from.lessonPosts as Record<string, string[]>,
+          placements: result.placements,
+          locked,
+        },
+        prepared.lessonPosts,
+      );
+      const names = namesOf(planning, prepared.lessonPosts);
+      if (lost.length > 0)
+        throw unprocessable(
+          'locked_hours_lost',
+          lost.map((h) => describeLostLock(h, names)).join(' '),
+        );
+      const solverInput: SolverInput = { ...prepared.input, ...(fixed.length ? { fixed } : {}) };
+      // Without moves the generator only checks the data, the fixed hours with them.
+      const setup = fixed.length ? solveTimetable({ ...solverInput, iterations: 0 }).setup : [];
+      const fixedProblems = setup.filter((p) => p.kind.startsWith('fixed_'));
+      if (fixedProblems.length > 0)
+        throw unprocessable(
+          'locked_hours_invalid',
+          fixedProblems.map((p) => describeSetup(p, names)).join(' '),
+        );
+      await tx.insert(timetableDrafts).values({
+        id: nextId,
+        schoolId: ctx.schoolId,
+        schoolYearId: from.schoolYearId,
+        seed,
+        iterations,
+        input: solverInput,
+        lessonPosts: prepared.lessonPosts,
+        locked,
+        basedOn: from.id,
+        requestedBy: ctx.userId,
+      });
+      return {
+        result: { id: nextId },
+        record: {
+          action: 'timetable_draft.regenerate',
+          targetId: nextId,
+          details: { basedOn: from.id, seed, iterations, locked: locked.length },
+        },
+      };
+    });
+  }
+
+  /**
+   * A change by hand (ORA-4): two hours of the same class exchange their lessons. Refused when it
+   * breaks a hard rule the draft did not break already, with the rules as in the report; the
+   * costs are counted again. A published draft no longer changes: regenerate it instead.
+   */
+  swap(ctx: SchoolContext, id: string, input: SwapTimetableHours): Promise<CreatedResponse> {
+    requirePresidenza(ctx);
+    return this.actions.write(ctx, async (tx) => {
+      const draft = await readyDraft(tx, id);
+      if (draft.publishedFrom)
+        throw unprocessable(
+          'already_published',
+          'La bozza è già in vigore: rigenerala e pubblica la nuova.',
+        );
+      const solverInput = draft.input as SolverInput;
+      const result = draft.result as SolverResult;
+      const outcome = swapHours(
+        solverInput,
+        result.placements,
+        draft.locked as DraftHour[],
+        { classId: input.classGroupId, ...input.from },
+        input.to,
+      );
+      if (!outcome.ok) {
+        const planning = await readPlanning(tx, draft.schoolYearId);
+        const names = namesOf(planning, draft.lessonPosts as Record<string, string[]>);
+        const code =
+          outcome.problem === 'breaks_rules' || outcome.problem === 'setup'
+            ? 'swap_breaks_rules'
+            : outcome.problem;
+        throw unprocessable(code, describeSwapRefusal(outcome, names));
+      }
+      await tx
+        .update(timetableDrafts)
+        .set({ result: outcome.result, editedAt: new Date(), editedBy: ctx.userId })
+        .where(eq(timetableDrafts.id, id));
+      return {
+        result: { id },
+        record: {
+          action: 'timetable_draft.swap',
+          targetId: id,
+          details: { classGroupId: input.classGroupId, from: input.from, to: input.to },
+        },
+      };
+    });
+  }
+
+  /** The locked hours of a draft, all of them: they stay where they are when it regenerates. */
+  lock(ctx: SchoolContext, id: string, input: LockTimetableHours): Promise<CreatedResponse> {
+    requirePresidenza(ctx);
+    return this.actions.write(ctx, async (tx) => {
+      const draft = await readyDraft(tx, id);
+      const solverInput = draft.input as SolverInput;
+      const classOf = new Map(solverInput.lessons.map((l) => [l.id, l.classId]));
+      const cells = new Set(
+        (draft.result as SolverResult).placements.map(
+          (p) => `${classOf.get(p.lessonId)}|${p.day}|${p.slot}`,
+        ),
+      );
+      const seen = new Set<string>();
+      const locked: DraftHour[] = [];
+      for (const h of input.hours) {
+        const key = `${h.classGroupId}|${h.day}|${h.slot}`;
+        if (!cells.has(key))
+          throw unprocessable('hour_not_found', 'Quell’ora non c’è nella giornata della classe.');
+        if (seen.has(key)) continue;
+        seen.add(key);
+        locked.push({ classId: h.classGroupId, day: h.day, slot: h.slot });
+      }
+      await tx.update(timetableDrafts).set({ locked }).where(eq(timetableDrafts.id, id));
+      return {
+        result: { id },
+        record: {
+          action: 'timetable_draft.lock',
+          targetId: id,
+          details: { locked: locked.length },
         },
       };
     });
@@ -103,6 +259,8 @@ export class TimetableDraftsService {
       const lessons = new Map(input.lessons.map((l) => [l.id, l]));
       const subjects = new Map(planning.posts.map((p) => [p.subjectId, p.subjectName]));
       const rooms = new Map(planning.rooms.map((r) => [r.id, r.name]));
+      const locked = row.d.locked as DraftHour[];
+      const isLocked = new Set(locked.map((h) => `${h.classId}|${h.day}|${h.slot}`));
       return {
         ...summaryOf(row.d, row.by),
         setup: (result?.setup ?? []).map((p) => describeSetup(p, names)),
@@ -122,9 +280,11 @@ export class TimetableDraftsService {
               teachers: lesson.teacherIds.map((t) => ({ id: t, name: names.teacherOf(t) })),
               roomId: p.roomId,
               roomName: p.roomId ? (rooms.get(p.roomId) ?? 'Aula') : null,
+              locked: isLocked.has(`${lesson.classId}|${p.day}|${p.slot}`),
             },
           ];
         }),
+        locked: locked.map((h) => ({ classGroupId: h.classId, day: h.day, slot: h.slot })),
       };
     });
   }
@@ -243,6 +403,36 @@ export class TimetableDraftsService {
   }
 }
 
+/** The input of a new draft from today's data of the year, or why it cannot be asked yet. */
+async function prepareDraft(tx: Tx, schoolYearId: string, seed: number, iterations: number) {
+  const planning = await readPlanning(tx, schoolYearId);
+  const prepared = prepareFrom(planning, { seed, iterations });
+  if (!prepared)
+    throw unprocessable(
+      'settings_required',
+      'Prima imposta la settimana della scuola per il generatore dell’orario.',
+    );
+  if (prepared.problems.length > 0)
+    throw unprocessable(
+      'data_incomplete',
+      `Completa prima i dati del generatore (${prepared.problems.length} da sistemare).`,
+    );
+  return { planning, prepared };
+}
+
+/** A generated draft, locked for the change. */
+async function readyDraft(tx: Tx, id: string): Promise<DraftRow> {
+  const [draft] = await tx
+    .select()
+    .from(timetableDrafts)
+    .where(eq(timetableDrafts.id, id))
+    .for('update');
+  if (!draft) throw notFound('draft_not_found', 'Bozza inesistente.');
+  if (draft.status !== 'done' || !draft.result)
+    throw unprocessable('draft_not_ready', 'La bozza non è ancora stata generata.');
+  return draft;
+}
+
 function requirePresidenza(ctx: SchoolContext) {
   if (!hasCapability(ctx, 'presidenza'))
     throw forbidden('role_required', 'Il tuo ruolo non permette questa operazione.');
@@ -262,5 +452,7 @@ function summaryOf(d: DraftRow, requestedByName: string): TimetableDraftSummary 
     costs: result ? result.costs : null,
     violationCount: result?.violations.length ?? 0,
     publishedFrom: d.publishedFrom,
+    basedOnId: d.basedOn,
+    editedAt: d.editedAt?.toISOString() ?? null,
   };
 }
