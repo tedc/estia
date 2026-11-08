@@ -3,6 +3,7 @@ import {
   checkTrip,
   checkTripApproval,
   classAwayOnTrip,
+  extraCompanionsForDisability,
   requiredCompanions,
   tripSlotsOn,
 } from './trips';
@@ -47,16 +48,33 @@ describe('requiredCompanions and approval', () => {
     expect(requiredCompanions(16, 10)).toBe(2);
     expect(requiredCompanions(21, 10)).toBe(3);
     expect(
-      checkTripApproval({ authorised: 16, companions: 1, studentsPerCompanion: 15 }),
+      checkTripApproval({
+        authorised: 16,
+        companions: 1,
+        studentsPerCompanion: 15,
+        disabilityCompanionRatio: 1,
+      }),
     ).toMatchObject({
       reason: 'not_enough_companions',
     });
     expect(
-      checkTripApproval({ authorised: 0, companions: 2, studentsPerCompanion: 15 }),
+      checkTripApproval({
+        authorised: 0,
+        companions: 2,
+        studentsPerCompanion: 15,
+        disabilityCompanionRatio: 1,
+      }),
     ).toMatchObject({
       reason: 'no_authorised_participants',
     });
-    expect(checkTripApproval({ authorised: 16, companions: 2, studentsPerCompanion: 15 })).toEqual({
+    expect(
+      checkTripApproval({
+        authorised: 16,
+        companions: 2,
+        studentsPerCompanion: 15,
+        disabilityCompanionRatio: 1,
+      }),
+    ).toEqual({
       ok: true,
     });
   });
@@ -88,12 +106,39 @@ describe('classAwayOnTrip', () => {
 
 describe('companions for participants with a disability', () => {
   it('asks one more companion for each participant with a PEI', () => {
-    const draft = { authorised: 10, companions: 1, studentsPerCompanion: 15 };
+    const draft = {
+      authorised: 10,
+      companions: 1,
+      studentsPerCompanion: 15,
+      disabilityCompanionRatio: 1,
+    };
     expect(checkTripApproval(draft)).toEqual({ ok: true });
     expect(checkTripApproval({ ...draft, withDisability: 1 })).toEqual({
       ok: false,
       reason: 'extra_companion_required',
     });
     expect(checkTripApproval({ ...draft, companions: 2, withDisability: 1 })).toEqual({ ok: true });
+  });
+
+  it('follows the ratio the school chose, or adds none', () => {
+    const draft = { authorised: 10, companions: 2, studentsPerCompanion: 15, withDisability: 3 };
+    expect(checkTripApproval({ ...draft, disabilityCompanionRatio: 1 })).toEqual({
+      ok: false,
+      reason: 'extra_companion_required',
+    });
+    expect(checkTripApproval({ ...draft, disabilityCompanionRatio: 3 })).toEqual({ ok: true });
+    expect(checkTripApproval({ ...draft, disabilityCompanionRatio: 2 })).toMatchObject({
+      reason: 'extra_companion_required',
+    });
+    expect(checkTripApproval({ ...draft, companions: 1, disabilityCompanionRatio: null })).toEqual({
+      ok: true,
+    });
+  });
+
+  it('counts the extra companions', () => {
+    expect(extraCompanionsForDisability(0, 1)).toBe(0);
+    expect(extraCompanionsForDisability(3, 1)).toBe(3);
+    expect(extraCompanionsForDisability(3, 2)).toBe(2);
+    expect(extraCompanionsForDisability(5, null)).toBe(0);
   });
 });

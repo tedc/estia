@@ -46,6 +46,7 @@ import { badRequest, forbidden, notFound, unprocessable } from '../common/api-er
 import { publishConsentForm } from '../consents/consents.service';
 import { cancellationBy, cancellationOf } from '../register/cancellation';
 import type { SchoolContext } from '../school-context/school-context';
+import { disabilityCompanionRatioOf } from '../school-settings/criteria';
 
 const REFUSALS = {
   dates_out_of_order: 'La fine non può precedere l’inizio.',
@@ -54,7 +55,7 @@ const REFUSALS = {
   no_authorised_participants: 'Nessun partecipante ha ancora l’autorizzazione.',
   not_enough_companions: 'Gli accompagnatori non bastano per i partecipanti autorizzati.',
   extra_companion_required:
-    'Serve un accompagnatore in più per ogni partecipante con disabilità: aggiungilo prima di approvare.',
+    'Servono accompagnatori in più per i partecipanti con disabilità, come stabilito dalla scuola: aggiungili prima di approvare.',
 } as const;
 
 type Trip = typeof fieldTrips.$inferSelect;
@@ -309,6 +310,7 @@ export class TripsService {
         companions: detail.companions.length,
         studentsPerCompanion: detail.studentsPerCompanion,
         withDisability: withPei.length,
+        disabilityCompanionRatio: await disabilityCompanionRatioOf(tx),
       });
       if (!check.ok) throw unprocessable(check.reason, REFUSALS[check.reason]);
       await tx

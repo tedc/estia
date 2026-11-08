@@ -16,6 +16,7 @@ import {
   type CoverCriterion,
   checkCoverCriteria,
   DEFAULT_COVER_CRITERIA,
+  DEFAULT_DISABILITY_COMPANION_RATIO,
   DEFAULT_HOURS_REQUIREMENTS,
   DEFAULT_QUORUM_RULES,
   DEFAULT_RISK_THRESHOLDS,
@@ -58,10 +59,13 @@ export const ORGANISATION: CriteriaGroup<OrganisationSettings> = {
   read: (s) => ({
     convocationNoticeDays: s.convocationNoticeDays,
     studentsPerCompanion: s.studentsPerCompanion,
+    tripDisabilityCompanionRatio: s.tripDisabilityCompanionRatio,
   }),
   write: (i) => ({
     convocationNoticeDays: i.convocationNoticeDays,
     studentsPerCompanion: i.studentsPerCompanion,
+    // Left out by an older client: it stays as it is (undefined is not written).
+    tripDisabilityCompanionRatio: i.tripDisabilityCompanionRatio,
   }),
 };
 
@@ -168,6 +172,12 @@ function knownCriteria(stored: readonly string[]): CoverCriterion[] {
 export async function coverCriteriaOf(tx: TenantTransaction): Promise<readonly CoverCriterion[]> {
   const school = await schoolOf(tx);
   return school ? COVER.read(school).criteria : DEFAULT_COVER_CRITERIA;
+}
+
+/** Participants with a disability per extra companion in the school of the transaction. */
+export async function disabilityCompanionRatioOf(tx: TenantTransaction): Promise<number | null> {
+  const school = await schoolOf(tx);
+  return school ? school.tripDisabilityCompanionRatio : DEFAULT_DISABILITY_COMPANION_RATIO;
 }
 
 /** The spending caps of the books in the school of the transaction. */

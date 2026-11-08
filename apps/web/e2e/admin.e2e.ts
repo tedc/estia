@@ -562,6 +562,24 @@ test('calendario e parametri: la presidenza aggiunge una chiusura e vede i param
   await page.goto('/segreteria/parametri');
   await expect(page.getByRole('heading', { name: 'Scadenze di PEI, PDP e PFI' })).toBeVisible();
   await expectAccessible(page);
+  // The extra companions for students with a disability: the school's choice, saved and kept.
+  const ratio = page.getByLabel(/Studenti con disabilità per accompagnatore in più/);
+  const saveRatio = async (value: string) => {
+    await ratio.fill(value);
+    await page
+      .locator('form')
+      .filter({ has: ratio })
+      .getByRole('button', { name: 'Salva' })
+      .click();
+    await expect(
+      page.getByRole('status').filter({ hasText: 'Regole delle uscite salvate' }).last(),
+    ).toBeVisible();
+  };
+  await expect(ratio).toHaveValue('1');
+  await saveRatio('2');
+  await page.reload();
+  await expect(ratio).toHaveValue('2');
+  await saveRatio('1');
 });
 
 test('recupero: la segreteria crea uno sportello, il docente registra un incontro, la famiglia lo vede', async ({

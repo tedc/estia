@@ -11,7 +11,10 @@ import {
 
 const DAY = '2026-11-05';
 
-/** A participant with a PEI needs one more companion; the refusal never names who. */
+/**
+ * A participant with a PEI needs the extra companions the school chose (one each by default, none
+ * automatically if the school says so); the refusal never names who.
+ */
 describe.skipIf(!HAS_TEST_DATABASE)('field trip with a participant with a disability', () => {
   let h: Harness;
   let s: SchoolFixture;
@@ -59,15 +62,36 @@ describe.skipIf(!HAS_TEST_DATABASE)('field trip with a participant with a disabi
     await h?.close();
   });
 
-  it('refuses the approval without the extra companion, then approves with it', async () => {
+  it('refuses the approval without the extra companion, as the school chose by default', async () => {
+    expect((await s.teacher.client.get('/school/organisation-settings')).json()).toMatchObject({
+      tripDisabilityCompanionRatio: 1,
+    });
     const refused = await principal.post(`/field-trips/${trip}/approve`, {});
     expect(error(refused)).toEqual([422, 'extra_companion_required']);
     expect(refused.body).not.toMatch(/Giulia|Verdi|PEI/);
+  });
+
+  it('approves with one companion once the school adds none automatically', async () => {
+    const choice = { convocationNoticeDays: 5, studentsPerCompanion: 15 };
+    expect(
+      error(
+        await s.teacher.client.post('/school/organisation-settings', {
+          ...choice,
+          tripDisabilityCompanionRatio: null,
+        }),
+      ),
+    ).toEqual([403, 'role_required']);
     await created(
-      s.teacher.client.post(`/field-trips/${trip}/companions`, {
-        teacherId: s.otherTeacher.userId,
+      principal.post('/school/organisation-settings', {
+        ...choice,
+        tripDisabilityCompanionRatio: null,
       }),
     );
+    // An older client leaving the choice out does not reset it.
+    await created(principal.post('/school/organisation-settings', choice));
+    expect((await s.teacher.client.get('/school/organisation-settings')).json()).toMatchObject({
+      tripDisabilityCompanionRatio: null,
+    });
     await created(principal.post(`/field-trips/${trip}/approve`, {}));
   });
 });

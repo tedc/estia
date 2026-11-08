@@ -36,6 +36,11 @@ export const OrganisationSettingsSchema = z.object({
   convocationNoticeDays: z.number().int().min(0).max(60),
   /** Students per accompanying teacher on a trip. */
   studentsPerCompanion: z.number().int().min(1).max(50),
+  /**
+   * Participants with a disability (PEI) per extra companion on a trip; `null` = none added
+   * automatically. Optional when writing: left out, it stays as it is (older clients).
+   */
+  tripDisabilityCompanionRatio: z.number().int().min(1).max(50).nullable().optional(),
 });
 
 /** Thresholds of the dropout-risk signals of the statistics (CAL-4). */
