@@ -37,7 +37,8 @@ pubblicazione all'albo per tipo di atto; migrazioni 0155-0156). CONF-8 fatta l'8
 delle delibere letti da tutto il personale, mai il GLO; migrazioni 0157-0158). CONF-9 fatta l'8/11
 (preavviso di convocazione per tipo di organo; migrazioni 0159-0160). CONF-10 fatta l'8/11
 (modello del verbale dello scrutinio e parole degli esiti; migrazioni 0161-0162): le schede CONF
-sono chiuse. Prossimo: SUB-6.
+sono chiuse. REG-6 fatta l'8/11 (tipi di verifica che contano scelti dalla scuola, verifiche di
+gruppo contate per studente; migrazioni 0163-0164). Prossimo: SUB-6.
 
 0. **Generatore dell'orario** (richiesta dell'umano del 4/11, `docs/plans/2026-11-04-generatore-orario.md`):
    motore (ORA-1), dati (ORA-2), bozze dal worker (ORA-3), schermata e pubblicazione

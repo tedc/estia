@@ -10,7 +10,13 @@ import {
   text,
   timestamp,
 } from 'drizzle-orm/pg-core';
-import { adultGuardianAccessEnum, annualMinutesBasisEnum, bodyKindEnum, roleEnum } from './enums';
+import {
+  adultGuardianAccessEnum,
+  annualMinutesBasisEnum,
+  assessmentKindEnum,
+  bodyKindEnum,
+  roleEnum,
+} from './enums';
 
 /** The tenant. Every tenant-scoped table references it and is protected by RLS on `school_id`. */
 export const schools = pgTable(
@@ -30,6 +36,12 @@ export const schools = pgTable(
     // Assessments (verifiche) a class may have: per day, and per week when set (null = no limit).
     maxAssessmentsPerDay: smallint('max_assessments_per_day').notNull().default(2),
     maxAssessmentsPerWeek: smallint('max_assessments_per_week'),
+    // The kinds of assessment that count in those limits (REG-6): every kind until the school
+    // chooses, e.g. only written and practical tests.
+    countedAssessmentKinds: assessmentKindEnum('counted_assessment_kinds')
+      .array()
+      .notNull()
+      .default(sql`'{written,oral,practical,graphic}'`),
     // Scrutinio proposals: decimals from which the average rounds up (0.5 = usual rounding).
     gradeProposalThreshold: numeric('grade_proposal_threshold', { precision: 3, scale: 2 })
       .notNull()

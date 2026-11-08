@@ -1,7 +1,7 @@
 import { date, index, pgTable, text } from 'drizzle-orm/pg-core';
 import { cancellationColumns, sameSchool, tenantColumns, tenantKey } from './columns';
 import { assessmentKindEnum } from './enums';
-import { classGroups, subjects } from './structure';
+import { classGroups, studyGroups, subjects } from './structure';
 import { users } from './users';
 
 /**
@@ -14,6 +14,9 @@ export const assessments = pgTable(
   {
     ...tenantColumns(),
     classGroupId: text('class_group_id').notNull(),
+    // For a study group of the class (a language, an articulation): it counts in the limits only
+    // for its members (REG-6). Null: the whole class.
+    studyGroupId: text('study_group_id'),
     subjectId: text('subject_id').notNull(),
     teacherId: text('teacher_id')
       .notNull()
@@ -30,6 +33,11 @@ export const assessments = pgTable(
       'assessments_class_group_fk',
       { schoolId: t.schoolId, column: t.classGroupId },
       classGroups,
+    ),
+    sameSchool(
+      'assessments_study_group_fk',
+      { schoolId: t.schoolId, column: t.studyGroupId },
+      studyGroups,
     ),
     sameSchool('assessments_subject_fk', { schoolId: t.schoolId, column: t.subjectId }, subjects),
   ],

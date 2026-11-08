@@ -37,7 +37,6 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | [AUTH-4](tasks/AUTH-4.md) | Adesione SPID e federazione CIE | umano | — (serve l'umano) |
 | [AUTH-7](tasks/AUTH-7.md) | Nomina del dirigente senza un dirigente uscente | umano | — (serve l'umano: amministrazione della piattaforma) |
 | [REG-3](tasks/REG-3.md) | Correzione tracciata degli argomenti di lezione | difficile | — |
-| [REG-6](tasks/REG-6.md) | Verifiche: tipi che contano e verifiche per gruppo | difficile | — |
 | [PRV-1](tasks/PRV-1.md) | La prova del compositore (`tools/verifiche`) allegata alla verifica in calendario | media | — |
 | [PRV-2](tasks/PRV-2.md) | I punteggi di «Correggi» come proposte di voto nel registro | difficile | — |
 | [REG-8](tasks/REG-8.md) | Provvedimenti: Statuto vigente dopo la L. 150/2024 | umano | — (serve un esperto: il testo vigente dello Statuto) |
@@ -295,6 +294,7 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | CONF-6: gli accompagnatori in più per gli studenti con disabilità nelle uscite li sceglie la scuola (1 per studente predefinito, vuoto = nessuno in automatico) | 2026-11-08 |
 | CONF-7: i giorni di pubblicazione all'albo per tipo di atto li sceglie la scuola (15 predefinito, chi pubblica può ancora indicarli per il singolo atto) | 2026-11-08 |
 | CONF-8: quali registri delle delibere legge tutto il personale lo sceglie la scuola (collegio, consiglio e giunta predefiniti; mai il GLO) | 2026-11-08 |
+| REG-6: i tipi di verifica che contano nei limiti li sceglie la scuola (tutti predefiniti); una verifica di gruppo conta solo per i suoi studenti | 2026-11-08 |
 | CONF-10: il modello del verbale dello scrutinio e le parole degli esiti li sceglie la scuola (vuoto = il testo del registro) | 2026-11-08 |
 | CONF-9: il preavviso di convocazione si sceglie per tipo di organo (vuoto = quello della scuola) | 2026-11-08 |
 | SUB-4: cruscotto delle supplenze per plesso («verifica la sede») e ore a disposizione con il tipo (ora «D», potenziamento, progetto) | 2026-11-07 |

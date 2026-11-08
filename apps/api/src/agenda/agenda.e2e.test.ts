@@ -34,7 +34,11 @@ describe.skipIf(!HAS_TEST_DATABASE)('agenda and assessments, end to end', () => 
     expect(check.statusCode).toBe(200);
     expect(check.json()).toEqual({
       ok: false,
-      limits: { maxPerDay: 2, maxPerWeek: null },
+      limits: {
+        maxPerDay: 2,
+        maxPerWeek: null,
+        countedKinds: ['written', 'oral', 'practical', 'graphic'],
+      },
       conflicts: [{ rule: 'per_day', limit: 2, count: 3, date: THURSDAY }],
     });
     expect(error(await s.teacher.client.post('/assessments', plan(THURSDAY)))).toEqual([

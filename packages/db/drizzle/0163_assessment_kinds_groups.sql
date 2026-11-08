@@ -1,0 +1,3 @@
+ALTER TABLE "assessments" ADD COLUMN "study_group_id" text;--> statement-breakpoint
+ALTER TABLE "schools" ADD COLUMN "counted_assessment_kinds" "assessment_kind"[] DEFAULT '{written,oral,practical,graphic}' NOT NULL;--> statement-breakpoint
+ALTER TABLE "assessments" ADD CONSTRAINT "assessments_study_group_fk" FOREIGN KEY ("school_id","study_group_id") REFERENCES "public"."study_groups"("school_id","id") ON DELETE no action ON UPDATE no action;

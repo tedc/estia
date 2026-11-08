@@ -3,6 +3,8 @@ import { ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import {
   type AlboSettings,
   AlboSettingsSchema,
+  type AssessmentSettings,
+  AssessmentSettingsSchema,
   type CommunicationSettings,
   CommunicationSettingsSchema,
   type ConvocationSettings,
@@ -44,6 +46,7 @@ import type { SchoolContext } from '../school-context/school-context';
 import { CurrentSchool, SchoolContextGuard } from '../school-context/school-context.guard';
 import {
   ALBO,
+  ASSESSMENTS,
   COMMUNICATIONS,
   CONVOCATION,
   COVER,
@@ -323,5 +326,20 @@ export class SchoolSettingsController {
     @Body(new ZodValidationPipe(ScrutinyMinutesSettingsSchema)) body: ScrutinyMinutesSettings,
   ) {
     return this.settings.updateCriteria(ctx, SCRUTINY_MINUTES, body);
+  }
+
+  /** The kinds of assessment that count in the daily and weekly limits of the agenda. */
+  @Get('assessment-settings')
+  @ApiOkResponse({ schema: openApiSchema(AssessmentSettingsSchema) })
+  assessments(@CurrentSchool() ctx: SchoolContext) {
+    return this.settings.criteria(ctx, ASSESSMENTS);
+  }
+
+  @Post('assessment-settings')
+  updateAssessments(
+    @CurrentSchool() ctx: SchoolContext,
+    @Body(new ZodValidationPipe(AssessmentSettingsSchema)) body: AssessmentSettings,
+  ) {
+    return this.settings.updateCriteria(ctx, ASSESSMENTS, body);
   }
 }

@@ -5,6 +5,18 @@ Breve: i dettagli stanno nei commit e nei documenti.
 
 
 
+## 2026-11-08: i tipi di verifica che contano e le verifiche di gruppo (REG-6)
+
+Entrato: REG-6. I tipi di verifica che contano nei limiti li sceglie la scuola
+(`schools.counted_assessment_kinds`, `GET`/`POST /school/assessment-settings`, blocco «Verifiche
+che contano nei limiti» in `/segreteria/parametri`); verifiche di gruppo (`assessments.study_group_id`,
+«Per chi» nell'agenda della classe per chi insegna a un gruppo); `checkAssessmentLoad` conta per
+studente. Migrazioni 0163-0164. Test: 6 di dominio, 2 db, e2e `reg-6` senza skip (con il rifiuto
+`study_group_not_in_class` e `studyGroupId` nell'agenda), `assessment-settings` in `criteria.e2e`;
+`pnpm check` con il database verde (api 554 test). Aperto: l'agenda di famiglie e studenti mostra
+anche le verifiche degli altri gruppi; `AgendaWeek` non segna le verifiche di gruppo; nessun e2e
+web per il blocco nuovo.
+
 ## 2026-11-08: il modello del verbale dello scrutinio lo sceglie la scuola (CONF-10)
 
 Entrato: CONF-10. Modello del verbale di scrutinio e parole degli esiti della scuola

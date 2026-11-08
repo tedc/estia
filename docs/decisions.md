@@ -2027,3 +2027,19 @@ Un segnaposto sconosciuto è rifiutato (resterebbe nel testo) e `{students}` è 
 passaggio: un nome con le graffe resta com'è. Un'etichetta che il registro aggiungerà in futuro e
 la scuola non ha scelto prende la proposta del registro. La bozza resta una bozza: il consiglio la
 corregge e la approva come prima. Migrazioni 0161-0162.
+
+## 2026-11-08 — Verifiche: i tipi che contano li sceglie la scuola, le verifiche di gruppo contano per studente (REG-6)
+
+Quali tipi di verifica contano nei limiti al giorno e alla settimana è una scelta della scuola
+(`schools.counted_assessment_kinds`, `GET`/`POST /school/assessment-settings`, presidenza, in
+«Parametri della scuola»); il valore iniziale è «tutti i tipi», cioè il comportamento di prima.
+Una verifica di un altro tipo si programma sempre. Si sceglie l'elenco dei tipi che contano, non
+di quelli esclusi: almeno uno, perché i limiti li fissa la delibera del collegio
+(`POST /school/assessment-limits`) e non si devono poter spegnere da qui. I limiti restano con la
+delibera: `assessment-settings` accetta solo `countedKinds` (campi in più si ignorano).
+Una verifica può essere di un gruppo (`assessments.study_group_id`, `POST /assessments` con
+`studyGroupId`): `checkAssessmentLoad` conta per studente, le verifiche di classe pesano su tutti,
+quelle di gruppo solo sui membri del gruppo iscritti alla classe quel giorno; il conteggio
+riportato è quello dello studente più carico. Il gruppo deve avere studenti della classe
+(`study_group_not_in_class`, 422). Il gruppo di una verifica non si cambia: si annulla e si rifà
+(nessun `GRANT UPDATE` su `study_group_id`). Migrazioni 0163-0164.

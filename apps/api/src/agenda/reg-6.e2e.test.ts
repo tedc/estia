@@ -4,7 +4,6 @@ import { addMember, created, error, type SchoolFixture, setUpSchool } from '../.
 
 const THURSDAY = '2026-10-22';
 
-// TASK REG-6: togli lo skip e fallo passare
 /**
  * The school chooses which kinds of assessment count in the daily limit (`countedKinds`); an
  * assessment of a study group (languages, articulations) counts only for its members.
@@ -62,7 +61,7 @@ describe.skipIf(!HAS_TEST_DATABASE)('assessment kinds and group assessments (REG
     await h?.close();
   });
 
-  it.skip('lets the presidenza choose the kinds that count', async () => {
+  it('lets the presidenza choose the kinds that count', async () => {
     const settings = { maxPerDay: 2, maxPerWeek: null, countedKinds: ['written', 'practical'] };
     expect(error(await s.teacher.client.post('/school/assessment-settings', settings))).toEqual([
       403,
@@ -76,7 +75,7 @@ describe.skipIf(!HAS_TEST_DATABASE)('assessment kinds and group assessments (REG
     expect((await s.teacher.client.post('/assessments/check', plan())).json().ok).toBe(true);
   });
 
-  it.skip('counts a group assessment only for the students of the group', async () => {
+  it('counts a group assessment only for the students of the group', async () => {
     // Each language group has its own written test: every student has two that day.
     await created(s.teacher.client.post('/assessments', plan({ studyGroupId: ids.german })));
     await created(s.teacher.client.post('/assessments', plan({ studyGroupId: ids.spanish })));
@@ -88,5 +87,31 @@ describe.skipIf(!HAS_TEST_DATABASE)('assessment kinds and group assessments (REG
       await s.teacher.client.post('/assessments/check', plan({ studyGroupId: ids.german }))
     ).json();
     expect(german.ok).toBe(false);
+  });
+
+  it('returns the group of each assessment in the agenda', async () => {
+    const agenda = (
+      await s.teacher.client.get(`/classes/${s.classId}/agenda?from=${THURSDAY}&to=${THURSDAY}`)
+    ).json();
+    const groups = agenda.assessments.map((a: { studyGroupId: string | null }) => a.studyGroupId);
+    expect(groups).toContain(ids.german);
+    expect(groups).toContain(ids.spanish);
+    expect(groups).toContain(null);
+  });
+
+  it('refuses a group without students of the class that day', async () => {
+    const empty = await created(
+      s.secretary.post('/study-groups', {
+        schoolYearId: s.yearId,
+        kind: 'language',
+        name: 'Cinese',
+      }),
+    );
+    for (const path of ['/assessments/check', '/assessments']) {
+      expect(error(await s.teacher.client.post(path, plan({ studyGroupId: empty })))).toEqual([
+        422,
+        'study_group_not_in_class',
+      ]);
+    }
   });
 });
