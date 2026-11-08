@@ -2667,3 +2667,32 @@ ogni lettura: una regola cambiata vale anche per i mesi passati, e la risposta d
   la loro nomina; all'inizio non contano.
 - Una supplenza che ha recuperato solo una parte dei minuti dovuti oggi non conta per niente; le
   anticipazioni (SUB-6) non contano mai. Contarle sarebbe una scelta in più della scuola.
+
+## 2026-11-08 — Il rendiconto proposto dal registro: fonti per voce, arrotondamento della scuola (COMP-4)
+
+Come collegare una nomina alle attività che il registro conosce: **per voce della contrattazione**,
+non per nomina né per classe. Ogni voce (`compensation_lines.report_sources`) dice che cosa del
+registro paga: incontri dei corsi di recupero, degli sportelli, dei corsi di potenziamento, attività
+PCTO registrate da tutor, ore eccedenti di supplenza; vuoto all'inizio, lo sceglie la scuola
+(DSGA e DS, «Ore dal registro» nel MOF) come ha deciso la contrattazione. La proposta conta ciò che
+la persona nominata ha fatto dall'inizio della nomina alla fine (o a oggi) e diventa ore intere con
+l'arrotondamento che la scuola sceglie (`schools.report_hour_rounding`: per difetto all'inizio, mai
+un'ora non svolta; all'ora più vicina; per eccesso). Regole nel dominio
+(`packages/domain/src/report-suggestions.ts`), nessuna nella web. Un'ora di supplenza è eccedente
+se non è fra le ore a disposizione del docente in quel giorno e non restituisce ore della banca;
+conta un'ora intera. Un'attività PCTO registrata per più studenti conta una volta, con le ore più
+lunghe. È solo una proposta: la persona la corregge, il DS verifica come prima. Migrazioni
+0213-0214 (due colonne, due grant di UPDATE per colonna; nessuna tabella nuova, RLS invariata).
+
+- **Da verificare** con un DS e un DSGA: quali attività si pagano davvero a ore dal fondo e da
+  quale voce. Il registro non decide nulla: ogni voce parte senza fonti.
+- **Ore del tutor PCTO**: il registro conosce le ore dell'attività dello studente, non quelle del
+  tutor. Oggi la proposta usa le ore dell'attività (una volta per attività e date, le più lunghe);
+  potrebbe servire un parametro (ore fisse per studente seguito, o niente ore e solo le date).
+- **Ore eccedenti**: un'ora liberata dalla classe del docente fuori (uscita, gita) non si riconosce
+  a posteriori e risulta eccedente; il docente corregge. Ogni supplenza conta 60 minuti, anche con
+  unità orarie più brevi: se la scuola paga i minuti effettivi va aggiunto un parametro.
+- **Sovrapposizioni**: due nomine dello stesso docente su voci con la stessa fonte propongono le
+  stesse date due volte. Se capita, servirà un legame più stretto (un corso preciso sulla nomina).
+- Il CHECK su `report_sources` elenca i valori: aggiungendone uno, la migrazione sostituisce il
+  vincolo (i valori si aggiungono in fondo a `REPORT_SOURCES`, mai rinominati).

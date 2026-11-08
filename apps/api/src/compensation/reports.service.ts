@@ -7,30 +7,44 @@ import type {
   Payroll,
   ReviewReport,
   SubmitReport,
+  SuggestedReport,
 } from '@registro/contracts';
 import {
   appointmentReports,
   compensationFunds,
   compensationLines,
+  hourBankEntries,
+  pctoActivities,
   staffAppointments,
+  staffAvailability,
+  substitutions,
+  supportCourses,
+  supportSessions,
   type TenantTransaction,
   users,
 } from '@registro/db';
 import {
   amountDue,
   grossStateCents,
+  isExtraCoverHour,
+  knownReportSources,
   newId,
+  type RegisterActivity,
   type ReportProblem,
+  type ReportSource,
   reportProblem,
   reportState,
+  type SupportCourseKind,
+  suggestReport,
   toCsv,
 } from '@registro/domain';
-import { and, asc, desc, eq, inArray, isNotNull, isNull } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, lte } from 'drizzle-orm';
 import { hasCapability, todayInItaly } from '../common/access';
 import { SchoolActions } from '../common/actions';
 import { badRequest, conflict, forbidden, notFound, unprocessable } from '../common/api-errors';
 import { cancellationBy } from '../register/cancellation';
 import type { SchoolContext } from '../school-context/school-context';
+import { reportHourRoundingOf } from '../school-settings/criteria';
 
 const REPORT_PROBLEMS: Record<ReportProblem, string> = {
   not_accepted: 'Si rendiconta una nomina accettata e non revocata.',
@@ -129,6 +143,55 @@ export class ReportsService {
           targetId: id,
           details: { appointmentId, hoursDone, dueCents },
         },
+      };
+    });
+  }
+
+  /**
+   * The report the register proposes for an appointment (COMP-4): what it knows the person did
+   * from the start of the appointment to its end (or today), of the kinds the line pays as the
+   * school chose them, in whole hours by the school's rounding. For the person, who corrects it,
+   * and for who reviews and pays it.
+   */
+  suggested(ctx: SchoolContext, appointmentId: string): Promise<SuggestedReport> {
+    return this.actions.read(ctx, async (tx) => {
+      const [row] = await tx
+        .select({ a: staffAppointments, reportSources: compensationLines.reportSources })
+        .from(staffAppointments)
+        .innerJoin(compensationLines, eq(compensationLines.id, staffAppointments.lineId))
+        .where(eq(staffAppointments.id, appointmentId));
+      const reviewer =
+        hasCapability(ctx, 'appointments.issue') || hasCapability(ctx, 'compensation.manage');
+      if (!row || (row.a.userId !== ctx.userId && !reviewer))
+        throw notFound('appointment_not_found', 'Nomina inesistente.');
+      const { a } = row;
+      const sources = knownReportSources(row.reportSources);
+      const hourRounding = await reportHourRoundingOf(tx);
+      const today = todayInItaly();
+      const period = { startsOn: a.startsOn, endsOn: a.endsOn < today ? a.endsOn : today };
+      const activities =
+        sources.length > 0 && period.startsOn <= period.endsOn
+          ? await registerActivities(tx, a.userId, sources, period)
+          : [];
+      const s = suggestReport({
+        sources,
+        period,
+        activities,
+        rounding: hourRounding,
+        appointedHours: a.basis === 'hourly' ? a.hours : null,
+      });
+      return {
+        sources,
+        hourRounding,
+        from: period.startsOn,
+        to: period.endsOn,
+        hours: a.basis === 'hourly' ? s.hours : null,
+        minutes: s.minutes,
+        overAppointed: s.overAppointed,
+        lines: s.groups,
+        activities: s.groups
+          .map((g) => `${g.label}: ${g.dates.map(shortDate).join(', ')} (${duration(g.minutes)})`)
+          .join('\n'),
       };
     });
   }
@@ -262,6 +325,154 @@ export class ReportsService {
       }));
     });
   }
+}
+
+const SOURCE_LABELS: Record<ReportSource, string> = {
+  recovery_course: 'Corso di recupero',
+  help_desk: 'Sportello',
+  enrichment: 'Corso di potenziamento',
+  pcto_tutoring: 'PCTO, tutor',
+  cover_extra_hours: 'Ore eccedenti di supplenza',
+};
+
+/** «12/10/2026». */
+const shortDate = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}`;
+
+/** «3 ore», «1 ora e 30 minuti», «45 minuti». */
+function duration(minutes: number): string {
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  const hours = h === 0 ? '' : h === 1 ? '1 ora' : `${h} ore`;
+  const mins = m === 0 ? '' : `${m} minut${m === 1 ? 'o' : 'i'}`;
+  return [hours, mins].filter(Boolean).join(' e ') || '0 minuti';
+}
+
+/**
+ * What the register knows `userId` did in the period, of the given kinds: the meetings held of
+ * their support courses, the PCTO activities they recorded as school tutor (once per activity, not
+ * per student), their hours of cover beyond the timetable (an hour each).
+ */
+async function registerActivities(
+  tx: TenantTransaction,
+  userId: string,
+  sources: readonly ReportSource[],
+  period: { startsOn: string; endsOn: string },
+): Promise<RegisterActivity[]> {
+  const out: RegisterActivity[] = [];
+  const courseKinds = sources.filter(
+    (s): s is SupportCourseKind & ReportSource =>
+      s === 'recovery_course' || s === 'help_desk' || s === 'enrichment',
+  );
+  if (courseKinds.length > 0) {
+    const sessions = await tx
+      .select({
+        kind: supportCourses.kind,
+        title: supportCourses.title,
+        date: supportSessions.date,
+        minutes: supportSessions.durationMinutes,
+      })
+      .from(supportSessions)
+      .innerJoin(supportCourses, eq(supportCourses.id, supportSessions.courseId))
+      .where(
+        and(
+          eq(supportCourses.teacherId, userId),
+          inArray(supportCourses.kind, courseKinds),
+          isNull(supportSessions.cancelledAt),
+          gte(supportSessions.date, period.startsOn),
+          lte(supportSessions.date, period.endsOn),
+        ),
+      );
+    for (const s of sessions)
+      out.push({
+        source: s.kind,
+        label: `${SOURCE_LABELS[s.kind]} «${s.title}»`,
+        date: s.date,
+        minutes: s.minutes,
+      });
+  }
+  if (sources.includes('pcto_tutoring')) {
+    const rows = await tx
+      .select({
+        activity: pctoActivities.activity,
+        startsOn: pctoActivities.startsOn,
+        endsOn: pctoActivities.endsOn,
+        minutes: pctoActivities.minutes,
+      })
+      .from(pctoActivities)
+      .where(
+        and(
+          eq(pctoActivities.recordedBy, userId),
+          isNull(pctoActivities.cancelledAt),
+          gte(pctoActivities.startsOn, period.startsOn),
+          lte(pctoActivities.startsOn, period.endsOn),
+        ),
+      );
+    // The same activity recorded for each student of a group counts once, with its longest hours.
+    const once = new Map<string, (typeof rows)[number]>();
+    for (const r of rows) {
+      const key = `${r.activity.trim()}|${r.startsOn}|${r.endsOn}`;
+      const seen = once.get(key);
+      if (!seen || seen.minutes < r.minutes) once.set(key, r);
+    }
+    for (const r of once.values())
+      out.push({
+        source: 'pcto_tutoring',
+        label: `${SOURCE_LABELS.pcto_tutoring}: ${r.activity.trim()}`,
+        date: r.startsOn,
+        minutes: r.minutes,
+      });
+  }
+  if (sources.includes('cover_extra_hours')) {
+    const covers = await tx
+      .select({ id: substitutions.id, date: substitutions.date, slot: substitutions.slot })
+      .from(substitutions)
+      .where(
+        and(
+          eq(substitutions.substituteId, userId),
+          eq(substitutions.kind, 'cover'),
+          isNull(substitutions.cancelledAt),
+          gte(substitutions.date, period.startsOn),
+          lte(substitutions.date, period.endsOn),
+        ),
+      );
+    if (covers.length > 0) {
+      const recovered = new Set(
+        (
+          await tx
+            .select({ substitutionId: hourBankEntries.substitutionId })
+            .from(hourBankEntries)
+            .where(
+              and(
+                inArray(
+                  hourBankEntries.substitutionId,
+                  covers.map((c) => c.id),
+                ),
+                eq(hourBankEntries.kind, 'recovered'),
+                isNull(hourBankEntries.cancelledAt),
+              ),
+            )
+        ).map((r) => r.substitutionId),
+      );
+      const disposal = await tx
+        .select({
+          weekday: staffAvailability.weekday,
+          slot: staffAvailability.slot,
+          validFrom: staffAvailability.validFrom,
+          validTo: staffAvailability.validTo,
+        })
+        .from(staffAvailability)
+        .where(and(eq(staffAvailability.teacherId, userId), isNull(staffAvailability.cancelledAt)));
+      for (const c of covers)
+        if (isExtraCoverHour({ ...c, recovered: recovered.has(c.id) }, disposal))
+          out.push({
+            source: 'cover_extra_hours',
+            label: SOURCE_LABELS.cover_extra_hours,
+            date: c.date,
+            minutes: 60,
+          });
+    }
+  }
+  return out;
 }
 
 const euroCsv = (cents: number) => (cents / 100).toFixed(2).replace('.', ',');

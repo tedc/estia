@@ -1,18 +1,25 @@
 'use client';
 
-import { type Appointment, AppointmentSchema } from '@registro/contracts';
+import { ClipboardTextIcon } from '@phosphor-icons/react';
+import {
+  type Appointment,
+  AppointmentSchema,
+  type SuggestedReport,
+  SuggestedReportSchema,
+} from '@registro/contracts';
 import { useState } from 'react';
 import { z } from 'zod';
 import {
   APPOINTMENT_STATUS_LABELS,
   euro,
   formatDate,
+  REPORT_HOUR_ROUNDING_LABELS,
   REPORT_STATE_LABELS,
   todayIso,
 } from '@/lib/format';
 import { useSession } from './session';
 import { useToast } from './toast';
-import { Block, Dialog, ErrorNote } from './ui';
+import { Block, Dialog, ErrorNote, Loading } from './ui';
 import { useLoad } from './use-load';
 
 export const APPOINTMENT_TONE: Record<string, string> = {
@@ -187,7 +194,10 @@ export function MyAppointments() {
   );
 }
 
-/** The report of the activities done: the hours (by the hour) and what was done. */
+/**
+ * The report of the activities done: the hours (by the hour) and what was done, proposed from
+ * what the register knows (COMP-4) and corrected by the person before sending.
+ */
 function ReportDialog({
   appointment: a,
   onClose,
@@ -198,12 +208,85 @@ function ReportDialog({
   onDone: () => void;
 }) {
   const { call } = useSession();
-  const toast = useToast();
-  const [hours, setHours] = useState(a.hours ? String(a.hours) : '');
-  const [activities, setActivities] = useState('');
-  const hourly = a.basis === 'hourly';
+  const { data, error, loading } = useLoad(
+    () =>
+      call(`/appointments/${a.id}/suggested-report`, {
+        schema: SuggestedReportSchema,
+      }),
+    [call, a.id],
+  );
   return (
     <Dialog title={`Rendiconto: ${a.title}`} onClose={onClose}>
+      {loading ? (
+        <Loading rows={3} text="Cerco le ore che il registro conosce" />
+      ) : (
+        <ReportForm
+          appointment={a}
+          suggestion={error ? null : (data ?? null)}
+          suggestionFailed={Boolean(error)}
+          onDone={onDone}
+        />
+      )}
+    </Dialog>
+  );
+}
+
+function ReportForm({
+  appointment: a,
+  suggestion,
+  suggestionFailed,
+  onDone,
+}: {
+  appointment: Appointment;
+  suggestion: SuggestedReport | null;
+  suggestionFailed: boolean;
+  onDone: () => void;
+}) {
+  const { call } = useSession();
+  const toast = useToast();
+  const known = suggestion !== null && suggestion.lines.length > 0;
+  const [hours, setHours] = useState(
+    known && suggestion.hours !== null ? String(suggestion.hours) : a.hours ? String(a.hours) : '',
+  );
+  const [activities, setActivities] = useState(known ? suggestion.activities : '');
+  const hourly = a.basis === 'hourly';
+  return (
+    <>
+      {known ? (
+        <div className="callout" role="status">
+          <p style={{ display: 'flex', gap: 6, alignItems: 'center', margin: 0 }}>
+            <ClipboardTextIcon size={18} aria-hidden="true" />
+            <strong>
+              Dal registro, dal {formatDate(suggestion.from)} al {formatDate(suggestion.to)}
+              {suggestion.hours !== null ? `: ${suggestion.hours} ore` : ''}
+            </strong>
+          </p>
+          <ul className="plain">
+            {suggestion.lines.map((l) => (
+              <li key={`${l.source}-${l.label}`}>
+                {l.label}: {l.dates.map(formatDate).join(', ')}
+              </li>
+            ))}
+          </ul>
+          <small>
+            {REPORT_HOUR_ROUNDING_LABELS[suggestion.hourRounding] ?? suggestion.hourRounding}, come
+            ha scelto la scuola. Controlla e correggi prima di inviare.
+          </small>
+          {suggestion.overAppointed ? (
+            <p className="label">
+              Le ore superano quelle della nomina: si pagano al massimo quelle.
+            </p>
+          ) : null}
+        </div>
+      ) : (
+        <p className="label">
+          {suggestionFailed
+            ? 'Non riesco a leggere le ore dal registro: scrivile tu.'
+            : suggestion && suggestion.sources.length > 0
+              ? 'Il registro non conosce attività di questa nomina nel periodo: scrivile tu.'
+              : 'Per questa voce il registro non propone le ore: scrivi tu le attività.'}
+        </p>
+      )}
       <form
         className="form"
         onSubmit={async (e) => {
@@ -254,6 +337,6 @@ function ReportDialog({
           Invia il rendiconto
         </button>
       </form>
-    </Dialog>
+    </>
   );
 }

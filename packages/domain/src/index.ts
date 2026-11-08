@@ -39,6 +39,7 @@ export * from './permissions';
 export * from './presence';
 export * from './protocol';
 export * from './published-outcomes';
+export * from './report-suggestions';
 export * from './scrutiny';
 export * from './secretariat';
 export * from './sign-in';

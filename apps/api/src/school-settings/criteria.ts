@@ -4,6 +4,7 @@ import type {
   AssessmentSettings,
   ClientAccessSettings,
   CommunicationSettings,
+  CompensationReportSettings,
   ConvocationSettings,
   CoverOptionsSettings,
   CoverSettings,
@@ -76,6 +77,7 @@ import {
   DEFAULT_QUORUM_RULES,
   DEFAULT_RECOVERY_OPT_OUT_POLICY,
   DEFAULT_RELIGION_JUDGEMENT_SCALE,
+  DEFAULT_REPORT_HOUR_ROUNDING,
   DEFAULT_RISK_THRESHOLDS,
   DEFAULT_STAFF_ABSENCE_RULES,
   DEFAULT_STAFF_CERTIFICATE_POLICY,
@@ -101,7 +103,9 @@ import {
   type PublishPolicy,
   publicationDaysByKind,
   type QuorumRule,
+  REPORT_HOUR_ROUNDINGS,
   type RecoveryOptOutPolicy,
+  type ReportHourRounding,
   type RiskThresholds,
   type Role,
   SCHOOL_PUBLISH_RULES,
@@ -296,6 +300,28 @@ export const COVER: CriteriaGroup<CoverSettings> = {
   read: (s) => ({ criteria: knownCriteria(s.coverCriteria) }),
   write: (i) => ({ coverCriteria: [...i.criteria] }),
 };
+
+/**
+ * How the minutes the register knows become the whole hours of a proposed report (COMP-4).
+ * Changed by who keeps the MOF accounts with the principal: the DSGA and the principal. A value
+ * the register no longer knows reads as 'down': never an hour not done.
+ */
+export const COMPENSATION_REPORTS: CriteriaGroup<CompensationReportSettings> = {
+  action: 'school.compensation_report_settings',
+  writers: ['principal', 'dsga'],
+  read: (s) => ({
+    hourRounding: (REPORT_HOUR_ROUNDINGS as readonly string[]).includes(s.reportHourRounding)
+      ? (s.reportHourRounding as ReportHourRounding)
+      : DEFAULT_REPORT_HOUR_ROUNDING,
+  }),
+  write: (i) => ({ reportHourRounding: i.hourRounding }),
+};
+
+/** The rounding of proposed reports in the school of the transaction, for `suggestReport`. */
+export async function reportHourRoundingOf(tx: TenantTransaction): Promise<ReportHourRounding> {
+  const school = await schoolOf(tx);
+  return school ? COMPENSATION_REPORTS.read(school).hourRounding : DEFAULT_REPORT_HOUR_ROUNDING;
+}
 
 /**
  * Who decides the requests of the personnel desk: the school's choice (CONF-1). A request keeps

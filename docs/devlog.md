@@ -5,6 +5,18 @@ Breve: i dettagli stanno nei commit e nei documenti.
 
 
 
+## 2026-11-08: rendiconto precompilato dal registro (COMP-4)
+
+Entrato: COMP-4. `GET appointments/:id/suggested-report` (ore e date da corsi di recupero,
+sportelli e potenziamenti, PCTO da tutor, ore eccedenti di supplenza; `overAppointed` oltre la
+nomina), fonti scelte voce per voce (`POST compensation/lines/:id/report-sources`, in `audit_log`)
+e arrotondamento della scuola (`/school/compensation-report-settings`); «Rendiconta» parte
+compilato, MOF con «Ore dal registro» e il blocco «Rendiconti proposti dal registro». Due colonne,
+migrazioni 0213-0214. `pnpm check` verde con il database (`suggested-report.e2e.test.ts` e
+`report-sources.test.ts` compresi; dominio 652, db 186, api 729, web 15). Aperto: nessun e2e web di
+MOF e nomine, la finestra di nuova voce non mostra ancora le fonti, «Da verificare» in
+`docs/decisions.md`.
+
 ## 2026-11-08: ore eccedenti e attività aggiuntive (PERS-14)
 
 Entrato: PERS-14. Ore eccedenti e attività aggiuntive per docente e mese dagli atti (supplenze

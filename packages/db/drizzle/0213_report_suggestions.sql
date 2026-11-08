@@ -1,0 +1,4 @@
+ALTER TABLE "compensation_lines" ADD COLUMN "report_sources" text[] DEFAULT '{}' NOT NULL;--> statement-breakpoint
+ALTER TABLE "schools" ADD COLUMN "report_hour_rounding" text DEFAULT 'down' NOT NULL;--> statement-breakpoint
+ALTER TABLE "compensation_lines" ADD CONSTRAINT "compensation_lines_report_sources_check" CHECK ("compensation_lines"."report_sources" <@ '{recovery_course,help_desk,enrichment,pcto_tutoring,cover_extra_hours}'::text[]);--> statement-breakpoint
+ALTER TABLE "schools" ADD CONSTRAINT "schools_report_hour_rounding_check" CHECK ("schools"."report_hour_rounding" in ('down', 'nearest', 'up'));

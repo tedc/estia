@@ -660,6 +660,22 @@ export const APPOINTMENT_STATUS_LABELS: Record<string, string> = {
   declined: 'Rifiutata',
 };
 
+/** What the register knows that a line of the bargaining pays (COMP-4). */
+export const REPORT_SOURCE_LABELS: Record<string, string> = {
+  recovery_course: 'Incontri dei corsi di recupero',
+  help_desk: 'Incontri degli sportelli',
+  enrichment: 'Incontri dei corsi di potenziamento',
+  pcto_tutoring: 'Attività PCTO registrate da tutor',
+  cover_extra_hours: 'Ore eccedenti di supplenza',
+};
+
+/** How the minutes of a proposed report become whole hours. */
+export const REPORT_HOUR_ROUNDING_LABELS: Record<string, string> = {
+  down: 'Per difetto: mai un’ora non svolta',
+  nearest: 'All’ora più vicina',
+  up: 'Per eccesso',
+};
+
 export const REPORT_STATE_LABELS: Record<string, string> = {
   submitted: 'Rendiconto da verificare',
   approved: 'Rendiconto approvato',

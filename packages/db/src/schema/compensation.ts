@@ -96,6 +96,9 @@ export const compensationLines = pgTable(
     hours: integer('hours'),
     hourlyRateCents: integer('hourly_rate_cents'),
     amountCents: integer('amount_cents').notNull(),
+    // What the register knows that this line pays (REPORT_SOURCES of the domain, COMP-4): the
+    // report of an appointment on it is proposed from them. The school's choice; none by default.
+    reportSources: text('report_sources').array().notNull().default(sql`'{}'`),
     recordedBy: text('recorded_by')
       .notNull()
       .references(() => users.id),
@@ -103,6 +106,10 @@ export const compensationLines = pgTable(
   },
   (t) => [
     tenantKey('compensation_lines', t),
+    check(
+      'compensation_lines_report_sources_check',
+      sql`${t.reportSources} <@ '{recovery_course,help_desk,enrichment,pcto_tutoring,cover_extra_hours}'::text[]`,
+    ),
     index('compensation_lines_fund_idx').on(t.fundId),
     check('compensation_lines_title_check', sql`btrim(${t.title}) <> ''`),
     check(
