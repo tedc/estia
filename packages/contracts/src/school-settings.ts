@@ -421,3 +421,14 @@ export const SubstitutionSignatureSettingsSchema = z.object({
   lessonSignature: z.enum(SIGNATURE_CHANNELS),
 });
 export type SubstitutionSignatureSettings = z.infer<typeof SubstitutionSignatureSettingsSchema>;
+
+/**
+ * The declaration of not using a recovery course (REC-2, O.M. 92/2007, art. 7): whether a student
+ * of age declares on their own, and the days after the final scrutinio closed within which it is
+ * accepted (`null`: no deadline). Until the school chooses: yes, and no deadline.
+ */
+export const RecoveryOptOutSettingsSchema = z.object({
+  adultStudentDeclares: z.boolean(),
+  deadlineDays: z.number().int().min(1).max(120).nullable(),
+});
+export type RecoveryOptOutSettings = z.infer<typeof RecoveryOptOutSettingsSchema>;

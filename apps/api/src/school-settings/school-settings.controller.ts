@@ -35,6 +35,8 @@ import {
   OrganisationSettingsSchema,
   type PersonalMinutesSettings,
   PersonalMinutesSettingsSchema,
+  type RecoveryOptOutSettings,
+  RecoveryOptOutSettingsSchema,
   type RegisterSettings,
   RegisterSettingsSchema,
   type ReligionJudgementSettings,
@@ -87,6 +89,7 @@ import {
   MEETINGS,
   ORGANISATION,
   PERSONAL_MINUTES,
+  RECOVERY_OPT_OUT,
   REGISTER,
   RELIGION_JUDGEMENTS,
   RISK,
@@ -546,5 +549,20 @@ export class SchoolSettingsController {
     body: SubstitutionSignatureSettings,
   ) {
     return this.settings.updateCriteria(ctx, SUBSTITUTION_SIGNATURES, body);
+  }
+
+  /** Not using the recovery course: who declares when of age, and the deadline (REC-2). */
+  @Get('recovery-opt-out-settings')
+  @ApiOkResponse({ schema: openApiSchema(RecoveryOptOutSettingsSchema) })
+  recoveryOptOut(@CurrentSchool() ctx: SchoolContext) {
+    return this.settings.criteria(ctx, RECOVERY_OPT_OUT);
+  }
+
+  @Post('recovery-opt-out-settings')
+  updateRecoveryOptOut(
+    @CurrentSchool() ctx: SchoolContext,
+    @Body(new ZodValidationPipe(RecoveryOptOutSettingsSchema)) body: RecoveryOptOutSettings,
+  ) {
+    return this.settings.updateCriteria(ctx, RECOVERY_OPT_OUT, body);
   }
 }

@@ -37,6 +37,11 @@ describe('contracts repeat the domain vocabularies of the modules', () => {
     ['DEFERRED_OUTCOMES', contracts.DEFERRED_OUTCOMES, domain.DEFERRED_OUTCOMES],
     ['SUPPORT_COURSE_KINDS', contracts.SUPPORT_COURSE_KINDS, domain.SUPPORT_COURSE_KINDS],
     ['SUPPORT_OUTCOMES', contracts.SUPPORT_OUTCOMES, domain.SUPPORT_OUTCOMES],
+    [
+      'RECOVERY_OPT_OUT_DECLARERS',
+      contracts.RECOVERY_OPT_OUT_DECLARERS,
+      domain.RECOVERY_OPT_OUT_DECLARERS,
+    ],
     ['ADULT_GUARDIAN_ACCESS', contracts.ADULT_GUARDIAN_ACCESS, domain.ADULT_GUARDIAN_ACCESS],
     ['CONSENT_FORM_KINDS', contracts.CONSENT_FORM_KINDS, domain.CONSENT_FORM_KINDS],
     ['CONSENT_ANSWERS', contracts.CONSENT_ANSWERS, domain.CONSENT_ANSWERS],

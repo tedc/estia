@@ -280,6 +280,13 @@ export const SUPPORT_OUTCOMES = ['recovered', 'partially_recovered', 'not_recove
 export type SupportOutcome = (typeof SUPPORT_OUTCOMES)[number];
 
 /**
+ * Who declared that the student will not use the recovery course of a debt (REC-2): a guardian,
+ * the student of age, the office recording a declaration delivered on paper.
+ */
+export const RECOVERY_OPT_OUT_DECLARERS = ['guardian', 'student', 'office'] as const;
+export type RecoveryOptOutDeclarer = (typeof RECOVERY_OPT_OUT_DECLARERS)[number];
+
+/**
  * What the guardians of a student of age (maggiorenne) still see, as the school decides: the
  * whole record, only the communications addressed to families, nothing.
  */

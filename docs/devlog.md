@@ -5,6 +5,22 @@ Breve: i dettagli stanno nei commit e nei documenti.
 
 
 
+## 2026-11-08: rinuncia formale ai corsi di recupero (REC-2)
+
+Entrato: REC-2. `POST scrutiny-debts/:id/opt-out` (genitore, studente maggiorenne se la scuola lo
+ammette, segreteria su carta), `POST recovery-opt-outs/:id/cancel`; `optedOut` nei candidati del
+corso e in `GET students/:id/debts`; iscrizione rifiutata con `debt_opted_out`. Parametri
+`GET`/`POST school/recovery-opt-out-settings` (maggiorenne, termine in giorni). Web: carenze con la
+dichiarazione in `famiglia/[sid]/corsi` («Ritira» solo per chi l'ha presentata), rinunce e
+registrazione su carta in `recupero`, blocco in «Parametri della scuola». All'integrazione: la
+famiglia dichiara solo con la data di oggi e il termine si conta su quel giorno
+(`declared_on_not_allowed`); solo la segreteria mette una data passata. Tabella `recovery_opt_outs`
+e due colonne di `schools`, migrazioni 0202-0203. `pnpm check` verde con il database (dominio 603,
+db 172, api 687), `rec-2.e2e.test.ts` (5 casi) e `packages/db/src/recovery-opt-outs.test.ts` (3)
+verdi.
+Aperto: nessuna notifica quando la famiglia dichiara; una dichiarazione non ritira lo studente già
+iscritto al corso; forma della dichiarazione (O.M. 92/2007, art. 7) da verificare.
+
 ## 2026-11-08: monte ore personale dello studente (TT-2)
 
 Entrato: TT-2. Monte ore personale dello studente (`student_annual_minutes`, `POST/GET

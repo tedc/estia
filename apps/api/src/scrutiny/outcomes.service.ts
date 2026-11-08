@@ -45,6 +45,7 @@ import {
   type OutcomeRules,
   proposeOutcome,
   publishedOutcome,
+  type RecoveryOptOutDeclarer,
   scrutinyAverage,
   scrutinyMinutesDraft,
   tabelloneVisible,
@@ -68,6 +69,7 @@ import { cancellationBy } from '../register/cancellation';
 import type { SchoolContext } from '../school-context/school-context';
 import { publishedOutcomeRulesOf, scrutinyMinutesOf } from '../school-settings/criteria';
 import { yearValidity } from '../students/validity';
+import { standingOptOuts } from '../support/recovery-opt-out.service';
 
 const REFUSALS = {
   year_not_valid_required:
@@ -966,8 +968,13 @@ export class OutcomesService {
             ),
           )
       : [];
+    const optOuts = await standingOptOuts(
+      tx,
+      rows.map((r) => r.debt.id),
+    );
     return rows.map(({ debt, subjectName }) => {
       const result = results.find((r) => r.debtId === debt.id);
+      const optOut = optOuts.get(debt.id);
       return {
         id: debt.id,
         scrutinyId: debt.scrutinyId,
@@ -978,6 +985,15 @@ export class OutcomesService {
         note: debt.note,
         recovery: result
           ? { id: result.id, heldOn: result.heldOn, grade: result.grade, note: result.note }
+          : null,
+        optedOut: optOut !== undefined,
+        optOut: optOut
+          ? {
+              id: optOut.id,
+              declaredOn: optOut.declaredOn,
+              declaredBy: optOut.declaredBy,
+              declarer: optOut.declarer as RecoveryOptOutDeclarer,
+            }
           : null,
       };
     });

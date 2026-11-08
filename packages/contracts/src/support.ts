@@ -92,6 +92,11 @@ export const CandidateDebtSchema = z.object({
   classGroupId: z.string(),
   grade: z.number(),
   note: z.string().nullable(),
+  /** The family declared it will not use the recovery course, and on which day (REC-2). */
+  optedOut: z.boolean(),
+  optedOutOn: z.string().nullable(),
+  /** The standing declaration, to withdraw it. */
+  optOutId: z.string().nullable(),
 });
 
 export const StudentSupportSchema = z.object({

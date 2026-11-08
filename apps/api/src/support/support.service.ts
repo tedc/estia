@@ -43,6 +43,7 @@ import { SchoolActions } from '../common/actions';
 import { badRequest, conflict, forbidden, notFound, unprocessable } from '../common/api-errors';
 import { cancellationBy, cancellationOf } from '../register/cancellation';
 import type { SchoolContext } from '../school-context/school-context';
+import { standingOptOuts } from './recovery-opt-out.service';
 
 const REFUSALS = {
   subject_required: 'Corsi di recupero e sportelli riguardano una materia.',
@@ -52,6 +53,7 @@ const REFUSALS = {
   course_full: 'Il corso è al completo.',
   already_enrolled: 'Lo studente è già iscritto.',
   debt_of_other_subject: 'La carenza è di un’altra materia.',
+  debt_opted_out: 'La famiglia ha dichiarato di non avvalersi del corso per questa carenza.',
 } as const;
 
 type Course = typeof supportCourses.$inferSelect;
@@ -227,9 +229,16 @@ export class SupportService {
         ).map((e) => e.studentId),
       );
       const yearClasses = await this.classesOfYear(tx, course.schoolYearId);
-      return rows
-        .filter((r) => yearClasses.has(r.scrutiny.classGroupId) && !enrolled.has(r.debt.studentId))
-        .map((r) => ({
+      const open = rows.filter(
+        (r) => yearClasses.has(r.scrutiny.classGroupId) && !enrolled.has(r.debt.studentId),
+      );
+      const optOuts = await standingOptOuts(
+        tx,
+        open.map((r) => r.debt.id),
+      );
+      return open.map((r) => {
+        const optOut = optOuts.get(r.debt.id);
+        return {
           debtId: r.debt.id,
           studentId: r.debt.studentId,
           givenName: r.student.givenName,
@@ -237,7 +246,11 @@ export class SupportService {
           classGroupId: r.scrutiny.classGroupId,
           grade: r.debt.grade,
           note: r.debt.note,
-        }));
+          optedOut: optOut !== undefined,
+          optedOutOn: optOut?.declaredOn ?? null,
+          optOutId: optOut?.id ?? null,
+        };
+      });
     });
   }
 
@@ -285,7 +298,12 @@ export class SupportService {
         },
         enrolled: current.length,
         alreadyEnrolled: current.some((c) => c.studentId === input.studentId),
-        debt: debt ? { subjectId: debt.subjectId } : null,
+        debt: debt
+          ? {
+              subjectId: debt.subjectId,
+              optedOut: (await standingOptOuts(tx, [debt.id])).has(debt.id),
+            }
+          : null,
       });
       if (!check.ok) {
         if (selfService && check.reason === 'course_full')

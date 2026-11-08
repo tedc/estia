@@ -29,6 +29,7 @@ import { MinutesModelBlock } from './minutes-model-block';
 import { NoteCategoriesBlock } from './note-categories-block';
 import { NotificationDefaultsBlock } from './notification-defaults-block';
 import { PersonalMinutesBlock } from './personal-minutes-block';
+import { RecoveryOptOutBlock } from './recovery-opt-out-block';
 import { RegisterSettingsBlock } from './register-settings-block';
 import { ReligionJudgementsBlock } from './religion-judgements-block';
 import { RiskSettingsBlock } from './risk-settings-block';
@@ -469,6 +470,7 @@ export default function SchoolSettingsPage() {
         <DeliberationSettingsBlock />
         <ScrutinySettingsBlock />
         <MinutesModelBlock />
+        <RecoveryOptOutBlock />
         <ClientAccessBlock />
         <ReligionJudgementsBlock />
         <TabelloneSettingsBlock />

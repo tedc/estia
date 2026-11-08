@@ -2517,3 +2517,26 @@ per uno studente senza classe nell'anno è accettato senza confronto; le uscite 
 dell'orario ridotto vanno coperte dai permessi permanenti, non registrate come assenze; motivo e atto
 possono rivelare dati di salute (PEI): l'elenco è solo dell'amministrazione, valutare se la sua
 lettura vada in `audit_log`.
+
+## 2026-11-08 — Rinuncia ai corsi di recupero: un atto per carenza, regole della scuola (REC-2)
+
+La dichiarazione della famiglia di non avvalersi del corso di recupero organizzato dalla scuola
+(O.M. 92/2007, art. 7) è un atto: `recovery_opt_outs`, una valida per carenza, con data, chi l'ha
+presentata (`guardian`, `student` maggiorenne, `office` per una consegnata su carta) e
+`declared_by`; si ritira annullandola con un motivo, chi l'ha presentata o la segreteria. La
+presentano il genitore che può agire sulla carriera (stessa regola di `relationToStudent`, quindi
+mai l'escluso dal giudice, il genitore del maggiorenne solo se la scuola glielo lascia vedere), la
+segreteria per una su carta, lo studente maggiorenne se la scuola lo ammette; mai un docente. La
+data non è futura e non precede la chiusura dello scrutinio. Il genitore e lo studente dichiarano
+sempre con la data di oggi (`declared_on_not_allowed` per un'altra data) e il termine si conta su
+quel giorno: solo la segreteria, che registra una dichiarazione consegnata su carta, mette una data
+passata, che deve comunque stare nel termine. Così la famiglia non aggira il termine né scrive una
+data falsa in un atto. Finché la dichiarazione vale, la carenza non si iscrive al corso
+(`debt_opted_out`); lo studente sostiene comunque la prova. Parametri della scuola
+(`GET`/`POST school/recovery-opt-out-settings`): `adultStudentDeclares` (sì all'inizio) e
+`deadlineDays`, entro quanti giorni dalla chiusura dello scrutinio finale (nessun termine
+all'inizio). Da verificare: la forma della dichiarazione richiesta dall'O.M. 92/2007, art. 7
+(basta una dichiarazione nel registro con data e autore, o serve un modulo firmato e
+protocollato?), se lo studente maggiorenne possa dichiarare da sé, se un termine sia d'uso o
+previsto, e quale genitore dichiara (oggi chi vede la carriera, area `record`, non la regola più
+stretta delle giustificazioni).

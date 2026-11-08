@@ -137,6 +137,8 @@ import { StudentOverviewService } from './students/student-overview.service';
 import { StudentsController } from './students/students.controller';
 import { SubstitutionsController } from './substitutions/substitutions.controller';
 import { SubstitutionsService } from './substitutions/substitutions.service';
+import { RecoveryOptOutController } from './support/recovery-opt-out.controller';
+import { RecoveryOptOutService } from './support/recovery-opt-out.service';
 import { SupportController } from './support/support.controller';
 import { SupportService } from './support/support.service';
 import { TextbooksController } from './textbooks/textbooks.controller';
@@ -195,6 +197,7 @@ export class AppModule implements OnApplicationShutdown {
         CalendarController,
         OutcomesController,
         SupportController,
+        RecoveryOptOutController,
         FamiliesController,
         ConsentsController,
         TripsController,
@@ -273,6 +276,7 @@ export class AppModule implements OnApplicationShutdown {
         CalendarService,
         OutcomesService,
         SupportService,
+        RecoveryOptOutService,
         FamiliesService,
         ConsentsService,
         TripsService,

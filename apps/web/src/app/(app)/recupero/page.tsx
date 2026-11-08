@@ -12,6 +12,7 @@ import {
 import { useState } from 'react';
 import { z } from 'zod';
 import { Checkbox, DateField, SelectField } from '@/components/fields';
+import { CancelDialog } from '@/components/register/hours-table';
 import { useSession } from '@/components/session';
 import { useToast } from '@/components/toast';
 import { Block, Dialog, Empty, ErrorNote, Loading, PageHead, Scroll } from '@/components/ui';
@@ -224,9 +225,10 @@ function NewCourse({
 }
 
 function CourseDetail({ id, onChanged }: { id: string; onChanged: () => void }) {
-  const { call, myClasses } = useSession();
+  const { call, can, myClasses } = useSession();
   const toast = useToast();
-  const [dialog, setDialog] = useState<'session' | 'enroll' | null>(null);
+  const [dialog, setDialog] = useState<'session' | 'enroll' | 'optOut' | null>(null);
+  const [withdrawing, setWithdrawing] = useState<string | null>(null);
   const today = todayIso();
   const { data, error, reload } = useLoad(async () => {
     const [course, candidates] = await Promise.all([
@@ -249,6 +251,8 @@ function CourseDetail({ id, onChanged }: { id: string; onChanged: () => void }) 
   if (!data) return <Loading />;
   const c = data.course;
   const enrolled = c.enrollments.filter((e) => !e.cancellation).sort(byName);
+  const toEnroll = data.candidates.filter((d) => !d.optedOut);
+  const optedOut = data.candidates.filter((d) => d.optedOut);
   const sessions = c.sessions
     .filter((s) => !s.cancellation)
     .sort((a, b) => b.date.localeCompare(a.date));
@@ -272,34 +276,89 @@ function CourseDetail({ id, onChanged }: { id: string; onChanged: () => void }) 
         </div>
       }
     >
-      {data.candidates.length > 0 ? (
+      {toEnroll.length > 0 ? (
         <div className="callout accent" style={{ marginTop: 12 }}>
           <div style={{ flex: 1 }}>
-            {data.candidates.length === 1
+            {toEnroll.length === 1
               ? 'Uno studente ha una carenza in questa materia e non è iscritto'
-              : `${data.candidates.length} studenti hanno una carenza in questa materia e non sono iscritti`}
-            : {data.candidates.map((d) => `${d.familyName} ${d.givenName}`).join(', ')}.
+              : `${toEnroll.length} studenti hanno una carenza in questa materia e non sono iscritti`}
+            : {toEnroll.map((d) => `${d.familyName} ${d.givenName}`).join(', ')}.
           </div>
-          <button
-            type="button"
-            className="btn small"
-            onClick={async () => {
-              const ok = await toast.run(async () => {
-                for (const d of data.candidates)
-                  await call(`/support-courses/${id}/enrollments`, {
-                    method: 'POST',
-                    body: { studentId: d.studentId, debtId: d.debtId },
-                  });
-              }, 'Studenti con la carenza iscritti');
-              if (ok) {
-                void reload();
-                onChanged();
-              }
-            }}
-          >
-            Iscrivili
-          </button>
+          <div className="actions">
+            {can.office ? (
+              <button type="button" className="btn small line" onClick={() => setDialog('optOut')}>
+                Registra una rinuncia
+              </button>
+            ) : null}
+            <button
+              type="button"
+              className="btn small"
+              onClick={async () => {
+                const ok = await toast.run(async () => {
+                  for (const d of toEnroll)
+                    await call(`/support-courses/${id}/enrollments`, {
+                      method: 'POST',
+                      body: { studentId: d.studentId, debtId: d.debtId },
+                    });
+                }, 'Studenti con la carenza iscritti');
+                if (ok) {
+                  void reload();
+                  onChanged();
+                }
+              }}
+            >
+              Iscrivili
+            </button>
+          </div>
         </div>
+      ) : null}
+      {optedOut.length > 0 ? (
+        <div style={{ marginTop: 12 }}>
+          <h3 className="label">
+            Non si avvalgono del corso (dichiarazione della famiglia): sostengono comunque la prova
+          </h3>
+          <ul className="plain todo-list">
+            {optedOut.map((d) => (
+              <li key={d.debtId} className="todo">
+                <div className="what">
+                  {d.familyName} {d.givenName}
+                  <small>{d.optedOutOn ? `Dichiarato il ${formatDate(d.optedOutOn)}` : null}</small>
+                </div>
+                {can.office && d.optOutId ? (
+                  <button
+                    type="button"
+                    className="btn small ghost"
+                    onClick={() => setWithdrawing(d.optOutId)}
+                  >
+                    Ritira
+                  </button>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+      {withdrawing ? (
+        <CancelDialog
+          title="Ritira la rinuncia al corso"
+          hint="La dichiarazione resta nel registro, ritirata, con il motivo."
+          confirm="Ritira la rinuncia"
+          onClose={() => setWithdrawing(null)}
+          onConfirm={async (reason) => {
+            const ok = await toast.run(
+              () =>
+                call(`/recovery-opt-outs/${withdrawing}/cancel`, {
+                  method: 'POST',
+                  body: { reason },
+                }),
+              'Rinuncia ritirata',
+            );
+            if (ok) {
+              setWithdrawing(null);
+              void reload();
+            }
+          }}
+        />
       ) : null}
       {enrolled.length === 0 ? (
         <Empty title="Nessun iscritto.">Iscrivi gli studenti con «Iscrivi».</Empty>
@@ -435,6 +494,43 @@ function CourseDetail({ id, onChanged }: { id: string; onChanged: () => void }) 
             void act(`/support-courses/${id}/enrollments`, { studentId }, 'Studente iscritto')
           }
         />
+      ) : null}
+      {dialog === 'optOut' ? (
+        <Dialog title="Rinuncia al corso consegnata su carta" onClose={() => setDialog(null)}>
+          <form
+            className="form"
+            onSubmit={(e) => {
+              e.preventDefault();
+              const f = new FormData(e.currentTarget);
+              void act(
+                `/scrutiny-debts/${String(f.get('debtId'))}/opt-out`,
+                { declaredOn: String(f.get('declaredOn')) },
+                'Rinuncia al corso registrata',
+              );
+            }}
+          >
+            <p className="label">
+              La famiglia dichiara di non avvalersi del corso di recupero: lo studente sostiene
+              comunque la prova.
+            </p>
+            <SelectField
+              label="Studente"
+              name="debtId"
+              required
+              options={toEnroll.map((d) => [d.debtId, `${d.familyName} ${d.givenName}`] as const)}
+            />
+            <DateField
+              label="Data della dichiarazione"
+              name="declaredOn"
+              required
+              defaultValue={today}
+              max={today}
+            />
+            <button type="submit" className="btn accent" style={{ width: 'fit-content' }}>
+              Registra la rinuncia
+            </button>
+          </form>
+        </Dialog>
       ) : null}
     </Block>
   );

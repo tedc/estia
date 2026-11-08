@@ -14,3 +14,5 @@ Test di permesso negato che devono restare verdi: `apps/api/src/support/support.
 Regola di legge incerta: la forma della dichiarazione (O.M. 92/2007, art. 7) è «Da verificare»: una voce in `docs/decisions.md`.
 
 **Serve una migrazione (2026-10-21).** La dichiarazione di non avvalersi del corso (chi, quando, per quale carenza) è un atto da conservare: serve una tabella o colonne su `scrutiny_debts`. Per questo il livello è salito a `difficile`.
+
+Fatto il 8/11: `recovery_opt_outs` (una dichiarazione valida per carenza, si ritira annullandola), `POST scrutiny-debts/:id/opt-out` e `recovery-opt-outs/:id/cancel`, `optedOut` nei candidati e nelle carenze, parametri `POST school/recovery-opt-out-settings`; migrazione da generare (INTEGRATION-NOTES.md).

@@ -213,6 +213,39 @@ export const recoveryResults = pgTable(
 );
 
 /**
+ * The declaration that a student will not use the recovery course the school organises for a
+ * debt (O.M. 92/2007, art. 7; REC-2): the student still sits the recovery test. Who declared
+ * (a guardian, the student of age, the office for one delivered on paper) and on which day. An
+ * act: one standing per debt, cancelled with a reason, never edited.
+ */
+export const recoveryOptOuts = pgTable(
+  'recovery_opt_outs',
+  {
+    ...tenantColumns(),
+    debtId: text('debt_id').notNull(),
+    declaredOn: date('declared_on').notNull(),
+    declarer: text('declarer').notNull(),
+    declaredBy: text('declared_by')
+      .notNull()
+      .references(() => users.id),
+    ...cancellationColumns(),
+  },
+  (t) => [
+    tenantKey('recovery_opt_outs', t),
+    uniqueIndex('recovery_opt_outs_debt_unique').on(t.debtId).where(sql`${t.cancelledAt} is null`),
+    check(
+      'recovery_opt_outs_declarer_check',
+      sql`${t.declarer} in ('guardian', 'student', 'office')`,
+    ),
+    sameSchool(
+      'recovery_opt_outs_debt_fk',
+      { schoolId: t.schoolId, column: t.debtId },
+      scrutinyDebts,
+    ),
+  ],
+);
+
+/**
  * The elaborato critico di cittadinanza attiva of a student suspended with 6 in behaviour
  * (L. 150/2024): its topic and the council's evaluation, recorded after the scrutinio closed.
  * The September outcome needs it. An act: cancelled, never edited.
