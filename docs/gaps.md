@@ -61,7 +61,6 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 
 | ID | Scheda | Livello | Chi |
 |----|--------|---------|-----|
-| [TXT-4](tasks/TXT-4.md) | Pubblicazione delle adozioni ed esportazione per librerie ed editori | media | — |
 | [PERS-10](tasks/PERS-10.md) | Messe a disposizione (MAD) da un modulo pubblico | difficile | — |
 | [PERS-13](tasks/PERS-13.md) | Presenze del personale ATA: orario, timbrature, straordinari | difficile | — |
 | [NOT-3](tasks/NOT-3.md) | Worker: push (Web Push con VAPID) | facile | — |
@@ -295,6 +294,7 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | PERS-9: graduatorie d'istituto importate con anteprima, posti e convocazioni in ordine con le regole della scuola, email dal worker; l'accettazione crea l'account con invito, contratto, protocollo VII.1 e cattedra | 2026-11-08 |
 | PERS-11: certificati di servizio e dichiarazioni dal fascicolo, protocollati in uscita e riservati, PDF informatico con impronta o su carta come sceglie la scuola; il tipo `certificate` dello sportello lo evade la segreteria | 2026-11-08 |
 | PERS-12: decreti di assenza (PDF protocollato in uscita, riservato, nel fascicolo, uno per domanda) e conteggi per tipo di contratto nel saldo (comporto, fasce di retribuzione, primi giorni trattenuti, ferie e anzianità perse) con le regole della scuola | 2026-11-08 |
+| TXT-4: libri adottati per classe sulla pagina pubblica della scuola (solo gli approvati, mai chi li ha proposti) e CSV delle adozioni per librerie ed editori; pubblicare, prezzi, consigliati e separatore scelti dalla scuola | 2026-11-08 |
 | TXT-3: comodato d'uso dei libri: copie con inventario e stato, domande delle famiglie in graduatoria con i criteri della scuola nel suo ordine, soglia ISEE e domanda senza ISEE (fuori o in fondo) scelte dalla scuola, consegne solo su domanda accolta, restituzioni con lo stato, contributi e buoni libri | 2026-11-08 |
 | TXT-2: libri della classe per studente e famiglia (obbligatori e consigliati, formato, prezzo, totali, versione digitale), dal registro e dalla lezione per il docente; codici di attivazione visti solo da studente e famiglia; la presidenza sceglie se mostrare i consigliati e tenere i codici | 2026-11-08 |
 | TXT-1: formato dei libri (cartaceo con digitale, misto, solo digitale) e tetto ridotto per formato con le riduzioni della scuola; prospetto per anno di corso e indirizzo con esito, in CSV; delibera motivata del collegio           | 2026-11-08 |

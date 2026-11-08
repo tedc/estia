@@ -25,7 +25,7 @@ import { publicOrganigramIn } from '../organization/public-organigram';
 import type { FileStorage } from '../storage/storage';
 import { replacements } from './transparency.service';
 
-interface PublicSchool {
+export interface PublicSchool {
   id: Id<'school'>;
   name: string;
   ministryCode: string;
@@ -175,14 +175,22 @@ export class PublicPagesService {
     return { row, body: await this.storage.get(row.storageKey) };
   }
 
-  private async school(ministryCode: string): Promise<PublicSchool> {
-    const result = await this.db.execute<{ school_id: string; school_name: string }>(
-      sql`select school_id, school_name from registro_public_school(${ministryCode})`,
-    );
-    const found = result.rows[0];
-    if (!found) throw notFound('school_not_found', 'Scuola inesistente.');
-    return { id: found.school_id as Id<'school'>, name: found.school_name, ministryCode };
+  private school(ministryCode: string): Promise<PublicSchool> {
+    return publicSchool(this.db, ministryCode);
   }
+}
+
+/**
+ * A school found by its codice meccanografico, for a public page, through the narrow function
+ * `registro_public_school`: its id, to read under its tenant policies, and its name.
+ */
+export async function publicSchool(db: Database, ministryCode: string): Promise<PublicSchool> {
+  const result = await db.execute<{ school_id: string; school_name: string }>(
+    sql`select school_id, school_name from registro_public_school(${ministryCode})`,
+  );
+  const found = result.rows[0];
+  if (!found) throw notFound('school_not_found', 'Scuola inesistente.');
+  return { id: found.school_id as Id<'school'>, name: found.school_name, ministryCode };
 }
 
 /** The contents that stand: not withdrawn, not replaced, in a section that is not retired. */

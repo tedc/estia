@@ -5,6 +5,17 @@ Breve: i dettagli stanno nei commit e nei documenti.
 
 
 
+## 2026-11-08: libri adottati sulla pagina pubblica e CSV delle adozioni (TXT-4)
+
+Entrato: TXT-4. Libri adottati per classe sulla pagina pubblica (`/scuole/[codice]/libri`,
+`GET /public/schools/:codice/textbooks`) e CSV delle adozioni (`GET textbook-adoptions/export`);
+scelte della scuola in Parametri (pubblicare, prezzi, consigliati, separatore). Migrazioni 0223
+(4 colonne su `schools` e check) e 0224 (grant di colonna). `pnpm check` verde con il database:
+dominio 674, db 195 (`textbook-publication.test.ts`), api 759 (`txt-4.e2e.test.ts` 3), web 16;
+Playwright «libri di testo: la presidenza sceglie cosa pubblicare» verde in dev. Aperto: il
+tracciato AIE da verificare, «da acquistare» uguale a «obbligatorio», pubblicazione attiva
+all'inizio da confermare; «Da verificare» in `docs/decisions.md`.
+
 ## 2026-11-08: comodato d'uso dei libri e contributi (TXT-3)
 
 Entrato: TXT-3. Copie della scuola (ISBN, inventario, stato), domande delle famiglie in graduatoria

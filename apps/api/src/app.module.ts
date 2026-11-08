@@ -147,6 +147,8 @@ import { RecoveryOptOutController } from './support/recovery-opt-out.controller'
 import { RecoveryOptOutService } from './support/recovery-opt-out.service';
 import { SupportController } from './support/support.controller';
 import { SupportService } from './support/support.service';
+import { PublicTextbooksController } from './textbooks/public-textbooks.controller';
+import { PublicTextbooksService } from './textbooks/public-textbooks.service';
 import { TextbookLoansController } from './textbooks/textbook-loans.controller';
 import { TextbookLoansService } from './textbooks/textbook-loans.service';
 import { TextbooksController } from './textbooks/textbooks.controller';
@@ -223,6 +225,7 @@ export class AppModule implements OnApplicationShutdown {
         ResourcesController,
         TextbooksController,
         TextbookLoansController,
+        PublicTextbooksController,
         CompetencesController,
         CircularsController,
         PlanCycleController,
@@ -306,6 +309,7 @@ export class AppModule implements OnApplicationShutdown {
         ResourcesService,
         TextbooksService,
         TextbookLoansService,
+        PublicTextbooksService,
         CompetencesService,
         CircularsService,
         PlanCycleService,

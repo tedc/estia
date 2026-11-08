@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { parseCsv } from './csv';
 import {
+  adoptionsCsv,
   booksCost,
   capForFormats,
   capOfLevel,
@@ -11,14 +13,18 @@ import {
   DEFAULT_BOOK_LIST_OPTIONS,
   DEFAULT_FORMAT_REDUCTIONS,
   DEFAULT_TEXTBOOK_LOAN_POLICY,
+  DEFAULT_TEXTBOOK_PUBLICATION,
   isLoanOverdue,
   isReturnByDay,
   loanDueOn,
   normalizeActivationCode,
   normalizeDigitalLink,
   normalizeIsbn,
+  type PublishableAdoption,
+  publicBookLists,
   rankLoanRequests,
   studentBookList,
+  TEXTBOOK_EXPORT_HEADER,
   textbookCostsCsv,
 } from './textbooks';
 
@@ -195,6 +201,104 @@ describe('digital link and activation code', () => {
     expect(normalizeActivationCode('   ')).toBeNull();
     expect(normalizeActivationCode('AB\u000712')).toBeNull();
     expect(normalizeActivationCode('x'.repeat(101))).toBeNull();
+  });
+});
+
+const book = (over: Partial<PublishableAdoption>): PublishableAdoption => ({
+  level: 1,
+  section: 'A',
+  courseId: null,
+  courseName: null,
+  courseCode: null,
+  subjectName: 'Italiano',
+  kind: 'confirmation',
+  isbn: '9788808182272',
+  title: 'Antologia',
+  authors: 'Rossi, Bianchi',
+  publisher: 'Editrice di prova',
+  priceCents: 2550,
+  required: true,
+  status: 'approved',
+  cancelled: false,
+  ...over,
+});
+
+describe('publicBookLists', () => {
+  const books = [
+    book({ level: 2, subjectName: 'Storia', title: 'Storia 2' }),
+    book({}),
+    book({ subjectName: 'Matematica', title: 'Algebra', priceCents: 3000 }),
+    book({ title: 'Grammatica', required: false, priceCents: 1000 }),
+    book({ title: 'Proposto', status: 'proposed' }),
+    book({ title: 'Respinto', status: 'rejected' }),
+    book({ title: 'Ritirato', cancelled: true }),
+    book({ section: 'B', title: 'Senza prezzo', priceCents: null }),
+  ];
+
+  it('groups the approved books by class, in order, with the total of the required ones', () => {
+    const lists = publicBookLists(books, DEFAULT_TEXTBOOK_PUBLICATION);
+    expect(lists.map((l) => `${l.level}${l.section}`)).toEqual(['1A', '1B', '2A']);
+    expect(lists[0]?.books.map((b) => b.title)).toEqual(['Antologia', 'Grammatica', 'Algebra']);
+    expect(lists[0]?.totalCents).toBe(2550 + 3000);
+    expect(lists[1]?.totalCents).toBe(0);
+  });
+
+  it('follows the school: no prices, no recommended books, or nothing at all', () => {
+    const noPrices = publicBookLists(books, {
+      ...DEFAULT_TEXTBOOK_PUBLICATION,
+      showPrices: false,
+      showRecommended: false,
+    });
+    expect(noPrices[0]?.books.map((b) => b.title)).toEqual(['Antologia', 'Algebra']);
+    expect(noPrices.every((l) => l.totalCents === null)).toBe(true);
+    expect(noPrices.flatMap((l) => l.books).every((b) => b.priceCents === null)).toBe(true);
+    expect(publicBookLists(books, { ...DEFAULT_TEXTBOOK_PUBLICATION, published: false })).toEqual(
+      [],
+    );
+  });
+});
+
+describe('adoptionsCsv', () => {
+  it('writes one row per adopted book with the school code, the decimal comma and Sì/No', () => {
+    const csv = adoptionsCsv(
+      'RMIS00100X',
+      [
+        book({ kind: 'new_adoption', courseName: 'Liceo scientifico', courseCode: 'LI02' }),
+        book({ title: 'Proposto', status: 'proposed' }),
+        book({ title: 'Grammatica', required: false, priceCents: null }),
+      ],
+      'semicolon',
+    );
+    const rows = parseCsv(csv);
+    expect(rows[0]).toEqual([...TEXTBOOK_EXPORT_HEADER]);
+    expect(rows).toHaveLength(3);
+    // The class without a course first, then the one of the course.
+    expect(rows[1]?.slice(8)).toEqual(['Grammatica', 'Editrice di prova', '', 'No', 'No', 'Sì']);
+    expect(rows[2]).toEqual([
+      'RMIS00100X',
+      '1',
+      'A',
+      'LI02',
+      'Liceo scientifico',
+      'Italiano',
+      '9788808182272',
+      'Rossi, Bianchi',
+      'Antologia',
+      'Editrice di prova',
+      '25,50',
+      'Sì',
+      'Sì',
+      'No',
+    ]);
+  });
+
+  it('uses the separator the school chose', () => {
+    const csv = adoptionsCsv('RMIS00100X', [book({})], 'comma');
+    expect(csv.split('\r\n')[1]).toContain('"Rossi, Bianchi"');
+    expect(csv.split('\r\n')[1]).toContain('"25,50"');
+    expect(adoptionsCsv('RMIS00100X', [book({})], 'tab').split('\r\n')[0]).toContain(
+      'Codice scuola\tAnno di corso',
+    );
   });
 });
 

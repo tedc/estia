@@ -81,6 +81,8 @@ import {
   TextbookListSettingsSchema,
   type TextbookLoanSettings,
   TextbookLoanSettingsSchema,
+  type TextbookPublicationSettings,
+  TextbookPublicationSettingsSchema,
   type TripSettings,
   TripSettingsSchema,
 } from '@registro/contracts';
@@ -127,6 +129,7 @@ import {
   TEXTBOOK_CAPS,
   TEXTBOOK_LIST,
   TEXTBOOK_LOAN,
+  TEXTBOOK_PUBLICATION,
   TRIPS,
 } from './criteria';
 import { SchoolSettingsService } from './school-settings.service';
@@ -346,6 +349,22 @@ export class SchoolSettingsController {
     @Body(new ZodValidationPipe(TextbookLoanSettingsSchema)) body: TextbookLoanSettings,
   ) {
     return this.settings.updateCriteria(ctx, TEXTBOOK_LOAN, body);
+  }
+
+  /** The adopted books on the public page and the separator of their CSV (TXT-4). */
+  @Get('textbook-publication-settings')
+  @ApiOkResponse({ schema: openApiSchema(TextbookPublicationSettingsSchema) })
+  textbookPublication(@CurrentSchool() ctx: SchoolContext) {
+    return this.settings.criteria(ctx, TEXTBOOK_PUBLICATION);
+  }
+
+  @Post('textbook-publication-settings')
+  updateTextbookPublication(
+    @CurrentSchool() ctx: SchoolContext,
+    @Body(new ZodValidationPipe(TextbookPublicationSettingsSchema))
+    body: TextbookPublicationSettings,
+  ) {
+    return this.settings.updateCriteria(ctx, TEXTBOOK_PUBLICATION, body);
   }
 
   /** From what share of its students on a trip a class counts as away. */

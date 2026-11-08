@@ -1562,6 +1562,20 @@
       "when": 1794174825484,
       "tag": "0222_textbook_loans_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 223,
+      "version": "7",
+      "when": 1794175366810,
+      "tag": "0223_textbook_publication",
+      "breakpoints": true
+    },
+    {
+      "idx": 224,
+      "version": "7",
+      "when": 1794175369812,
+      "tag": "0224_textbook_publication_rls",
+      "breakpoints": true
     }
   ]
 }

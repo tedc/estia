@@ -17,6 +17,8 @@ import type {
 import {
   classGroups,
   courses,
+  schools,
+  schoolYears,
   students,
   subjects,
   type TenantTransaction,
@@ -26,6 +28,7 @@ import {
   textbookCapMotivations,
 } from '@registro/db';
 import {
+  adoptionsCsv,
   booksCost,
   capForFormats,
   capOfLevel,
@@ -57,7 +60,12 @@ import { guardianMayAct } from '../common/guardians';
 import { linkDeliberation, requireAuthorisingDeliberation } from '../deliberations/authorising';
 import { cancellationBy, cancellationOf } from '../register/cancellation';
 import type { SchoolContext } from '../school-context/school-context';
-import { bookListOptionsOf, textbookCapsOf } from '../school-settings/criteria';
+import {
+  bookListOptionsOf,
+  textbookCapsOf,
+  textbookPublicationOf,
+} from '../school-settings/criteria';
+import { publishableAdoptions } from './publication';
 
 type ClassRow = typeof classGroups.$inferSelect;
 
@@ -576,6 +584,31 @@ export class TextbooksService {
     if (!classGroupId) return null;
     const [cls] = await tx.select().from(classGroups).where(eq(classGroups.id, classGroupId));
     return cls ?? null;
+  }
+
+  /**
+   * The adopted books of a year as CSV (TXT-4): one row per approved book and class, with the
+   * school's codice meccanografico and the separator the school chose.
+   */
+  exportCsv(ctx: SchoolContext, schoolYearId: string): Promise<{ csv: string; filename: string }> {
+    requireAnyRole(ctx, STAFF_ROLES);
+    return this.actions.read(ctx, async (tx) => {
+      const [school] = await tx.select({ ministryCode: schools.ministryCode }).from(schools);
+      const [year] = await tx
+        .select({ label: schoolYears.label })
+        .from(schoolYears)
+        .where(eq(schoolYears.id, schoolYearId));
+      if (!year) throw notFound('school_year_not_found', 'Anno scolastico inesistente.');
+      const rules = await textbookPublicationOf(tx);
+      const code = school?.ministryCode ?? '';
+      const csv = adoptionsCsv(
+        code,
+        await publishableAdoptions(tx, schoolYearId),
+        rules.exportSeparator,
+      );
+      const slug = `${code || 'scuola'}-${year.label}`.replace(/[^A-Za-z0-9-]+/g, '-');
+      return { csv, filename: `adozioni-${slug}.csv` };
+    });
   }
 
   private async rows(tx: TenantTransaction, where: ReturnType<typeof and>): Promise<Adoption[]> {

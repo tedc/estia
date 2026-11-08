@@ -88,6 +88,11 @@ describe('contracts repeat the domain vocabularies of the modules', () => {
       contracts.TEXTBOOK_LOAN_MISSING_ISEE,
       domain.TEXTBOOK_LOAN_MISSING_ISEE,
     ],
+    [
+      'TEXTBOOK_EXPORT_SEPARATORS',
+      contracts.TEXTBOOK_EXPORT_SEPARATORS,
+      domain.TEXTBOOK_EXPORT_SEPARATORS,
+    ],
     ['CAPABILITIES', contracts.CAPABILITIES, domain.CAPABILITIES],
     ['COMMUNICATION_STATUSES', contracts.COMMUNICATION_STATUSES, domain.COMMUNICATION_STATUSES],
     ['ADHESION_KINDS', contracts.ADHESION_KINDS, domain.ADHESION_KINDS],

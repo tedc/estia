@@ -1,6 +1,6 @@
 'use client';
 
-import { LinkIcon } from '@phosphor-icons/react';
+import { DownloadSimpleIcon, LinkIcon } from '@phosphor-icons/react';
 import {
   ADOPTION_KINDS,
   type Adoption,
@@ -13,6 +13,7 @@ import {
 import { useState } from 'react';
 import { z } from 'zod';
 import { Checkbox, DateField, SelectField } from '@/components/fields';
+import { PublicLink } from '@/components/public-link';
 import { CancelDialog } from '@/components/register/hours-table';
 import { useSession } from '@/components/session';
 import { useToast } from '@/components/toast';
@@ -39,7 +40,7 @@ const STATUS: Record<string, [string, string]> = {
  * teachers' board decides them with a deliberation; the booklist of each class follows.
  */
 export default function TextbooksPage() {
-  const { call, can } = useSession();
+  const { call, can, download } = useSession();
   const toast = useToast();
   const { years } = useCurrentYear();
   const today = todayIso();
@@ -81,6 +82,22 @@ export default function TextbooksPage() {
               onChange={setYearId}
               options={years.map((y) => [y.id, y.label] as const)}
             />
+            {can.teacher || can.office ? (
+              <button
+                type="button"
+                className="btn line"
+                disabled={!year}
+                onClick={() =>
+                  year &&
+                  void download(
+                    `/textbook-adoptions/export?schoolYearId=${year.id}`,
+                    `adozioni-${year.label.replace('/', '-')}.csv`,
+                  ).catch(toast.error)
+                }
+              >
+                <DownloadSimpleIcon size={16} aria-hidden="true" /> Esporta le adozioni
+              </button>
+            ) : null}
             {can.teacher || can.office ? (
               <button
                 type="button"
@@ -207,6 +224,7 @@ export default function TextbooksPage() {
       {year && live.length > 0 ? (
         <CostsBlock key={live.map((a) => `${a.id}${a.status}`).join()} schoolYearId={year.id} />
       ) : null}
+      {can.office || can.presidenza ? <PublicLink page="libri" /> : null}
       {proposing && year ? (
         <ProposeDialog
           schoolYearId={year.id}

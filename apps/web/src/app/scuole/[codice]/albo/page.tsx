@@ -34,7 +34,8 @@ export default function PublicAlboPage() {
       <header>
         <div className="crumbs">
           {data ? data.school.name : 'Scuola'} ·{' '}
-          <Link href={`/scuole/${codice}/trasparenza`}>Amministrazione trasparente</Link>
+          <Link href={`/scuole/${codice}/trasparenza`}>Amministrazione trasparente</Link> ·{' '}
+          <Link href={`/scuole/${codice}/libri`}>Libri di testo</Link>
         </div>
         <div className="head">
           <div>

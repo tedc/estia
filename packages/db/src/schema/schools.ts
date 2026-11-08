@@ -139,6 +139,13 @@ export const schools = pgTable(
     // With a threshold, a request without ISEE: 'exclude' (out of the ranking) or 'last'.
     textbookLoanMissingIsee: text('textbook_loan_missing_isee').notNull().default('exclude'),
     textbookLoanReturnBy: text('textbook_loan_return_by').notNull().default('06-30'),
+    // The adopted books on the public page of the school (TXT-4): the lists by class, with the
+    // prices and the recommended books; the separator of the CSV of the adoptions (`semicolon`,
+    // `comma`, `tab`). packages/domain/src/textbooks.ts › DEFAULT_TEXTBOOK_PUBLICATION.
+    textbookPublicLists: boolean('textbook_public_lists').notNull().default(true),
+    textbookPublicPrices: boolean('textbook_public_prices').notNull().default(true),
+    textbookPublicRecommended: boolean('textbook_public_recommended').notNull().default(true),
+    textbookExportSeparator: text('textbook_export_separator').notNull().default('semicolon'),
     // The average below which a subject is flagged during the year (cockpit, family, class
     // figures): the school's criterion, 6 by default. The scrutinio keeps the legal 6.
     passMark: numeric('pass_mark', { precision: 4, scale: 2 }).notNull().default('6'),
@@ -411,6 +418,10 @@ export const schools = pgTable(
     check(
       'schools_textbook_loan_check',
       sql`${t.textbookLoanReturnBy} ~ '^(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$' and (${t.textbookLoanIseeMaxCents} is null or ${t.textbookLoanIseeMaxCents} > 0) and ${t.textbookLoanMissingIsee} in ('exclude', 'last')`,
+    ),
+    check(
+      'schools_textbook_export_separator_check',
+      sql`${t.textbookExportSeparator} in ('semicolon', 'comma', 'tab')`,
     ),
     check('schools_pass_mark_check', sql`${t.passMark} between 1 and 10`),
     check(

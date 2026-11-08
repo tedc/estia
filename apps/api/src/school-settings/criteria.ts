@@ -34,6 +34,7 @@ import type {
   TextbookCapsSettings,
   TextbookListSettings,
   TextbookLoanSettings,
+  TextbookPublicationSettings,
   TripSettings,
 } from '@registro/contracts';
 import { schools, type TenantTransaction } from '@registro/db';
@@ -93,6 +94,7 @@ import {
   DEFAULT_STAFF_LEAVE_RULES,
   DEFAULT_SUBSTITUTION_SIGNATURE_POLICY,
   DEFAULT_TEXTBOOK_LOAN_POLICY,
+  DEFAULT_TEXTBOOK_PUBLICATION,
   DEFAULT_TIE_RULE,
   DEFAULT_TOPIC_CORRECTION_DAYS,
   DELEGATE_ROLES,
@@ -133,6 +135,8 @@ import {
   type SubstitutionSignaturePolicy,
   type SuspensionReading,
   signatureChannelOf,
+  TEXTBOOK_EXPORT_SEPARATORS,
+  type TextbookExportSeparator,
   type TextbookLoanPolicy,
   type TieRule,
 } from '@registro/domain';
@@ -354,6 +358,30 @@ export const TEXTBOOK_LOAN: CriteriaGroup<TextbookLoanSettings> = {
         'Il giorno di restituzione non esiste ogni anno: scegli un giorno e un mese validi (non il 29 febbraio).',
       );
   },
+};
+
+/**
+ * The adopted books on the school's public page and in the CSV of the adoptions (TXT-4). A
+ * separator the register does not know (written by a newer version) reads as its suggestion.
+ */
+export const TEXTBOOK_PUBLICATION: CriteriaGroup<TextbookPublicationSettings> = {
+  action: 'school.textbook_publication_settings',
+  read: (s) => ({
+    published: s.textbookPublicLists,
+    showPrices: s.textbookPublicPrices,
+    showRecommended: s.textbookPublicRecommended,
+    exportSeparator: (TEXTBOOK_EXPORT_SEPARATORS as readonly string[]).includes(
+      s.textbookExportSeparator,
+    )
+      ? (s.textbookExportSeparator as TextbookExportSeparator)
+      : DEFAULT_TEXTBOOK_PUBLICATION.exportSeparator,
+  }),
+  write: (i) => ({
+    textbookPublicLists: i.published,
+    textbookPublicPrices: i.showPrices,
+    textbookPublicRecommended: i.showRecommended,
+    textbookExportSeparator: i.exportSeparator,
+  }),
 };
 
 export const TRIPS: CriteriaGroup<TripSettings> = {
@@ -791,6 +819,14 @@ export async function textbookCapsOf(tx: TenantTransaction): Promise<TextbookCap
 export async function textbookLoanPolicyOf(tx: TenantTransaction): Promise<TextbookLoanPolicy> {
   const school = await schoolOf(tx);
   return school ? TEXTBOOK_LOAN.read(school) : DEFAULT_TEXTBOOK_LOAN_POLICY;
+}
+
+/** How the school of the transaction publishes and exports its adopted books. */
+export async function textbookPublicationOf(
+  tx: TenantTransaction,
+): Promise<TextbookPublicationSettings> {
+  const school = await schoolOf(tx);
+  return school ? TEXTBOOK_PUBLICATION.read(school) : DEFAULT_TEXTBOOK_PUBLICATION;
 }
 
 /** The quorum and tie rules of a kind of body in the school of the transaction. */

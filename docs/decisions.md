@@ -2804,3 +2804,32 @@ Da verificare:
   domanda; senza iscrizione in quell'anno il criterio non lo favorisce.
 - **Risarcimento** di una copia persa o danneggiata: non c'è; si potrebbe collegare ai pagamenti
   pagoPA. Scheda nuova da aprire.
+
+### 2026-11-08 — Libri adottati sulla pagina pubblica e CSV delle adozioni (TXT-4)
+
+Gli elenchi dei libri approvati dal collegio, per classe (anno di corso, sezione, indirizzo),
+sono pubblici in `GET /public/schools/:codice/textbooks` e in `/scuole/[codice]/libri`, letti
+come l'albo: la scuola trovata con `registro_public_school`, tutto sotto le sue policy, e solo i
+campi del libro (mai chi l'ha proposto o deciso, mai il riferimento della delibera). Le proposte
+non approvate, le respinte e le ritirate non escono mai. Il raggruppamento è per le chiavi
+dell'adozione, non per le classi dell'anno: i libri dell'anno prossimo si pubblicano anche prima
+che le classi esistano.
+Il CSV delle adozioni (`GET textbook-adoptions/export`, il personale) ha una riga per libro e
+classe: codice meccanografico, anno di corso, sezione, codice e nome dell'indirizzo, materia,
+ISBN, autori, titolo, editore, prezzo con la virgola, «Sì»/«No» per nuova adozione, da acquistare
+(= obbligatorio) e consigliato. Niente scelta fissa: la scuola decide se pubblicare, se mostrare
+prezzi e consigliati e il separatore (`semicolon`, `comma`, `tab`), in Parametri
+(`/school/textbook-publication-settings`); all'inizio tutto pubblico con il punto e virgola.
+`toCsv` accetta ora il separatore (`;` resta il valore di sempre). Migrazioni 0223-0224.
+
+Da verificare:
+- **Tracciato della comunicazione delle adozioni**: le colonne seguono i campi che le scuole
+  comunicano di solito (AIE), ma il tracciato esatto (ordine, nomi, codici, «volume», «in
+  possesso») non è verificato. Se serve, diventa un altro parametro della scuola (ordine delle
+  colonne) o un secondo formato.
+- **«Da acquistare»**: oggi coincide con «obbligatorio». Un libro già in possesso degli studenti
+  dagli anni precedenti andrebbe «No»: manca il dato nell'adozione (una colonna futura su
+  `textbook_adoptions`).
+- **Pubblicazione attiva all'inizio**: le adozioni deliberate sono atti pubblici e la nota annuale
+  del Ministero chiede di pubblicarle sul sito della scuola; da confermare. La scuola può
+  spegnerla in Parametri.
