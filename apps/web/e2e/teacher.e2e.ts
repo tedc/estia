@@ -81,4 +81,27 @@ test.describe('docente', () => {
     await expect(page.getByRole('button', { name: 'Stampa' })).toBeVisible();
     await expectAccessible(page);
   });
+  test('allega alla verifica la prova del compositore: la vede solo lui', async ({ page }) => {
+    const school = demo();
+    await signInWithPassword(page, school.teacherEmail);
+    await expect(page).toHaveURL(/\/oggi$/);
+    await page.goto(`/classi/${school.classId}/agenda`);
+    await page.getByLabel('Argomenti').fill('Frazioni, prova del compositore');
+    await page.getByRole('button', { name: 'Programma la verifica' }).click();
+    await expect(page.getByRole('status').filter({ hasText: 'Verifica in agenda' })).toBeVisible();
+    const item = page.locator('li.todo').filter({ hasText: 'Frazioni, prova del compositore' });
+    await item.getByRole('button', { name: 'Prova' }).click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog.getByText(/Riservata/)).toBeVisible();
+    await dialog.getByLabel('File della prova').setInputFiles({
+      name: 'frazioni.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify({ formato: 'verifiche/prova', versione: 1, dati: {} })),
+    });
+    await dialog.getByRole('button', { name: 'Allega' }).click();
+    await expect(dialog.getByText('frazioni.json')).toBeVisible();
+    // Before the day after the test it stays with the teacher.
+    await expect(dialog.getByRole('button', { name: 'Mostra alla classe' })).toBeDisabled();
+    await expectAccessible(page);
+  });
 });

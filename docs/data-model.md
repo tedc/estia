@@ -60,7 +60,7 @@
 
 | Tabella             | Prefisso | Cosa rappresenta                                                     |
 |---------------------|----------|----------------------------------------------------------------------|
-| `assessments`       | `asm`    | verifica programmata: classe, materia, data, tipo, `study_group_id` (vuoto = tutta la classe; di un gruppo conta solo per i suoi studenti); si annulla, non si cancella. Limiti al giorno e alla settimana in `schools`, con i tipi che contano (`counted_assessment_kinds`, default tutti) |
+| `assessments`       | `asm`    | verifica programmata: classe, materia, data, tipo, `study_group_id` (vuoto = tutta la classe; di un gruppo conta solo per i suoi studenti); si annulla, non si cancella. Limiti al giorno e alla settimana in `schools`, con i tipi che contano (`counted_assessment_kinds`, default tutti). La prova (allegati `assessment`) si mostra alla classe una volta: `papers_released_at` e `papers_released_by`, insieme o nessuno; da quando lo sceglie la scuola (`schools.assessment_paper_release`, default `day_after`; `assessment_paper_class_teachers_read`, default no) |
 | `communications`    | `com`    | comunicazione o circolare: ambito (scuola, classe, persone), selezione dell'autore, testo; si ritira, non si modifica |
 | `communication_recipients` | — | destinatario risolto alla pubblicazione, con la presa visione (`read_at`, scritta una volta) |
 | `meeting_slots`     | `mts`    | orario di ricevimento di un docente: inizio, durata, capienza, luogo; si annulla |
@@ -200,6 +200,7 @@
 | Media ponderata; `null` se nessun voto conta                 | `packages/domain/src/grades.ts`       |
 | Validità dell'anno: almeno ¾ del monte ore personalizzato, deroghe escluse, soglia di attenzione configurabile (DPR 122/2009, art. 14, c. 7) | `packages/domain/src/attendance.ts` |
 | Cruscotto del docente: ore non firmate, motivi di rischio di uno studente (frequenza, media sotto la sufficienza) | `packages/domain/src/today.ts` |
+| Prova della verifica: chi la legge prima e dopo che il docente la mostra alla classe, da quando si può mostrare (scelta della scuola), il `.json` del compositore tra i tipi ammessi | `packages/domain/src/assessment-papers.ts` |
 | Limite di verifiche al giorno e alla settimana (lunedì–domenica), configurabile per scuola, solo per i tipi che la scuola conta e per studente (le verifiche di gruppo pesano solo sui membri) | `packages/domain/src/assessments.ts` |
 | Chi pubblica a chi (scuola, classe, persone); conteggio delle prese visione | `packages/domain/src/communications.ts` |
 | Prenotazione di un colloquio: orario annullato o passato, capienza, doppia prenotazione, sovrapposizioni | `packages/domain/src/meetings.ts` |

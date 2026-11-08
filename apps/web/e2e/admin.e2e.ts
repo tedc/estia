@@ -910,3 +910,22 @@ test('generatore dell’orario: la presidenza imposta la settimana e le ore di u
   await expect(page.getByText('blocchi da 2').first()).toBeVisible();
   await expectAccessible(page);
 });
+
+test('parametri: la presidenza sceglie da quando la prova di una verifica si mostra alla classe', async ({
+  page,
+}) => {
+  await signInWithPassword(page, demo().principalEmail);
+  await page.waitForURL(/\/(oggi|segreteria)$/);
+  await page.goto('/segreteria/parametri');
+  const block = page
+    .locator('form')
+    .filter({ hasText: 'Il docente può mostrare la prova alla classe' });
+  for (const value of ['assessment_day', 'day_after']) {
+    await pick(block, 'Il docente può mostrare la prova alla classe', value);
+    await block.getByRole('button', { name: 'Salva' }).click();
+    await expect(
+      page.getByRole('status').filter({ hasText: 'Regole delle prove salvate' }).last(),
+    ).toBeVisible();
+  }
+  await expectAccessible(page);
+});

@@ -68,6 +68,15 @@ export class AgendaController {
     return this.agendaService.plan(ctx, body);
   }
 
+  /** Shows the class the paper attached to the assessment, after its date (PRV-1). */
+  @Post('assessments/:id/release-papers')
+  releasePapers(
+    @CurrentSchool() ctx: SchoolContext,
+    @Param('id', new ZodValidationPipe(idOf('assessment'))) id: string,
+  ) {
+    return this.agendaService.releasePapers(ctx, id);
+  }
+
   @Post('assessments/:id/cancel')
   cancel(
     @CurrentSchool() ctx: SchoolContext,

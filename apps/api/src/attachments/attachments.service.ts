@@ -8,7 +8,7 @@ import type {
   UploadAttachmentQuery,
 } from '@registro/contracts';
 import { attachments } from '@registro/db';
-import { checkUpload, newId } from '@registro/domain';
+import { ASSESSMENT_PAPER_TYPES, checkUpload, newId } from '@registro/domain';
 import { and, asc, eq } from 'drizzle-orm';
 import { SchoolActions } from '../common/actions';
 import { badRequest, notFound, unprocessable } from '../common/api-errors';
@@ -51,6 +51,8 @@ export class AttachmentsService {
       bytes: body,
       filename: query.filename,
       maxBytes: this.config.ATTACHMENT_MAX_BYTES,
+      // The paper of a test may also be the composer's `.json` (PRV-1).
+      ...(query.ownerKind === 'assessment' ? { allowedTypes: ASSESSMENT_PAPER_TYPES } : {}),
     });
     if (!check.ok) throw badRequest(check.reason, REFUSALS[check.reason]);
     const sha256 = createHash('sha256').update(body).digest('hex');

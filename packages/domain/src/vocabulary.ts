@@ -62,6 +62,13 @@ export type GuardianRelationship = (typeof GUARDIAN_RELATIONSHIPS)[number];
 export const ASSESSMENT_KINDS = ['written', 'oral', 'practical', 'graphic'] as const;
 export type AssessmentKind = (typeof ASSESSMENT_KINDS)[number];
 
+/**
+ * From when the teacher may show the class the paper of an assessment (PRV-1): from the day
+ * after the test, from the day itself, or never (it stays with the teacher and the presidenza).
+ */
+export const ASSESSMENT_PAPER_RELEASES = ['day_after', 'assessment_day', 'never'] as const;
+export type AssessmentPaperRelease = (typeof ASSESSMENT_PAPER_RELEASES)[number];
+
 /** Who a communication (comunicazione, circolare) is addressed to. */
 export const COMMUNICATION_SCOPES = ['school', 'class', 'people', 'campus'] as const;
 export type CommunicationScope = (typeof COMMUNICATION_SCOPES)[number];
@@ -404,6 +411,11 @@ export const ATTACHMENT_OWNER_KINDS = [
   'transparency_item',
   /** The unredacted original of an act of the albo: for the office, never public. */
   'public_notice_original',
+  /**
+   * The paper of a planned assessment (the composer's file, its print, its Word copy): for its
+   * teacher and the presidenza until the teacher releases it to the class after the date (PRV-1).
+   */
+  'assessment',
 ] as const;
 export type AttachmentOwnerKind = (typeof ATTACHMENT_OWNER_KINDS)[number];
 

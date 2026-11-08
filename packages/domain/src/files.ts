@@ -38,7 +38,23 @@ export function detectFileType(bytes: Uint8Array, filename: string): string | nu
     const extension = filename.toLowerCase().split('.').pop() ?? '';
     return ZIP_TYPES_BY_EXTENSION[extension] ?? null;
   }
+  if (filename.toLowerCase().endsWith('.json') && isJsonDocument(bytes)) return 'application/json';
   return null;
+}
+
+/**
+ * A `.json` file has no magic bytes: it is one when the whole content is UTF-8 text that parses
+ * to an object or an array (the file of the test composer, PRV-1). Allowed only where an owner
+ * asks for it (`ASSESSMENT_PAPER_TYPES`), never by default.
+ */
+function isJsonDocument(bytes: Uint8Array): boolean {
+  try {
+    const text = new TextDecoder('utf-8', { fatal: true }).decode(bytes).replace(/^\uFEFF/, '');
+    const value: unknown = JSON.parse(text);
+    return typeof value === 'object' && value !== null;
+  } catch {
+    return false;
+  }
 }
 
 /** A name safe to show and to send back in `Content-Disposition`: no path, no control chars. */

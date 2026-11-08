@@ -1,4 +1,5 @@
-import { date, index, pgTable, text } from 'drizzle-orm/pg-core';
+import { sql } from 'drizzle-orm';
+import { check, date, index, pgTable, text, timestamp } from 'drizzle-orm/pg-core';
 import { cancellationColumns, sameSchool, tenantColumns, tenantKey } from './columns';
 import { assessmentKindEnum } from './enums';
 import { classGroups, studyGroups, subjects } from './structure';
@@ -24,6 +25,10 @@ export const assessments = pgTable(
     date: date('date').notNull(),
     kind: assessmentKindEnum('kind').notNull(),
     description: text('description').notNull().default(''),
+    // The paper (attachments of kind `assessment`, PRV-1) shown to the class: set once by its
+    // teacher or the presidenza after the date the school allows; never unset.
+    papersReleasedAt: timestamp('papers_released_at', { withTimezone: true }),
+    papersReleasedBy: text('papers_released_by').references(() => users.id),
     ...cancellationColumns(),
   },
   (t) => [
@@ -40,5 +45,9 @@ export const assessments = pgTable(
       studyGroups,
     ),
     sameSchool('assessments_subject_fk', { schoolId: t.schoolId, column: t.subjectId }, subjects),
+    check(
+      'assessments_papers_released_check',
+      sql`(${t.papersReleasedAt} is null) = (${t.papersReleasedBy} is null)`,
+    ),
   ],
 );

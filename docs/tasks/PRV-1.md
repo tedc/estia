@@ -3,7 +3,7 @@
 - Priorità: P2
 - Area: Registro di classe › Verifiche, con lo strumento `tools/verifiche` (sottomodulo, solo lettura)
 - Livello: media (migrazione piccola: un valore nuovo di `attachment_owner_kind`)
-- Chi: —
+- Chi: Claude (8/11)
 - File: `ATTACHMENT_OWNER_KINDS` in `packages/domain/src/vocabulary.ts` e in `packages/contracts`, `apps/api/src/attachments/`, `apps/api/src/agenda/agenda.service.ts`, la verifica nell'agenda della web (`apps/web/src/components/agenda-week.tsx`)
 - Esempio: gli allegati dei compiti (`homework`) e `apps/web/src/components/attachments.ts`
 - Controllo: e2e dell'agenda e degli allegati, poi `pnpm check`
@@ -14,3 +14,5 @@
   docente può renderlo visibile alla classe
 
 Il compositore resta un progetto a sé (decisione del 30/10): qui si collega solo il suo file.
+
+Fatto il 8/11: allegati `assessment` (anche il `.json` del compositore, più file), visibili solo al docente e alla presidenza finché il docente non li mostra alla classe con `POST /assessments/:id/release-papers`; da quando, e se i colleghi li leggono prima, lo sceglie la scuola (`/school/assessment-paper-settings`, «Parametri»). Migrazione da generare (vedi `INTEGRATION-NOTES.md`).

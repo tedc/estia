@@ -19,10 +19,13 @@ import {
 import {
   type AssessmentKind,
   type AssessmentLimits,
+  type AssessmentPaperPolicy,
   checkAssessmentLoad,
+  checkPaperRelease,
   DEFAULT_ASSESSMENT_LIMITS,
   DEFAULT_COUNTED_ASSESSMENT_KINDS,
   newId,
+  paperReleaseFrom,
 } from '@registro/domain';
 import { and, asc, eq, gte, inArray, isNotNull, isNull, lte, ne, or } from 'drizzle-orm';
 import {
@@ -38,7 +41,8 @@ import { forbidden, notFound, unprocessable } from '../common/api-errors';
 import { addDays } from '../common/dates';
 import { cancellationBy, cancellationOf } from '../register/cancellation';
 import type { SchoolContext } from '../school-context/school-context';
-import { ASSESSMENTS, schoolOf } from '../school-settings/criteria';
+import { ASSESSMENTS, assessmentPaperPolicyOf, schoolOf } from '../school-settings/criteria';
+import { paperReaderOf } from './papers';
 
 /**
  * The class agenda: planned assessments, checked against the school's limits before saving,
@@ -146,6 +150,69 @@ export class AgendaService {
   }
 
   /**
+   * Shows the class the paper of the assessment (attachments of kind `assessment`, PRV-1): its
+   * teacher or the presidenza, once, from the day the school allows (the day after, by default).
+   * Until then students and families never see the files.
+   */
+  releasePapers(ctx: SchoolContext, assessmentId: string): Promise<CreatedResponse> {
+    return this.actions.write(ctx, async (tx) => {
+      const [row] = await tx
+        .select()
+        .from(assessments)
+        .where(eq(assessments.id, assessmentId))
+        .for('update');
+      if (!row) throw notFound('assessment_not_found', 'Verifica inesistente.');
+      const today = todayInItaly();
+      const reader = await paperReaderOf(tx, ctx, row, today);
+      if (reader !== 'author' && reader !== 'presidenza') {
+        throw forbidden(
+          'not_your_assessment',
+          'Può mostrare la prova alla classe solo chi ha programmato la verifica o la presidenza.',
+        );
+      }
+      const check = checkPaperRelease(
+        {
+          date: row.date,
+          cancelled: row.cancelledAt !== null,
+          released: row.papersReleasedAt !== null,
+        },
+        today,
+        await assessmentPaperPolicyOf(tx),
+      );
+      if (!check.ok) {
+        switch (check.reason) {
+          case 'assessment_cancelled':
+            throw unprocessable('assessment_cancelled', 'La verifica è stata annullata.');
+          case 'already_released':
+            throw unprocessable('papers_already_released', 'La prova è già visibile alla classe.');
+          case 'release_disabled':
+            throw unprocessable(
+              'papers_release_disabled',
+              'La scuola non mostra le prove delle verifiche alla classe.',
+            );
+          case 'too_early':
+            throw unprocessable(
+              'papers_too_early',
+              `La prova si può mostrare alla classe dal ${italianDate(check.from ?? row.date)}.`,
+            );
+        }
+      }
+      await tx
+        .update(assessments)
+        .set({ papersReleasedAt: new Date(), papersReleasedBy: ctx.userId })
+        .where(eq(assessments.id, assessmentId));
+      return {
+        result: { id: assessmentId },
+        record: {
+          action: 'assessment.release_papers',
+          targetId: assessmentId,
+          details: { classGroupId: row.classGroupId, date: row.date },
+        },
+      };
+    });
+  }
+
+  /**
    * The limits with the new assessment: the school's limits and counted kinds, the class's other
    * assessments around the date, and who each group one is for (its members in the class).
    */
@@ -239,7 +306,7 @@ async function groupMembersInClass(
   return members;
 }
 
-function toAssessment(row: typeof assessments.$inferSelect) {
+function toAssessment(row: typeof assessments.$inferSelect, papers: AssessmentPaperPolicy) {
   return {
     id: row.id,
     classGroupId: row.classGroupId,
@@ -249,8 +316,16 @@ function toAssessment(row: typeof assessments.$inferSelect) {
     kind: row.kind,
     description: row.description,
     studyGroupId: row.studyGroupId,
+    papersReleasedAt: row.papersReleasedAt?.toISOString() ?? null,
+    papersReleasableFrom: paperReleaseFrom(row.date, papers),
     cancellation: cancellationOf(row),
   };
+}
+
+/** 2026-11-10 → 10/11/2026, for the messages. */
+function italianDate(date: string): string {
+  const [y, m, d] = date.split('-');
+  return `${d}/${m}/${y}`;
 }
 
 /** Assessments and homework of some classes between two dates (no access check: the caller's). */
@@ -274,6 +349,7 @@ async function agendaOf(
       ),
     )
     .orderBy(asc(assessments.date), asc(assessments.createdAt));
+  const papers = await assessmentPaperPolicyOf(tx);
   const homework = await tx
     .select()
     .from(lessons)
@@ -305,7 +381,7 @@ async function agendaOf(
   return {
     from,
     to,
-    assessments: planned.map(toAssessment),
+    assessments: planned.map((row) => toAssessment(row, papers)),
     assignments: due.map(({ assignment, lesson }) => ({
       id: assignment.id,
       lessonId: lesson.id,

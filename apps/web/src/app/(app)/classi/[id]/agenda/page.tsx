@@ -1,6 +1,6 @@
 'use client';
 
-import { CheckCircleIcon, WarningCircleIcon } from '@phosphor-icons/react';
+import { CheckCircleIcon, PaperclipIcon, WarningCircleIcon } from '@phosphor-icons/react';
 import {
   AgendaSchema,
   type AssessmentCheck,
@@ -11,11 +11,12 @@ import { useParams } from 'next/navigation';
 import { type FormEvent, useEffect, useState } from 'react';
 import { z } from 'zod';
 import { AgendaWeek } from '@/components/agenda-week';
+import { AssessmentPapers } from '@/components/assessment-papers';
 import { DateField, SelectField } from '@/components/fields';
 import { CancelDialog } from '@/components/register/hours-table';
 import { useSession } from '@/components/session';
 import { useToast } from '@/components/toast';
-import { Block, ErrorNote, Loading, Stepper } from '@/components/ui';
+import { Block, Dialog, ErrorNote, Loading, Stepper } from '@/components/ui';
 import { useLoad } from '@/components/use-load';
 import {
   ASSESSMENT_KIND_LABELS,
@@ -31,7 +32,7 @@ import {
 /** The class week with assessments and homework; planning a test checks the limits first. */
 export default function ClassAgendaPage() {
   const { id: classId } = useParams<{ id: string }>();
-  const { call, directory, me, subjectName } = useSession();
+  const { call, can, directory, me, subjectName } = useSession();
   const toast = useToast();
   const [monday, setMonday] = useState(mondayOf(todayIso()));
   const myPosts = (directory?.teachings ?? []).filter(
@@ -59,6 +60,7 @@ export default function ClassAgendaPage() {
   });
   const [check, setCheck] = useState<AssessmentCheck | null>(null);
   const [cancelling, setCancelling] = useState<string | null>(null);
+  const [papersOf, setPapersOf] = useState<string | null>(null);
 
   const { data, error, reload } = useLoad(
     () =>
@@ -114,9 +116,11 @@ export default function ClassAgendaPage() {
     }
   }
 
+  // The teacher's own tests; the presidenza sees every test of the class, for the paper.
   const mineThisWeek = (data?.assessments ?? []).filter(
-    (a) => a.teacherId === me.user.id && !a.cancellation,
+    (a) => (a.teacherId === me.user.id || can.presidenza) && !a.cancellation,
   );
+  const papers = data?.assessments.find((a) => a.id === papersOf) ?? null;
 
   return (
     <>
@@ -157,15 +161,27 @@ export default function ClassAgendaPage() {
                     {ASSESSMENT_KIND_LABELS[a.kind]} di {subjectName(a.subjectId)},{' '}
                     {formatDate(a.date)}
                     {a.studyGroupId ? ` (solo ${groupName(a.studyGroupId)})` : ''}
-                    <small>{a.description || 'Senza descrizione'}</small>
+                    <small>
+                      {a.description || 'Senza descrizione'}
+                      {a.papersReleasedAt ? ' · prova visibile alla classe' : ''}
+                    </small>
                   </div>
                   <button
                     type="button"
-                    className="btn small ghost"
-                    onClick={() => setCancelling(a.id)}
+                    className="btn small line"
+                    onClick={() => setPapersOf(a.id)}
                   >
-                    Annulla
+                    <PaperclipIcon size={16} aria-hidden="true" /> Prova
                   </button>
+                  {a.teacherId === me.user.id ? (
+                    <button
+                      type="button"
+                      className="btn small ghost"
+                      onClick={() => setCancelling(a.id)}
+                    >
+                      Annulla
+                    </button>
+                  ) : null}
                 </li>
               ))}
             </ul>
@@ -272,6 +288,14 @@ export default function ClassAgendaPage() {
           )}
         </Block>
       </div>
+      {papers ? (
+        <Dialog
+          title={`La prova: ${ASSESSMENT_KIND_LABELS[papers.kind]} di ${subjectName(papers.subjectId)}, ${formatDate(papers.date)}`}
+          onClose={() => setPapersOf(null)}
+        >
+          <AssessmentPapers assessment={papers} manage onChanged={() => void reload()} />
+        </Dialog>
+      ) : null}
       {cancelling ? (
         <CancelDialog
           title="Annulla la verifica"
