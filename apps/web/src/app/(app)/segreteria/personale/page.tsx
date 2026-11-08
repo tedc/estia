@@ -10,6 +10,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { z } from 'zod';
 import { useSession } from '@/components/session';
+import { StaffRequestFilesButton, StaffRequestFilesDialog } from '@/components/staff-request-files';
 import { periodOf } from '@/components/staff-requests';
 import { useToast } from '@/components/toast';
 import { Block, Dialog, Empty, ErrorNote, Loading, PageHead, Scroll, Stat } from '@/components/ui';
@@ -28,6 +29,7 @@ export default function DecideRequestsPage() {
   const toast = useToast();
   const [rejecting, setRejecting] = useState<StaffRequest | null>(null);
   const [approved, setApproved] = useState<StaffRequest | null>(null);
+  const [files, setFiles] = useState<StaffRequest | null>(null);
   const byRole =
     can.has('staff_requests.decide_teachers') ||
     can.has('staff_requests.decide_ata') ||
@@ -145,6 +147,7 @@ export default function DecideRequestsPage() {
                       <div className="label">{formatInstant(r.submittedAt)}</div>
                     </td>
                     <td className="r" style={{ whiteSpace: 'nowrap' }}>
+                      <StaffRequestFilesButton request={r} onOpen={() => setFiles(r)} />{' '}
                       <button
                         type="button"
                         className="btn small accent"
@@ -170,6 +173,9 @@ export default function DecideRequestsPage() {
         </Block>
       )}
       {can.presidenza ? <DelegationsBlock /> : null}
+      {files ? (
+        <StaffRequestFilesDialog request={files} mayAttach={false} onClose={() => setFiles(null)} />
+      ) : null}
       {rejecting ? (
         <Dialog
           title={`Respingi la domanda di ${rejecting.applicantName}`}

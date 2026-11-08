@@ -13,6 +13,7 @@ import { MyAppointments } from '@/components/appointments';
 import { DateField, SelectField } from '@/components/fields';
 import { CancelDialog } from '@/components/register/hours-table';
 import { useSession } from '@/components/session';
+import { StaffRequestFilesButton, StaffRequestFilesDialog } from '@/components/staff-request-files';
 import { periodOf, STATUS_TONE } from '@/components/staff-requests';
 import { useToast } from '@/components/toast';
 import { Block, Empty, ErrorNote, Loading, PageHead, Scroll, Stat } from '@/components/ui';
@@ -34,6 +35,7 @@ export default function MyRequestsPage() {
   const today = todayIso();
   const [kind, setKind] = useState<(typeof STAFF_REQUEST_KINDS)[number]>('holiday');
   const [withdrawing, setWithdrawing] = useState<StaffRequest | null>(null);
+  const [files, setFiles] = useState<StaffRequest | null>(null);
   const { data, error, reload } = useLoad(
     () => call('/staff-requests/mine', { schema: z.array(StaffRequestSchema) }),
     [call],
@@ -200,7 +202,8 @@ export default function MyRequestsPage() {
                         )}
                         {r.decisionReason ? <div className="label">{r.decisionReason}</div> : null}
                       </td>
-                      <td className="r">
+                      <td className="r" style={{ whiteSpace: 'nowrap' }}>
+                        <StaffRequestFilesButton request={r} onOpen={() => setFiles(r)} />{' '}
                         {r.status === 'pending' && !r.cancellation ? (
                           <button
                             type="button"
@@ -220,6 +223,13 @@ export default function MyRequestsPage() {
           )}
         </Block>
       </div>
+      {files ? (
+        <StaffRequestFilesDialog
+          request={files}
+          mayAttach={files.status === 'pending' && !files.cancellation}
+          onClose={() => setFiles(null)}
+        />
+      ) : null}
       {withdrawing ? (
         <CancelDialog
           title={`Ritira la domanda ${withdrawing.protocolSignature}`}

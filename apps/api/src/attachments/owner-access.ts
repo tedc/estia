@@ -13,6 +13,7 @@ import {
   schoolDocuments,
   scrutinies,
   scrutinyMinutes,
+  staffRequests,
   studentPlans,
   type TenantTransaction,
   transparencyItems,
@@ -37,6 +38,7 @@ import { requireDocumentAccess } from '../documents/documents.service';
 import { mayReadReserved } from '../protocol/reserved';
 import type { SchoolContext } from '../school-context/school-context';
 import { assessmentPaperPolicyOf } from '../school-settings/criteria';
+import { decisionGroundOf } from '../staff-requests/decider';
 
 export type OwnerAccess = 'read' | 'write';
 
@@ -260,6 +262,31 @@ export async function requireOwnerAccess(
           'assessment_cancelled',
           'La verifica è stata annullata: non si allegano altri file.',
         );
+      return;
+    }
+    case 'staff_request': {
+      const [row] = await tx
+        .select({
+          applicantId: staffRequests.applicantId,
+          deciderRole: staffRequests.deciderRole,
+          status: staffRequests.status,
+          cancelledAt: staffRequests.cancelledAt,
+        })
+        .from(staffRequests)
+        .where(eq(staffRequests.id, ownerId));
+      if (!row) throw missing();
+      const applicant = row.applicantId === ctx.userId;
+      // Reserved as the request's protocol entry: the applicant and who decides it (the role the
+      // school's choice fixed on the request), not the office nor the other staff.
+      if (mode === 'read') {
+        if (applicant || (await decisionGroundOf(tx, ctx, row, today)).ground) return;
+        throw denied();
+      }
+      // The applicant documents his own request while it waits for the decision.
+      if (!applicant) throw denied();
+      if (row.cancelledAt) throw unprocessable('request_withdrawn', 'La domanda è stata ritirata.');
+      if (row.status !== 'pending')
+        throw unprocessable('already_decided', 'La domanda è già stata decisa.');
       return;
     }
     case 'transparency_item': {

@@ -1,0 +1,1 @@
+ALTER TYPE "public"."attachment_owner_kind" ADD VALUE 'staff_request';

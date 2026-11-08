@@ -2228,3 +2228,23 @@ predefiniti della scuola (CONF-3), come ogni tipo. Chi ha un ruolo «oggi» si c
 italiano, come nelle altre ricerche dei ruoli, non sul `current_date` del server. Da verificare: se
 le scuole vogliono avvisare anche il DSGA delle domande dei docenti decise o il richiedente al
 ritiro; oggi no, sarebbe un'altra opzione dello stesso gruppo.
+
+## 2026-11-08 — Gli allegati della domanda del personale sono riservati come la domanda (PERS-2)
+
+Una domanda dello sportello del personale prende allegati (un'autocertificazione, un certificato:
+il numero del certificato telematico non sempre basta) con il tipo `staff_request`, aggiunto in
+fondo a `ATTACHMENT_OWNER_KINDS`. Il permesso sul file è il permesso sulla domanda, che è
+protocollata come riservata: allega (e ritira) solo il richiedente, e solo finché la domanda
+attende la decisione (`already_decided`, `request_withdrawn` dopo, lo stesso codice della
+decisione e del ritiro); leggono il richiedente e chi la decide, con la stessa regola della
+decisione: il ruolo fissato sulla domanda alla presentazione secondo la scelta della scuola
+(CONF-1: dirigente, vicario o DSGA) e, per le domande dei docenti che aspettano il dirigente, chi
+ha oggi una delega datata in vigore (PERS-5). La regola sta in `decisionGroundOf()` di
+`apps/api/src/staff-requests/decider.ts`, usata da `decide()` e dagli allegati. Non legge la
+segreteria, né gli altri docenti. Chi decide non ritira il file del richiedente. Nessun parametro
+nuovo: chi vede gli allegati discende dalla scelta di chi decide, che è già della scuola. Da
+verificare: documentare un permesso dopo la fruizione (il CCNL lo consente per alcuni permessi:
+oggi si allega solo prima della decisione; sarebbe un parametro in `STAFF_LEAVE`, default «solo
+prima»); l'ufficio del personale che legge gli allegati per il fascicolo (parametro con default
+«no», da valutare con il DPO); un delegato la cui delega è scaduta non legge più gli allegati
+delle domande che ha deciso.

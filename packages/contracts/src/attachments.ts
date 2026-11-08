@@ -20,6 +20,8 @@ export const ATTACHMENT_OWNER_KINDS = [
    * teacher and the presidenza until the teacher releases it to the class after the date (PRV-1).
    */
   'assessment',
+  /** A request of the personnel desk: for the applicant and who decides it, reserved. */
+  'staff_request',
 ] as const;
 
 /** Query of an upload: the bytes are the body (`application/octet-stream`). */

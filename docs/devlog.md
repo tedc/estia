@@ -5,6 +5,19 @@ Breve: i dettagli stanno nei commit e nei documenti.
 
 
 
+## 2026-11-08: allegati alla domanda del personale (PERS-2)
+
+Entrato: PERS-2. Allegati `staff_request` (ultimo valore di `ATTACHMENT_OWNER_KINDS`): allega e
+ritira il richiedente finché la domanda attende (`already_decided`, `request_withdrawn` dopo);
+leggono lui e chi la decide, con la stessa regola della decisione (`decisionGroundOf()` in
+`apps/api/src/staff-requests/decider.ts`: ruolo fissato da CONF-1 e delega datata in vigore di
+PERS-5), non la segreteria. Pulsante «Allegati» in `/personale` e, in sola lettura, in
+`/segreteria/personale`. Correzioni dell'integrazione: la regola di chi decide segue PERS-5 (non la
+vecchia `mayDecide`), codice `request_withdrawn` come nel resto dello sportello. Specifica
+`pers-2.e2e.test.ts` senza skip (4 casi). Migrazione 0179 (`ADD VALUE 'staff_request'`). `pnpm
+check` verde con il database (api 613). Aperto: allegare dopo la decisione, ufficio del personale
+che legge (parametri da valutare), e2e web del dialogo «Allegati».
+
 ## 2026-11-08: notifiche dello sportello del personale (PERS-1)
 
 Entrato: PERS-1. Notifica `staff_request` (ultimo valore di `NOTIFICATION_KINDS`) a chi decide alla

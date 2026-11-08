@@ -69,6 +69,7 @@ import {
   staffLeaveRulesOf,
 } from '../school-settings/criteria';
 import { fileForStaff } from '../staff-records/personal-file';
+import { decisionGroundOf } from './decider';
 
 const REFUSALS: Record<StaffRequestRefusal, string> = {
   dates_out_of_order: 'La fine non può precedere l’inizio.',
@@ -335,14 +336,7 @@ export class StaffRequestsService {
       const row = await this.request(tx, id);
       const today = todayInItaly();
       // A dated delegation of the principal counts on the day of the decision (PERS-5).
-      const delegation = await delegationOf(tx, ctx, 'staff_requests.decide_teachers', today);
-      const applicantGroup = staffApplicantGroup(
-        await rolesBetween(tx, row.applicantId, today, today),
-      );
-      const ground = staffDecisionGround(
-        { deciderRole: row.deciderRole, applicantGroup },
-        { roles: ctx.effectiveRoles, delegated: delegation !== null },
-      );
+      const { ground, delegation } = await decisionGroundOf(tx, ctx, row, today);
       if (!ground)
         throw forbidden('not_your_decision', NOT_YOUR_DECISION[row.deciderRole] ?? NOT_YOURS);
       const delegationId = ground === 'delegation' ? (delegation?.id ?? null) : null;
