@@ -1,5 +1,23 @@
+import {
+  CAMPUS_PUBLISH_RULES,
+  CLASS_PUBLISH_RULES,
+  PEOPLE_PUBLISH_RULES,
+  SCHOOL_PUBLISH_RULES,
+} from '@registro/contracts';
 import { describe, expect, it } from 'vitest';
-import { parseEuro } from './format';
+import { PUBLISH_RULE_LABELS, parseEuro } from './format';
+
+describe('PUBLISH_RULE_LABELS', () => {
+  it('names every rule the presidenza can choose for who publishes', () => {
+    const rules = new Set([
+      ...SCHOOL_PUBLISH_RULES,
+      ...CAMPUS_PUBLISH_RULES,
+      ...CLASS_PUBLISH_RULES,
+      ...PEOPLE_PUBLISH_RULES,
+    ]);
+    for (const rule of rules) expect(PUBLISH_RULE_LABELS[rule]).toBeTruthy();
+  });
+});
 
 describe('parseEuro', () => {
   it('reads amounts written the Italian way', () => {

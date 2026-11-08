@@ -129,3 +129,22 @@ export const CoverSettingsSchema = z.object({
     .refine((c) => new Set(c).size === c.length, 'each criterion once'),
 });
 export type CoverSettings = z.infer<typeof CoverSettingsSchema>;
+
+// Kept in sync with packages/domain/src/vocabulary.ts (a test in apps/api checks it).
+export const SCHOOL_PUBLISH_RULES = ['admin', 'staff'] as const;
+export const CAMPUS_PUBLISH_RULES = ['admin', 'site_head', 'staff'] as const;
+export const CLASS_PUBLISH_RULES = ['admin', 'coordinator', 'class_teachers'] as const;
+export const PEOPLE_PUBLISH_RULES = ['admin', 'staff'] as const;
+
+/**
+ * Who may publish communications to each scope, besides the administration (which always may):
+ * `site_head` the head of that plesso, `coordinator` the coordinator of the class,
+ * `class_teachers` every teacher of the class, `staff` any member of the staff.
+ */
+export const CommunicationSettingsSchema = z.object({
+  school: z.enum(SCHOOL_PUBLISH_RULES),
+  campus: z.enum(CAMPUS_PUBLISH_RULES),
+  class: z.enum(CLASS_PUBLISH_RULES),
+  people: z.enum(PEOPLE_PUBLISH_RULES),
+});
+export type CommunicationSettings = z.infer<typeof CommunicationSettingsSchema>;

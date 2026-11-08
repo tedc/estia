@@ -1,6 +1,8 @@
 import { Body, Controller, Get, Post, UseGuards } from '@nestjs/common';
 import { ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import {
+  type CommunicationSettings,
+  CommunicationSettingsSchema,
   type CoverSettings,
   CoverSettingsSchema,
   type DeliberationSettings,
@@ -31,6 +33,7 @@ import { ZodValidationPipe } from '../common/zod-validation.pipe';
 import type { SchoolContext } from '../school-context/school-context';
 import { CurrentSchool, SchoolContextGuard } from '../school-context/school-context.guard';
 import {
+  COMMUNICATIONS,
   COVER,
   DELIBERATIONS,
   GRADE_SCALE,
@@ -229,5 +232,20 @@ export class SchoolSettingsController {
     @Body(new ZodValidationPipe(CoverSettingsSchema)) body: CoverSettings,
   ) {
     return this.settings.updateCriteria(ctx, COVER, body);
+  }
+
+  /** Who may publish communications to the school, a plesso, a class, named people. */
+  @Get('communication-settings')
+  @ApiOkResponse({ schema: openApiSchema(CommunicationSettingsSchema) })
+  communications(@CurrentSchool() ctx: SchoolContext) {
+    return this.settings.criteria(ctx, COMMUNICATIONS);
+  }
+
+  @Post('communication-settings')
+  updateCommunications(
+    @CurrentSchool() ctx: SchoolContext,
+    @Body(new ZodValidationPipe(CommunicationSettingsSchema)) body: CommunicationSettings,
+  ) {
+    return this.settings.updateCriteria(ctx, COMMUNICATIONS, body);
   }
 }

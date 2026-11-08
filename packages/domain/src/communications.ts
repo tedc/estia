@@ -1,4 +1,10 @@
-import type { CommunicationScope } from './vocabulary';
+import type {
+  CAMPUS_PUBLISH_RULES,
+  CLASS_PUBLISH_RULES,
+  CommunicationScope,
+  PEOPLE_PUBLISH_RULES,
+  SCHOOL_PUBLISH_RULES,
+} from './vocabulary';
 
 /**
  * Communications with read receipts (presa visione): who may publish to whom, and how far the
@@ -10,24 +16,72 @@ export interface Publisher {
   isStaff: boolean;
   /** Has a valid teaching post in the class (for `class` scope). */
   teachesClass: boolean;
+  /** Is the coordinator of the class (for `class` scope). */
+  coordinatesClass?: boolean;
+  /** Holds the incarico of head of the plesso today (for `campus` scope). */
+  headsCampus?: boolean;
 }
 
-export type PublishDecision =
-  | { ok: true }
-  | { ok: false; reason: 'admin_required' | 'class_teacher_required' | 'staff_required' };
+/**
+ * Who may publish to each scope, as the school decides it (CONF-4). The administration always
+ * may; a family never does: it answers through the channels made for it (justifications,
+ * meetings).
+ */
+export interface PublishPolicy {
+  school: (typeof SCHOOL_PUBLISH_RULES)[number];
+  campus: (typeof CAMPUS_PUBLISH_RULES)[number];
+  class: (typeof CLASS_PUBLISH_RULES)[number];
+  people: (typeof PEOPLE_PUBLISH_RULES)[number];
+}
 
 /**
- * School-wide circulars come from the administration; a class communication from its teachers
- * (or the administration); a message to named people from any staff member. Families do not
- * publish: they answer through the channels made for it (justifications, meetings).
+ * The rule before CONF-4, only a starting point: school and plesso from the administration, a
+ * class from any of its teachers, named people from any member of the staff.
  */
-export function mayPublish(scope: CommunicationScope, publisher: Publisher): PublishDecision {
+export const DEFAULT_PUBLISH_POLICY: PublishPolicy = {
+  school: 'admin',
+  campus: 'admin',
+  class: 'class_teachers',
+  people: 'staff',
+};
+
+export type PublishRefusal =
+  | 'admin_required'
+  | 'class_teacher_required'
+  | 'class_coordinator_required'
+  | 'site_head_required'
+  | 'staff_required';
+
+export type PublishDecision = { ok: true } | { ok: false; reason: PublishRefusal };
+
+/** May `publisher` publish to `scope` under the school's `policy`. */
+export function mayPublish(
+  scope: CommunicationScope,
+  publisher: Publisher,
+  policy: PublishPolicy,
+): PublishDecision {
   if (publisher.isAdmin) return { ok: true };
-  if (scope === 'school' || scope === 'campus') return { ok: false, reason: 'admin_required' };
-  if (scope === 'class') {
-    return publisher.teachesClass ? { ok: true } : { ok: false, reason: 'class_teacher_required' };
+  const rule: string = policy[scope];
+  if (rule === 'admin') return { ok: false, reason: 'admin_required' };
+  // Families and students never publish, whatever the rule.
+  if (!publisher.isStaff) return { ok: false, reason: 'staff_required' };
+  switch (rule) {
+    case 'staff':
+      return { ok: true };
+    case 'site_head':
+      return publisher.headsCampus ? { ok: true } : { ok: false, reason: 'site_head_required' };
+    case 'coordinator':
+      return publisher.coordinatesClass
+        ? { ok: true }
+        : { ok: false, reason: 'class_coordinator_required' };
+    case 'class_teachers':
+      return publisher.teachesClass
+        ? { ok: true }
+        : { ok: false, reason: 'class_teacher_required' };
+    default:
+      // A rule the register no longer knows: only the administration.
+      return { ok: false, reason: 'admin_required' };
   }
-  return publisher.isStaff ? { ok: true } : { ok: false, reason: 'staff_required' };
 }
 
 export interface ReceiptSummary {

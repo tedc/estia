@@ -562,6 +562,18 @@ test('calendario e parametri: la presidenza aggiunge una chiusura e vede i param
   await page.goto('/segreteria/parametri');
   await expect(page.getByRole('heading', { name: 'Scadenze di PEI, PDP e PFI' })).toBeVisible();
   await expectAccessible(page);
+  // CONF-4: the head of a plesso may write to it; then back to the rule before.
+  const publishers = page.locator('form').filter({ hasText: 'A un plesso' });
+  await pick(publishers, 'A un plesso', 'site_head');
+  await page.getByRole('button', { name: 'Salva chi pubblica' }).click();
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Regole delle comunicazioni salvate' }),
+  ).toBeVisible();
+  await pick(publishers, 'A un plesso', 'admin');
+  await page.getByRole('button', { name: 'Salva chi pubblica' }).click();
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Regole delle comunicazioni salvate' }).last(),
+  ).toBeVisible();
 });
 
 test('recupero: la segreteria crea uno sportello, il docente registra un incontro, la famiglia lo vede', async ({

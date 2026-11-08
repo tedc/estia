@@ -96,6 +96,13 @@ export const schools = pgTable(
       .default(
         sql`'{support_for_support,same_campus,no_extra_cost,support_stays_in_class,teaches_class,same_section,availability_type,freed,owes_hours,at_school,fewest_substitutions}'`,
       ),
+    // Who may publish communications to each scope besides the administration (PublishPolicy of
+    // the domain, CONF-4). The defaults are the rule before 8/11: school and plesso from the
+    // administration, a class from its teachers, named people from any member of the staff.
+    publishSchoolRule: text('publish_school_rule').notNull().default('admin'),
+    publishCampusRule: text('publish_campus_rule').notNull().default('admin'),
+    publishClassRule: text('publish_class_rule').notNull().default('class_teachers'),
+    publishPeopleRule: text('publish_people_rule').notNull().default('staff'),
     // When families and staff may write messages (right to disconnect): weekdays and hours.
     messagingWeekdays: smallint('messaging_weekdays').array().notNull().default(sql`'{1,2,3,4,5}'`),
     messagingFrom: text('messaging_from').notNull().default('08:00'),
@@ -156,6 +163,10 @@ export const schools = pgTable(
       sql`${t.riskAbsenceShare} > 0 and ${t.riskAbsenceShare} <= 1 and ${t.riskGradeDrop} > 0 and ${t.riskDisciplinaryNotes} > 0 and ${t.riskInsufficientSubjects} > 0`,
     ),
     check('schools_tie_rule_check', sql`${t.tieRule} in ('chair_prevails', 'rejected')`),
+    check(
+      'schools_publish_rules_check',
+      sql`${t.publishSchoolRule} in ('admin', 'staff') and ${t.publishCampusRule} in ('admin', 'site_head', 'staff') and ${t.publishClassRule} in ('admin', 'coordinator', 'class_teachers') and ${t.publishPeopleRule} in ('admin', 'staff')`,
+    ),
     check(
       'schools_staff_limits_check',
       sql`${t.staffHolidayDays} >= 0 and ${t.staffPersonalDays} >= 0 and ${t.staffLaw104DaysPerMonth} >= 0 and ${t.staffShortPermitMaxMinutes} > 0 and ${t.staffShortPermitMinutesPerYear} >= 0 and ${t.staffNoticeDays} >= 0`,

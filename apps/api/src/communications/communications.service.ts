@@ -27,25 +27,22 @@ import {
   newId,
   receiptSummary,
 } from '@registro/domain';
-import { and, asc, count, desc, eq, inArray, isNull, lt, ne, or, sql } from 'drizzle-orm';
-import {
-  hasAnyRole,
-  hasCapability,
-  isAdmin,
-  STAFF_ROLES,
-  teachesClass,
-  todayInItaly,
-} from '../common/access';
+import { and, asc, desc, eq, inArray, isNull, lt, or, sql } from 'drizzle-orm';
+import { hasCapability, isAdmin, todayInItaly } from '../common/access';
 import { SchoolActions } from '../common/actions';
 import { badRequest, forbidden, notFound, unprocessable } from '../common/api-errors';
 import { notify } from '../common/notify';
 import { cancellationBy, cancellationOf } from '../register/cancellation';
 import type { SchoolContext } from '../school-context/school-context';
+import { publishPolicyOf } from '../school-settings/criteria';
 import { resolveAudience } from './audience';
+import { publisherFor } from './publisher';
 
 const PUBLISH_REFUSALS = {
-  admin_required: 'Le circolari a tutta la scuola le pubblica la presidenza o la segreteria.',
+  admin_required: 'Queste comunicazioni le pubblica la presidenza o la segreteria.',
   class_teacher_required: 'Solo i docenti della classe possono scriverle.',
+  class_coordinator_required: 'Qui alla classe scrive il suo coordinatore o la presidenza.',
+  site_head_required: 'Al plesso scrive il suo referente di plesso o la presidenza.',
   staff_required: 'Solo il personale della scuola può pubblicare comunicazioni.',
 } as const;
 
@@ -62,14 +59,12 @@ export class CommunicationsService {
     const today = todayInItaly();
     return this.actions.write(ctx, async (tx) => {
       const { audience } = input;
-      const decision = mayPublish(audience.scope, {
-        isAdmin: isAdmin(ctx),
-        isStaff: hasAnyRole(ctx, STAFF_ROLES),
-        teachesClass:
-          audience.scope === 'class' &&
-          hasAnyRole(ctx, ['teacher', 'class_coordinator']) &&
-          (await teachesClass(tx, ctx.userId, audience.classGroupId, today)),
-      });
+      const policy = await publishPolicyOf(tx);
+      const decision = mayPublish(
+        audience.scope,
+        await publisherFor(tx, ctx, audience, policy, today),
+        policy,
+      );
       if (!decision.ok) throw forbidden(decision.reason, PUBLISH_REFUSALS[decision.reason]);
 
       const recipientIds = await resolveAudience(tx, audience, today);
