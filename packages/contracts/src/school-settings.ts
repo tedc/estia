@@ -4,6 +4,7 @@ import { PUBLIC_NOTICE_KINDS } from './albo';
 import { BODY_KINDS } from './bodies';
 import { ClockSchema } from './common';
 import { RoleSchema } from './me';
+import { EMERGENCY_NUMBERINGS, EMERGENCY_OPENER_ROLES } from './protocol';
 import { SUSPENSION_READINGS } from './scrutiny';
 import { DELEGATE_ROLES } from './staff-requests';
 
@@ -390,3 +391,23 @@ export const TabelloneSettingsSchema = z.object({
   visibleDays: z.number().int().min(1).max(366).nullable(),
 });
 export type TabelloneSettings = z.infer<typeof TabelloneSettingsSchema>;
+
+/**
+ * The emergency protocol register (PROT-5, DPR 445/2000, art. 63), as the school decides: the
+ * prefix of its numbers (a capital letter, then up to five letters or digits), whether the
+ * numbering runs through the year or starts again in each register, and who authorises it.
+ * Each register keeps the prefix and numbering it was opened with.
+ */
+export const EmergencyProtocolSettingsSchema = z.object({
+  prefix: z
+    .string()
+    .trim()
+    .regex(/^[A-Z][A-Z0-9]{0,5}$/, 'expected a capital letter, then up to five letters or digits'),
+  numbering: z.enum(EMERGENCY_NUMBERINGS),
+  openers: z
+    .array(z.enum(EMERGENCY_OPENER_ROLES))
+    .min(1)
+    .max(EMERGENCY_OPENER_ROLES.length)
+    .refine((r) => new Set(r).size === r.length, 'a role is repeated'),
+});
+export type EmergencyProtocolSettings = z.infer<typeof EmergencyProtocolSettingsSchema>;

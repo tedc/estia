@@ -96,6 +96,8 @@ import { PresenceController } from './presence/presence.controller';
 import { PresenceService } from './presence/presence.service';
 import { PrincipalDelegationsController } from './principal-delegations/principal-delegations.controller';
 import { PrincipalDelegationsService } from './principal-delegations/principal-delegations.service';
+import { ProtocolEmergencyController } from './protocol/emergency.controller';
+import { ProtocolEmergencyService } from './protocol/emergency.service';
 import { ProtocolFilesService } from './protocol/files.service';
 import { PecController } from './protocol/pec.controller';
 import { PecService } from './protocol/pec.service';
@@ -212,6 +214,7 @@ export class AppModule implements OnApplicationShutdown {
         PlanCycleController,
         DeliberationsController,
         ProtocolController,
+        ProtocolEmergencyController,
         PecController,
         AlboController,
         PublicPagesController,
@@ -305,6 +308,7 @@ export class AppModule implements OnApplicationShutdown {
         ReportsService,
         StaffRecordsService,
         ProtocolFilesService,
+        ProtocolEmergencyService,
       ],
       exports: [AUTH],
     };

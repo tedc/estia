@@ -21,6 +21,8 @@ import {
   DelegationSettingsSchema,
   type DeliberationSettings,
   DeliberationSettingsSchema,
+  type EmergencyProtocolSettings,
+  EmergencyProtocolSettingsSchema,
   type GradeScaleSettings,
   GradeScaleSettingsSchema,
   type GradeSettings,
@@ -77,6 +79,7 @@ import {
   DEFAULT_SCRUTINY_MINUTES,
   DELEGATIONS,
   DELIBERATIONS,
+  EMERGENCY_PROTOCOL,
   GRADE_SCALE,
   HOURS,
   MEETING_REMINDER,
@@ -509,5 +512,20 @@ export class SchoolSettingsController {
     @Body(new ZodValidationPipe(TabelloneSettingsSchema)) body: TabelloneSettings,
   ) {
     return this.settings.updateCriteria(ctx, TABELLONE, body);
+  }
+
+  /** The emergency protocol register: prefix, numbering, who authorises it (PROT-5). */
+  @Get('emergency-protocol-settings')
+  @ApiOkResponse({ schema: openApiSchema(EmergencyProtocolSettingsSchema) })
+  emergencyProtocol(@CurrentSchool() ctx: SchoolContext) {
+    return this.settings.criteria(ctx, EMERGENCY_PROTOCOL);
+  }
+
+  @Post('emergency-protocol-settings')
+  updateEmergencyProtocol(
+    @CurrentSchool() ctx: SchoolContext,
+    @Body(new ZodValidationPipe(EmergencyProtocolSettingsSchema)) body: EmergencyProtocolSettings,
+  ) {
+    return this.settings.updateCriteria(ctx, EMERGENCY_PROTOCOL, body);
   }
 }

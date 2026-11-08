@@ -120,6 +120,8 @@ export const ID_PREFIX = {
   apiClient: 'apc',
   clientGrant: 'cgr',
   gradeProposal: 'gpr',
+  emergencyRegister: 'pem',
+  emergencyEntry: 'pee',
 } as const;
 
 /** A public id of one entity, e.g. `idOf('student')` accepts `stu_…` only. */

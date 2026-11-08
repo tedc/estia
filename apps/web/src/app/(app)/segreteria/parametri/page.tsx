@@ -24,6 +24,7 @@ import { ClientAccessBlock } from './client-access-block';
 import { CommunicationSettingsBlock } from './communication-settings-block';
 import { DelegationSettingsBlock } from './delegation-settings-block';
 import { DeliberationSettingsBlock } from './deliberation-settings-block';
+import { EmergencyProtocolBlock } from './emergency-protocol-block';
 import { MeetingReminderBlock } from './meeting-reminder-block';
 import { MinutesModelBlock } from './minutes-model-block';
 import { NoteCategoriesBlock } from './note-categories-block';
@@ -470,6 +471,7 @@ export default function SchoolSettingsPage() {
         <ClientAccessBlock />
         <ReligionJudgementsBlock />
         <TabelloneSettingsBlock />
+        <EmergencyProtocolBlock />
       </div>
     </>
   );

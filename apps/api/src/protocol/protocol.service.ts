@@ -13,10 +13,19 @@ import type {
   RegisterProtocolEntry,
   TitolarioClass,
 } from '@registro/contracts';
-import { protocolClasses, protocolEntries, type TenantTransaction, users } from '@registro/db';
+import {
+  protocolClasses,
+  protocolEmergencyEntries,
+  protocolEmergencyRegisters,
+  protocolEntries,
+  type TenantTransaction,
+  users,
+} from '@registro/db';
 import {
   DEFAULT_TITOLARIO,
   dailyRegisterCsv,
+  type EmergencyNumbering,
+  emergencySignature,
   newId,
   parentTitolarioCode,
   protocolSignature,
@@ -42,7 +51,7 @@ export class ProtocolService {
   // ── Titolario ──────────────────────────────────────────────────────────────
 
   classes(ctx: SchoolContext): Promise<TitolarioClass[]> {
-    requireReader(ctx);
+    requireProtocolReader(ctx);
     return this.actions.read(ctx, async (tx) => {
       const rows = await tx.select().from(protocolClasses).orderBy(asc(protocolClasses.createdAt));
       return rows.map((r) => ({
@@ -157,7 +166,7 @@ export class ProtocolService {
   }
 
   list(ctx: SchoolContext, query: ProtocolListQuery): Promise<ProtocolEntry[]> {
-    requireReader(ctx);
+    requireProtocolReader(ctx);
     return this.actions.read(ctx, (tx) =>
       entriesWhere(
         tx,
@@ -171,7 +180,7 @@ export class ProtocolService {
   }
 
   entry(ctx: SchoolContext, id: string): Promise<ProtocolEntry> {
-    requireReader(ctx);
+    requireProtocolReader(ctx);
     return this.actions.read(ctx, async (tx) => {
       const [row] = await tx.select().from(protocolEntries).where(eq(protocolEntries.id, id));
       if (!row) throw notFound('protocol_entry_not_found', 'Registrazione inesistente.');
@@ -213,7 +222,7 @@ export class ProtocolService {
    * ones included, as CSV; its SHA-256 lets anyone check the exported file. Reading it is audited.
    */
   dailyRegister(ctx: SchoolContext, date: string): Promise<DailyRegister & { csv: string }> {
-    requireReader(ctx);
+    requireProtocolReader(ctx);
     return this.actions.write(ctx, async (tx) => {
       const entries = await entriesWhere(
         tx,
@@ -249,13 +258,32 @@ const RESERVED = 'Riservato';
  */
 async function entriesWhere(tx: TenantTransaction, ctx: SchoolContext, where: SQL | undefined) {
   const rows = await tx
-    .select({ e: protocolEntries, c: protocolClasses, by: users.displayName })
+    .select({
+      e: protocolEntries,
+      c: protocolClasses,
+      by: users.displayName,
+      em: {
+        number: protocolEmergencyEntries.number,
+        year: protocolEmergencyEntries.year,
+        prefix: protocolEmergencyRegisters.prefix,
+        numbering: protocolEmergencyRegisters.numbering,
+        registerNumber: protocolEmergencyRegisters.number,
+      },
+    })
     .from(protocolEntries)
     .innerJoin(protocolClasses, eq(protocolClasses.id, protocolEntries.classId))
     .innerJoin(users, eq(users.id, protocolEntries.registeredBy))
+    .leftJoin(
+      protocolEmergencyEntries,
+      eq(protocolEmergencyEntries.id, protocolEntries.emergencyEntryId),
+    )
+    .leftJoin(
+      protocolEmergencyRegisters,
+      eq(protocolEmergencyRegisters.id, protocolEmergencyEntries.registerId),
+    )
     .where(where)
     .orderBy(asc(protocolEntries.year), asc(protocolEntries.number));
-  return rows.map(({ e, c, by }): ProtocolEntry => {
+  return rows.map(({ e, c, by, em }): ProtocolEntry => {
     const open = mayReadReserved(ctx, e);
     return {
       id: e.id,
@@ -279,6 +307,16 @@ async function entriesWhere(tx: TenantTransaction, ctx: SchoolContext, where: SQ
       reserved: e.reserved,
       cancellation: cancellationOf(e),
       cancellationAuthorization: e.cancellationAuthorization,
+      emergencySignature:
+        em?.number != null && em.prefix != null
+          ? emergencySignature({
+              prefix: em.prefix,
+              numbering: em.numbering as EmergencyNumbering,
+              registerNumber: em.registerNumber ?? 0,
+              number: em.number,
+              year: em.year ?? e.year,
+            })
+          : null,
     };
   });
 }
@@ -292,7 +330,7 @@ async function activeClasses(tx: TenantTransaction): Promise<Map<string, string>
   return new Map(rows.map((r) => [r.code, r.id]));
 }
 
-function requireReader(ctx: SchoolContext) {
+export function requireProtocolReader(ctx: SchoolContext) {
   if (!hasCapability(ctx, 'protocol.register') && !hasCapability(ctx, 'protocol.cancel'))
     throw forbidden(
       'protocol_access_required',

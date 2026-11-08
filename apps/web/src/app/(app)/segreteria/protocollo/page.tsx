@@ -27,6 +27,7 @@ import {
 import { useLoad } from '@/components/use-load';
 import { sha256Of } from '@/lib/api';
 import { formatDate, formatInstant, PROTOCOL_DIRECTION_LABELS, todayIso } from '@/lib/format';
+import { EmergencyBlock } from './emergency-block';
 
 type Direction = (typeof PROTOCOL_DIRECTIONS)[number] | 'all';
 
@@ -143,6 +144,8 @@ export default function ProtocolPage() {
         </div>
       ) : null}
 
+      <EmergencyBlock classes={activeClasses} onCarried={() => void reload()} />
+
       <Block
         title="Documenti"
         hint={`${shown.length} di ${data.entries.length}`}
@@ -211,6 +214,9 @@ export default function ProtocolPage() {
                     <th scope="row" className="num" style={{ whiteSpace: 'nowrap' }}>
                       {e.signature}
                       <div className="label">{formatInstant(e.registeredAt)}</div>
+                      {e.emergencySignature ? (
+                        <div className="label">In emergenza {e.emergencySignature}</div>
+                      ) : null}
                     </th>
                     <td>
                       <span className="tag">{PROTOCOL_DIRECTION_LABELS[e.direction]}</span>

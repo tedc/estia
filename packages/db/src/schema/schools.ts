@@ -134,6 +134,15 @@ export const schools = pgTable(
     // many days it stays visible (null = no limit). packages/domain/src/published-outcomes.ts.
     tabelloneSuspension: text('tabellone_suspension').notNull().default('shown'),
     tabelloneVisibleDays: smallint('tabellone_visible_days'),
+    // The emergency protocol register (PROT-5, DPR 445/2000, art. 63): the prefix of its numbers,
+    // whether they run through the year (`year`) or start again in each register (`register`),
+    // and who authorises it. packages/domain/src/protocol.ts › DEFAULT_EMERGENCY_RULES.
+    emergencyProtocolPrefix: text('emergency_protocol_prefix').notNull().default('E'),
+    emergencyProtocolNumbering: text('emergency_protocol_numbering').notNull().default('year'),
+    emergencyProtocolOpeners: roleEnum('emergency_protocol_openers')
+      .array()
+      .notNull()
+      .default(sql`'{principal}'`),
     // What the guardians of a student of age still see, and whether they may justify.
     adultGuardianAccess: adultGuardianAccessEnum('adult_guardian_access').notNull().default('full'),
     adultGuardiansCanJustify: boolean('adult_guardians_can_justify').notNull().default(false),
@@ -289,6 +298,10 @@ export const schools = pgTable(
     check(
       'schools_tabellone_check',
       sql`${t.tabelloneSuspension} in ('shown', 'pending') and (${t.tabelloneVisibleDays} is null or ${t.tabelloneVisibleDays} between 1 and 366)`,
+    ),
+    check(
+      'schools_emergency_protocol_check',
+      sql`${t.emergencyProtocolPrefix} ~ '^[A-Z][A-Z0-9]{0,5}$' and ${t.emergencyProtocolNumbering} in ('year', 'register') and cardinality(${t.emergencyProtocolOpeners}) >= 1 and ${t.emergencyProtocolOpeners} <@ '{principal,dsga}'::role[]`,
     ),
     check(
       'schools_textbook_caps_check',
