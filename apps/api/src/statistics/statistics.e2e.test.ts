@@ -71,6 +71,7 @@ describe.skipIf(!HAS_TEST_DATABASE)('statistics, end to end', () => {
 
   it('flags the signals of dropping out', async () => {
     const risk = (await s.teacher.client.get(`/classes/${s.classId}/statistics/risk`)).json();
+    expect(risk.shown).toBe(true);
     expect(risk.students).toMatchObject([
       { studentId: s.studentId, level: 'high', signals: ['absences', 'grades_falling'] },
     ]);

@@ -43,6 +43,7 @@ describe('contracts repeat the domain vocabularies of the modules', () => {
       domain.RECOVERY_OPT_OUT_DECLARERS,
     ],
     ['ADULT_GUARDIAN_ACCESS', contracts.ADULT_GUARDIAN_ACCESS, domain.ADULT_GUARDIAN_ACCESS],
+    ['DROPOUT_RISK_AUDIENCES', contracts.DROPOUT_RISK_AUDIENCES, domain.DROPOUT_RISK_AUDIENCES],
     ['CONSENT_FORM_KINDS', contracts.CONSENT_FORM_KINDS, domain.CONSENT_FORM_KINDS],
     ['CONSENT_ANSWERS', contracts.CONSENT_ANSWERS, domain.CONSENT_ANSWERS],
     ['FIELD_TRIP_KINDS', contracts.FIELD_TRIP_KINDS, domain.FIELD_TRIP_KINDS],

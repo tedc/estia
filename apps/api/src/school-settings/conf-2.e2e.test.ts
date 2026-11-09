@@ -48,6 +48,7 @@ describe.skipIf(!HAS_TEST_DATABASE)('attendance warning share of the school, end
     expect((await s.teacher.client.get('/school/risk-settings')).json()).toEqual({
       ...RISK,
       attendanceWarningShare: 0.8,
+      dropoutAudience: 'class_teachers',
     });
     expect(await status(s.teacher.client)).toBe('ok');
   });
@@ -66,7 +67,10 @@ describe.skipIf(!HAS_TEST_DATABASE)('attendance warning share of the school, end
         String(attendanceWarningShare),
       ).toEqual([400, 'validation_failed']);
     await created(principal.client.post('/school/risk-settings', body));
-    expect((await s.teacher.client.get('/school/risk-settings')).json()).toEqual(body);
+    expect((await s.teacher.client.get('/school/risk-settings')).json()).toEqual({
+      ...body,
+      dropoutAudience: 'class_teachers',
+    });
   });
 
   it('flags the student for the teacher, the family and the statistics', async () => {

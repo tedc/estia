@@ -1,17 +1,20 @@
 'use client';
 
 import { RiskSettingsSchema } from '@registro/contracts';
+import { SelectField } from '@/components/fields';
 import { useSession } from '@/components/session';
 import { useToast } from '@/components/toast';
 import { Block, ErrorNote, Loading } from '@/components/ui';
 import { useLoad } from '@/components/use-load';
+import { DROPOUT_AUDIENCE_LABELS } from '@/lib/format';
 
 const percent = (share: number) => Math.round(share * 100);
 
 /**
  * When the register warns about absences and dropping out: the share of the allowed absences
  * from which a student is «vicino al limite» (teacher, family, statistics) and the signals of
- * the dropout risk. The three quarters of attendance are of the law and are not here.
+ * the dropout risk, and who reads them (STAT-1, after the school's impact assessment). The three
+ * quarters of attendance are of the law and are not here.
  */
 export function RiskSettingsBlock() {
   const { call, can } = useSession();
@@ -30,6 +33,7 @@ export function RiskSettingsBlock() {
       gradeDrop: Number(f.get('gradeDrop')),
       disciplinaryNotes: Number(f.get('disciplinaryNotes')),
       insufficientSubjects: Number(f.get('insufficientSubjects')),
+      dropoutAudience: String(f.get('dropoutAudience')),
     };
     const ok = await toast.run(
       () => call('/school/risk-settings', { method: 'POST', body }),
@@ -125,6 +129,16 @@ export function RiskSettingsBlock() {
               />
             </label>
           </div>
+          <SelectField
+            label="Chi vede i segnali di rischio di abbandono"
+            name="dropoutAudience"
+            defaultValue={data.dropoutAudience ?? 'class_teachers'}
+            disabled={!can.presidenza}
+            hint="Lo decide la scuola con la sua valutazione d’impatto (GDPR, art. 35). Sono segnali per il consiglio di classe, non un giudizio: non usano mai dati sanitari, religione, PEI o PDP."
+            options={Object.entries(DROPOUT_AUDIENCE_LABELS).map(
+              ([value, label]) => [value, label] as const,
+            )}
+          />
           <button
             type="submit"
             className="btn small"

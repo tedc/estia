@@ -70,6 +70,14 @@ export const ConvocationSettingsSchema = z.object({
 });
 export type ConvocationSettings = z.infer<typeof ConvocationSettingsSchema>;
 
+/** Who reads the dropout-risk signals, as in `packages/domain/src/statistics.ts`. */
+export const DROPOUT_RISK_AUDIENCES = [
+  'class_teachers',
+  'coordinator',
+  'presidenza',
+  'off',
+] as const;
+
 /** Thresholds of the dropout-risk signals of the statistics (CAL-4). */
 export const RiskSettingsSchema = z.object({
   /** Share of the monte ore missed (0.15 = 15%). */
@@ -84,6 +92,13 @@ export const RiskSettingsSchema = z.object({
    * (0.8 = 80%). Always in the answer; a client that does not send it keeps the current one.
    */
   attendanceWarningShare: z.number().gt(0).max(1).multipleOf(0.01).optional(),
+  /**
+   * Who reads the dropout-risk signals (STAT-1, GDPR art. 35): `class_teachers` (the teachers of
+   * the class and the administration, at the start), `coordinator` (the coordinator and the
+   * presidenza), `presidenza`, `off` (not computed). Always in the answer; a client that does not
+   * send it keeps the current one. Values may be added: clients tolerate unknown ones.
+   */
+  dropoutAudience: z.enum(DROPOUT_RISK_AUDIENCES).optional(),
 });
 
 /** Hours a year of Educazione civica and orientation each class must reach (REG-11). */

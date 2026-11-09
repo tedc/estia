@@ -1,0 +1,2 @@
+ALTER TABLE "schools" ADD COLUMN "risk_dropout_audience" text DEFAULT 'class_teachers' NOT NULL;--> statement-breakpoint
+ALTER TABLE "schools" ADD CONSTRAINT "schools_risk_dropout_audience_check" CHECK ("schools"."risk_dropout_audience" in ('class_teachers', 'coordinator', 'presidenza', 'off'));

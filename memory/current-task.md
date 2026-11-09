@@ -18,8 +18,8 @@ Titillium Web, colori del Ministero (`#0066CC`, `#003366`), icone Phosphor, cont
 su React Aria in tutte le schermate (`apps/web/src/components/fields.tsx`; negli e2e `pick`,
 `fillDate`, `fillTime` di `apps/web/e2e/fixtures.ts`). Dettagli: `docs/ui-design.md`.
 
-Migrazioni fino a 0238. `pnpm check` verde il 9/11 con il database attivo: dominio 715, db 210,
-api 830, web 19. E2e della webapp rilanciati l'8/11 **in dev**, contro API e web già accesi sulla
+Migrazioni fino a 0240. `pnpm check` verde il 9/11 con il database attivo: dominio 719, db 210,
+api 838, web 19. E2e della webapp rilanciati l'8/11 **in dev**, contro API e web già accesi sulla
 3101/3100 (`reuseExistingServer`: la build non serve): 60 su 60 con FAM-1 (il registro sul
 telefono di `phone.e2e.ts` a volte fallisce per lo scorrimento laterale con la macchina carica:
 si rilancia da solo). Il commit rilancia `pnpm check` da solo.
@@ -175,7 +175,10 @@ personale ATA: orario di servizio, badge, timbrature da foglio firme, file o API
 mano con motivo, mese chiuso nella banca delle ore, riposo compensativo deciso come le domande
 dello sportello e mai in un mese chiuso; schermata `/segreteria/presenze`; migrazioni 0237-0238;
 aperti l'e2e Playwright della schermata, i formati dei rilevatori, il token per i rilevatori, il
-foglio firme stampabile e le assenze a ore). Gli e2e web
+foglio firme stampabile e le assenze a ore). STAT-1 fatta l'8/11 (valutazione d'impatto del
+rischio di dispersione, da firmare dalla scuola con il DPO; la scuola sceglie chi vede i segnali,
+`dropoutAudience` in `/school/risk-settings`; migrazioni 0239-0240; da rilanciare l'e2e Playwright
+nuovo di `admin.e2e.ts` con l'API accesa; aperti registrazione delle letture e informativa). Gli e2e web
 di `admin.e2e.ts` e `teacher.e2e.ts` falliscono (10) solo perché l'API sulla 3101 serve un `dist`
 delle 19:54: riavviarla. Il worker acceso va riavviato dopo la build: chiama
 la funzione nuova della 0168 e `registro_schools_with_pending_convocations()` della 0205.

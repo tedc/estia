@@ -5,6 +5,17 @@ Breve: i dettagli stanno nei commit e nei documenti.
 
 
 
+## 2026-11-08: valutazione d'impatto del rischio di dispersione (STAT-1)
+
+Entrato: STAT-1. Valutazione d'impatto (`docs/compliance/dpia-rischio-dispersione.md`, da firmare
+dalla scuola con il DPO) e scelta della scuola su chi vede i segnali (`schools.risk_dropout_audience`,
+`dropoutAudience` in `/school/risk-settings`: docenti della classe, coordinatore, presidenza,
+nessuno); `shown` in `GET classes/:id/statistics/risk`, `dropoutShown` in `GET statistics/school`;
+blocco «Assenze e rischio di abbandono» con il nuovo campo. Migrazioni 0239 (colonna con vincolo) e
+0240 (grant). `pnpm check` verde con il database: dominio 719, db 210, api 838, web 19 (e2e
+`stat-1.e2e.test.ts`: 7). Aperto: l'e2e Playwright nuovo di `admin.e2e.ts` (API sulla 3101 spenta),
+registrare le letture dei segnali, informativa a studenti e famiglie.
+
 ## 2026-11-08: presenze del personale ATA (PERS-13)
 
 Entrato: PERS-13. Orario di servizio a turni e rientri (DSGA), badge, timbrature dal foglio firme,

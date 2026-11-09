@@ -29,11 +29,15 @@ import {
   entriesOn,
   gradeDistribution,
   gradeTrend,
+  mayReadDropoutRisk,
   weightedAverage,
 } from '@registro/domain';
 import { and, asc, eq, gte, inArray, isNull, lte, or } from 'drizzle-orm';
 import { classDayStatus } from '../calendar/school-calendar';
 import {
+  hasAnyRole,
+  isAdmin,
+  isClassCoordinator,
   PRESIDENZA_ROLES,
   requireAnyRole,
   requireClassTeacherAccess,
@@ -43,7 +47,7 @@ import { SchoolActions } from '../common/actions';
 import { badRequest, notFound } from '../common/api-errors';
 import { categoriesById, noteCountsAsDisciplinary } from '../notes/note-categories.service';
 import type { SchoolContext } from '../school-context/school-context';
-import { riskThresholdsOf } from '../school-settings/criteria';
+import { dropoutAudienceOf, riskThresholdsOf } from '../school-settings/criteria';
 import { gradeSettingsOf } from '../school-settings/school-settings.service';
 import { annualMinutesOf, yearValidity } from '../students/validity';
 
@@ -90,10 +94,31 @@ export class StatisticsService {
     });
   }
 
+  /**
+   * The dropout signals of a class, for whom the school shows them (`dropoutAudience`, STAT-1):
+   * to anyone else who may read the class, `shown: false` and nothing computed.
+   */
   risk(ctx: SchoolContext, classGroupId: string): Promise<ClassRisk> {
     return this.actions.read(ctx, async (tx) => {
-      await requireClassTeacherAccess(tx, ctx, classGroupId, todayInItaly());
-      return { classGroupId, students: await this.riskOf(tx, classGroupId) };
+      const today = todayInItaly();
+      await requireClassTeacherAccess(tx, ctx, classGroupId, today);
+      const audience = await dropoutAudienceOf(tx);
+      const admin = isAdmin(ctx);
+      const shown = mayReadDropoutRisk(
+        {
+          presidenza: hasAnyRole(ctx, PRESIDENZA_ROLES),
+          admin,
+          coordinator: await isClassCoordinator(tx, ctx, classGroupId, today),
+          // requireClassTeacherAccess let a non-admin through: they teach in the class.
+          classTeacher: !admin,
+        },
+        audience,
+      );
+      return {
+        classGroupId,
+        shown,
+        students: shown ? await this.riskOf(tx, classGroupId) : [],
+      };
     });
   }
 
@@ -166,6 +191,11 @@ export class StatisticsService {
         .from(classGroups)
         .where(eq(classGroups.schoolYearId, schoolYearId))
         .orderBy(asc(classGroups.level), asc(classGroups.section));
+      // The presidenza reads the school under every audience but `off` (STAT-1).
+      const dropoutShown = mayReadDropoutRisk(
+        { presidenza: true, admin: true, coordinator: false, classTeacher: false },
+        await dropoutAudienceOf(tx),
+      );
       const result: SchoolStats['classes'] = [];
       for (const cls of classes) {
         const enrolled = await this.enrolled(tx, cls.id, todayInItaly());
@@ -181,10 +211,12 @@ export class StatisticsService {
           students: enrolled.length,
           validityAtRisk: statuses.filter((s) => s === 'at_risk').length,
           validityOverLimit: statuses.filter((s) => s === 'over_limit').length,
-          dropoutHigh: (await this.riskOf(tx, cls.id)).filter((r) => r.level === 'high').length,
+          dropoutHigh: dropoutShown
+            ? (await this.riskOf(tx, cls.id)).filter((r) => r.level === 'high').length
+            : 0,
         });
       }
-      return { schoolYearId, classes: result };
+      return { schoolYearId, dropoutShown, classes: result };
     });
   }
 

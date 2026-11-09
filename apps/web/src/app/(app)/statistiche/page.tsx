@@ -92,9 +92,11 @@ export default function StatisticsPage() {
                     <th scope="col" className="r">
                       Oltre il limite
                     </th>
-                    <th scope="col" className="r">
-                      Rischio di dispersione alto
-                    </th>
+                    {school.data.stats.dropoutShown ? (
+                      <th scope="col" className="r">
+                        Rischio di dispersione alto
+                      </th>
+                    ) : null}
                   </tr>
                 </thead>
                 <tbody>
@@ -117,9 +119,11 @@ export default function StatisticsPage() {
                       <td className={`r num${c.validityOverLimit ? ' red-text' : ''}`}>
                         {c.validityOverLimit}
                       </td>
-                      <td className={`r num${c.dropoutHigh ? ' red-text' : ''}`}>
-                        {c.dropoutHigh}
-                      </td>
+                      {school.data?.stats.dropoutShown ? (
+                        <td className={`r num${c.dropoutHigh ? ' red-text' : ''}`}>
+                          {c.dropoutHigh}
+                        </td>
+                      ) : null}
                     </tr>
                   ))}
                 </tbody>
@@ -166,7 +170,12 @@ export default function StatisticsPage() {
               title="Segnali di rischio"
               hint="Da approfondire con la famiglia, non un giudizio"
             >
-              {cls.data.risk.students.length === 0 ? (
+              {!cls.data.risk.shown ? (
+                <p className="empty">
+                  La scuola non ti mostra i segnali di rischio di questa classe: chi li vede lo
+                  decide la presidenza in «Parametri della scuola».
+                </p>
+              ) : cls.data.risk.students.length === 0 ? (
                 <p className="empty">Nessuno studente con segnali di rischio.</p>
               ) : (
                 <ul className="plain todo-list">

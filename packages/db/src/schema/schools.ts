@@ -76,6 +76,9 @@ export const schools = pgTable(
     riskGradeDrop: numeric('risk_grade_drop', { precision: 3, scale: 1 }).notNull().default('1'),
     riskDisciplinaryNotes: smallint('risk_disciplinary_notes').notNull().default(3),
     riskInsufficientSubjects: smallint('risk_insufficient_subjects').notNull().default(3),
+    // Who reads the dropout-risk signals (STAT-1, GDPR art. 35): class_teachers, coordinator,
+    // presidenza or off (packages/domain/src/statistics.ts, DROPOUT_RISK_AUDIENCES).
+    riskDropoutAudience: text('risk_dropout_audience').notNull().default('class_teachers'),
     // Share of the allowed absences from which a student is «at risk» of losing the year
     // (packages/domain/src/attendance.ts); the three quarters of attendance are of the law.
     attendanceWarningShare: numeric('attendance_warning_share', { precision: 3, scale: 2 })
@@ -452,6 +455,10 @@ export const schools = pgTable(
     check(
       'schools_religion_judgement_scale_check',
       sql`${t.religionJudgementScale} is null or cardinality(${t.religionJudgementScale}) between 2 and 12`,
+    ),
+    check(
+      'schools_risk_dropout_audience_check',
+      sql`${t.riskDropoutAudience} in ('class_teachers', 'coordinator', 'presidenza', 'off')`,
     ),
     check(
       'schools_tabellone_check',

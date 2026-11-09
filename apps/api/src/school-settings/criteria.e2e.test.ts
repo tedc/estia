@@ -50,6 +50,7 @@ describe.skipIf(!HAS_TEST_DATABASE)('school criteria, end to end', () => {
         disciplinaryNotes: 3,
         insufficientSubjects: 3,
         attendanceWarningShare: 0.8,
+        dropoutAudience: 'class_teachers',
       },
       {
         absenceShare: 0.05,
@@ -57,6 +58,7 @@ describe.skipIf(!HAS_TEST_DATABASE)('school criteria, end to end', () => {
         disciplinaryNotes: 1,
         insufficientSubjects: 1,
         attendanceWarningShare: 0.7,
+        dropoutAudience: 'class_teachers',
       },
     ],
     [

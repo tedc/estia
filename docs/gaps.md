@@ -60,7 +60,6 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | [PROT-9](tasks/PROT-9.md) | Invio automatico del registro giornaliero in conservazione | media | — |
 | [PERS-10](tasks/PERS-10.md) | Messe a disposizione (MAD) da un modulo pubblico | difficile | — |
 | [STO-1](tasks/STO-1.md) | Fornitore S3 in UE per gli allegati | umano | — (serve l'umano: la scelta del fornitore in UE) |
-| [STAT-1](tasks/STAT-1.md) | Valutazione d'impatto del rischio di dispersione | media | — |
 | [MOB-1](tasks/MOB-1.md) | App Capacitor iOS/Android | media | — |
 | [CLI-1](tasks/CLI-1.md) | Client TypeScript generato dall'OpenAPI | media | — |
 | [PUB-1](tasks/PUB-1.md) | `publiccode.yml` completo e Developers Italia | media | — |
@@ -293,6 +292,7 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | PROT-1: registro giornaliero di protocollo inviato in conservazione una volta per giorno (driver finto, versamento a mano con l'impronta del file versato, un invio riuscito non cambia più); modo, giorni vuoti, scadenza e sabato scelti dalla scuola| 2026-11-08 |
 | PROT-5: registro di protocollo di emergenza (DPR 445/2000, art. 63): apertura con la causa, numeri di emergenza propri, alla chiusura riporto in ordine nel protocollo ordinario con il collegamento; prefisso, numerazione e chi autorizza scelti dalla scuola | 2026-11-08 |
 | PERS-13: presenze del personale ATA: orario di servizio a turni e rientri, badge, timbrature dal foglio firme, dal file o dall'API del rilevatore o a mano con motivo, mese compensato nella banca delle ore, riposo compensativo dal credito deciso come le domande dello sportello; foglio, rilevatore, franchigia, straordinario e chiusure libere scelti dalla scuola | 2026-11-08 |
+| STAT-1: valutazione d'impatto (GDPR art. 35) del rischio di dispersione, da completare e firmare dalla scuola con il DPO; la scuola sceglie chi vede i segnali di rischio di abbandono (docenti della classe, coordinatore e presidenza, presidenza, nessuno); aperti la registrazione delle letture e l'informativa alle famiglie | 2026-11-08 |
 | RES-1: prenotazioni settimanali tutto o niente, risorse con approvazione (in attesa, approvata, rifiutata con motivo), aule nell'orario che bloccano le prenotazioni; durata, settimane, orario e chi approva scelti dalla scuola | 2026-11-08 |
 | NOT-3: notifiche push con Web Push (cifratura e VAPID senza dipendenze), browser per persona in `push_subscriptions` solo verso i servizi push noti; testo sul telefono bloccato (tipo di novità o solo «c'è una novità») scelto dalla scuola | 2026-11-08 |
 | TXT-4: libri adottati per classe sulla pagina pubblica della scuola (solo gli approvati, mai chi li ha proposti) e CSV delle adozioni per librerie ed editori; pubblicare, prezzi, consigliati e separatore scelti dalla scuola | 2026-11-08 |

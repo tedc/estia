@@ -3043,3 +3043,38 @@ a due mesi della banca delle ore); l'autorizzazione preventiva dello straordinar
 solo alla chiusura del mese); la lettura della franchigia (un ammanco fino a N minuti non è dovuto);
 le chiusure prefestive (all'inizio non sono giorno libero); se il riposo compensativo vada al
 protocollo come le altre domande dello sportello.
+
+## 2026-11-08 — Valutazione d'impatto del rischio di dispersione; la scuola sceglie chi vede i segnali (STAT-1)
+
+**Contesto.** I segnali di rischio di dispersione (`dropoutRisk`, 21/10) danno un livello a ogni
+studente, quasi sempre minore, su tutte le classi: valutazione su larga scala di interessati
+vulnerabili, per cui il GDPR (art. 35) chiede una valutazione d'impatto prima dell'uso. Chi li
+leggeva era fisso nel codice: i docenti della classe e l'amministrazione.
+
+**Decisione.** La valutazione d'impatto è in `docs/compliance/dpia-rischio-dispersione.md`: la
+scrive il fornitore come responsabile (art. 28, par. 3, lett. f), la completa e la firma la scuola
+con il parere del DPO. Come misura, la scuola sceglie chi vede i segnali: colonna
+`schools.risk_dropout_audience` (`class_teachers` all'inizio, come prima; `coordinator` =
+coordinatore della classe e presidenza; `presidenza`; `off` = non si calcolano), campo
+`dropoutAudience` del gruppo `RISK` (`GET/POST school/risk-settings`), regola
+`mayReadDropoutRisk` in `packages/domain/src/statistics.ts`. `GET classes/:id/statistics/risk`
+ha in più `shown`: a chi legge la classe ma non è tra i lettori risponde `shown: false` con
+l'elenco vuoto, senza calcolare nulla; `GET statistics/school` ha `dropoutShown` (con `off`,
+`dropoutHigh` è 0). La cambia la presidenza da «Parametri della scuola»; ogni modifica è in
+`audit_log` (`school.risk_settings`). Migrazioni 0239-0240.
+
+**Perché.** Minimizzazione (art. 5, par. 1, lett. c) e scelta del titolare: quanti docenti
+devono vedere un livello di rischio lo decide la scuola dopo la sua valutazione, non il codice.
+
+**Compatibilità.** Campo facoltativo in scrittura: un client che non lo manda lascia la scelta
+della scuola. Valori enumerati che si aggiungono; un valore sconosciuto vale come il più stretto.
+Il cruscotto del docente (`/me/today`, «studenti a rischio» per frequenza e media) resta com'è:
+non usa `dropoutRisk`.
+
+**Da valutare.** Valore iniziale più stretto (`coordinator`) se il DPO lo chiede; registrare le
+letture dei segnali; informativa a studenti e famiglie.
+
+**Da verificare.** Con il DPO della scuola pilota: base normativa precisa da citare, valore
+iniziale dei lettori, necessità della consultazione preventiva (art. 36), riesame periodico; che
+i riferimenti citati (WP248 rev. 01, provvedimento del Garante n. 467 dell'11/10/2018) siano
+ancora in vigore.

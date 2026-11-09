@@ -81,6 +81,7 @@ import {
   DEFAULT_COVER_OPTIONS,
   DEFAULT_DELEGATION_POLICY,
   DEFAULT_DISABILITY_COMPANION_RATIO,
+  DEFAULT_DROPOUT_RISK_AUDIENCE,
   DEFAULT_EMERGENCY_RULES,
   DEFAULT_EXTRA_HOURS_RULES,
   DEFAULT_FORMAT_REDUCTIONS,
@@ -115,6 +116,7 @@ import {
   DEFAULT_TOPIC_CORRECTION_DAYS,
   DELEGATE_ROLES,
   type DelegationPolicy,
+  type DropoutRiskAudience,
   EMERGENCY_NUMBERINGS,
   EMERGENCY_OPENER_ROLES,
   type EmergencyNumbering,
@@ -246,6 +248,7 @@ export const RISK: CriteriaGroup<RiskSettings> = {
     disciplinaryNotes: s.riskDisciplinaryNotes,
     insufficientSubjects: s.riskInsufficientSubjects,
     attendanceWarningShare: Number(s.attendanceWarningShare),
+    dropoutAudience: s.riskDropoutAudience as DropoutRiskAudience,
   }),
   write: (i) => ({
     riskAbsenceShare: i.absenceShare.toFixed(2),
@@ -256,6 +259,8 @@ export const RISK: CriteriaGroup<RiskSettings> = {
     ...(i.attendanceWarningShare === undefined
       ? {}
       : { attendanceWarningShare: i.attendanceWarningShare.toFixed(2) }),
+    // Left out by an older client: the school's choice stays (undefined is not written).
+    riskDropoutAudience: i.dropoutAudience,
   }),
 };
 
@@ -1206,6 +1211,14 @@ async function schoolOf(tx: TenantTransaction): Promise<School | undefined> {
 export async function riskThresholdsOf(tx: TenantTransaction): Promise<RiskThresholds> {
   const school = await schoolOf(tx);
   return school ? RISK.read(school) : DEFAULT_RISK_THRESHOLDS;
+}
+
+/** Who reads the dropout-risk signals in the school of the transaction (STAT-1). */
+export async function dropoutAudienceOf(tx: TenantTransaction): Promise<DropoutRiskAudience> {
+  const school = await schoolOf(tx);
+  return school
+    ? (school.riskDropoutAudience as DropoutRiskAudience)
+    : DEFAULT_DROPOUT_RISK_AUDIENCE;
 }
 
 /** When a student is «at risk» of losing the year in the school of the transaction. */

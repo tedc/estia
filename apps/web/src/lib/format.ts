@@ -636,6 +636,14 @@ export const RISK_SIGNAL_LABELS: Record<string, string> = {
   insufficient_subjects: 'più materie insufficienti',
 };
 
+/** Who reads the dropout-risk signals (`dropoutAudience` of `/school/risk-settings`, STAT-1). */
+export const DROPOUT_AUDIENCE_LABELS: Record<string, string> = {
+  class_teachers: 'I docenti della classe e l’amministrazione',
+  coordinator: 'Solo il coordinatore di classe e la presidenza',
+  presidenza: 'Solo la presidenza',
+  off: 'Nessuno: i segnali non si calcolano',
+};
+
 export const RESOURCE_KIND_LABELS: Record<string, string> = {
   room: 'Aula',
   lab: 'Laboratorio',

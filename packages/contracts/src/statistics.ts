@@ -35,6 +35,11 @@ export const RISK_SIGNALS = [
 
 export const ClassRiskSchema = z.object({
   classGroupId: z.string(),
+  /**
+   * Whether the school shows the signals to this reader (`dropoutAudience` of
+   * `/school/risk-settings`): when `false`, `students` is empty and nothing was computed.
+   */
+  shown: z.boolean(),
   students: z.array(
     z.object({
       studentId: z.string(),
@@ -64,6 +69,8 @@ export const GradeStatsSchema = z.object({
 
 export const SchoolStatsSchema = z.object({
   schoolYearId: z.string(),
+  /** Whether the school computes the dropout signals: when `false`, `dropoutHigh` is 0. */
+  dropoutShown: z.boolean(),
   classes: z.array(
     z.object({
       classGroupId: z.string(),
