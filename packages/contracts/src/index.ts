@@ -51,6 +51,7 @@ export * from './structure';
 export * from './student-annual-minutes';
 export * from './student-overview';
 export * from './student-plans';
+export * from './subject-absences';
 export * from './support';
 export * from './textbooks';
 export * from './timetable';

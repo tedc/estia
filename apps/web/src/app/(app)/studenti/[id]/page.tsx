@@ -51,6 +51,7 @@ import {
   WEEKDAYS_SHORT,
 } from '@/lib/format';
 import { MeasureNotice, NoteVisto } from './discipline-paper';
+import { SubjectAbsencesBlock } from './subject-absences-block';
 
 type Dialogs = 'measure' | 'exemption' | 'permission' | 'pcto' | 'health' | null;
 
@@ -153,6 +154,13 @@ export default function StudentPage() {
 
       <div className="cols">
         <div className="wide">
+          {overview.classGroupId ? (
+            <SubjectAbsencesBlock
+              studentId={id}
+              studentName={name}
+              classLabel={className(overview.classGroupId)}
+            />
+          ) : null}
           <StudentGrades overview={overview} />
 
           <Block title="Assenze, entrate e uscite" hint={validityText(v)}>

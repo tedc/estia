@@ -2326,6 +2326,35 @@ export interface Paths {
       };
     };
   };
+  '/classes/{id}/subject-absences': {
+    get: {
+      operationId: 'SubjectAbsencesController_forClass';
+      path: {
+        id: string;
+      };
+      query: {
+        subjectId: string;
+        periodId?: string;
+        from?: string;
+        to?: string;
+      };
+      body: never;
+      response: {
+        classGroupId: string;
+        subjectId: string;
+        from: string;
+        to: string;
+        students: Array<{
+          heldLessons: number;
+          heldMinutes: number;
+          missedLessons: number;
+          missedMinutes: number;
+          share: number | null;
+          studentId: string;
+        }>;
+      };
+    };
+  };
   '/classes/{id}/substitutions': {
     get: {
       operationId: 'SubstitutionsController_forClass';
@@ -9352,6 +9381,30 @@ export interface Paths {
       response: unknown;
     };
   };
+  '/school/subject-absence-settings': {
+    get: {
+      operationId: 'SchoolSettingsController_subjectAbsences';
+      path: Record<string, never>;
+      query: Record<string, never>;
+      body: never;
+      response: {
+        wholeLessonFromMinutes: number | null;
+        shortCounts: boolean;
+        reportCardShowsSubjects: boolean;
+      };
+    };
+    post: {
+      operationId: 'SchoolSettingsController_updateSubjectAbsences';
+      path: Record<string, never>;
+      query: Record<string, never>;
+      body: {
+        wholeLessonFromMinutes: number | null;
+        shortCounts: boolean;
+        reportCardShowsSubjects: boolean;
+      };
+      response: unknown;
+    };
+  };
   '/school/substitution-signature-settings': {
     get: {
       operationId: 'SchoolSettingsController_substitutionSignatures';
@@ -10024,6 +10077,7 @@ export interface Paths {
           subjectId: string;
           name: string;
           grade: number;
+          absentMinutes?: number | null;
         }>;
         behaviourGrade: number;
         absentMinutes: number;
@@ -12905,6 +12959,50 @@ export interface Paths {
         sportClub: string;
       };
       response: unknown;
+    };
+  };
+  '/students/{id}/subject-absences': {
+    get: {
+      operationId: 'SubjectAbsencesController_forStudent';
+      path: {
+        id: string;
+      };
+      query: {
+        subjectId?: string;
+        periodId?: string;
+        from?: string;
+        to?: string;
+      };
+      body: never;
+      response: {
+        studentId: string;
+        classGroupId: string | null;
+        from: string;
+        to: string;
+        allSubjects: boolean;
+        subjects: Array<{
+          heldLessons: number;
+          heldMinutes: number;
+          missedLessons: number;
+          missedMinutes: number;
+          share: number | null;
+          subjectId: string;
+          subjectName: string;
+          mine: boolean;
+          lessons: Array<{
+            lessonId: string;
+            date: string;
+            slot: number;
+            durationMinutes: number;
+            missedMinutes: number;
+            actualMinutes: number;
+            reason: 'absence' | 'late_entry' | 'early_exit' | 'hourly_absence' | (string & {});
+            eventId: string;
+            requiresJustification: boolean;
+            justified: boolean;
+          }>;
+        }>;
+      };
     };
   };
   '/students/{id}/support-courses': {

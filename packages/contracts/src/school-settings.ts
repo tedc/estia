@@ -377,6 +377,19 @@ export type DelegationSettings = z.infer<typeof DelegationSettingsSchema>;
  * A student's own monte ore (TT-2): the reasons the school admits (all four by default; which
  * reduce it by law is to be verified) and whether the act that decided it must be named.
  */
+/**
+ * How the absences in the lessons of a subject count (REG-9): from how many minutes a lesson missed
+ * in part (late entry, early exit) counts as a whole lesson (null: the minutes count as they are),
+ * whether the minutes below that still count, and whether the pagella shows the hours of absence
+ * per subject.
+ */
+export const SubjectAbsenceSettingsSchema = z.object({
+  wholeLessonFromMinutes: z.number().int().min(1).max(120).nullable(),
+  shortCounts: z.boolean(),
+  reportCardShowsSubjects: z.boolean(),
+});
+export type SubjectAbsenceSettings = z.infer<typeof SubjectAbsenceSettingsSchema>;
+
 export const PersonalMinutesSettingsSchema = z.object({
   reasons: z
     .array(z.enum(ANNUAL_MINUTES_REASONS))

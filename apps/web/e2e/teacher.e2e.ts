@@ -54,6 +54,21 @@ test.describe('docente', () => {
     await expectAccessible(page);
   });
 
+  test('dalla scheda dello studente vede le assenze nelle sue ore', async ({ page }) => {
+    const school = demo();
+    await signInWithPassword(page, school.teacherEmail);
+    await expect(page).toHaveURL(/\/oggi$/);
+    await page.goto(`/classi/${school.classId}?ora=1`);
+    await page.getByRole('link', { name: 'Gialli Sara' }).first().click();
+    await expect(page).toHaveURL(/\/studenti\//);
+    // REG-9: the block is on top of the card, before the grades.
+    await expect(
+      page.getByRole('heading', { name: /Nelle mie ore|Assenze per materia/ }),
+    ).toBeVisible();
+    await expect(page.getByText(/Lezioni perse dal/)).toBeVisible();
+    await expectAccessible(page);
+  });
+
   test('la palette dei comandi apre una classe da tastiera', async ({ page }) => {
     const school = demo();
     await signInWithPassword(page, school.teacherEmail);

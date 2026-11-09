@@ -3,7 +3,7 @@
 - Priorità: P1
 - Area: Registro di classe › Presenze
 - Livello: difficile
-- Chi: —
+- Chi: Claude (card/reg-9)
 - File: `packages/domain/src/attendance.ts`, `apps/api/src/students/` (overview), le lezioni firmate di
   `apps/api/src/register/register.service.ts`, la scheda `apps/web/src/app/(app)/studenti/[id]/page.tsx`,
   l'appello in `apps/web/src/components/register/`, i voti `apps/web/src/app/(app)/classi/[id]/voti`
@@ -35,3 +35,5 @@ Fatto quando:
    pagella le mostra lo sceglie la scuola (valore iniziale: sì, come nelle pagelle d'uso).
 5. **Quando una lezione conta** è una scelta della scuola con un valore iniziale: per esempio da quanti
    minuti un'entrata a metà ora diventa un'ora persa (valore iniziale: si contano i minuti).
+
+Fatto il 8/11: `subjectAbsences` nel dominio, `GET students/:id/subject-absences` e `GET classes/:id/subject-absences`, «Nelle mie ore» nella scheda con elenco stampabile, le ore sul nome nell'appello e nei voti, la tabella per materia per coordinatore e scuola, le ore per materia nella pagella e la scelta della scuola in `/segreteria/parametri` (manca la migrazione: `INTEGRATION-NOTES.md`).

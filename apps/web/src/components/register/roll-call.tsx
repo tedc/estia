@@ -1,12 +1,17 @@
 'use client';
 
-import type { AttendanceEvent, RollCallEntry } from '@registro/contracts';
+import {
+  type AttendanceEvent,
+  ClassSubjectAbsencesSchema,
+  type RollCallEntry,
+} from '@registro/contracts';
 import Link from 'next/link';
 import { type FormEvent, type KeyboardEvent, useState } from 'react';
 import { SelectField, TimeField } from '@/components/fields';
 import { useSession } from '@/components/session';
 import { useToast } from '@/components/toast';
 import { Avatar, Dialog, GradeChip, Scroll } from '@/components/ui';
+import { useLoad } from '@/components/use-load';
 import {
   addDays,
   EXEMPTION_LABELS,
@@ -22,6 +27,7 @@ import {
 } from '@/lib/format';
 import type { DayData } from './day-data';
 import { CancelDialog } from './hours-table';
+import { SubjectHours } from './subject-hours';
 
 const CORRECTION = { reason: 'Corretto durante l’appello' };
 const HEAT = 30;
@@ -57,6 +63,16 @@ export function RollCall({
     ['principal', 'vice_principal'].includes(m.role),
   );
   const isToday = date === todayIso();
+  // The hours of this subject each student missed this year (REG-9), on their name.
+  const missed = useLoad(
+    async () =>
+      gradeSubjectId
+        ? call(`/classes/${classId}/subject-absences?subjectId=${gradeSubjectId}`, {
+            schema: ClassSubjectAbsencesSchema,
+          }).catch(() => null)
+        : null,
+    [call, classId, gradeSubjectId, data],
+  );
 
   const dayEvents = (studentId: string) =>
     data.attendance.filter((a) => a.studentId === studentId && a.date === date && !a.cancellation);
@@ -211,6 +227,14 @@ export function RollCall({
                       <Link href={`/studenti/${entry.studentId}`} className="quiet-link">
                         {name}
                       </Link>
+                      {gradeSubjectId ? (
+                        <SubjectHours
+                          totals={missed.data?.students.find(
+                            (x) => x.studentId === entry.studentId,
+                          )}
+                          subjectName={subjectName(gradeSubjectId)}
+                        />
+                      ) : null}
                     </div>
                   </th>
                   <td>

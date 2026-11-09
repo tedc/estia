@@ -113,6 +113,8 @@ import {
   StudentAthleteSettingsSchema,
   type StudentAthleteSettingsView,
   StudentAthleteSettingsViewSchema,
+  type SubjectAbsenceSettings,
+  SubjectAbsenceSettingsSchema,
   type SubstitutionSignatureSettings,
   SubstitutionSignatureSettingsSchema,
   type TabelloneSettings,
@@ -191,6 +193,7 @@ import {
   STAFF_DECIDERS,
   STAFF_LEAVE,
   STUDENT_ATHLETES,
+  SUBJECT_ABSENCES,
   SUBSTITUTION_SIGNATURES,
   TABELLONE,
   TEXTBOOK_CAPS,
@@ -553,6 +556,21 @@ export class SchoolSettingsController {
     @Body(new ZodValidationPipe(PersonalMinutesSettingsSchema)) body: PersonalMinutesSettings,
   ) {
     return this.settings.updateCriteria(ctx, PERSONAL_MINUTES, body);
+  }
+
+  /** How the absences in the lessons of a subject count, and whether the pagella shows them. */
+  @Get('subject-absence-settings')
+  @ApiOkResponse({ schema: openApiSchema(SubjectAbsenceSettingsSchema) })
+  subjectAbsences(@CurrentSchool() ctx: SchoolContext) {
+    return this.settings.criteria(ctx, SUBJECT_ABSENCES);
+  }
+
+  @Post('subject-absence-settings')
+  updateSubjectAbsences(
+    @CurrentSchool() ctx: SchoolContext,
+    @Body(new ZodValidationPipe(SubjectAbsenceSettingsSchema)) body: SubjectAbsenceSettings,
+  ) {
+    return this.settings.updateCriteria(ctx, SUBJECT_ABSENCES, body);
   }
 
   /** Who may publish communications to the school, a plesso, a class, named people. */

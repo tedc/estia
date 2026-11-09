@@ -2,6 +2,7 @@
 
 import {
   ClassAveragesSchema,
+  ClassSubjectAbsencesSchema,
   EnrollmentSchema,
   type Grade,
   GradeSchema,
@@ -14,6 +15,7 @@ import { type KeyboardEvent, useMemo, useState } from 'react';
 import { z } from 'zod';
 import { DateField, SelectField } from '@/components/fields';
 import { CancelDialog } from '@/components/register/hours-table';
+import { SubjectHours } from '@/components/register/subject-hours';
 import { useSession } from '@/components/session';
 import { useToast } from '@/components/toast';
 import { Block, Dots, Empty, ErrorNote, GradeChip, Loading, Scroll, Stat } from '@/components/ui';
@@ -71,6 +73,15 @@ export default function ClassGradesPage() {
       schema: ClassAveragesSchema,
     });
   }, [call, classId, subjectId, period?.id, data]);
+
+  // The hours of the subject each student missed in the period (REG-9), on their name.
+  const missed = useLoad(async () => {
+    if (!subjectId) return null;
+    const range = period ? `&from=${period.startsOn}&to=${period.endsOn}` : '';
+    return call(`/classes/${classId}/subject-absences?subjectId=${subjectId}${range}`, {
+      schema: ClassSubjectAbsencesSchema,
+    }).catch(() => null);
+  }, [call, classId, subjectId, period?.id]);
 
   const view = useMemo(() => {
     if (!data) return null;
@@ -253,7 +264,11 @@ export default function ClassGradesPage() {
                       <th scope="row" className="sticky-col" style={{ whiteSpace: 'nowrap' }}>
                         <Link href={`/studenti/${s.id}`} style={{ color: 'inherit' }}>
                           {s.familyName} {s.givenName}
-                        </Link>
+                        </Link>{' '}
+                        <SubjectHours
+                          totals={missed.data?.students.find((x) => x.studentId === s.id)}
+                          subjectName={subjectName(subjectId)}
+                        />
                       </th>
                       {view.columns.map((c, ci) => {
                         const here = own.filter((g) => g.date === c.date && g.kind === c.kind);

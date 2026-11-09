@@ -25,6 +25,8 @@ export function ReportCardView({
   if (error) return <ErrorNote error={error} retry={reload} />;
   if (!data) return <Loading />;
   const r = data;
+  // Hours of absence per subject (REG-9): only when the school shows them in the pagella.
+  const perSubject = r.subjects.some((s) => typeof s.absentMinutes === 'number');
   return (
     <article className="doc" style={{ fontFamily: 'inherit', whiteSpace: 'normal', maxWidth: 720 }}>
       <p className="label">
@@ -44,6 +46,11 @@ export function ReportCardView({
             <th scope="col" className="r">
               Voto
             </th>
+            {perSubject ? (
+              <th scope="col" className="r">
+                Ore di assenza
+              </th>
+            ) : null}
           </tr>
         </thead>
         <tbody>
@@ -54,11 +61,17 @@ export function ReportCardView({
                 {s.grade}
                 {s.grade < 6 ? <span className="sr-only">, insufficiente</span> : null}
               </td>
+              {perSubject ? (
+                <td className="r num">
+                  {typeof s.absentMinutes === 'number' ? hours(s.absentMinutes) : '–'}
+                </td>
+              ) : null}
             </tr>
           ))}
           <tr>
             <th scope="row">Comportamento</th>
             <td className="r num">{r.behaviourGrade}</td>
+            {perSubject ? <td /> : null}
           </tr>
         </tbody>
       </table>

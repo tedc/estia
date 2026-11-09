@@ -66,6 +66,7 @@ export * from './staff-requests';
 export * from './statistics';
 export * from './student-athletes';
 export * from './student-plans';
+export * from './subject-absences';
 export * from './substitution-signatures';
 export * from './support';
 export * from './tax-code';
