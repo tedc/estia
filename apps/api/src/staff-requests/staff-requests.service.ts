@@ -6,6 +6,8 @@ import type {
   DecideStaffRequest,
   LeaveBalance,
   LeaveBalanceQuery,
+  RecordPaperDecision,
+  RecordPaperStaffRequest,
   RecordStaffContract,
   StaffDecreeIssued,
   StaffRequest,
@@ -33,6 +35,8 @@ import {
 import {
   absenceKindOf,
   checkStaffRequest,
+  checkStaffRequestDecision,
+  checkStaffRequestSubmission,
   isEligibleDelegate,
   issuedByOffice,
   leaveBalance,
@@ -40,6 +44,7 @@ import {
   needsApproval,
   newId,
   type PastAbsence,
+  type PrincipalDelegation,
   personalLeaveRules,
   type Role,
   rolesWith,
@@ -47,7 +52,9 @@ import {
   type StaffAbsenceRules,
   type StaffApplicantGroup,
   type StaffContract,
+  type StaffDecisionGround,
   type StaffLeaveRules,
+  type StaffRequestChannelRefusal,
   type StaffRequestDeciderRole,
   type StaffRequestRefusal,
   schoolYearBounds,
@@ -62,12 +69,13 @@ import {
   staffRequestDecider,
   staffRequestNotifiedRoles,
   staffRequestSubject,
+  staffRequestSubmittedOn,
 } from '@registro/domain';
 import { and, desc, eq, gte, inArray, isNull, lte, ne, or, type SQL, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { lessonCalendar } from '../calendar/school-calendar';
 import { hasCapability, todayInItaly } from '../common/access';
-import { SchoolActions } from '../common/actions';
+import { type ActionRecord, SchoolActions } from '../common/actions';
 import { badRequest, forbidden, notFound, unprocessable } from '../common/api-errors';
 import { notify } from '../common/notify';
 import { STORAGE } from '../common/tokens';
@@ -82,6 +90,7 @@ import {
   staffCertificatePolicyOf,
   staffDeciderPolicyOf,
   staffLeaveRulesOf,
+  staffRequestChannelPolicyOf,
 } from '../school-settings/criteria';
 import { fileForStaff } from '../staff-records/personal-file';
 import type { FileStorage } from '../storage/storage';
@@ -103,6 +112,23 @@ const REFUSALS: Record<StaffRequestRefusal, string> = {
   holiday_lesson_days_exceeded:
     'Durante le lezioni un docente può prendere al massimo sei giorni di ferie nell’anno (CCNL, art. 13, c. 9).',
 };
+/** The school's choice between paper and register (HYB-9), for submissions and decisions. */
+const SUBMISSION_REFUSALS: Record<StaffRequestChannelRefusal, string> = {
+  register_not_used:
+    'La scuola riceve le domande solo su carta: consegna il modulo firmato in segreteria.',
+  paper_not_used:
+    'La scuola riceve le domande solo nel registro: chi la chiede la presenta dal proprio accesso.',
+  date_in_future: 'La data di presentazione non può essere dopo oggi.',
+  decided_before_submission: 'La decisione non può precedere la presentazione.',
+};
+const DECISION_REFUSALS: Record<StaffRequestChannelRefusal, string> = {
+  register_not_used:
+    'La scuola decide le domande solo su carta: la segreteria registra la decisione firmata.',
+  paper_not_used: 'La scuola decide le domande solo nel registro.',
+  date_in_future: 'La data della decisione non può essere dopo oggi.',
+  decided_before_submission: 'La decisione non può precedere la presentazione della domanda.',
+};
+
 const SHAPE_REFUSALS: readonly StaffRequestRefusal[] = [
   'dates_out_of_order',
   'slots_invalid',
@@ -131,137 +157,199 @@ export class StaffRequestsService {
   submit(ctx: SchoolContext, input: SubmitStaffRequest): Promise<SubmittedStaffRequest> {
     if (!hasCapability(ctx, 'staff.member'))
       throw forbidden('role_required', 'Il tuo ruolo non permette questa operazione.');
-    const id = newId('staffRequest');
     return this.actions.write(ctx, async (tx) => {
-      // Who decides is the school's choice, fixed on the request when it is submitted (CONF-1).
-      const policy = await staffDeciderPolicyOf(tx);
-      // A certificate is issued by the office, nobody decides it: the principal asks for one too,
-      // and the stored decider is a placeholder that `decide` never reads (PERS-11).
-      const deciderRole = issuedByOffice(input.kind)
-        ? 'principal'
-        : staffRequestDecider(ctx.roles, policy);
-      if (!deciderRole)
-        throw unprocessable(
-          'principal_request',
-          'Le assenze del dirigente scolastico non si decidono nella scuola.',
-        );
-      const draft = {
-        kind: input.kind,
-        startsOn: input.startsOn,
-        endsOn: input.endsOn,
-        fromSlot: input.fromSlot ?? null,
-        toSlot: input.toSlot ?? null,
-        minutes: input.minutes ?? null,
-      };
-      // One request of a person at a time: the limits (holidays, L. 104 days) are read and
-      // checked under the lock, so two submissions at once cannot both fit under them.
-      await tx.execute(
-        sql`select pg_advisory_xact_lock(hashtext(${`staff_requests:${ctx.userId}`}))`,
-      );
-      const earlier = await tx
-        .select({
-          kind: staffRequests.kind,
-          startsOn: staffRequests.startsOn,
-          endsOn: staffRequests.endsOn,
-          minutes: staffRequests.minutes,
-        })
-        .from(staffRequests)
-        .where(
-          and(
-            eq(staffRequests.applicantId, ctx.userId),
-            eq(staffRequests.kind, input.kind),
-            inArray(staffRequests.status, ['pending', 'approved']),
-            isNull(staffRequests.cancelledAt),
-          ),
-        );
-      // The limits of this person: seniority, part time and weekly hours (PERS-4), the ferie
-      // lost to the absences that reduce them (PERS-12).
-      const { rules } = await personRules(tx, ctx.userId, input.startsOn);
-      const isTeacher = ctx.roles.some((r) => r === 'teacher' || r === 'class_coordinator');
-      const teacherLessonDays =
-        input.kind === 'holiday' && isTeacher
-          ? await schoolLessonDays(tx, input.startsOn)
-          : undefined;
-      const check = checkStaffRequest(draft, earlier, todayInItaly(), rules, teacherLessonDays);
-      if (!check.ok)
-        throw (SHAPE_REFUSALS.includes(check.reason) ? badRequest : unprocessable)(
-          check.reason,
-          REFUSALS[check.reason],
-        );
-      if (input.communicationId) await this.requireStrikeCircular(tx, ctx, input.communicationId);
+      const channels = await staffRequestChannelPolicyOf(tx);
+      const allowed = checkStaffRequestSubmission(channels.submission, 'register', todayInItaly());
+      if (!allowed.ok) throw unprocessable(allowed.reason, SUBMISSION_REFUSALS[allowed.reason]);
+      return this.file(tx, ctx, { applicantId: ctx.userId, roles: ctx.roles }, input, null);
+    });
+  }
 
-      // A request of a certificate is filed where the school files the certificates (PERS-11).
-      const byOffice = issuedByOffice(input.kind);
-      const classId = byOffice
-        ? await titolarioClass(
-            tx,
-            ctx,
-            (await staffCertificatePolicyOf(tx)).classCode,
-            'Certificati del personale',
-          )
-        : await titolarioClass(tx, ctx, STAFF_REQUEST_CLASS_CODE, 'Assenze del personale');
-      const name = await displayName(tx, ctx.userId);
-      const protocol = await registerProtocolEntry(tx, ctx, {
-        direction: 'incoming',
-        correspondent: name,
-        subject: staffRequestSubject(input.kind, input.startsOn, input.endsOn),
-        classId,
-        // A request of the personnel is about one person: reserved to who decides and the applicant.
-        reserved: true,
-        reservedFor: [],
+  /**
+   * A request handed in on the paper form at the office (HYB-9): recorded for the applicant by who
+   * handles personnel matters, with the day it was handed in, which counts for the notice. Then it
+   * is protocolled, notified and decided as the others; the applicant finds it among theirs.
+   */
+  recordPaper(ctx: SchoolContext, input: RecordPaperStaffRequest): Promise<SubmittedStaffRequest> {
+    if (!hasCapability(ctx, 'staff.admin'))
+      throw forbidden('role_required', 'Il tuo ruolo non permette questa operazione.');
+    if (input.applicantId === ctx.userId)
+      throw forbidden(
+        'own_request',
+        'La propria domanda si presenta dal proprio accesso o la registra un collega.',
+      );
+    const { applicantId, submittedOn, ...request } = input;
+    return this.actions.write(ctx, async (tx) => {
+      const today = todayInItaly();
+      const channels = await staffRequestChannelPolicyOf(tx);
+      const allowed = checkStaffRequestSubmission(channels.submission, 'paper', today, submittedOn);
+      if (!allowed.ok) throw unprocessable(allowed.reason, SUBMISSION_REFUSALS[allowed.reason]);
+      // The applicant's roles from the day the form was handed in: a fixed term may have ended.
+      const staffRoles = rolesWith('staff.member');
+      const roles = (await rolesBetween(tx, applicantId, submittedOn, today)).filter((r) =>
+        staffRoles.includes(r),
+      );
+      if (roles.length === 0)
+        throw notFound('member_not_found', 'Persona non del personale della scuola.');
+      return this.file(tx, ctx, { applicantId, roles }, request, {
+        submittedOn,
+        recordedBy: ctx.userId,
       });
-      await fileForStaff(tx, ctx, ctx.userId, protocol.id);
-      const recorded = !needsApproval(input.kind);
-      const staffAbsenceId = recorded
-        ? await insertAbsence(tx, ctx, { ...draft, applicantId: ctx.userId })
-        : null;
-      await tx.insert(staffRequests).values({
-        id,
-        schoolId: ctx.schoolId,
-        applicantId: ctx.userId,
-        ...draft,
-        reason: input.reason ?? null,
-        certificateProtocol: input.certificateProtocol ?? null,
-        communicationId: input.communicationId ?? null,
-        deciderRole,
-        status: recorded ? 'recorded' : 'pending',
-        protocolEntryId: protocol.id,
-        staffAbsenceId,
-      });
-      // Who decides hears of it (an illness or a strike too, for the cover): the id only, never
-      // the kind, which can reveal health or a strike (PERS-1).
-      await notify(tx, ctx.userId, ctx.schoolId, {
-        kind: 'staff_request',
-        targetId: id,
+    });
+  }
+
+  /**
+   * Files a request of the applicant: checked against the CCNL limits on the day it was submitted,
+   * protocolled, recorded at once if it needs no approval, notified to who decides.
+   */
+  private async file(
+    tx: TenantTransaction,
+    ctx: SchoolContext,
+    applicant: { applicantId: string; roles: Role[] },
+    input: SubmitStaffRequest,
+    paper: { submittedOn: string; recordedBy: string } | null,
+  ): Promise<{ result: SubmittedStaffRequest; record: ActionRecord }> {
+    const id = newId('staffRequest');
+    const { applicantId, roles } = applicant;
+    // Who decides is the school's choice, fixed on the request when it is submitted (CONF-1).
+    const policy = await staffDeciderPolicyOf(tx);
+    // A certificate is issued by the office, nobody decides it: the principal asks for one too,
+    // and the stored decider is a placeholder that `decide` never reads (PERS-11).
+    const deciderRole = issuedByOffice(input.kind)
+      ? 'principal'
+      : staffRequestDecider(roles, policy);
+    if (!deciderRole)
+      throw unprocessable(
+        'principal_request',
+        'Le assenze del dirigente scolastico non si decidono nella scuola.',
+      );
+    const draft = {
+      kind: input.kind,
+      startsOn: input.startsOn,
+      endsOn: input.endsOn,
+      fromSlot: input.fromSlot ?? null,
+      toSlot: input.toSlot ?? null,
+      minutes: input.minutes ?? null,
+    };
+    // One request of a person at a time: the limits (holidays, L. 104 days) are read and
+    // checked under the lock, so two submissions at once cannot both fit under them.
+    await tx.execute(
+      sql`select pg_advisory_xact_lock(hashtext(${`staff_requests:${applicantId}`}))`,
+    );
+    const earlier = await tx
+      .select({
+        kind: staffRequests.kind,
+        startsOn: staffRequests.startsOn,
+        endsOn: staffRequests.endsOn,
+        minutes: staffRequests.minutes,
+      })
+      .from(staffRequests)
+      .where(
+        and(
+          eq(staffRequests.applicantId, applicantId),
+          eq(staffRequests.kind, input.kind),
+          inArray(staffRequests.status, ['pending', 'approved']),
+          isNull(staffRequests.cancelledAt),
+        ),
+      );
+    // The limits of this person: seniority, part time and weekly hours (PERS-4), the ferie
+    // lost to the absences that reduce them (PERS-12).
+    const { rules } = await personRules(tx, applicantId, input.startsOn);
+    const isTeacher = roles.some((r) => r === 'teacher' || r === 'class_coordinator');
+    const teacherLessonDays =
+      input.kind === 'holiday' && isTeacher
+        ? await schoolLessonDays(tx, input.startsOn)
+        : undefined;
+    // On paper the notice runs from the day the form was handed in (HYB-9).
+    const submittedOn = paper?.submittedOn ?? todayInItaly();
+    const check = checkStaffRequest(draft, earlier, submittedOn, rules, teacherLessonDays);
+    if (!check.ok)
+      throw (SHAPE_REFUSALS.includes(check.reason) ? badRequest : unprocessable)(
+        check.reason,
+        REFUSALS[check.reason],
+      );
+    if (input.communicationId)
+      await this.requireStrikeCircular(tx, applicantId, input.communicationId);
+
+    // A request of a certificate is filed where the school files the certificates (PERS-11).
+    const byOffice = issuedByOffice(input.kind);
+    const classId = byOffice
+      ? await titolarioClass(
+          tx,
+          ctx,
+          (await staffCertificatePolicyOf(tx)).classCode,
+          'Certificati del personale',
+        )
+      : await titolarioClass(tx, ctx, STAFF_REQUEST_CLASS_CODE, 'Assenze del personale');
+    const name = await displayName(tx, applicantId);
+    const protocol = await registerProtocolEntry(tx, ctx, {
+      direction: 'incoming',
+      correspondent: name,
+      subject: staffRequestSubject(input.kind, input.startsOn, input.endsOn),
+      classId,
+      // A request of the personnel is about one person: reserved to who decides and the applicant
+      // (named, when the office records it from paper).
+      reserved: true,
+      reservedFor: paper ? [applicantId] : [],
+    });
+    await fileForStaff(tx, ctx, applicantId, protocol.id);
+    const recorded = !needsApproval(input.kind);
+    const staffAbsenceId = recorded
+      ? await insertAbsence(tx, ctx, { ...draft, applicantId })
+      : null;
+    await tx.insert(staffRequests).values({
+      id,
+      schoolId: ctx.schoolId,
+      applicantId,
+      ...draft,
+      reason: input.reason ?? null,
+      certificateProtocol: input.certificateProtocol ?? null,
+      communicationId: input.communicationId ?? null,
+      deciderRole,
+      status: recorded ? 'recorded' : 'pending',
+      protocolEntryId: protocol.id,
+      staffAbsenceId,
+      channel: paper ? 'paper' : 'register',
+      submittedOn: paper?.submittedOn ?? null,
+      recordedBy: paper?.recordedBy ?? null,
+    });
+    // Who decides hears of it (an illness or a strike too, for the cover): the id only, never
+    // the kind, which can reveal health or a strike (PERS-1). Recorded from paper, the applicant
+    // hears of it too.
+    await notify(tx, ctx.userId, ctx.schoolId, {
+      kind: 'staff_request',
+      targetId: id,
+      userIds: [
         // A request of a certificate goes to the office of the personnel, who issues it.
-        userIds: byOffice
+        ...(byOffice
           ? await holdersOf(tx, rolesWith('staff.admin'))
           : [
               ...(await holdersOf(tx, staffRequestNotifiedRoles(deciderRole, policy))),
-              ...(deciderRole === 'principal' && staffApplicantGroup(ctx.roles) === 'teachers'
+              ...(deciderRole === 'principal' && staffApplicantGroup(roles) === 'teachers'
                 ? await delegatesInForce(tx)
                 : []),
-            ],
-      });
-      // The kind can reveal health or a strike: it stays out of the audit log.
-      return {
-        result: {
-          id,
-          status: recorded ? 'recorded' : 'pending',
-          protocolSignature: protocol.signature,
-          staffAbsenceId,
-        },
-        record: {
-          action: 'staff_request.submit',
-          targetId: id,
-          details: {
-            startsOn: input.startsOn,
-            endsOn: input.endsOn,
-            protocol: protocol.signature,
-          },
-        },
-      };
+            ]),
+        ...(paper ? [applicantId] : []),
+      ],
     });
+    const result: SubmittedStaffRequest = {
+      id,
+      status: recorded ? 'recorded' : 'pending',
+      protocolSignature: protocol.signature,
+      staffAbsenceId,
+    };
+    const dates = { startsOn: input.startsOn, endsOn: input.endsOn, protocol: protocol.signature };
+    // The kind can reveal health or a strike: it stays out of the audit log.
+    return {
+      result,
+      record: paper
+        ? {
+            action: 'staff_request.record_paper',
+            targetId: id,
+            details: { ...dates, applicantId, submittedOn: paper.submittedOn, channel: 'paper' },
+          }
+        : { action: 'staff_request.submit', targetId: id, details: dates },
+    };
   }
 
   /** The contract of a member of the personnel as it matters for leave, from a date on. */
@@ -377,110 +465,189 @@ export class StaffRequestsService {
       const { ground, delegation } = await decisionGroundOf(tx, ctx, row, today);
       if (!ground)
         throw forbidden('not_your_decision', NOT_YOUR_DECISION[row.deciderRole] ?? NOT_YOURS);
-      const delegationId = ground === 'delegation' ? (delegation?.id ?? null) : null;
       if (row.applicantId === ctx.userId)
         throw forbidden('own_request', 'Non si decide una propria domanda.');
-      if (row.cancelledAt) throw unprocessable('request_withdrawn', 'La domanda è stata ritirata.');
-      if (row.status !== 'pending')
-        throw unprocessable('already_decided', 'La domanda è già stata decisa.');
-
-      const approved = input.status === 'approved';
-      const [incoming] = await tx
-        .select({
-          number: protocolEntries.number,
-          year: protocolEntries.year,
-          classId: protocolEntries.classId,
-        })
-        .from(protocolEntries)
-        .where(eq(protocolEntries.id, row.protocolEntryId));
-      if (!incoming) throw notFound('protocol_entry_not_found', 'Registrazione inesistente.');
-      const subject = staffDecisionSubject(
-        approved,
-        `${String(incoming.number).padStart(7, '0')}/${incoming.year}`,
-      );
-      const protocol = await registerProtocolEntry(tx, ctx, {
-        direction: 'outgoing',
-        correspondent: await displayName(tx, row.applicantId),
-        // Signed by the vicario, the act says on whose behalf (per delega del dirigente).
-        subject:
-          ground === 'own'
-            ? subject
-            : staffDecisionSubjectOnDelegation(subject, delegation?.protocolSignature ?? null),
-        classId: incoming.classId,
-        reserved: true,
-        reservedFor: [row.applicantId],
-      });
-      await fileForStaff(tx, ctx, row.applicantId, protocol.id);
-      const staffAbsenceId = approved ? await insertAbsence(tx, ctx, row) : null;
-      let hourBankEntryId: string | null = null;
-      if (approved && row.kind === 'short_permit' && row.minutes !== null) {
-        hourBankEntryId = newId('hourBankEntry');
-        await tx.insert(hourBankEntries).values({
-          id: hourBankEntryId,
-          schoolId: ctx.schoolId,
-          teacherId: row.applicantId,
-          date: row.startsOn,
-          kind: 'owed',
-          minutes: row.minutes,
-          note: 'Permesso breve',
-          recordedBy: ctx.userId,
-        });
-      }
-      await tx
-        .update(staffRequests)
-        .set({
-          status: input.status,
-          decidedBy: ctx.userId,
-          decidedAt: new Date(),
-          decisionReason: input.reason ?? null,
-          decisionProtocolEntryId: protocol.id,
-          staffAbsenceId,
-          hourBankEntryId,
-          decisionGround: ground,
-          decisionDelegationId: delegationId,
-        })
-        .where(eq(staffRequests.id, id));
-      // The school may want the decree with the approval (PERS-12); otherwise the office issues it.
-      const absenceRules = await staffAbsenceRulesOf(tx);
-      const decree =
-        approved && absenceRules.decreeOnApproval
-          ? await this.writeDecree(
-              tx,
-              ctx,
-              { ...row, status: 'approved', decisionProtocolEntryId: protocol.id },
-              absenceRules,
-            )
-          : null;
-      // The applicant hears it was decided: the id only, the outcome is behind the login.
-      await notify(tx, ctx.userId, ctx.schoolId, {
-        kind: 'staff_request',
-        targetId: id,
-        userIds: [row.applicantId],
-      });
-      return {
-        result: {
-          id,
-          status: input.status,
-          protocolSignature: protocol.signature,
-          staffAbsenceId,
-          hourBankEntryId,
-          decidedBy: ctx.userId,
-          decisionGround: ground,
-          decisionDelegationId: delegationId,
-        },
-        record: {
-          action: 'staff_request.decide',
-          targetId: id,
-          details: {
-            status: input.status,
-            protocol: protocol.signature,
-            ground,
-            ...(ground === 'own' ? {} : { onBehalf: 'per delega', delegationId }),
-            ...(decree ? { decree: decree.protocolSignature, sha256: decree.sha256 } : {}),
-          },
-        },
-      };
+      requireOpen(row);
+      const channels = await staffRequestChannelPolicyOf(tx);
+      const allowed = checkStaffRequestDecision(channels.decision, 'register', today);
+      if (!allowed.ok) throw unprocessable(allowed.reason, DECISION_REFUSALS[allowed.reason]);
+      return this.settle(tx, ctx, row, input, { deciderId: ctx.userId, ground, delegation }, null);
     });
+  }
+
+  /**
+   * A decision written on the paper form (HYB-9), recorded by who handles personnel matters: who
+   * decided must hold the power on the day written on it (the school's choice, a delegation in
+   * force that day), as in the register. Protocolled, it becomes the absence as the others.
+   */
+  recordPaperDecision(
+    ctx: SchoolContext,
+    id: string,
+    input: RecordPaperDecision,
+  ): Promise<StaffRequestDecision> {
+    if (!hasCapability(ctx, 'staff.admin'))
+      throw forbidden('role_required', 'Il tuo ruolo non permette questa operazione.');
+    const { deciderId, decidedOn, ...decision } = input;
+    return this.actions.write(ctx, async (tx) => {
+      const row = await this.request(tx, id);
+      if (issuedByOffice(row.kind))
+        throw unprocessable(
+          'issued_by_office',
+          'Una richiesta di certificato la evade la segreteria rilasciando il certificato.',
+        );
+      if (row.applicantId === ctx.userId || row.applicantId === deciderId)
+        throw forbidden('own_request', 'Non si decide né si registra una propria domanda.');
+      requireOpen(row);
+      const channels = await staffRequestChannelPolicyOf(tx);
+      const allowed = checkStaffRequestDecision(channels.decision, 'paper', todayInItaly(), {
+        decidedOn,
+        submittedOn: submittedOnOf(row),
+      });
+      if (!allowed.ok) throw unprocessable(allowed.reason, DECISION_REFUSALS[allowed.reason]);
+      // Who signed the form, with the roles and the delegation they had on that day.
+      const roles = await rolesBetween(tx, deciderId, decidedOn, decidedOn);
+      const decider: SchoolContext = {
+        ...ctx,
+        userId: deciderId as SchoolContext['userId'],
+        roles,
+        effectiveRoles: roles,
+      };
+      const { ground, delegation } = await decisionGroundOf(tx, decider, row, decidedOn);
+      if (!ground)
+        throw unprocessable(
+          'not_the_decider',
+          `La persona indicata non decideva questa domanda il ${decidedOn}. ${NOT_YOUR_DECISION[row.deciderRole] ?? NOT_YOURS}`,
+        );
+      return this.settle(tx, ctx, row, decision, { deciderId, ground, delegation }, { decidedOn });
+    });
+  }
+
+  /**
+   * The decision, from the register or from paper: an outgoing protocol entry, the staff absence
+   * (and the minutes owed of a short permit), the applicant told.
+   */
+  private async settle(
+    tx: TenantTransaction,
+    ctx: SchoolContext,
+    row: Row,
+    input: DecideStaffRequest,
+    by: {
+      deciderId: string;
+      ground: StaffDecisionGround;
+      delegation: PrincipalDelegation | null;
+    },
+    paper: { decidedOn: string } | null,
+  ): Promise<{ result: StaffRequestDecision; record: ActionRecord }> {
+    const { id } = row;
+    const { ground, delegation } = by;
+    const delegationId = ground === 'delegation' ? (delegation?.id ?? null) : null;
+    const approved = input.status === 'approved';
+    const [incoming] = await tx
+      .select({
+        number: protocolEntries.number,
+        year: protocolEntries.year,
+        classId: protocolEntries.classId,
+      })
+      .from(protocolEntries)
+      .where(eq(protocolEntries.id, row.protocolEntryId));
+    if (!incoming) throw notFound('protocol_entry_not_found', 'Registrazione inesistente.');
+    const subject = staffDecisionSubject(
+      approved,
+      `${String(incoming.number).padStart(7, '0')}/${incoming.year}`,
+    );
+    const protocol = await registerProtocolEntry(tx, ctx, {
+      direction: 'outgoing',
+      correspondent: await displayName(tx, row.applicantId),
+      // Signed by the vicario, the act says on whose behalf (per delega del dirigente).
+      subject:
+        ground === 'own'
+          ? subject
+          : staffDecisionSubjectOnDelegation(subject, delegation?.protocolSignature ?? null),
+      classId: incoming.classId,
+      reserved: true,
+      reservedFor: [row.applicantId],
+    });
+    await fileForStaff(tx, ctx, row.applicantId, protocol.id);
+    const staffAbsenceId = approved ? await insertAbsence(tx, ctx, row) : null;
+    let hourBankEntryId: string | null = null;
+    if (approved && row.kind === 'short_permit' && row.minutes !== null) {
+      hourBankEntryId = newId('hourBankEntry');
+      await tx.insert(hourBankEntries).values({
+        id: hourBankEntryId,
+        schoolId: ctx.schoolId,
+        teacherId: row.applicantId,
+        date: row.startsOn,
+        kind: 'owed',
+        minutes: row.minutes,
+        note: 'Permesso breve',
+        recordedBy: ctx.userId,
+      });
+    }
+    await tx
+      .update(staffRequests)
+      .set({
+        status: input.status,
+        decidedBy: by.deciderId,
+        decidedAt: new Date(),
+        decisionReason: input.reason ?? null,
+        decisionProtocolEntryId: protocol.id,
+        staffAbsenceId,
+        hourBankEntryId,
+        decisionGround: ground,
+        decisionDelegationId: delegationId,
+        decisionChannel: paper ? 'paper' : 'register',
+        decidedOn: paper?.decidedOn ?? null,
+        decisionRecordedBy: paper ? ctx.userId : null,
+      })
+      .where(eq(staffRequests.id, id));
+    // The school may want the decree with the approval (PERS-12); otherwise the office issues it.
+    const absenceRules = await staffAbsenceRulesOf(tx);
+    const decree =
+      approved && absenceRules.decreeOnApproval
+        ? await this.writeDecree(
+            tx,
+            ctx,
+            { ...row, status: 'approved', decisionProtocolEntryId: protocol.id },
+            absenceRules,
+          )
+        : null;
+    // The applicant hears it was decided: the id only, the outcome is behind the login.
+    await notify(tx, ctx.userId, ctx.schoolId, {
+      kind: 'staff_request',
+      targetId: id,
+      userIds: [row.applicantId],
+    });
+    const details = {
+      status: input.status,
+      protocol: protocol.signature,
+      ground,
+      ...(ground === 'own' ? {} : { onBehalf: 'per delega', delegationId }),
+      ...(decree ? { decree: decree.protocolSignature, sha256: decree.sha256 } : {}),
+    };
+    return {
+      result: {
+        id,
+        status: input.status,
+        protocolSignature: protocol.signature,
+        staffAbsenceId,
+        hourBankEntryId,
+        decidedBy: by.deciderId,
+        decisionGround: ground,
+        decisionDelegationId: delegationId,
+      },
+      record: paper
+        ? {
+            action: 'staff_request.record_paper_decision',
+            targetId: id,
+            details: {
+              ...details,
+              channel: 'paper',
+              decidedBy: by.deciderId,
+              decidedOn: paper.decidedOn,
+            },
+          }
+        : { action: 'staff_request.decide', targetId: id, details },
+    };
   }
 
   /**
@@ -603,7 +770,7 @@ export class StaffRequestsService {
       toSlot: row.toSlot,
       minutes: row.minutes,
       requestSignature: incoming.signature,
-      requestDate: todayInItaly(row.createdAt),
+      requestDate: submittedOnOf(row),
       approvalSignature: (await entryOf(row.decisionProtocolEntryId))?.signature ?? null,
       preamble: rules.decreePreamble,
       effects,
@@ -648,6 +815,69 @@ export class StaffRequestsService {
       userIds: [row.applicantId],
     });
     return { id, staffRequestId: row.id, protocolSignature: protocol.signature, sha256 };
+  }
+
+  /**
+   * The office cancels a request it recorded from paper, while it waits for the decision (HYB-9):
+   * a wrong form, a person who took it back at the desk. It stays protocolled, marked cancelled.
+   */
+  cancelPaper(ctx: SchoolContext, id: string, input: CancelRequest): Promise<CreatedResponse> {
+    if (!hasCapability(ctx, 'staff.admin'))
+      throw forbidden('role_required', 'Il tuo ruolo non permette questa operazione.');
+    return this.actions.write(ctx, async (tx) => {
+      const row = await this.request(tx, id);
+      if (row.channel !== 'paper')
+        throw unprocessable(
+          'not_on_paper',
+          'La domanda è stata presentata nel registro: la ritira chi l’ha presentata.',
+        );
+      requireOpen(row);
+      await tx
+        .update(staffRequests)
+        .set(cancellationBy(ctx, input.reason))
+        .where(eq(staffRequests.id, id));
+      await notify(tx, ctx.userId, ctx.schoolId, {
+        kind: 'staff_request',
+        targetId: id,
+        userIds: [row.applicantId],
+      });
+      return {
+        result: { id },
+        record: {
+          action: 'staff_request.cancel_paper',
+          targetId: id,
+          details: { channel: 'paper' },
+        },
+      };
+    });
+  }
+
+  /**
+   * The requests the office handles on paper (HYB-9), newest first: those recorded from paper and,
+   * when the school decides on the signed form, those submitted in the register still waiting for
+   * the decision, so the office can record it.
+   */
+  onPaper(ctx: SchoolContext): Promise<StaffRequest[]> {
+    if (!hasCapability(ctx, 'staff.admin'))
+      throw forbidden('role_required', 'Il tuo ruolo non permette questa operazione.');
+    return this.actions.read(ctx, async (tx) => {
+      const onPaper = eq(staffRequests.channel, 'paper');
+      const { decision } = await staffRequestChannelPolicyOf(tx);
+      if (decision === 'register') return this.rows(tx, onPaper);
+      return this.rows(
+        tx,
+        or(
+          onPaper,
+          and(
+            eq(staffRequests.status, 'pending'),
+            isNull(staffRequests.cancelledAt),
+            ne(staffRequests.applicantId, ctx.userId),
+            // The requests of certificates are issued by the office, not decided (PERS-11).
+            ne(staffRequests.kind, 'certificate'),
+          ),
+        ),
+      );
+    });
   }
 
   /** The applicant withdraws a request still waiting for the decision. */
@@ -731,7 +961,7 @@ export class StaffRequestsService {
   /** A strike is linked to a published circular asking for the adhesion, sent to the applicant. */
   private async requireStrikeCircular(
     tx: TenantTransaction,
-    ctx: SchoolContext,
+    applicantId: string,
     communicationId: string,
   ) {
     const [row] = await tx
@@ -741,7 +971,7 @@ export class StaffRequestsService {
         communicationRecipients,
         and(
           eq(communicationRecipients.communicationId, communications.id),
-          eq(communicationRecipients.userId, ctx.userId),
+          eq(communicationRecipients.userId, applicantId),
         ),
       )
       .where(and(eq(communications.id, communicationId), isNull(communications.cancelledAt)));
@@ -803,6 +1033,12 @@ export class StaffRequestsService {
         outNumber !== null && outYear !== null ? signature(outNumber, outYear) : null,
       staffAbsenceId: r.staffAbsenceId,
       hourBankEntryId: r.hourBankEntryId,
+      channel: r.channel,
+      submittedOn: submittedOnOf(r),
+      recordedBy: r.recordedBy,
+      decisionChannel: r.decisionChannel,
+      decidedOn: r.decidedOn,
+      decisionRecordedBy: r.decisionRecordedBy,
       cancellation: cancellationOf(r),
       decreeId: decree.decreeId,
       decreeProtocolSignature:
@@ -811,6 +1047,21 @@ export class StaffRequestsService {
           : null,
     }));
   }
+}
+
+/** The day a request counts as submitted: handed in on paper, or its day in the register. */
+function submittedOnOf(row: Pick<Row, 'channel' | 'submittedOn' | 'createdAt'>): string {
+  return staffRequestSubmittedOn(
+    { channel: row.channel === 'paper' ? 'paper' : 'register', submittedOn: row.submittedOn },
+    todayInItaly(row.createdAt),
+  );
+}
+
+/** A request still waiting for its decision: not withdrawn, not decided. */
+function requireOpen(row: Pick<Row, 'cancelledAt' | 'status'>): void {
+  if (row.cancelledAt) throw unprocessable('request_withdrawn', 'La domanda è stata ritirata.');
+  if (row.status !== 'pending')
+    throw unprocessable('already_decided', 'La domanda è già stata decisa.');
 }
 
 const DECIDER_ROLES: readonly StaffRequestDeciderRole[] = ['principal', 'dsga', 'vice_principal'];

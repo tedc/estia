@@ -1430,3 +1430,16 @@ dall'intestazione) fatto nel codice, senza e2e.
   Migrazioni 0271-0272. `pnpm check` verde con il database: dominio 853, db 269, api 954, web 45,
   client 15. Aperto: ricorso della famiglia dalla webapp, schermata per decidere i ricorsi,
   promemoria dei provvedimenti senza presa visione, e2e Playwright.
+- 2026-11-09 — HYB-9: domande del personale su carta. `POST staff-requests/paper` (la segreteria
+  registra il modulo per la persona con la data di consegna, che conta per il preavviso),
+  `GET staff-requests/paper` (quelle di carta e, se la scuola decide su carta, anche quelle del
+  registro in attesa), `POST staff-requests/:id/paper-decision` (decisa su carta con decisore e
+  data), `cancel-paper`; scelta della scuola `submissionChannel`/`decisionChannel` in
+  `staff-leave-settings` (iniziale entrambi) con blocco in `/segreteria/parametri`; modulo
+  stampabile per tipo con il saldo in `/personale` e `/segreteria/personale`; se la scuola decide
+  solo su carta la pagina di decisione non mostra Accogli/Respingi. All'integrazione unito con
+  PERS-11 (certificati) e PERS-12 (decreti: per una domanda di carta il decreto cita il giorno di
+  consegna). Migrazioni 0273-0274 (6 colonne di `staff_requests`, 2 di `schools`, grant).
+  `pnpm check` verde con il database (e2e `hyb-9` 6 casi). Aperto: annullare una malattia o uno
+  sciopero registrati da carta per errore (vincolo non additivo, decide l'umano), stampa di una
+  domanda già presentata con il protocollo.

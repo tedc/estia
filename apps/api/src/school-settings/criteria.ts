@@ -149,6 +149,7 @@ import {
   DEFAULT_STAFF_CERTIFICATE_POLICY,
   DEFAULT_STAFF_DECIDER_POLICY,
   DEFAULT_STAFF_LEAVE_RULES,
+  DEFAULT_STAFF_REQUEST_CHANNEL_POLICY,
   DEFAULT_STUDENT_ATHLETE_OPTIONS,
   DEFAULT_SUBSTITUTION_SIGNATURE_POLICY,
   DEFAULT_TEXTBOOK_LOAN_POLICY,
@@ -218,6 +219,7 @@ import {
   type StaffCertificatePolicy,
   type StaffDeciderPolicy,
   type StaffLeaveRules,
+  type StaffRequestChannelPolicy,
   type StudentAthleteOptions,
   SUPPORT_COURSE_KINDS,
   SUSPENSION_READINGS,
@@ -376,6 +378,9 @@ export const STAFF_LEAVE: CriteriaGroup<StaffLeaveSettings> = {
     shortPermitMaxMinutes: s.staffShortPermitMaxMinutes,
     shortPermitMinutesPerYear: s.staffShortPermitMinutesPerYear,
     noticeDays: s.staffNoticeDays,
+    // Between paper and register (HYB-9): a value the register no longer knows reads as both.
+    submissionChannel: actChannelOf(s.staffRequestSubmission),
+    decisionChannel: actChannelOf(s.staffRequestDecision),
   }),
   write: (i) => ({
     staffHolidayDays: i.holidayDaysPerYear,
@@ -384,6 +389,9 @@ export const STAFF_LEAVE: CriteriaGroup<StaffLeaveSettings> = {
     staffShortPermitMaxMinutes: i.shortPermitMaxMinutes,
     staffShortPermitMinutesPerYear: i.shortPermitMinutesPerYear,
     staffNoticeDays: i.noticeDays,
+    // Left out by an older client: the school's choice stays (undefined is not written).
+    staffRequestSubmission: i.submissionChannel,
+    staffRequestDecision: i.decisionChannel,
   }),
 };
 
@@ -417,6 +425,19 @@ export async function staffAttendancePolicyOf(
 ): Promise<StaffAttendancePolicy> {
   const school = await schoolOf(tx);
   return school ? STAFF_ATTENDANCE.read(school) : { ...DEFAULT_STAFF_ATTENDANCE_POLICY };
+}
+
+/** Where the school takes the requests of the personnel and their decisions (HYB-9). */
+export async function staffRequestChannelPolicyOf(
+  tx: TenantTransaction,
+): Promise<StaffRequestChannelPolicy> {
+  const school = await schoolOf(tx);
+  if (!school) return { ...DEFAULT_STAFF_REQUEST_CHANNEL_POLICY };
+  const { submissionChannel, decisionChannel } = STAFF_LEAVE.read(school);
+  return {
+    submission: submissionChannel ?? DEFAULT_STAFF_REQUEST_CHANNEL_POLICY.submission,
+    decision: decisionChannel ?? DEFAULT_STAFF_REQUEST_CHANNEL_POLICY.decision,
+  };
 }
 
 export const TEXTBOOK_CAPS: CriteriaGroup<TextbookCapsSettings> = {
@@ -1291,9 +1312,9 @@ export async function publicRegisterKindsOf(tx: TenantTransaction): Promise<read
 export async function staffLeaveRulesOf(tx: TenantTransaction): Promise<StaffLeaveRules> {
   const school = await schoolOf(tx);
   // The six days of ferie on lessons (PERS-7) are a rule of the CCNL, not a setting yet.
-  return school
-    ? { ...DEFAULT_STAFF_LEAVE_RULES, ...STAFF_LEAVE.read(school) }
-    : DEFAULT_STAFF_LEAVE_RULES;
+  if (!school) return DEFAULT_STAFF_LEAVE_RULES;
+  const { submissionChannel: _s, decisionChannel: _d, ...limits } = STAFF_LEAVE.read(school);
+  return { ...DEFAULT_STAFF_LEAVE_RULES, ...limits };
 }
 
 const STAFF_ABSENCE_REFUSALS = {

@@ -3509,3 +3509,31 @@ All'integrazione (9/11): migrazioni 0271-0272, SQL generato uguale a quello atte
 termine del ricorso dalla comunicazione (DPR 249/1998, art. 5) invece che dalla decisione, e i 15
 giorni come parametro della scuola (REG-8); «visto» chiesto all'inizio solo per le note
 disciplinari; lo studente minorenne non conferma per la famiglia; la lettera non dice i giorni.
+
+### 2026-11-08 — Domande del personale su carta (HYB-9)
+
+Ferie, permessi, congedi, malattia e sciopero si presentano nel registro da chi li chiede oppure
+sul modulo di carta consegnato in segreteria, che la segreteria registra per conto della persona
+con la data di consegna (`staff_requests.channel = 'paper'`, `submitted_on`, `recorded_by`): è
+quella data, non il giorno della registrazione, che conta per il preavviso del CCNL. La domanda di
+carta è protocollata, notificata e decisa come le altre; il richiedente la vede fra le sue. La
+decisione si dà nel registro come prima oppure si registra «decisa su carta» con chi ha firmato
+(`decided_by`, che quel giorno doveva averne il potere: la scelta della scuola o una delega in
+vigore) e la data scritta sul modulo (`decided_on`), registrata da `decision_recorded_by`. La scuola
+sceglie dove si presentano e dove si decidono (`schools.staff_request_submission`,
+`schools.staff_request_decision`: registro, carta o entrambi; iniziale entrambi) nel gruppo
+`STAFF_LEAVE` (`/school/staff-leave-settings`), con un blocco in `/segreteria/parametri`. Nessuna
+tabella nuova: la domanda di carta è la domanda stessa, non una registrazione accanto all'atto
+come le firme delle supplenze; dai mattoni di HYB-1 si riusano `ActChannel`, `actChannelOf`,
+`checkPaperRecord` e `PrintSheet` (modulo stampabile per tipo con il saldo residuo). La segreteria
+annulla con motivo una domanda di carta solo finché attende la decisione, come il ritiro del
+richiedente; la scansione è un allegato `staff_request` che la segreteria mette e legge solo sulle
+domande di carta. Quando la scuola decide su carta, `GET staff-requests/paper` dà alla segreteria
+anche le domande nate nel registro ancora in attesa, così la decisione firmata si registra anche
+per quelle, e la pagina di chi decide non offre più Accogli/Respingi se la scuola decide solo su
+carta. All'integrazione (9/11): migrazioni 0273-0274, SQL generato uguale a quello atteso; unita
+con PERS-11 (le richieste di certificato non si decidono, neanche su carta) e PERS-12 (il decreto
+di una domanda di carta cita il giorno di consegna). Da verificare: se la decisione su carta debba
+avere un proprio numero di protocollo in uscita (oggi sì) o quello scritto a mano sul modulo; un
+limite alla data di consegna nel passato (oggi solo «non dopo oggi»), che sarebbe un parametro di
+`STAFF_LEAVE`.

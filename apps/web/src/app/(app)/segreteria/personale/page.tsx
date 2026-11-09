@@ -2,6 +2,7 @@
 
 import {
   PrincipalDelegationSchema,
+  StaffLeaveSettingsSchema,
   type StaffRequest,
   StaffRequestDecisionSchema,
   StaffRequestSchema,
@@ -19,6 +20,7 @@ import { useLoad } from '@/components/use-load';
 import { formatInstant, STAFF_REQUEST_KIND_LABELS } from '@/lib/format';
 import { DecreesBlock } from './decrees-block';
 import { DelegationsBlock } from './delegations-block';
+import { PaperRequestsBlock } from './paper-requests-block';
 
 /**
  * The requests of the personnel desk to decide, as the school chose who decides (CONF-1); by
@@ -47,6 +49,11 @@ export default function DecideRequestsPage() {
     const decides = byRole || delegated;
     return {
       decides,
+      // Where the school decides (HYB-9): only on the signed form, the register buttons go away.
+      paperOnly: decides
+        ? (await call('/school/staff-leave-settings', { schema: StaffLeaveSettingsSchema }))
+            .decisionChannel === 'paper'
+        : false,
       queue: decides
         ? await call('/staff-requests/to-decide', { schema: z.array(StaffRequestSchema) })
         : [],
@@ -72,7 +79,7 @@ export default function DecideRequestsPage() {
 
   if (error) return <ErrorNote error={error} retry={reload} />;
   if (!data) return <Loading />;
-  const { decides } = data;
+  const { decides, paperOnly } = data;
   const queue = [...data.queue].sort((a, b) => a.startsOn.localeCompare(b.startsOn));
 
   return (
@@ -150,22 +157,28 @@ export default function DecideRequestsPage() {
                     </td>
                     <td className="r" style={{ whiteSpace: 'nowrap' }}>
                       <StaffRequestFilesButton request={r} onOpen={() => setFiles(r)} />{' '}
-                      <button
-                        type="button"
-                        className="btn small accent"
-                        aria-label={`Accogli la domanda di ${r.applicantName}, ${r.protocolSignature}`}
-                        onClick={() => void decide(r, 'approved')}
-                      >
-                        Accogli
-                      </button>{' '}
-                      <button
-                        type="button"
-                        className="btn small ghost"
-                        aria-label={`Respingi la domanda di ${r.applicantName}, ${r.protocolSignature}`}
-                        onClick={() => setRejecting(r)}
-                      >
-                        Respingi
-                      </button>
+                      {paperOnly ? (
+                        <span className="label">si decide sul modulo firmato</span>
+                      ) : (
+                        <>
+                          <button
+                            type="button"
+                            className="btn small accent"
+                            aria-label={`Accogli la domanda di ${r.applicantName}, ${r.protocolSignature}`}
+                            onClick={() => void decide(r, 'approved')}
+                          >
+                            Accogli
+                          </button>{' '}
+                          <button
+                            type="button"
+                            className="btn small ghost"
+                            aria-label={`Respingi la domanda di ${r.applicantName}, ${r.protocolSignature}`}
+                            onClick={() => setRejecting(r)}
+                          >
+                            Respingi
+                          </button>
+                        </>
+                      )}
                     </td>
                   </tr>
                 ))}
@@ -176,6 +189,7 @@ export default function DecideRequestsPage() {
       )}
       {can.has('staff.admin') ? <CertificateRequestsBlock /> : null}
       {can.has('staff.admin') ? <DecreesBlock /> : null}
+      {can.has('staff.admin') ? <PaperRequestsBlock /> : null}
       {can.presidenza ? <DelegationsBlock /> : null}
       {files ? (
         <StaffRequestFilesDialog request={files} mayAttach={false} onClose={() => setFiles(null)} />

@@ -49,6 +49,7 @@ import { ScrutinySettingsBlock } from './scrutiny-settings-block';
 import { StaffAbsencesBlock } from './staff-absences-block';
 import { StaffCertificatesSettingsBlock } from './staff-certificates-block';
 import { StaffDecidersBlock } from './staff-deciders-block';
+import { StaffRequestChannelsBlock } from './staff-request-channels-block';
 import { StudentAthletesBlock } from './student-athletes-block';
 import { TabelloneSettingsBlock } from './tabellone-settings-block';
 import { TextbookCapsBlock } from './textbook-caps-block';
@@ -446,6 +447,7 @@ export default function SchoolSettingsPage() {
         <StaffCertificatesSettingsBlock />
         <StaffAbsencesBlock />
         <TextbookCapsBlock />
+        <StaffRequestChannelsBlock />
         <DelegationSettingsBlock />
         <FamilyActsBlock />
         <CommunicationSettingsBlock />

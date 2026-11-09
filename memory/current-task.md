@@ -18,7 +18,13 @@ Titillium Web, colori del Ministero (`#0066CC`, `#003366`), icone Phosphor, cont
 su React Aria in tutte le schermate (`apps/web/src/components/fields.tsx`; negli e2e `pick`,
 `fillDate`, `fillTime` di `apps/web/e2e/fixtures.ts`). Dettagli: `docs/ui-design.md`.
 
-Migrazioni fino a 0272 (HYB-8 fatta l'8/11, integrata il 9/11: provvedimenti e note tra carta e
+Migrazioni fino a 0274 (HYB-9 fatta l'8/11, integrata il 9/11: domande del personale su carta,
+la segreteria registra il modulo con la data di consegna, «decisa su carta» con chi ha firmato e la
+data, anche per le domande nate nel registro, `submissionChannel`/`decisionChannel` in
+`staff-leave-settings`, modulo stampabile, 0273-0274; da verificare con l'umano: numero di
+protocollo della decisione su carta, limite alla data di consegna; aperto: annullare una malattia o
+uno sciopero registrati da carta per errore (non additivo), stampa di una domanda già presentata;
+HYB-8 fatta l'8/11, integrata il 9/11: provvedimenti e note tra carta e
 registro, `discipline-paper-settings`, presa visione e «visto» nel registro, lettera con ricevuta,
 «consegnato e firmato», ricorso su carta o PEC, «visto sul diario», 0271-0272; da verificare con
 l'umano: termine del ricorso dalla comunicazione (REG-8), «visto» solo per le note disciplinari,

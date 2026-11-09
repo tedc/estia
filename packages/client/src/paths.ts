@@ -9046,6 +9046,8 @@ export interface Paths {
         shortPermitMaxMinutes: number;
         shortPermitMinutesPerYear: number;
         noticeDays: number;
+        submissionChannel?: 'register' | 'paper' | 'both' | (string & {});
+        decisionChannel?: 'register' | 'paper' | 'both' | (string & {});
       };
     };
     post: {
@@ -9059,6 +9061,8 @@ export interface Paths {
         shortPermitMaxMinutes: number;
         shortPermitMinutesPerYear: number;
         noticeDays: number;
+        submissionChannel?: 'register' | 'paper' | 'both';
+        decisionChannel?: 'register' | 'paper' | 'both';
       };
       response: unknown;
     };
@@ -10735,6 +10739,12 @@ export interface Paths {
         decisionProtocolSignature: string | null;
         staffAbsenceId: string | null;
         hourBankEntryId: string | null;
+        channel: string;
+        submittedOn: string;
+        recordedBy: string | null;
+        decisionChannel: string | null;
+        decidedOn: string | null;
+        decisionRecordedBy: string | null;
         cancellation: {
           cancelledAt: string;
           cancelledBy: string;
@@ -10776,6 +10786,12 @@ export interface Paths {
         decisionProtocolSignature: string | null;
         staffAbsenceId: string | null;
         hourBankEntryId: string | null;
+        channel: string;
+        submittedOn: string;
+        recordedBy: string | null;
+        decisionChannel: string | null;
+        decidedOn: string | null;
+        decisionRecordedBy: string | null;
         cancellation: {
           cancelledAt: string;
           cancelledBy: string;
@@ -10784,6 +10800,77 @@ export interface Paths {
         decreeId: string | null;
         decreeProtocolSignature: string | null;
       }>;
+    };
+  };
+  '/staff-requests/paper': {
+    get: {
+      operationId: 'StaffRequestsController_onPaper';
+      path: Record<string, never>;
+      query: Record<string, never>;
+      body: never;
+      response: Array<{
+        id: string;
+        applicantId: string;
+        applicantName: string;
+        kind: 'holiday' | 'paid_permit' | 'personal_permit' | 'short_permit' | 'law_104_permit' | 'union_permit' | 'leave' | 'illness' | 'strike' | 'certificate' | (string & {});
+        startsOn: string;
+        endsOn: string;
+        fromSlot: number | null;
+        toSlot: number | null;
+        minutes: number | null;
+        reason: string | null;
+        certificateProtocol: string | null;
+        communicationId: string | null;
+        deciderRole: 'principal' | 'dsga' | 'vice_principal' | (string & {});
+        status: 'pending' | 'approved' | 'rejected' | 'recorded' | (string & {});
+        protocolSignature: string;
+        submittedAt: string;
+        decidedBy: string | null;
+        decidedAt: string | null;
+        decisionGround: string | null;
+        decisionDelegationId: string | null;
+        decisionReason: string | null;
+        decisionProtocolSignature: string | null;
+        staffAbsenceId: string | null;
+        hourBankEntryId: string | null;
+        channel: string;
+        submittedOn: string;
+        recordedBy: string | null;
+        decisionChannel: string | null;
+        decidedOn: string | null;
+        decisionRecordedBy: string | null;
+        cancellation: {
+          cancelledAt: string;
+          cancelledBy: string;
+          reason: string;
+        } | null;
+        decreeId: string | null;
+        decreeProtocolSignature: string | null;
+      }>;
+    };
+    post: {
+      operationId: 'StaffRequestsController_recordPaper';
+      path: Record<string, never>;
+      query: Record<string, never>;
+      body: {
+        kind: 'holiday' | 'paid_permit' | 'personal_permit' | 'short_permit' | 'law_104_permit' | 'union_permit' | 'leave' | 'illness' | 'strike' | 'certificate';
+        startsOn: string;
+        endsOn: string;
+        fromSlot?: number;
+        toSlot?: number;
+        minutes?: number;
+        reason?: string;
+        certificateProtocol?: string;
+        communicationId?: string;
+        applicantId: string;
+        submittedOn: string;
+      };
+      response: {
+        id: string;
+        status: 'pending' | 'approved' | 'rejected' | 'recorded' | (string & {});
+        protocolSignature: string;
+        staffAbsenceId: string | null;
+      };
     };
   };
   '/staff-requests/to-decide': {
@@ -10817,6 +10904,12 @@ export interface Paths {
         decisionProtocolSignature: string | null;
         staffAbsenceId: string | null;
         hourBankEntryId: string | null;
+        channel: string;
+        submittedOn: string;
+        recordedBy: string | null;
+        decisionChannel: string | null;
+        decidedOn: string | null;
+        decisionRecordedBy: string | null;
         cancellation: {
           cancelledAt: string;
           cancelledBy: string;
@@ -10825,6 +10918,19 @@ export interface Paths {
         decreeId: string | null;
         decreeProtocolSignature: string | null;
       }>;
+    };
+  };
+  '/staff-requests/{id}/cancel-paper': {
+    post: {
+      operationId: 'StaffRequestsController_cancelPaper';
+      path: {
+        id: string;
+      };
+      query: Record<string, never>;
+      body: {
+        reason: string;
+      };
+      response: unknown;
     };
   };
   '/staff-requests/{id}/decide': {
@@ -10875,6 +10981,31 @@ export interface Paths {
       query: Record<string, never>;
       body: never;
       response: unknown;
+    };
+  };
+  '/staff-requests/{id}/paper-decision': {
+    post: {
+      operationId: 'StaffRequestsController_recordPaperDecision';
+      path: {
+        id: string;
+      };
+      query: Record<string, never>;
+      body: {
+        status: 'approved' | 'rejected';
+        reason?: string;
+        deciderId: string;
+        decidedOn: string;
+      };
+      response: {
+        id: string;
+        status: 'approved' | 'rejected' | (string & {});
+        protocolSignature: string;
+        staffAbsenceId: string | null;
+        hourBankEntryId: string | null;
+        decidedBy: string;
+        decisionGround: string;
+        decisionDelegationId: string | null;
+      };
     };
   };
   '/staff-requests/{id}/withdraw': {

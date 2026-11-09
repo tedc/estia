@@ -107,10 +107,33 @@ export const staffRequests = pgTable(
     // requests decided before 8/11 and on those not decided.
     decisionGround: text('decision_ground'),
     decisionDelegationId: text('decision_delegation_id'),
+    // Where it was submitted (HYB-9): 'register' by the applicant, or 'paper', the form handed in
+    // at the office, recorded for the applicant by `recordedBy` with the day it was handed in.
+    // Values are added, never renamed.
+    channel: text('channel').notNull().default('register'),
+    submittedOn: date('submitted_on'),
+    recordedBy: text('recorded_by').references(() => users.id),
+    // Where it was decided (HYB-9): 'register' by who decides, or 'paper', the decision written on
+    // the form by `decidedBy` on `decidedOn` and recorded by `decisionRecordedBy`. Null on the
+    // requests not decided and on those decided before 8/11.
+    decisionChannel: text('decision_channel'),
+    decidedOn: date('decided_on'),
+    decisionRecordedBy: text('decision_recorded_by').references(() => users.id),
     ...cancellationColumns(),
   },
   (t) => [
     tenantKey('staff_requests', t),
+    check(
+      'staff_requests_channel_check',
+      sql`(${t.channel} = 'register' and ${t.submittedOn} is null and ${t.recordedBy} is null)
+        or (${t.channel} = 'paper' and ${t.submittedOn} is not null and ${t.recordedBy} is not null)`,
+    ),
+    check(
+      'staff_requests_decision_channel_check',
+      sql`(${t.decisionChannel} is null and ${t.decidedOn} is null and ${t.decisionRecordedBy} is null)
+        or (${t.decisionChannel} = 'register' and ${t.status} in ('approved', 'rejected') and ${t.decidedOn} is null and ${t.decisionRecordedBy} is null)
+        or (${t.decisionChannel} = 'paper' and ${t.status} in ('approved', 'rejected') and ${t.decidedOn} is not null and ${t.decisionRecordedBy} is not null)`,
+    ),
     check(
       'staff_requests_decision_ground_check',
       sql`(${t.decisionDelegationId} is null and (${t.decisionGround} is null or ${t.decisionGround} in ('own', 'standing')))

@@ -59,6 +59,7 @@ export * from './staff-absences';
 export * from './staff-attendance';
 export * from './staff-certificates';
 export * from './staff-hiring';
+export * from './staff-request-channels';
 export * from './staff-requests';
 export * from './statistics';
 export * from './student-athletes';
