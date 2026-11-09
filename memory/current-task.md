@@ -18,16 +18,19 @@ Titillium Web, colori del Ministero (`#0066CC`, `#003366`), icone Phosphor, cont
 su React Aria in tutte le schermate (`apps/web/src/components/fields.tsx`; negli e2e `pick`,
 `fillDate`, `fillTime` di `apps/web/e2e/fixtures.ts`). Dettagli: `docs/ui-design.md`.
 
-Migrazioni fino a 0260 (HYB-2 fatta l'8/11: moduli e uscite tra carta e registro, tagliandi
+Migrazioni fino a 0262 (HYB-3 fatta l'8/11, integrata il 9/11: circolari tra carta e registro,
+foglio firme, «firmato sul foglio», adesioni raccolte su carta, 0261-0262; da verificare con
+l'umano: adesione su carta dopo la scadenza, nuova dichiarazione su carta dopo quella del registro,
+stampa nel browser; HYB-2 fatta l'8/11: moduli e uscite tra carta e registro, tagliandi
 registrati dalla segreteria, obbligo di vigilanza degli accompagnatori atteso dall'approvazione,
 0259-0260; HYB-1 prima, mattoni comuni dei flussi ibridi carta/registro, nessuna migrazione;
 PERS-10, messe a disposizione da un modulo pubblico, 0257-0258; PAG-6, 0255-0256). Da verificare
 con l'umano (HYB-2): l'approvazione delle uscite ora aspetta l'impegno degli accompagnatori anche
 per le scuole esistenti; due firme al massimo sul tagliando; firmatari solo tra gli utenti con
-tutela. Prossime schede dei flussi ibridi: HYB-3…HYB-11, sopra `paper-or-register.ts`,
+tutela. Prossime schede dei flussi ibridi: HYB-4…HYB-11, sopra `paper-or-register.ts`,
 `apps/api/src/common/paper-records.ts` e `PrintSheet` (ricetta «Rendere ibrido un flusso» in
 `docs/contributing.md`). E2e «bozza dell'orario» di `admin.e2e.ts` rosso il 9/11, da guardare.
-`pnpm check` verde il 9/11 con il database attivo: dominio 772, db 234, api 889, web 21, client 15,
+`pnpm check` verde il 9/11 con il database attivo: dominio 799, db 244, api 908, web 31, client 15,
 script 14. E2e della webapp rilanciati l'8/11 **in dev**, contro API e web già accesi sulla
 3101/3100 (`reuseExistingServer`: la build non serve): 60 su 60 con FAM-1 (il registro sul
 telefono di `phone.e2e.ts` a volte fallisce per lo scorrimento laterale con la macchina carica:

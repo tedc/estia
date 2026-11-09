@@ -21,11 +21,16 @@ import {
 import {
   type AdhesionChoice,
   adhesionChoices,
+  type CircularPaperPolicy,
+  checkRegisterRead,
+  DEFAULT_CIRCULAR_PAPER_POLICY,
+  inRegister,
   isPastDue,
   latestAnswers,
   mayPublish,
   newId,
-  receiptSummary,
+  readCounts,
+  readProgress,
 } from '@registro/domain';
 import { and, asc, desc, eq, inArray, isNull, lt, or, sql } from 'drizzle-orm';
 import { hasCapability, isAdmin, todayInItaly } from '../common/access';
@@ -34,8 +39,9 @@ import { badRequest, forbidden, notFound, unprocessable } from '../common/api-er
 import { notify } from '../common/notify';
 import { cancellationBy, cancellationOf } from '../register/cancellation';
 import type { SchoolContext } from '../school-context/school-context';
-import { publishPolicyOf } from '../school-settings/criteria';
+import { circularPaperPolicyOf, publishPolicyOf } from '../school-settings/criteria';
 import { resolveAudience } from './audience';
+import { myPaperReads, standingPaperReads } from './circular-paper';
 import { publisherFor } from './publisher';
 
 const PUBLISH_REFUSALS = {
@@ -123,7 +129,14 @@ export class CommunicationsService {
         ctx.userId,
         rows.filter((r) => r.c.adhesionKind).map((r) => r.c.id),
       );
-      return rows.map((r) => toCommunication(r.c, r.author, r.readAt, choices.get(r.c.id)));
+      const mine = await this.mineOnPaper(
+        tx,
+        ctx,
+        rows.map((r) => r.c),
+      );
+      return rows.map((r) =>
+        toCommunication(r.c, r.author, r.readAt, choices.get(r.c.id), mine(r.c.id)),
+      );
     });
   }
 
@@ -167,9 +180,16 @@ export class CommunicationsService {
         ctx.userId,
         page.filter((r) => r.c.adhesionKind).map((r) => r.c.id),
       );
+      const mine = await this.mineOnPaper(
+        tx,
+        ctx,
+        page.map((r) => r.c),
+      );
       const last = page.at(-1);
       return {
-        items: page.map((r) => toCommunication(r.c, r.author, r.readAt, choices.get(r.c.id))),
+        items: page.map((r) =>
+          toCommunication(r.c, r.author, r.readAt, choices.get(r.c.id), mine(r.c.id)),
+        ),
         nextCursor:
           rows.length > query.limit && last ? encodeCursor(last.c.createdAt, last.c.id) : null,
       };
@@ -193,15 +213,37 @@ export class CommunicationsService {
     return this.actions.read(ctx, async (tx) => {
       const { row, author, receipt } = await this.visible(tx, ctx, id);
       const choices = row.adhesionKind ? await myChoices(tx, ctx.userId, [id]) : new Map();
-      return toCommunication(row, author, receipt?.readAt ?? null, choices.get(id));
+      const policy = await circularPaperPolicyOf(tx);
+      const onPaper = receipt ? await myPaperReads(tx, ctx.userId, [id]) : new Map<string, Date>();
+      return toCommunication(row, author, receipt?.readAt ?? null, choices.get(id), {
+        policy,
+        recipient: Boolean(receipt),
+        readOnPaperAt: onPaper.get(id) ?? null,
+      });
     });
   }
 
-  /** Presa visione: recorded once; asking again returns the first time. */
+  /**
+   * Presa visione: recorded once; asking again returns the first time. A circular the school
+   * takes only on paper is signed on the sheet, not here (HYB-3).
+   */
   async markRead(ctx: SchoolContext, id: string): Promise<ReadReceipt> {
     const existing = await this.actions.read(ctx, (tx) => this.receiptOf(tx, ctx, id));
     if (existing.readAt) return { readAt: existing.readAt.toISOString() };
     return this.actions.write(ctx, async (tx) => {
+      const [row] = await tx
+        .select({ number: communications.number })
+        .from(communications)
+        .where(eq(communications.id, id));
+      const allowed = checkRegisterRead(
+        (await circularPaperPolicyOf(tx)).acknowledgement,
+        row?.number != null,
+      );
+      if (!allowed.ok)
+        throw unprocessable(
+          allowed.reason,
+          'Questa circolare si firma sul foglio in segreteria o in sala docenti.',
+        );
       const readAt = new Date();
       await tx
         .update(communicationRecipients)
@@ -241,11 +283,28 @@ export class CommunicationsService {
         .from(communicationRecipients)
         .innerJoin(users, eq(users.id, communicationRecipients.userId))
         .where(eq(communicationRecipients.communicationId, id));
-      recipients.sort(
+      const circular = row.number !== null;
+      const channel = circular ? (await circularPaperPolicyOf(tx)).acknowledgement : 'register';
+      const paperOf = await standingPaperReads(
+        tx,
+        id,
+        recipients.map((r) => r.userId),
+      );
+      const traced = recipients.map((r) => {
+        const paperRecord = paperOf(r.userId);
+        const progress = readProgress(
+          { readAt: r.readAt?.toISOString() ?? null, paperAt: paperRecord?.recordedAt ?? null },
+          channel,
+          circular,
+        );
+        return { ...r, paperRecord, progress };
+      });
+      traced.sort(
         (a, b) =>
-          Number(a.readAt !== null) - Number(b.readAt !== null) ||
+          Number(a.progress.where !== null) - Number(b.progress.where !== null) ||
           a.displayName.localeCompare(b.displayName, 'it'),
       );
+      const counts = readCounts(traced.map((r) => r.progress));
       const readInClass = await tx
         .select({
           classEventId: classEvents.id,
@@ -257,12 +316,19 @@ export class CommunicationsService {
         .where(and(eq(classEvents.communicationId, id), isNull(classEvents.cancelledAt)))
         .orderBy(asc(classEvents.date));
       return {
-        ...receiptSummary(recipients),
-        recipients: recipients.map((r) => ({ ...r, readAt: r.readAt?.toISOString() ?? null })),
+        ...counts,
+        channel,
+        recipients: traced.map((r) => ({
+          userId: r.userId,
+          displayName: r.displayName,
+          readAt: r.readAt?.toISOString() ?? null,
+          paperRecord: r.paperRecord,
+          where: r.progress.where,
+        })),
         ackDueOn: row.ackDueOn,
-        pastDue: isPastDue(row.ackDueOn, todayInItaly()) && recipients.some((r) => !r.readAt),
-        missing: recipients
-          .filter((r) => !r.readAt)
+        pastDue: isPastDue(row.ackDueOn, todayInItaly()) && counts.unread > 0,
+        missing: traced
+          .filter((r) => r.progress.where === null)
           .map((r) => ({ userId: r.userId, displayName: r.displayName })),
         readInClass,
       };
@@ -296,6 +362,21 @@ export class CommunicationsService {
   }
 
   // ── Helpers ────────────────────────────────────────────────────────────────
+
+  /** The school's choice and my signatures on the sheets, for a list of my communications. */
+  private async mineOnPaper(
+    tx: TenantTransaction,
+    ctx: SchoolContext,
+    rows: readonly (typeof communications.$inferSelect)[],
+  ): Promise<(id: string) => PaperView> {
+    const policy = await circularPaperPolicyOf(tx);
+    const onPaper = await myPaperReads(
+      tx,
+      ctx.userId,
+      rows.filter((r) => r.number !== null).map((r) => r.id),
+    );
+    return (id) => ({ policy, recipient: true, readOnPaperAt: onPaper.get(id) ?? null });
+  }
 
   private async receiptOf(tx: TenantTransaction, ctx: SchoolContext, id: string) {
     const [receipt] = await tx
@@ -378,12 +459,34 @@ export async function myChoices(
   return result;
 }
 
+/** What a reader sees of the paper side of a communication (HYB-3). */
+export interface PaperView {
+  policy: CircularPaperPolicy;
+  /** The reader is a recipient. */
+  recipient: boolean;
+  /** When the office recorded the reader's signature on the sheet. */
+  readOnPaperAt: Date | null;
+}
+
+const NOT_A_RECIPIENT: PaperView = {
+  policy: DEFAULT_CIRCULAR_PAPER_POLICY,
+  recipient: false,
+  readOnPaperAt: null,
+};
+
 export function toCommunication(
   row: typeof communications.$inferSelect,
   authorName: string,
   readAt: Date | null,
   myChoice: AdhesionChoice | undefined = undefined,
+  paper: PaperView = NOT_A_RECIPIENT,
 ): Communication {
+  const circular = row.number !== null;
+  const progress = readProgress(
+    { readAt: readAt?.toISOString() ?? null, paperAt: paper.readOnPaperAt?.toISOString() ?? null },
+    paper.policy.acknowledgement,
+    circular,
+  );
   return {
     id: row.id,
     title: row.title,
@@ -394,6 +497,8 @@ export function toCommunication(
     classGroupId: row.classGroupId,
     publishedAt: (row.publishedAt ?? row.createdAt).toISOString(),
     readAt: readAt?.toISOString() ?? null,
+    readOnPaperAt: paper.recipient ? (paper.readOnPaperAt?.toISOString() ?? null) : null,
+    askRead: paper.recipient && row.cancelledAt === null && progress.askInRegister,
     consentFormId: row.consentFormId,
     cancellation: cancellationOf(row),
     campusId: row.campusId,
@@ -407,6 +512,7 @@ export function toCommunication(
           choices: [...adhesionChoices(row.adhesionKind)],
           dueOn: row.adhesionDueOn,
           myChoice: myChoice ?? null,
+          inRegister: !circular || inRegister(paper.policy.adhesion),
         }
       : null,
   };

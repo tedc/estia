@@ -68,7 +68,9 @@ export default function FamilyTodayPage() {
     (a) => !a.cancellation && a.requiresJustification && !a.justified,
   );
   const todayEvents = o.attendance.filter((a) => !a.cancellation && a.date === today);
-  const unread = (extra.data?.communications ?? []).filter((c) => !c.readAt && !c.cancellation);
+  const unread = (extra.data?.communications ?? []).filter(
+    (c) => !c.readAt && !c.readOnPaperAt && !c.cancellation,
+  );
   const consents = (extra.data?.consents ?? []).filter(
     (r) => r.studentId === sid && !r.form.cancellation,
   );

@@ -1361,3 +1361,12 @@ dall'intestazione) fatto nel codice, senza e2e.
   l'agenzia. Migrazioni 0259-0260. Test: dominio +11, web +4, db 5, api e2e 9.
   Aperto: scansione del foglio degli accompagnatori, firmatari non registrati come utenti, stampa
   da provare nel browser.
+- 2026-11-08 — HYB-3: circolari tra carta e registro: la scuola sceglie dove si prende visione e
+  si dichiara l'adesione (`circularAcknowledgement`, `circularAdhesion`, all'inizio `both`), foglio
+  firme stampabile con le colonne dello sciopero, «firmato sul foglio» (`communication_paper_reads`,
+  annullabile con motivo), adesioni raccolte su carta (`communication_adhesions.recorded_by`),
+  riepiloghi divisi registro/carta, sollecito non a chi ha firmato, scansione `circular_sheet`
+  (per uno sciopero solo chi ha `staff.admin`, la finestra lo dice). Migrazioni 0261-0262. Test:
+  dominio +9, web +2, db +4, api e2e +9; `pnpm check` verde: dominio 799, db 244, api 908, web 31.
+  Aperto: adesione su carta dopo la scadenza, nuova dichiarazione su carta dopo quella nel
+  registro, stampa da provare nel browser.

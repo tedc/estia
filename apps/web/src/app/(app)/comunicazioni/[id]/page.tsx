@@ -17,7 +17,11 @@ import {
   ordinal,
 } from '@/lib/format';
 
-/** One communication: the text, the read receipt for recipients, who read it for the author. */
+/**
+ * One communication: the text, the read receipt for recipients, who read it for the author. A
+ * circular may be signed on the paper sheet (HYB-3): the register says so and, where the school
+ * takes it only on paper, does not ask for it.
+ */
 export default function CommunicationPage() {
   const { id } = useParams<{ id: string }>();
   const { call, me, can, className } = useSession();
@@ -54,6 +58,9 @@ export default function CommunicationPage() {
   const c = data.communication;
   const r = data.receipts;
   const isRecipient = r ? r.recipients.some((x) => x.userId === me.user.id) : true;
+  // Older servers do not say: the register asks, as before.
+  const askRead = c.askRead ?? (!c.readAt && !c.cancellation && isRecipient);
+  const adhesionInRegister = c.adhesion?.inRegister ?? true;
   return (
     <>
       <PageHead
@@ -82,7 +89,11 @@ export default function CommunicationPage() {
           <div className="actions" style={{ marginTop: 24 }}>
             {c.readAt ? (
               <span className="tag green">Presa visione il {formatInstant(c.readAt)}</span>
-            ) : !c.cancellation && isRecipient ? (
+            ) : c.readOnPaperAt ? (
+              <span className="tag green">
+                Firmata sul foglio, registrata il {formatInstant(c.readOnPaperAt)}
+              </span>
+            ) : askRead && isRecipient ? (
               <button type="button" className="btn accent" onClick={() => void acknowledge()}>
                 Confermo la presa visione
               </button>
@@ -93,7 +104,14 @@ export default function CommunicationPage() {
               </button>
             ) : null}
           </div>
-          {c.adhesion && !c.cancellation && isRecipient ? (
+          {c.adhesion && !c.cancellation && isRecipient && !adhesionInRegister ? (
+            <p className="callout" style={{ marginTop: 20 }}>
+              {ADHESION_KIND_LABELS[c.adhesion.kind]}: la dichiarazione si fa sul foglio, in
+              segreteria o in sala docenti
+              {c.adhesion.dueOn ? `, entro il ${formatDate(c.adhesion.dueOn)}` : ''}.
+            </p>
+          ) : null}
+          {c.adhesion && !c.cancellation && isRecipient && adhesionInRegister ? (
             <fieldset className="actions" style={{ border: 0, padding: 0, margin: '20px 0 0' }}>
               <legend className="label" style={{ marginBottom: 6 }}>
                 {ADHESION_KIND_LABELS[c.adhesion.kind]}: la tua dichiarazione
@@ -112,9 +130,14 @@ export default function CommunicationPage() {
               ))}
             </fieldset>
           ) : null}
-          {!c.readAt && !c.cancellation && isRecipient ? (
+          {askRead && isRecipient ? (
             <p className="label" style={{ marginTop: 8 }}>
               Con la presa visione la scuola sa che l’hai letta: resta registrata con data e ora.
+            </p>
+          ) : !c.readAt && !c.readOnPaperAt && !c.cancellation && isRecipient ? (
+            <p className="label" style={{ marginTop: 8 }}>
+              Questa circolare si firma sul foglio, in segreteria o in sala docenti: la segreteria
+              lo registra qui.
             </p>
           ) : null}
         </article>
@@ -128,6 +151,11 @@ export default function CommunicationPage() {
             }
           >
             <Meter ratio={r.total ? r.read / r.total : 0} />
+            {r.readOnPaper > 0 ? (
+              <p className="label" style={{ marginTop: 10 }}>
+                Nel registro {r.readInRegister}, sul foglio {r.readOnPaper}.
+              </p>
+            ) : null}
             {r.readInClass.length > 0 ? (
               <p className="label" style={{ marginTop: 10 }}>
                 Letta in classe:{' '}
@@ -148,6 +176,10 @@ export default function CommunicationPage() {
                   <div className="what">{x.displayName}</div>
                   {x.readAt ? (
                     <span className="label">{formatInstant(x.readAt)}</span>
+                  ) : x.where === 'paper' && x.paperRecord ? (
+                    <span className="label">
+                      sul foglio, {formatInstant(x.paperRecord.recordedAt)}
+                    </span>
                   ) : (
                     <span className="tag amber">Da leggere</span>
                   )}

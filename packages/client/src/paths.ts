@@ -608,13 +608,13 @@ export interface Paths {
       operationId: 'AttachmentsController_list';
       path: Record<string, never>;
       query: {
-        ownerKind: 'communication' | 'homework' | 'consent_form' | 'student_plan' | 'scrutiny_minutes' | 'school_document' | 'meeting_minutes' | 'protocol_entry' | 'public_notice' | 'transparency_item' | 'public_notice_original' | 'assessment' | 'staff_request' | 'substitution_sheet' | 'consent_paper_answer';
+        ownerKind: 'communication' | 'homework' | 'consent_form' | 'student_plan' | 'scrutiny_minutes' | 'school_document' | 'meeting_minutes' | 'protocol_entry' | 'public_notice' | 'transparency_item' | 'public_notice_original' | 'assessment' | 'staff_request' | 'substitution_sheet' | 'consent_paper_answer' | 'circular_sheet';
         ownerId: string;
       };
       body: never;
       response: Array<{
         id: string;
-        ownerKind: 'communication' | 'homework' | 'consent_form' | 'student_plan' | 'scrutiny_minutes' | 'school_document' | 'meeting_minutes' | 'protocol_entry' | 'public_notice' | 'transparency_item' | 'public_notice_original' | 'assessment' | 'staff_request' | 'substitution_sheet' | 'consent_paper_answer' | (string & {});
+        ownerKind: 'communication' | 'homework' | 'consent_form' | 'student_plan' | 'scrutiny_minutes' | 'school_document' | 'meeting_minutes' | 'protocol_entry' | 'public_notice' | 'transparency_item' | 'public_notice_original' | 'assessment' | 'staff_request' | 'substitution_sheet' | 'consent_paper_answer' | 'circular_sheet' | (string & {});
         ownerId: string;
         filename: string;
         contentType: string;
@@ -633,14 +633,14 @@ export interface Paths {
       operationId: 'AttachmentsController_upload';
       path: Record<string, never>;
       query: {
-        ownerKind: 'communication' | 'homework' | 'consent_form' | 'student_plan' | 'scrutiny_minutes' | 'school_document' | 'meeting_minutes' | 'protocol_entry' | 'public_notice' | 'transparency_item' | 'public_notice_original' | 'assessment' | 'staff_request' | 'substitution_sheet' | 'consent_paper_answer';
+        ownerKind: 'communication' | 'homework' | 'consent_form' | 'student_plan' | 'scrutiny_minutes' | 'school_document' | 'meeting_minutes' | 'protocol_entry' | 'public_notice' | 'transparency_item' | 'public_notice_original' | 'assessment' | 'staff_request' | 'substitution_sheet' | 'consent_paper_answer' | 'circular_sheet';
         ownerId: string;
         filename: string;
       };
       body: Blob | ArrayBuffer | Uint8Array;
       response: {
         id: string;
-        ownerKind: 'communication' | 'homework' | 'consent_form' | 'student_plan' | 'scrutiny_minutes' | 'school_document' | 'meeting_minutes' | 'protocol_entry' | 'public_notice' | 'transparency_item' | 'public_notice_original' | 'assessment' | 'staff_request' | 'substitution_sheet' | 'consent_paper_answer' | (string & {});
+        ownerKind: 'communication' | 'homework' | 'consent_form' | 'student_plan' | 'scrutiny_minutes' | 'school_document' | 'meeting_minutes' | 'protocol_entry' | 'public_notice' | 'transparency_item' | 'public_notice_original' | 'assessment' | 'staff_request' | 'substitution_sheet' | 'consent_paper_answer' | 'circular_sheet' | (string & {});
         ownerId: string;
         filename: string;
         contentType: string;
@@ -1251,6 +1251,8 @@ export interface Paths {
         classGroupId: string | null;
         publishedAt: string;
         readAt: string | null;
+        readOnPaperAt?: string | null;
+        askRead?: boolean;
         consentFormId: string | null;
         cancellation: {
           cancelledAt: string;
@@ -1267,6 +1269,7 @@ export interface Paths {
           choices: Array<'join' | 'not_join' | 'undecided' | (string & {})>;
           dueOn: string | null;
           myChoice: ('join' | 'not_join' | 'undecided' | (string & {})) | null;
+          inRegister?: boolean;
         } | null;
       }>;
     };
@@ -2318,6 +2321,8 @@ export interface Paths {
         classGroupId: string | null;
         publishedAt: string;
         readAt: string | null;
+        readOnPaperAt?: string | null;
+        askRead?: boolean;
         consentFormId: string | null;
         cancellation: {
           cancelledAt: string;
@@ -2334,6 +2339,7 @@ export interface Paths {
           choices: Array<'join' | 'not_join' | 'undecided' | (string & {})>;
           dueOn: string | null;
           myChoice: ('join' | 'not_join' | 'undecided' | (string & {})) | null;
+          inRegister?: boolean;
         } | null;
       };
     };
@@ -2372,11 +2378,26 @@ export interface Paths {
           undecided: number;
           noAnswer: number;
         };
+        channel: 'register' | 'paper' | 'both' | (string & {});
+        byChannel: {
+          register: {
+            join: number;
+            notJoin: number;
+            undecided: number;
+          };
+          paper: {
+            join: number;
+            notJoin: number;
+            undecided: number;
+          };
+        };
         recipients: Array<{
           userId: string;
           displayName: string;
           choice: ('join' | 'not_join' | 'undecided' | (string & {})) | null;
           answeredAt: string | null;
+          where: string | null;
+          recordedBy: string | null;
         }>;
       };
     };
@@ -2392,6 +2413,59 @@ export interface Paths {
         reason: string;
       };
       response: unknown;
+    };
+  };
+  '/communications/{id}/paper-adhesions': {
+    post: {
+      operationId: 'CircularPaperController_recordAdhesions';
+      path: {
+        id: string;
+      };
+      query: Record<string, never>;
+      body: {
+        answers: Array<{
+          userId: string;
+          choice: 'join' | 'not_join' | 'undecided';
+        }>;
+      };
+      response: {
+        recorded: number;
+      };
+    };
+  };
+  '/communications/{id}/paper-reads': {
+    post: {
+      operationId: 'CircularPaperController_markRead';
+      path: {
+        id: string;
+      };
+      query: Record<string, never>;
+      body: {
+        userIds: Array<string>;
+      };
+      response: {
+        recorded: Array<string>;
+        skipped: Array<{
+          userId: string;
+          reason: string;
+        }>;
+      };
+    };
+  };
+  '/communications/{id}/paper-reads/{userId}/cancel': {
+    post: {
+      operationId: 'CircularPaperController_cancelRead';
+      path: {
+        id: string;
+        userId: string;
+      };
+      query: Record<string, never>;
+      body: {
+        reason: string;
+      };
+      response: {
+        id: string;
+      };
     };
   };
   '/communications/{id}/read': {
@@ -2419,10 +2493,19 @@ export interface Paths {
         total: number;
         read: number;
         unread: number;
+        readInRegister: number;
+        readOnPaper: number;
+        channel: 'register' | 'paper' | 'both' | (string & {});
         recipients: Array<{
           userId: string;
           displayName: string;
           readAt: string | null;
+          paperRecord: {
+            id: string;
+            recordedAt: string;
+            recordedBy: string;
+          } | null;
+          where: string | null;
         }>;
         ackDueOn: string | null;
         pastDue: boolean;
@@ -2449,6 +2532,37 @@ export interface Paths {
       body: never;
       response: {
         notified: number;
+      };
+    };
+  };
+  '/communications/{id}/sheet': {
+    get: {
+      operationId: 'CircularPaperController_sheet';
+      path: {
+        id: string;
+      };
+      query: Record<string, never>;
+      body: never;
+      response: {
+        id: string;
+        number: number | null;
+        title: string;
+        body: string;
+        publishedAt: string;
+        ackDueOn: string | null;
+        adhesion: {
+          kind: 'strike' | 'union_assembly' | 'other' | (string & {});
+          dueOn: string | null;
+        } | null;
+        signature: boolean;
+        choices: Array<'join' | 'not_join' | 'undecided' | (string & {})>;
+        rows: Array<{
+          userId: string;
+          displayName: string;
+          readAt: string | null;
+          paperAt: string | null;
+          answeredInRegister: boolean;
+        }>;
       };
     };
   };
@@ -4528,6 +4642,8 @@ export interface Paths {
         classGroupId: string | null;
         publishedAt: string;
         readAt: string | null;
+        readOnPaperAt?: string | null;
+        askRead?: boolean;
         consentFormId: string | null;
         cancellation: {
           cancelledAt: string;
@@ -4544,6 +4660,7 @@ export interface Paths {
           choices: Array<'join' | 'not_join' | 'undecided' | (string & {})>;
           dueOn: string | null;
           myChoice: ('join' | 'not_join' | 'undecided' | (string & {})) | null;
+          inRegister?: boolean;
         } | null;
       }>;
     };
@@ -4568,6 +4685,8 @@ export interface Paths {
           classGroupId: string | null;
           publishedAt: string;
           readAt: string | null;
+          readOnPaperAt?: string | null;
+          askRead?: boolean;
           consentFormId: string | null;
           cancellation: {
             cancelledAt: string;
@@ -4584,6 +4703,7 @@ export interface Paths {
             choices: Array<'join' | 'not_join' | 'undecided' | (string & {})>;
             dueOn: string | null;
             myChoice: ('join' | 'not_join' | 'undecided' | (string & {})) | null;
+            inRegister?: boolean;
           } | null;
         }>;
         nextCursor: string | null;
@@ -4606,6 +4726,8 @@ export interface Paths {
         classGroupId: string | null;
         publishedAt: string;
         readAt: string | null;
+        readOnPaperAt?: string | null;
+        askRead?: boolean;
         consentFormId: string | null;
         cancellation: {
           cancelledAt: string;
@@ -4622,6 +4744,7 @@ export interface Paths {
           choices: Array<'join' | 'not_join' | 'undecided' | (string & {})>;
           dueOn: string | null;
           myChoice: ('join' | 'not_join' | 'undecided' | (string & {})) | null;
+          inRegister?: boolean;
         } | null;
       }>;
     };
@@ -7354,6 +7477,8 @@ export interface Paths {
         campus: 'admin' | 'site_head' | 'staff' | (string & {});
         class: 'admin' | 'coordinator' | 'class_teachers' | (string & {});
         people: 'admin' | 'staff' | (string & {});
+        circularAcknowledgement?: 'register' | 'paper' | 'both' | (string & {});
+        circularAdhesion?: 'register' | 'paper' | 'both' | (string & {});
       };
     };
     post: {
@@ -7365,6 +7490,8 @@ export interface Paths {
         campus: 'admin' | 'site_head' | 'staff';
         class: 'admin' | 'coordinator' | 'class_teachers';
         people: 'admin' | 'staff';
+        circularAcknowledgement?: 'register' | 'paper' | 'both';
+        circularAdhesion?: 'register' | 'paper' | 'both';
       };
       response: unknown;
     };

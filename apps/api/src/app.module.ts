@@ -40,6 +40,8 @@ import {
   STORAGE,
   VIRUS_SCANNER,
 } from './common/tokens';
+import { CircularPaperController } from './communications/circular-paper.controller';
+import { CircularPaperService } from './communications/circular-paper.service';
 import { CircularsController } from './communications/circulars.controller';
 import { CircularsService } from './communications/circulars.service';
 import { CommunicationsController } from './communications/communications.controller';
@@ -250,6 +252,7 @@ export class AppModule implements OnApplicationShutdown {
         PublicTextbooksController,
         CompetencesController,
         CircularsController,
+        CircularPaperController,
         PlanCycleController,
         StudentAthletesController,
         DeliberationsController,
@@ -345,6 +348,7 @@ export class AppModule implements OnApplicationShutdown {
         PublicTextbooksService,
         CompetencesService,
         CircularsService,
+        CircularPaperService,
         PlanCycleService,
         StudentAthletesService,
         DeliberationsService,

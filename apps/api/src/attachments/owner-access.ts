@@ -313,6 +313,19 @@ export async function requireOwnerAccess(
       if (isAdmin(ctx)) return;
       throw denied();
     }
+    case 'circular_sheet': {
+      const [row] = await tx
+        .select({ number: communications.number, adhesionKind: communications.adhesionKind })
+        .from(communications)
+        .where(eq(communications.id, ownerId));
+      if (!row || row.number === null) throw missing();
+      // The signed sheet of a circular (HYB-3): names and signatures of the recipients, for the
+      // office and the presidenza who record it; a strike's carries who strikes, for who manages
+      // the personnel only.
+      if (!isAdmin(ctx) && !hasCapability(ctx, 'circulars.draft')) throw denied();
+      if (row.adhesionKind === 'strike' && !hasCapability(ctx, 'staff.admin')) throw denied();
+      return;
+    }
     case 'transparency_item': {
       const [row] = await tx
         .select({ cancelledAt: transparencyItems.cancelledAt })

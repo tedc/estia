@@ -392,6 +392,14 @@ export const CommunicationSettingsSchema = z.object({
   campus: z.enum(CAMPUS_PUBLISH_RULES),
   class: z.enum(CLASS_PUBLISH_RULES),
   people: z.enum(PEOPLE_PUBLISH_RULES),
+  /**
+   * Where the presa visione of a circular is taken (HYB-3): `register`, `paper` (the office
+   * records the signed sheet) or `both`, the starting value. Always in a response; left out by an
+   * older client, it stays as it is.
+   */
+  circularAcknowledgement: ActChannelSchema.optional(),
+  /** Where the adhesion asked by a circular (a strike) is declared (HYB-3); as above. */
+  circularAdhesion: ActChannelSchema.optional(),
 });
 export type CommunicationSettings = z.infer<typeof CommunicationSettingsSchema>;
 

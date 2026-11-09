@@ -90,6 +90,9 @@ describe.skipIf(!HAS_TEST_DATABASE)('who may publish communications, end to end'
       campus: 'admin',
       class: 'class_teachers',
       people: 'staff',
+      // Circulars between paper and register (HYB-3): both, until the school chooses.
+      circularAcknowledgement: 'both',
+      circularAdhesion: 'both',
     });
     expect(error(await s.teacher.client.post('/communications', toCampus(campusId)))).toEqual([
       403,
@@ -117,7 +120,12 @@ describe.skipIf(!HAS_TEST_DATABASE)('who may publish communications, end to end'
     expect((await principal.client.post('/school/communication-settings', policy)).statusCode).toBe(
       201,
     );
-    expect((await s.teacher.client.get('/school/communication-settings')).json()).toEqual(policy);
+    // A client that leaves out the choices on paper (HYB-3) keeps them as they are.
+    expect((await s.teacher.client.get('/school/communication-settings')).json()).toEqual({
+      ...policy,
+      circularAcknowledgement: 'both',
+      circularAdhesion: 'both',
+    });
     const audit = await h.owner.db
       .select()
       .from(auditLog)

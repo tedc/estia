@@ -1,7 +1,7 @@
 import type { PaperRecord } from '@registro/contracts';
 import type { TenantTransaction } from '@registro/db';
 import type { PaperRecordCheck } from '@registro/domain';
-import { and, eq, inArray, isNull } from 'drizzle-orm';
+import { and, eq, inArray, isNull, type SQL } from 'drizzle-orm';
 import type { AnyPgColumn, PgTable, PgUpdateSetSource } from 'drizzle-orm/pg-core';
 import { cancellationBy } from '../register/cancellation';
 import type { SchoolContext } from '../school-context/school-context';
@@ -20,10 +20,14 @@ export type PaperRecordTable = PgTable & {
   cancellationReason: AnyPgColumn;
 };
 
-/** A table of paper records and the column that says which act each record is about. */
+/**
+ * A table of paper records and the column that says which act each record is about. When an act
+ * is named by two columns (a recipient of a circular, HYB-3), `scope` fixes the other one.
+ */
 export interface PaperRecords<T extends PaperRecordTable = PaperRecordTable> {
   table: T;
   target: AnyPgColumn;
+  scope?: SQL;
 }
 
 interface Row {
@@ -49,7 +53,7 @@ export async function standingPaperRecords(
   targetIds: readonly string[],
 ): Promise<(targetId: string) => PaperRecord | null> {
   if (targetIds.length === 0) return () => null;
-  const { table, target } = records;
+  const { table, target, scope } = records;
   const rows = (await tx
     .select({
       id: table.id,
@@ -58,7 +62,9 @@ export async function standingPaperRecords(
       recordedBy: table.recordedBy,
     })
     .from(table as PgTable)
-    .where(and(inArray(target, [...new Set(targetIds)]), isNull(table.cancelledAt)))) as Row[];
+    .where(
+      and(inArray(target, [...new Set(targetIds)]), isNull(table.cancelledAt), scope),
+    )) as Row[];
   const byTarget = new Map(rows.map((r) => [r.target, asRecord(r)]));
   return (targetId) => byTarget.get(targetId) ?? null;
 }

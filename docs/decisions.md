@@ -3383,3 +3383,21 @@ registrato dalla segreteria (`trip_companion_paper_commitments`); la scuola sceg
 (`trip_companion_commitment`) e se la presidenza approva solo quando gli accompagnatori richiesti
 l'hanno assunto (`trip_approval_needs_commitment`, all'inizio sì: lo chiede la scheda). Dopo
 l'approvazione l'impegno non si ritira né si annulla.
+
+### 2026-11-08 — Circolari tra carta e registro (HYB-3)
+
+La presa visione di una circolare e l'adesione che chiede (uno sciopero) si danno nel registro o
+sul foglio che gira in sala docenti o sta in portineria: la scuola sceglie per ciascuno dei due
+passi `register`, `paper` o `both` (all'inizio `both`, gruppo `COMMUNICATIONS`, blocco in
+`/segreteria/circolari`). Vale solo per le circolari numerate: le comunicazioni dei docenti alle
+famiglie restano nel registro. «Firmato sul foglio» è una tabella sua
+(`communication_paper_reads`, un destinatario alla volta, annullabile con motivo), non una
+colonna di `communication_recipients`, perché la presa visione del registro (`read_at`) è scritta
+una volta e protetta da trigger, e quella su carta deve potersi annullare. Chi ha già preso
+visione nel registro non firma il foglio (la segreteria non può segnarlo). Le adesioni raccolte
+su carta stanno in `communication_adhesions` come quelle del registro, con `recorded_by`: si
+aggiungono, vale l'ultima; per uno sciopero le registra solo chi gestisce il personale
+(`staff.admin`), come per leggerle. Il foglio stampato dice chi ha dichiarato nel registro, mai
+che cosa. Con la sola carta il registro non chiede né presa visione né adesione e le rifiuta
+(`read_on_paper`, `adhesion_on_paper`); il sollecito non va a chi ha firmato il foglio. La
+scansione del foglio è un allegato `circular_sheet` della circolare, non pubblico ai destinatari.

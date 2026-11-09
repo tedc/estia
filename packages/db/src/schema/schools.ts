@@ -299,6 +299,10 @@ export const schools = pgTable(
     consentAnswerChannel: text('consent_answer_channel').notNull().default('both'),
     tripCompanionCommitment: text('trip_companion_commitment').notNull().default('both'),
     tripApprovalNeedsCommitment: boolean('trip_approval_needs_commitment').notNull().default(true),
+    // Circulars between paper and register (HYB-3): where the presa visione of a circular is
+    // taken and where its adhesion is declared: 'register', 'paper' or 'both' (ActChannel).
+    circularAcknowledgement: text('circular_acknowledgement').notNull().default('both'),
+    circularAdhesion: text('circular_adhesion').notNull().default('both'),
     // How who anticipates signs the hour they do now (SUB-8): 'own_subject' (their own subject,
     // in their own role) or 'substitute' (as the substitute); ANTICIPATION_SIGNATURES of the domain.
     coverAnticipationSignature: text('cover_anticipation_signature')
