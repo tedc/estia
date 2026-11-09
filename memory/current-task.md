@@ -18,8 +18,9 @@ Titillium Web, colori del Ministero (`#0066CC`, `#003366`), icone Phosphor, cont
 su React Aria in tutte le schermate (`apps/web/src/components/fields.tsx`; negli e2e `pick`,
 `fillDate`, `fillTime` di `apps/web/e2e/fixtures.ts`). Dettagli: `docs/ui-design.md`.
 
-Migrazioni fino a 0254. `pnpm check` verde il 9/11 con il database attivo: dominio 744, db 227,
-api 869, web 19, client 15, script 14. E2e della webapp rilanciati l'8/11 **in dev**, contro API e web già accesi sulla
+Migrazioni fino a 0256 (PAG-6 fatta il 9/11: rimborso di un avviso pagato, migrazioni 0255-0256).
+`pnpm check` verde il 9/11 con il database attivo: dominio 760, db 230, api 878, web 21, client 15,
+script 14. E2e della webapp rilanciati l'8/11 **in dev**, contro API e web già accesi sulla
 3101/3100 (`reuseExistingServer`: la build non serve): 60 su 60 con FAM-1 (il registro sul
 telefono di `phone.e2e.ts` a volte fallisce per lo scorrimento laterale con la macchina carica:
 si rilancia da solo). Il commit rilancia `pnpm check` da solo.

@@ -16,6 +16,7 @@ import {
   CancelRequestSchema,
   ClassPaymentsSchema,
   CreatedPaymentNoticesSchema,
+  CreatedResponseSchema,
   type CreateInstalments,
   CreateInstalmentsSchema,
   type CreatePaymentNotices,
@@ -29,6 +30,8 @@ import {
   PaymentNoticeSchema,
   PaymentReceiptSchema,
   ReconciliationSchema,
+  type RefundRequest,
+  RefundRequestSchema,
   type SimulatePayment,
   SimulatePaymentSchema,
   TripPaymentsSchema,
@@ -85,6 +88,17 @@ export class PaymentsController {
     @Body(new ZodValidationPipe(CancelRequestSchema)) body: CancelRequest,
   ) {
     return this.payments.cancel(ctx, id, body);
+  }
+
+  /** The refund of a paid notice, by bank transfer outside pagoPA: once, with a reason (PAG-6). */
+  @Post('payment-notices/:id/refund')
+  @ApiCreatedResponse({ schema: openApiSchema(CreatedResponseSchema) })
+  refund(
+    @CurrentSchool() ctx: SchoolContext,
+    @Param('id', noticeId) id: string,
+    @Body(new ZodValidationPipe(RefundRequestSchema)) body: RefundRequest,
+  ) {
+    return this.payments.refund(ctx, id, body);
   }
 
   /** Reads the position at the payment partner and records a payment it reports. */

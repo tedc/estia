@@ -1,0 +1,10 @@
+ALTER TABLE "payment_notices" ADD COLUMN "refunded_at" timestamp with time zone;--> statement-breakpoint
+ALTER TABLE "payment_notices" ADD COLUMN "refunded_on" date;--> statement-breakpoint
+ALTER TABLE "payment_notices" ADD COLUMN "refunded_by" text;--> statement-breakpoint
+ALTER TABLE "payment_notices" ADD COLUMN "refund_reason" text;--> statement-breakpoint
+ALTER TABLE "payment_notices" ADD COLUMN "refund_amount_cents" integer;--> statement-breakpoint
+ALTER TABLE "payment_notices" ADD COLUMN "refund_reference" text;--> statement-breakpoint
+ALTER TABLE "schools" ADD COLUMN "refund_partial_allowed" boolean DEFAULT true NOT NULL;--> statement-breakpoint
+ALTER TABLE "schools" ADD COLUMN "refund_reference_required" boolean DEFAULT false NOT NULL;--> statement-breakpoint
+ALTER TABLE "payment_notices" ADD CONSTRAINT "payment_notices_refunded_by_users_id_fk" FOREIGN KEY ("refunded_by") REFERENCES "public"."users"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "payment_notices" ADD CONSTRAINT "payment_notices_refund_check" CHECK (("payment_notices"."refunded_at" is null and "payment_notices"."refunded_on" is null and "payment_notices"."refunded_by" is null and "payment_notices"."refund_reason" is null and "payment_notices"."refund_amount_cents" is null and "payment_notices"."refund_reference" is null) or ("payment_notices"."refunded_at" is not null and "payment_notices"."refunded_on" is not null and "payment_notices"."refunded_by" is not null and "payment_notices"."refund_reason" is not null and btrim("payment_notices"."refund_reason") <> '' and char_length("payment_notices"."refund_reason") <= 500 and "payment_notices"."refund_amount_cents" between 1 and "payment_notices"."amount_cents" and "payment_notices"."paid_at" is not null and "payment_notices"."cancelled_at" is null and "payment_notices"."refunded_on" >= ("payment_notices"."paid_at" at time zone 'Europe/Rome')::date and ("payment_notices"."refund_reference" is null or (btrim("payment_notices"."refund_reference") <> '' and char_length("payment_notices"."refund_reference") <= 80))));

@@ -5,6 +5,22 @@ Breve: i dettagli stanno nei commit e nei documenti.
 
 
 
+## 2026-11-09: rimborso di un avviso pagato (PAG-6)
+
+Entrato: PAG-6. Rimborso di un avviso pagato (`POST payment-notices/:id/refund`, una volta, chi ha
+`payments.manage`: motivo, giorno del bonifico, importo facoltativo, riferimento CRO/TRN), stato
+`refunded` con il pagamento e la ricevuta che restano, `refundedCents` nel riepilogo; scelte della
+scuola in `/school/refund-settings` (parziale sì, riferimento del bonifico no all'inizio); pulsante
+«Rimborso» in Pagamenti, rimborso visibile alla famiglia e blocco in Parametri. Dominio:
+`checkRefund`. Migrazioni 0255-0256 (colonne `refund_*` su `payment_notices` con vincolo, due
+colonne su `schools`, funzione di guardia sostituita: un avviso pagato cambia solo per il suo
+rimborso, una volta). Unito a PAG-3 (ricevuta e avviso stampabile accanto al rimborso), client
+`packages/client` rigenerato. Test: e2e `pag-6` (2 casi) e db verdi con il database, e2e web
+«pagamenti» e «rimborsi» verdi. Aperto: rimborso tramite il partner pagoPA (storno) invece del
+bonifico, numero di protocollo o mandato di pagamento collegato, valori iniziali da confermare;
+tre e2e web estranei rossi alle 4 del mattino (SUB-7 «firmato sul foglio», bozza dell'orario,
+giornata del docente), da rilanciare di giorno.
+
 ## 2026-11-09: avviso pagoPA stampabile e ricevuta (PAG-3)
 
 Entrato: PAG-3. Avviso pagoPA stampabile (PDF A4 e JSON con codice QR `PAGOPA|002|…`) e ricevuta

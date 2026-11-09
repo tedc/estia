@@ -164,9 +164,10 @@ describe.skipIf(!HAS_TEST_DATABASE)('payment notices, end to end', () => {
     expect(seen.status).toBe('paid');
     const state = (await s.secretary.get(`/classes/${s.otherClassId}/payment-notices`)).json();
     expect(state.summary).toEqual({
-      counts: { to_pay: 1, paid: 1, expired: 0, cancelled: 0 },
+      counts: { to_pay: 1, paid: 1, expired: 0, cancelled: 0, refunded: 0 },
       outstandingCents: 5000,
       paidCents: 5000,
+      refundedCents: 0,
     });
     expect(error(await s.teacher.client.get(`/classes/${s.otherClassId}/payment-notices`))).toEqual(
       [403, 'role_required'],

@@ -1838,7 +1838,7 @@ export interface Paths {
           dueOn: string;
           noticeCode: string;
           iuv: string;
-          status: 'to_pay' | 'paid' | 'expired' | 'cancelled' | (string & {});
+          status: 'to_pay' | 'paid' | 'expired' | 'cancelled' | 'refunded' | (string & {});
           paidAt: string | null;
           paymentReference: string | null;
           createdAt: string;
@@ -1847,6 +1847,14 @@ export interface Paths {
             cancelledBy: string;
             reason: string;
           } | null;
+          refund: {
+            refundedOn: string;
+            amountCents: number;
+            reason: string;
+            reference: string | null;
+            refundedBy: string;
+            refundedAt: string;
+          } | null;
         }>;
         summary: {
           counts: {
@@ -1854,9 +1862,11 @@ export interface Paths {
             paid: number;
             expired: number;
             cancelled: number;
+            refunded: number;
           };
           outstandingCents: number;
           paidCents: number;
+          refundedCents: number;
         };
       };
     };
@@ -3681,7 +3691,7 @@ export interface Paths {
             dueOn: string;
             noticeCode: string;
             iuv: string;
-            status: 'to_pay' | 'paid' | 'expired' | 'cancelled' | (string & {});
+            status: 'to_pay' | 'paid' | 'expired' | 'cancelled' | 'refunded' | (string & {});
             paidAt: string | null;
             paymentReference: string | null;
             createdAt: string;
@@ -3689,6 +3699,14 @@ export interface Paths {
               cancelledAt: string;
               cancelledBy: string;
               reason: string;
+            } | null;
+            refund: {
+              refundedOn: string;
+              amountCents: number;
+              reason: string;
+              reference: string | null;
+              refundedBy: string;
+              refundedAt: string;
             } | null;
           }>;
         }>;
@@ -3698,9 +3716,11 @@ export interface Paths {
             paid: number;
             expired: number;
             cancelled: number;
+            refunded: number;
           };
           outstandingCents: number;
           paidCents: number;
+          refundedCents: number;
         };
       };
     };
@@ -5443,7 +5463,7 @@ export interface Paths {
         dueOn: string;
         noticeCode: string;
         iuv: string;
-        status: 'to_pay' | 'paid' | 'expired' | 'cancelled' | (string & {});
+        status: 'to_pay' | 'paid' | 'expired' | 'cancelled' | 'refunded' | (string & {});
         paidAt: string | null;
         paymentReference: string | null;
         createdAt: string;
@@ -5452,6 +5472,32 @@ export interface Paths {
           cancelledBy: string;
           reason: string;
         } | null;
+        refund: {
+          refundedOn: string;
+          amountCents: number;
+          reason: string;
+          reference: string | null;
+          refundedBy: string;
+          refundedAt: string;
+        } | null;
+      };
+    };
+  };
+  '/payment-notices/{id}/refund': {
+    post: {
+      operationId: 'PaymentsController_refund';
+      path: {
+        id: string;
+      };
+      query: Record<string, never>;
+      body: {
+        reason: string;
+        refundedOn: string;
+        amountCents?: number;
+        reference?: string;
+      };
+      response: {
+        id: string;
       };
     };
   };
@@ -5477,7 +5523,7 @@ export interface Paths {
         dueOn: string;
         noticeCode: string;
         iuv: string;
-        status: 'to_pay' | 'paid' | 'expired' | 'cancelled' | (string & {});
+        status: 'to_pay' | 'paid' | 'expired' | 'cancelled' | 'refunded' | (string & {});
         paidAt: string | null;
         paymentReference: string | null;
         createdAt: string;
@@ -5485,6 +5531,14 @@ export interface Paths {
           cancelledAt: string;
           cancelledBy: string;
           reason: string;
+        } | null;
+        refund: {
+          refundedOn: string;
+          amountCents: number;
+          reason: string;
+          reference: string | null;
+          refundedBy: string;
+          refundedAt: string;
         } | null;
       };
     };
@@ -7700,6 +7754,28 @@ export interface Paths {
       body: {
         adultStudentDeclares: boolean;
         deadlineDays: number | null;
+      };
+      response: unknown;
+    };
+  };
+  '/school/refund-settings': {
+    get: {
+      operationId: 'SchoolSettingsController_refunds';
+      path: Record<string, never>;
+      query: Record<string, never>;
+      body: never;
+      response: {
+        partialAllowed: boolean;
+        transferReferenceRequired: boolean;
+      };
+    };
+    post: {
+      operationId: 'SchoolSettingsController_updateRefunds';
+      path: Record<string, never>;
+      query: Record<string, never>;
+      body: {
+        partialAllowed: boolean;
+        transferReferenceRequired: boolean;
       };
       response: unknown;
     };
@@ -10535,7 +10611,7 @@ export interface Paths {
         dueOn: string;
         noticeCode: string;
         iuv: string;
-        status: 'to_pay' | 'paid' | 'expired' | 'cancelled' | (string & {});
+        status: 'to_pay' | 'paid' | 'expired' | 'cancelled' | 'refunded' | (string & {});
         paidAt: string | null;
         paymentReference: string | null;
         createdAt: string;
@@ -10543,6 +10619,14 @@ export interface Paths {
           cancelledAt: string;
           cancelledBy: string;
           reason: string;
+        } | null;
+        refund: {
+          refundedOn: string;
+          amountCents: number;
+          reason: string;
+          reference: string | null;
+          refundedBy: string;
+          refundedAt: string;
         } | null;
       }>;
     };

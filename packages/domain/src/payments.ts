@@ -24,21 +24,24 @@ export function checkDebtor(taxCode: string | null | undefined): DebtorCheck {
     : { ok: false, reason: 'debtor_tax_code_invalid' };
 }
 
-/** Paid and cancelled as recorded; otherwise expired the day after the due date. */
+/**
+ * Paid, refunded and cancelled as recorded; otherwise expired the day after the due date. A
+ * refunded notice was paid: the payment stays in its history, with the refund beside it.
+ */
 export function paymentStatus(
-  notice: { paid: boolean; cancelled: boolean; dueOn: string },
+  notice: { paid: boolean; cancelled: boolean; dueOn: string; refunded?: boolean },
   today: string,
 ): PaymentStatus {
   if (notice.cancelled) return 'cancelled';
-  if (notice.paid) return 'paid';
+  if (notice.paid) return notice.refunded ? 'refunded' : 'paid';
   return notice.dueOn < today ? 'expired' : 'to_pay';
 }
 
 export type CancelCheck = { ok: true } | { ok: false; reason: 'notice_paid' | 'notice_cancelled' };
 
-/** A notice is cancelled once, and never after it was paid (that is a refund, not modelled). */
+/** A notice is cancelled once, and never after it was paid (that is a refund: `checkRefund`). */
 export function checkNoticeCancellation(status: PaymentStatus): CancelCheck {
-  if (status === 'paid') return { ok: false, reason: 'notice_paid' };
+  if (status === 'paid' || status === 'refunded') return { ok: false, reason: 'notice_paid' };
   if (status === 'cancelled') return { ok: false, reason: 'notice_cancelled' };
   return { ok: true };
 }
@@ -47,22 +50,94 @@ export interface PaymentSummary {
   counts: Record<PaymentStatus, number>;
   /** Still to be collected (to pay and expired), in cents. */
   outstandingCents: number;
+  /** Collected through pagoPA, refunded notices included (they were paid). */
   paidCents: number;
+  /** Given back to the payers: collected minus refunded is what the school keeps. */
+  refundedCents: number;
 }
 
 /** How a class or a trip stands: notices by status and the amounts collected and outstanding. */
 export function paymentSummary(
-  notices: readonly { status: PaymentStatus; amountCents: number }[],
+  notices: readonly {
+    status: PaymentStatus;
+    amountCents: number;
+    refund?: { amountCents: number } | null;
+  }[],
 ): PaymentSummary {
-  const counts: Record<PaymentStatus, number> = { to_pay: 0, paid: 0, expired: 0, cancelled: 0 };
+  const counts: Record<PaymentStatus, number> = {
+    to_pay: 0,
+    paid: 0,
+    expired: 0,
+    cancelled: 0,
+    refunded: 0,
+  };
   let outstandingCents = 0;
   let paidCents = 0;
+  let refundedCents = 0;
   for (const n of notices) {
     counts[n.status] += 1;
-    if (n.status === 'paid') paidCents += n.amountCents;
+    if (n.status === 'paid' || n.status === 'refunded') paidCents += n.amountCents;
+    if (n.status === 'refunded') refundedCents += n.refund?.amountCents ?? n.amountCents;
     if (n.status === 'to_pay' || n.status === 'expired') outstandingCents += n.amountCents;
   }
-  return { counts, outstandingCents, paidCents };
+  return { counts, outstandingCents, paidCents, refundedCents };
+}
+
+/**
+ * The school's rules for refunds (a criterion of the Consiglio d'istituto, in its regulation of
+ * the contributions): whether only part of the amount may be given back (a trip whose costs were
+ * partly spent), and whether the reference of the bank transfer (CRO/TRN) is required when the
+ * refund is recorded.
+ */
+export interface RefundPolicy {
+  partialAllowed: boolean;
+  transferReferenceRequired: boolean;
+}
+
+/** The register's suggestion: partial refunds allowed, the reference may be left out. */
+export const DEFAULT_REFUND_POLICY: RefundPolicy = {
+  partialAllowed: true,
+  transferReferenceRequired: false,
+};
+
+export type RefundCheck =
+  | { ok: true; amountCents: number }
+  | {
+      ok: false;
+      reason:
+        | 'notice_not_paid'
+        | 'notice_cancelled'
+        | 'notice_refunded'
+        | 'refund_in_future'
+        | 'refund_before_payment'
+        | 'refund_amount_too_high'
+        | 'partial_refund_not_allowed'
+        | 'transfer_reference_required';
+    };
+
+/**
+ * A refund is recorded once, only on a paid notice, on a day between the payment and today, for
+ * at most the amount paid (the whole amount when left out), as the school's policy allows.
+ * Dates are `YYYY-MM-DD` in Italy.
+ */
+export function checkRefund(
+  notice: { status: PaymentStatus; amountCents: number; paidOn: string | null },
+  refund: { refundedOn: string; amountCents?: number | null; reference?: string | null },
+  today: string,
+  policy: RefundPolicy,
+): RefundCheck {
+  if (notice.status === 'refunded') return { ok: false, reason: 'notice_refunded' };
+  if (notice.status === 'cancelled') return { ok: false, reason: 'notice_cancelled' };
+  if (notice.status !== 'paid' || !notice.paidOn) return { ok: false, reason: 'notice_not_paid' };
+  if (refund.refundedOn > today) return { ok: false, reason: 'refund_in_future' };
+  if (refund.refundedOn < notice.paidOn) return { ok: false, reason: 'refund_before_payment' };
+  const amountCents = refund.amountCents ?? notice.amountCents;
+  if (amountCents > notice.amountCents) return { ok: false, reason: 'refund_amount_too_high' };
+  if (amountCents < notice.amountCents && !policy.partialAllowed)
+    return { ok: false, reason: 'partial_refund_not_allowed' };
+  if (policy.transferReferenceRequired && !refund.reference?.trim())
+    return { ok: false, reason: 'transfer_reference_required' };
+  return { ok: true, amountCents };
 }
 
 /**
@@ -133,14 +208,15 @@ export function instalmentDescription(description: string, label: string): strin
 
 /**
  * Where a student stands with the notices of one purpose (the instalments of a trip): all paid,
- * some paid, none paid yet, or nothing to pay (all cancelled).
+ * some paid, none paid yet, or nothing to pay (all cancelled). A refunded notice was paid: the
+ * debt is settled, and the refund is shown beside it.
  */
 export function studentPaymentState(
   notices: readonly { status: PaymentStatus }[],
 ): 'paid' | 'partial' | 'to_pay' | 'none' {
   const live = notices.filter((n) => n.status !== 'cancelled');
   if (live.length === 0) return 'none';
-  const paid = live.filter((n) => n.status === 'paid').length;
+  const paid = live.filter((n) => n.status === 'paid' || n.status === 'refunded').length;
   if (paid === live.length) return 'paid';
   return paid > 0 ? 'partial' : 'to_pay';
 }

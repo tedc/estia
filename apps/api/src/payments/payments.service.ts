@@ -11,6 +11,7 @@ import type {
   PaymentNoticeDocument,
   PaymentReceipt,
   Reconciliation,
+  RefundRequest,
   SimulatePayment,
   TripPayments,
 } from '@registro/contracts';
@@ -26,6 +27,7 @@ import {
 import {
   checkDebtor,
   checkNoticeCancellation,
+  checkRefund,
   creditorOf,
   type Id,
   instalmentDescription,
@@ -33,11 +35,13 @@ import {
   newId,
   orphanPositions,
   PAGOPA_QR,
+  type PaymentStatus,
   pagoPaQrPayload,
   paymentStatus,
   paymentSummary,
   qrEncode,
   qrRows,
+  type RefundCheck,
   studentPaymentState,
   verifyPaymentCallback,
 } from '@registro/domain';
@@ -52,7 +56,7 @@ import { FakePaymentGateway } from '../payment-gateway/fake';
 import type { PaymentGateway, PositionState } from '../payment-gateway/payment-gateway';
 import { cancellationBy, cancellationOf } from '../register/cancellation';
 import type { SchoolContext } from '../school-context/school-context';
-import { creditorSettingsOf, schoolOf } from '../school-settings/criteria';
+import { creditorSettingsOf, refundPolicyOf, schoolOf } from '../school-settings/criteria';
 
 type Row = typeof paymentNotices.$inferSelect;
 
@@ -431,6 +435,63 @@ export class PaymentsService {
     });
   }
 
+  /**
+   * The refund of a paid notice (PAG-6): the money goes back to the payer by bank transfer,
+   * outside pagoPA, so the position at the partner stays paid and nothing is asked of it. Recorded
+   * once, with reason, author and day, for the whole amount or (if the school allows) part of it;
+   * the notice stays paid in its history, with the refund beside it. The family is told.
+   */
+  refund(ctx: SchoolContext, id: string, input: RefundRequest): Promise<CreatedResponse> {
+    requirePayments(ctx);
+    return this.actions.write(ctx, async (tx) => {
+      const row = await this.notice(tx, id);
+      const today = todayInItaly();
+      const check = checkRefund(
+        {
+          status: statusOf(row, today),
+          amountCents: row.amountCents,
+          paidOn: row.paidAt ? todayInItaly(row.paidAt) : null,
+        },
+        input,
+        today,
+        await refundPolicyOf(tx),
+      );
+      if (!check.ok) throw unprocessable(check.reason, REFUND_REFUSALS[check.reason]);
+      await tx
+        .update(paymentNotices)
+        .set({
+          refundedAt: new Date(),
+          refundedOn: input.refundedOn,
+          refundedBy: ctx.userId,
+          refundReason: input.reason,
+          refundAmountCents: check.amountCents,
+          refundReference: input.reference ?? null,
+        })
+        .where(eq(paymentNotices.id, id));
+      await notify(tx, ctx.userId, ctx.schoolId, {
+        kind: 'payment',
+        targetId: id,
+        studentId: row.studentId,
+        userIds: await familyOf(tx, [row.studentId], today),
+      });
+      return {
+        result: { id },
+        record: {
+          action: 'payment_notice.refund',
+          targetId: id,
+          // The reason is the school's; the transfer reference stays on the notice only.
+          details: {
+            reason: input.reason,
+            refundedOn: input.refundedOn,
+            amountCents: check.amountCents,
+            partial: check.amountCents < row.amountCents,
+            withReference: input.reference !== undefined,
+          },
+        },
+      };
+    });
+  }
+
   /** Reads the position at the partner and records the payment it reports. */
   refresh(ctx: SchoolContext, id: string): Promise<PaymentNotice> {
     requirePayments(ctx);
@@ -568,12 +629,7 @@ export class PaymentsService {
   }
 
   private requireCancellable(row: Row) {
-    const check = checkNoticeCancellation(
-      paymentStatus(
-        { paid: row.paidAt !== null, cancelled: row.cancelledAt !== null, dueOn: row.dueOn },
-        todayInItaly(),
-      ),
-    );
+    const check = checkNoticeCancellation(statusOf(row, todayInItaly()));
     if (!check.ok)
       throw unprocessable(
         check.reason,
@@ -678,17 +734,50 @@ export class PaymentsService {
       dueOn: n.dueOn,
       noticeCode: n.noticeCode,
       iuv: n.iuv,
-      status: paymentStatus(
-        { paid: n.paidAt !== null, cancelled: n.cancelledAt !== null, dueOn: n.dueOn },
-        today,
-      ),
+      status: statusOf(n, today),
       paidAt: n.paidAt?.toISOString() ?? null,
       paymentReference: n.paymentReference,
       createdAt: n.createdAt.toISOString(),
       cancellation: cancellationOf(n),
+      refund:
+        n.refundedAt && n.refundedOn && n.refundedBy && n.refundAmountCents !== null
+          ? {
+              refundedOn: n.refundedOn,
+              amountCents: n.refundAmountCents,
+              reason: n.refundReason ?? '',
+              reference: n.refundReference,
+              refundedBy: n.refundedBy,
+              refundedAt: n.refundedAt.toISOString(),
+            }
+          : null,
     }));
   }
 }
+
+function statusOf(row: Row, today: string): PaymentStatus {
+  return paymentStatus(
+    {
+      paid: row.paidAt !== null,
+      cancelled: row.cancelledAt !== null,
+      refunded: row.refundedAt !== null,
+      dueOn: row.dueOn,
+    },
+    today,
+  );
+}
+
+const REFUND_REFUSALS: Record<Extract<RefundCheck, { ok: false }>['reason'], string> = {
+  notice_not_paid: 'Si rimborsa solo un avviso pagato.',
+  notice_cancelled: 'L’avviso è annullato: non c’è niente da rimborsare.',
+  notice_refunded: 'Il rimborso di questo avviso è già registrato.',
+  refund_in_future: 'Il rimborso si registra quando il bonifico è fatto, non prima.',
+  refund_before_payment: 'Il rimborso non precede il pagamento.',
+  refund_amount_too_high: 'Non si rimborsa più di quanto è stato pagato.',
+  partial_refund_not_allowed:
+    'Il regolamento della scuola prevede solo il rimborso dell’intero importo.',
+  transfer_reference_required:
+    'Il regolamento della scuola chiede il riferimento del bonifico (CRO o TRN).',
+};
 
 function requirePayments(ctx: SchoolContext) {
   if (!hasCapability(ctx, 'payments.manage'))

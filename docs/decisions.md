@@ -3293,3 +3293,23 @@ sono. Il codice fiscale della scuola si controlla solo per 11 cifre (il valore d
 `80012345678` non ha la cifra di controllo giusta). Chi scrive il creditore (DSGA e dirigente, non
 la segreteria che emette gli avvisi) è da confermare. I caratteri fuori da WinAnsi escono «?» nel
 PDF, come nella pagella: servirà un font incorporato per tutti i PDF.
+
+### 2026-11-08 — Rimborso di un avviso pagato: un atto sull'avviso, fuori da pagoPA (PAG-6)
+
+Un avviso pagato si rimborsa con `POST payment-notices/:id/refund` (chi ha `payments.manage`):
+motivo, giorno del bonifico, importo (vuoto = tutto) e riferimento del bonifico (CRO/TRN)
+facoltativo. Il rimborso è un atto da conservare: si registra una volta, sulle colonne
+`refund_*` di `payment_notices`, e l'avviso resta pagato (`paid_at` e ricevuta non cambiano), con
+lo stato nuovo `refunded` (valore aggiunto a `PAYMENT_STATUSES`; i client tollerano gli stati che
+non conoscono). Il denaro torna al pagatore con un bonifico della scuola, fuori da pagoPA: al
+partner di pagamento non si chiede niente e la posizione resta pagata presso di lui (con il
+driver finto in sviluppo e nei test). Nel riepilogo `paidCents` resta l'incassato (rimborsati
+compresi) e `refundedCents` dice quanto è tornato indietro. La famiglia riceve la notifica
+`payment`. La funzione di guardia `registro_guard_payment_notice()` è sostituita (0256): un avviso
+pagato cambia solo per registrare il suo rimborso, una volta, e un avviso rimborsato o annullato
+non cambia più. Scelte della scuola (regolamento dei contributi del Consiglio d'istituto), in
+`GET/POST /school/refund-settings` (presidenza), un gruppo separato da `payment-settings` di PAG-3
+(si potranno unire): `partialAllowed` (rimborso anche parziale, sì all'inizio, per le spese di un
+viaggio già sostenute) e `transferReferenceRequired` (no all'inizio). Da verificare: se il
+rimborso debba passare dal partner tecnologico (storno o rimborso pagoPA) invece che da un
+bonifico, e se serva un numero di protocollo o un mandato di pagamento collegato.

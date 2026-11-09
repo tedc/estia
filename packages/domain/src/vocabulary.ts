@@ -734,9 +734,10 @@ export type PaymentPurpose = (typeof PAYMENT_PURPOSES)[number];
 
 /**
  * Where a payment notice stands: to be paid, paid (as the payment partner reported), expired
- * (computed: not paid after its due date), cancelled with a reason.
+ * (computed: not paid after its due date), cancelled with a reason, refunded (paid, then the
+ * money given back with a reason: PAG-6). Values are added, never renamed.
  */
-export const PAYMENT_STATUSES = ['to_pay', 'paid', 'expired', 'cancelled'] as const;
+export const PAYMENT_STATUSES = ['to_pay', 'paid', 'expired', 'cancelled', 'refunded'] as const;
 export type PaymentStatus = (typeof PAYMENT_STATUSES)[number];
 
 /**

@@ -61,6 +61,8 @@ import {
   PushSettingsSchema,
   type RecoveryOptOutSettings,
   RecoveryOptOutSettingsSchema,
+  type RefundSettings,
+  RefundSettingsSchema,
   type RegisterSettings,
   RegisterSettingsSchema,
   type ReligionJudgementSettings,
@@ -108,6 +110,7 @@ import {
   type TripSettings,
   TripSettingsSchema,
 } from '@registro/contracts';
+
 import { DEFAULT_RELIGION_JUDGEMENT_SCALE, DEFAULT_SPORT_LEVELS } from '@registro/domain';
 import { openApiSchema } from '../common/openapi-schema';
 import { ZodValidationPipe } from '../common/zod-validation.pipe';
@@ -145,6 +148,7 @@ import {
   PUBLIC_ORGANIGRAM,
   PUSH,
   RECOVERY_OPT_OUT,
+  REFUNDS,
   REGISTER,
   RELIGION_JUDGEMENTS,
   RISK,
@@ -164,6 +168,7 @@ import {
   TEXTBOOK_PUBLICATION,
   TRIPS,
 } from './criteria';
+
 import { SchoolSettingsService } from './school-settings.service';
 
 @ApiTags('school-settings')
@@ -917,5 +922,20 @@ export class SchoolSettingsController {
     @Body(new ZodValidationPipe(PaymentSettingsSchema)) body: PaymentSettings,
   ) {
     return this.settings.updateCriteria(ctx, PAYMENTS, body);
+  }
+
+  /** Refunds of paid notices: partial amounts, the reference of the transfer (PAG-6). */
+  @Get('refund-settings')
+  @ApiOkResponse({ schema: openApiSchema(RefundSettingsSchema) })
+  refunds(@CurrentSchool() ctx: SchoolContext) {
+    return this.settings.criteria(ctx, REFUNDS);
+  }
+
+  @Post('refund-settings')
+  updateRefunds(
+    @CurrentSchool() ctx: SchoolContext,
+    @Body(new ZodValidationPipe(RefundSettingsSchema)) body: RefundSettings,
+  ) {
+    return this.settings.updateCriteria(ctx, REFUNDS, body);
   }
 }

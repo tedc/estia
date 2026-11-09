@@ -724,3 +724,14 @@ export const PaymentSettingsSchema = z.object({
   creditorInfo: z.string().trim().max(200).nullable().optional(),
 });
 export type PaymentSettings = z.infer<typeof PaymentSettingsSchema>;
+
+/**
+ * Refunds of paid notices (PAG-6), as the school's regulation of the contributions says: whether
+ * only part of the amount may be given back, and whether the reference of the bank transfer
+ * (CRO/TRN) is required when the refund is recorded.
+ */
+export const RefundSettingsSchema = z.object({
+  partialAllowed: z.boolean(),
+  transferReferenceRequired: z.boolean(),
+});
+export type RefundSettings = z.infer<typeof RefundSettingsSchema>;
