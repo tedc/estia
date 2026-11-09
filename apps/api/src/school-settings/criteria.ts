@@ -19,6 +19,7 @@ import type {
   MeetingReminderSettings,
   MeetingSettings,
   OrganisationSettings,
+  PaymentSettings,
   PersonalMinutesSettings,
   PlanSignatureSettings,
   PlanSignNoticeSettings,
@@ -67,7 +68,10 @@ import {
   type ConvocationNoticeRules,
   type CoverCriterion,
   type CoverOptions,
+  type CreditorSettings,
+  checkCbillCode,
   checkCoverCriteria,
+  checkCreditorTaxCode,
   checkJudgementScale,
   checkLoanCriteria,
   checkMinutesTemplate,
@@ -86,6 +90,7 @@ import {
   DEFAULT_CONVOCATION_NOTICE_RULES,
   DEFAULT_COVER_CRITERIA,
   DEFAULT_COVER_OPTIONS,
+  DEFAULT_CREDITOR_SETTINGS,
   DEFAULT_DELEGATION_POLICY,
   DEFAULT_DISABILITY_COMPANION_RATIO,
   DEFAULT_DROPOUT_RISK_AUDIENCE,
@@ -1507,6 +1512,62 @@ export async function planSignNoticeOf(tx: TenantTransaction): Promise<PlanSignN
   return school
     ? PLAN_SIGN_NOTICE.read(school)
     : { kinds: [...DEFAULT_PLAN_SIGN_NOTICE_POLICY.kinds] };
+}
+
+/** Text left empty is not set: null. */
+const blankToNull = (value: string | null | undefined) => (value?.trim() ? value.trim() : null);
+
+/** The creditor as the school stored it: every field, set or null. */
+const creditorOfSchool = (s: School): CreditorSettings => ({
+  creditorName: s.paymentCreditorName,
+  creditorTaxCode: s.paymentCreditorTaxCode,
+  cbillCode: s.paymentCbillCode,
+  creditorInfo: s.paymentCreditorInfo,
+});
+
+/**
+ * The school as creditor of its pagoPA notices (PAG-3): what the printed notice says. The DSGA
+ * keeps the accounts and the dirigente is the legal representative: they set it.
+ */
+export const PAYMENTS: CriteriaGroup<PaymentSettings> = {
+  action: 'school.payment_settings',
+  writers: ['principal', 'dsga'],
+  read: (s) => creditorOfSchool(s),
+  write: (i) => {
+    const taxCode = blankToNull(i.creditorTaxCode);
+    const cbill = blankToNull(i.cbillCode);
+    // A field left out (undefined) is skipped by the update: the school's choice stays.
+    return {
+      paymentCreditorName: blankToNull(i.creditorName),
+      paymentCreditorTaxCode: taxCode
+        ? (checkCreditorTaxCode(taxCode) as { taxCode: string }).taxCode
+        : null,
+      paymentCbillCode:
+        i.cbillCode === undefined
+          ? undefined
+          : cbill
+            ? (checkCbillCode(cbill) as { cbillCode: string }).cbillCode
+            : null,
+      paymentCreditorInfo: i.creditorInfo === undefined ? undefined : blankToNull(i.creditorInfo),
+    };
+  },
+  check: (i) => {
+    const taxCode = blankToNull(i.creditorTaxCode);
+    if (taxCode && !checkCreditorTaxCode(taxCode).ok)
+      throw badRequest(
+        'creditor_tax_code_invalid',
+        'Il codice fiscale della scuola ha 11 cifre: lo trovi sui documenti contabili dell’istituto.',
+      );
+    const cbill = blankToNull(i.cbillCode);
+    if (cbill && !checkCbillCode(cbill).ok)
+      throw badRequest('cbill_code_invalid', 'Il codice CBILL ha 5 lettere o cifre.');
+  },
+};
+
+/** The school as creditor, for `creditorOf`: not set yet in a school that never chose. */
+export async function creditorSettingsOf(tx: TenantTransaction): Promise<CreditorSettings> {
+  const school = await schoolOf(tx);
+  return school ? creditorOfSchool(school) : DEFAULT_CREDITOR_SETTINGS;
 }
 
 export { schoolOf };

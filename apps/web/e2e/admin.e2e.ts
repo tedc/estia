@@ -696,6 +696,17 @@ test('pagamenti: avviso per la classe, un pagamento, la famiglia vede il suo', a
   await expectAccessible(page);
   await signOut(page);
 
+  // The dirigente sets the codice fiscale of the school: from now on the notice prints (PAG-3).
+  await signInWithPassword(page, demo().principalEmail);
+  await page.waitForURL(/\/(oggi|segreteria)$/);
+  await page.goto('/segreteria/pagamenti');
+  await page.getByLabel('Codice fiscale della scuola (11 cifre)').fill('80012345678');
+  await page.getByRole('button', { name: 'Salva', exact: true }).click();
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Dati dell’avviso salvati' }).last(),
+  ).toBeVisible();
+  await signOut(page);
+
   await signInWithSpid(context, demo().guardianCookie);
   await page.goto('/');
   await expect(page).toHaveURL(/\/famiglia\/stu_/);
@@ -703,6 +714,12 @@ test('pagamenti: avviso per la classe, un pagamento, la famiglia vede il suo', a
   await expect(page.getByRole('heading', { name: 'Pagamenti', level: 1 })).toBeVisible();
   await expect(page.getByText('Contributo volontario 2026/27')).toBeVisible();
   await expect(page.getByText('25,50 €')).toBeVisible();
+  await expectAccessible(page);
+  await page.getByRole('button', { name: 'Apri l’avviso «Contributo volontario 2026/27»' }).click();
+  const notice = page.getByRole('dialog');
+  await expect(notice.getByRole('img', { name: /^Codice QR dell’avviso/ })).toBeVisible();
+  await expect(notice.getByText('80012345678')).toBeVisible();
+  await expect(notice.getByRole('button', { name: 'Scarica il PDF da stampare' })).toBeVisible();
   await expectAccessible(page);
 });
 

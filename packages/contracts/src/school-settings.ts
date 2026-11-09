@@ -709,3 +709,18 @@ export const StudentAthleteSettingsViewSchema = StudentAthleteSettingsSchema.ext
   defaults: z.object({ sportLevels: z.array(z.string()) }),
 });
 export type StudentAthleteSettingsView = z.infer<typeof StudentAthleteSettingsViewSchema>;
+
+/**
+ * The school as creditor of its pagoPA notices (PAG-3): the name printed (null = the school's
+ * name), the codice fiscale of the school (11 digits, needed to print a notice), the CBILL code
+ * (5 characters) and the contacts of the payments office. Set by the DSGA or the dirigente.
+ */
+export const PaymentSettingsSchema = z.object({
+  creditorName: z.string().trim().min(3).max(140).nullable(),
+  creditorTaxCode: z.string().trim().max(20).nullable(),
+  /** Left out when writing: the stored code stays as it is. */
+  cbillCode: z.string().trim().max(10).nullable().optional(),
+  /** Left out when writing: the stored contacts stay as they are. */
+  creditorInfo: z.string().trim().max(200).nullable().optional(),
+});
+export type PaymentSettings = z.infer<typeof PaymentSettingsSchema>;

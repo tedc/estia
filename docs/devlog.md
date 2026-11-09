@@ -5,6 +5,20 @@ Breve: i dettagli stanno nei commit e nei documenti.
 
 
 
+## 2026-11-09: avviso pagoPA stampabile e ricevuta (PAG-3)
+
+Entrato: PAG-3. Avviso pagoPA stampabile (PDF A4 e JSON con codice QR `PAGOPA|002|…`) e ricevuta
+del pagamento; la scuola come ente creditore in `/school/payment-settings` (DSGA e dirigente,
+blocco in `/segreteria/pagamenti`); la famiglia apre l'avviso con il QR e scarica PDF e ricevuta.
+Codificatore QR puro nel dominio, letto da un lettore vero. All'integrazione, dalla revisione: il
+messaggio `creditor_missing` manda al blocco «La scuola sull’avviso pagoPA» in «Pagamenti» (non a
+Parametri), e `cbillCode` e `creditorInfo` lasciati fuori in scrittura restano come sono (prima
+diventavano `null`), con un caso nell'e2e. Test: dominio 12 nuovi, API 3 (PDF) + e2e PAG-3 (4
+casi) + gruppo in criteria.e2e, db 2, web 2 + e2e «pagamenti» esteso e verde. Migrazioni 0253-0254
+(quattro colonne di `schools` con vincolo di formato, `GRANT UPDATE`). Aperto: modello grafico
+ufficiale pagoPA (logo, impaginazione), Data Matrix di Poste, cifra di controllo del codice
+fiscale, chi scrive il creditore (DSGA e dirigente, da confermare), font incorporato nei PDF.
+
 ## 2026-11-09: PFP degli studenti-atleti (PLAN-8)
 
 Entrato: PLAN-8. Tipo di piano `pfp` (versioni, approvazione del consiglio, firma della famiglia e

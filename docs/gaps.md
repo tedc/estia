@@ -44,7 +44,6 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | [PAG-1](tasks/PAG-1.md) | Adesione a pagoPA | umano | — (serve l'umano) |
 | [PAG-2](tasks/PAG-2.md) | Driver vero di `PaymentGateway` | difficile | — |
 | [PROT-8](tasks/PROT-8.md) | Driver PEC vero (IMAP e SMTP del gestore) | umano | — |
-| [PAG-3](tasks/PAG-3.md) | Avviso stampabile con QR code e ricevuta | difficile | — |
 | [PAG-6](tasks/PAG-6.md) | Rimborso di un avviso pagato | difficile | — |
 
 ## P2
@@ -294,6 +293,7 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | PLAN-5: lo studente maggiorenne legge e firma ogni suo piano (`role` della firma), i genitori di un maggiorenne firmano se la scuola lo prevede; presenti all'approvazione dalla riunione, componenti del GLO senza account con la qualifica | 2026-11-08 |
 | PLAN-6: promemoria delle scadenze aperte di PEI, PDP e PFI (notifica `plan_deadline`, una volta per scadenza, mai alla famiglia né il contenuto), dal worker ogni giorno e a richiesta della presidenza; giorni prima e destinatari scelti dalla scuola | 2026-11-08 |
 | PLAN-8: PFP degli studenti-atleti di alto livello (tipo `pfp`, `student_athletes` con tutor scolastico e tutor sportivo esterno senza accesso, `/studenti-atleti` con lo stato del PFP), motivo sportivo della giustificazione offerto dall'API (`GET students/:id/justification-motives`) con la deroga proposta al coordinatore; livelli, motivo solo per riconosciuti e motivi in deroga scelti dalla scuola | 2026-11-08 |
+| PAG-3: avviso pagoPA stampabile (PDF A4 e JSON con codice QR) e ricevuta del pagamento, la scuola come ente creditore in `/school/payment-settings` (DSGA e dirigente); la famiglia apre l'avviso con il QR e scarica PDF e ricevuta; codificatore QR puro nel dominio | 2026-11-08 |
 | RES-1: prenotazioni settimanali tutto o niente, risorse con approvazione (in attesa, approvata, rifiutata con motivo), aule nell'orario che bloccano le prenotazioni; durata, settimane, orario e chi approva scelti dalla scuola | 2026-11-08 |
 | NOT-3: notifiche push con Web Push (cifratura e VAPID senza dipendenze), browser per persona in `push_subscriptions` solo verso i servizi push noti; testo sul telefono bloccato (tipo di novità o solo «c'è una novità») scelto dalla scuola | 2026-11-08 |
 | TXT-4: libri adottati per classe sulla pagina pubblica della scuola (solo gli approvati, mai chi li ha proposti) e CSV delle adozioni per librerie ed editori; pubblicare, prezzi, consigliati e separatore scelti dalla scuola | 2026-11-08 |

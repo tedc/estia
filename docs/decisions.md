@@ -3259,3 +3259,37 @@ ministeriale); se per il minorenne basta la firma della famiglia; nessuna scaden
 scadenze dei piani (la data la fissa la nota); le deroghe le delibera il collegio (DPR 122/2009,
 art. 14, c. 7). I motivi fissi del modulo (`REASONS` in `apps/web/src/components/family.tsx`)
 restano nel codice: scheda nuova per farli diventare un parametro della scuola.
+
+### 2026-11-08 — Avviso pagoPA stampabile e ricevuta: la scuola è l'ente creditore, il QR lo fa il registro (PAG-3)
+
+**Decisione.** L'avviso di pagamento (`GET /payment-notices/:id/document`) e la ricevuta
+(`GET /payment-notices/:id/receipt`) esistono in PDF A4, da stampare o conservare, e in JSON
+(`?format=json`) per la webapp e i client: la famiglia lo apre sul telefono con il codice QR o lo
+scarica e lo stampa. L'ente creditore è una scelta della scuola (`GET`/`POST
+/school/payment-settings`: nome stampato, `null` = il nome della scuola; codice fiscale a 11 cifre;
+codice CBILL; contatti dell'ufficio; CBILL e contatti lasciati fuori in scrittura restano come
+sono), la scrivono il DSGA e il dirigente; senza codice fiscale l'avviso non si stampa
+(`creditor_missing`). Il codice QR contiene
+`PAGOPA|002|<codice avviso>|<CF ente>|<importo in centesimi>` (specifiche dell'«Avviso di
+pagamento» di PagoPA S.p.A.), livello di correzione M, almeno versione 4 (33×33 moduli). Il PDF
+segue le sezioni dell'avviso pagoPA (oggetto, ente creditore e destinatario, quanto e quando, dove
+pagare, bollettino con QR, codice avviso, CF ente, CBILL) con `pdf-lib` come la pagella.
+
+**Perché.** Senza avviso stampabile chi non usa l'app IO o l'home banking non può pagare in posta,
+in banca o dal tabaccaio. Il codice QR è generato da un codificatore puro scritto nel dominio
+(`packages/domain/src/qr-code.ts`, ISO/IEC 18004, modo byte, versioni 1–10, sul modello del
+codificatore di riferimento di Project Nayuki, MIT) invece di una dipendenza nuova: poche centinaia
+di righe, nessun dato che esce dal server, provato con i vettori dello standard e letto da un
+lettore di codici vero (BarcodeDetector di Chrome) per tutti i livelli e le versioni 1, 2, 4, 6–8
+e 10. Un avviso pagato non si ristampa (`notice_paid`: c'è la ricevuta), uno annullato nemmeno
+(`notice_cancelled`). La ricevuta è l'attestazione della scuola di ciò che il partner ha
+comunicato; la ricevuta telematica pagoPA resta al canale con cui si è pagato.
+
+**Da verificare.** Il formato del QR (contenuto, livello M, versione 4 minima) sul documento
+ufficiale in vigore: sono costanti dello standard (`PAGOPA_QR`, `pagoPaQrPayload` in
+`packages/domain/src/payment-documents.ts`). Il modello grafico ufficiale (logo pagoPA con le sue
+regole d'uso, logo dell'ente, misure del bollettino) e il bollettino postale con Data Matrix non ci
+sono. Il codice fiscale della scuola si controlla solo per 11 cifre (il valore dei test
+`80012345678` non ha la cifra di controllo giusta). Chi scrive il creditore (DSGA e dirigente, non
+la segreteria che emette gli avvisi) è da confermare. I caratteri fuori da WinAnsi escono «?» nel
+PDF, come nella pagella: servirà un font incorporato per tutti i PDF.

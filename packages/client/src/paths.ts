@@ -5358,6 +5358,71 @@ export interface Paths {
       response: unknown;
     };
   };
+  '/payment-notices/{id}/document': {
+    get: {
+      operationId: 'PaymentsController_document';
+      path: {
+        id: string;
+      };
+      query: {
+        format?: 'pdf' | 'json';
+      };
+      body: never;
+      response: {
+        id: string;
+        creditor: {
+          name: string;
+          taxCode: string;
+          cbillCode: string | null;
+          info: string | null;
+        };
+        debtor: {
+          name: string;
+          taxCode: string;
+        };
+        description: string;
+        amountCents: number;
+        dueOn: string;
+        noticeCode: string;
+        iuv: string;
+        qrPayload: string;
+        qrRows: Array<string>;
+        issuedAt: string;
+      };
+    };
+  };
+  '/payment-notices/{id}/receipt': {
+    get: {
+      operationId: 'PaymentsController_receipt';
+      path: {
+        id: string;
+      };
+      query: {
+        format?: 'pdf' | 'json';
+      };
+      body: never;
+      response: {
+        id: string;
+        creditor: {
+          name: string;
+          taxCode: string | null;
+          cbillCode: string | null;
+          info: string | null;
+        };
+        debtor: {
+          name: string;
+          taxCode: string;
+        };
+        description: string;
+        amountCents: number;
+        noticeCode: string;
+        iuv: string;
+        paidAt: string;
+        paymentReference: string | null;
+        recordedAt: string | null;
+      };
+    };
+  };
   '/payment-notices/{id}/refresh': {
     post: {
       operationId: 'PaymentsController_refresh';
@@ -7380,6 +7445,32 @@ export interface Paths {
         convocationNoticeDays: number;
         studentsPerCompanion: number;
         tripDisabilityCompanionRatio?: number | null;
+      };
+      response: unknown;
+    };
+  };
+  '/school/payment-settings': {
+    get: {
+      operationId: 'SchoolSettingsController_payments';
+      path: Record<string, never>;
+      query: Record<string, never>;
+      body: never;
+      response: {
+        creditorName: string | null;
+        creditorTaxCode: string | null;
+        cbillCode?: string | null;
+        creditorInfo?: string | null;
+      };
+    };
+    post: {
+      operationId: 'SchoolSettingsController_updatePayments';
+      path: Record<string, never>;
+      query: Record<string, never>;
+      body: {
+        creditorName: string | null;
+        creditorTaxCode: string | null;
+        cbillCode?: string | null;
+        creditorInfo?: string | null;
       };
       response: unknown;
     };

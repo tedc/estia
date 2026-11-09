@@ -43,6 +43,8 @@ import {
   MeetingSettingsSchema,
   type OrganisationSettings,
   OrganisationSettingsSchema,
+  type PaymentSettings,
+  PaymentSettingsSchema,
   type PersonalMinutesSettings,
   PersonalMinutesSettingsSchema,
   type PlanSignatureSettings,
@@ -134,6 +136,7 @@ import {
   MEETING_REMINDER,
   MEETINGS,
   ORGANISATION,
+  PAYMENTS,
   PERSONAL_MINUTES,
   PLAN_SIGN_NOTICE,
   PLAN_SIGNATURES,
@@ -898,5 +901,21 @@ export class SchoolSettingsController {
     @Body(new ZodValidationPipe(StudentAthleteSettingsSchema)) body: StudentAthleteSettings,
   ) {
     return this.settings.updateCriteria(ctx, STUDENT_ATHLETES, body);
+  }
+
+  /** The school as creditor on its pagoPA notices: name, codice fiscale, CBILL, contacts. */
+  @Get('payment-settings')
+  @ApiOkResponse({ schema: openApiSchema(PaymentSettingsSchema) })
+  payments(@CurrentSchool() ctx: SchoolContext) {
+    return this.settings.criteria(ctx, PAYMENTS);
+  }
+
+  /** Changed by the DSGA or the dirigente. */
+  @Post('payment-settings')
+  updatePayments(
+    @CurrentSchool() ctx: SchoolContext,
+    @Body(new ZodValidationPipe(PaymentSettingsSchema)) body: PaymentSettings,
+  ) {
+    return this.settings.updateCriteria(ctx, PAYMENTS, body);
   }
 }

@@ -1,5 +1,16 @@
-import { Body, Controller, Get, Headers, HttpCode, Param, Post, UseGuards } from '@nestjs/common';
-import { ApiCreatedResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
+import {
+  Body,
+  Controller,
+  Get,
+  Headers,
+  HttpCode,
+  Param,
+  Post,
+  Query,
+  Res,
+  UseGuards,
+} from '@nestjs/common';
+import { ApiCreatedResponse, ApiOkResponse, ApiProduces, ApiTags } from '@nestjs/swagger';
 import {
   type CancelRequest,
   CancelRequestSchema,
@@ -12,17 +23,23 @@ import {
   idOf,
   type PaymentCallbackBody,
   PaymentCallbackSchema,
+  type PaymentDocumentQuery,
+  PaymentDocumentQuerySchema,
+  PaymentNoticeDocumentSchema,
   PaymentNoticeSchema,
+  PaymentReceiptSchema,
   ReconciliationSchema,
   type SimulatePayment,
   SimulatePaymentSchema,
   TripPaymentsSchema,
 } from '@registro/contracts';
+import type { FastifyReply } from 'fastify';
 import { z } from 'zod';
 import { openApiSchema } from '../common/openapi-schema';
 import { ZodValidationPipe } from '../common/zod-validation.pipe';
 import type { SchoolContext } from '../school-context/school-context';
 import { CurrentSchool, SchoolContextGuard } from '../school-context/school-context.guard';
+import { paymentNoticePdf, paymentReceiptPdf } from './payment-documents-pdf';
 import { PaymentsService } from './payments.service';
 
 const noticeId = new ZodValidationPipe(idOf('paymentNotice'));
@@ -105,6 +122,39 @@ export class PaymentsController {
     return this.payments.reconcile(ctx);
   }
 
+  /**
+   * The printable pagoPA notice with its QR code: a PDF to print or keep, or the same data with
+   * `?format=json`. For the family, the student of age and the payments office.
+   */
+  @Get('payment-notices/:id/document')
+  @ApiProduces('application/pdf', 'application/json')
+  @ApiOkResponse({ schema: openApiSchema(PaymentNoticeDocumentSchema) })
+  async document(
+    @CurrentSchool() ctx: SchoolContext,
+    @Param('id', noticeId) id: string,
+    @Query(new ZodValidationPipe(PaymentDocumentQuerySchema)) query: PaymentDocumentQuery,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ) {
+    const notice = await this.payments.document(ctx, id);
+    if (query.format === 'json') return notice;
+    return pdfReply(reply, await paymentNoticePdf(notice), `avviso-${notice.noticeCode}.pdf`);
+  }
+
+  /** The receipt of a paid notice: PDF, or the data with `?format=json`. */
+  @Get('payment-notices/:id/receipt')
+  @ApiProduces('application/pdf', 'application/json')
+  @ApiOkResponse({ schema: openApiSchema(PaymentReceiptSchema) })
+  async receipt(
+    @CurrentSchool() ctx: SchoolContext,
+    @Param('id', noticeId) id: string,
+    @Query(new ZodValidationPipe(PaymentDocumentQuerySchema)) query: PaymentDocumentQuery,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ) {
+    const receipt = await this.payments.receipt(ctx, id);
+    if (query.format === 'json') return receipt;
+    return pdfReply(reply, await paymentReceiptPdf(receipt), `ricevuta-${receipt.noticeCode}.pdf`);
+  }
+
   /** Development only: exists with `PAYMENTS_DRIVER=fake`, 404 otherwise. */
   @Post('payment-notices/:id/simulate-payment')
   @ApiCreatedResponse({ schema: openApiSchema(PaymentNoticeSchema) })
@@ -115,6 +165,14 @@ export class PaymentsController {
   ) {
     return this.payments.simulatePayment(ctx, id, body);
   }
+}
+
+function pdfReply(reply: FastifyReply, pdf: Uint8Array, filename: string) {
+  void reply
+    .header('content-type', 'application/pdf')
+    .header('content-disposition', `attachment; filename="${filename}"`)
+    .header('cache-control', 'no-store');
+  return Buffer.from(pdf);
 }
 
 /**

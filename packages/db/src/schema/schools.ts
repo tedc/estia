@@ -403,6 +403,13 @@ export const schools = pgTable(
       .array()
       .notNull()
       .default(sql`'{inclusion_referent,coordinator}'`),
+    // The creditor printed on the pagoPA notice (PAG-3): the name (null = the school's name), the
+    // codice fiscale of the school (11 digits, null = notices cannot be printed yet), the CBILL
+    // code for home banking (null = none) and the contacts of the payments office.
+    paymentCreditorName: text('payment_creditor_name'),
+    paymentCreditorTaxCode: text('payment_creditor_tax_code'),
+    paymentCbillCode: text('payment_cbill_code'),
+    paymentCreditorInfo: text('payment_creditor_info'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
@@ -567,6 +574,10 @@ export const schools = pgTable(
     check(
       'schools_hours_check',
       sql`${t.civicEducationMinutes} >= 0 and ${t.orientationMinutes} >= 0`,
+    ),
+    check(
+      'schools_payment_creditor_check',
+      sql`(${t.paymentCreditorTaxCode} is null or ${t.paymentCreditorTaxCode} ~ '^[0-9]{11}$') and (${t.paymentCbillCode} is null or ${t.paymentCbillCode} ~ '^[A-Z0-9]{5}$')`,
     ),
     check('schools_max_assessments_per_day_check', sql`${t.maxAssessmentsPerDay} > 0`),
     check(
