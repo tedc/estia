@@ -173,6 +173,12 @@ export const protocolEntries = pgTable(
     // its content only for the principal, the DSGA, who registered it and who is named here.
     reserved: boolean('reserved').notNull().default(false),
     reservedFor: text('reserved_for').array().notNull().default(sql`'{}'`),
+    // The codes of the segnatura (PROT-7) the school had at registration: the stamp of an entry
+    // never changes when the school later corrects its codes. Null for an entry registered before
+    // the school wrote them (it has no segnatura).
+    segnaturaIpaCode: text('segnatura_ipa_code'),
+    segnaturaAooCode: text('segnatura_aoo_code'),
+    segnaturaRegisterCode: text('segnatura_register_code'),
     ...cancellationColumns(),
     cancellationAuthorization: text('cancellation_authorization'),
     // Carried from the emergency register when it closed (art. 63, c. 5): the link both ways.
@@ -194,6 +200,10 @@ export const protocolEntries = pgTable(
     check(
       'protocol_entries_year_check',
       sql`${t.year} = extract(year from ${t.registeredAt} at time zone 'Europe/Rome')`,
+    ),
+    check(
+      'protocol_entries_segnatura_check',
+      sql`(${t.segnaturaIpaCode} is null and ${t.segnaturaAooCode} is null and ${t.segnaturaRegisterCode} is null) or (${t.segnaturaIpaCode} is not null and ${t.segnaturaAooCode} is not null and ${t.segnaturaRegisterCode} is not null and ${t.segnaturaIpaCode} ~ '^[a-z0-9_]{2,40}$' and ${t.segnaturaAooCode} ~ '^[A-Z0-9_]{1,40}$' and ${t.segnaturaRegisterCode} ~ '^[A-Z0-9_]{1,40}$')`,
     ),
     check('protocol_entries_correspondent_check', sql`btrim(${t.correspondent}) <> ''`),
     check('protocol_entries_subject_check', sql`btrim(${t.subject}) <> ''`),

@@ -5,6 +5,19 @@ Breve: i dettagli stanno nei commit e nei documenti.
 
 
 
+## 2026-11-09: segnatura di protocollo con i codici della scuola (PROT-7)
+
+Entrato: PROT-7. Codice IPA, AOO e registro della scuola (`schools.protocol_*_code`,
+`GET`/`POST /school/protocol-segnatura-settings`, scrivono dirigente e DSGA), vuoti all'inizio;
+alla registrazione si copiano e si fissano sulla riga (`protocol_entries.segnatura_*`, tutti o
+nessuno, senza `GRANT UPDATE`). `segnatura` e `segnaturaXml` nella registrazione e nel dettaglio,
+solo il timbro negli elenchi, `GET protocol/entries/:id/segnatura.xml`; blocco «Segnatura di
+protocollo» nella pagina del Protocollo. All'integrazione corretto il vincolo
+`protocol_entries_segnatura_check`: con un codice solo il confronto con `null` lo lasciava passare
+(ora vuole i tre codici non nulli). Migrazioni 0242-0243. Test: dominio 722 (+3), db 214 (+1 file e
++1 caso), API 849 (`prot-7.e2e.test.ts`, 5 casi); e2e web scritto ma non lanciato (API spenta sulla
+3101). Aperto: XSD ufficiale dell'allegato 6; registrazioni di prima dei codici senza segnatura.
+
 ## 2026-11-09: incarichi validi nel giorno italiano, non in quello del server
 
 Il controllo d'accesso (`school-context.guard.ts`, `client-token.guard.ts`) e due funzioni SQL

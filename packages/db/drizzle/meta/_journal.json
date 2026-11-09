@@ -1695,6 +1695,20 @@
       "when": 1794187179531,
       "tag": "0241_italian_day_memberships",
       "breakpoints": true
+    },
+    {
+      "idx": 242,
+      "version": "7",
+      "when": 1794187542558,
+      "tag": "0242_protocol_segnatura",
+      "breakpoints": true
+    },
+    {
+      "idx": 243,
+      "version": "7",
+      "when": 1794187551299,
+      "tag": "0243_protocol_segnatura_grants",
+      "breakpoints": true
     }
   ]
 }

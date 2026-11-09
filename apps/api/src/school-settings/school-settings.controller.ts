@@ -47,6 +47,8 @@ import {
   PersonalMinutesSettingsSchema,
   type PreservationSettings,
   PreservationSettingsSchema,
+  type ProtocolSegnaturaSettings,
+  ProtocolSegnaturaSettingsSchema,
   type PublicOrganigramSettings,
   PublicOrganigramSettingsSchema,
   type PushSettings,
@@ -126,6 +128,7 @@ import {
   ORGANISATION,
   PERSONAL_MINUTES,
   PRESERVATION,
+  PROTOCOL_SEGNATURA,
   PUBLIC_ORGANIGRAM,
   PUSH,
   RECOVERY_OPT_OUT,
@@ -823,5 +826,20 @@ export class SchoolSettingsController {
     @Body(new ZodValidationPipe(EmergencyProtocolSettingsSchema)) body: EmergencyProtocolSettings,
   ) {
     return this.settings.updateCriteria(ctx, EMERGENCY_PROTOCOL, body);
+  }
+
+  /** The codes of the segnatura di protocollo: IPA, AOO and register (PROT-7). */
+  @Get('protocol-segnatura-settings')
+  @ApiOkResponse({ schema: openApiSchema(ProtocolSegnaturaSettingsSchema) })
+  protocolSegnatura(@CurrentSchool() ctx: SchoolContext) {
+    return this.settings.criteria(ctx, PROTOCOL_SEGNATURA);
+  }
+
+  @Post('protocol-segnatura-settings')
+  updateProtocolSegnatura(
+    @CurrentSchool() ctx: SchoolContext,
+    @Body(new ZodValidationPipe(ProtocolSegnaturaSettingsSchema)) body: ProtocolSegnaturaSettings,
+  ) {
+    return this.settings.updateCriteria(ctx, PROTOCOL_SEGNATURA, body);
   }
 }

@@ -370,6 +370,12 @@ export const schools = pgTable(
     publicOrganigramSection: text('public_organigram_section')
       .notNull()
       .default('organizzazione/articolazione-uffici'),
+    // The codes of the segnatura di protocollo (PROT-7, Linee guida AgID 2021, allegato 6): the
+    // codice IPA of the school, of its AOO and of the protocol register, as on IndicePA. Null
+    // until the school writes them: entries then carry no segnatura, never an invented code.
+    protocolIpaCode: text('protocol_ipa_code'),
+    protocolAooCode: text('protocol_aoo_code'),
+    protocolRegisterCode: text('protocol_register_code'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
@@ -450,6 +456,10 @@ export const schools = pgTable(
         ].map((c) => sql`coalesce(${c}, '01-01') ~ '^(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$'`),
         sql` and `,
       )}`,
+    ),
+    check(
+      'schools_protocol_codes_check',
+      sql`(${t.protocolIpaCode} is null or ${t.protocolIpaCode} ~ '^[a-z0-9_]{2,40}$') and (${t.protocolAooCode} is null or ${t.protocolAooCode} ~ '^[A-Z0-9_]{1,40}$') and (${t.protocolRegisterCode} is null or ${t.protocolRegisterCode} ~ '^[A-Z0-9_]{1,40}$')`,
     ),
     check('schools_max_debt_subjects_check', sql`${t.maxDebtSubjects} >= 0`),
     check(

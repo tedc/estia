@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  checkSegnaturaCodes,
   DEFAULT_EMERGENCY_RULES,
   DEFAULT_TITOLARIO,
   dailyRegisterCsv,
@@ -152,5 +153,48 @@ describe('emergency register (DPR 445/2000, art. 63)', () => {
     expect(
       emergencyTimeProblem(new Date('2026-10-22T00:00:00Z'), { ...register, endedAt: null }, now),
     ).toBe('in_future');
+  });
+});
+
+describe('checkSegnaturaCodes', () => {
+  it('writes the codes as the segnatura does: IPA lower case, AOO and register upper case', () => {
+    expect(
+      checkSegnaturaCodes({ ipaCode: ' ISTSC_FIIS01200X ', aooCode: 'aoo_1', registerCode: 'reg' }),
+    ).toEqual({
+      ok: true,
+      codes: { ipaCode: 'istsc_fiis01200x', aooCode: 'AOO_1', registerCode: 'REG' },
+    });
+  });
+
+  it('refuses spaces, empty codes and codes too long, naming which one', () => {
+    const ok = { ipaCode: 'istsc_x', aooCode: 'AOO', registerCode: 'REG' };
+    expect(checkSegnaturaCodes({ ...ok, ipaCode: 'i' })).toMatchObject({
+      reason: 'invalid_ipa_code',
+    });
+    expect(checkSegnaturaCodes({ ...ok, aooCode: 'A O O' })).toMatchObject({
+      reason: 'invalid_aoo_code',
+    });
+    expect(checkSegnaturaCodes({ ...ok, registerCode: 'R'.repeat(41) })).toMatchObject({
+      reason: 'invalid_register_code',
+    });
+  });
+
+  it('gives the segnatura the same codes however the school typed them', () => {
+    const result = protocolSegnatura({
+      ipaCode: 'ISTSC_X',
+      aooCode: ' aoo ',
+      registerCode: 'reg',
+      number: 7,
+      registeredOn: '2026-11-08',
+      direction: 'outgoing',
+      subject: 'Convocazione',
+      classificationCode: 'II.1',
+      documentSha256: null,
+    });
+    expect(result).toMatchObject({
+      ok: true,
+      text: 'istsc_x - AOO - REG - 0000007 - 08/11/2026 - U',
+    });
+    if (result.ok) expect(result.xml).not.toContain('<Documento>');
   });
 });

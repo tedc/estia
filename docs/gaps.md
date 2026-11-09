@@ -47,7 +47,6 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | [PLAN-7](tasks/PLAN-7.md) | Tempi di conservazione dei piani e dei loro allegati | umano | — (serve l'umano con il DPO) |
 | [PAG-1](tasks/PAG-1.md) | Adesione a pagoPA | umano | — (serve l'umano) |
 | [PAG-2](tasks/PAG-2.md) | Driver vero di `PaymentGateway` | difficile | — |
-| [PROT-7](tasks/PROT-7.md) | Segnatura nelle registrazioni di protocollo | difficile | — |
 | [PROT-8](tasks/PROT-8.md) | Driver PEC vero (IMAP e SMTP del gestore) | umano | — |
 | [PAG-3](tasks/PAG-3.md) | Avviso stampabile con QR code e ricevuta | difficile | — |
 | [PAG-6](tasks/PAG-6.md) | Rimborso di un avviso pagato | difficile | — |
@@ -294,6 +293,7 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | OPS-1: Dockerfile di produzione per api (con worker e migrazioni) e web (Next.js standalone), utente non root, healthcheck; `docker/compose.production.yml` con ClamAV per l'installazione in proprio; `pnpm docker:check` in `pnpm check`; costruite e avviate con Docker vero; aperti peso dell'immagine api, digest delle immagini di base, ricetta Coolify | 2026-11-08 |
 | PUB-1 (in parte): `publiccode.yml` completo (0.4 + estensione it 1.0, descrizioni it/en, categorie valide, dipendenze, piattaforme) e `pnpm publiccode:check` in `pnpm check` con i test dello script; aperti repository pubblico, `TODO` di url e contatti, validatore ufficiale, catalogo                                                                    | 2026-11-08 |
 | STAT-1: valutazione d'impatto (GDPR art. 35) del rischio di dispersione, da completare e firmare dalla scuola con il DPO; la scuola sceglie chi vede i segnali di rischio di abbandono (docenti della classe, coordinatore e presidenza, presidenza, nessuno); aperti la registrazione delle letture e l'informativa alle famiglie | 2026-11-08 |
+| PROT-7: segnatura di protocollo con codice IPA, AOO e registro scritti dalla scuola (dirigente e DSGA), copiati e fissati su ogni registrazione; timbro, `Segnatura.xml` nel dettaglio e da scaricare | 2026-11-08 |
 | RES-1: prenotazioni settimanali tutto o niente, risorse con approvazione (in attesa, approvata, rifiutata con motivo), aule nell'orario che bloccano le prenotazioni; durata, settimane, orario e chi approva scelti dalla scuola | 2026-11-08 |
 | NOT-3: notifiche push con Web Push (cifratura e VAPID senza dipendenze), browser per persona in `push_subscriptions` solo verso i servizi push noti; testo sul telefono bloccato (tipo di novità o solo «c'è una novità») scelto dalla scuola | 2026-11-08 |
 | TXT-4: libri adottati per classe sulla pagina pubblica della scuola (solo gli approvati, mai chi li ha proposti) e CSV delle adozioni per librerie ed editori; pubblicare, prezzi, consigliati e separatore scelti dalla scuola | 2026-11-08 |

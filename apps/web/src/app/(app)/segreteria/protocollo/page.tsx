@@ -1,5 +1,6 @@
 'use client';
 
+import { FileCodeIcon } from '@phosphor-icons/react';
 import {
   AttachmentSchema,
   PROTOCOL_DIRECTIONS,
@@ -29,6 +30,7 @@ import { sha256Of } from '@/lib/api';
 import { formatDate, formatInstant, PROTOCOL_DIRECTION_LABELS, todayIso } from '@/lib/format';
 import { EmergencyBlock } from './emergency-block';
 import { PreservationBlock } from './preservation-block';
+import { SegnaturaSettingsBlock } from './segnatura-settings-block';
 
 type Direction = (typeof PROTOCOL_DIRECTIONS)[number] | 'all';
 
@@ -218,6 +220,11 @@ export default function ProtocolPage() {
                       {e.emergencySignature ? (
                         <div className="label">In emergenza {e.emergencySignature}</div>
                       ) : null}
+                      {e.segnatura ? (
+                        <div className="label" style={{ whiteSpace: 'normal' }}>
+                          Segnatura: {e.segnatura}
+                        </div>
+                      ) : null}
                     </th>
                     <td>
                       <span className="tag">{PROTOCOL_DIRECTION_LABELS[e.direction]}</span>
@@ -262,6 +269,25 @@ export default function ProtocolPage() {
                       ) : (
                         <span className="label">Senza documento</span>
                       )}
+                      {e.segnatura ? (
+                        <>
+                          {' '}
+                          <button
+                            type="button"
+                            className="btn small ghost"
+                            aria-label={`Scarica il Segnatura.xml della registrazione ${e.signature}`}
+                            title="Segnatura.xml (Linee guida AgID, allegato 6)"
+                            onClick={() =>
+                              void download(
+                                `/protocol/entries/${e.id}/segnatura.xml`,
+                                `segnatura-${e.year}-${e.number}.xml`,
+                              ).catch(toast.error)
+                            }
+                          >
+                            <FileCodeIcon aria-hidden /> XML
+                          </button>
+                        </>
+                      ) : null}
                       {mayCancel && !e.cancellation ? (
                         <>
                           {' '}
@@ -284,6 +310,8 @@ export default function ProtocolPage() {
         )}
       </Block>
       <PreservationBlock />
+
+      <SegnaturaSettingsBlock mayChange={mayCancel} />
 
       {dialog === 'register' ? (
         <RegisterDialog
@@ -420,7 +448,9 @@ function RegisterDialog({
                 ...(document ? { documentSha256: await sha256Of(document) } : {}),
               },
             });
-            signature = entry.signature;
+            signature = entry.segnatura
+              ? `${entry.signature}, segnatura ${entry.segnatura}`
+              : entry.signature;
             if (document)
               await call(
                 `/attachments?ownerKind=protocol_entry&ownerId=${entry.id}&filename=${encodeURIComponent(document.name)}`,

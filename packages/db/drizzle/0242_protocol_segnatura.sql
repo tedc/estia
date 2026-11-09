@@ -1,0 +1,8 @@
+ALTER TABLE "protocol_entries" ADD COLUMN "segnatura_ipa_code" text;--> statement-breakpoint
+ALTER TABLE "protocol_entries" ADD COLUMN "segnatura_aoo_code" text;--> statement-breakpoint
+ALTER TABLE "protocol_entries" ADD COLUMN "segnatura_register_code" text;--> statement-breakpoint
+ALTER TABLE "schools" ADD COLUMN "protocol_ipa_code" text;--> statement-breakpoint
+ALTER TABLE "schools" ADD COLUMN "protocol_aoo_code" text;--> statement-breakpoint
+ALTER TABLE "schools" ADD COLUMN "protocol_register_code" text;--> statement-breakpoint
+ALTER TABLE "protocol_entries" ADD CONSTRAINT "protocol_entries_segnatura_check" CHECK (("protocol_entries"."segnatura_ipa_code" is null and "protocol_entries"."segnatura_aoo_code" is null and "protocol_entries"."segnatura_register_code" is null) or ("protocol_entries"."segnatura_ipa_code" is not null and "protocol_entries"."segnatura_aoo_code" is not null and "protocol_entries"."segnatura_register_code" is not null and "protocol_entries"."segnatura_ipa_code" ~ '^[a-z0-9_]{2,40}$' and "protocol_entries"."segnatura_aoo_code" ~ '^[A-Z0-9_]{1,40}$' and "protocol_entries"."segnatura_register_code" ~ '^[A-Z0-9_]{1,40}$'));--> statement-breakpoint
+ALTER TABLE "schools" ADD CONSTRAINT "schools_protocol_codes_check" CHECK (("schools"."protocol_ipa_code" is null or "schools"."protocol_ipa_code" ~ '^[a-z0-9_]{2,40}$') and ("schools"."protocol_aoo_code" is null or "schools"."protocol_aoo_code" ~ '^[A-Z0-9_]{1,40}$') and ("schools"."protocol_register_code" is null or "schools"."protocol_register_code" ~ '^[A-Z0-9_]{1,40}$'));

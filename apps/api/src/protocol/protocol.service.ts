@@ -38,6 +38,7 @@ import { cancellationBy, cancellationOf } from '../register/cancellation';
 import type { SchoolContext } from '../school-context/school-context';
 import { registerProtocolEntry } from './register';
 import { mayReadReserved } from './reserved';
+import { entryCodes, segnaturaOf } from './segnatura';
 
 /**
  * The protocol register (protocollo informatico) and the titolario that classifies it. The office
@@ -159,6 +160,7 @@ export class ProtocolService {
             year: entry.year,
             direction: input.direction,
             documentSha256: entry.documentSha256,
+            segnatura: entry.segnatura,
           },
         },
       };
@@ -186,9 +188,28 @@ export class ProtocolService {
       if (!row) throw notFound('protocol_entry_not_found', 'Registrazione inesistente.');
       if (!mayReadReserved(ctx, row))
         throw forbidden('reserved_entry', 'La registrazione è riservata.');
-      const [found] = await entriesWhere(tx, ctx, eq(protocolEntries.id, id));
+      const [found] = await entriesWhere(tx, ctx, eq(protocolEntries.id, id), {
+        segnaturaXml: true,
+      });
       return found as ProtocolEntry;
     });
+  }
+
+  /**
+   * The Segnatura.xml of an entry, to send with the document to another AOO (Linee guida AgID,
+   * allegato 6). 422 `segnatura_codes_missing` while the school has not written its codes.
+   */
+  async segnaturaXml(
+    ctx: SchoolContext,
+    id: string,
+  ): Promise<{ number: number; year: number; xml: string }> {
+    const entry = await this.entry(ctx, id);
+    if (!entry.segnaturaXml)
+      throw unprocessable(
+        'segnatura_codes_missing',
+        'La registrazione non ha la segnatura: è di prima che la scuola scrivesse codice IPA, AOO e registro (li scrivono il dirigente o il DSGA).',
+      );
+    return { number: entry.number, year: entry.year, xml: entry.segnaturaXml };
   }
 
   /** The annulment (DPR 445/2000, art. 54): reason and authorisation; the number stays taken. */
@@ -253,7 +274,7 @@ export async function dailyRegisterOf(
     tx,
     ctx,
     sql`(${protocolEntries.registeredAt} at time zone 'Europe/Rome')::date = ${date}::date`,
-    options.full,
+    { full: options.full },
   );
   const csv = dailyRegisterCsv(
     entries.map((e) => ({
@@ -275,7 +296,7 @@ async function entriesWhere(
   tx: TenantTransaction,
   ctx: SchoolContext,
   where: SQL | undefined,
-  full = false,
+  options: { full?: boolean; segnaturaXml?: boolean } = {},
 ) {
   const rows = await tx
     .select({
@@ -304,8 +325,20 @@ async function entriesWhere(
     .where(where)
     .orderBy(asc(protocolEntries.year), asc(protocolEntries.number));
   return rows.map(({ e, c, by, em }): ProtocolEntry => {
-    const open = full || mayReadReserved(ctx, e);
+    const open = options.full || mayReadReserved(ctx, e);
+    // The stamp in every list; the XML, which carries subject and fingerprint, only in the detail
+    // and with what the reader may see of a reserved entry.
+    const { segnatura, segnaturaXml } = segnaturaOf(entryCodes(e), {
+      number: e.number,
+      registeredAt: e.registeredAt,
+      direction: e.direction,
+      subject: open ? e.subject : RESERVED,
+      classificationCode: c.code,
+      documentSha256: open ? e.documentSha256 : null,
+    });
     return {
+      ...(options.segnaturaXml ? { segnaturaXml } : {}),
+      segnatura,
       id: e.id,
       number: e.number,
       year: e.year,

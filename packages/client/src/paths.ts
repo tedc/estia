@@ -5681,6 +5681,8 @@ export interface Paths {
           signature: string;
           registeredAt: string;
           documentSha256: string | null;
+          segnatura?: string | null;
+          segnaturaXml?: string | null;
           direction: 'incoming' | 'outgoing' | 'internal' | (string & {});
           correspondent: string;
           subject: string;
@@ -5854,6 +5856,8 @@ export interface Paths {
         signature: string;
         registeredAt: string;
         documentSha256: string | null;
+        segnatura?: string | null;
+        segnaturaXml?: string | null;
         direction: 'incoming' | 'outgoing' | 'internal' | (string & {});
         correspondent: string;
         subject: string;
@@ -5900,6 +5904,8 @@ export interface Paths {
         signature: string;
         registeredAt: string;
         documentSha256: string | null;
+        segnatura?: string | null;
+        segnaturaXml?: string | null;
       };
     };
   };
@@ -5918,6 +5924,8 @@ export interface Paths {
         signature: string;
         registeredAt: string;
         documentSha256: string | null;
+        segnatura?: string | null;
+        segnaturaXml?: string | null;
         direction: 'incoming' | 'outgoing' | 'internal' | (string & {});
         correspondent: string;
         subject: string;
@@ -5955,6 +5963,17 @@ export interface Paths {
       response: {
         id: string;
       };
+    };
+  };
+  '/protocol/entries/{id}/segnatura.xml': {
+    get: {
+      operationId: 'ProtocolController_segnaturaXml';
+      path: {
+        id: string;
+      };
+      query: Record<string, never>;
+      body: never;
+      response: unknown;
     };
   };
   '/protocol/files': {
@@ -7408,6 +7427,30 @@ export interface Paths {
         taxCode?: string;
         from: string;
         decree: string;
+      };
+      response: unknown;
+    };
+  };
+  '/school/protocol-segnatura-settings': {
+    get: {
+      operationId: 'SchoolSettingsController_protocolSegnatura';
+      path: Record<string, never>;
+      query: Record<string, never>;
+      body: never;
+      response: {
+        ipaCode: string | null;
+        aooCode: string | null;
+        registerCode: string | null;
+      };
+    };
+    post: {
+      operationId: 'SchoolSettingsController_updateProtocolSegnatura';
+      path: Record<string, never>;
+      query: Record<string, never>;
+      body: {
+        ipaCode: string | null;
+        aooCode: string | null;
+        registerCode: string | null;
       };
       response: unknown;
     };

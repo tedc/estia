@@ -3131,3 +3131,31 @@ Da verificare: titolare del software (PA con `it.riuso.codiceIPA` o persona/azie
 pagoPA a `true` senza adesione (AUTH-4, PAG-1): se il catalogo vuole solo integrazioni in
 produzione vanno a `false`; categorie dello script contro
 https://yml.publiccode.tools/categories-list.html; se il catalogo chiede lo standard 0.5.
+
+## 2026-11-09 — Segnatura di protocollo con i codici della scuola (PROT-7)
+
+**Fonte.** DPR 445/2000, art. 55; Linee guida AgID sul documento informatico (2021), allegato 6;
+IndicePA per i codici.
+
+**Decisione.** Codice IPA, codice dell'AOO e codice del registro sono scelte della scuola:
+colonne `schools.protocol_ipa_code`, `protocol_aoo_code`, `protocol_register_code` (gruppo
+`PROTOCOL_SEGNATURA` di `criteria.ts`, `GET`/`POST /school/protocol-segnatura-settings`), vuote
+all'inizio: il registro non propone codici, perché un codice inventato sarebbe una segnatura
+falsa. Le scrivono il dirigente e il DSGA, responsabili del servizio di protocollo (come
+`protocol.cancel`); le legge il personale. `checkSegnaturaCodes` (dominio) li controlla come
+codici e li scrive come la segnatura (IPA in minuscolo, AOO e registro in maiuscolo).
+Alla registrazione i codici in vigore si copiano sulla riga (`protocol_entries.segnatura_*`,
+tutti o nessuno, senza `GRANT UPDATE`): correggere i codici non riscrive le segnature già date.
+Il vincolo «tutti o nessuno» chiede i tre codici `is not null`, perché in un `CHECK` un confronto
+con `null` passa. Le registrazioni di prima dei codici restano senza segnatura (`null`). La
+registrazione e `GET /protocol/entries/:id` restituiscono `segnatura` (timbro) e `segnaturaXml`;
+gli elenchi solo il timbro; `GET /protocol/entries/:id/segnatura.xml` scarica il file. Di una
+registrazione riservata il timbro lo vede ogni lettore del protocollo, l'XML (oggetto e impronta)
+solo chi la legge. L'XML resta in forma ridotta: va verificato contro lo XSD ufficiale prima di
+scambiare documenti con un'altra AOO (decisione del 2026-10-21).
+
+Da verificare: le registrazioni di prima dei codici restano senza segnatura (timbrarle dopo è una
+scelta della scuola, non una correzione silenziosa); lo XSD ufficiale dell'allegato 6; chi scrive i
+codici (oggi dirigente e DSGA: se una scuola affida il protocollo a un altro responsabile, il gruppo
+si allarga con un ruolo); il timbro testuale (separatore « - » e ordine di PROT-2) diventa un
+parametro della scuola se le scuole ne chiedono un altro.

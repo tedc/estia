@@ -647,3 +647,20 @@ export const EmergencyProtocolSettingsSchema = z.object({
     .refine((r) => new Set(r).size === r.length, 'a role is repeated'),
 });
 export type EmergencyProtocolSettings = z.infer<typeof EmergencyProtocolSettingsSchema>;
+
+const SegnaturaCode = z.string().trim().min(1).max(40).nullable();
+
+/**
+ * The codes of the segnatura di protocollo (PROT-7), as the school has them on IndicePA: codice
+ * IPA of the school, code of its AOO and of the protocol register. Letters, digits and
+ * underscore (422 `invalid_ipa_code`, `invalid_aoo_code`, `invalid_register_code`); `null` =
+ * not set, and until all three are set the entries carry no segnatura. A change applies to the
+ * entries registered after it: each entry keeps the codes it was registered with. Changed by who
+ * answers for the protocol service (the principal, the DSGA).
+ */
+export const ProtocolSegnaturaSettingsSchema = z.object({
+  ipaCode: SegnaturaCode,
+  aooCode: SegnaturaCode,
+  registerCode: SegnaturaCode,
+});
+export type ProtocolSegnaturaSettings = z.infer<typeof ProtocolSegnaturaSettingsSchema>;
