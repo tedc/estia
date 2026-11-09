@@ -29,6 +29,89 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | [INF-2](tasks/INF-2.md) | Contatti per sicurezza e codice di condotta | umano | — (serve l'umano: l'indirizzo) |
 | [INF-3](tasks/INF-3.md) | Nome del progetto | umano | — (serve l'umano: il nome) |
 
+## Punti aperti raccolti il 9/11
+
+Dalle schede chiuse fra l'8 e il 9/11. Sui rami card/fup-* il lavoro va integrato una scheda per volta (unione, migrazione col numero libero, `pnpm check`).
+
+| ID | Scheda | Livello | Chi |
+|----|--------|---------|-----|
+| [FUP-1](tasks/FUP-1.md) | Ore di assenza per materia viste da famiglie e studenti | media | lavoro non committato nella worktree di card/fup-1 |
+| [FUP-2](tasks/FUP-2.md) | Ore per materia nel tabellone e nelle proposte dello scrutinio | media | ramo card/fup-2 pronto, da integrare |
+| [FUP-3](tasks/FUP-3.md) | Statistiche della scuola per materia sulle assenze | media | lavoro non committato nella worktree di card/fup-3 |
+| [FUP-4](tasks/FUP-4.md) | «Nuova comunicazione» sa che cosa può pubblicare la persona | media | ramo card/fup-4 pronto, da integrare |
+| [FUP-5](tasks/FUP-5.md) | Le circolari protocollate seguono le regole di pubblicazione | media | lavoro non committato nella worktree di card/fup-5 |
+| [FUP-6](tasks/FUP-6.md) | Uscite: deroga per singola uscita e accompagnatori in più nel totale richiesto | difficile | ramo card/fup-6 pronto, da integrare |
+| [FUP-7](tasks/FUP-7.md) | Agenda di famiglie e studenti: solo le verifiche del proprio gruppo | media | lavoro non committato nella worktree di card/fup-7 |
+| [FUP-8](tasks/FUP-8.md) | Notifica alla famiglia quando una prova diventa visibile | media | ramo card/fup-8 pronto, da integrare |
+| [FUP-9](tasks/FUP-9.md) | Prova riservata: segreteria, un collega, rilascio ritirato | difficile | ramo card/fup-9 pronto, da integrare |
+| [FUP-10](tasks/FUP-10.md) | E2e web del comodato dei libri e dei codici di attivazione | facile | ramo card/fup-10 pronto, da integrare |
+| [FUP-11](tasks/FUP-11.md) | E2e web del personale: presenze ATA, ore eccedenti, certificati, decreti, allegati | facile | ramo card/fup-11 pronto, da integrare |
+| [FUP-12](tasks/FUP-12.md) | E2e web di MOF, nomine e rendiconto precompilato | facile | ramo card/fup-12 pronto, da integrare |
+| [FUP-13](tasks/FUP-13.md) | E2e web delle famiglie: libretto, permessi, colloqui e pagella | facile | ramo card/fup-13 pronto, da integrare |
+| [FUP-14](tasks/FUP-14.md) | E2e web di stampe e registro su carta | facile | ramo card/fup-14 pronto, da integrare |
+| [FUP-15](tasks/FUP-15.md) | E2e web: modulo pubblico MAD, categorie di nota, monte ore, studente maggiorenne | facile | ramo card/fup-15 pronto, da integrare |
+| [FUP-16](tasks/FUP-16.md) | Schermata per i componenti di un organo collegiale | facile | ramo card/fup-16 pronto, da integrare |
+| [FUP-17](tasks/FUP-17.md) | Ricorso disciplinare dalla webapp della famiglia e schermata per deciderli | media | — |
+| [FUP-18](tasks/FUP-18.md) | Promemoria dei provvedimenti senza presa visione | media | — |
+| [FUP-19](tasks/FUP-19.md) | Elenco delle scadenze dei piani, filtro per plesso, ora del promemoria | media | — |
+| [FUP-20](tasks/FUP-20.md) | Storico delle scelte dello studente maggiorenne e avviso ai genitori | media | — |
+| [FUP-21](tasks/FUP-21.md) | Ore eccedenti nella pagina del docente e supplenze parziali | media | — |
+| [FUP-22](tasks/FUP-22.md) | Proposte di voto in attesa nella scheda «Voti» | facile | — |
+| [FUP-23](tasks/FUP-23.md) | «Collega al registro» e «Manda al registro» nel compositore delle verifiche | media | ramo card/fup-23 pronto, da integrare |
+| [FUP-24](tasks/FUP-24.md) | Scegliere l'aula nella schermata e nell'import dell'orario | media | — |
+| [FUP-25](tasks/FUP-25.md) | Prenotazioni: giorni di chiusura, serie intera, cambio di approvazione | media | — |
+| [FUP-26](tasks/FUP-26.md) | Notifiche alle famiglie: tabellone, colloqui, comodato, richieste | media | — |
+| [FUP-27](tasks/FUP-27.md) | Notifiche al personale: richieste delle famiglie, rinunce, prenotazioni, sportello | media | — |
+| [FUP-28](tasks/FUP-28.md) | Notifiche dei desiderata e dell'orario pubblicato | media | — |
+| [FUP-29](tasks/FUP-29.md) | Giudizio di religione nella pagella e obbligo alla chiusura | media | — |
+| [FUP-30](tasks/FUP-30.md) | Ricalcolo dello scrutinio con studenti e cattedre aggiunti dopo l'apertura | difficile | — |
+| [FUP-31](tasks/FUP-31.md) | Tabellone dell'anno prima dopo il passaggio di classe | facile | — |
+| [FUP-32](tasks/FUP-32.md) | Verbale dello scrutinio: date in italiano e modelli per tipo | media | — |
+| [FUP-33](tasks/FUP-33.md) | Il modulo di convocazione mostra i giorni di preavviso dell'organo | facile | — |
+| [FUP-34](tasks/FUP-34.md) | Firme collegiali: chi vede «Firma come presidente», presenze, segretario | media | — |
+| [FUP-35](tasks/FUP-35.md) | Delibere: voto segreto per tipo di organo e numero legale della seduta | media | — |
+| [FUP-36](tasks/FUP-36.md) | Colloqui generali: annullare un pomeriggio e contare per famiglia | media | — |
+| [FUP-37](tasks/FUP-37.md) | Colloqui online: docente, pomeriggi generali e domini ammessi | media | — |
+| [FUP-38](tasks/FUP-38.md) | Colloqui e pagella: il coordinatore registra la consegna, «avvenuto» si annulla, chi conferma | media | — |
+| [FUP-39](tasks/FUP-39.md) | Supplenze: firme, notifica e presenze degli studenti | media | — |
+| [FUP-40](tasks/FUP-40.md) | Bozza dell'orario: uno scambio non sposta le altre aule | media | — |
+| [FUP-41](tasks/FUP-41.md) | Lezioni contemporanee: gruppi di compresenza e religione nelle prime o ultime ore | difficile | — |
+| [FUP-42](tasks/FUP-42.md) | Monte ore personale: classe mancante, uscite fisse, lettura registrata | media | — |
+| [FUP-43](tasks/FUP-43.md) | La rinuncia ritira dal corso di recupero chi è già iscritto | media | — |
+| [FUP-44](tasks/FUP-44.md) | MAD e convocazioni: un solo flusso con PERS-9 | difficile | — |
+| [FUP-45](tasks/FUP-45.md) | Cancellare i byte dei file quando si cancellano i dati | difficile | — |
+| [FUP-46](tasks/FUP-46.md) | Certificati del personale: annullamento completo | media | — |
+| [FUP-47](tasks/FUP-47.md) | Decreti di assenza: numero di protocollo, rettifica, conteggi | difficile | — |
+| [FUP-48](tasks/FUP-48.md) | Allegati delle domande del personale: dopo la decisione, ufficio, delega scaduta | media | — |
+| [FUP-49](tasks/FUP-49.md) | Domande del personale su carta: annullare, stampare, protocollo, limite di data | difficile | — |
+| [FUP-50](tasks/FUP-50.md) | Deleghe del dirigente: docenti individuati, vicario, gruppo del richiedente, altri poteri | difficile | — |
+| [FUP-51](tasks/FUP-51.md) | Organigramma pubblico: coordinatori, dipartimenti e nomina collegata | media | — |
+| [FUP-52](tasks/FUP-52.md) | Libri adottati: tetti per indirizzo, delibera allegata, prezzo, formato, «da acquistare» | media | — |
+| [FUP-53](tasks/FUP-53.md) | Codici di attivazione dei libri: conservazione e cancellazione | media | — |
+| [FUP-54](tasks/FUP-54.md) | Comodato: copia persa o danneggiata, criteri e stati della scuola | media | — |
+| [FUP-55](tasks/FUP-55.md) | Registro di protocollo di emergenza: annullamento, riservate, CSV, stampa | difficile | — |
+| [FUP-56](tasks/FUP-56.md) | Segnatura di protocollo: schema ufficiale, registrazioni precedenti, chi scrive, timbro | media | — |
+| [FUP-57](tasks/FUP-57.md) | Conservazione del protocollo: riservate oscurate, plessi chiusi, chi cambia i parametri | media | — |
+| [FUP-58](tasks/FUP-58.md) | Piani: GLO, firme e avvisi | media | — |
+| [FUP-59](tasks/FUP-59.md) | Giustificazioni: motivi della scuola, data dell'assenza, libretto | media | — |
+| [FUP-60](tasks/FUP-60.md) | Deleghe e uscite ibride: delega scelta, vecchia rotta, maggiorenne | media | — |
+| [FUP-61](tasks/FUP-61.md) | Registro su carta: argomento del foglio, controllo dell'orario, ruolo, evacuazioni | media | — |
+| [FUP-62](tasks/FUP-62.md) | Rilevatori delle presenze ATA: formati, driver e token | difficile | — |
+| [FUP-63](tasks/FUP-63.md) | Foglio firme mensile e assenze a ore del personale ATA | media | — |
+| [FUP-64](tasks/FUP-64.md) | Documenti pagoPA: codice fiscale, font, modello e Data Matrix | media | — |
+| [FUP-65](tasks/FUP-65.md) | Rimborsi: storno dal partner, mandato e parametri uniti | difficile | — |
+| [FUP-66](tasks/FUP-66.md) | Immagini Docker: peso, digest, indirizzo dell'API | media | — |
+| [FUP-67](tasks/FUP-67.md) | Allegati di prova fuori dal repository | facile | — |
+| [FUP-68](tasks/FUP-68.md) | Client generato: risposte mancanti e rotte di accesso | facile | — |
+| [FUP-69](tasks/FUP-69.md) | Campo numerico dei moduli e schema d'uscita delle impostazioni | facile | — |
+| [FUP-70](tasks/FUP-70.md) | Correzione dell'argomento: presidenza e famiglie | media | — |
+| [FUP-71](tasks/FUP-71.md) | Segnali di rischio: letture registrate e avviso | media | — |
+| [FUP-72](tasks/FUP-72.md) | Strumenti esterni: errori del token e origini ammesse | media | — |
+| [FUP-73](tasks/FUP-73.md) | Moduli, uscite e circolari su carta: scansioni e regole | media | — |
+| [FUP-74](tasks/FUP-74.md) | Rendiconto precompilato: fonti nella nuova voce e date ripetute | media | — |
+| [FUP-75](tasks/FUP-75.md) | Foglio dei flussi ibridi: colonne comuni della data e di chi firma | facile | — |
+| [FUP-76](tasks/FUP-76.md) | Ore di assenza per materia: che cosa conta | media | — |
+
 ## P1
 
 | ID | Scheda | Livello | Chi |

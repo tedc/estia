@@ -1,0 +1,43 @@
+# Punti che può decidere solo una persona
+
+Raccolti il 9/11 dalle schede chiuse fra l'8 e il 9/11: controlli di legge, dirigente, DPO, account esterni.
+
+- Un esperto di diritto amministrativo deve dire se la firma con un tocco di un utente autenticato basta per verbali e tabellone o se serve una firma avanzata o qualificata (CAD artt. 20-21, HYB-7).
+- Un esperto deve stabilire da quando decorre il termine del ricorso disciplinare (dalla decisione o dalla comunicazione) secondo lo Statuto vigente dopo la L. 150/2024 (REG-8).
+- Il collegio dei docenti deve verificare la scala di legge dei giudizi di religione (DPR 122/2009 art. 2) e il DPO se i docenti del consiglio possono vedere chi si avvale dell'IRC (GDPR art. 9).
+- Il DPO deve indicare come il Garante vuole il giudizio sospeso sul tabellone e se esiste un tempo massimo di pubblicazione (SCR-3).
+- Il DPO deve confermare da quale età lo studente decide sui propri dati scolastici e se una scuola può rifiutare la scelta dello studente maggiorenne (GDPR art. 8, FAM-1).
+- Il DPO deve confermare la base normativa della valutazione d'impatto sul rischio di dispersione, se il valore iniziale deve essere il solo coordinatore, se serve la consultazione del Garante (art. 36) e se i riferimenti WP248 e Garante 467/2018 sono in vigore (STAT-1).
+- Il DPO deve fissare conservazione, campi obbligatori e informativa delle MAD, e un esperto deve controllare il testo della dichiarazione (PERS-10).
+- Il dirigente deve decidere se le registrazioni automatiche di protocollo a nome suo sono compatibili con il manuale di gestione della scuola (PERS-10).
+- Il DPO e il referente della sicurezza devono decidere la durata dell'accesso degli strumenti esterni e la registrazione nel trattamento della conservazione dei punti (PRV-2).
+- Il DPO deve valutare l'informativa delle notifiche push, il valore iniziale `generic` per i telefoni condivisi e l'elenco `PUSH_SERVICE_HOSTS`, che è stato scritto a memoria (NOT-3).
+- Una persona deve provare le notifiche push su telefoni e browser veri (Chrome, Firefox, iPhone con il registro sulla schermata Home, NOT-3).
+- Un DSGA deve confermare comporto e fasce retributive, le eccezioni del D.L. 112/2008, le assenze che riducono ferie e anzianità, un eventuale tipo `unpaid_leave` e gli articoli del CCNL citati nei decreti (PERS-12).
+- Un DSGA deve confermare, per le presenze ATA, il termine di recupero dei ritardi, l'autorizzazione preventiva degli straordinari, la lettura della tolleranza, le chiusure prefestive e se i riposi vanno a protocollo (PERS-13).
+- Un DS o un DSGA deve dire se le supplenze si pagano a unità oraria o a minuti con lezioni da 50 minuti, e se le ore di tutor PCTO e le ore liberate si pagano dal fondo (PERS-14, COMP-4).
+- Una persona competente deve decidere se le parole al posto della firma citano correttamente il D.Lgs. 39/1993 o se il CAD chiede firma digitale o sigillo qualificato, se la dicitura dell'art. 40 DPR 445/2000 va anche sulle dichiarazioni e come trattare il bollo (PERS-11).
+- Una persona con certificato deve scegliere e attivare la firma PAdES per decreti e certificati, che il registro non applica da solo (PERS-11, PERS-12).
+- Un esperto del personale deve verificare il formato dei file del SIDI, precedenze e riserve della L. 104/1992, gli effetti di rinuncia e mancata risposta, i completamenti d'orario e l'accettazione oltre il termine (PERS-9).
+- Un DS deve dire se per un'uscita anticipata decisa la mattina servono permessi già firmati dalle famiglie o basta l'avviso (SUB-6).
+- Un esperto deve confermare quali motivi riducono il monte ore per legge (DPR 122/2009 art. 14 c. 7, C.M. 20/2011, TT-2).
+- Un esperto deve verificare la forma della dichiarazione di rinuncia chiesta dall'O.M. 92/2007 art. 7, e se la dichiara da solo lo studente maggiorenne (REC-2).
+- Un esperto deve confermare i tetti di spesa e le riduzioni di legge (DM 43/2012, DM 781/2013) e il tracciato AIE delle adozioni (TXT-1, TXT-4).
+- Un esperto deve stabilire quando il voto negli organi deve essere segreto e se le schede bianche sono voti validamente espressi (D.Lgs. 297/1994, DEL-1).
+- Una persona deve scegliere il conservatore a norma, firmare il contratto e ottenere le credenziali per il driver vero (PROT-1).
+- Un esperto deve verificare, sul documento in vigore di pagoPA, il formato del QR, e la scuola deve ottenere il logo e il modello grafico ufficiali (PAG-3).
+- Il consulente contabile deve dire se un rimborso deve passare dal partner pagoPA e se serve un mandato di pagamento (PAG-6).
+- Una scuola deve verificare le sezioni del PFP e i cinque livelli suggeriti con la nota ministeriale dell'anno, come firma il tutor sportivo e se per il minorenne basta la firma della famiglia (PLAN-8).
+- Un esperto deve dire chi firma il PEI di uno studente maggiorenne secondo il D.I. 182/2020 (PLAN-5).
+- Il collegio dei docenti deve confermare da quanti minuti l'ora persa in parte conta intera e l'impostazione data alle ore di assenza per materia (REG-9).
+- Un DS deve confermare la lettura «dopo la data» per il rilascio di una prova (PRV-1).
+- Una scuola deve confermare se l'approvazione delle uscite deve attendere l'impegno scritto degli accompagnatori anche per le scuole già esistenti (HYB-2).
+- Una persona deve far approvare dalla scuola il testo dei moduli stampati per deleghe, permessi e uscite (HYB-5).
+- Un esperto deve confermare quale valore ha una firma su carta trascritta dalla segreteria nel registro di classe (HYB-11).
+- Una persona deve provare in un browser vero la stampa di foglio firme, verbali, tabellone e moduli, oltre alle e2e in emulazione (HYB-1, HYB-3, HYB-7).
+- Una scuola deve confermare la sezione di Amministrazione trasparente e i tipi di incarico pubblicati di partenza per l'organigramma (ORG-2).
+- Una persona deve confermare i giorni reali di pubblicazione per bandi e graduatorie sulle norme (CONF-7).
+- Una persona deve confermare la ricetta Coolify sul pannello vero e provare il primo avvio del compose di produzione (OPS-1).
+- L'umano deve decidere se pubblicare il client su npm, con quale nome e versione, e se tenere `paths.ts` nel repository o generarlo alla build (CLI-1).
+- L'umano deve decidere chi è il titolare del software per `publiccode.yml` e sostituire i `TODO` di url e contatti (PUB-1).
+- Un DS deve confermare se nell'orario c'è una priorità fra i desiderata dei docenti, e se la scadenza vale come giorno intero (ORA-5).
