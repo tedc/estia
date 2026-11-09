@@ -406,6 +406,11 @@ export const NOTIFICATION_KINDS = [
   'staff_request',
   /** A certificate or a declaration issued to the person (PERS-11): the id only. */
   'staff_certificate',
+  /**
+   * An approved version of a PEI, PDP or PFI that waits for the family's signature (PLAN-4):
+   * only the plan's id, never its kind nor content, which reveal health.
+   */
+  'plan_to_sign',
 ] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 

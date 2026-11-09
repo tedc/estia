@@ -20,6 +20,7 @@ import type {
   MeetingSettings,
   OrganisationSettings,
   PersonalMinutesSettings,
+  PlanSignNoticeSettings,
   PreservationSettings,
   ProtocolSegnaturaSettings,
   PublicOrganigramSettings,
@@ -94,6 +95,7 @@ import {
   DEFAULT_MINUTES_LABELS,
   DEFAULT_MINUTES_TEMPLATE,
   DEFAULT_PERSONAL_MINUTES_POLICY,
+  DEFAULT_PLAN_SIGN_NOTICE_POLICY,
   DEFAULT_PRESERVATION_POLICY,
   DEFAULT_PUBLIC_ORGANIGRAM,
   DEFAULT_PUBLIC_REGISTER_KINDS,
@@ -131,11 +133,13 @@ import {
   knownAnticipationSignature,
   knownClosureKinds,
   knownNoticeByKind,
+  knownPlanKinds,
   type MeetingReminderRule,
   MINUTES_PLACEHOLDERS,
   type MinutesLabels,
   PEOPLE_PUBLISH_RULES,
   type PersonalMinutesPolicy,
+  type PlanSignNoticePolicy,
   type PreservationMode,
   type PreservationPolicy,
   PUSH_DETAILS,
@@ -1417,6 +1421,24 @@ export async function segnaturaCodesOf(tx: TenantTransaction): Promise<Segnatura
   if (!school) return null;
   const { ipaCode, aooCode, registerCode } = PROTOCOL_SEGNATURA.read(school);
   return ipaCode && aooCode && registerCode ? { ipaCode, aooCode, registerCode } : null;
+}
+
+/**
+ * The kinds of plan whose approved version is notified to who signs it (PLAN-4). A kind the
+ * register no longer knows is dropped; the order is the register's.
+ */
+export const PLAN_SIGN_NOTICE: CriteriaGroup<PlanSignNoticeSettings> = {
+  action: 'school.plan_sign_notice_settings',
+  read: (s) => ({ kinds: knownPlanKinds(s.planSignNoticeKinds) }),
+  write: (i) => ({ planSignNoticeKinds: knownPlanKinds(i.kinds) }),
+};
+
+/** The school's choice of the transaction, for `planSignNotified`. */
+export async function planSignNoticeOf(tx: TenantTransaction): Promise<PlanSignNoticePolicy> {
+  const school = await schoolOf(tx);
+  return school
+    ? PLAN_SIGN_NOTICE.read(school)
+    : { kinds: [...DEFAULT_PLAN_SIGN_NOTICE_POLICY.kinds] };
 }
 
 export { schoolOf };

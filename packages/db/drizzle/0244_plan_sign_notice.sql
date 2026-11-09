@@ -1,0 +1,2 @@
+ALTER TYPE "public"."notification_kind" ADD VALUE 'plan_to_sign';--> statement-breakpoint
+ALTER TABLE "schools" ADD COLUMN "plan_sign_notice_kinds" "student_plan_kind"[] DEFAULT '{pei,pdp,pfi}' NOT NULL;

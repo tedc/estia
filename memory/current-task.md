@@ -18,8 +18,8 @@ Titillium Web, colori del Ministero (`#0066CC`, `#003366`), icone Phosphor, cont
 su React Aria in tutte le schermate (`apps/web/src/components/fields.tsx`; negli e2e `pick`,
 `fillDate`, `fillTime` di `apps/web/e2e/fixtures.ts`). Dettagli: `docs/ui-design.md`.
 
-Migrazioni fino a 0243. `pnpm check` verde il 9/11 con il database attivo: dominio 722, db 214,
-api 849, web 19, client 15, script 14. E2e della webapp rilanciati l'8/11 **in dev**, contro API e web già accesi sulla
+Migrazioni fino a 0245. `pnpm check` verde il 9/11 con il database attivo: dominio 725, db 215,
+api 851, web 19, client 15, script 14. E2e della webapp rilanciati l'8/11 **in dev**, contro API e web già accesi sulla
 3101/3100 (`reuseExistingServer`: la build non serve): 60 su 60 con FAM-1 (il registro sul
 telefono di `phone.e2e.ts` a volte fallisce per lo scorrimento laterale con la macchina carica:
 si rilancia da solo). Il commit rilancia `pnpm check` da solo.
@@ -192,7 +192,11 @@ ora di livello umano: repository pubblico, `TODO` di url e contatti, validatore 
 registrazione, `GET protocol/entries/:id/segnatura.xml`; migrazioni 0242-0243 (dopo la 0241 dei
 giorni italiani); aperti: Playwright «protocollo: il DS scrive i codici della segnatura» di
 `admin.e2e.ts` da lanciare con l'API accesa, XSD ufficiale, registrazioni di prima dei codici senza
-segnatura; «Da verificare» in `docs/decisions.md`). Gli e2e web
+segnatura; «Da verificare» in `docs/decisions.md`). PLAN-4 fatta il 9/11 (notifica `plan_to_sign` a chi firma
+una versione approvata di PEI, PDP o PFI, solo l'id; tipi da avvisare scelti dalla presidenza in
+`/school/plan-sign-notice-settings`; `sign()` e l'avviso usano `planSigners`; migrazioni 0244-0245;
+aperti: avviso a ogni fase o solo alla prima, firma dello studente maggiorenne per PEI e PDP; e2e web non di PLAN-4 rossi il 9/11 alle 2:47: SUB-7
+`label-content-name-mismatch` e «bozza dell'orario» di `admin.e2e.ts`). Gli e2e web
 di `admin.e2e.ts` e `teacher.e2e.ts` falliscono (10) solo perché l'API sulla 3101 serve un `dist`
 delle 19:54: riavviarla. Il worker acceso va riavviato dopo la build: chiama
 la funzione nuova della 0168 e `registro_schools_with_pending_convocations()` della 0205.

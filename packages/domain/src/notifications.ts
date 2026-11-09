@@ -109,6 +109,7 @@ export const NOTIFICATION_HEADLINES: Record<NotificationKind, string> = {
   substitution: 'Una supplenza da fare',
   staff_request: 'Una domanda allo sportello del personale',
   staff_certificate: 'Un certificato della segreteria del personale',
+  plan_to_sign: 'Un documento da firmare',
 };
 
 /** The line when the school wants nothing but «there is news» on the lock screen. */

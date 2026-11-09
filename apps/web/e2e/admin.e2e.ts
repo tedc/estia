@@ -566,6 +566,30 @@ test('parametri: la presidenza sceglie le regole della rinuncia ai corsi di recu
   await expect(saved.last()).toBeVisible();
 });
 
+test('parametri: la presidenza sceglie quali documenti da firmare si avvisano', async ({
+  page,
+}) => {
+  await signInWithPassword(page, demo().principalEmail);
+  await page.waitForURL(/\/(oggi|segreteria)$/);
+  await page.goto('/segreteria/parametri');
+  const block = page.getByRole('group', {
+    name: 'Avvisa chi firma quando è approvata una versione di',
+  });
+  const pei = block.getByRole('checkbox', { name: 'PEI' });
+  await expect(pei).toBeChecked();
+  await pei.uncheck({ force: true });
+  await block.locator('xpath=..').getByRole('button', { name: 'Salva' }).click();
+  const saved = page
+    .getByRole('status')
+    .filter({ hasText: 'Avvisi dei documenti da firmare salvati' });
+  await expect(saved).toBeVisible();
+  await expect(pei).not.toBeChecked();
+  await expectAccessible(page);
+  await pei.check({ force: true });
+  await block.locator('xpath=..').getByRole('button', { name: 'Salva' }).click();
+  await expect(saved.last()).toBeVisible();
+});
+
 test('colloqui generali: la presidenza sceglie la regola e apre un pomeriggio', async ({
   page,
 }) => {

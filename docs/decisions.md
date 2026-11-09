@@ -3159,3 +3159,24 @@ scelta della scuola, non una correzione silenziosa); lo XSD ufficiale dell'alleg
 codici (oggi dirigente e DSGA: se una scuola affida il protocollo a un altro responsabile, il gruppo
 si allarga con un ruolo); il timbro testuale (separatore « - » e ordine di PROT-2) diventa un
 parametro della scuola se le scuole ne chiedono un altro.
+
+## 2026-11-08 — Avviso alla famiglia di un documento da firmare (PLAN-4)
+
+Quando una versione di PEI, PDP o PFI è approvata, la notifica `plan_to_sign` (in fondo a
+`NOTIFICATION_KINDS`) va a chi la firma: i tutori che possono agire sul registro (mai chi è escluso
+da un provvedimento del tribunale; per lo studente maggiorenne come ha deciso la scuola e lo
+studente stesso, FAM-1) e lo studente per il suo PFI, come in `POST student-plans/:id/sign`: le due
+strade usano la stessa regola del dominio (`planSigners`), così chi è avvisato è chi può firmare.
+Porta solo l'id del documento e lo studente: mai il tipo né il contenuto, che rivelano la salute
+(dati particolari, art. 9 GDPR); l'email e la schermata delle preferenze dicono solo «Un documento
+da firmare». Il worker ricontrolla alla consegna che il tutore possa ancora agire, come per gli
+altri tipi. Per quali tipi di documento avvisare è una scelta della scuola: molte firmano il PEI su
+carta alla riunione del GLO e non vogliono che la famiglia lo cerchi nel registro. `kinds` in
+`/school/plan-sign-notice-settings` (colonna `schools.plan_sign_notice_kinds`, tutti e tre
+all'inizio), lo cambia la presidenza; un tipo tolto si firma lo stesso, senza avviso. Il modo
+(subito, riepilogo, mai) segue le preferenze della persona e i predefiniti della scuola (CONF-3).
+
+Da verificare: se la famiglia va avvisata a ogni fase (iniziale, verifica intermedia, verifica
+finale) o solo alla prima (oggi a ogni approvazione, perché ogni versione approvata si firma; se
+serve, è un'altra opzione dello stesso gruppo); se lo studente maggiorenne debba firmare, e quindi
+essere avvisato, anche il suo PEI o PDP (oggi solo il PFI: cambiarlo tocca `planSigners`).

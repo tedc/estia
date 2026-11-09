@@ -11,6 +11,7 @@ import { ANTICIPATION_SIGNATURES, SIGNATURE_CHANNELS } from './register';
 import { SUSPENSION_READINGS } from './scrutiny';
 import { DELEGATE_ROLES, STAFF_REQUEST_KINDS } from './staff-requests';
 import { ANNUAL_MINUTES_REASONS } from './student-annual-minutes';
+import { STUDENT_PLAN_KINDS } from './student-plans';
 import { SUPPORT_COURSE_KINDS } from './support';
 import { TEXTBOOK_LOAN_CRITERIA, TEXTBOOK_LOAN_MISSING_ISEE } from './textbooks';
 
@@ -664,3 +665,16 @@ export const ProtocolSegnaturaSettingsSchema = z.object({
   registerCode: SegnaturaCode,
 });
 export type ProtocolSegnaturaSettings = z.infer<typeof ProtocolSegnaturaSettingsSchema>;
+
+/**
+ * Who is told of an approved version of a plan to sign (PLAN-4): the kinds of plan (PEI, PDP,
+ * PFI) whose approval notifies the guardians who may act, and the student for their own PFI.
+ * All three at first; a kind left out is signed without a notice (on paper at the meeting).
+ */
+export const PlanSignNoticeSettingsSchema = z.object({
+  kinds: z
+    .array(z.enum(STUDENT_PLAN_KINDS))
+    .max(STUDENT_PLAN_KINDS.length)
+    .refine((k) => new Set(k).size === k.length, 'each kind once'),
+});
+export type PlanSignNoticeSettings = z.infer<typeof PlanSignNoticeSettingsSchema>;

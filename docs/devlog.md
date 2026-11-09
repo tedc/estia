@@ -5,6 +5,18 @@ Breve: i dettagli stanno nei commit e nei documenti.
 
 
 
+## 2026-11-09: avviso alla famiglia di un documento da firmare (PLAN-4)
+
+Entrato: PLAN-4. All'approvazione di una versione di PEI, PDP o PFI la notifica `plan_to_sign` va
+a chi la firma (tutori che possono agire, lo studente per il suo PFI), solo l'id del documento e lo
+studente; la scuola sceglie per quali tipi avvisare (`/school/plan-sign-notice-settings`, blocco
+«Avviso dei documenti da firmare» in Parametri, scrive la presidenza). All'integrazione `sign()` usa
+la stessa regola del dominio (`planSigners`) invece di una copia; la matrice delle preferenze sale a
+26 (con `staff_certificate` di PERS-11); client rigenerato. Migrazioni 0244-0245. Test: dominio 725
+(+3), db 215 (+1), API 851 (`plan-4.e2e.test.ts` senza skip, 2 casi); e2e web +1, verde in dev (fallivano, non toccati da questa scheda: SUB-7 per
+`label-content-name-mismatch` su un pulsante delle supplenze e la bozza dell'orario di 4ª B). Aperto: avvisare a
+ogni fase o solo alla prima; firma (e avviso) dello studente maggiorenne anche per PEI e PDP.
+
 ## 2026-11-09: segnatura di protocollo con i codici della scuola (PROT-7)
 
 Entrato: PROT-7. Codice IPA, AOO e registro della scuola (`schools.protocol_*_code`,

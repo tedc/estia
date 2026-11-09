@@ -175,6 +175,20 @@ describe.skipIf(!HAS_TEST_DATABASE)('plan cycle: approvals, signatures, GLO, PFI
     expect(await set('2026-10-31')).toMatch(/schools_plan_deadlines_check/);
   });
 
+  it('lets the school choose which approved plans are notified to who signs (PLAN-4)', async () => {
+    const [school] = await withTenant(dbs.app.db, a.school.id, (tx) =>
+      tx.select({ kinds: schools.planSignNoticeKinds }).from(schools),
+    );
+    expect(school?.kinds).toEqual(['pei', 'pdp', 'pfi']);
+    const choose = (planSignNoticeKinds: ('pei' | 'pdp' | 'pfi')[]) =>
+      run((tx) =>
+        tx.update(schools).set({ planSignNoticeKinds }).where(eq(schools.id, a.school.id)),
+      );
+    expect(await choose(['pdp'])).toBe('no error');
+    expect(await choose([])).toBe('no error');
+    expect(await choose(['pei', 'pdp', 'pfi'])).toBe('no error');
+  });
+
   it('keeps another school out', async () => {
     expect(
       await run(

@@ -1709,6 +1709,20 @@
       "when": 1794187551299,
       "tag": "0243_protocol_segnatura_grants",
       "breakpoints": true
+    },
+    {
+      "idx": 244,
+      "version": "7",
+      "when": 1794188129373,
+      "tag": "0244_plan_sign_notice",
+      "breakpoints": true
+    },
+    {
+      "idx": 245,
+      "version": "7",
+      "when": 1794188132962,
+      "tag": "0245_plan_sign_notice_grants",
+      "breakpoints": true
     }
   ]
 }

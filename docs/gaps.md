@@ -40,7 +40,6 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | [ADM-1](tasks/ADM-1.md) | Un DSGA rilegge i flussi della segreteria digitale | umano | — (serve l'umano: un DSGA) |
 | [ORA-7](tasks/ORA-7.md) | Generatore dell'orario per chi usa Argo o Spaggiari: importa ed esporta | difficile | — (all'umano: file di esempio e contatti con Argo e Spaggiari) |
 | [INT-1](tasks/INT-1.md) | Interoperabilità con SIDI, NoiPA e PDND: cosa esiste davvero | umano | — (serve l'umano: credenziali e contatti) |
-| [PLAN-4](tasks/PLAN-4.md) | Notifica alla famiglia di una versione da firmare | difficile | — |
 | [PLAN-5](tasks/PLAN-5.md) | Firma dello studente maggiorenne e dei componenti del GLO | difficile | — |
 | [PLAN-6](tasks/PLAN-6.md) | Promemoria delle scadenze dei piani | difficile | — |
 | [PLAN-8](tasks/PLAN-8.md) | Progetto formativo personalizzato degli studenti-atleti | difficile | — |
@@ -294,6 +293,7 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | PUB-1 (in parte): `publiccode.yml` completo (0.4 + estensione it 1.0, descrizioni it/en, categorie valide, dipendenze, piattaforme) e `pnpm publiccode:check` in `pnpm check` con i test dello script; aperti repository pubblico, `TODO` di url e contatti, validatore ufficiale, catalogo                                                                    | 2026-11-08 |
 | STAT-1: valutazione d'impatto (GDPR art. 35) del rischio di dispersione, da completare e firmare dalla scuola con il DPO; la scuola sceglie chi vede i segnali di rischio di abbandono (docenti della classe, coordinatore e presidenza, presidenza, nessuno); aperti la registrazione delle letture e l'informativa alle famiglie | 2026-11-08 |
 | PROT-7: segnatura di protocollo con codice IPA, AOO e registro scritti dalla scuola (dirigente e DSGA), copiati e fissati su ogni registrazione; timbro, `Segnatura.xml` nel dettaglio e da scaricare | 2026-11-08 |
+| PLAN-4: notifica `plan_to_sign` all'approvazione di una versione di PEI, PDP o PFI a chi la firma (tutori che possono agire, lo studente per il suo PFI), solo l'id; i tipi di documento da avvisare scelti dalla scuola | 2026-11-08 |
 | RES-1: prenotazioni settimanali tutto o niente, risorse con approvazione (in attesa, approvata, rifiutata con motivo), aule nell'orario che bloccano le prenotazioni; durata, settimane, orario e chi approva scelti dalla scuola | 2026-11-08 |
 | NOT-3: notifiche push con Web Push (cifratura e VAPID senza dipendenze), browser per persona in `push_subscriptions` solo verso i servizi push noti; testo sul telefono bloccato (tipo di novità o solo «c'è una novità») scelto dalla scuola | 2026-11-08 |
 | TXT-4: libri adottati per classe sulla pagina pubblica della scuola (solo gli approvati, mai chi li ha proposti) e CSV delle adozioni per librerie ed editori; pubblicare, prezzi, consigliati e separatore scelti dalla scuola | 2026-11-08 |

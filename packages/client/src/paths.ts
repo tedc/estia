@@ -4503,7 +4503,7 @@ export interface Paths {
       query: Record<string, never>;
       body: never;
       response: Array<{
-        kind: 'grade' | 'absence' | 'note' | 'communication' | 'meeting' | 'consent_request' | 'message' | 'payment' | 'invitation' | 'appointment' | 'substitution' | 'staff_request' | 'staff_certificate' | (string & {});
+        kind: 'grade' | 'absence' | 'note' | 'communication' | 'meeting' | 'consent_request' | 'message' | 'payment' | 'invitation' | 'appointment' | 'substitution' | 'staff_request' | 'staff_certificate' | 'plan_to_sign' | (string & {});
         channel: 'email' | 'push' | (string & {});
         mode: 'immediate' | 'digest' | 'off' | (string & {});
       }>;
@@ -4513,7 +4513,7 @@ export interface Paths {
       path: Record<string, never>;
       query: Record<string, never>;
       body: {
-        kind: 'grade' | 'absence' | 'note' | 'communication' | 'meeting' | 'consent_request' | 'message' | 'payment' | 'invitation' | 'appointment' | 'substitution' | 'staff_request' | 'staff_certificate';
+        kind: 'grade' | 'absence' | 'note' | 'communication' | 'meeting' | 'consent_request' | 'message' | 'payment' | 'invitation' | 'appointment' | 'substitution' | 'staff_request' | 'staff_certificate' | 'plan_to_sign';
         channel: 'email' | 'push';
         mode: 'immediate' | 'digest' | 'off';
       };
@@ -4528,7 +4528,7 @@ export interface Paths {
       body: never;
       response: Array<{
         id: string;
-        kind: 'grade' | 'absence' | 'note' | 'communication' | 'meeting' | 'consent_request' | 'message' | 'payment' | 'invitation' | 'appointment' | 'substitution' | 'staff_request' | 'staff_certificate' | (string & {});
+        kind: 'grade' | 'absence' | 'note' | 'communication' | 'meeting' | 'consent_request' | 'message' | 'payment' | 'invitation' | 'appointment' | 'substitution' | 'staff_request' | 'staff_certificate' | 'plan_to_sign' | (string & {});
         channel: 'email' | 'push' | (string & {});
         targetId: string;
         studentId: string | null;
@@ -7294,7 +7294,7 @@ export interface Paths {
       query: Record<string, never>;
       body: never;
       response: Array<{
-        kind: 'grade' | 'absence' | 'note' | 'communication' | 'meeting' | 'consent_request' | 'message' | 'payment' | 'invitation' | 'appointment' | 'substitution' | 'staff_request' | 'staff_certificate' | (string & {});
+        kind: 'grade' | 'absence' | 'note' | 'communication' | 'meeting' | 'consent_request' | 'message' | 'payment' | 'invitation' | 'appointment' | 'substitution' | 'staff_request' | 'staff_certificate' | 'plan_to_sign' | (string & {});
         channel: 'email' | 'push' | (string & {});
         mode: 'immediate' | 'digest' | 'off' | (string & {});
         registerMode: 'immediate' | 'digest' | 'off' | (string & {});
@@ -7306,7 +7306,7 @@ export interface Paths {
       query: Record<string, never>;
       body: {
         defaults: Array<{
-          kind: 'grade' | 'absence' | 'note' | 'communication' | 'meeting' | 'consent_request' | 'message' | 'payment' | 'appointment' | 'substitution' | 'staff_request' | 'staff_certificate';
+          kind: 'grade' | 'absence' | 'note' | 'communication' | 'meeting' | 'consent_request' | 'message' | 'payment' | 'appointment' | 'substitution' | 'staff_request' | 'staff_certificate' | 'plan_to_sign';
           channel: 'email' | 'push';
           mode: 'immediate' | 'digest' | 'off';
         }>;
@@ -7386,6 +7386,26 @@ export interface Paths {
         pdpInitial: string | null;
         pfiInitial: string | null;
         pfiFinal: string | null;
+      };
+      response: unknown;
+    };
+  };
+  '/school/plan-sign-notice-settings': {
+    get: {
+      operationId: 'SchoolSettingsController_planSignNotice';
+      path: Record<string, never>;
+      query: Record<string, never>;
+      body: never;
+      response: {
+        kinds: Array<'pei' | 'pdp' | 'pfi' | (string & {})>;
+      };
+    };
+    post: {
+      operationId: 'SchoolSettingsController_updatePlanSignNotice';
+      path: Record<string, never>;
+      query: Record<string, never>;
+      body: {
+        kinds: Array<'pei' | 'pdp' | 'pfi'>;
       };
       response: unknown;
     };

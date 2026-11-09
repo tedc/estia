@@ -45,6 +45,8 @@ import {
   OrganisationSettingsSchema,
   type PersonalMinutesSettings,
   PersonalMinutesSettingsSchema,
+  type PlanSignNoticeSettings,
+  PlanSignNoticeSettingsSchema,
   type PreservationSettings,
   PreservationSettingsSchema,
   type ProtocolSegnaturaSettings,
@@ -127,6 +129,7 @@ import {
   MEETINGS,
   ORGANISATION,
   PERSONAL_MINUTES,
+  PLAN_SIGN_NOTICE,
   PRESERVATION,
   PROTOCOL_SEGNATURA,
   PUBLIC_ORGANIGRAM,
@@ -841,5 +844,20 @@ export class SchoolSettingsController {
     @Body(new ZodValidationPipe(ProtocolSegnaturaSettingsSchema)) body: ProtocolSegnaturaSettings,
   ) {
     return this.settings.updateCriteria(ctx, PROTOCOL_SEGNATURA, body);
+  }
+
+  /** Which approved plans (PEI, PDP, PFI) are notified to who signs them (PLAN-4). */
+  @Get('plan-sign-notice-settings')
+  @ApiOkResponse({ schema: openApiSchema(PlanSignNoticeSettingsSchema) })
+  planSignNotice(@CurrentSchool() ctx: SchoolContext) {
+    return this.settings.criteria(ctx, PLAN_SIGN_NOTICE);
+  }
+
+  @Post('plan-sign-notice-settings')
+  updatePlanSignNotice(
+    @CurrentSchool() ctx: SchoolContext,
+    @Body(new ZodValidationPipe(PlanSignNoticeSettingsSchema)) body: PlanSignNoticeSettings,
+  ) {
+    return this.settings.updateCriteria(ctx, PLAN_SIGN_NOTICE, body);
   }
 }

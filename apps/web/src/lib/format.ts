@@ -610,6 +610,7 @@ export const NOTIFICATION_KIND_LABELS: Record<string, string> = {
   substitution: 'Una supplenza da fare',
   staff_request: 'Una domanda allo sportello del personale',
   staff_certificate: 'Un certificato della segreteria del personale',
+  plan_to_sign: 'Un documento da firmare',
 };
 
 /** What a push says on the lock screen, as the school chooses (NOT-3). */
