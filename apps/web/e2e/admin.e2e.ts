@@ -768,7 +768,12 @@ test('organi: consiglio di classe convocato, presenze, verbale per punto e delib
   await expectAccessible(page);
   await page.getByRole('button', { name: 'Registra la delibera' }).click();
   await expect(page.getByRole('status').filter({ hasText: /Delibera n\. 1/ })).toBeVisible();
-  await page.getByRole('button', { name: /^Approva il verbale/ }).click();
+  // Signing approves the minutes (HYB-7): here the office records the signed sheet.
+  await page.getByRole('button', { name: 'Firmato su carta' }).click();
+  await page.getByRole('button', { name: 'Registra la firma su carta' }).click();
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Firma su carta registrata' }),
+  ).toBeVisible();
   await expect(page.getByText(/Verbale approvato il/)).toBeVisible();
   await expectAccessible(page);
 });
@@ -862,7 +867,7 @@ test('documenti: il programma svolto parte dagli argomenti firmati e il DS lo ap
   await page.waitForURL(/\/(oggi|segreteria)$/);
   await page.goto('/documenti');
   await page.getByRole('heading', { name: 'Consegnati, da approvare' }).waitFor();
-  await page.getByRole('button', { name: 'Apri' }).first().click();
+  await page.getByRole('button', { name: 'Apri', exact: true }).first().click();
   await page.getByRole('button', { name: 'Approva' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Documento approvato' })).toBeVisible();
 });
@@ -1659,7 +1664,7 @@ test('bozza dell’orario: la presidenza scambia due ore di una classe e ne bloc
   });
 
   await page.goto('/segreteria/orario/generatore');
-  await page.getByRole('button', { name: 'Apri' }).first().click();
+  await page.getByRole('button', { name: 'Apri', exact: true }).first().click();
   // The first class in order is 4ª B, the class of the demo school.
   await expect(
     page.getByRole('table', { name: `Bozza dell’orario: ${school.className}` }),

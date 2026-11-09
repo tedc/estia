@@ -48,7 +48,8 @@ test.describe('registro di classe', () => {
   test('prepara la lista di evacuazione a un orario esatto', async ({ page }) => {
     await page.goto(`/classi/${demo().classId}/evacuazione`);
     await fillTime(page, 'Alle', '10:25');
-    await expect(page.getByText(/3ª ora, alle 10:25/)).toBeVisible();
+    // The printed sheet repeats the hour in its header (HYB-11): check the screen line.
+    await expect(page.getByText(/3ª ora, alle 10:25\. Devono essere/)).toBeVisible();
     await expect(page.getByRole('table')).toBeVisible();
     await expectAccessible(page);
   });
