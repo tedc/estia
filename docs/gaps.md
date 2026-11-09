@@ -60,7 +60,7 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | [PERS-10](tasks/PERS-10.md) | Messe a disposizione (MAD) da un modulo pubblico | difficile | — |
 | [STO-1](tasks/STO-1.md) | Fornitore S3 in UE per gli allegati | umano | — (serve l'umano: la scelta del fornitore in UE) |
 | [MOB-1](tasks/MOB-1.md) | App Capacitor iOS/Android | media | — |
-| [PUB-1](tasks/PUB-1.md) | `publiccode.yml` completo e Developers Italia | media | — |
+| [PUB-1](tasks/PUB-1.md) | `publiccode.yml` completo e Developers Italia | umano | — (fatta in parte l'8/11: serve il repository pubblico, poi validatore e catalogo) |
 | [TS-1](tasks/TS-1.md) | TypeScript 7 | media | — |
 
 ## Chiuse
@@ -292,6 +292,7 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | PERS-13: presenze del personale ATA: orario di servizio a turni e rientri, badge, timbrature dal foglio firme, dal file o dall'API del rilevatore o a mano con motivo, mese compensato nella banca delle ore, riposo compensativo dal credito deciso come le domande dello sportello; foglio, rilevatore, franchigia, straordinario e chiusure libere scelti dalla scuola | 2026-11-08 |
 | CLI-1: client TypeScript generato dall'OpenAPI (`packages/client`, senza dipendenze), corpi e query descritti dagli schemi zod, allegati come byte, test di aggiornamento di `paths.ts`; aperti 272 risposte non descritte, better-auth, npm                                                                                                                   | 2026-11-08 |
 | OPS-1: Dockerfile di produzione per api (con worker e migrazioni) e web (Next.js standalone), utente non root, healthcheck; `docker/compose.production.yml` con ClamAV per l'installazione in proprio; `pnpm docker:check` in `pnpm check`; costruite e avviate con Docker vero; aperti peso dell'immagine api, digest delle immagini di base, ricetta Coolify | 2026-11-08 |
+| PUB-1 (in parte): `publiccode.yml` completo (0.4 + estensione it 1.0, descrizioni it/en, categorie valide, dipendenze, piattaforme) e `pnpm publiccode:check` in `pnpm check` con i test dello script; aperti repository pubblico, `TODO` di url e contatti, validatore ufficiale, catalogo                                                                    | 2026-11-08 |
 | STAT-1: valutazione d'impatto (GDPR art. 35) del rischio di dispersione, da completare e firmare dalla scuola con il DPO; la scuola sceglie chi vede i segnali di rischio di abbandono (docenti della classe, coordinatore e presidenza, presidenza, nessuno); aperti la registrazione delle letture e l'informativa alle famiglie | 2026-11-08 |
 | RES-1: prenotazioni settimanali tutto o niente, risorse con approvazione (in attesa, approvata, rifiutata con motivo), aule nell'orario che bloccano le prenotazioni; durata, settimane, orario e chi approva scelti dalla scuola | 2026-11-08 |
 | NOT-3: notifiche push con Web Push (cifratura e VAPID senza dipendenze), browser per persona in `push_subscriptions` solo verso i servizi push noti; testo sul telefono bloccato (tipo di novità o solo «c'è una novità») scelto dalla scuola | 2026-11-08 |

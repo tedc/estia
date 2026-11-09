@@ -5,6 +5,17 @@ Breve: i dettagli stanno nei commit e nei documenti.
 
 
 
+## 2026-11-08: `publiccode.yml` completo e controllato (PUB-1)
+
+Entrato in parte: PUB-1. `publiccode.yml` completo (standard 0.4 con estensione it 1.0,
+descrizioni it/en, categorie valide al posto di `school-management`, dipendenze, `it.piattaforme`)
+e `pnpm publiccode:check` in coda a `pnpm check` (`scripts/check-publiccode.mjs`, senza rete né
+dipendenze; i `TODO` sono avvisi); procedura in `docs/releasing.md`. Test: 14 in
+`scripts/check-publiccode.test.mjs`, ora dentro `pnpm test`; lo script gira anche da un percorso
+con spazi. Nessuna migrazione. Aperti (umano): repository pubblico e `TODO` di url e contatti,
+validatore ufficiale, iscrizione al catalogo, titolare e codice IPA, categorie da confrontare con
+la lista ufficiale.
+
 ## 2026-11-08: client TypeScript generato dall'OpenAPI (CLI-1)
 
 Entrato: CLI-1. `packages/client`, client TypeScript generato dall'OpenAPI (504 operazioni, 270

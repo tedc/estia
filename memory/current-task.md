@@ -19,7 +19,7 @@ su React Aria in tutte le schermate (`apps/web/src/components/fields.tsx`; negli
 `fillDate`, `fillTime` di `apps/web/e2e/fixtures.ts`). Dettagli: `docs/ui-design.md`.
 
 Migrazioni fino a 0240. `pnpm check` verde il 9/11 con il database attivo: dominio 719, db 210,
-api 838, web 19. E2e della webapp rilanciati l'8/11 **in dev**, contro API e web già accesi sulla
+api 844, web 19, script 14. E2e della webapp rilanciati l'8/11 **in dev**, contro API e web già accesi sulla
 3101/3100 (`reuseExistingServer`: la build non serve): 60 su 60 con FAM-1 (il registro sul
 telefono di `phone.e2e.ts` a volte fallisce per lo scorrimento laterale con la macchina carica:
 si rilancia da solo). Il commit rilancia `pnpm check` da solo.
@@ -184,7 +184,9 @@ per api, worker, migrazioni e web, utente `node`, `docker/compose.production.yml
 dell'immagine api, digest, ricetta Coolify). CLI-1 fatta l'8/11 (client TypeScript `packages/client` generato
 dall'OpenAPI, anche per gli allegati in byte; nessuna migrazione: si resta a 0240; chi cambia le rotte rigenera
 `pnpm --filter @registro/client generate`, in conflitto si rigenera dopo il merge; aperti 272 risposte
-non descritte, better-auth, npm). Gli e2e web
+non descritte, better-auth, npm). PUB-1 fatta in parte l'8/11 (`publiccode.yml` completo,
+`pnpm publiccode:check` in `pnpm check` con 14 test dello script; nessuna migrazione: si resta a 0240;
+ora di livello umano: repository pubblico, `TODO` di url e contatti, validatore ufficiale, catalogo). Gli e2e web
 di `admin.e2e.ts` e `teacher.e2e.ts` falliscono (10) solo perché l'API sulla 3101 serve un `dist`
 delle 19:54: riavviarla. Il worker acceso va riavviato dopo la build: chiama
 la funzione nuova della 0168 e `registro_schools_with_pending_convocations()` della 0205.
@@ -205,7 +207,7 @@ la funzione nuova della 0168 e `registro_schools_with_pending_convocations()` de
    (`docs/plans/2026-10-27-segreteria-digitale.md`): COMP-1, 2 e 3 fatte il 3-4/11 (COMP-4, ore
    precompilate, l'8/11); PERS-8 fatta il 4/11 (fascicolo, `/segreteria/personale/[id]`): PERS-9, 11, 12 e 14 fatte l'8/11;
    ORG-2 (organigramma pubblico). Libri di testo: TXT-1, TXT-2, TXT-3 e TXT-4 fatte. Una migrazione per volta.
-3. Poi, dall'indice `docs/gaps.md`: medie MOB-1, CLI-1, PUB-1, TS-1; le difficili
+3. Poi, dall'indice `docs/gaps.md`: medie MOB-1, TS-1; le difficili
    con le specifiche già scritte.
 
 ## Da seguire sempre: lo strumento delle supplenze della scuola

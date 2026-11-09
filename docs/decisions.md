@@ -3112,3 +3112,22 @@ pubblicazione su npm resta da decidere.
 
 Da verificare: con più schede in parallelo `paths.ts` va in conflitto; si risolve rigenerando
 dopo il merge, mai a mano. Se pesa troppo, l'alternativa è non versionarlo e generarlo nel `build`.
+
+## 2026-11-08 — `publiccode.yml` controllato in `pnpm check`, il validatore ufficiale prima di pubblicare (PUB-1)
+
+Il file per il catalogo Developers Italia segue lo standard 0.4 con l'estensione italiana 1.0.
+`pnpm check` lo controlla senza rete con `scripts/check-publiccode.mjs` (chiavi obbligatorie,
+liste chiuse di categorie e ambiti, lunghezze, file locali), senza dipendenze nuove: il
+validatore ufficiale (publiccode-parser, Go, in Docker) verifica anche gli indirizzi, quindi
+passa solo con il repository pubblico, e resta il controllo di riferimento prima della
+pubblicazione (`docs/releasing.md`). I valori che servono all'umano (indirizzo del repository,
+contatti) restano `TODO` e sono avvisi, non errori. Categorie scelte: `learning-management-system`,
+`communications`, `document-management`, `data-collection` (la lista non ha una voce per i
+registri scolastici); `it.piattaforme` dichiara SPID, CIE e pagoPA, non ANPR né app IO. Il
+lettore YAML dello script è provato da `scripts/check-publiccode.test.mjs`, che gira in `pnpm test`.
+
+Da verificare: titolare del software (PA con `it.riuso.codiceIPA` o persona/azienda);
+`maintenance.type` (internal, contract o community); `legal.mainCopyrightOwner`; SPID, CIE e
+pagoPA a `true` senza adesione (AUTH-4, PAG-1): se il catalogo vuole solo integrazioni in
+produzione vanno a `false`; categorie dello script contro
+https://yml.publiccode.tools/categories-list.html; se il catalogo chiede lo standard 0.5.

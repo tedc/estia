@@ -9,14 +9,15 @@
   "scripts": {
     "build": "turbo run build",
     "dev": "turbo run dev",
-    "test": "turbo run test",
+    "test": "turbo run test && vitest run --dir scripts",
     "typecheck": "turbo run typecheck",
     "lint": "biome check .",
     "format": "biome format --write .",
     "layers": "depcruise apps/*/src packages/*/src --config .dependency-cruiser.cjs",
     "docs:check": "node scripts/check-doc-paths.mjs",
     "docker:check": "node scripts/check-dockerfiles.mjs",
-    "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm layers && pnpm docs:check && pnpm docker:check",
+    "publiccode:check": "node scripts/check-publiccode.mjs",
+    "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm layers && pnpm docs:check && pnpm docker:check && pnpm publiccode:check",
     "prepare": "git config core.hooksPath .githooks || true"
   },
   "devDependencies": {

@@ -1,31 +1,147 @@
-# Bozza per il catalogo Developers Italia: da completare prima della pubblicazione (docs/gaps.md).
+# publiccode.yml for the Developers Italia catalogue (https://developers.italia.it).
+# Standard: https://yml.publiccode.tools (version 0.4, Italian extension 1.0).
+# Checked offline by `pnpm publiccode:check` (scripts/check-publiccode.mjs); the official
+# validator and the catalogue listing are described in docs/releasing.md.
+# The values marked TODO need the human: repository URL, maintainer contacts, copyright owner.
 publiccodeYmlVersion: "0.4"
+
 name: Registro
 url: "https://github.com/TODO/registro"
+logo: apps/web/public/icon.svg
+
 platforms:
   - web
+
 categories:
-  - school-management
-developmentStatus: concept
+  - learning-management-system
+  - communications
+  - document-management
+  - data-collection
+
+developmentStatus: development
 softwareType: standalone/web
+
+intendedAudience:
+  scope:
+    - education
+  countries:
+    - it
+
 description:
   it:
-    shortDescription: Registro elettronico open source per le scuole italiane.
+    localisedName: Registro elettronico
+    genericName: Registro elettronico
+    shortDescription: >-
+      Registro elettronico open source per le scuole superiori italiane: voti, assenze,
+      argomenti delle lezioni, famiglie, scrutini.
     longDescription: >
-      Registro elettronico open source per le scuole secondarie di secondo grado: voti,
-      assenze, argomenti delle lezioni, comunicazioni con le famiglie. API pubbliche,
-      installabile in proprio o usabile come servizio. In fase di sviluppo.
+      Registro elettronico open source (AGPL-3.0) per le scuole secondarie di secondo grado
+      italiane, costruito attorno al lavoro quotidiano dei docenti e pensato per essere
+      installato in proprio dalla scuola oppure usato come servizio.
+
+
+      Il docente firma le lezioni e scrive gli argomenti, registra voti, assenze, ritardi,
+      uscite e note disciplinari, prepara le proposte di voto e partecipa agli scrutini. Le
+      famiglie e gli studenti consultano voti, assenze e comunicazioni, giustificano, prenotano
+      i colloqui e ricevono le notifiche; lo studente maggiorenne decide cosa vedono ancora i
+      genitori. La presidenza gestisce orario, supplenze, circolari, delibere, albo e
+      statistiche; la segreteria trova personale, protocollo, documenti e pagamenti.
+
+
+      Il registro ha valore di atto pubblico: voti, assenze e firme non si cancellano e non si
+      sovrascrivono, si annullano con motivo, autore e data, e ogni azione resta nel registro
+      delle operazioni. I dati di ogni scuola sono isolati a livello di database (Row Level
+      Security di PostgreSQL). Le scelte che una scuola può fare in modo diverso, come soglie,
+      ordini, priorità e categorie, sono parametri della scuola con un valore iniziale.
+
+
+      Tutte le funzioni passano da un'unica API REST documentata con OpenAPI, la stessa usata
+      dall'applicazione web installabile (PWA), dalle integrazioni e dagli assistenti AI, che
+      propongono soltanto: decide sempre una persona. Accesso con password, SPID e CIE;
+      interfaccia conforme alle linee guida di design per i servizi della PA e alle WCAG 2.1 AA.
+
+
+      Il progetto è in sviluppo e non è ancora usato da una scuola.
+    documentation: "https://github.com/TODO/registro/tree/main/docs"
+    apiDocumentation: "https://github.com/TODO/registro/blob/main/docs/api.md"
     features:
+      - Firma delle lezioni e argomenti svolti
+      - Voti, medie e proposte di voto per lo scrutinio
+      - Assenze, ritardi, uscite anticipate e giustificazioni
+      - Note disciplinari e provvedimenti
+      - Scrutini, tabellone e pagelle
+      - Area famiglie e studenti con colloqui e notifiche
+      - Orario, supplenze e sostituzioni
+      - Circolari, delibere, albo e protocollo
+      - Avvisi di pagamento pagoPA
+      - Accesso con password, SPID e CIE
+      - Atti mai cancellati, solo annullati, con registro delle operazioni
       - Isolamento dei dati tra scuole a livello di database
-      - API pubbliche documentate con OpenAPI
-      - Applicazione web installabile (PWA)
+      - API REST pubbliche documentate con OpenAPI
+      - Applicazione web installabile (PWA) accessibile WCAG 2.1 AA
+      - Parametri per scuola al posto di scelte fisse nel codice
+  en:
+    localisedName: Electronic school register
+    genericName: School register
+    shortDescription: >-
+      Open source electronic register for Italian upper secondary schools: grades, absences,
+      lesson topics, families, end-of-term assessments.
+    longDescription: >
+      Open source (AGPL-3.0) electronic register for Italian upper secondary schools, built
+      around the daily work of teachers, to be self-hosted by a school or used as a service.
+
+
+      Teachers sign their lessons and record topics, grades, absences, late arrivals, early
+      exits and disciplinary notes, prepare grade proposals and take part in the end-of-term
+      assessment. Families and students read grades, absences and notices, justify absences,
+      book meetings and receive notifications. The head teacher manages the timetable,
+      substitutions, circulars, resolutions and statistics; the office manages staff,
+      registry, documents and payments.
+
+
+      Register entries are public records: they are never deleted or overwritten, only
+      cancelled with reason, author and date, and every action is audited. The data of each
+      school is isolated in the database (PostgreSQL Row Level Security). Choices a school may
+      make differently are per-school settings with a default value. Everything goes through
+      one public REST API documented with OpenAPI. The project is under development and not
+      yet used by a school.
+    features:
+      - Lesson signatures and topics
+      - Grades, averages and grade proposals
+      - Absences, late arrivals, early exits and justifications
+      - End-of-term assessment and report cards
+      - Family and student area
+      - Timetable and substitutions
+      - Login with password, SPID and CIE
+      - Public REST API documented with OpenAPI
+
 legal:
   license: AGPL-3.0-or-later
+
 maintenance:
   type: internal
   contacts:
-    - name: Da definire
+    - name: TODO
+
 localisation:
   localisationReady: false
   availableLanguages:
     - it
+
+dependsOn:
+  open:
+    - name: PostgreSQL
+      versionMin: "18"
+      optional: false
+    - name: Node.js
+      versionMin: "22"
+      optional: false
+
+it:
+  countryExtensionVersion: "1.0"
+  piattaforme:
+    spid: true
+    cie: true
+    anpr: false
+    pagopa: true
+    io: false
