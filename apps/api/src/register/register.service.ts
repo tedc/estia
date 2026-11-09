@@ -39,6 +39,7 @@ import {
   type AttendanceAuthorisation,
   anticipationSigning,
   checkHomeworkDue,
+  checkSportMotive,
   checkTopicCorrection,
   DEFAULT_GRADE_SCALE,
   formatClock,
@@ -78,7 +79,12 @@ import { familyOf, notify } from '../common/notify';
 import { linkDeliberation, requireAuthorisingDeliberation } from '../deliberations/authorising';
 import { activeCategoryOf, categoriesById, toNote } from '../notes/note-categories.service';
 import type { SchoolContext } from '../school-context/school-context';
-import { coverOptionsOf, topicCorrectionDaysOf } from '../school-settings/criteria';
+import {
+  coverOptionsOf,
+  studentAthleteOptionsOf,
+  topicCorrectionDaysOf,
+} from '../school-settings/criteria';
+import { isStudentAthleteOn } from '../student-athletes/student-athletes.service';
 import { classHoursOn } from '../timetable/day-hours';
 import { tripHoursOfStudents } from '../trips/trip-days';
 import { cancellationBy, cancellationOf, type Tx } from './cancellation';
@@ -731,14 +737,35 @@ export class RegisterService {
         );
       if (existing.length > 0)
         throw badRequest('already_justified', 'L’evento è già giustificato.');
+      // A sporting motive (PLAN-8): for a recognised student-athlete, if the school says so.
+      if (input.motive) {
+        const motiveCheck = checkSportMotive({
+          motive: input.motive,
+          athlete: await isStudentAthleteOn(tx, event.studentId, event.date),
+          options: await studentAthleteOptionsOf(tx),
+        });
+        if (!motiveCheck.ok)
+          throw unprocessable(
+            'not_student_athlete',
+            'Il motivo sportivo è per gli studenti-atleti riconosciuti dalla scuola.',
+          );
+      }
       await tx.insert(justifications).values({
         id,
         schoolId: ctx.schoolId,
         attendanceEventId: event.id,
         justifiedBy: ctx.userId,
         reason: input.reason,
+        motive: input.motive ?? null,
       });
-      return { result: { id }, record: { action: 'justification.create', targetId: id } };
+      return {
+        result: { id },
+        record: {
+          action: 'justification.create',
+          targetId: id,
+          ...(input.motive ? { details: { motive: input.motive } } : {}),
+        },
+      };
     });
   }
 

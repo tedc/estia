@@ -23,7 +23,9 @@ import {
   type ExpectedHour,
   entriesOn,
   isValidOn,
+  type JustificationMotive,
   studentRiskReasons,
+  suggestsDerogation,
   unsignedHours,
   weightedAverage,
 } from '@registro/domain';
@@ -33,7 +35,7 @@ import { requireAnyRole, STAFF_ROLES, teachingsOn, todayInItaly } from '../commo
 import { SchoolActions } from '../common/actions';
 import { absencesOn } from '../cover/cover.service';
 import type { SchoolContext } from '../school-context/school-context';
-import { coverOptionsOf } from '../school-settings/criteria';
+import { coverOptionsOf, studentAthleteOptionsOf } from '../school-settings/criteria';
 import { gradeSettingsOf } from '../school-settings/school-settings.service';
 import { yearValidity } from '../students/validity';
 import { tripCompanionAbsences, tripHoursOfClasses } from '../trips/trip-days';
@@ -313,6 +315,7 @@ export class TodayService {
         ),
       )
       .orderBy(asc(attendanceEvents.date));
+    const options = await studentAthleteOptionsOf(tx);
     return rows.map((r) => ({
       justificationId: r.justification.id,
       attendanceEventId: r.event.id,
@@ -323,6 +326,11 @@ export class TodayService {
       eventDate: r.event.date,
       eventKind: r.event.kind,
       reason: r.justification.reason,
+      motive: r.justification.motive,
+      suggestsDerogation: suggestsDerogation(
+        r.justification.motive as JustificationMotive | null,
+        options,
+      ),
       justifiedAt: r.justification.createdAt.toISOString(),
     }));
   }

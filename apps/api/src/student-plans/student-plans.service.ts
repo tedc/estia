@@ -33,6 +33,7 @@ import {
 import { SchoolActions } from '../common/actions';
 import { badRequest, forbidden, notFound, unprocessable } from '../common/api-errors';
 import type { SchoolContext } from '../school-context/school-context';
+import { isStudentAthleteIn } from '../student-athletes/student-athletes.service';
 import { approvalsOf, enrollmentInYear, planVersions, studentIsAdult } from './plan-queries';
 
 /**
@@ -49,6 +50,7 @@ export class StudentPlansService {
       pei: [...PLAN_SECTIONS.pei],
       pdp: [...PLAN_SECTIONS.pdp],
       pfi: [...PLAN_SECTIONS.pfi],
+      pfp: [...PLAN_SECTIONS.pfp],
     };
   }
 
@@ -159,6 +161,11 @@ export class StudentPlansService {
           'pfi_not_vocational',
           'Il PFI è degli studenti di un indirizzo professionale in quell’anno.',
         );
+      if (input.kind === 'pfp' && !(await isStudentAthleteIn(tx, studentId, year.id)))
+        throw unprocessable(
+          'pfp_not_athlete',
+          'Il PFP è degli studenti-atleti riconosciuti dalla scuola per quell’anno.',
+        );
       const existing = await tx
         .select({ version: studentPlans.version })
         .from(studentPlans)
@@ -253,7 +260,7 @@ export class StudentPlansService {
   }
 }
 
-/** The kinds of plan this person may read for the student (the student: the PFI, all once of age). */
+/** The kinds of plan this person may read for the student (the student: PFI and PFP, all once of age). */
 function readableKinds(relation: StudentRelation, studentIsAdult: boolean): StudentPlanKind[] {
   return STUDENT_PLAN_KINDS.filter((kind) => planAccess(relation, kind, studentIsAdult) !== 'none');
 }

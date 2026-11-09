@@ -179,7 +179,7 @@ describe.skipIf(!HAS_TEST_DATABASE)('plan cycle: approvals, signatures, GLO, PFI
     const [school] = await withTenant(dbs.app.db, a.school.id, (tx) =>
       tx.select({ kinds: schools.planSignNoticeKinds }).from(schools),
     );
-    expect(school?.kinds).toEqual(['pei', 'pdp', 'pfi']);
+    expect(school?.kinds).toEqual(['pei', 'pdp', 'pfi', 'pfp']);
     const choose = (planSignNoticeKinds: ('pei' | 'pdp' | 'pfi')[]) =>
       run((tx) =>
         tx.update(schools).set({ planSignNoticeKinds }).where(eq(schools.id, a.school.id)),

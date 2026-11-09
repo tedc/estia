@@ -40,6 +40,7 @@ browser con il cookie di sessione. Leggi questo file, poi solo i file della sche
 | `src/app/(app)/organi`, `organi/sedute/[id]`                                    | organi collegiali; la seduta con presenze, verbale e delibere                                                                  |
 | `src/app/(app)/personale`                                                       | sportello del personale (le mie domande, `desiderata` per l'orario); si decide in `/segreteria/personale`                      |
 | `src/app/(app)/messaggi`, `uscite`, `recupero`, `pfi`, `documenti`              | messaggi, uscite e viaggi, recupero, PFI, documenti del docente                                                                |
+| `src/app/(app)/studenti-atleti`                                                 | studenti-atleti con tutor e PFP (riconoscimento della presidenza)                                                              |
 | `src/app/(app)/statistiche`, `prenotazioni`, `libri`, `competenze`, `notifiche` | statistiche, aule, libri di testo, certificazione, preferenze                                                                  |
 | `src/app/(app)/famiglia/[sid]/*`                                                | area di genitori e studenti, prima il telefono                                                                                 |
 | `src/app/(app)/collega`, `strumenti`                                            | consenso OAuth a uno strumento della scuola; voti proposti da confermare e accessi (PRV-2)                                     |
@@ -75,7 +76,7 @@ volta; dopo una modifica di questi elenchi chiama `reload()` della sessione.
 | `src/components/agenda-week.tsx`       | settimana con verifiche e compiti                                   |
 | `src/components/timetable-grid.tsx`    | orario settimanale come tabella                                     |
 | `src/components/student-grades.tsx`    | voti per materia con media e andamento                              |
-| `src/components/plan-view.tsx`         | PEI, PDP e PFI con versioni, misure, approvazione e firma           |
+| `src/components/plan-view.tsx`         | PEI, PDP, PFI e PFP con versioni, misure, approvazione e firma      |
 | `src/components/family.tsx`            | dati della famiglia, `JustifyForm`                                  |
 | `src/components/palette.tsx`           | `useCommands(comandi, parser)`: comandi della pagina in ⌘K          |
 | `src/components/coming-soon.tsx`       | pagina in attesa della sua API                                      |

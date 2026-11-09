@@ -3230,3 +3230,32 @@ riscrive le scadenze lasciate al registro.
 **Da verificare** con la scuola: i 14 giorni e i destinatari di partenza; con più referenti per
 l'inclusione (per plesso) oggi li avvisa tutti.
 
+### 2026-11-08 — PFP degli studenti-atleti: riconoscimento, tutor e motivo sportivo (PLAN-8)
+
+Il PFP è un tipo nuovo di piano (`pfp` in `student_plan_kind`): stesse versioni, approvazione
+del consiglio di classe e firma della famiglia del PFI, nessun dato sanitario, lo legge e lo
+firma anche lo studente (`sharedWithStudent`, che vale anche per l'avviso `plan_to_sign` di
+PLAN-4 e per la firma del maggiorenne di PLAN-5). Si scrive solo per uno studente che la
+presidenza ha riconosciuto studente-atleta per l'anno (`student_athletes`): disciplina, livello,
+tutor scolastico (docente della classe, come il tutor del PFI) e tutor sportivo esterno con nome e
+società soltanto, senza account né accesso al registro (minimizzazione; il nome resta fuori da
+`audit_log`). Le misure (assenze per gare e allenamenti, verifiche programmate, didattica a
+distanza) sono sezioni del PFP scritte dal consiglio, non misure compensative o dispensative.
+Le scelte che dipendono dalla nota annuale del Ministero o dal collegio sono della scuola
+(`GET/POST school/student-athlete-settings`, blocco in Parametri): i livelli sportivi accettati (il
+registro ne suggerisce cinque), se il motivo sportivo della giustificazione è solo per gli
+studenti-atleti riconosciuti (predefinito sì) e per quali motivi si propone la deroga al
+coordinatore (predefinito: la gara, non l'allenamento). La deroga resta una decisione del
+coordinatore o della presidenza nell'accettazione, come prima. Quali motivi offrire nel modulo
+della famiglia lo dice l'API (`GET students/:id/justification-motives?date=`, con la stessa regola
+di `POST justifications`), non la webapp: così la scelta della scuola vale anche nel modulo e un
+riconoscimento di un altro anno non offre un motivo che poi verrebbe rifiutato. Il PFP entra tra i
+tipi avvisati di `plan_sign_notice_kinds` per le scuole nuove (predefinito `{pei,pdp,pfi,pfp}`);
+una scuola già creata lo aggiunge in Parametri.
+
+**Da verificare**: le sezioni del PFP e i cinque livelli suggeriti con la nota ministeriale
+dell'anno; la firma del tutor sportivo (oggi sul documento cartaceo o sulla piattaforma
+ministeriale); se per il minorenne basta la firma della famiglia; nessuna scadenza del PFP tra le
+scadenze dei piani (la data la fissa la nota); le deroghe le delibera il collegio (DPR 122/2009,
+art. 14, c. 7). I motivi fissi del modulo (`REASONS` in `apps/web/src/components/family.tsx`)
+restano nel codice: scheda nuova per farli diventare un parametro della scuola.

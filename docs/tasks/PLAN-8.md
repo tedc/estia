@@ -4,6 +4,7 @@
 - Area: Piani personalizzati
 - Livello: difficile
 - Chi: —
+- Fatto il 8/11: tipo `pfp`, `student_athletes` con tutor scolastico e sportivo, `/studenti-atleti`, motivo sportivo della giustificazione e scelte della scuola in Parametri (migrazioni 0250-0252; il modulo della famiglia offre i motivi che dice l'API, `GET students/:id/justification-motives`).
 - File: `packages/contracts/src/student-plans.ts` e `packages/domain/src/vocabulary.ts` (valore
   nuovo `pfp` in `STUDENT_PLAN_KINDS`), una migrazione che aggiunge il valore all'enum
   `student_plan_kind`, `apps/api/src/student-plans/`, `apps/web/src/components/plan-view.tsx`

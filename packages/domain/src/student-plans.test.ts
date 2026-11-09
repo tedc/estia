@@ -13,6 +13,7 @@ import {
   measuresInForce,
   milestoneStatus,
   nextPlanVersion,
+  PLAN_APPROVING_BODY,
   PLAN_REMINDER_RECIPIENTS,
   PLAN_SECTIONS,
   type PlanVersionRef,
@@ -84,6 +85,15 @@ describe('planAccess', () => {
     expect(planAccess('self')).toBe('none');
     expect(planAccess('self', 'pei')).toBe('none');
     expect(planAccess('none')).toBe('none');
+  });
+
+  it('lets the student read their own PFP, approved by the class council', () => {
+    expect(planAccess('self', 'pfp')).toBe('read');
+    expect(planAccess('none', 'pfp')).toBe('none');
+    expect(PLAN_APPROVING_BODY.pfp).toBe('class_council');
+    expect(PLAN_SECTIONS.pfp.map((s) => s.key)).toEqual(
+      expect.arrayContaining(['frequenza_assenze', 'verifiche_programmate', 'didattica_distanza']),
+    );
   });
 
   it('lets the student read their own PFI', () => {
@@ -217,12 +227,13 @@ describe('plan deadlines', () => {
 });
 
 describe('plan sign notice (PLAN-4)', () => {
-  it('tells the guardians, and the student for their own PFI', () => {
+  it('tells the guardians, and the student for their own PFI or PFP', () => {
     expect(planSigners('pei')).toEqual(['guardian']);
     expect(planSigners('pdp')).toEqual(['guardian']);
     expect(planSigners('pfi')).toEqual(['guardian', 'student']);
+    expect(planSigners('pfp')).toEqual(['guardian', 'student']);
     expect(planSignNotified('pdp')).toEqual(['guardian']);
-    expect(DEFAULT_PLAN_SIGN_NOTICE_POLICY.kinds).toEqual(['pei', 'pdp', 'pfi']);
+    expect(DEFAULT_PLAN_SIGN_NOTICE_POLICY.kinds).toEqual(['pei', 'pdp', 'pfi', 'pfp']);
   });
 
   it('tells nobody for a kind the school left out', () => {

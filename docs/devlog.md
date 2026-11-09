@@ -5,6 +5,26 @@ Breve: i dettagli stanno nei commit e nei documenti.
 
 
 
+## 2026-11-09: PFP degli studenti-atleti (PLAN-8)
+
+Entrato: PLAN-8. Tipo di piano `pfp` (versioni, approvazione del consiglio, firma della famiglia e
+dello studente come il PFI), `student_athletes` (prefisso `ath`) con disciplina, livello della
+scuola, tutor scolastico e tutor sportivo esterno senza accesso, `/studenti-atleti` come i tutorati
+PFI con lo stato del PFP, motivo sportivo della giustificazione (`motive`) con deroga proposta al
+coordinatore, scelte della scuola in Parametri (`GET/POST school/student-athlete-settings`). All'integrazione,
+dalla revisione: i motivi del modulo della famiglia li dice l'API (`GET
+students/:id/justification-motives?date=`, regola `sportMotivesOffered` del dominio), così la scelta
+«motivo per tutti» vale anche nella webapp e un riconoscimento di un altro anno non offre un motivo
+rifiutato; la webapp usa `JUSTIFICATION_MOTIVES` dei contratti invece di copie. Unione con
+PLAN-4/5/6: lo studente firma e riceve l'avviso anche per il PFP (`sharedWithStudent` in
+`planSigners`, `planAccess`, `planSignerRole`), `plan_sign_notice_kinds` parte con `pfp` per le
+scuole nuove, il referente per l'inclusione riceve i promemoria solo di PEI e PDP. Corretto l'e2e
+che chiamava `/today` invece di `/me/today`; client rigenerato. Migrazioni 0250-0252 (il valore
+dell'enum in una migrazione sua). Test: dominio 744, db 227, API 869, web 19, client 15. E2e web non
+lanciati (API non accesa sulla 3101). Aperto: firma del tutor sportivo, sezioni e livelli da
+verificare con la nota dell'anno, motivi fissi `REASONS` del modulo da portare in un parametro,
+scuole già create senza `pfp` tra i tipi avvisati.
+
 ## 2026-11-09: promemoria delle scadenze dei piani (PLAN-6)
 
 Entrato: PLAN-6. `reminderDue`/`reminderRecipientsFor` nel dominio, tipo di notifica

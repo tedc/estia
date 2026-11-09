@@ -388,6 +388,8 @@ export const justifications = pgTable(
       .notNull()
       .references(() => users.id),
     reason: text('reason').notNull(),
+    // A dedicated motive beside the text (JUSTIFICATION_MOTIVES of the domain), null = ordinary.
+    motive: text('motive'),
     countsAsDerogation: boolean('counts_as_derogation').notNull().default(false),
     acceptedBy: text('accepted_by').references(() => users.id),
     acceptedAt: timestamp('accepted_at', { withTimezone: true }),
@@ -395,6 +397,10 @@ export const justifications = pgTable(
   },
   (t) => [
     tenantKey('justifications', t),
+    check(
+      'justifications_motive_check',
+      sql`${t.motive} is null or ${t.motive} in ('sport_competition', 'sport_training')`,
+    ),
     sameSchool(
       'justifications_event_fk',
       { schoolId: t.schoolId, column: t.attendanceEventId },

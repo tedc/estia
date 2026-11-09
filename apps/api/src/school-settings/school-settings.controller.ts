@@ -87,6 +87,10 @@ import {
   StaffDeciderSettingsSchema,
   type StaffLeaveSettings,
   StaffLeaveSettingsSchema,
+  type StudentAthleteSettings,
+  StudentAthleteSettingsSchema,
+  type StudentAthleteSettingsView,
+  StudentAthleteSettingsViewSchema,
   type SubstitutionSignatureSettings,
   SubstitutionSignatureSettingsSchema,
   type TabelloneSettings,
@@ -102,7 +106,7 @@ import {
   type TripSettings,
   TripSettingsSchema,
 } from '@registro/contracts';
-import { DEFAULT_RELIGION_JUDGEMENT_SCALE } from '@registro/domain';
+import { DEFAULT_RELIGION_JUDGEMENT_SCALE, DEFAULT_SPORT_LEVELS } from '@registro/domain';
 import { openApiSchema } from '../common/openapi-schema';
 import { ZodValidationPipe } from '../common/zod-validation.pipe';
 import type { SchoolContext } from '../school-context/school-context';
@@ -148,6 +152,7 @@ import {
   STAFF_CERTIFICATES,
   STAFF_DECIDERS,
   STAFF_LEAVE,
+  STUDENT_ATHLETES,
   SUBSTITUTION_SIGNATURES,
   TABELLONE,
   TEXTBOOK_CAPS,
@@ -877,5 +882,21 @@ export class SchoolSettingsController {
     @Body(new ZodValidationPipe(PlanSignatureSettingsSchema)) body: PlanSignatureSettings,
   ) {
     return this.settings.updateCriteria(ctx, PLAN_SIGNATURES, body);
+  }
+
+  /** Student-athletes (PLAN-8): sporting levels, sporting motive, derogation proposed for. */
+  @Get('student-athlete-settings')
+  @ApiOkResponse({ schema: openApiSchema(StudentAthleteSettingsViewSchema) })
+  async studentAthletes(@CurrentSchool() ctx: SchoolContext): Promise<StudentAthleteSettingsView> {
+    const settings = await this.settings.criteria(ctx, STUDENT_ATHLETES);
+    return { ...settings, defaults: { sportLevels: [...DEFAULT_SPORT_LEVELS] } };
+  }
+
+  @Post('student-athlete-settings')
+  updateStudentAthletes(
+    @CurrentSchool() ctx: SchoolContext,
+    @Body(new ZodValidationPipe(StudentAthleteSettingsSchema)) body: StudentAthleteSettings,
+  ) {
+    return this.settings.updateCriteria(ctx, STUDENT_ATHLETES, body);
   }
 }

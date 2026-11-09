@@ -246,9 +246,15 @@ export const AttendanceEventSchema = z.object({
   cancellation: CancellationSchema,
 });
 
+// Kept in sync with packages/domain/src/vocabulary.ts (a test in apps/api checks it).
+/** A dedicated motive beside the text: a competition or a training of a student-athlete. */
+export const JUSTIFICATION_MOTIVES = ['sport_competition', 'sport_training'] as const;
+
 export const CreateJustificationSchema = z.object({
   attendanceEventId: idOf('absence'),
   reason: z.string().trim().min(3).max(1000),
+  /** Left out: an ordinary justification. Clients tolerate motives they do not know. */
+  motive: z.enum(JUSTIFICATION_MOTIVES).optional(),
 });
 export const AcceptJustificationSchema = z
   .object({

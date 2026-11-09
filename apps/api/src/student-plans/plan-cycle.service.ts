@@ -166,9 +166,9 @@ export class PlanCycleService {
 
   /**
    * A guardian takes an approved version (acknowledges or signs it), once; the student does it for
-   * their own PFI and, once of age, for every plan of theirs (`role: 'self'`); the guardians of a
-   * student of age too if the school says so (`planSignerRole`). Who, on whose behalf and when are
-   * kept.
+   * their own PFI or PFP and, once of age, for every plan of theirs (`role: 'self'`); the guardians
+   * of a student of age too if the school says so (`planSignerRole`). Who, on whose behalf and when
+   * are kept.
    */
   sign(ctx: SchoolContext, planId: string, input: SignStudentPlan): Promise<CreatedResponse> {
     const id = newId('planSignature');
@@ -183,7 +183,7 @@ export class PlanCycleService {
           'plan_signature_denied',
           adult
             ? 'Firma lo studente maggiorenne (la famiglia, se la scuola lo prevede).'
-            : 'Firma la famiglia (lo studente per il suo PFI).',
+            : 'Firma la famiglia (lo studente per il suo PFI o PFP).',
         );
       const [approval] = await tx
         .select({ id: studentPlanApprovals.id })

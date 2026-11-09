@@ -50,6 +50,7 @@ export * from './staff-certificates';
 export * from './staff-hiring';
 export * from './staff-requests';
 export * from './statistics';
+export * from './student-athletes';
 export * from './student-plans';
 export * from './substitution-signatures';
 export * from './support';

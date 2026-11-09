@@ -1,0 +1,1 @@
+ALTER TYPE "public"."student_plan_kind" ADD VALUE 'pfp';

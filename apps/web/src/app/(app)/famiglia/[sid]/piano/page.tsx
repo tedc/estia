@@ -12,7 +12,7 @@ export default function FamilyPlanPage() {
       <p className="subtitle">
         Documento riservato: lo vedono la famiglia, lo studente e i docenti della classe.
       </p>
-      <PlanView studentId={sid} kinds={['pei', 'pdp', 'pfi']} />
+      <PlanView studentId={sid} kinds={['pei', 'pdp', 'pfi', 'pfp']} />
     </>
   );
 }

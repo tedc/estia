@@ -70,7 +70,9 @@ describe.skipIf(!HAS_TEST_DATABASE)('the family is told of a plan to sign (PLAN-
 
   it('tells nobody of a kind the school left out, changed by the presidenza only', async () => {
     const path = '/school/plan-sign-notice-settings';
-    expect((await s.teacher.client.get(path)).json()).toEqual({ kinds: ['pei', 'pdp', 'pfi'] });
+    expect((await s.teacher.client.get(path)).json()).toEqual({
+      kinds: ['pei', 'pdp', 'pfi', 'pfp'],
+    });
     const principal = await addMember(s, 'principal', 'Dirigente');
     expect(error(await s.teacher.client.post(path, { kinds: ['pei'] }))).toEqual([
       403,

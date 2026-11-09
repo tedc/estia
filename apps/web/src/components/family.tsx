@@ -14,6 +14,7 @@ import {
   addDays,
   capitalize,
   formatMinutes,
+  JUSTIFICATION_MOTIVE_LABELS,
   longDate,
   todayIso,
 } from '@/lib/format';
@@ -52,21 +53,36 @@ export type FamilyData = Awaited<ReturnType<typeof loadFamily>>;
 
 const REASONS = ['Salute', 'Motivi di famiglia', 'Trasporti', 'Altro'];
 
-/** Justifies an absence, late entry or exit: the signature is the person's SPID or CIE access. */
-export function JustifyForm({ event, onDone }: { event: AttendanceEvent; onDone: () => void }) {
+/**
+ * Justifies an absence, late entry or exit: the signature is the person's SPID or CIE access.
+ * `motives`: the dedicated motives the API offers for the student (PLAN-8: sporting ones, from
+ * `GET students/:id/justification-motives`); none by default.
+ */
+export function JustifyForm({
+  event,
+  onDone,
+  motives = [],
+}: {
+  event: AttendanceEvent;
+  onDone: () => void;
+  motives?: readonly string[];
+}) {
   const { call } = useSession();
   const toast = useToast();
   const [reason, setReason] = useState(REASONS[0] ?? '');
+  const labelOf = (m: string) => JUSTIFICATION_MOTIVE_LABELS[m] ?? m;
+  const reasons = [...motives.map(labelOf), ...REASONS];
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const note = String(new FormData(e.currentTarget).get('note') ?? '').trim();
     const text = note ? `${reason}: ${note}` : reason;
+    const motive = motives.find((m) => labelOf(m) === reason);
     if (
       await toast.run(
         () =>
           call('/justifications', {
             method: 'POST',
-            body: { attendanceEventId: event.id, reason: text },
+            body: { attendanceEventId: event.id, reason: text, ...(motive ? { motive } : {}) },
           }),
         'Giustificazione inviata: la scuola la vede subito',
       )
@@ -77,7 +93,7 @@ export function JustifyForm({ event, onDone }: { event: AttendanceEvent; onDone:
     <form className="form" onSubmit={submit} style={{ marginTop: 10 }}>
       <fieldset className="chooser" style={{ border: 0, padding: 0, margin: 0 }}>
         <legend className="sr-only">Motivo</legend>
-        {REASONS.map((r) => (
+        {reasons.map((r) => (
           <button
             key={r}
             type="button"

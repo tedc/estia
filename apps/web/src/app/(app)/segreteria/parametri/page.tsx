@@ -43,6 +43,7 @@ import { ScrutinySettingsBlock } from './scrutiny-settings-block';
 import { StaffAbsencesBlock } from './staff-absences-block';
 import { StaffCertificatesSettingsBlock } from './staff-certificates-block';
 import { StaffDecidersBlock } from './staff-deciders-block';
+import { StudentAthletesBlock } from './student-athletes-block';
 import { TabelloneSettingsBlock } from './tabellone-settings-block';
 import { TextbookCapsBlock } from './textbook-caps-block';
 import { TextbookListBlock } from './textbook-list-block';
@@ -494,6 +495,7 @@ export default function SchoolSettingsPage() {
         <TextbookListBlock />
         <ClientAccessBlock />
         <ReligionJudgementsBlock />
+        <StudentAthletesBlock />
         <TabelloneSettingsBlock />
         <TextbookPublicationBlock />
         <EmergencyProtocolBlock />

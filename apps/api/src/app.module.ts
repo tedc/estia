@@ -143,6 +143,8 @@ import { createStorage } from './storage/storage';
 import { createVirusScanner } from './storage/virus-scanner';
 import { StructureController } from './structure/structure.controller';
 import { StructureService } from './structure/structure.service';
+import { StudentAthletesController } from './student-athletes/student-athletes.controller';
+import { StudentAthletesService } from './student-athletes/student-athletes.service';
 import { PlanCycleController } from './student-plans/plan-cycle.controller';
 import { PlanCycleService } from './student-plans/plan-cycle.service';
 import { StudentPlansController } from './student-plans/student-plans.controller';
@@ -240,6 +242,7 @@ export class AppModule implements OnApplicationShutdown {
         CompetencesController,
         CircularsController,
         PlanCycleController,
+        StudentAthletesController,
         DeliberationsController,
         ProtocolController,
         ProtocolEmergencyController,
@@ -330,6 +333,7 @@ export class AppModule implements OnApplicationShutdown {
         CompetencesService,
         CircularsService,
         PlanCycleService,
+        StudentAthletesService,
         DeliberationsService,
         ProtocolService,
         AlboService,

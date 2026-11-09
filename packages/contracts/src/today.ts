@@ -26,6 +26,10 @@ export const PendingJustificationSchema = z.object({
   eventDate: z.string(),
   eventKind: z.enum(ATTENDANCE_KINDS),
   reason: z.string(),
+  /** The dedicated motive (`JUSTIFICATION_MOTIVES`), null for an ordinary justification. */
+  motive: z.string().nullable().default(null),
+  /** The school proposes the derogation for this motive (student-athletes); the coordinator decides. */
+  suggestsDerogation: z.boolean().default(false),
   justifiedAt: z.string(),
 });
 

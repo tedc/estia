@@ -155,7 +155,26 @@ export const TEACHING_KIND_LABELS: Record<string, string> = {
   religion: 'Religione',
 };
 
-export const PLAN_LABELS: Record<string, string> = { pei: 'PEI', pdp: 'PDP', pfi: 'PFI' };
+export const PLAN_LABELS: Record<string, string> = {
+  pei: 'PEI',
+  pdp: 'PDP',
+  pfi: 'PFI',
+  pfp: 'PFP',
+};
+
+/** The dedicated motives of a justification (student-athletes, PLAN-8). */
+export const JUSTIFICATION_MOTIVE_LABELS: Record<string, string> = {
+  sport_competition: 'Gara sportiva',
+  sport_training: 'Allenamento o ritiro sportivo',
+};
+
+/** Where the PFP of a student-athlete stands. */
+export const PFP_STATUS_LABELS: Record<string, string> = {
+  none: 'PFP da scrivere',
+  draft: 'PFP in bozza',
+  approved: 'Approvato, da firmare',
+  signed: 'Firmato dalla famiglia',
+};
 
 export const MEASURE_LABELS: Record<string, string> = {
   compensatory: 'Strumento compensativo',

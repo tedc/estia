@@ -33,6 +33,7 @@ import {
   clockOf,
   formatAverage,
   formatDate,
+  JUSTIFICATION_MOTIVE_LABELS,
   longDate,
   minutesOfClock,
   nowClock,
@@ -788,8 +789,10 @@ function DerogationItem({
   className: string;
   onAccept: (derogation: boolean) => void;
 }) {
-  const [derogation, setDerogation] = useState(false);
+  // The school may propose the derogation for a sporting motive (PLAN-8); the coordinator decides.
+  const [derogation, setDerogation] = useState(j.suggestsDerogation);
   const name = `${j.givenName} ${j.familyName}`;
+  const motive = j.motive ? (JUSTIFICATION_MOTIVE_LABELS[j.motive] ?? j.motive) : null;
   return (
     <li className="todo">
       <span className="kind accent">
@@ -799,6 +802,12 @@ function DerogationItem({
         Giustificazione di {name} <span className="label">{className}</span>
         <small>
           {ATTENDANCE_LABELS[j.eventKind]} del {formatDate(j.eventDate)}: «{j.reason}»
+          {motive ? (
+            <>
+              {' '}
+              <span className="tag accent">{motive}</span>
+            </>
+          ) : null}
         </small>
       </div>
       <Checkbox checked={derogation} onChange={setDerogation}>

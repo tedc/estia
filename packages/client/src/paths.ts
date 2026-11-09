@@ -4146,6 +4146,7 @@ export interface Paths {
       body: {
         attendanceEventId: string;
         reason: string;
+        motive?: 'sport_competition' | 'sport_training';
       };
       response: unknown;
     };
@@ -4645,6 +4646,31 @@ export interface Paths {
       };
     };
   };
+  '/me/student-athletes': {
+    get: {
+      operationId: 'StudentAthletesController_mine';
+      path: Record<string, never>;
+      query: {
+        schoolYearId: string;
+      };
+      body: never;
+      response: Array<{
+        athleteId: string;
+        studentId: string;
+        givenName: string;
+        familyName: string;
+        classGroupId: string | null;
+        className: string | null;
+        discipline: string;
+        level: string;
+        schoolTutorId: string;
+        schoolTutorName: string;
+        sportTutorName: string;
+        sportClub: string;
+        pfpStatus: string;
+      }>;
+    };
+  };
   '/me/students': {
     get: {
       operationId: 'MeController_myStudents';
@@ -4765,6 +4791,8 @@ export interface Paths {
           eventDate: string;
           eventKind: 'absence' | 'late_entry' | 'early_exit' | 'hourly_absence' | (string & {});
           reason: string;
+          motive: string | null;
+          suggestsDerogation: boolean;
           justifiedAt: string;
         }>;
         studentsAtRisk: Array<{
@@ -5521,7 +5549,7 @@ export interface Paths {
         studentName: string;
         classGroupId: string;
         className: string;
-        kind: 'pei' | 'pdp' | 'pfi' | (string & {});
+        kind: 'pei' | 'pdp' | 'pfi' | 'pfp' | (string & {});
         stage: 'initial' | 'interim_review' | 'final_review' | (string & {});
         dueOn: string;
         status: 'done' | 'done_late' | 'pending' | 'overdue' | (string & {});
@@ -7419,7 +7447,7 @@ export interface Paths {
       query: Record<string, never>;
       body: never;
       response: {
-        kinds: Array<'pei' | 'pdp' | 'pfi' | (string & {})>;
+        kinds: Array<'pei' | 'pdp' | 'pfi' | 'pfp' | (string & {})>;
       };
     };
     post: {
@@ -7427,7 +7455,7 @@ export interface Paths {
       path: Record<string, never>;
       query: Record<string, never>;
       body: {
-        kinds: Array<'pei' | 'pdp' | 'pfi'>;
+        kinds: Array<'pei' | 'pdp' | 'pfi' | 'pfp'>;
       };
       response: unknown;
     };
@@ -7966,6 +7994,33 @@ export interface Paths {
         shortPermitMaxMinutes: number;
         shortPermitMinutesPerYear: number;
         noticeDays: number;
+      };
+      response: unknown;
+    };
+  };
+  '/school/student-athlete-settings': {
+    get: {
+      operationId: 'SchoolSettingsController_studentAthletes';
+      path: Record<string, never>;
+      query: Record<string, never>;
+      body: never;
+      response: {
+        sportLevels: Array<string>;
+        sportMotiveRequiresAthlete: boolean;
+        derogationMotives: Array<'sport_competition' | 'sport_training' | (string & {})>;
+        defaults: {
+          sportLevels: Array<string>;
+        };
+      };
+    };
+    post: {
+      operationId: 'SchoolSettingsController_updateStudentAthletes';
+      path: Record<string, never>;
+      query: Record<string, never>;
+      body: {
+        sportLevels: Array<string>;
+        sportMotiveRequiresAthlete: boolean;
+        derogationMotives: Array<'sport_competition' | 'sport_training'>;
       };
       response: unknown;
     };
@@ -9690,6 +9745,44 @@ export interface Paths {
       };
     };
   };
+  '/student-athletes': {
+    get: {
+      operationId: 'StudentAthletesController_all';
+      path: Record<string, never>;
+      query: {
+        schoolYearId: string;
+      };
+      body: never;
+      response: Array<{
+        athleteId: string;
+        studentId: string;
+        givenName: string;
+        familyName: string;
+        classGroupId: string | null;
+        className: string | null;
+        discipline: string;
+        level: string;
+        schoolTutorId: string;
+        schoolTutorName: string;
+        sportTutorName: string;
+        sportClub: string;
+        pfpStatus: string;
+      }>;
+    };
+  };
+  '/student-athletes/{id}/cancel': {
+    post: {
+      operationId: 'StudentAthletesController_cancel';
+      path: {
+        id: string;
+      };
+      query: Record<string, never>;
+      body: {
+        reason: string;
+      };
+      response: unknown;
+    };
+  };
   '/student-plan-approvals/{id}/cancel': {
     post: {
       operationId: 'PlanCycleController_cancelApproval';
@@ -9727,7 +9820,7 @@ export interface Paths {
         id: string;
         studentId: string;
         schoolYearId: string;
-        kind: 'pei' | 'pdp' | 'pfi' | (string & {});
+        kind: 'pei' | 'pdp' | 'pfi' | 'pfp' | (string & {});
         version: number;
         authorId: string;
         authorName: string;
@@ -10169,6 +10262,21 @@ export interface Paths {
       response: unknown;
     };
   };
+  '/students/{id}/justification-motives': {
+    get: {
+      operationId: 'StudentAthletesController_motivesOffered';
+      path: {
+        id: string;
+      };
+      query: {
+        date?: string;
+      };
+      body: never;
+      response: {
+        motives: Array<'sport_competition' | 'sport_training' | (string & {})>;
+      };
+    };
+  };
   '/students/{id}/lessons': {
     get: {
       operationId: 'StudentsController_getLessons';
@@ -10469,7 +10577,7 @@ export interface Paths {
         studentId: string;
         plans: Array<{
           id: string;
-          kind: 'pei' | 'pdp' | 'pfi' | (string & {});
+          kind: 'pei' | 'pdp' | 'pfi' | 'pfp' | (string & {});
           version: number;
           schoolYearId: string;
           approved: boolean;
@@ -10478,7 +10586,7 @@ export interface Paths {
           kind: 'compensatory' | 'dispensatory' | (string & {});
           text: string;
           subjectId: string | null;
-          planKind: 'pei' | 'pdp' | 'pfi' | (string & {});
+          planKind: 'pei' | 'pdp' | 'pfi' | 'pfp' | (string & {});
         }>;
       };
     };
@@ -10530,7 +10638,7 @@ export interface Paths {
         id: string;
         studentId: string;
         schoolYearId: string;
-        kind: 'pei' | 'pdp' | 'pfi' | (string & {});
+        kind: 'pei' | 'pdp' | 'pfi' | 'pfp' | (string & {});
         version: number;
         authorId: string;
         authorName: string;
@@ -10567,7 +10675,7 @@ export interface Paths {
       };
       query: Record<string, never>;
       body: {
-        kind: 'pei' | 'pdp' | 'pfi';
+        kind: 'pei' | 'pdp' | 'pfi' | 'pfp';
         schoolYearId: string;
         sections: Record<string, {
             text: string;
@@ -10624,6 +10732,52 @@ export interface Paths {
           reason: string;
         } | null;
       }>;
+    };
+  };
+  '/students/{id}/student-athletes': {
+    get: {
+      operationId: 'StudentAthletesController_ofStudent';
+      path: {
+        id: string;
+      };
+      query: Record<string, never>;
+      body: never;
+      response: Array<{
+        id: string;
+        studentId: string;
+        schoolYearId: string;
+        discipline: string;
+        level: string;
+        federation: string | null;
+        schoolTutorId: string;
+        schoolTutorName: string;
+        sportTutorName: string;
+        sportClub: string;
+        recordedBy: string;
+        recordedAt: string;
+        cancellation: {
+          cancelledAt: string;
+          cancelledBy: string;
+          reason: string;
+        } | null;
+      }>;
+    };
+    post: {
+      operationId: 'StudentAthletesController_record';
+      path: {
+        id: string;
+      };
+      query: Record<string, never>;
+      body: {
+        schoolYearId: string;
+        discipline: string;
+        level: string;
+        federation?: string | null;
+        schoolTutorId: string;
+        sportTutorName: string;
+        sportClub: string;
+      };
+      response: unknown;
     };
   };
   '/students/{id}/support-courses': {

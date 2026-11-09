@@ -1,22 +1,33 @@
 'use client';
 
+import { JustificationMotivesOfferedSchema } from '@registro/contracts';
 import { useParams } from 'next/navigation';
 import { useState } from 'react';
 import { describeEvent, JustifyForm, useFamilyData } from '@/components/family';
 import { useSession } from '@/components/session';
 import { Block, ErrorNote, Loading, Meter } from '@/components/ui';
+import { useLoad } from '@/components/use-load';
 import { formatMinutes } from '@/lib/format';
 
 /** Absences, late entries and exits; those to justify first, with the form one tap away. */
 export default function FamilyAbsencesPage() {
   const { sid } = useParams<{ sid: string }>();
-  const { myStudents } = useSession();
+  const { myStudents, call } = useSession();
   const me = myStudents.find((s) => s.id === sid);
   const isSelf = me?.relation === 'self';
   // The API says who may justify: a student of age, a guardian the school allows.
   const mayJustify = me?.mayJustify ?? true;
   const [open, setOpen] = useState<string | null>(null);
   const { data, error, reload } = useFamilyData(sid, 1);
+  // The API says which dedicated motives to offer (PLAN-8: sporting ones, as the school chose).
+  const { data: offered } = useLoad(
+    () =>
+      call(`/students/${sid}/justification-motives`, {
+        schema: JustificationMotivesOfferedSchema,
+      }).catch(() => ({ motives: [] })),
+    [call, sid],
+  );
+  const motives = offered?.motives ?? [];
   if (error) return <ErrorNote error={error} retry={reload} />;
   if (!data) return <Loading />;
   const v = data.overview.validity;
@@ -48,6 +59,7 @@ export default function FamilyAbsencesPage() {
               {open === a.id ? (
                 <JustifyForm
                   event={a}
+                  motives={motives}
                   onDone={() => {
                     setOpen(null);
                     void reload();

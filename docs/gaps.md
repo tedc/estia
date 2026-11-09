@@ -40,7 +40,6 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | [ADM-1](tasks/ADM-1.md) | Un DSGA rilegge i flussi della segreteria digitale | umano | — (serve l'umano: un DSGA) |
 | [ORA-7](tasks/ORA-7.md) | Generatore dell'orario per chi usa Argo o Spaggiari: importa ed esporta | difficile | — (all'umano: file di esempio e contatti con Argo e Spaggiari) |
 | [INT-1](tasks/INT-1.md) | Interoperabilità con SIDI, NoiPA e PDND: cosa esiste davvero | umano | — (serve l'umano: credenziali e contatti) |
-| [PLAN-8](tasks/PLAN-8.md) | Progetto formativo personalizzato degli studenti-atleti | difficile | — |
 | [PLAN-7](tasks/PLAN-7.md) | Tempi di conservazione dei piani e dei loro allegati | umano | — (serve l'umano con il DPO) |
 | [PAG-1](tasks/PAG-1.md) | Adesione a pagoPA | umano | — (serve l'umano) |
 | [PAG-2](tasks/PAG-2.md) | Driver vero di `PaymentGateway` | difficile | — |
@@ -294,6 +293,7 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | PLAN-4: notifica `plan_to_sign` all'approvazione di una versione di PEI, PDP o PFI a chi la firma (tutori che possono agire, lo studente per il suo PFI), solo l'id; i tipi di documento da avvisare scelti dalla scuola | 2026-11-08 |
 | PLAN-5: lo studente maggiorenne legge e firma ogni suo piano (`role` della firma), i genitori di un maggiorenne firmano se la scuola lo prevede; presenti all'approvazione dalla riunione, componenti del GLO senza account con la qualifica | 2026-11-08 |
 | PLAN-6: promemoria delle scadenze aperte di PEI, PDP e PFI (notifica `plan_deadline`, una volta per scadenza, mai alla famiglia né il contenuto), dal worker ogni giorno e a richiesta della presidenza; giorni prima e destinatari scelti dalla scuola | 2026-11-08 |
+| PLAN-8: PFP degli studenti-atleti di alto livello (tipo `pfp`, `student_athletes` con tutor scolastico e tutor sportivo esterno senza accesso, `/studenti-atleti` con lo stato del PFP), motivo sportivo della giustificazione offerto dall'API (`GET students/:id/justification-motives`) con la deroga proposta al coordinatore; livelli, motivo solo per riconosciuti e motivi in deroga scelti dalla scuola | 2026-11-08 |
 | RES-1: prenotazioni settimanali tutto o niente, risorse con approvazione (in attesa, approvata, rifiutata con motivo), aule nell'orario che bloccano le prenotazioni; durata, settimane, orario e chi approva scelti dalla scuola | 2026-11-08 |
 | NOT-3: notifiche push con Web Push (cifratura e VAPID senza dipendenze), browser per persona in `push_subscriptions` solo verso i servizi push noti; testo sul telefono bloccato (tipo di novità o solo «c'è una novità») scelto dalla scuola | 2026-11-08 |
 | TXT-4: libri adottati per classe sulla pagina pubblica della scuola (solo gli approvati, mai chi li ha proposti) e CSV delle adozioni per librerie ed editori; pubblicare, prezzi, consigliati e separatore scelti dalla scuola | 2026-11-08 |
