@@ -33,6 +33,7 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 
 | ID | Scheda | Livello | Chi |
 |----|--------|---------|-----|
+| [REG-9](tasks/REG-9.md) | Le assenze di uno studente nelle mie ore | difficile | — |
 | [AUTH-1](tasks/AUTH-1.md) | Prova completa SPID/CIE con iam-proxy-italia | umano | — (serve l'umano: 5-7 GB di disco e una riga in `/etc/hosts` con `sudo`) |
 | [AUTH-4](tasks/AUTH-4.md) | Adesione SPID e federazione CIE | umano | — (serve l'umano) |
 | [AUTH-7](tasks/AUTH-7.md) | Nomina del dirigente senza un dirigente uscente | umano | — (serve l'umano: amministrazione della piattaforma) |
