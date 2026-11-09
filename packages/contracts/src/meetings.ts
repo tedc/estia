@@ -111,6 +111,10 @@ export const MeetingBookingSchema = z.object({
   guardianId: z.string(),
   guardianName: z.string(),
   cancellation: CancellationSchema,
+  /** Who booked for the guardian (HYB-10: the teacher, the office); null = the guardian. */
+  bookedByName: z.string().nullable(),
+  /** «Colloquio avvenuto», marked by the teacher (HYB-10); null = not yet. */
+  heldAt: z.string().nullable(),
 });
 
 /** A slot as its teacher sees it, with who booked. */
@@ -145,11 +149,21 @@ export const BookableMeetingSlotSchema = z.object({
   myBookingId: z.string().nullable(),
   /** The general meeting afternoon of the slot (null = an ordinary reception hour). */
   meetingDayId: z.string().nullable(),
+  /**
+   * Whether the family books in the register (HYB-10, the school's choice): false = the school
+   * takes requests on the diary or by phone only, and the teacher or the office book them.
+   */
+  bookInRegister: z.boolean(),
 });
 
+/**
+ * A booking. A guardian books for their child; the teacher of the slot or the office book for a
+ * guardian of the student (`guardianId`, HYB-10: a request on the diary or by phone).
+ */
 export const BookMeetingSchema = z.object({
   slotId: idOf('meetingSlot'),
   studentId: idOf('student'),
+  guardianId: idOf('user').optional(),
 });
 
 export type PublishMeetingSlot = z.infer<typeof PublishMeetingSlotSchema>;

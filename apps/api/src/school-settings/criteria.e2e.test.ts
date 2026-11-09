@@ -198,6 +198,11 @@ describe.skipIf(!HAS_TEST_DATABASE)('school criteria, end to end', () => {
         noteAcknowledgementScope: 'all',
       },
     ],
+    [
+      'meeting-report-card-settings',
+      { meetingBooking: 'both', reportCardReceipt: 'both' },
+      { meetingBooking: 'paper', reportCardReceipt: 'register' },
+    ],
   ] as const;
 
   it('reads the defaults of the law and the usual practice', async () => {

@@ -16,6 +16,7 @@ import { z } from 'zod';
 import { CollegialSignaturesPanel } from '@/components/collegial-signatures';
 import { Checkbox, SelectField } from '@/components/fields';
 import { ReportCardDialog } from '@/components/report-card';
+import { ReportCardReceiptsBlock } from '@/components/report-card-receipts';
 import { ScrutinyMinutes, ScrutinyOutcomes } from '@/components/scrutiny-outcomes';
 import { useSession } from '@/components/session';
 import { useToast } from '@/components/toast';
@@ -130,6 +131,13 @@ export default function ScrutinyPage() {
             scrutinyId={data.board.id}
             title={`Verbale dello scrutinio, ${periodName(data.board.periodId).toLowerCase()}`}
           />
+          {data.board.closedAt ? (
+            <ReportCardReceiptsBlock
+              key={`receipts-${data.board.id}`}
+              scrutinyId={data.board.id}
+              title={`Pagella del ${periodName(data.board.periodId).toLowerCase()}`}
+            />
+          ) : null}
         </>
       )}
       {closing && data.board ? (

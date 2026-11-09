@@ -5,6 +5,12 @@ import { MeetingDaySchema, MeetingSettingsSchema } from '@registro/contracts';
 import { type FormEvent, useState } from 'react';
 import { z } from 'zod';
 import { Checkbox, DateField, TimeField } from '@/components/fields';
+import {
+  BookForFamilyButton,
+  BookForFamilyDialog,
+  DayMeetingsBlock,
+  MeetingReportCardSettingsBlock,
+} from '@/components/meeting-report-cards';
 import { useSession } from '@/components/session';
 import { useToast } from '@/components/toast';
 import { Block, Empty, ErrorNote, Loading, PageHead, Stat } from '@/components/ui';
@@ -30,6 +36,8 @@ export default function MeetingDaysPage() {
     return { days, settings };
   }, [call, today]);
   const [allClasses, setAllClasses] = useState(true);
+  const [booking, setBooking] = useState(false);
+  const [dayKey, setDayKey] = useState(0);
 
   async function publish(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -77,9 +85,12 @@ export default function MeetingDaysPage() {
         subtitle="Un pomeriggio con tutti i docenti delle classi scelte: le famiglie prenotano dal loro registro."
         aside={
           data ? (
-            <div className="stats">
-              <Stat label="Pomeriggi" value={days.length} />
-              <Stat label="Prenotati" value={days.reduce((n, d) => n + d.booked, 0)} />
+            <div className="actions">
+              <div className="stats">
+                <Stat label="Pomeriggi" value={days.length} />
+                <Stat label="Prenotati" value={days.reduce((n, d) => n + d.booked, 0)} />
+              </div>
+              <BookForFamilyButton onClick={() => setBooking(true)} />
             </div>
           ) : null
         }
@@ -87,6 +98,7 @@ export default function MeetingDaysPage() {
       <div className="cols">
         <div className="wide">
           {error ? <ErrorNote error={error} retry={reload} /> : null}
+          <DayMeetingsBlock key={dayKey} allTeachers />
           {!data ? (
             <Loading />
           ) : days.length === 0 ? (
@@ -192,6 +204,7 @@ export default function MeetingDaysPage() {
               </form>
             )}
           </Block>
+          <MeetingReportCardSettingsBlock />
           <Block
             title="Regola della scuola"
             hint="Vale per i nuovi pomeriggi; ognuno tiene quella con cui è stato pubblicato"
@@ -225,6 +238,15 @@ export default function MeetingDaysPage() {
           </Block>
         </div>
       </div>
+      {booking ? (
+        <BookForFamilyDialog
+          onClose={() => setBooking(false)}
+          onDone={() => {
+            void reload();
+            setDayKey((k) => k + 1);
+          }}
+        />
+      ) : null}
     </>
   );
 }

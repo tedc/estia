@@ -608,13 +608,13 @@ export interface Paths {
       operationId: 'AttachmentsController_list';
       path: Record<string, never>;
       query: {
-        ownerKind: 'communication' | 'homework' | 'consent_form' | 'student_plan' | 'scrutiny_minutes' | 'school_document' | 'meeting_minutes' | 'protocol_entry' | 'public_notice' | 'transparency_item' | 'public_notice_original' | 'assessment' | 'staff_request' | 'substitution_sheet' | 'consent_paper_answer' | 'circular_sheet' | 'justification' | 'pickup_delegation' | 'standing_permission_request' | 'early_exit_request' | 'meeting_attendance_sheet' | 'meeting_minutes_paper' | 'scrutiny_minutes_paper' | 'scrutiny_board_paper' | 'disciplinary_measure_delivery' | 'disciplinary_appeal';
+        ownerKind: 'communication' | 'homework' | 'consent_form' | 'student_plan' | 'scrutiny_minutes' | 'school_document' | 'meeting_minutes' | 'protocol_entry' | 'public_notice' | 'transparency_item' | 'public_notice_original' | 'assessment' | 'staff_request' | 'substitution_sheet' | 'consent_paper_answer' | 'circular_sheet' | 'justification' | 'pickup_delegation' | 'standing_permission_request' | 'early_exit_request' | 'meeting_attendance_sheet' | 'meeting_minutes_paper' | 'scrutiny_minutes_paper' | 'scrutiny_board_paper' | 'disciplinary_measure_delivery' | 'disciplinary_appeal' | 'report_card_receipt';
         ownerId: string;
       };
       body: never;
       response: Array<{
         id: string;
-        ownerKind: 'communication' | 'homework' | 'consent_form' | 'student_plan' | 'scrutiny_minutes' | 'school_document' | 'meeting_minutes' | 'protocol_entry' | 'public_notice' | 'transparency_item' | 'public_notice_original' | 'assessment' | 'staff_request' | 'substitution_sheet' | 'consent_paper_answer' | 'circular_sheet' | 'justification' | 'pickup_delegation' | 'standing_permission_request' | 'early_exit_request' | 'meeting_attendance_sheet' | 'meeting_minutes_paper' | 'scrutiny_minutes_paper' | 'scrutiny_board_paper' | 'disciplinary_measure_delivery' | 'disciplinary_appeal' | (string & {});
+        ownerKind: 'communication' | 'homework' | 'consent_form' | 'student_plan' | 'scrutiny_minutes' | 'school_document' | 'meeting_minutes' | 'protocol_entry' | 'public_notice' | 'transparency_item' | 'public_notice_original' | 'assessment' | 'staff_request' | 'substitution_sheet' | 'consent_paper_answer' | 'circular_sheet' | 'justification' | 'pickup_delegation' | 'standing_permission_request' | 'early_exit_request' | 'meeting_attendance_sheet' | 'meeting_minutes_paper' | 'scrutiny_minutes_paper' | 'scrutiny_board_paper' | 'disciplinary_measure_delivery' | 'disciplinary_appeal' | 'report_card_receipt' | (string & {});
         ownerId: string;
         filename: string;
         contentType: string;
@@ -633,14 +633,14 @@ export interface Paths {
       operationId: 'AttachmentsController_upload';
       path: Record<string, never>;
       query: {
-        ownerKind: 'communication' | 'homework' | 'consent_form' | 'student_plan' | 'scrutiny_minutes' | 'school_document' | 'meeting_minutes' | 'protocol_entry' | 'public_notice' | 'transparency_item' | 'public_notice_original' | 'assessment' | 'staff_request' | 'substitution_sheet' | 'consent_paper_answer' | 'circular_sheet' | 'justification' | 'pickup_delegation' | 'standing_permission_request' | 'early_exit_request' | 'meeting_attendance_sheet' | 'meeting_minutes_paper' | 'scrutiny_minutes_paper' | 'scrutiny_board_paper' | 'disciplinary_measure_delivery' | 'disciplinary_appeal';
+        ownerKind: 'communication' | 'homework' | 'consent_form' | 'student_plan' | 'scrutiny_minutes' | 'school_document' | 'meeting_minutes' | 'protocol_entry' | 'public_notice' | 'transparency_item' | 'public_notice_original' | 'assessment' | 'staff_request' | 'substitution_sheet' | 'consent_paper_answer' | 'circular_sheet' | 'justification' | 'pickup_delegation' | 'standing_permission_request' | 'early_exit_request' | 'meeting_attendance_sheet' | 'meeting_minutes_paper' | 'scrutiny_minutes_paper' | 'scrutiny_board_paper' | 'disciplinary_measure_delivery' | 'disciplinary_appeal' | 'report_card_receipt';
         ownerId: string;
         filename: string;
       };
       body: Blob | ArrayBuffer | Uint8Array;
       response: {
         id: string;
-        ownerKind: 'communication' | 'homework' | 'consent_form' | 'student_plan' | 'scrutiny_minutes' | 'school_document' | 'meeting_minutes' | 'protocol_entry' | 'public_notice' | 'transparency_item' | 'public_notice_original' | 'assessment' | 'staff_request' | 'substitution_sheet' | 'consent_paper_answer' | 'circular_sheet' | 'justification' | 'pickup_delegation' | 'standing_permission_request' | 'early_exit_request' | 'meeting_attendance_sheet' | 'meeting_minutes_paper' | 'scrutiny_minutes_paper' | 'scrutiny_board_paper' | 'disciplinary_measure_delivery' | 'disciplinary_appeal' | (string & {});
+        ownerKind: 'communication' | 'homework' | 'consent_form' | 'student_plan' | 'scrutiny_minutes' | 'school_document' | 'meeting_minutes' | 'protocol_entry' | 'public_notice' | 'transparency_item' | 'public_notice_original' | 'assessment' | 'staff_request' | 'substitution_sheet' | 'consent_paper_answer' | 'circular_sheet' | 'justification' | 'pickup_delegation' | 'standing_permission_request' | 'early_exit_request' | 'meeting_attendance_sheet' | 'meeting_minutes_paper' | 'scrutiny_minutes_paper' | 'scrutiny_board_paper' | 'disciplinary_measure_delivery' | 'disciplinary_appeal' | 'report_card_receipt' | (string & {});
         ownerId: string;
         filename: string;
         contentType: string;
@@ -5112,6 +5112,8 @@ export interface Paths {
             cancelledBy: string;
             reason: string;
           } | null;
+          bookedByName: string | null;
+          heldAt: string | null;
         }>;
       }>;
     };
@@ -5436,6 +5438,36 @@ export interface Paths {
     };
   };
   '/meeting-bookings': {
+    get: {
+      operationId: 'MeetingsController_dayMeetings';
+      path: Record<string, never>;
+      query: {
+        date?: string;
+        teacherId?: string;
+      };
+      body: never;
+      response: {
+        date: string;
+        channel: 'register' | 'paper' | 'both' | (string & {});
+        signatureColumn: boolean;
+        meetings: Array<{
+          bookingId: string;
+          slotId: string;
+          teacherId: string;
+          teacherName: string;
+          startsAt: string;
+          durationMinutes: number;
+          location: string;
+          online: boolean;
+          studentId: string;
+          studentName: string;
+          guardianId: string;
+          guardianName: string;
+          bookedByName: string | null;
+          heldAt: string | null;
+        }>;
+      };
+    };
     post: {
       operationId: 'MeetingsController_book';
       path: Record<string, never>;
@@ -5443,6 +5475,7 @@ export interface Paths {
       body: {
         slotId: string;
         studentId: string;
+        guardianId?: string;
       };
       response: unknown;
     };
@@ -5457,6 +5490,17 @@ export interface Paths {
       body: {
         reason: string;
       };
+      response: unknown;
+    };
+  };
+  '/meeting-bookings/{id}/held': {
+    post: {
+      operationId: 'MeetingsController_markHeld';
+      path: {
+        id: string;
+      };
+      query: Record<string, never>;
+      body: never;
       response: unknown;
     };
   };
@@ -8276,6 +8320,28 @@ export interface Paths {
       response: unknown;
     };
   };
+  '/school/meeting-report-card-settings': {
+    get: {
+      operationId: 'SchoolSettingsController_meetingReportCards';
+      path: Record<string, never>;
+      query: Record<string, never>;
+      body: never;
+      response: {
+        meetingBooking: 'register' | 'paper' | 'both' | (string & {});
+        reportCardReceipt: 'register' | 'paper' | 'both' | (string & {});
+      };
+    };
+    post: {
+      operationId: 'SchoolSettingsController_updateMeetingReportCards';
+      path: Record<string, never>;
+      query: Record<string, never>;
+      body: {
+        meetingBooking: 'register' | 'paper' | 'both';
+        reportCardReceipt: 'register' | 'paper' | 'both';
+      };
+      response: unknown;
+    };
+  };
   '/school/meeting-settings': {
     get: {
       operationId: 'SchoolSettingsController_meetings';
@@ -9691,6 +9757,51 @@ export interface Paths {
       response: unknown;
     };
   };
+  '/scrutinies/{id}/report-card-receipts': {
+    get: {
+      operationId: 'ReportCardReceiptsController_classReceipts';
+      path: {
+        id: string;
+      };
+      query: Record<string, never>;
+      body: never;
+      response: {
+        scrutinyId: string;
+        closedAt: string | null;
+        channel: 'register' | 'paper' | 'both' | (string & {});
+        signatureColumn: boolean;
+        summary: {
+          total: number;
+          inRegister: number;
+          onPaper: number;
+          missing: number;
+        };
+        students: Array<{
+          studentId: string;
+          givenName: string;
+          familyName: string;
+          progress: {
+            where: string | null;
+            at: string | null;
+            askInRegister: boolean;
+            signOnPaper: boolean;
+          };
+          acknowledgement: {
+            byName: string;
+            at: string;
+          } | null;
+          paper: {
+            id: string;
+            recordedAt: string;
+            recordedBy: string;
+            guardianId: string;
+            guardianName: string;
+            signedOn: string;
+          } | null;
+        }>;
+      };
+    };
+  };
   '/scrutinies/{id}/report-cards/{studentId}': {
     get: {
       operationId: 'OutcomesController_reportCard';
@@ -9739,6 +9850,53 @@ export interface Paths {
           credit: number | null;
         } | null;
         closedAt: string;
+      };
+    };
+  };
+  '/scrutinies/{id}/report-cards/{studentId}/acknowledgement': {
+    post: {
+      operationId: 'ReportCardReceiptsController_acknowledge';
+      path: {
+        id: string;
+        studentId: string;
+      };
+      query: Record<string, never>;
+      body: never;
+      response: {
+        id: string;
+      };
+    };
+  };
+  '/scrutinies/{id}/report-cards/{studentId}/paper-receipt': {
+    post: {
+      operationId: 'ReportCardReceiptsController_recordPaper';
+      path: {
+        id: string;
+        studentId: string;
+      };
+      query: Record<string, never>;
+      body: {
+        guardianId: string;
+        signedOn: string;
+      };
+      response: {
+        id: string;
+      };
+    };
+  };
+  '/scrutinies/{id}/report-cards/{studentId}/paper-receipt/cancel': {
+    post: {
+      operationId: 'ReportCardReceiptsController_cancelPaper';
+      path: {
+        id: string;
+        studentId: string;
+      };
+      query: Record<string, never>;
+      body: {
+        reason: string;
+      };
+      response: {
+        id: string;
       };
     };
   };
@@ -11844,6 +12002,7 @@ export interface Paths {
         studentId: string;
         adulthoodDate: string;
         isAdult: boolean;
+        studentUserId: string | null;
         studentConsent: {
           record: boolean;
           communications: boolean;
@@ -11963,6 +12122,7 @@ export interface Paths {
         booked: number;
         myBookingId: string | null;
         meetingDayId: string | null;
+        bookInRegister: boolean;
       }>;
     };
   };
@@ -12411,6 +12571,16 @@ export interface Paths {
         periodName: string;
         isFinal: boolean;
         closedAt: string;
+        receipt: {
+          progress: {
+            where: string | null;
+            at: string | null;
+            askInRegister: boolean;
+            signOnPaper: boolean;
+          };
+          mayAcknowledge: boolean;
+          acknowledgedByMe: boolean;
+        };
       }>;
     };
   };

@@ -22,6 +22,7 @@ export * from './health';
 export * from './mad';
 export * from './mandatory-hours';
 export * from './me';
+export * from './meeting-report-cards';
 export * from './meetings';
 export * from './messages';
 export * from './notifications';

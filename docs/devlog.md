@@ -1443,3 +1443,17 @@ dall'intestazione) fatto nel codice, senza e2e.
   `pnpm check` verde con il database (e2e `hyb-9` 6 casi). Aperto: annullare una malattia o uno
   sciopero registrati da carta per errore (vincolo non additivo, decide l'umano), stampa di una
   domanda già presentata con il protocollo.
+- 2026-11-09 — HYB-10: colloqui e pagella ibridi. Il docente (nei suoi orari) o la segreteria
+  prenotano per un genitore (`guardianId`, notifica e promemoria al genitore, `booked_by`),
+  elenco del giorno stampabile con colonna firma (`GET meeting-bookings?date=`), «colloquio
+  avvenuto» (`POST meeting-bookings/:id/held`); presa visione della pagella nel registro, consegna
+  firmata registrata dalla segreteria (annullabile, scansione `report_card_receipt`; può firmare
+  anche lo studente maggiorenne, `studentUserId` in `GET students/:id/guardians`), riepilogo
+  della classe (`GET scrutinies/:id/report-card-receipts`); scelte della scuola
+  `GET/POST /school/meeting-report-card-settings` (rinominato all'integrazione: `family-act-settings`
+  era di HYB-5; all'inizio `both`), «Prenota per una famiglia» nascosto se prenota solo la famiglia.
+  Migrazioni 0275-0276 (due tabelle, tre colonne su `meeting_bookings`, due su `schools`, guardia di
+  `held_at`). `pnpm check` verde con il database (db +5, e2e `hyb-10`). Aperto: chi conferma la
+  pagella del maggiorenne (scelta in più?), «avvenuto» non si annulla, il coordinatore non registra
+  la consegna, nessuna notifica al genitore quando il personale disdice, nessun e2e Playwright delle
+  nuove schermate.

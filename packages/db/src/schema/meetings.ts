@@ -83,7 +83,11 @@ export const meetingSlots = pgTable(
   ],
 );
 
-/** A guardian's booking of a slot for one of their children; cancelled, never deleted. */
+/**
+ * A guardian's booking of a slot for one of their children; cancelled, never deleted. The guardian
+ * books in the register, or the teacher or the office book for them (HYB-10: a request on the
+ * diary or by phone), `booked_by`; the teacher marks it held once (`held_at`, `held_by`).
+ */
 export const meetingBookings = pgTable(
   'meeting_bookings',
   {
@@ -93,10 +97,16 @@ export const meetingBookings = pgTable(
     guardianId: text('guardian_id')
       .notNull()
       .references(() => users.id),
+    // Who booked for the guardian (the teacher, the office); null = the guardian themselves.
+    bookedBy: text('booked_by').references(() => users.id),
+    // «Colloquio avvenuto»: written once by the teacher, never changed (column grants).
+    heldAt: timestamp('held_at', { withTimezone: true }),
+    heldBy: text('held_by').references(() => users.id),
     ...cancellationColumns(),
   },
   (t) => [
     tenantKey('meeting_bookings', t),
+    check('meeting_bookings_held_check', sql`(${t.heldAt} is null) = (${t.heldBy} is null)`),
     // No double booking: one standing booking per student and slot.
     uniqueIndex('meeting_bookings_standing_unique')
       .on(t.slotId, t.studentId)

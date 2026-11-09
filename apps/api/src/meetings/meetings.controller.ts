@@ -7,6 +7,7 @@ import {
   type CancelRequest,
   CancelRequestSchema,
   DateSchema,
+  DayMeetingsSchema,
   idOf,
   MeetingDayResultSchema,
   MeetingDaySchema,
@@ -119,6 +120,26 @@ export class MeetingsController {
     @Body(new ZodValidationPipe(BookMeetingSchema)) body: BookMeeting,
   ) {
     return this.meetings.book(ctx, body);
+  }
+
+  /** The meetings of a day, for the printable list with the signature column (HYB-10). */
+  @Get('meeting-bookings')
+  @ApiOkResponse({ schema: openApiSchema(DayMeetingsSchema) })
+  dayMeetings(
+    @CurrentSchool() ctx: SchoolContext,
+    @Query('date', optionalDatePipe) date?: string,
+    @Query('teacherId', new ZodValidationPipe(idOf('user').optional())) teacherId?: string,
+  ) {
+    return this.meetings.dayMeetings(ctx, date ?? todayInItaly(), teacherId);
+  }
+
+  /** «Colloquio avvenuto»: the teacher marks the meeting held (HYB-10). */
+  @Post('meeting-bookings/:id/held')
+  markHeld(
+    @CurrentSchool() ctx: SchoolContext,
+    @Param('id', new ZodValidationPipe(idOf('meetingBooking'))) id: string,
+  ) {
+    return this.meetings.markHeld(ctx, id);
   }
 
   @Post('meeting-bookings/:id/cancel')

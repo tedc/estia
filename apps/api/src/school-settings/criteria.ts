@@ -22,6 +22,7 @@ import type {
   HoursSettings,
   MadSettings,
   MeetingReminderSettings,
+  MeetingReportCardSettings,
   MeetingSettings,
   OrganisationSettings,
   PaymentSettings,
@@ -125,6 +126,7 @@ import {
   DEFAULT_MAD_PRIVACY_NOTICE,
   DEFAULT_MEETING_DAY_BLOCKS_PER_TEACHER,
   DEFAULT_MEETING_REMINDER,
+  DEFAULT_MEETING_REPORT_CARD_POLICY,
   DEFAULT_MINUTES_LABELS,
   DEFAULT_MINUTES_TEMPLATE,
   DEFAULT_PERSONAL_MINUTES_POLICY,
@@ -182,8 +184,10 @@ import {
   type MadOrder,
   type MadPolicy,
   type MeetingReminderRule,
+  type MeetingReportCardPolicy,
   MINUTES_PLACEHOLDERS,
   type MinutesLabels,
+  meetingReportCardPolicyOf,
   noteAcknowledgementScopeOf,
   PEOPLE_PUBLISH_RULES,
   type PersonalMinutesPolicy,
@@ -1040,6 +1044,31 @@ export async function collegialSignaturePolicyOfSchool(
 ): Promise<CollegialSignaturePolicy> {
   const school = await schoolOf(tx);
   return school ? COLLEGIAL_SIGNATURES.read(school) : { ...DEFAULT_COLLEGIAL_SIGNATURE_POLICY };
+}
+
+/**
+ * Meetings and report cards between paper and register (HYB-10): where a meeting is booked and
+ * where the pagella is received. A value the register no longer knows reads as both.
+ */
+export const MEETING_REPORT_CARDS: CriteriaGroup<MeetingReportCardSettings> = {
+  action: 'school.meeting_report_card_settings',
+  read: (s) =>
+    meetingReportCardPolicyOf({
+      meetingBooking: s.meetingBookingChannel,
+      reportCardReceipt: s.reportCardReceiptChannel,
+    }),
+  write: (i) => ({
+    meetingBookingChannel: i.meetingBooking,
+    reportCardReceiptChannel: i.reportCardReceipt,
+  }),
+};
+
+/** The school's choice on paper and register for meetings and report cards (HYB-10). */
+export async function schoolMeetingReportCardPolicy(
+  tx: TenantTransaction,
+): Promise<MeetingReportCardPolicy> {
+  const school = await schoolOf(tx);
+  return school ? MEETING_REPORT_CARDS.read(school) : { ...DEFAULT_MEETING_REPORT_CARD_POLICY };
 }
 
 /** The window for correcting topics in the school of the transaction, for `checkTopicCorrection`. */

@@ -131,6 +131,8 @@ import { SchoolSettingsController } from './school-settings/school-settings.cont
 import { SchoolSettingsService } from './school-settings/school-settings.service';
 import { OutcomesController } from './scrutiny/outcomes.controller';
 import { OutcomesService } from './scrutiny/outcomes.service';
+import { ReportCardReceiptsController } from './scrutiny/report-card-receipts.controller';
+import { ReportCardReceiptsService } from './scrutiny/report-card-receipts.service';
 import { ScrutinyController } from './scrutiny/scrutiny.controller';
 import { ScrutinyService } from './scrutiny/scrutiny.service';
 import { SecretariatController } from './secretariat/secretariat.controller';
@@ -236,6 +238,7 @@ export class AppModule implements OnApplicationShutdown {
         SafetyController,
         CalendarController,
         OutcomesController,
+        ReportCardReceiptsController,
         SupportController,
         RecoveryOptOutController,
         FamiliesController,
@@ -336,6 +339,7 @@ export class AppModule implements OnApplicationShutdown {
         SafetyService,
         CalendarService,
         OutcomesService,
+        ReportCardReceiptsService,
         SupportService,
         RecoveryOptOutService,
         FamiliesService,

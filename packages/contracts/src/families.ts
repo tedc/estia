@@ -51,6 +51,8 @@ export const StudentGuardiansSchema = z.object({
   studentId: z.string(),
   adulthoodDate: z.string(),
   isAdult: z.boolean(),
+  /** The student's own account, if any: a student of age may sign for themselves (HYB-10). */
+  studentUserId: z.string().nullable(),
   /**
    * The student's own choice once of age, if the school lets them choose; `null` = the school's
    * rule applies.

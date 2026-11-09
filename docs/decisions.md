@@ -3537,3 +3537,21 @@ di una domanda di carta cita il giorno di consegna). Da verificare: se la decisi
 avere un proprio numero di protocollo in uscita (oggi sì) o quello scritto a mano sul modulo; un
 limite alla data di consegna nel passato (oggi solo «non dopo oggi»), che sarebbe un parametro di
 `STAFF_LEAVE`.
+
+### 2026-11-08 — Colloqui e pagella tra carta e registro (HYB-10)
+
+La scuola sceglie, con i mattoni di HYB-1, dove si prenota un colloquio (`meetingBooking`: la
+famiglia nel registro, il personale per una richiesta sul diario o per telefono, o tutti e due) e
+dove vale la presa visione della pagella (`reportCardReceipt`: conferma nel registro, consegna
+firmata registrata dalla segreteria, o tutte e due); all'inizio tutte e due. Il gruppo si chiama
+`MEETING_REPORT_CARDS` (`GET/POST /school/meeting-report-card-settings`): il nome
+`family-act-settings` era già di HYB-5, e gli endpoint pubblici non si rinominano. La prenotazione
+per conto resta una riga di `meeting_bookings` del genitore, con `booked_by`: così capienza,
+regole dei colloqui generali, disdetta, notifica e promemoria restano gli stessi; il docente
+prenota solo nei suoi orari, la segreteria in tutti. «Colloquio avvenuto» è una colonna scritta
+una volta (`held_at`, guardia nel database), non un atto annullabile: un errore resta e si spiega.
+La presa visione nel registro è una riga per persona (ogni genitore può confermare, conta la
+prima); la consegna su carta è una tabella per flusso come vuole HYB-1, con chi ha firmato (un
+genitore o lo studente maggiorenne) e la data del foglio, una sola valida per pagella, annullabile
+con motivo, scansione facoltativa. Chi ha visto nel registro resta «nel registro» anche se poi la
+scuola sceglie la sola carta.

@@ -4,6 +4,7 @@ import type {
   BookMeeting,
   CancelRequest,
   CreatedResponse,
+  DayMeetings,
   MeetingDay,
   MeetingDayResult,
   PublishMeetingDay,
@@ -25,19 +26,26 @@ import {
   users,
 } from '@registro/db';
 import {
+  type BookingChannelRefusal,
   type BookingRefusal,
   bookingDecision,
+  checkBookingChannel,
+  checkMeetingHeld,
   DEFAULT_MEETING_DAY_BLOCKS_PER_TEACHER,
   dayStatus,
+  inRegister,
   italianInstant,
+  type MeetingHeldRefusal,
   meetingBlocks,
   meetingReminderAt,
   newId,
   overlaps,
+  paperInUse,
   parseClock,
   recurringSlots,
 } from '@registro/domain';
 import { and, asc, count, desc, eq, gt, gte, inArray, isNull, lte, or, sql } from 'drizzle-orm';
+import { alias } from 'drizzle-orm/pg-core';
 import { lessonCalendar } from '../calendar/school-calendar';
 import {
   ADMIN_ROLES,
@@ -56,7 +64,11 @@ import { guardianMayAct } from '../common/guardians';
 import { dropReminders, notify, remind } from '../common/notify';
 import { cancellationBy, cancellationOf } from '../register/cancellation';
 import type { SchoolContext } from '../school-context/school-context';
-import { meetingDayBlocksOf, meetingReminderOf } from '../school-settings/criteria';
+import {
+  meetingDayBlocksOf,
+  meetingReminderOf,
+  schoolMeetingReportCardPolicy,
+} from '../school-settings/criteria';
 
 const TEACHER_ROLES = ['teacher', 'class_coordinator'] as const;
 const BOOKING_REFUSALS: Record<BookingRefusal, string> = {
@@ -68,6 +80,19 @@ const BOOKING_REFUSALS: Record<BookingRefusal, string> = {
   one_per_teacher:
     'Hai già prenotato con questo docente in questo pomeriggio di colloqui generali: scegli un altro docente.',
 };
+
+const CHANNEL_REFUSALS: Record<BookingChannelRefusal, string> = {
+  register_booking_not_used:
+    'La scuola raccoglie le richieste di colloquio sul diario o per telefono: il docente o la segreteria prenotano per te.',
+  on_behalf_booking_not_used:
+    'La scuola fa prenotare i colloqui solo alle famiglie, dal loro registro.',
+};
+const HELD_REFUSALS: Record<MeetingHeldRefusal, string> = {
+  booking_cancelled: 'La prenotazione è annullata.',
+  already_held: 'Il colloquio è già segnato come avvenuto.',
+  meeting_not_started: 'Il colloquio non è ancora cominciato.',
+};
+const booker = alias(users, 'booker');
 
 /** The calendar day of an instant in the school's time zone, for date-range filters. */
 const dayOf = (column: typeof meetingSlots.startsAt) =>
@@ -408,8 +433,11 @@ export class MeetingsService {
     return this.actions.read(ctx, async (tx) => {
       const today = todayInItaly();
       const relation = await relationToStudent(tx, ctx, studentId, today);
-      if (relation !== 'guardian' && relation !== 'admin')
+      // The family books its own; the office, or a teacher for their own hours, book for it
+      // (HYB-10: a request on the diary or by phone).
+      if (relation !== 'guardian' && relation !== 'admin' && relation !== 'teacher')
         throw forbidden('guardian_required', 'I colloqui li prenota un genitore o tutore.');
+      const bookInRegister = inRegister((await schoolMeetingReportCardPolicy(tx)).meetingBooking);
       const classGroupId = await classOfStudent(tx, studentId, today);
       if (!classGroupId) return [];
       const posts = await tx
@@ -423,7 +451,9 @@ export class MeetingsService {
             or(isNull(teachings.endsOn), gte(teachings.endsOn, today)),
           ),
         );
-      const teacherIds = [...new Set(posts.map((p) => p.teacherId))];
+      const teacherIds = [...new Set(posts.map((p) => p.teacherId))].filter(
+        (t) => relation !== 'teacher' || t === ctx.userId,
+      );
       if (teacherIds.length === 0) return [];
       const slots = await tx
         .select({ slot: meetingSlots, teacherName: users.displayName })
@@ -459,8 +489,12 @@ export class MeetingsService {
         : [];
       return slots.map(({ slot, teacherName }) => {
         const own = standing.filter((b) => b.slotId === slot.id);
+        // The staff who book for the family see the student's booking, whoever made it.
         const myBookingId =
-          own.find((b) => b.studentId === studentId && b.guardianId === ctx.userId)?.id ?? null;
+          own.find(
+            (b) =>
+              b.studentId === studentId && (relation !== 'guardian' || b.guardianId === ctx.userId),
+          )?.id ?? null;
         return {
           id: slot.id,
           teacherId: slot.teacherId,
@@ -478,17 +512,37 @@ export class MeetingsService {
           booked: own.length,
           myBookingId,
           meetingDayId: slot.meetingDayId,
+          bookInRegister,
         };
       });
     });
   }
 
+  /**
+   * A booking. The guardian books for their child in the register; the teacher of the slot or the
+   * office book for a guardian of the student (`guardianId`, HYB-10: a request on the diary or by
+   * phone), as the school allows. The guardian is told and reminded either way; who booked is in
+   * the row (`booked_by`) and in `audit_log`.
+   */
   book(ctx: SchoolContext, input: BookMeeting): Promise<CreatedResponse> {
-    requireAnyRole(ctx, ['guardian']);
+    const onBehalf = input.guardianId !== undefined && input.guardianId !== ctx.userId;
+    if (!onBehalf) requireAnyRole(ctx, ['guardian']);
+    else if (!isAdmin(ctx)) requireAnyRole(ctx, TEACHER_ROLES);
+    const guardianId = input.guardianId ?? ctx.userId;
     const id = newId('meetingBooking');
     return this.actions.write(ctx, async (tx) => {
-      if (!(await guardianMayAct(tx, ctx.userId, input.studentId, 'meetings', todayInItaly())))
-        throw forbidden('not_your_student', 'Non puoi prenotare per questo studente.');
+      const channel = checkBookingChannel(
+        (await schoolMeetingReportCardPolicy(tx)).meetingBooking,
+        onBehalf ? 'on_behalf' : 'guardian',
+      );
+      if (!channel.ok) throw unprocessable(channel.reason, CHANNEL_REFUSALS[channel.reason]);
+      if (!(await guardianMayAct(tx, guardianId, input.studentId, 'meetings', todayInItaly())))
+        throw onBehalf
+          ? unprocessable(
+              'not_a_guardian',
+              'Questa persona non è un genitore o tutore dello studente.',
+            )
+          : forbidden('not_your_student', 'Non puoi prenotare per questo studente.');
       // Locked: concurrent bookings of the same slot are counted one after the other.
       const [slot] = await tx
         .select()
@@ -496,6 +550,9 @@ export class MeetingsService {
         .where(eq(meetingSlots.id, input.slotId))
         .for('update');
       if (!slot) throw notFound('meeting_slot_not_found', 'Orario inesistente.');
+      // A teacher books for a family only in their own hours; the office in anyone's.
+      if (onBehalf && !isAdmin(ctx) && slot.teacherId !== ctx.userId)
+        throw forbidden('not_your_slot', 'Puoi prenotare per una famiglia solo nei tuoi orari.');
       const day = todayInItaly(slot.startsAt);
       const classGroupId = await classOfStudent(tx, input.studentId, day);
       if (!classGroupId || !(await teachesClass(tx, slot.teacherId, classGroupId, day)))
@@ -511,7 +568,7 @@ export class MeetingsService {
         .innerJoin(meetingSlots, eq(meetingSlots.id, meetingBookings.slotId))
         .where(
           and(
-            eq(meetingBookings.guardianId, ctx.userId),
+            eq(meetingBookings.guardianId, guardianId),
             isNull(meetingBookings.cancelledAt),
             isNull(meetingSlots.cancelledAt),
           ),
@@ -533,13 +590,15 @@ export class MeetingsService {
         schoolId: ctx.schoolId,
         slotId: slot.id,
         studentId: input.studentId,
-        guardianId: ctx.userId,
+        guardianId,
+        bookedBy: onBehalf ? ctx.userId : null,
       });
+      // The teacher and, when someone booked for them, the guardian (never the author).
       await notify(tx, ctx.userId, ctx.schoolId, {
         kind: 'meeting',
         targetId: id,
         studentId: input.studentId,
-        userIds: [slot.teacherId],
+        userIds: [slot.teacherId, guardianId],
       });
       // The family is reminded of the meeting, when the school wants it (MEE-3).
       const reminderAt = meetingReminderAt(slot.startsAt, await meetingReminderOf(tx), new Date());
@@ -551,13 +610,123 @@ export class MeetingsService {
             kind: 'meeting',
             targetId: id,
             studentId: input.studentId,
-            userIds: [ctx.userId],
+            userIds: [guardianId],
           },
           reminderAt,
         );
       return {
         result: { id },
-        record: { action: 'meeting.book', targetId: id, details: { slotId: slot.id } },
+        record: {
+          action: 'meeting.book',
+          targetId: id,
+          details: onBehalf
+            ? { slotId: slot.id, onBehalfOf: guardianId, studentId: input.studentId }
+            : { slotId: slot.id },
+        },
+      };
+    });
+  }
+
+  /**
+   * «Colloquio avvenuto» (HYB-10): the teacher of the slot (or the presidenza, the office) marks a
+   * standing booking held, once, from its time on. Written once, never changed.
+   */
+  markHeld(ctx: SchoolContext, bookingId: string): Promise<CreatedResponse> {
+    return this.actions.write(ctx, async (tx) => {
+      const [row] = await tx
+        .select({ booking: meetingBookings, slot: meetingSlots })
+        .from(meetingBookings)
+        .innerJoin(meetingSlots, eq(meetingSlots.id, meetingBookings.slotId))
+        .where(eq(meetingBookings.id, bookingId));
+      if (!row) throw notFound('meeting_booking_not_found', 'Prenotazione inesistente.');
+      if (!isAdmin(ctx) && !(hasAnyRole(ctx, TEACHER_ROLES) && row.slot.teacherId === ctx.userId))
+        throw forbidden('not_your_slot', 'Segna il colloquio il suo docente.');
+      const check = checkMeetingHeld({
+        bookingCancelled: row.booking.cancelledAt !== null,
+        slotCancelled: row.slot.cancelledAt !== null,
+        heldAt: row.booking.heldAt,
+        startsAt: row.slot.startsAt,
+        now: new Date(),
+      });
+      if (!check.ok) throw unprocessable(check.reason, HELD_REFUSALS[check.reason]);
+      const marked = await tx
+        .update(meetingBookings)
+        .set({ heldAt: new Date(), heldBy: ctx.userId })
+        .where(and(eq(meetingBookings.id, bookingId), isNull(meetingBookings.heldAt)))
+        .returning({ id: meetingBookings.id });
+      if (marked.length === 0) throw unprocessable('already_held', HELD_REFUSALS.already_held);
+      return {
+        result: { id: bookingId },
+        record: { action: 'meeting.held', targetId: bookingId, details: {} },
+      };
+    });
+  }
+
+  /**
+   * The meetings of a day, for the printable list with the signature column (HYB-10): the
+   * teacher's own; the presidenza and the office every teacher's, or one (`teacherId`).
+   */
+  dayMeetings(ctx: SchoolContext, date: string, teacherId?: string): Promise<DayMeetings> {
+    const admin = isAdmin(ctx);
+    if (!admin) requireAnyRole(ctx, TEACHER_ROLES);
+    const teacher = admin ? teacherId : ctx.userId;
+    return this.actions.read(ctx, async (tx) => {
+      const rows = await tx
+        .select({
+          booking: meetingBookings,
+          slot: meetingSlots,
+          teacherName: users.displayName,
+          givenName: students.givenName,
+          familyName: students.familyName,
+          bookedByName: booker.displayName,
+        })
+        .from(meetingBookings)
+        .innerJoin(meetingSlots, eq(meetingSlots.id, meetingBookings.slotId))
+        .innerJoin(users, eq(users.id, meetingSlots.teacherId))
+        .innerJoin(students, eq(students.id, meetingBookings.studentId))
+        .leftJoin(booker, eq(booker.id, meetingBookings.bookedBy))
+        .where(
+          and(
+            isNull(meetingBookings.cancelledAt),
+            isNull(meetingSlots.cancelledAt),
+            sql`${dayOf(meetingSlots.startsAt)} = ${date}`,
+            teacher ? eq(meetingSlots.teacherId, teacher) : undefined,
+          ),
+        )
+        .orderBy(
+          asc(users.displayName),
+          asc(meetingSlots.startsAt),
+          asc(meetingBookings.createdAt),
+        );
+      const guardianIds = [...new Set(rows.map((r) => r.booking.guardianId))];
+      const guardians = guardianIds.length
+        ? await tx
+            .select({ id: users.id, name: users.displayName })
+            .from(users)
+            .where(inArray(users.id, guardianIds))
+        : [];
+      const guardianName = new Map(guardians.map((g) => [g.id, g.name]));
+      const channel = (await schoolMeetingReportCardPolicy(tx)).meetingBooking;
+      return {
+        date,
+        channel,
+        signatureColumn: paperInUse(channel),
+        meetings: rows.map((r) => ({
+          bookingId: r.booking.id,
+          slotId: r.slot.id,
+          teacherId: r.slot.teacherId,
+          teacherName: r.teacherName,
+          startsAt: r.slot.startsAt.toISOString(),
+          durationMinutes: r.slot.durationMinutes,
+          location: r.slot.location,
+          online: r.slot.onlineUrl !== null,
+          studentId: r.booking.studentId,
+          studentName: `${r.givenName} ${r.familyName}`,
+          guardianId: r.booking.guardianId,
+          guardianName: guardianName.get(r.booking.guardianId) ?? '',
+          bookedByName: r.bookedByName,
+          heldAt: r.booking.heldAt?.toISOString() ?? null,
+        })),
       };
     });
   }
@@ -671,10 +840,12 @@ export class MeetingsService {
         givenName: students.givenName,
         familyName: students.familyName,
         guardianName: users.displayName,
+        bookedByName: booker.displayName,
       })
       .from(meetingBookings)
       .innerJoin(students, eq(students.id, meetingBookings.studentId))
       .innerJoin(users, eq(users.id, meetingBookings.guardianId))
+      .leftJoin(booker, eq(booker.id, meetingBookings.bookedBy))
       .where(inArray(meetingBookings.slotId, slotIds))
       .orderBy(asc(meetingBookings.createdAt));
     return rows.map((r) => ({
@@ -685,6 +856,8 @@ export class MeetingsService {
       guardianId: r.booking.guardianId,
       guardianName: r.guardianName,
       cancellation: cancellationOf(r.booking),
+      bookedByName: r.bookedByName,
+      heldAt: r.booking.heldAt?.toISOString() ?? null,
     }));
   }
 }

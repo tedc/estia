@@ -19,6 +19,7 @@ import {
   pickupDelegations,
   protocolEntries,
   publicNotices,
+  reportCardPaperReceipts,
   schoolDocuments,
   scrutinies,
   scrutinyBoardPaperSignatures,
@@ -496,6 +497,17 @@ export async function requireOwnerAccess(
       await requireCouncilChair(tx, ctx, row.classGroupId);
       if (upload && row.cancelledAt) throw paperCancelled();
       return;
+    }
+    case 'report_card_receipt': {
+      const [row] = await tx
+        .select({ id: reportCardPaperReceipts.id })
+        .from(reportCardPaperReceipts)
+        .where(eq(reportCardPaperReceipts.id, ownerId));
+      if (!row) throw missing();
+      // The pagella handed over and signed, scanned (HYB-10): grades of a student and a
+      // guardian's signature. For the office and the presidenza, who record it.
+      if (isAdmin(ctx)) return;
+      throw denied();
     }
     case 'transparency_item': {
       const [row] = await tx

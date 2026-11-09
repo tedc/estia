@@ -54,6 +54,8 @@ export const ATTACHMENT_OWNER_KINDS = [
   'disciplinary_measure_delivery',
   /** An appeal to the organo di garanzia that came on paper or by PEC, scanned (HYB-8). */
   'disciplinary_appeal',
+  /** The pagella handed over and signed on paper, scanned (HYB-10): for the office. */
+  'report_card_receipt',
 ] as const;
 
 /** Query of an upload: the bytes are the body (`application/octet-stream`). */

@@ -31,6 +31,17 @@ export default function FamilyReportCardsPage() {
   if (error) return <ErrorNote error={error} retry={reload} />;
   if (!data) return <Loading />;
   const name = (c: Card) => `Pagella del ${c.periodName.toLowerCase()} ${c.schoolYear}`;
+  async function acknowledge(c: Card) {
+    const ok = await toast.run(
+      () =>
+        call(`/scrutinies/${c.scrutinyId}/report-cards/${sid}/acknowledgement`, {
+          method: 'POST',
+          body: {},
+        }),
+      'Presa visione confermata',
+    );
+    if (ok) void reload();
+  }
   return (
     <>
       <h1 className="title">Pagelle</h1>
@@ -47,12 +58,23 @@ export default function FamilyReportCardsPage() {
                 <small>
                   {c.className}, scrutinio chiuso il {formatInstant(c.closedAt)}
                 </small>
+                <ReceiptNote card={c} />
               </div>
               {c.isFinal ? <span className="tag accent">Finale</span> : null}
               <div className="actions">
                 <button type="button" className="btn line small" onClick={() => setOpen(c)}>
                   Leggi
                 </button>
+                {c.receipt.mayAcknowledge && c.receipt.progress.askInRegister ? (
+                  <button
+                    type="button"
+                    className="btn accent small"
+                    aria-label={`Conferma di aver visto la ${name(c).toLowerCase()}`}
+                    onClick={() => void acknowledge(c)}
+                  >
+                    Ho preso visione
+                  </button>
+                ) : null}
                 <button
                   type="button"
                   className="btn ghost small"
@@ -86,6 +108,36 @@ export default function FamilyReportCardsPage() {
       ) : null}
     </>
   );
+}
+
+/**
+ * Where the receipt of a pagella stands (HYB-10): seen in the register, handed over and signed at
+ * school, or still to do (in the register, or at the office, as the school decides).
+ */
+function ReceiptNote({ card }: { card: Card }) {
+  const { progress, acknowledgedByMe } = card.receipt;
+  if (progress.where === 'register' && progress.at)
+    return (
+      <small>
+        <span className="tag green">
+          {acknowledgedByMe ? 'Hai preso visione' : 'Presa visione'} il {formatInstant(progress.at)}
+        </span>
+      </small>
+    );
+  if (progress.where === 'paper')
+    return (
+      <small>
+        <span className="tag green">Consegnata e firmata a scuola</span>
+      </small>
+    );
+  if (progress.askInRegister) return null;
+  if (progress.signOnPaper)
+    return (
+      <small>
+        <span className="tag amber">Da ritirare e firmare a scuola</span>
+      </small>
+    );
+  return null;
 }
 
 /**

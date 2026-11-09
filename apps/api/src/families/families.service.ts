@@ -115,6 +115,7 @@ export class FamiliesService {
         studentId,
         adulthoodDate: adulthoodDate(student.birthDate),
         isAdult: isAdult(student.birthDate, todayInItaly()),
+        studentUserId: student.userId,
         studentConsent: consent ? consentOf(consent) : null,
         guardians: rows
           .filter((r) => relation === 'admin' || !r.g.accessDenied)

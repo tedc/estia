@@ -13,7 +13,13 @@ import {
   unique,
   uniqueIndex,
 } from 'drizzle-orm/pg-core';
-import { cancellationColumns, sameSchool, tenantColumns, tenantKey } from './columns';
+import {
+  cancellationColumns,
+  paperRecordColumns,
+  sameSchool,
+  tenantColumns,
+  tenantKey,
+} from './columns';
 import { deferredOutcomeEnum, finalOutcomeEnum } from './enums';
 import { students } from './people';
 import { classGroups, periods, subjects } from './structure';
@@ -360,6 +366,78 @@ export const scrutinyMinutes = pgTable(
       'scrutiny_minutes_scrutiny_fk',
       { schoolId: t.schoolId, column: t.scrutinyId },
       scrutinies,
+    ),
+  ],
+);
+
+/**
+ * The family confirms in the register that it has seen the pagella of a closed scrutinio (HYB-10):
+ * who confirmed (a guardian, or the student of age) and when. Written once per person, never
+ * changed nor deleted; the first confirmation counts for the class summary.
+ */
+export const reportCardAcknowledgements = pgTable(
+  'report_card_acknowledgements',
+  {
+    ...tenantColumns(),
+    scrutinyId: text('scrutiny_id').notNull(),
+    studentId: text('student_id').notNull(),
+    acknowledgedBy: text('acknowledged_by')
+      .notNull()
+      .references(() => users.id),
+  },
+  (t) => [
+    tenantKey('report_card_acknowledgements', t),
+    uniqueIndex('report_card_acknowledgements_person_unique').on(
+      t.schoolId,
+      t.scrutinyId,
+      t.studentId,
+      t.acknowledgedBy,
+    ),
+    sameSchool(
+      'report_card_acknowledgements_scrutiny_fk',
+      { schoolId: t.schoolId, column: t.scrutinyId },
+      scrutinies,
+    ),
+    sameSchool(
+      'report_card_acknowledgements_student_fk',
+      { schoolId: t.schoolId, column: t.studentId },
+      students,
+    ),
+  ],
+);
+
+/**
+ * The pagella handed over on paper and signed by a guardian (HYB-10): the office records which
+ * guardian signed and the date written on the sheet; `paperRecordColumns()` say who recorded it
+ * and when, cancelled with a reason and never deleted. At most one standing record per pagella;
+ * the scanned sheet is an attachment `report_card_receipt` of the record (optional).
+ */
+export const reportCardPaperReceipts = pgTable(
+  'report_card_paper_receipts',
+  {
+    ...tenantColumns(),
+    scrutinyId: text('scrutiny_id').notNull(),
+    studentId: text('student_id').notNull(),
+    guardianId: text('guardian_id')
+      .notNull()
+      .references(() => users.id),
+    signedOn: date('signed_on').notNull(),
+    ...paperRecordColumns(),
+  },
+  (t) => [
+    tenantKey('report_card_paper_receipts', t),
+    uniqueIndex('report_card_paper_receipts_standing_unique')
+      .on(t.schoolId, t.scrutinyId, t.studentId)
+      .where(sql`${t.cancelledAt} is null`),
+    sameSchool(
+      'report_card_paper_receipts_scrutiny_fk',
+      { schoolId: t.schoolId, column: t.scrutinyId },
+      scrutinies,
+    ),
+    sameSchool(
+      'report_card_paper_receipts_student_fk',
+      { schoolId: t.schoolId, column: t.studentId },
+      students,
     ),
   ],
 );

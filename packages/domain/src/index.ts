@@ -35,6 +35,7 @@ export * from './justifications';
 export * from './lessons';
 export * from './mad';
 export * from './mandatory-hours';
+export * from './meeting-report-cards';
 export * from './meetings';
 export * from './messages';
 export * from './notes';

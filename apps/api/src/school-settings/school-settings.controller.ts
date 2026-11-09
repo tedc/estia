@@ -51,6 +51,8 @@ import {
   MadSettingsViewSchema,
   type MeetingReminderSettings,
   MeetingReminderSettingsSchema,
+  type MeetingReportCardSettings,
+  MeetingReportCardSettingsSchema,
   type MeetingSettings,
   MeetingSettingsSchema,
   type OrganisationSettings,
@@ -161,6 +163,7 @@ import {
   HOURS,
   MAD,
   MEETING_REMINDER,
+  MEETING_REPORT_CARDS,
   MEETINGS,
   ORGANISATION,
   PAYMENTS,
@@ -1031,6 +1034,21 @@ export class SchoolSettingsController {
     @Body(new ZodValidationPipe(FamilyActSettingsSchema)) body: FamilyActSettings,
   ) {
     return this.settings.updateCriteria(ctx, FAMILY_ACTS, body);
+  }
+
+  /** Meetings and report cards between paper and register (HYB-10). */
+  @Get('meeting-report-card-settings')
+  @ApiOkResponse({ schema: openApiSchema(MeetingReportCardSettingsSchema) })
+  meetingReportCards(@CurrentSchool() ctx: SchoolContext) {
+    return this.settings.criteria(ctx, MEETING_REPORT_CARDS);
+  }
+
+  @Post('meeting-report-card-settings')
+  updateMeetingReportCards(
+    @CurrentSchool() ctx: SchoolContext,
+    @Body(new ZodValidationPipe(MeetingReportCardSettingsSchema)) body: MeetingReportCardSettings,
+  ) {
+    return this.settings.updateCriteria(ctx, MEETING_REPORT_CARDS, body);
   }
 
   /** Organi collegiali e scrutini: presenze, verbale e tabellone su carta, nel registro o entrambi (HYB-7). */
