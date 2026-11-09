@@ -31,6 +31,8 @@ import {
   EmergencyProtocolSettingsSchema,
   type ExtraHoursSettings,
   ExtraHoursSettingsSchema,
+  type FamilyActSettings,
+  FamilyActSettingsSchema,
   type GradeScaleSettings,
   GradeScaleSettingsSchema,
   type GradeSettings,
@@ -145,6 +147,7 @@ import {
   DELIBERATIONS,
   EMERGENCY_PROTOCOL,
   EXTRA_HOURS,
+  FAMILY_ACTS,
   GRADE_SCALE,
   HIRING,
   HOURS,
@@ -988,5 +991,20 @@ export class SchoolSettingsController {
     @Body(new ZodValidationPipe(ConsentChannelSettingsSchema)) body: ConsentChannelSettings,
   ) {
     return this.settings.updateCriteria(ctx, CONSENT_CHANNELS, body);
+  }
+
+  /** Delegations, permissions and early exits of the family: register, paper or both (HYB-5). */
+  @Get('family-act-settings')
+  @ApiOkResponse({ schema: openApiSchema(FamilyActSettingsSchema) })
+  familyActs(@CurrentSchool() ctx: SchoolContext) {
+    return this.settings.criteria(ctx, FAMILY_ACTS);
+  }
+
+  @Post('family-act-settings')
+  updateFamilyActs(
+    @CurrentSchool() ctx: SchoolContext,
+    @Body(new ZodValidationPipe(FamilyActSettingsSchema)) body: FamilyActSettings,
+  ) {
+    return this.settings.updateCriteria(ctx, FAMILY_ACTS, body);
   }
 }

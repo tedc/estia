@@ -608,13 +608,13 @@ export interface Paths {
       operationId: 'AttachmentsController_list';
       path: Record<string, never>;
       query: {
-        ownerKind: 'communication' | 'homework' | 'consent_form' | 'student_plan' | 'scrutiny_minutes' | 'school_document' | 'meeting_minutes' | 'protocol_entry' | 'public_notice' | 'transparency_item' | 'public_notice_original' | 'assessment' | 'staff_request' | 'substitution_sheet' | 'consent_paper_answer' | 'circular_sheet' | 'justification';
+        ownerKind: 'communication' | 'homework' | 'consent_form' | 'student_plan' | 'scrutiny_minutes' | 'school_document' | 'meeting_minutes' | 'protocol_entry' | 'public_notice' | 'transparency_item' | 'public_notice_original' | 'assessment' | 'staff_request' | 'substitution_sheet' | 'consent_paper_answer' | 'circular_sheet' | 'justification' | 'pickup_delegation' | 'standing_permission_request' | 'early_exit_request';
         ownerId: string;
       };
       body: never;
       response: Array<{
         id: string;
-        ownerKind: 'communication' | 'homework' | 'consent_form' | 'student_plan' | 'scrutiny_minutes' | 'school_document' | 'meeting_minutes' | 'protocol_entry' | 'public_notice' | 'transparency_item' | 'public_notice_original' | 'assessment' | 'staff_request' | 'substitution_sheet' | 'consent_paper_answer' | 'circular_sheet' | 'justification' | (string & {});
+        ownerKind: 'communication' | 'homework' | 'consent_form' | 'student_plan' | 'scrutiny_minutes' | 'school_document' | 'meeting_minutes' | 'protocol_entry' | 'public_notice' | 'transparency_item' | 'public_notice_original' | 'assessment' | 'staff_request' | 'substitution_sheet' | 'consent_paper_answer' | 'circular_sheet' | 'justification' | 'pickup_delegation' | 'standing_permission_request' | 'early_exit_request' | (string & {});
         ownerId: string;
         filename: string;
         contentType: string;
@@ -633,14 +633,14 @@ export interface Paths {
       operationId: 'AttachmentsController_upload';
       path: Record<string, never>;
       query: {
-        ownerKind: 'communication' | 'homework' | 'consent_form' | 'student_plan' | 'scrutiny_minutes' | 'school_document' | 'meeting_minutes' | 'protocol_entry' | 'public_notice' | 'transparency_item' | 'public_notice_original' | 'assessment' | 'staff_request' | 'substitution_sheet' | 'consent_paper_answer' | 'circular_sheet' | 'justification';
+        ownerKind: 'communication' | 'homework' | 'consent_form' | 'student_plan' | 'scrutiny_minutes' | 'school_document' | 'meeting_minutes' | 'protocol_entry' | 'public_notice' | 'transparency_item' | 'public_notice_original' | 'assessment' | 'staff_request' | 'substitution_sheet' | 'consent_paper_answer' | 'circular_sheet' | 'justification' | 'pickup_delegation' | 'standing_permission_request' | 'early_exit_request';
         ownerId: string;
         filename: string;
       };
       body: Blob | ArrayBuffer | Uint8Array;
       response: {
         id: string;
-        ownerKind: 'communication' | 'homework' | 'consent_form' | 'student_plan' | 'scrutiny_minutes' | 'school_document' | 'meeting_minutes' | 'protocol_entry' | 'public_notice' | 'transparency_item' | 'public_notice_original' | 'assessment' | 'staff_request' | 'substitution_sheet' | 'consent_paper_answer' | 'circular_sheet' | 'justification' | (string & {});
+        ownerKind: 'communication' | 'homework' | 'consent_form' | 'student_plan' | 'scrutiny_minutes' | 'school_document' | 'meeting_minutes' | 'protocol_entry' | 'public_notice' | 'transparency_item' | 'public_notice_original' | 'assessment' | 'staff_request' | 'substitution_sheet' | 'consent_paper_answer' | 'circular_sheet' | 'justification' | 'pickup_delegation' | 'standing_permission_request' | 'early_exit_request' | (string & {});
         ownerId: string;
         filename: string;
         contentType: string;
@@ -698,6 +698,7 @@ export interface Paths {
         };
         standingPermissionId?: string;
         pickupDelegationId?: string;
+        earlyExitRequestId?: string;
         strict?: boolean;
       };
       response: unknown;
@@ -1632,6 +1633,43 @@ export interface Paths {
         submittedAt: string | null;
         approvedAt: string | null;
         returnReason: string | null;
+      }>;
+    };
+  };
+  '/classes/{id}/early-exit-requests': {
+    get: {
+      operationId: 'FamilyRequestsController_classExitRequests';
+      path: {
+        id: string;
+      };
+      query: {
+        date: string;
+      };
+      body: never;
+      response: Array<{
+        id: string;
+        studentId: string;
+        requestedBy: string;
+        where: string;
+        recordedBy: string;
+        createdAt: string;
+        signedOn: string | null;
+        state: string;
+        decision: {
+          decision: string;
+          by: string;
+          at: string;
+          note: string | null;
+        } | null;
+        cancellation: {
+          cancelledAt: string;
+          cancelledBy: string;
+          reason: string;
+        } | null;
+        date: string;
+        clockTime: string;
+        note: string | null;
+        attendanceEventId: string | null;
       }>;
     };
   };
@@ -3508,6 +3546,45 @@ export interface Paths {
       query: Record<string, never>;
       body: {
         body: string;
+      };
+      response: unknown;
+    };
+  };
+  '/early-exit-requests/{id}/accept': {
+    post: {
+      operationId: 'FamilyRequestsController_acceptExit';
+      path: {
+        id: string;
+      };
+      query: Record<string, never>;
+      body: {
+        note?: string;
+      };
+      response: unknown;
+    };
+  };
+  '/early-exit-requests/{id}/cancel': {
+    post: {
+      operationId: 'FamilyRequestsController_cancelExitRequest';
+      path: {
+        id: string;
+      };
+      query: Record<string, never>;
+      body: {
+        reason: string;
+      };
+      response: unknown;
+    };
+  };
+  '/early-exit-requests/{id}/refuse': {
+    post: {
+      operationId: 'FamilyRequestsController_refuseExit';
+      path: {
+        id: string;
+      };
+      query: Record<string, never>;
+      body: {
+        reason: string;
       };
       response: unknown;
     };
@@ -7722,6 +7799,32 @@ export interface Paths {
       response: unknown;
     };
   };
+  '/school/family-act-settings': {
+    get: {
+      operationId: 'SchoolSettingsController_familyActs';
+      path: Record<string, never>;
+      query: Record<string, never>;
+      body: never;
+      response: {
+        pickupDelegation: 'register' | 'paper' | 'both' | (string & {});
+        standingPermission: 'register' | 'paper' | 'both' | (string & {});
+        earlyExit: 'register' | 'paper' | 'both' | (string & {});
+        earlyExitDeciders: 'class_teachers' | 'presidenza' | (string & {});
+      };
+    };
+    post: {
+      operationId: 'SchoolSettingsController_updateFamilyActs';
+      path: Record<string, never>;
+      query: Record<string, never>;
+      body: {
+        pickupDelegation: 'register' | 'paper' | 'both';
+        standingPermission: 'register' | 'paper' | 'both';
+        earlyExit: 'register' | 'paper' | 'both';
+        earlyExitDeciders: 'class_teachers' | 'presidenza';
+      };
+      response: unknown;
+    };
+  };
   '/school/grade-scale-settings': {
     get: {
       operationId: 'SchoolSettingsController_gradeScale';
@@ -10340,6 +10443,83 @@ export interface Paths {
       response: unknown;
     };
   };
+  '/standing-permission-requests': {
+    get: {
+      operationId: 'FamilyRequestsController_pendingPermissionRequests';
+      path: Record<string, never>;
+      query: Record<string, never>;
+      body: never;
+      response: Array<{
+        id: string;
+        studentId: string;
+        requestedBy: string;
+        where: string;
+        recordedBy: string;
+        createdAt: string;
+        signedOn: string | null;
+        state: string;
+        decision: {
+          decision: string;
+          by: string;
+          at: string;
+          note: string | null;
+        } | null;
+        cancellation: {
+          cancelledAt: string;
+          cancelledBy: string;
+          reason: string;
+        } | null;
+        kind: 'early_exit' | 'late_entry' | (string & {});
+        weekdays: Array<number>;
+        clockTime: string;
+        startsOn: string;
+        endsOn: string;
+        reason: string;
+        standingPermissionId: string | null;
+      }>;
+    };
+  };
+  '/standing-permission-requests/{id}/cancel': {
+    post: {
+      operationId: 'FamilyRequestsController_cancelPermissionRequest';
+      path: {
+        id: string;
+      };
+      query: Record<string, never>;
+      body: {
+        reason: string;
+      };
+      response: unknown;
+    };
+  };
+  '/standing-permission-requests/{id}/grant': {
+    post: {
+      operationId: 'FamilyRequestsController_grantPermission';
+      path: {
+        id: string;
+      };
+      query: Record<string, never>;
+      body: {
+        countsAsDerogation?: boolean;
+        deliberationId?: string;
+        note?: string;
+      };
+      response: unknown;
+    };
+  };
+  '/standing-permission-requests/{id}/refuse': {
+    post: {
+      operationId: 'FamilyRequestsController_refusePermission';
+      path: {
+        id: string;
+      };
+      query: Record<string, never>;
+      body: {
+        reason: string;
+      };
+      response: unknown;
+    };
+  };
   '/standing-permissions': {
     post: {
       operationId: 'ArrangementsController_createPermission';
@@ -10790,6 +10970,58 @@ export interface Paths {
       }>;
     };
   };
+  '/students/{id}/early-exit-requests': {
+    get: {
+      operationId: 'FamilyRequestsController_studentExitRequests';
+      path: {
+        id: string;
+      };
+      query: Record<string, never>;
+      body: never;
+      response: Array<{
+        id: string;
+        studentId: string;
+        requestedBy: string;
+        where: string;
+        recordedBy: string;
+        createdAt: string;
+        signedOn: string | null;
+        state: string;
+        decision: {
+          decision: string;
+          by: string;
+          at: string;
+          note: string | null;
+        } | null;
+        cancellation: {
+          cancelledAt: string;
+          cancelledBy: string;
+          reason: string;
+        } | null;
+        date: string;
+        clockTime: string;
+        note: string | null;
+        attendanceEventId: string | null;
+      }>;
+    };
+    post: {
+      operationId: 'FamilyRequestsController_requestEarlyExit';
+      path: {
+        id: string;
+      };
+      query: Record<string, never>;
+      body: {
+        date: string;
+        clockTime: string;
+        note?: string;
+        paper?: {
+          signedBy: string;
+          signedOn: string;
+        };
+      };
+      response: unknown;
+    };
+  };
   '/students/{id}/enrollments': {
     get: {
       operationId: 'SecretariatController_history';
@@ -10832,6 +11064,22 @@ export interface Paths {
           reason: string;
         } | null;
       }>;
+    };
+  };
+  '/students/{id}/family-act-settings': {
+    get: {
+      operationId: 'FamilyRequestsController_settings';
+      path: {
+        id: string;
+      };
+      query: Record<string, never>;
+      body: never;
+      response: {
+        pickupDelegation: 'register' | 'paper' | 'both' | (string & {});
+        standingPermission: 'register' | 'paper' | 'both' | (string & {});
+        earlyExit: 'register' | 'paper' | 'both' | (string & {});
+        earlyExitDeciders: 'class_teachers' | 'presidenza' | (string & {});
+      };
     };
   };
   '/students/{id}/guardian-consent': {
@@ -11063,6 +11311,7 @@ export interface Paths {
           } | null;
           standingPermissionId: string | null;
           pickupDelegationId?: string | null;
+          earlyExitRequestId?: string | null;
           requiresJustification: boolean;
           justified: boolean;
           justification?: {
@@ -11241,6 +11490,10 @@ export interface Paths {
         validFrom: string;
         validTo: string | null;
         grantedBy: string;
+        paper?: {
+          signedBy: string;
+          signedOn: string;
+        } | null;
         cancellation: {
           cancelledAt: string;
           cancelledBy: string;
@@ -11259,6 +11512,24 @@ export interface Paths {
         identityDocument: string;
         validFrom: string;
         validTo?: string;
+      };
+      response: unknown;
+    };
+  };
+  '/students/{id}/pickup-delegations/paper': {
+    post: {
+      operationId: 'FamilyRequestsController_recordPaperDelegation';
+      path: {
+        id: string;
+      };
+      query: Record<string, never>;
+      body: {
+        delegateName: string;
+        identityDocument: string;
+        validFrom: string;
+        validTo?: string;
+        signedBy: string;
+        signedOn: string;
       };
       response: unknown;
     };
@@ -11405,6 +11676,64 @@ export interface Paths {
         isFinal: boolean;
         closedAt: string;
       }>;
+    };
+  };
+  '/students/{id}/standing-permission-requests': {
+    get: {
+      operationId: 'FamilyRequestsController_studentPermissionRequests';
+      path: {
+        id: string;
+      };
+      query: Record<string, never>;
+      body: never;
+      response: Array<{
+        id: string;
+        studentId: string;
+        requestedBy: string;
+        where: string;
+        recordedBy: string;
+        createdAt: string;
+        signedOn: string | null;
+        state: string;
+        decision: {
+          decision: string;
+          by: string;
+          at: string;
+          note: string | null;
+        } | null;
+        cancellation: {
+          cancelledAt: string;
+          cancelledBy: string;
+          reason: string;
+        } | null;
+        kind: 'early_exit' | 'late_entry' | (string & {});
+        weekdays: Array<number>;
+        clockTime: string;
+        startsOn: string;
+        endsOn: string;
+        reason: string;
+        standingPermissionId: string | null;
+      }>;
+    };
+    post: {
+      operationId: 'FamilyRequestsController_requestPermission';
+      path: {
+        id: string;
+      };
+      query: Record<string, never>;
+      body: {
+        kind: 'early_exit' | 'late_entry';
+        weekdays: Array<number>;
+        clockTime: string;
+        startsOn: string;
+        endsOn: string;
+        reason: string;
+        paper?: {
+          signedBy: string;
+          signedOn: string;
+        };
+      };
+      response: unknown;
     };
   };
   '/students/{id}/standing-permissions': {

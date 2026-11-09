@@ -142,13 +142,18 @@ export const pickupDelegations = pgTable(
     identityDocument: text('identity_document').notNull(),
     validFrom: date('valid_from').notNull(),
     validTo: date('valid_to'),
+    // Who entered it: the guardian in the register, the office for a paper form.
     grantedBy: text('granted_by')
       .notNull()
       .references(() => users.id),
+    // A paper form recorded by the office (HYB-5): the guardian who signed it, the date on it.
+    signedBy: text('signed_by').references(() => users.id),
+    signedOn: date('signed_on'),
     ...cancellationColumns(),
   },
   (t) => [
     tenantKey('pickup_delegations', t),
+    check('pickup_delegations_paper_check', sql`(${t.signedBy} is null) = (${t.signedOn} is null)`),
     index('pickup_delegations_student_idx').on(t.studentId),
     check(
       'pickup_delegations_dates_check',

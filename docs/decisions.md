@@ -3419,3 +3419,26 @@ parte (diversamente da SUB-7) perché qui l'atto di carta è la giustificazione 
 firma di un atto fatto altrove. Canale, carta e firmatario non si riscrivono: si annulla con
 motivo (`POST justifications/:id/cancel`) e si scrive di nuovo. Il motivo resta fuori da
 `audit_log`, perché può dire di salute (il motivo sportivo di PLAN-8 sì, come prima).
+
+### 2026-11-08 — Deleghe, permessi e uscite della famiglia tra carta e registro (HYB-5)
+
+Tre atti della famiglia si fanno nel registro o sul modulo di carta, come sceglie la scuola
+(`/school/family-act-settings`, all'inizio tutti e due): la delega al ritiro, la richiesta di
+permesso permanente e la richiesta di uscita anticipata del giorno. Il modulo di carta lo registra
+la scuola con il genitore che l'ha firmato e la data scritta sopra (`signed_by`/`signed_on` della
+delega, `requested_by`/`signed_on` delle richieste), l'autore resta in `audit_log`, si annulla con
+motivo, la scansione è un allegato facoltativo; quella della delega, con la copia del documento,
+la vedono solo la segreteria e i docenti della classe (chi controlla l'uscita). Le richieste
+hanno tabelle proprie (`standing_permission_requests`, `early_exit_requests`) invece di una
+tabella di «carte» di HYB-1, perché sono atti nuovi della famiglia con una decisione, non firme
+di un atto della scuola. Il permesso lo decide la presidenza e, concesso, diventa un
+`standing_permission` come quelli di sempre; l'uscita la decidono i docenti della classe quel
+giorno e la presidenza, o solo la presidenza se la scuola lo sceglie (`early_exit_deciders`).
+L'uscita registrata cita la richiesta (`attendance_events.early_exit_request_id`, una valida per
+richiesta) ed è autorizzata come `guardian_request` da chi l'ha chiesta; registrarla accoglie la
+richiesta che attende. Nel registro chiede chi può giustificare (genitore o studente maggiorenne).
+All'integrazione (9/11) una richiesta si decide una volta sola anche con due decisioni insieme:
+l'aggiornamento è condizionato (`decision` e `cancelled_at` vuoti) e, se non cambia una riga,
+risponde `already_decided` e annulla l'intero atto (il permesso già inserito compreso); il
+trigger `registro_guard_family_request_decision` rifiuta nel database di riscrivere una decisione
+o di decidere una richiesta ritirata.

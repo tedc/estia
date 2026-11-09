@@ -221,6 +221,12 @@ export const CreateAttendanceEventSchema = z.object({
    */
   pickupDelegationId: idOf('pickupDelegation').optional(),
   /**
+   * An early exit asked by the family (HYB-5): the request of that student and day. The
+   * authorisation becomes `guardian_request` by who asked; a request still waiting is accepted by
+   * who records the exit.
+   */
+  earlyExitRequestId: idOf('earlyExitRequest').optional(),
+  /**
    * The client asks the API to refuse a late entry or an early exit without `clockTime` or
    * without `authorisation` (unless under a standing permission). Clients that leave it out keep
    * the old behaviour (docs/decisions.md, 2026-10-21).
@@ -295,6 +301,8 @@ export const AttendanceEventSchema = z.object({
   standingPermissionId: z.string().nullable(),
   /** The pickup delegation used for an early exit, if any. */
   pickupDelegationId: z.string().nullable().optional(),
+  /** The request of the family the early exit was recorded under, if any (HYB-5). */
+  earlyExitRequestId: z.string().nullable().optional(),
   /** False for events under a standing permission. */
   requiresJustification: z.boolean(),
   justified: z.boolean(),

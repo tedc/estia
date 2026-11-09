@@ -306,6 +306,13 @@ export const schools = pgTable(
     // taken and where its adhesion is declared: 'register', 'paper' or 'both' (ActChannel).
     circularAcknowledgement: text('circular_acknowledgement').notNull().default('both'),
     circularAdhesion: text('circular_adhesion').notNull().default('both'),
+    // Three acts of the family between paper and register (HYB-5): the pickup delegation, the
+    // request of a standing permission, the request of an early exit: 'register', 'paper' or
+    // 'both' (ActChannel of the domain); and who decides the early exit (EARLY_EXIT_DECIDERS).
+    pickupDelegationChannel: text('pickup_delegation_channel').notNull().default('both'),
+    standingPermissionChannel: text('standing_permission_channel').notNull().default('both'),
+    earlyExitChannel: text('early_exit_channel').notNull().default('both'),
+    earlyExitDeciders: text('early_exit_deciders').notNull().default('class_teachers'),
     // How who anticipates signs the hour they do now (SUB-8): 'own_subject' (their own subject,
     // in their own role) or 'substitute' (as the substitute); ANTICIPATION_SIGNATURES of the domain.
     coverAnticipationSignature: text('cover_anticipation_signature')

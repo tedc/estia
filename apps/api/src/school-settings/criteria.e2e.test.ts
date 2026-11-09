@@ -158,6 +158,21 @@ describe.skipIf(!HAS_TEST_DATABASE)('school criteria, end to end', () => {
       },
     ],
     ['consent-channel-settings', { answer: 'both' }, { answer: 'paper' }],
+    [
+      'family-act-settings',
+      {
+        pickupDelegation: 'both',
+        standingPermission: 'both',
+        earlyExit: 'both',
+        earlyExitDeciders: 'class_teachers',
+      },
+      {
+        pickupDelegation: 'paper',
+        standingPermission: 'register',
+        earlyExit: 'both',
+        earlyExitDeciders: 'presidenza',
+      },
+    ],
   ] as const;
 
   it('reads the defaults of the law and the usual practice', async () => {

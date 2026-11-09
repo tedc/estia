@@ -8,6 +8,7 @@ import {
   smallint,
   text,
   time,
+  timestamp,
   uniqueIndex,
 } from 'drizzle-orm/pg-core';
 import { cancellationColumns, sameSchool, tenantColumns, tenantKey } from './columns';
@@ -157,6 +158,122 @@ export const standingPermissions = pgTable(
     check('standing_permissions_reason_check', sql`btrim(${t.reason}) <> ''`),
     sameSchool(
       'standing_permissions_student_fk',
+      { schoolId: t.schoolId, column: t.studentId },
+      students,
+    ),
+  ],
+);
+
+/**
+ * How a request of the family is decided (HYB-5), once: `decision` ('granted', 'refused': the
+ * REQUEST_DECISIONS of the domain), who and when, a note for the family. The application writes
+ * these columns only while they are empty (the service updates `where decision is null`).
+ */
+function decisionColumns() {
+  return {
+    decision: text('decision'),
+    decidedBy: text('decided_by').references(() => users.id),
+    decidedAt: timestamp('decided_at', { withTimezone: true }),
+    decisionNote: text('decision_note'),
+  };
+}
+
+/**
+ * Who asked and how (HYB-5): `requestedBy` is the guardian (or the student of age) who asked or
+ * signed; `recordedBy` who entered it, the same person in the register, the school for a paper
+ * form; `signedOn` the date written on the paper form, null in the register.
+ */
+function requestColumns() {
+  return {
+    requestedBy: text('requested_by')
+      .notNull()
+      .references(() => users.id),
+    recordedBy: text('recorded_by')
+      .notNull()
+      .references(() => users.id),
+    signedOn: date('signed_on'),
+  };
+}
+
+/**
+ * A standing permission asked by the family (HYB-5), in the register or on the paper form: the
+ * presidenza grants it (a standing permission is made from it, `standingPermissionId`) or refuses
+ * it with a reason. Withdrawn by cancellation, never deleted.
+ */
+export const standingPermissionRequests = pgTable(
+  'standing_permission_requests',
+  {
+    ...tenantColumns(),
+    studentId: text('student_id').notNull(),
+    kind: standingPermissionKindEnum('kind').notNull(),
+    // ISO weekdays, 1 = Monday.
+    weekdays: smallint('weekdays').array().notNull(),
+    clockTime: time('clock_time').notNull(),
+    startsOn: date('starts_on').notNull(),
+    endsOn: date('ends_on').notNull(),
+    reason: text('reason').notNull(),
+    ...requestColumns(),
+    ...decisionColumns(),
+    standingPermissionId: text('standing_permission_id'),
+    ...cancellationColumns(),
+  },
+  (t) => [
+    tenantKey('standing_permission_requests', t),
+    index('standing_permission_requests_student_idx').on(t.studentId),
+    check('standing_permission_requests_dates_check', sql`${t.startsOn} <= ${t.endsOn}`),
+    check(
+      'standing_permission_requests_weekdays_check',
+      sql`cardinality(${t.weekdays}) > 0 and ${t.weekdays} <@ array[1, 2, 3, 4, 5, 6, 7]::smallint[]`,
+    ),
+    check('standing_permission_requests_reason_check', sql`btrim(${t.reason}) <> ''`),
+    check(
+      'standing_permission_requests_decision_check',
+      sql`(${t.decision} is null) = (${t.decidedBy} is null) and (${t.decision} is null) = (${t.decidedAt} is null)`,
+    ),
+    check(
+      'standing_permission_requests_permission_check',
+      sql`${t.standingPermissionId} is null or ${t.decision} = 'granted'`,
+    ),
+    sameSchool(
+      'standing_permission_requests_student_fk',
+      { schoolId: t.schoolId, column: t.studentId },
+      students,
+    ),
+    sameSchool(
+      'standing_permission_requests_permission_fk',
+      { schoolId: t.schoolId, column: t.standingPermissionId },
+      standingPermissions,
+    ),
+  ],
+);
+
+/**
+ * An early exit asked by the family for one day (HYB-5), in the register or on paper (the
+ * libretto): the class teachers or the presidenza, as the school chose, accept or refuse it; the
+ * early exit recorded under it cites it (`attendance_events.early_exit_request_id`).
+ */
+export const earlyExitRequests = pgTable(
+  'early_exit_requests',
+  {
+    ...tenantColumns(),
+    studentId: text('student_id').notNull(),
+    date: date('date').notNull(),
+    clockTime: time('clock_time').notNull(),
+    // Why, if the family wants to say: never required.
+    note: text('note'),
+    ...requestColumns(),
+    ...decisionColumns(),
+    ...cancellationColumns(),
+  },
+  (t) => [
+    tenantKey('early_exit_requests', t),
+    index('early_exit_requests_student_date_idx').on(t.studentId, t.date),
+    check(
+      'early_exit_requests_decision_check',
+      sql`(${t.decision} is null) = (${t.decidedBy} is null) and (${t.decision} is null) = (${t.decidedAt} is null)`,
+    ),
+    sameSchool(
+      'early_exit_requests_student_fk',
       { schoolId: t.schoolId, column: t.studentId },
       students,
     ),

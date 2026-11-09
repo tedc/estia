@@ -1,7 +1,9 @@
 'use client';
 
 import {
+  CreatedResponseSchema,
   EnrollmentHistorySchema,
+  FamilyActSettingsSchema,
   PickupDelegationSchema,
   StudentConsentRequestSchema,
   StudentGuardiansSchema,
@@ -11,6 +13,7 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { type FormEvent, useState } from 'react';
 import { z } from 'zod';
+import { fileOf, uploadAttachment } from '@/components/attachments';
 import { Checkbox, DateField, SelectField } from '@/components/fields';
 import { CancelDialog } from '@/components/register/hours-table';
 import { useSession } from '@/components/session';
@@ -25,6 +28,7 @@ import {
   todayIso,
 } from '@/lib/format';
 import { AnnualMinutesBlock } from './annual-minutes-block';
+import { FamilyRequestsBlock } from './family-requests-block';
 
 type Guardian = z.infer<typeof StudentGuardiansSchema>['guardians'][number] & {
   restore?: boolean;
@@ -51,13 +55,15 @@ export default function OfficeStudentPage() {
   const [denying, setDenying] = useState<Guardian | null>(null);
   const [revoking, setRevoking] = useState<string | null>(null);
   const { data, error, reload } = useLoad(async () => {
-    const [students, history, family, delegations, consents] = await Promise.all([
+    const [students, history, family, delegations, consents, familyActs] = await Promise.all([
       call('/students', { schema: z.array(StudentSchema) }),
       call(`/students/${id}/enrollments`, { schema: EnrollmentHistorySchema }),
       call(`/students/${id}/guardians`, { schema: StudentGuardiansSchema }),
       call(`/students/${id}/pickup-delegations`, { schema: z.array(PickupDelegationSchema) }),
       // Every form the student was asked: trip authorisations, releases, consents.
       call(`/students/${id}/consent-requests`, { schema: z.array(StudentConsentRequestSchema) }),
+      // Where the school takes the delegation (HYB-5): the office records only the paper form.
+      call('/school/family-act-settings', { schema: FamilyActSettingsSchema }),
     ]);
     return {
       student: students.find((s) => s.id === id) ?? null,
@@ -65,6 +71,7 @@ export default function OfficeStudentPage() {
       family,
       delegations,
       consents,
+      delegatesOnPaper: familyActs.pickupDelegation !== 'register',
     };
   }, [call, id, today]);
 
@@ -335,7 +342,17 @@ export default function OfficeStudentPage() {
                   <tr key={d.id}>
                     <th scope="row">
                       {d.delegateName}
-                      <div className="label">Documento {d.identityDocument}</div>
+                      <div className="label">
+                        Documento {d.identityDocument}.{' '}
+                        {d.paper
+                          ? `Modulo firmato da ${
+                              data.family.guardians.find((g) => g.userId === d.paper?.signedBy)
+                                ?.displayName ?? 'un genitore'
+                            } il ${formatDate(d.paper.signedOn)}`
+                          : data.family.guardians.some((g) => g.userId === d.grantedBy)
+                            ? 'Data nel registro dal genitore'
+                            : 'Registrata dalla segreteria'}
+                      </div>
                     </th>
                     <td>Delegato al ritiro</td>
                     <td>No</td>
@@ -360,6 +377,12 @@ export default function OfficeStudentPage() {
           </Scroll>
         )}
       </Block>
+      <FamilyRequestsBlock
+        studentId={id}
+        student={`${s.givenName} ${s.familyName}`}
+        className={null}
+        guardians={data.family.guardians}
+      />
       <Block title="Moduli e consensi" hint="Chi ha risposto e quando">
         {data.consents.length === 0 ? (
           <p className="empty">
@@ -433,7 +456,21 @@ export default function OfficeStudentPage() {
           </form>
         </Dialog>
       ) : null}
-      {dialog === 'delegate' ? (
+      {dialog === 'delegate' && !data.delegatesOnPaper ? (
+        <Dialog title="Delega al ritiro" onClose={() => setDialog(null)}>
+          <p className="callout accent">
+            La scuola raccoglie le deleghe al ritiro solo nel registro: la fa il genitore dalla sua
+            area, alla voce «Deleghe». Per accettare anche il modulo di carta, cambia la scelta in
+            Parametri › Deleghe, permessi e uscite della famiglia.
+          </p>
+          <div className="actions">
+            <button type="button" className="btn" onClick={() => setDialog(null)}>
+              Chiudi
+            </button>
+          </div>
+        </Dialog>
+      ) : null}
+      {dialog === 'delegate' && data.delegatesOnPaper ? (
         <Dialog title="Delega al ritiro" onClose={() => setDialog(null)}>
           <form
             className="form"
@@ -441,25 +478,47 @@ export default function OfficeStudentPage() {
               e.preventDefault();
               const f = new FormData(e.currentTarget);
               const validTo = String(f.get('validTo') ?? '');
-              void submit(
-                () =>
-                  call(`/students/${id}/pickup-delegations`, {
-                    method: 'POST',
-                    body: {
-                      delegateName: String(f.get('delegateName')).trim(),
-                      identityDocument: String(f.get('identityDocument')).trim(),
-                      validFrom: String(f.get('validFrom')),
-                      ...(validTo ? { validTo } : {}),
-                    },
-                  }),
-                'Delega registrata',
-              );
+              const scan = fileOf(f);
+              // The paper form signed by a guardian (HYB-5): who signed it and when, and the
+              // scan with the copy of the document, optional.
+              void submit(async () => {
+                const created = await call(`/students/${id}/pickup-delegations/paper`, {
+                  method: 'POST',
+                  body: {
+                    delegateName: String(f.get('delegateName')).trim(),
+                    identityDocument: String(f.get('identityDocument')).trim(),
+                    validFrom: String(f.get('validFrom')),
+                    ...(validTo ? { validTo } : {}),
+                    signedBy: String(f.get('signedBy')),
+                    signedOn: String(f.get('signedOn')),
+                  },
+                  schema: CreatedResponseSchema,
+                });
+                if (scan) await uploadAttachment(call, 'pickup_delegation', created.id, scan);
+              }, 'Delega registrata');
             }}
           >
             <p className="label">
-              Chi può ritirare lo studente da scuola oltre ai genitori, con la delega firmata e il
-              documento di riconoscimento.
+              Dal modulo di carta firmato da un genitore: chi può ritirare lo studente da scuola
+              oltre ai genitori, con il documento di riconoscimento.
             </p>
+            <div className="form-row">
+              <SelectField
+                label="Genitore che ha firmato"
+                name="signedBy"
+                required
+                options={data.family.guardians
+                  .filter((g) => !g.accessDenied)
+                  .map((g) => ({ value: g.userId, label: g.displayName }))}
+              />
+              <DateField
+                label="Data sul modulo"
+                name="signedOn"
+                required
+                defaultValue={today}
+                max={today}
+              />
+            </div>
             <label className="field">
               Nome e cognome del delegato
               <input name="delegateName" required minLength={3} maxLength={200} />
@@ -478,6 +537,10 @@ export default function OfficeStudentPage() {
               <DateField label="Dal" name="validFrom" required defaultValue={today} />
               <DateField label="Al (facoltativo)" name="validTo" />
             </div>
+            <label className="field">
+              Scansione del modulo con la copia del documento (facoltativa)
+              <input type="file" name="file" />
+            </label>
             <button type="submit" className="btn accent" style={{ width: 'fit-content' }}>
               Registra la delega
             </button>

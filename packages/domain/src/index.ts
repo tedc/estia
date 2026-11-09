@@ -23,6 +23,7 @@ export * from './deliberations';
 export * from './discipline';
 export * from './documents';
 export * from './extra-hours';
+export * from './family-requests';
 export * from './files';
 export * from './grades';
 export * from './guardianship';

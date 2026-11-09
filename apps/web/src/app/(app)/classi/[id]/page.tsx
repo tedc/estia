@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { type Command, useCommands } from '@/components/palette';
 import { loadDay } from '@/components/register/day-data';
 import { DayStrip } from '@/components/register/day-strip';
+import { ExitRequests } from '@/components/register/exit-requests';
 import { HoursTable } from '@/components/register/hours-table';
 import { RollCall } from '@/components/register/roll-call';
 import {
@@ -222,6 +223,12 @@ export default function ClassDayPage() {
           </Block>
           <div className="panels">
             <Annotations
+              classId={classId}
+              date={date}
+              data={data}
+              onChanged={() => void reload()}
+            />
+            <ExitRequests
               classId={classId}
               date={date}
               data={data}

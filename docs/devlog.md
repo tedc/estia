@@ -1381,3 +1381,18 @@ dall'intestazione) fatto nel codice, senza e2e.
   +7; `pnpm check` verde: dominio 808, db 249, api 918, web 35. Aperto: `/oggi` non dice se una
   giustificazione viene dal libretto, motivi `REASONS` fissi nella web, date senza anno nel
   modulo stampato, nessun e2e Playwright.
+- 2026-11-08 — HYB-5: delega al ritiro, permesso permanente e uscita anticipata del giorno nel
+  registro o su carta, a scelta della scuola (`/school/family-act-settings`, blocco in
+  `/segreteria/parametri`); moduli stampabili; la segreteria registra il modulo firmato con il
+  genitore firmatario, la data e la scansione; la famiglia chiede permessi e uscite in
+  `/famiglia/[sid]/permessi`, la presidenza o il docente decide, l'uscita cita la richiesta.
+  Tabelle `standing_permission_requests`, `early_exit_requests`, colonne nuove in `schools`,
+  `pickup_delegations`, `attendance_events`. Migrazioni 0265-0266. All'integrazione del 9/11
+  dalla revisione: una decisione o un ritiro si prendono una volta sola anche con due richieste
+  insieme (il servizio controlla le righe aggiornate e annulla tutto l'atto, permesso compreso;
+  trigger `registro_guard_family_request_decision`; e2e delle due concessioni insieme); la
+  segreteria non vede il modulo di carta della delega se la scuola usa solo il registro, e le
+  deleghe date dalla segreteria non si dicono più «date dal genitore». `pnpm check` verde:
+  dominio 817, db 254, api 928, web 37, client 15. Aperto: notifiche delle richieste, delega
+  scelta all'uscita dal riquadro del registro, testo dei moduli da approvare, nessun e2e
+  Playwright.

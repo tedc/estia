@@ -166,6 +166,8 @@ export const ID_PREFIXES = {
   consentPaperAnswer: 'cpa',
   tripCompanionCommitment: 'tcc',
   tripCompanionPaperCommitment: 'tcp',
+  standingPermissionRequest: 'spq',
+  earlyExitRequest: 'exq',
 } as const;
 
 export type IdEntity = keyof typeof ID_PREFIXES;

@@ -1916,7 +1916,8 @@ select:not([multiple]):not([size]):disabled,
     border-color: #999;
   }
   /* «Foglio firme»: while `body.printing-sheet`, only the sheet is printed, a page per plesso. */
-  body.printing-sheet .main > :not(.print-sheet),
+  body.printing-sheet .main > :not(.print-sheet):not(.family),
+  body.printing-sheet .main > .family > :not(.print-sheet),
   body.printing-sheet .scrim {
     display: none !important;
   }
