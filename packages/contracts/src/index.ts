@@ -35,6 +35,7 @@ export * from './school-settings';
 export * from './scrutiny';
 export * from './secretariat';
 export * from './staff';
+export * from './staff-attendance';
 export * from './staff-certificates';
 export * from './staff-hiring';
 export * from './staff-records';

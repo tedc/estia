@@ -71,6 +71,8 @@ import {
   SignInSettingsSchema,
   type StaffAbsenceSettings,
   StaffAbsenceSettingsSchema,
+  type StaffAttendanceSettings,
+  StaffAttendanceSettingsSchema,
   type StaffCertificateSettings,
   StaffCertificateSettingsSchema,
   type StaffCertificateSettingsView,
@@ -133,6 +135,7 @@ import {
   SCRUTINY,
   SCRUTINY_MINUTES,
   STAFF_ABSENCES,
+  STAFF_ATTENDANCE,
   STAFF_CERTIFICATES,
   STAFF_DECIDERS,
   STAFF_LEAVE,
@@ -316,6 +319,21 @@ export class SchoolSettingsController {
     @Body(new ZodValidationPipe(StaffAbsenceSettingsSchema)) body: StaffAbsenceSettings,
   ) {
     return this.settings.updateCriteria(ctx, STAFF_ABSENCES, body);
+  }
+
+  /** Presenze del personale (PERS-13): paper sheet, reader or both; tolerance and overtime. */
+  @Get('staff-attendance-settings')
+  @ApiOkResponse({ schema: openApiSchema(StaffAttendanceSettingsSchema) })
+  staffAttendance(@CurrentSchool() ctx: SchoolContext) {
+    return this.settings.criteria(ctx, STAFF_ATTENDANCE);
+  }
+
+  @Post('staff-attendance-settings')
+  updateStaffAttendance(
+    @CurrentSchool() ctx: SchoolContext,
+    @Body(new ZodValidationPipe(StaffAttendanceSettingsSchema)) body: StaffAttendanceSettings,
+  ) {
+    return this.settings.updateCriteria(ctx, STAFF_ATTENDANCE, body);
   }
 
   /** Spending caps of the required books by year of course (DM 43/2012 and following). */

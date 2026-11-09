@@ -152,6 +152,11 @@ export const ID_PREFIXES = {
   protocolPreservation: 'pcs',
   emergencyRegister: 'pem',
   emergencyEntry: 'pee',
+  staffSchedule: 'ssh',
+  staffBadge: 'bdg',
+  staffClockIn: 'clk',
+  staffAttendanceClosing: 'scl',
+  staffRestRequest: 'rst',
 } as const;
 
 export type IdEntity = keyof typeof ID_PREFIXES;

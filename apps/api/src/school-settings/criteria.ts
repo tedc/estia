@@ -30,6 +30,7 @@ import type {
   ScrutinyMinutesSettings,
   ScrutinySettings,
   StaffAbsenceSettings,
+  StaffAttendanceSettings,
   StaffCertificateSettings,
   StaffDeciderSettings,
   StaffLeaveSettings,
@@ -67,6 +68,7 @@ import {
   checkMinutesTemplate,
   checkStaffAbsenceRules,
   checkStaffCertificatePolicy,
+  clockRecordingOf,
   DECLARATION_PLACEHOLDERS,
   DEFAULT_ASSESSMENT_PAPER_POLICY,
   DEFAULT_ATTENDANCE_OPTIONS,
@@ -102,6 +104,7 @@ import {
   DEFAULT_REPORT_HOUR_ROUNDING,
   DEFAULT_RISK_THRESHOLDS,
   DEFAULT_STAFF_ABSENCE_RULES,
+  DEFAULT_STAFF_ATTENDANCE_POLICY,
   DEFAULT_STAFF_CERTIFICATE_POLICY,
   DEFAULT_STAFF_DECIDER_POLICY,
   DEFAULT_STAFF_LEAVE_RULES,
@@ -122,6 +125,7 @@ import {
   isEmergencyPrefix,
   isReturnByDay,
   knownAnticipationSignature,
+  knownClosureKinds,
   knownNoticeByKind,
   type MeetingReminderRule,
   MINUTES_PLACEHOLDERS,
@@ -150,6 +154,7 @@ import {
   STAFF_EMPLOYMENT_GROUPS,
   STAFF_REQUEST_KINDS,
   type StaffAbsenceRules,
+  type StaffAttendancePolicy,
   type StaffCertificatePolicy,
   type StaffDeciderPolicy,
   type StaffLeaveRules,
@@ -313,6 +318,38 @@ export const STAFF_LEAVE: CriteriaGroup<StaffLeaveSettings> = {
     staffNoticeDays: i.noticeDays,
   }),
 };
+
+/**
+ * Presenze del personale (PERS-13): the paper sign-in sheet, the clock-ins of a reader or both,
+ * and how a day turns into minutes owed or overtime. Bargained in the school (contrattazione
+ * integrativa): the presidenza and the DSGA, who organises the ATA service, change it.
+ */
+export const STAFF_ATTENDANCE: CriteriaGroup<StaffAttendanceSettings> = {
+  action: 'school.staff_attendance_settings',
+  writers: ['principal', 'vice_principal', 'ds_collaborator', 'dsga'],
+  read: (s) => ({
+    recording: clockRecordingOf(s.staffClockRecording),
+    toleranceMinutes: s.staffToleranceMinutes,
+    overtimeMinimumMinutes: s.staffOvertimeMinimumMinutes,
+    overtimeBlockMinutes: s.staffOvertimeBlockMinutes,
+    offClosureKinds: knownClosureKinds(s.staffOffClosureKinds),
+  }),
+  write: (i) => ({
+    staffClockRecording: i.recording,
+    staffToleranceMinutes: i.toleranceMinutes,
+    staffOvertimeMinimumMinutes: i.overtimeMinimumMinutes,
+    staffOvertimeBlockMinutes: i.overtimeBlockMinutes,
+    staffOffClosureKinds: knownClosureKinds(i.offClosureKinds),
+  }),
+};
+
+/** The presence rules of the school of the transaction, for `attendanceDay`. */
+export async function staffAttendancePolicyOf(
+  tx: TenantTransaction,
+): Promise<StaffAttendancePolicy> {
+  const school = await schoolOf(tx);
+  return school ? STAFF_ATTENDANCE.read(school) : { ...DEFAULT_STAFF_ATTENDANCE_POLICY };
+}
 
 export const TEXTBOOK_CAPS: CriteriaGroup<TextbookCapsSettings> = {
   action: 'school.textbook_caps_settings',

@@ -5,6 +5,23 @@ Breve: i dettagli stanno nei commit e nei documenti.
 
 
 
+## 2026-11-08: presenze del personale ATA (PERS-13)
+
+Entrato: PERS-13. Orario di servizio a turni e rientri (DSGA), badge, timbrature dal foglio firme,
+dal file o dall'API del rilevatore o a mano con motivo (la scuola sceglie foglio, rilevatore o
+entrambi, franchigia, straordinario minimo e a blocchi, chiusure libere:
+`/school/staff-attendance-settings`); il mese si calcola nel dominio (`attendanceDay`, compensando
+il giorno), si chiude nella banca delle ore (`owed`/`recovered`) e si riapre annullando i
+movimenti; riposo compensativo dallo sportello dal credito. Schermata `/segreteria/presenze`,
+blocco «Le mie presenze» in `/personale`. Migrazioni 0237 (cinque tabelle, cinque colonne di
+`schools`) e 0238 (RLS, grant, trigger di annullamento e richiesta decisa una volta). Dalla
+revisione: il riposo lo decide chi decide le domande dello sportello (CONF-1 e deleghe, non più una
+lista fissa), e non si chiede né si concede in un mese chiuso; `lastDayOfMonth` e `MonthSchema`
+riusati da `extra-hours`. `pnpm check` verde con il database: dominio 715, db 210, api 830, web 19
+(e2e PERS-13: 8, passa solo dopo il 31/10/2026). Aperto: e2e Playwright di `/segreteria/presenze`,
+formati dei rilevatori, driver dal cloud, token per i rilevatori, foglio firme stampabile, assenze
+a ore.
+
 ## 2026-11-08: registro di protocollo di emergenza (PROT-5)
 
 Entrato: PROT-5 (DPR 445/2000, art. 63). Due tabelle nuove (`protocol_emergency_registers`,

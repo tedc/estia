@@ -25,6 +25,7 @@ import {
   STAFF_REQUEST_STATUS_LABELS,
   todayIso,
 } from '@/lib/format';
+import { MyAttendanceBlock } from './attendance-block';
 
 /**
  * The personnel desk of each member of staff: ferie, permits, leaves, an illness notice, a strike.
@@ -246,6 +247,7 @@ export default function MyRequestsPage() {
           )}
         </Block>
       </div>
+      <MyAttendanceBlock />
       {files ? (
         <StaffRequestFilesDialog
           request={files}

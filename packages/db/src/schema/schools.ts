@@ -279,6 +279,17 @@ export const schools = pgTable(
     coverAnticipationSignature: text('cover_anticipation_signature')
       .notNull()
       .default('own_subject'),
+    // Presenze del personale (PERS-13, StaffAttendancePolicy of the domain): the paper sign-in
+    // sheet, the clock-ins of a reader or both; the tolerance on a shortfall, the minimum and the
+    // blocks of overtime, and which kinds of school closure are a day off for the personnel.
+    staffClockRecording: text('staff_clock_recording').notNull().default('both'),
+    staffToleranceMinutes: smallint('staff_tolerance_minutes').notNull().default(0),
+    staffOvertimeMinimumMinutes: smallint('staff_overtime_minimum_minutes').notNull().default(0),
+    staffOvertimeBlockMinutes: smallint('staff_overtime_block_minutes').notNull().default(1),
+    staffOffClosureKinds: text('staff_off_closure_kinds')
+      .array()
+      .notNull()
+      .default(sql`'{local_holiday}'`),
     // External tools of the school (PRV-2): minutes an access token lasts, and whether the points
     // of a grade proposal are kept for the teacher and the presidenza (never for families).
     clientTokenMinutes: smallint('client_token_minutes').notNull().default(480),
@@ -483,6 +494,10 @@ export const schools = pgTable(
     check(
       'schools_blank_ballots_rule_check',
       sql`${t.blankBallotsRule} in ('not_counted', 'counted')`,
+    ),
+    check(
+      'schools_staff_attendance_check',
+      sql`${t.staffClockRecording} in ('paper', 'digital', 'both') and ${t.staffToleranceMinutes} between 0 and 120 and ${t.staffOvertimeMinimumMinutes} between 0 and 240 and ${t.staffOvertimeBlockMinutes} between 1 and 60`,
     ),
     check('schools_staff_ata_decider_check', sql`${t.staffAtaDecider} in ('dsga', 'principal')`),
     check(

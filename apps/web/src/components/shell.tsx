@@ -18,6 +18,7 @@ import {
   ClipboardTextIcon,
   ClockCountdownIcon,
   ClockIcon,
+  ClockUserIcon,
   CoinsIcon,
   CreditCardIcon,
   DoorIcon,
@@ -416,6 +417,9 @@ function navigation(session: Session, todo: number | null): NavGroup[] {
         ...(decides
           ? [{ href: '/segreteria/personale', label: 'Ferie e permessi da decidere' }]
           : []),
+        ...(can.has('staff.admin')
+          ? [{ href: '/segreteria/presenze', label: 'Presenze del personale' }]
+          : []),
       ],
     });
   }
@@ -517,6 +521,7 @@ const NAV_ICONS: [prefix: string, icon: PhosphorIcon][] = [
   ['/segreteria/supplenze', ArrowsLeftRightIcon],
   ['/segreteria/personale/ore-eccedenti', ClockCountdownIcon],
   ['/segreteria/personale', BriefcaseIcon],
+  ['/segreteria/presenze', ClockUserIcon],
   ['/segreteria/circolari', NewspaperIcon],
   ['/segreteria/protocollo', StampIcon],
   ['/segreteria/albo', ArchiveIcon],

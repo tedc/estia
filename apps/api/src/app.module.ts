@@ -125,6 +125,8 @@ import { ScrutinyController } from './scrutiny/scrutiny.controller';
 import { ScrutinyService } from './scrutiny/scrutiny.service';
 import { SecretariatController } from './secretariat/secretariat.controller';
 import { SecretariatService } from './secretariat/secretariat.service';
+import { StaffAttendanceController } from './staff-attendance/staff-attendance.controller';
+import { StaffAttendanceService } from './staff-attendance/staff-attendance.service';
 import { StaffHiringController } from './staff-hiring/staff-hiring.controller';
 import { StaffHiringService } from './staff-hiring/staff-hiring.service';
 import { ExtraHoursController } from './staff-records/extra-hours.controller';
@@ -246,6 +248,7 @@ export class AppModule implements OnApplicationShutdown {
         AlboController,
         PublicPagesController,
         StaffRequestsController,
+        StaffAttendanceController,
         PrincipalDelegationsController,
         PaymentsController,
         SchoolSettingsController,
@@ -333,6 +336,7 @@ export class AppModule implements OnApplicationShutdown {
         TransparencyService,
         PublicPagesService,
         StaffRequestsService,
+        StaffAttendanceService,
         PrincipalDelegationsService,
         PaymentsService,
         SchoolSettingsService,

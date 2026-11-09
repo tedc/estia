@@ -3007,3 +3007,39 @@ registrazioni senza numero. Prefisso e numerazione dipendono dal manuale di gest
 scuola (prefisso, numero del registro); se il responsabile del servizio è solo il dirigente o
 anche il DSGA; se le registrazioni di emergenza vadano anche nel registro giornaliero del giorno
 del riporto con il numero di emergenza (oggi il CSV giornaliero mostra solo il numero ordinario).
+
+## 2026-11-08 — Presenze del personale: foglio firme, rilevatore o entrambi (PERS-13)
+
+Le presenze del personale ATA stanno nel registro, con tre tabelle di atti (`staff_schedules`,
+`staff_clock_ins`, `staff_attendance_closings`), i badge (`staff_badges`) e le richieste di riposo
+compensativo (`staff_rest_requests`). Niente è fisso nel codice: la scuola sceglie in
+`/school/staff-attendance-settings` (presidenza e DSGA, perché è materia di contrattazione
+integrativa) se le presenze vengono dal foglio firme trascritto dalla segreteria, dalle timbrature
+del rilevatore (file o API) o da entrambi (all'inizio entrambi, come per le firme delle supplenze
+del SUB-7); la franchigia sulle ore mancanti del giorno (0), lo straordinario minimo (0) e a
+blocchi (1 minuto), le chiusure che sono giorno libero (all'inizio solo la festa del patrono; le
+feste nazionali sempre). Una correzione a mano è sempre possibile, con il motivo.
+
+Il giorno si compensa (lavorate meno dovute): chi entra tardi ed esce più tardi non deve nulla;
+il ritardo si mostra comunque. Un giorno senza timbrature o con un'entrata senza uscita non diventa
+un debito da solo: è un'anomalia che la segreteria corregge prima di chiudere il mese. La chiusura
+del mese scrive nella banca delle ore (`hour_bank_entries`, già dei docenti) le ore mancanti come
+`owed` e lo straordinario come `recovered`, senza nuovi valori dell'enum; riaprire il mese annulla
+la chiusura e i suoi movimenti. Il riposo compensativo si chiede dallo sportello dal credito e lo
+concede chi decide le domande dello sportello per quella persona (`staffRequestDecider` e
+`staffDecisionGround` del CONF-1, con le deleghe datate del PERS-5): il DSGA per i ruoli ATA che la
+scuola gli affida, il dirigente o il vicario per i docenti, il dirigente per il DSGA. Concesso,
+diventa un `owed` nella banca e toglie i suoi minuti dall'orario dovuto di quel giorno. Un mese
+chiuso non cambia: né richiesta né concessione di riposo in un mese chiuso (`month_closed`).
+
+Il rilevatore entra con un «driver» di formato (`CLOCK_FILE_FORMATS`, oggi `csv`: badge; data;
+ora; verso) e con `POST staff-attendance/clock-ins/batch` per chi spinge le timbrature via API;
+un'importazione prende ogni timbratura una volta sola (indice unico), quindi ricaricare un file
+non raddoppia nulla.
+
+**Da verificare.** I formati dei rilevatori più diffusi (un verso scritto 0/1 oggi è rifiutato riga
+per riga); il termine del CCNL per recuperare i ritardi (fine del mese successivo: oggi la scadenza
+a due mesi della banca delle ore); l'autorizzazione preventiva dello straordinario (oggi accreditato
+solo alla chiusura del mese); la lettura della franchigia (un ammanco fino a N minuti non è dovuto);
+le chiusure prefestive (all'inizio non sono giorno libero); se il riposo compensativo vada al
+protocollo come le altre domande dello sportello.

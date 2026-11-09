@@ -140,6 +140,11 @@ export const ID_PREFIX = {
   protocolPreservation: 'pcs',
   emergencyRegister: 'pem',
   emergencyEntry: 'pee',
+  staffSchedule: 'ssh',
+  staffBadge: 'bdg',
+  staffClockIn: 'clk',
+  staffAttendanceClosing: 'scl',
+  staffRestRequest: 'rst',
 } as const;
 
 /** A public id of one entity, e.g. `idOf('student')` accepts `stu_…` only. */

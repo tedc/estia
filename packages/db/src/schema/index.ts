@@ -30,6 +30,7 @@ export * from './resources';
 export * from './schools';
 export * from './scrutiny';
 export * from './staff';
+export * from './staff-attendance';
 export * from './staff-certificates';
 export * from './staff-hiring';
 export * from './staff-requests';

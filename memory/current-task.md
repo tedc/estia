@@ -18,8 +18,8 @@ Titillium Web, colori del Ministero (`#0066CC`, `#003366`), icone Phosphor, cont
 su React Aria in tutte le schermate (`apps/web/src/components/fields.tsx`; negli e2e `pick`,
 `fillDate`, `fillTime` di `apps/web/e2e/fixtures.ts`). Dettagli: `docs/ui-design.md`.
 
-Migrazioni fino a 0236. `pnpm check` verde l'8/11 con il database attivo: dominio 694, db 201,
-api 808, web 17. E2e della webapp rilanciati l'8/11 **in dev**, contro API e web già accesi sulla
+Migrazioni fino a 0238. `pnpm check` verde il 9/11 con il database attivo: dominio 715, db 210,
+api 830, web 19. E2e della webapp rilanciati l'8/11 **in dev**, contro API e web già accesi sulla
 3101/3100 (`reuseExistingServer`: la build non serve): 60 su 60 con FAM-1 (il registro sul
 telefono di `phone.e2e.ts` a volte fallisce per lo scorrimento laterale con la macchina carica:
 si rilancia da solo). Il commit rilancia `pnpm check` da solo.
@@ -170,7 +170,12 @@ aperti il conservatore vero e l'invio automatico, PROT-9). PROT-5 fatta l'8/11 (
 emergenza, DPR 445/2000 art. 63: apertura con la causa, numeri di emergenza, riporto in ordine nel
 protocollo ordinario alla chiusura; prefisso, numerazione e chi autorizza scelti dalla scuola;
 trigger che rendono definitivo un registro chiuso; migrazioni 0235-0236; Playwright dei due test
-verde in dev; aperti annullamento prima della chiusura, allegati, CSV giornaliero, stampa su carta). Gli e2e web
+verde in dev; aperti annullamento prima della chiusura, allegati, CSV giornaliero, stampa su carta). PERS-13 fatta l'8/11 (presenze del
+personale ATA: orario di servizio, badge, timbrature da foglio firme, file o API del rilevatore o a
+mano con motivo, mese chiuso nella banca delle ore, riposo compensativo deciso come le domande
+dello sportello e mai in un mese chiuso; schermata `/segreteria/presenze`; migrazioni 0237-0238;
+aperti l'e2e Playwright della schermata, i formati dei rilevatori, il token per i rilevatori, il
+foglio firme stampabile e le assenze a ore). Gli e2e web
 di `admin.e2e.ts` e `teacher.e2e.ts` falliscono (10) solo perché l'API sulla 3101 serve un `dist`
 delle 19:54: riavviarla. Il worker acceso va riavviato dopo la build: chiama
 la funzione nuova della 0168 e `registro_schools_with_pending_convocations()` della 0205.
