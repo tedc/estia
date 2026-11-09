@@ -1,12 +1,14 @@
 import {
   assessments,
   attachments,
+  attendanceEvents,
   communicationRecipients,
   communications,
   consentForms,
   consentPaperAnswers,
   consentRequests,
   homeworkAssignments,
+  justifications,
   lessons,
   meetingMinutes,
   protocolEntries,
@@ -26,9 +28,11 @@ import { paperReaderOf } from '../agenda/papers';
 import { isAlboReader } from '../albo/albo.service';
 import { requireMeetingAccess } from '../bodies/bodies.service';
 import {
+  classOfStudent,
   hasCapability,
   isAdmin,
   requireClassReadAccess,
+  requireClassRegisterAccess,
   requireClassTeacherAccess,
   requireCouncilChair,
   specialRelation,
@@ -324,6 +328,28 @@ export async function requireOwnerAccess(
       // the personnel only.
       if (!isAdmin(ctx) && !hasCapability(ctx, 'circulars.draft')) throw denied();
       if (row.adhesionKind === 'strike' && !hasCapability(ctx, 'staff.admin')) throw denied();
+      return;
+    }
+    case 'justification': {
+      const [row] = await tx
+        .select({ justification: justifications, event: attendanceEvents })
+        .from(justifications)
+        .innerJoin(attendanceEvents, eq(attendanceEvents.id, justifications.attendanceEventId))
+        .where(eq(justifications.id, ownerId));
+      if (!row) throw missing();
+      // The scan of the booklet page or the signed form (HYB-4): it may speak of health, so for
+      // the teachers of the class and the office, never the other families.
+      const classGroupId = await classOfStudent(tx, row.event.studentId, row.event.date);
+      if (!classGroupId) throw denied();
+      await requireClassRegisterAccess(tx, ctx, classGroupId, row.event.date);
+      if (mode === 'read') return;
+      if (row.justification.channel !== 'paper')
+        throw unprocessable(
+          'justification_not_on_paper',
+          'Si allega la scansione solo a una giustificazione dal libretto o dal modulo.',
+        );
+      if (upload && row.justification.cancelledAt)
+        throw unprocessable('justification_cancelled', 'La giustificazione è stata annullata.');
       return;
     }
     case 'transparency_item': {

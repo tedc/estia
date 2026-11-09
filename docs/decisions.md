@@ -3401,3 +3401,21 @@ aggiungono, vale l'ultima; per uno sciopero le registra solo chi gestisce il per
 che cosa. Con la sola carta il registro non chiede né presa visione né adesione e le rifiuta
 (`read_on_paper`, `adhesion_on_paper`); il sollecito non va a chi ha firmato il foglio. La
 scansione del foglio è un allegato `circular_sheet` della circolare, non pubblico ai destinatari.
+
+### 2026-11-08 — Giustificazioni: libretto o registro, la scuola sceglie (HYB-4)
+
+La scuola sceglie dove si giustificano le assenze (`schools.justification_channel`, un
+`ActChannel` di HYB-1 nel gruppo `REGISTER`): nel registro, sul libretto (o sul modulo stampato),
+o tutti e due, che è il valore iniziale perché è il comportamento di prima. Una giustificazione
+scritta dalla famiglia con il suo accesso è `channel = register`; una scritta da un docente della
+classe o dalla segreteria è sempre di carta (`paper`): il docente non firma per la famiglia, la
+registra. Per questo una richiesta del personale senza i dati della carta (client di prima) resta
+valida, di carta, con il firmatario non noto; con il solo registro è rifiutata
+(`paper_justification_disabled`). Il firmatario è una tutela della stessa scuola che può
+giustificare (stessa regola di `guardianMayAct`, quindi anche le scelte del maggiorenne di
+FAM-1) oppure lo studente, solo se maggiorenne il giorno dell'assenza; la data scritta non può
+essere dopo oggi. Le colonne nuove stanno in `justifications` e non in una tabella di carta a
+parte (diversamente da SUB-7) perché qui l'atto di carta è la giustificazione stessa, non la
+firma di un atto fatto altrove. Canale, carta e firmatario non si riscrivono: si annulla con
+motivo (`POST justifications/:id/cancel`) e si scrive di nuovo. Il motivo resta fuori da
+`audit_log`, perché può dire di salute (il motivo sportivo di PLAN-8 sì, come prima).

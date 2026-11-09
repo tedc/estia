@@ -14,7 +14,13 @@ import {
   SignInMethodsResponseSchema,
 } from '@registro/contracts';
 import { classGroups, type Database, schools, students } from '@registro/db';
-import { capabilitiesOf, effectiveRoles, isAdult, type Role } from '@registro/domain';
+import {
+  capabilitiesOf,
+  effectiveRoles,
+  isAdult,
+  justificationForms,
+  type Role,
+} from '@registro/domain';
 import { eq, inArray, sql } from 'drizzle-orm';
 import type { FastifyRequest } from 'fastify';
 import { z } from 'zod';
@@ -28,6 +34,7 @@ import type { AppConfig } from '../config';
 import type { SchoolContext } from '../school-context/school-context';
 import { CurrentSchool, SchoolContextGuard } from '../school-context/school-context.guard';
 import { requireSession } from '../school-context/session';
+import { justificationChannelOf } from '../school-settings/criteria';
 
 @ApiTags('me')
 @Controller('me')
@@ -122,6 +129,9 @@ export class MeController {
         ...children.map((s) => ({ s, relation: 'guardian' as const })),
         ...self.map((s) => ({ s, relation: 'self' as const })),
       ];
+      // Where the school takes justifications (HYB-4): with the booklet only, no button.
+      const channel = await justificationChannelOf(tx);
+      const inRegister = justificationForms(channel).familyInRegister;
       const result: MyStudent[] = [];
       for (const { s, relation } of all) {
         const classGroupId = await classOfStudent(tx, s.id, today);
@@ -137,7 +147,8 @@ export class MeController {
           classGroupId,
           className: cls ? `${cls.level}ª ${cls.section}` : null,
           isAdult: adult,
-          mayJustify: relation === 'self' ? adult : justifying.has(s.id),
+          mayJustify: inRegister && (relation === 'self' ? adult : justifying.has(s.id)),
+          justificationChannel: channel,
         });
       }
       return result;

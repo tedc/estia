@@ -25,6 +25,7 @@ import { CommunicationSettingsBlock } from './communication-settings-block';
 import { DelegationSettingsBlock } from './delegation-settings-block';
 import { DeliberationSettingsBlock } from './deliberation-settings-block';
 import { EmergencyProtocolBlock } from './emergency-protocol-block';
+import { JustificationSettingsBlock } from './justification-settings-block';
 import { MeetingReminderBlock } from './meeting-reminder-block';
 import { MinutesModelBlock } from './minutes-model-block';
 import { NoteCategoriesBlock } from './note-categories-block';
@@ -434,6 +435,7 @@ export default function SchoolSettingsPage() {
           </form>
         </Block>
         <RegisterSettingsBlock />
+        <JustificationSettingsBlock />
         <RiskSettingsBlock />
         <PersonalMinutesBlock />
         <StaffDecidersBlock />

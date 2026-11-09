@@ -32,7 +32,7 @@ import {
   signatureRoleEnum,
   substitutionKindEnum,
 } from './enums';
-import { pickupDelegations, students } from './people';
+import { guardianships, pickupDelegations, students } from './people';
 import { standingPermissions } from './presence';
 import { classGroups, studyGroups, subjects, teachings } from './structure';
 import { users } from './users';
@@ -396,6 +396,16 @@ export const justifications = pgTable(
     countsAsDerogation: boolean('counts_as_derogation').notNull().default(false),
     acceptedBy: text('accepted_by').references(() => users.id),
     acceptedAt: timestamp('accepted_at', { withTimezone: true }),
+    // Where it was given (HYB-4): 'register' (the family from its account) or 'paper' (the booklet
+    // or the printed form, recorded by `justified_by`, a teacher or the office); JUSTIFICATION_CHANNELS.
+    channel: text('channel').notNull().default('register'),
+    // On paper: 'booklet' or 'form' (PAPER_JUSTIFICATION_DOCUMENTS); null when not said.
+    paperDocument: text('paper_document'),
+    // On paper: the guardian who signed it, or null with `signed_by_student` (the student of age).
+    signedByGuardianId: text('signed_by_guardian_id'),
+    signedByStudent: boolean('signed_by_student').notNull().default(false),
+    // On paper: the date written on it.
+    signedOn: date('signed_on'),
     ...cancellationColumns(),
   },
   (t) => [
@@ -408,6 +418,15 @@ export const justifications = pgTable(
       'justifications_event_fk',
       { schoolId: t.schoolId, column: t.attendanceEventId },
       attendanceEvents,
+    ),
+    sameSchool(
+      'justifications_signed_by_guardian_fk',
+      { schoolId: t.schoolId, column: t.signedByGuardianId },
+      guardianships,
+    ),
+    check(
+      'justifications_signer_check',
+      sql`not (${t.signedByStudent} and ${t.signedByGuardianId} is not null)`,
     ),
   ],
 );

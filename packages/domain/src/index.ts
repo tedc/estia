@@ -28,6 +28,7 @@ export * from './grades';
 export * from './guardianship';
 export * from './hybrid-consents';
 export * from './ids';
+export * from './justifications';
 export * from './lessons';
 export * from './mad';
 export * from './mandatory-hours';

@@ -227,6 +227,62 @@ export const CreateAttendanceEventSchema = z.object({
    */
   strict: z.boolean().optional(),
 });
+// Kept in sync with packages/domain/src/justifications.ts (a test in apps/api checks it).
+/** Where a justification was given (HYB-4): new values may be added, clients tolerate them. */
+export const JUSTIFICATION_CHANNELS = ['register', 'paper'] as const;
+export const PAPER_JUSTIFICATION_DOCUMENTS = ['booklet', 'form'] as const;
+export const PAPER_JUSTIFICATION_SIGNERS = ['guardian', 'student'] as const;
+
+/**
+ * A justification on paper (HYB-4) recorded by a teacher of the class or the office: on the
+ * booklet or on the printed form, who signed it (a guardian of the student, or the student of
+ * age) and the date written on it.
+ */
+export const PaperJustificationSchema = z.object({
+  document: z.enum(PAPER_JUSTIFICATION_DOCUMENTS),
+  signedBy: z.discriminatedUnion('kind', [
+    z.object({ kind: z.literal('guardian'), guardianshipId: idOf('guardianship') }),
+    z.object({ kind: z.literal('student') }),
+  ]),
+  signedOn: DateSchema,
+});
+export type PaperJustification = z.infer<typeof PaperJustificationSchema>;
+
+// Kept in sync with packages/domain/src/vocabulary.ts (a test in apps/api checks it).
+/** A dedicated motive beside the text: a competition or a training of a student-athlete. */
+export const JUSTIFICATION_MOTIVES = ['sport_competition', 'sport_training'] as const;
+
+export const CreateJustificationSchema = z.object({
+  attendanceEventId: idOf('absence'),
+  reason: z.string().trim().min(3).max(1000),
+  /** Left out: an ordinary justification. Clients tolerate motives they do not know. */
+  motive: z.enum(JUSTIFICATION_MOTIVES).optional(),
+  /**
+   * Staff only: the paper the family signed (HYB-4). Left out by staff, the justification is still
+   * a paper one, with the signer not known (clients written before HYB-4).
+   */
+  paper: PaperJustificationSchema.optional(),
+});
+
+/**
+ * The standing justification of an event (HYB-4), without its reason (it may speak of health):
+ * where it was given (`register`, `paper`, or a value added later), the paper and who signed it.
+ */
+export const JustificationSummarySchema = z.object({
+  id: z.string(),
+  channel: z.string(),
+  /** On paper: `booklet` or `form`; null when not said or given in the register. */
+  paperDocument: z.string().nullable(),
+  /** On paper: `guardian` (with the guardianship) or `student`; null when not known. */
+  signedBy: z.object({ kind: z.string(), guardianshipId: z.string().nullable() }).nullable(),
+  signedOn: z.string().nullable(),
+  /** Who wrote it in the register: the family, or the teacher who recorded the paper. */
+  justifiedBy: z.string(),
+  justifiedAt: z.string(),
+  accepted: z.boolean(),
+});
+export type JustificationSummary = z.infer<typeof JustificationSummarySchema>;
+
 export const AttendanceEventSchema = z.object({
   id: z.string(),
   studentId: z.string(),
@@ -242,19 +298,11 @@ export const AttendanceEventSchema = z.object({
   /** False for events under a standing permission. */
   requiresJustification: z.boolean(),
   justified: z.boolean(),
+  /** The standing justification, if any (HYB-4): to see where it came from and to cancel it. */
+  justification: JustificationSummarySchema.nullable().optional(),
   cancellation: CancellationSchema,
 });
 
-// Kept in sync with packages/domain/src/vocabulary.ts (a test in apps/api checks it).
-/** A dedicated motive beside the text: a competition or a training of a student-athlete. */
-export const JUSTIFICATION_MOTIVES = ['sport_competition', 'sport_training'] as const;
-
-export const CreateJustificationSchema = z.object({
-  attendanceEventId: idOf('absence'),
-  reason: z.string().trim().min(3).max(1000),
-  /** Left out: an ordinary justification. Clients tolerate motives they do not know. */
-  motive: z.enum(JUSTIFICATION_MOTIVES).optional(),
-});
 export const AcceptJustificationSchema = z
   .object({
     countsAsDerogation: z.boolean().default(false),

@@ -80,6 +80,17 @@ describe('contracts repeat the domain vocabularies of the modules', () => {
     ['MAD_ANSWERS', contracts.MAD_ANSWERS, domain.MAD_ANSWERS],
     ['MAD_MAIL_KINDS', contracts.MAD_MAIL_KINDS, domain.MAD_MAIL_KINDS],
     ['MAD_CONVOCATION_STATES', contracts.MAD_CONVOCATION_STATES, domain.MAD_CONVOCATION_STATES],
+    ['JUSTIFICATION_CHANNELS', contracts.JUSTIFICATION_CHANNELS, domain.JUSTIFICATION_CHANNELS],
+    [
+      'PAPER_JUSTIFICATION_DOCUMENTS',
+      contracts.PAPER_JUSTIFICATION_DOCUMENTS,
+      domain.PAPER_JUSTIFICATION_DOCUMENTS,
+    ],
+    [
+      'PAPER_JUSTIFICATION_SIGNERS',
+      contracts.PAPER_JUSTIFICATION_SIGNERS,
+      domain.PAPER_JUSTIFICATION_SIGNERS,
+    ],
     ['DOCUMENT_KINDS', contracts.DOCUMENT_KINDS, domain.DOCUMENT_KINDS],
     ['DOCUMENT_STATUSES', contracts.DOCUMENT_STATUSES, domain.DOCUMENT_STATUSES],
     ['BODY_KINDS', contracts.BODY_KINDS, domain.BODY_KINDS],

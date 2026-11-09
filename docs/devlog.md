@@ -1370,3 +1370,14 @@ dall'intestazione) fatto nel codice, senza e2e.
   dominio +9, web +2, db +4, api e2e +9; `pnpm check` verde: dominio 799, db 244, api 908, web 31.
   Aperto: adesione su carta dopo la scadenza, nuova dichiarazione su carta dopo quella nel
   registro, stampa da provare nel browser.
+- 2026-11-08 — HYB-4: giustificazioni dal libretto o dal registro, la scuola sceglie
+  (`justificationChannel` in `REGISTER`, blocco in `/segreteria/parametri`); il docente registra
+  il libretto o il modulo con chi ha firmato e la data (`channel`, `paper_document`,
+  `signed_by_guardian_id`, `signed_by_student`, `signed_on`), annulla con motivo
+  (`POST justifications/:id/cancel`), allega la scansione dalla finestra «Libretto» (allegato
+  `justification`, aggiunto all'integrazione del 9/11); modulo stampabile con le assenze già
+  scritte; con il solo libretto la famiglia non ha «Giustifica», con il solo registro
+  `paper_justification_disabled`. Migrazioni 0263-0264. Test: dominio +9, db +5, web +4, api e2e
+  +7; `pnpm check` verde: dominio 808, db 249, api 918, web 35. Aperto: `/oggi` non dice se una
+  giustificazione viene dal libretto, motivi `REASONS` fissi nella web, date senza anno nel
+  modulo stampato, nessun e2e Playwright.

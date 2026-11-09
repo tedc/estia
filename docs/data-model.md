@@ -63,7 +63,7 @@ su carta (solo dove la scuola usa la carta) o non ancora.
 | `lesson_signatures` | —        | firma di un docente sulla lezione (più firme in compresenza)         |
 | `grades`            | `grd`    | voto come scritto («6+») e come numero (6,25 con la scala della scuola), tipo, peso, visibilità alle famiglie |
 | `attendance_events` | `abs`    | assenza, ritardo, uscita anticipata, assenza oraria (con minuti)    |
-| `justifications`    | `jst`    | giustificazione; accettata una volta; può rientrare nelle deroghe    |
+| `justifications`    | `jst`    | giustificazione; accettata una volta; può rientrare nelle deroghe; si annulla con motivo. `channel` (HYB-4): `register` (la famiglia dal suo accesso) o `paper` (libretto o modulo, `paper_document` `booklet`/`form`, registrato da `justified_by`); chi ha firmato: `signed_by_guardian_id` (tutela della stessa scuola) o `signed_by_student` (maggiorenne), mai tutti e due; `signed_on` = data scritta. Dove si giustifica lo sceglie la scuola (`schools.justification_channel`: `register`, `paper`, `both`, all'inizio `both`); scansione facoltativa come allegato `justification` |
 | `notes`             | `nte`    | nota disciplinare o didattica (`kind`), con la categoria della scuola (`category_id`, vuota per le note dell'8/11 e prima); senza studenti collegati vale per la classe |
 | `note_categories`   | `nct`    | categoria di nota decisa dalla scuola (merito, compiti o materiale mancanti, solo informativa, …): tipo di base, se conta come disciplinare, se è visibile alle famiglie in partenza, posto nell'ordine; si cambia, si riordina, si mette fuori uso, non si cancella |
 | `note_students`     | —        | studenti a cui si riferisce una nota                                 |

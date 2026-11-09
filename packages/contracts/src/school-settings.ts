@@ -508,9 +508,13 @@ export type ClientAccessSettings = z.infer<typeof ClientAccessSettingsSchema>;
 /**
  * The register of the class (REG-3): for how many days after a lesson who signed it may still
  * correct its topic (0 = only on the day of the lesson). Every correction keeps the previous text.
+ * `justificationChannel` (HYB-4): where absences are justified, `register` (the family from its
+ * account), `paper` (booklet or printed form, recorded by a teacher or the office) or `both`, the
+ * starting value. Always in the answer; left out of a request, it stays as it is.
  */
 export const RegisterSettingsSchema = z.object({
   topicCorrectionDays: z.number().int().min(0).max(30),
+  justificationChannel: ActChannelSchema.optional(),
 });
 export type RegisterSettings = z.infer<typeof RegisterSettingsSchema>;
 

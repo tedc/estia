@@ -76,7 +76,11 @@ describe.skipIf(!HAS_TEST_DATABASE)('school criteria, end to end', () => {
       { release: 'day_after', classTeachersRead: false },
       { release: 'assessment_day', classTeachersRead: true },
     ],
-    ['register-settings', { topicCorrectionDays: 0 }, { topicCorrectionDays: 3 }],
+    [
+      'register-settings',
+      { topicCorrectionDays: 0, justificationChannel: 'both' },
+      { topicCorrectionDays: 3, justificationChannel: 'register' },
+    ],
     ['meeting-settings', { meetingDayBlocksPerTeacher: 1 }, { meetingDayBlocksPerTeacher: 2 }],
     [
       'extra-hours-settings',

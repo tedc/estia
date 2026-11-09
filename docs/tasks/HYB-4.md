@@ -1,0 +1,14 @@
+# HYB-4 — Giustificazioni: libretto di carta o registro, la scuola sceglie
+
+- Priorità: P1
+- Area: Registro › Assenze e giustificazioni
+- Livello: difficile
+- Chi: —
+- File: `packages/db/src/schema/register.ts` (`justifications`: oggi solo `justified_by`), `apps/api/src/register/register.service.ts` (giustificazione, intorno a «a paper justification brought to school»), `packages/contracts/src/register.ts` (`CreateJustificationSchema`), `apps/api/src/school-settings/criteria.ts` (gruppo `REGISTER`), `apps/web/src/app/(app)/famiglia/[sid]/assenze/page.tsx`, `apps/web/src/app/(app)/classi/[id]/studenti/page.tsx`
+- Esempio: SUB-7 (`docs/tasks/SUB-7.md`); i mattoni di HYB-1
+- Controllo: test del dominio, e2e `apps/api/src/register/hyb-4.e2e.test.ts` (giustificazione dal libretto con il genitore che ha firmato, rifiutata se la scuola usa solo il registro, annullata con motivo), poi `pnpm check`
+- Fatto quando: oggi il docente può già registrare una giustificazione portata su carta, ma l'atto risulta firmato dal docente: non si sa che viene dal libretto, quale genitore l'ha firmata, né la scuola può dire «da noi solo libretto» o «solo registro». (1) **La scuola sceglie** dove si giustifica: registro, libretto, entrambi (iniziale: entrambi), nel gruppo `REGISTER` con un blocco in `/segreteria/parametri`. (2) **Dal libretto**: il docente o la segreteria indica che la giustificazione è sul libretto (o su un modulo), quale genitore (o lo studente maggiorenne) l'ha firmata e la data scritta; colonna nuova `channel` (`register` | `paper`, valore aggiunto) e `signed_by_guardian_id`; autore e ora in `audit_log`; si annulla con motivo; scansione facoltativa. (3) **Modulo stampabile** di giustificazione per chi non ha il libretto (studente, date, motivo, firma), con le assenze ancora da giustificare già scritte. (4) Con il solo libretto la famiglia vede le assenze ma non ha il pulsante «Giustifica»; con il solo registro il docente non registra giustificazioni di carta (codice d'errore stabile `paper_justification_disabled`).
+
+Trovata dalla revisione dell'8/11 dei flussi ibridi carta/registro.
+
+Fatto il 8/11: scelta della scuola `justificationChannel` nel gruppo `REGISTER` (iniziale `both`) con il blocco «Giustificazioni» in `/segreteria/parametri`; `checkJustification` in `packages/domain/src/justifications.ts`; `POST justifications` con `paper` (libretto o modulo, chi ha firmato, data scritta), colonne `channel`, `paper_document`, `signed_by_guardian_id`, `signed_by_student`, `signed_on`; `POST justifications/:id/cancel` con motivo; scansione come allegato `justification`; finestra «Libretto» in `classi/[id]/studenti` e modulo stampabile (`JustificationFormSheet`) anche per la famiglia; con il solo libretto niente «Giustifica», con il solo registro `paper_justification_disabled`. Migrazioni 0263-0264; scansione allegata anche dalla finestra «Libretto» (integrazione del 9/11).

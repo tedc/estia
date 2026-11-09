@@ -608,13 +608,13 @@ export interface Paths {
       operationId: 'AttachmentsController_list';
       path: Record<string, never>;
       query: {
-        ownerKind: 'communication' | 'homework' | 'consent_form' | 'student_plan' | 'scrutiny_minutes' | 'school_document' | 'meeting_minutes' | 'protocol_entry' | 'public_notice' | 'transparency_item' | 'public_notice_original' | 'assessment' | 'staff_request' | 'substitution_sheet' | 'consent_paper_answer' | 'circular_sheet';
+        ownerKind: 'communication' | 'homework' | 'consent_form' | 'student_plan' | 'scrutiny_minutes' | 'school_document' | 'meeting_minutes' | 'protocol_entry' | 'public_notice' | 'transparency_item' | 'public_notice_original' | 'assessment' | 'staff_request' | 'substitution_sheet' | 'consent_paper_answer' | 'circular_sheet' | 'justification';
         ownerId: string;
       };
       body: never;
       response: Array<{
         id: string;
-        ownerKind: 'communication' | 'homework' | 'consent_form' | 'student_plan' | 'scrutiny_minutes' | 'school_document' | 'meeting_minutes' | 'protocol_entry' | 'public_notice' | 'transparency_item' | 'public_notice_original' | 'assessment' | 'staff_request' | 'substitution_sheet' | 'consent_paper_answer' | 'circular_sheet' | (string & {});
+        ownerKind: 'communication' | 'homework' | 'consent_form' | 'student_plan' | 'scrutiny_minutes' | 'school_document' | 'meeting_minutes' | 'protocol_entry' | 'public_notice' | 'transparency_item' | 'public_notice_original' | 'assessment' | 'staff_request' | 'substitution_sheet' | 'consent_paper_answer' | 'circular_sheet' | 'justification' | (string & {});
         ownerId: string;
         filename: string;
         contentType: string;
@@ -633,14 +633,14 @@ export interface Paths {
       operationId: 'AttachmentsController_upload';
       path: Record<string, never>;
       query: {
-        ownerKind: 'communication' | 'homework' | 'consent_form' | 'student_plan' | 'scrutiny_minutes' | 'school_document' | 'meeting_minutes' | 'protocol_entry' | 'public_notice' | 'transparency_item' | 'public_notice_original' | 'assessment' | 'staff_request' | 'substitution_sheet' | 'consent_paper_answer' | 'circular_sheet';
+        ownerKind: 'communication' | 'homework' | 'consent_form' | 'student_plan' | 'scrutiny_minutes' | 'school_document' | 'meeting_minutes' | 'protocol_entry' | 'public_notice' | 'transparency_item' | 'public_notice_original' | 'assessment' | 'staff_request' | 'substitution_sheet' | 'consent_paper_answer' | 'circular_sheet' | 'justification';
         ownerId: string;
         filename: string;
       };
       body: Blob | ArrayBuffer | Uint8Array;
       response: {
         id: string;
-        ownerKind: 'communication' | 'homework' | 'consent_form' | 'student_plan' | 'scrutiny_minutes' | 'school_document' | 'meeting_minutes' | 'protocol_entry' | 'public_notice' | 'transparency_item' | 'public_notice_original' | 'assessment' | 'staff_request' | 'substitution_sheet' | 'consent_paper_answer' | 'circular_sheet' | (string & {});
+        ownerKind: 'communication' | 'homework' | 'consent_form' | 'student_plan' | 'scrutiny_minutes' | 'school_document' | 'meeting_minutes' | 'protocol_entry' | 'public_notice' | 'transparency_item' | 'public_notice_original' | 'assessment' | 'staff_request' | 'substitution_sheet' | 'consent_paper_answer' | 'circular_sheet' | 'justification' | (string & {});
         ownerId: string;
         filename: string;
         contentType: string;
@@ -4357,6 +4357,16 @@ export interface Paths {
         attendanceEventId: string;
         reason: string;
         motive?: 'sport_competition' | 'sport_training';
+        paper?: {
+          document: 'booklet' | 'form';
+          signedBy: {
+            kind: 'guardian';
+            guardianshipId: string;
+          } | {
+            kind: 'student';
+          };
+          signedOn: string;
+        };
       };
       response: unknown;
     };
@@ -4371,6 +4381,19 @@ export interface Paths {
       body: {
         countsAsDerogation?: boolean;
         deliberationId?: string;
+      };
+      response: unknown;
+    };
+  };
+  '/justifications/{id}/cancel': {
+    post: {
+      operationId: 'RegisterController_cancelJustification';
+      path: {
+        id: string;
+      };
+      query: Record<string, never>;
+      body: {
+        reason: string;
       };
       response: unknown;
     };
@@ -5026,6 +5049,7 @@ export interface Paths {
         className?: string | null;
         isAdult?: boolean;
         mayJustify?: boolean;
+        justificationChannel?: string;
       }>;
     };
   };
@@ -8262,6 +8286,7 @@ export interface Paths {
       body: never;
       response: {
         topicCorrectionDays: number;
+        justificationChannel?: 'register' | 'paper' | 'both' | (string & {});
       };
     };
     post: {
@@ -8270,6 +8295,7 @@ export interface Paths {
       query: Record<string, never>;
       body: {
         topicCorrectionDays: number;
+        justificationChannel?: 'register' | 'paper' | 'both';
       };
       response: unknown;
     };
@@ -11039,6 +11065,19 @@ export interface Paths {
           pickupDelegationId?: string | null;
           requiresJustification: boolean;
           justified: boolean;
+          justification?: {
+            id: string;
+            channel: string;
+            paperDocument: string | null;
+            signedBy: {
+              kind: string;
+              guardianshipId: string | null;
+            } | null;
+            signedOn: string | null;
+            justifiedBy: string;
+            justifiedAt: string;
+            accepted: boolean;
+          } | null;
           cancellation: {
             cancelledAt: string;
             cancelledBy: string;
