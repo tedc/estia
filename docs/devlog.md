@@ -1468,4 +1468,12 @@ dall'intestazione) fatto nel codice, senza e2e.
   con il database (dominio +9, web +2, db +5, e2e `hyb-11` 11). Aperto: argomento del foglio non
   trascritto, ora non controllata sull'orario del docente, `/oggi` con la sola carta da
   confermare, nessun e2e Playwright delle nuove schermate.
-
+- 2026-11-09 — REG-9 «Nelle mie ore» (fatta l'8/11): `subjectAbsences` nel dominio (14 test),
+  `GET students/:id/subject-absences` e `GET classes/:id/subject-absences` (il docente solo le sue
+  materie, 403 `not_your_subject`; famiglie 403 `staff_only`), scelta della scuola
+  `subject-absence-settings` in `/segreteria/parametri`; blocco in cima alla scheda dello studente
+  con elenco stampabile e tabella per materia, ore perse sul nome nell'appello e nei voti, ore per
+  materia nella pagella (web e PDF). Migrazioni 0279-0280 (tre colonne di `schools`, grant di
+  colonna). Corretto alla revisione: commento TT-2 tornato sopra il suo schema nei contratti.
+  `pnpm check` verde con il database (e2e `reg-9` 5, `outcomes` 6). Aperto: famiglie, tabellone e
+  proposta di voto dello scrutinio, statistiche per materia.

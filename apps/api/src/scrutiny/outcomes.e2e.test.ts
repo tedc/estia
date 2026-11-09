@@ -133,6 +133,10 @@ describe.skipIf(!HAS_TEST_DATABASE)('final outcomes, end to end', () => {
     const card = (
       await s.parent.client.get(`/scrutinies/${ids.scrutiny}/report-cards/${s.studentId}`)
     ).json();
+    // REG-9: the hours of absence per subject, shown by default.
+    expect(
+      card.subjects.every((x: { absentMinutes: unknown }) => typeof x.absentMinutes === 'number'),
+    ).toBe(true);
     expect(card).toMatchObject({
       className: '3ª B',
       schoolYear: '2026/27',

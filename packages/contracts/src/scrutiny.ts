@@ -210,7 +210,18 @@ export const ReportCardSchema = z.object({
     familyName: z.string(),
     birthDate: z.string(),
   }),
-  subjects: z.array(z.object({ subjectId: z.string(), name: z.string(), grade: z.number() })),
+  subjects: z.array(
+    z.object({
+      subjectId: z.string(),
+      name: z.string(),
+      grade: z.number(),
+      /**
+       * Minutes of absence in the lessons of the subject in the period (REG-9); null when the
+       * school chose not to show them in the pagella. Absent in answers before 8/11.
+       */
+      absentMinutes: z.number().nullable().optional(),
+    }),
+  ),
   behaviourGrade: z.number(),
   absentMinutes: z.number(),
   finalAverage: z.number().nullable(),

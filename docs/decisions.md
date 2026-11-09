@@ -3573,3 +3573,24 @@ giorno), non in una tabella figlia: l'appello non si modifica, si annulla e si r
 (9/11): «firmata sul foglio» vale solo per chi è nel personale della scuola in quel giorno (inizio e
 fine del ruolo), e l'elenco degli appelli di un periodo controlla l'accesso al registro della classe
 giorno per giorno, non solo l'ultimo.
+
+### 2026-11-08 — Le assenze nelle ore di una materia (REG-9)
+
+Chiesto dall'umano: il docente vede con semplicità le assenze di uno studente nelle proprie ore.
+Il conteggio è una funzione pura del dominio (`subjectAbsences`, `packages/domain/src/subject-absences.ts`)
+sulle lezioni della materia nella classe, non una tabella: per ogni lezione non annullata, per il
+gruppo dello studente e mentre è iscritto, lo studente è assente tutta l'ora con l'assenza del giorno
+o l'assenza oraria in quell'ora; fuori classe per un'attività della scuola (PCTO, uscita) è presente;
+un'entrata posticipata o un'uscita anticipata costano i minuti prima o dopo l'orario (con l'orario
+delle campanelle) o, senza orario, le ore intere prima dell'ora di entrata o dall'ora di uscita.
+«Le mie ore» sono le lezioni della materia della cattedra nella classe, chiunque le abbia firmate
+(supplenze e compresenze incluse), come le ore di assenza per disciplina della pagella.
+Scelta della scuola (`schools.subject_absence_*`, `/segreteria/parametri`): da quanti minuti un'ora
+persa in parte conta intera (all'inizio mai: si contano i minuti) e se sotto la soglia i minuti
+contano; se la pagella mostra le ore per materia (all'inizio sì). La validità dell'anno resta sui
+minuti (DPR 122/2009), qualunque sia la scelta. Le famiglie non leggono ancora il conteggio per
+materia. Pagella: periodo dello scrutinio intermedio, tutto l'anno fino alla fine del periodo per
+lo scrutinio finale. All'integrazione (9/11): migrazioni 0279-0280 (tre colonne di `schools` e il
+loro `GRANT UPDATE`); da verificare con l'umano e il collegio: soglia dell'ora persa in parte,
+sospensione senza assenza registrata, assenza oraria lunga contata solo nella sua ora, entrata o
+uscita senza orario né ora a costo zero, ore su carta (HYB-11) contate come svolte.

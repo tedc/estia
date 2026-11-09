@@ -48,6 +48,7 @@ import type {
   StaffDeciderSettings,
   StaffLeaveSettings,
   StudentAthleteSettings,
+  SubjectAbsenceSettings,
   SubstitutionSignatureSettings,
   TabelloneSettings,
   TextbookCapsSettings,
@@ -155,6 +156,7 @@ import {
   DEFAULT_STAFF_LEAVE_RULES,
   DEFAULT_STAFF_REQUEST_CHANNEL_POLICY,
   DEFAULT_STUDENT_ATHLETE_OPTIONS,
+  DEFAULT_SUBJECT_ABSENCE_OPTIONS,
   DEFAULT_SUBSTITUTION_SIGNATURE_POLICY,
   DEFAULT_TEXTBOOK_LOAN_POLICY,
   DEFAULT_TEXTBOOK_PUBLICATION,
@@ -230,6 +232,7 @@ import {
   type StudentAthleteOptions,
   SUPPORT_COURSE_KINDS,
   SUSPENSION_READINGS,
+  type SubjectAbsenceOptions,
   type SubstitutionSignaturePolicy,
   type SuspensionReading,
   signatureChannelOf,
@@ -710,6 +713,43 @@ export const PERSONAL_MINUTES: CriteriaGroup<PersonalMinutesSettings> = {
     personalMinutesReferenceRequired: i.referenceRequired,
   }),
 };
+
+/**
+ * How the absences in the lessons of a subject count (REG-9) and whether the pagella shows them.
+ * Defaults: the minutes count as they are; the pagella shows the hours per subject.
+ */
+export const SUBJECT_ABSENCES: CriteriaGroup<SubjectAbsenceSettings> = {
+  action: 'school.subject_absence_settings',
+  read: (s) => ({
+    wholeLessonFromMinutes: s.subjectAbsenceWholeFromMinutes,
+    shortCounts: s.subjectAbsenceShortCounts,
+    reportCardShowsSubjects: s.reportCardSubjectAbsences,
+  }),
+  write: (i) => ({
+    subjectAbsenceWholeFromMinutes: i.wholeLessonFromMinutes,
+    subjectAbsenceShortCounts: i.shortCounts,
+    reportCardSubjectAbsences: i.reportCardShowsSubjects,
+  }),
+};
+
+/** How a lesson missed in part counts in the school of the transaction, for `subjectAbsences`. */
+export async function subjectAbsenceOptionsOf(
+  tx: TenantTransaction,
+): Promise<SubjectAbsenceOptions> {
+  const school = await schoolOf(tx);
+  return school
+    ? {
+        wholeLessonFromMinutes: school.subjectAbsenceWholeFromMinutes,
+        shortCounts: school.subjectAbsenceShortCounts,
+      }
+    : { ...DEFAULT_SUBJECT_ABSENCE_OPTIONS };
+}
+
+/** Whether the pagella shows the hours of absence per subject in the school of the transaction. */
+export async function reportCardShowsSubjectAbsences(tx: TenantTransaction): Promise<boolean> {
+  const school = await schoolOf(tx);
+  return school ? school.reportCardSubjectAbsences : true;
+}
 
 /** The personal monte ore policy of the school of the transaction, for `checkPersonalAnnualMinutes`. */
 export async function personalMinutesPolicyOf(

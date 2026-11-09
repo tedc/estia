@@ -51,14 +51,19 @@ export async function reportCardPdf(card: ReportCard): Promise<Uint8Array> {
   line(`nata/o il ${italianDate(card.student.birthDate)}`, { x: 330 });
   next(30);
 
+  // Hours of absence per subject (REG-9), when the school shows them.
+  const perSubject = card.subjects.some((s) => typeof s.absentMinutes === 'number');
   line('Disciplina', { font: bold });
   line('Voto', { font: bold, x: 430 });
+  if (perSubject) line('Ore di assenza', { font: bold, x: 470 });
   next(6);
   page.drawLine({ start: { x: 56, y }, end: { x: 540, y }, thickness: 0.5 });
   next(14);
   for (const s of card.subjects) {
     line(s.name);
     line(String(s.grade), { x: 430 });
+    if (perSubject && typeof s.absentMinutes === 'number')
+      line(hoursText(s.absentMinutes), { x: 470 });
     next();
   }
   line('Comportamento');
@@ -89,4 +94,10 @@ export async function reportCardPdf(card: ReportCard): Promise<Uint8Array> {
     }
   }
   return pdf.save();
+}
+
+/** «3» or «3,5»: hours of absence, at most one decimal. */
+export function hoursText(minutes: number): string {
+  const h = Math.round((minutes / 60) * 10) / 10;
+  return String(h).replace('.', ',');
 }

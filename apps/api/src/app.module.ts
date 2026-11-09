@@ -174,6 +174,8 @@ import { StudentAnnualMinutesController } from './students/annual-minutes.contro
 import { StudentAnnualMinutesService } from './students/annual-minutes.service';
 import { StudentOverviewService } from './students/student-overview.service';
 import { StudentsController } from './students/students.controller';
+import { SubjectAbsencesController } from './subject-absences/subject-absences.controller';
+import { SubjectAbsencesService } from './subject-absences/subject-absences.service';
 import { SubstitutionsController } from './substitutions/substitutions.controller';
 import { SubstitutionsService } from './substitutions/substitutions.service';
 import { RecoveryOptOutController } from './support/recovery-opt-out.controller';
@@ -225,6 +227,7 @@ export class AppModule implements OnApplicationShutdown {
         GradeProposalsController,
         StudentsController,
         StudentAnnualMinutesController,
+        SubjectAbsencesController,
         TodayController,
         AgendaController,
         CommunicationsController,
@@ -328,6 +331,7 @@ export class AppModule implements OnApplicationShutdown {
         RegisterService,
         StudentOverviewService,
         StudentAnnualMinutesService,
+        SubjectAbsencesService,
         TodayService,
         AgendaService,
         CommunicationsService,

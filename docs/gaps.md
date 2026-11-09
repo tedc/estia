@@ -33,7 +33,6 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 
 | ID | Scheda | Livello | Chi |
 |----|--------|---------|-----|
-| [REG-9](tasks/REG-9.md) | Le assenze di uno studente nelle mie ore | difficile | — |
 | [AUTH-1](tasks/AUTH-1.md) | Prova completa SPID/CIE con iam-proxy-italia | umano | — (serve l'umano: 5-7 GB di disco e una riga in `/etc/hosts` con `sudo`) |
 | [AUTH-4](tasks/AUTH-4.md) | Adesione SPID e federazione CIE | umano | — (serve l'umano) |
 | [AUTH-7](tasks/AUTH-7.md) | Nomina del dirigente senza un dirigente uscente | umano | — (serve l'umano: amministrazione della piattaforma) |
@@ -323,3 +322,4 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | HYB-9: domande del personale su carta, la scuola sceglie dove si presentano e dove si decidono (`staff-leave-settings`: `submissionChannel`, `decisionChannel`); la segreteria registra il modulo con la data di consegna (conta per il preavviso), protocollato e deciso come gli altri, «decisa su carta» con chi ha firmato e la data, anche per le domande nate nel registro; annullamento con motivo, scansione, modulo stampabile con il saldo | 2026-11-08 |
 | HYB-10: colloqui e pagella tra carta e registro, la scuola sceglie (`meeting-report-card-settings`: `meetingBooking`, `reportCardReceipt`); il docente o la segreteria prenotano per un genitore, elenco del giorno stampabile con firma, «colloquio avvenuto»; presa visione della pagella nel registro, consegna firmata registrata dalla segreteria (anche dello studente maggiorenne), riepilogo della classe | 2026-11-08 |
 | HYB-11: registro di classe su carta, la scuola sceglie dove si firmano le ore e chi salva l'appello di evacuazione (`paper-register-settings`); foglio del giorno stampabile nella scheda «Ore», «firmata sul foglio» registrata dalla segreteria (conta nei cruscotti, non diventa la firma del docente), scansione del foglio; appello al punto di raccolta con i mancanti, collegato alla prova, riepilogo dell'anno in `/statistiche` | 2026-11-08 |
+| REG-9: le assenze di uno studente nelle ore della materia del docente («Nelle mie ore» nella scheda, elenco stampabile, ore sul nome nell'appello e nei voti, ore per materia nella pagella), scelta della scuola `subject-absence-settings`; aperti: famiglie, tabellone dello scrutinio, statistiche per materia | 2026-11-08 |

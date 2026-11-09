@@ -70,10 +70,12 @@ import { cancellationBy } from '../register/cancellation';
 import type { SchoolContext } from '../school-context/school-context';
 import {
   publishedOutcomeRulesOf,
+  reportCardShowsSubjectAbsences,
   schoolMeetingReportCardPolicy,
   scrutinyMinutesOf,
 } from '../school-settings/criteria';
 import { yearValidity } from '../students/validity';
+import { subjectAbsenceCount } from '../subject-absences/subject-absences';
 import { standingOptOuts } from '../support/recovery-opt-out.service';
 import { myReceipt, receiptTraces } from './report-card-receipts';
 
@@ -495,6 +497,16 @@ export class OutcomesService {
           ),
         );
       const validity = (await yearValidity(tx, scrutiny.classGroupId, [studentId])).get(studentId);
+      // Hours of absence per subject (REG-9), when the school shows them: those of the period,
+      // of the whole year for the final scrutinio.
+      const bySubject = (await reportCardShowsSubjectAbsences(tx))
+        ? ((
+            await subjectAbsenceCount(tx, scrutiny.classGroupId, [studentId], {
+              from: scrutiny.isFinal ? year.startsOn : period.startsOn,
+              to: period.endsOn,
+            })
+          ).byStudent.get(studentId) ?? new Map())
+        : null;
       return {
         school: { name: school?.name ?? '', ministryCode: school?.ministryCode ?? '' },
         schoolYear: year.label,
@@ -510,6 +522,7 @@ export class OutcomesService {
           subjectId: s.id,
           name: s.name,
           grade: proposals.find((p) => p.subjectId === s.id)?.proposedGrade as number,
+          absentMinutes: bySubject ? (bySubject.get(s.id)?.missedMinutes ?? 0) : null,
         })),
         behaviourGrade: person.row.behaviourGrade as number,
         absentMinutes: validity?.countedAbsentMinutes ?? 0,

@@ -88,6 +88,13 @@ export const schools = pgTable(
     attendanceWarningShare: numeric('attendance_warning_share', { precision: 3, scale: 2 })
       .notNull()
       .default('0.80'),
+    // Absences in the lessons of a subject (REG-9, `SubjectAbsenceOptions` of the domain): from
+    // how many minutes a lesson missed in part counts whole (null: the minutes count as they
+    // are), whether the minutes below it still count, and whether the pagella shows the hours of
+    // absence per subject (yes, as in the report cards in use).
+    subjectAbsenceWholeFromMinutes: smallint('subject_absence_whole_from_minutes'),
+    subjectAbsenceShortCounts: boolean('subject_absence_short_counts').notNull().default(true),
+    reportCardSubjectAbsences: boolean('report_card_subject_absences').notNull().default(true),
     // Hours a year of Educazione civica (L. 92/2019: 33) and orientation (DM 328/2022: 30).
     civicEducationMinutes: smallint('civic_education_minutes').notNull().default(1980),
     orientationMinutes: smallint('orientation_minutes').notNull().default(1800),
@@ -623,6 +630,10 @@ export const schools = pgTable(
     check(
       'schools_attendance_warning_share_check',
       sql`${t.attendanceWarningShare} > 0 and ${t.attendanceWarningShare} <= 1`,
+    ),
+    check(
+      'schools_subject_absence_whole_from_check',
+      sql`${t.subjectAbsenceWholeFromMinutes} is null or ${t.subjectAbsenceWholeFromMinutes} between 1 and 120`,
     ),
     check('schools_tie_rule_check', sql`${t.tieRule} in ('chair_prevails', 'rejected')`),
     check(

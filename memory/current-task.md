@@ -18,7 +18,13 @@ Titillium Web, colori del Ministero (`#0066CC`, `#003366`), icone Phosphor, cont
 su React Aria in tutte le schermate (`apps/web/src/components/fields.tsx`; negli e2e `pick`,
 `fillDate`, `fillTime` di `apps/web/e2e/fixtures.ts`). Dettagli: `docs/ui-design.md`.
 
-Migrazioni fino a 0278 (HYB-11 fatta l'8/11, integrata il 9/11: registro di classe su carta,
+Migrazioni fino a 0280 (REG-9 fatta l'8/11, integrata il 9/11: «Nelle mie ore», assenze di uno
+studente nelle lezioni della materia del docente, `subjectAbsences` nel dominio, scheda dello
+studente con elenco stampabile, ore sul nome nell'appello e nei voti, ore per materia nella pagella,
+`subject-absence-settings` (soglia dell'ora persa in parte, pagella), 0279-0280; da verificare con
+l'umano: soglia col collegio, sospensioni, ore su carta contate; aperto: famiglie, tabellone dello
+scrutinio, statistiche per materia;
+HYB-11 fatta l'8/11, integrata il 9/11: registro di classe su carta,
 `paper-register-settings` (`lessonSignature` all'inizio `register`, `evacuationRollCall`), foglio
 del giorno stampabile nella scheda «Ore», «firmata sul foglio» della segreteria che conta nei
 cruscotti, appello di evacuazione salvato con i mancanti e riepilogo in `/statistiche`, 0277-0278;
