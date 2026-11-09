@@ -4245,6 +4245,125 @@ export interface Paths {
       response: unknown;
     };
   };
+  '/mad/applications': {
+    get: {
+      operationId: 'MadController_list';
+      path: Record<string, never>;
+      query: {
+        post?: string;
+        state?: 'active' | 'all';
+      };
+      body: never;
+      response: Array<{
+        id: string;
+        state: 'unconfirmed' | 'lapsed' | 'active' | 'superseded' | 'expired' | 'erased' | 'cancelled' | (string & {});
+        familyName: string;
+        givenName: string;
+        taxCode: string;
+        birthDate: string | null;
+        email: string;
+        phone: string | null;
+        posts: Array<string>;
+        qualifications: string;
+        experience: string | null;
+        submittedAt: string;
+        confirmedAt: string | null;
+        protocolSignature: string | null;
+        retainUntil: string | null;
+        curriculum: {
+          filename: string;
+          contentType: string;
+          sizeBytes: number;
+          sha256: string;
+        } | null;
+        cancellationReason: string | null;
+        convocations: Array<{
+          id: string;
+          applicationId: string;
+          post: string;
+          employmentKind: 'permanent' | 'fixed_term_august' | 'fixed_term_june' | 'short_term' | 'other' | (string & {});
+          weeklyMinutes: number;
+          startsOn: string;
+          endsOn: string;
+          convokedAt: string;
+          respondBy: string;
+          mail: 'pending' | 'sent' | 'failed' | (string & {});
+          state: 'pending' | 'expired' | 'accepted' | 'refused' | 'withdrawn' | (string & {});
+          answerNote: string | null;
+        }>;
+      }>;
+    };
+  };
+  '/mad/applications/{id}/cancel': {
+    post: {
+      operationId: 'MadController_cancel';
+      path: {
+        id: string;
+      };
+      query: Record<string, never>;
+      body: {
+        reason: string;
+      };
+      response: unknown;
+    };
+  };
+  '/mad/applications/{id}/curriculum': {
+    get: {
+      operationId: 'MadController_curriculum';
+      path: {
+        id: string;
+      };
+      query: Record<string, never>;
+      body: never;
+      response: unknown;
+    };
+  };
+  '/mad/convocations': {
+    post: {
+      operationId: 'MadController_convoke';
+      path: Record<string, never>;
+      query: Record<string, never>;
+      body: {
+        applicationIds: Array<string>;
+        post: string;
+        employmentKind?: 'permanent' | 'fixed_term_august' | 'fixed_term_june' | 'short_term' | 'other';
+        weeklyMinutes: number;
+        startsOn: string;
+        endsOn: string;
+      };
+      response: {
+        ids: Array<string>;
+        respondBy: string;
+      };
+    };
+  };
+  '/mad/convocations/{id}/answer': {
+    post: {
+      operationId: 'MadController_answer';
+      path: {
+        id: string;
+      };
+      query: Record<string, never>;
+      body: {
+        answer: 'accepted' | 'refused';
+        note?: string;
+      };
+      response: unknown;
+    };
+  };
+  '/mad/convocations/{id}/withdraw': {
+    post: {
+      operationId: 'MadController_withdraw';
+      path: {
+        id: string;
+      };
+      query: Record<string, never>;
+      body: {
+        reason: string;
+      };
+      response: unknown;
+    };
+  };
   '/me': {
     get: {
       operationId: 'MeController_getMe';
@@ -6346,6 +6465,90 @@ export interface Paths {
       response: unknown;
     };
   };
+  '/public/schools/{ministryCode}/mad': {
+    get: {
+      operationId: 'MadPublicController_form';
+      path: {
+        ministryCode: string;
+      };
+      query: Record<string, never>;
+      body: never;
+      response: {
+        school: {
+          name: string;
+          ministryCode: string;
+        };
+        open: boolean;
+        curriculumRequired: boolean;
+        phoneRequired: boolean;
+        birthDateRequired: boolean;
+        retentionMonths: number;
+        confirmHours: number;
+        privacyNotice: string;
+        declaration: string;
+        maxCurriculumBytes: number;
+      };
+    };
+    post: {
+      operationId: 'MadPublicController_submit';
+      path: {
+        ministryCode: string;
+      };
+      query: Record<string, never>;
+      body: {
+        familyName: string;
+        givenName: string;
+        taxCode: string;
+        birthDate?: string | null;
+        email: string;
+        phone?: string | null;
+        posts: Array<string>;
+        qualifications: string;
+        experience?: string | null;
+        declarationAccepted: boolean;
+        privacyAccepted: boolean;
+        website?: string;
+      };
+      response: {
+        id: string;
+        uploadKey: string;
+        confirmBy: string;
+      };
+    };
+  };
+  '/public/schools/{ministryCode}/mad/{id}/confirm': {
+    post: {
+      operationId: 'MadPublicController_confirm';
+      path: {
+        ministryCode: string;
+        id: string;
+      };
+      query: Record<string, never>;
+      body: {
+        token: string;
+      };
+      response: {
+        protocolSignature: string;
+        registeredAt: string;
+        retainUntil: string;
+      };
+    };
+  };
+  '/public/schools/{ministryCode}/mad/{id}/curriculum': {
+    post: {
+      operationId: 'MadPublicController_uploadCurriculum';
+      path: {
+        ministryCode: string;
+        id: string;
+      };
+      query: {
+        key: string;
+        filename: string;
+      };
+      body: never;
+      response: unknown;
+    };
+  };
   '/public/schools/{ministryCode}/notices': {
     get: {
       operationId: 'PublicPagesController_notices';
@@ -7382,6 +7585,52 @@ export interface Paths {
       body: {
         civicEducationHours: number;
         orientationHours: number;
+      };
+      response: unknown;
+    };
+  };
+  '/school/mad-settings': {
+    get: {
+      operationId: 'SchoolSettingsController_mad';
+      path: Record<string, never>;
+      query: Record<string, never>;
+      body: never;
+      response: {
+        open: boolean;
+        retentionMonths: number;
+        confirmHours: number;
+        responseHours: number;
+        curriculumRequired: boolean;
+        phoneRequired: boolean;
+        birthDateRequired: boolean;
+        order: 'received' | 'family_name' | (string & {});
+        privacyNotice: string;
+        declaration: string;
+        protocolClassCode: string;
+        registrarId: string | null;
+        defaults: {
+          privacyNotice: string;
+          declaration: string;
+        };
+      };
+    };
+    post: {
+      operationId: 'SchoolSettingsController_updateMad';
+      path: Record<string, never>;
+      query: Record<string, never>;
+      body: {
+        open: boolean;
+        retentionMonths: number;
+        confirmHours: number;
+        responseHours: number;
+        curriculumRequired: boolean;
+        phoneRequired: boolean;
+        birthDateRequired: boolean;
+        order: 'received' | 'family_name';
+        privacyNotice: string;
+        declaration: string;
+        protocolClassCode: string;
+        registrarId: string | null;
       };
       response: unknown;
     };

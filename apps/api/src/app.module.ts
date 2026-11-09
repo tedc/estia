@@ -127,6 +127,9 @@ import { SecretariatController } from './secretariat/secretariat.controller';
 import { SecretariatService } from './secretariat/secretariat.service';
 import { StaffAttendanceController } from './staff-attendance/staff-attendance.controller';
 import { StaffAttendanceService } from './staff-attendance/staff-attendance.service';
+import { MadController, MadPublicController } from './staff-hiring/mad.controller';
+import { MadService } from './staff-hiring/mad.service';
+import { MadPublicService } from './staff-hiring/mad-public.service';
 import { StaffHiringController } from './staff-hiring/staff-hiring.controller';
 import { StaffHiringService } from './staff-hiring/staff-hiring.service';
 import { ExtraHoursController } from './staff-records/extra-hours.controller';
@@ -250,6 +253,8 @@ export class AppModule implements OnApplicationShutdown {
         PreservationController,
         AlboController,
         PublicPagesController,
+        MadPublicController,
+        MadController,
         StaffRequestsController,
         StaffAttendanceController,
         PrincipalDelegationsController,
@@ -339,6 +344,8 @@ export class AppModule implements OnApplicationShutdown {
         AlboService,
         TransparencyService,
         PublicPagesService,
+        MadPublicService,
+        MadService,
         StaffRequestsService,
         StaffAttendanceService,
         PrincipalDelegationsService,

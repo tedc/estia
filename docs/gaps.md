@@ -50,7 +50,6 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | ID | Scheda | Livello | Chi |
 |----|--------|---------|-----|
 | [PROT-9](tasks/PROT-9.md) | Invio automatico del registro giornaliero in conservazione | media | — |
-| [PERS-10](tasks/PERS-10.md) | Messe a disposizione (MAD) da un modulo pubblico | difficile | — |
 | [STO-1](tasks/STO-1.md) | Fornitore S3 in UE per gli allegati | umano | — (serve l'umano: la scelta del fornitore in UE) |
 | [MOB-1](tasks/MOB-1.md) | App Capacitor iOS/Android | media | — |
 | [PUB-1](tasks/PUB-1.md) | `publiccode.yml` completo e Developers Italia | umano | — (fatta in parte l'8/11: serve il repository pubblico, poi validatore e catalogo) |
@@ -311,3 +310,4 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | SUB-3: cruscotto delle supplenze con ore già coperte («Togli»), ore contese e nessuno disponibile in cima | 2026-10-29 |
 | SUB-2: foglio firme delle supplenze del giorno (stampa per plesso) e copia in testo | 2026-10-29 |
 | SUB-5: il sostegno nelle supplenze (in classe non copre, liberato dallo studente seguito assente, prima i colleghi di sostegno) | 2026-10-29 |
+| PERS-10: messe a disposizione da un modulo pubblico (`/scuole/[codice]/mad`, senza accesso: dati, classi di concorso o profili, titoli, curriculum), conferma dall'email con protocollo in entrata riservato, `/segreteria/mad` per cercarle per classe di concorso, convocarle per email e registrare la risposta; scelte della scuola in `/school/mad-settings`; il worker cancella i dati scaduti sul posto| 2026-11-08 |

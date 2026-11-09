@@ -1800,6 +1800,20 @@
       "when": 1794192810567,
       "tag": "0256_payment_refunds_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 257,
+      "version": "7",
+      "when": 1794193766552,
+      "tag": "0257_mad",
+      "breakpoints": true
+    },
+    {
+      "idx": 258,
+      "version": "7",
+      "when": 1794193781591,
+      "tag": "0258_mad_rls",
+      "breakpoints": true
     }
   ]
 }

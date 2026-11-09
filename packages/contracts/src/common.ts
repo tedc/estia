@@ -146,6 +146,9 @@ export const ID_PREFIX = {
   staffAttendanceClosing: 'scl',
   staffRestRequest: 'rst',
   studentAthlete: 'ath',
+  madApplication: 'mad',
+  madConvocation: 'mdc',
+  madMail: 'mdm',
 } as const;
 
 /** A public id of one entity, e.g. `idOf('student')` accepts `stu_…` only. */

@@ -37,6 +37,10 @@ import {
   HiringSettingsSchema,
   type HoursSettings,
   HoursSettingsSchema,
+  type MadSettings,
+  MadSettingsSchema,
+  type MadSettingsView,
+  MadSettingsViewSchema,
   type MeetingReminderSettings,
   MeetingReminderSettingsSchema,
   type MeetingSettings,
@@ -111,7 +115,12 @@ import {
   TripSettingsSchema,
 } from '@registro/contracts';
 
-import { DEFAULT_RELIGION_JUDGEMENT_SCALE, DEFAULT_SPORT_LEVELS } from '@registro/domain';
+import {
+  DEFAULT_MAD_DECLARATION,
+  DEFAULT_MAD_PRIVACY_NOTICE,
+  DEFAULT_RELIGION_JUDGEMENT_SCALE,
+  DEFAULT_SPORT_LEVELS,
+} from '@registro/domain';
 import { openApiSchema } from '../common/openapi-schema';
 import { ZodValidationPipe } from '../common/zod-validation.pipe';
 import type { SchoolContext } from '../school-context/school-context';
@@ -136,6 +145,7 @@ import {
   GRADE_SCALE,
   HIRING,
   HOURS,
+  MAD,
   MEETING_REMINDER,
   MEETINGS,
   ORGANISATION,
@@ -937,5 +947,28 @@ export class SchoolSettingsController {
     @Body(new ZodValidationPipe(RefundSettingsSchema)) body: RefundSettings,
   ) {
     return this.settings.updateCriteria(ctx, REFUNDS, body);
+  }
+
+  /**
+   * Messe a disposizione (PERS-10): the public form open or closed, the months they are kept,
+   * what is asked, the order of the office, the privacy notice and the declaration (with the
+   * register's suggested texts), the titolario class and who the protocol entries are for.
+   */
+  @Get('mad-settings')
+  @ApiOkResponse({ schema: openApiSchema(MadSettingsViewSchema) })
+  async mad(@CurrentSchool() ctx: SchoolContext): Promise<MadSettingsView> {
+    const settings = await this.settings.criteria(ctx, MAD);
+    return {
+      ...settings,
+      defaults: { privacyNotice: DEFAULT_MAD_PRIVACY_NOTICE, declaration: DEFAULT_MAD_DECLARATION },
+    };
+  }
+
+  @Post('mad-settings')
+  updateMad(
+    @CurrentSchool() ctx: SchoolContext,
+    @Body(new ZodValidationPipe(MadSettingsSchema)) body: MadSettings,
+  ) {
+    return this.settings.updateCriteria(ctx, MAD, body);
   }
 }

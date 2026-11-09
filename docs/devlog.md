@@ -5,6 +5,29 @@ Breve: i dettagli stanno nei commit e nei documenti.
 
 
 
+## 2026-11-09: messe a disposizione da un modulo pubblico (PERS-10)
+
+Entrato: PERS-10. Modulo pubblico `/scuole/<codice>/mad` senza accesso (dati, classi di concorso o
+profili, titoli, curriculum PDF/DOCX/ODT con antivirus, campo nascosto contro i robot, al più tre
+da confermare per email), conferma dall'email con protocollo in entrata riservato e ricevuta; la
+segreteria del personale le cerca per classe di concorso in `/segreteria/mad`, scarica il
+curriculum (in `audit_log`), le annulla con motivo, le convoca per email e registra la risposta
+una volta; la scuola sceglie apertura (chiuso all'inizio), conservazione (12 mesi), ore per
+confermare e rispondere, campi, ordine, informativa, dichiarazione, classe del titolario e chi
+protocolla (`/school/mad-settings`); il worker manda le email e svuota sul posto i dati scaduti o
+mai confermati. Migrazioni 0257-0258 (tre tabelle `mad_*` con RLS, 12 colonne su `schools` con
+vincolo e chiave esterna di chi protocolla, trigger di guardia, due funzioni del worker). Unito
+accanto a PERS-9 (`publicSchool` condivisa, due blocchi del worker). Dalla revisione: annullare una
+MAD cancellata dà `mad_erased`, classe del titolario controllata al salvataggio, chi protocolla
+deve avere l'incarico in corso, nel modulo si riprova solo l'allegato del curriculum. Client
+`packages/client` rigenerato. Test: dominio 772, db 234, api 889, web 21, client 15, script 14
+(db `mad.test.ts` ed e2e API `mad.e2e.test.ts` eseguiti la prima volta e verdi). Aperto: lo
+storage non cancella i byte del curriculum; l'accettazione da MAD non passa ancora dal flusso di
+PERS-9 (invito, contratto, cattedra) né compare da «graduatoria esaurita» in
+`/segreteria/convocazioni`; `normalizeMadPost` e `madMailerOf` da unire a quelli di PERS-9; e2e
+Playwright del modulo pubblico con `expectAccessible`; testi e conservazione da verificare con il
+DPO.
+
 ## 2026-11-09: rimborso di un avviso pagato (PAG-6)
 
 Entrato: PAG-6. Rimborso di un avviso pagato (`POST payment-notices/:id/refund`, una volta, chi ha

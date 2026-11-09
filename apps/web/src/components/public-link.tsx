@@ -7,10 +7,10 @@ import { useToast } from './toast';
 import { useLoad } from './use-load';
 
 /**
- * The public page of the school (albo, Amministrazione trasparente, libri di testo), from its ministry code in
+ * The public page of the school (albo, Amministrazione trasparente, libri di testo, messe a disposizione), from its ministry code in
  * `GET /me/school`: the office opens it or copies the address for the school's website.
  */
-export function PublicLink({ page }: { page: 'albo' | 'trasparenza' | 'libri' }) {
+export function PublicLink({ page }: { page: 'albo' | 'trasparenza' | 'libri' | 'mad' }) {
   const { call } = useSession();
   const toast = useToast();
   const { data } = useLoad(

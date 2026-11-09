@@ -3313,3 +3313,36 @@ non cambia più. Scelte della scuola (regolamento dei contributi del Consiglio d
 viaggio già sostenute) e `transferReferenceRequired` (no all'inizio). Da verificare: se il
 rimborso debba passare dal partner tecnologico (storno o rimborso pagoPA) invece che da un
 bonifico, e se serva un numero di protocollo o un mandato di pagamento collegato.
+
+### 2026-11-08 — Messe a disposizione: modulo pubblico, conferma dall'email, cancellazione sul posto (PERS-10)
+
+Chi non è in graduatoria offre la disponibilità da `/scuole/<codice>/mad`, senza accesso. Le
+scritture del modulo sono del sistema (`actorKind: 'system'`, nessun autore) sotto le policy della
+scuola trovata con `registro_public_school`; il CORS delle rotte `/public/schools/:codice/mad`
+ammette anche POST, sempre senza credenziali, perché il modulo può stare sul sito della scuola.
+Contro i robot: il limite per indirizzo delle pagine pubbliche, un campo nascosto, al più tre MAD da
+confermare per email. Il browser tiene una chiave per allegare il curriculum (una volta, PDF/DOCX/
+ODT, controllato dall'antivirus); il token di conferma lo crea il worker quando manda l'email e se
+ne conserva solo l'impronta. La conferma registra un protocollo in entrata riservato nella classe
+del titolario scelta dalla scuola (VII.1 all'inizio), a nome della persona che la scuola indica o
+del dirigente in carica, perché `protocol_entries.registered_by` vuole un utente; una nuova MAD
+confermata della stessa persona sostituisce la precedente. Le scelte sono della scuola
+(GET/POST school/mad-settings): modulo chiuso finché la presidenza non lo apre, 12 mesi di conservazione,
+48 ore per confermare, 24 per rispondere a una convocazione, curriculum e data di nascita
+obbligatori, telefono facoltativo, ordine di arrivo, informativa e dichiarazione proposte dal
+registro. Scaduto il periodo (o mai confermata) il worker svuota i dati personali sul posto
+(`erased_at`): restano la riga con le classi di concorso e il protocollo, e `audit_log` non contiene
+mai i dati della persona. La regola «mai cancellare un atto» vale per il protocollo; la MAD come
+dato personale segue la limitazione della conservazione (GDPR art. 5, par. 1, lett. e).
+
+All'integrazione, dalla revisione: una MAD con i dati già cancellati non si annulla più
+(`mad_erased`, prima un 500 dal trigger); la classe del titolario scelta deve esistere nel titolario
+della scuola o in quello predefinito (`protocol_class_missing` al salvataggio, non alla prima
+conferma); chi protocolla le MAD deve tenere il protocollo **oggi** (incarico in corso, al
+salvataggio e alla conferma: se non lo tiene più, la registrazione va al dirigente in carica);
+`schools.mad_registrar_id` ha la chiave esterna su `users`. Nel modulo pubblico, se il curriculum
+non si allega, si riprova solo l'allegato con la stessa chiave invece di mandare un'altra MAD.
+Da verificare: periodo di conservazione, campi obbligatori e informativa (DPO); testo della
+dichiarazione (norma); registrazione a nome del dirigente rispetto al manuale di gestione
+documentale (in alternativa un `registered_by` di sistema in `protocol_entries`, scelta dell'umano).
+

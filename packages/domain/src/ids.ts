@@ -159,6 +159,9 @@ export const ID_PREFIXES = {
   staffRestRequest: 'rst',
   planDeadlineReminder: 'pdr',
   studentAthlete: 'ath',
+  madApplication: 'mad',
+  madConvocation: 'mdc',
+  madMail: 'mdm',
 } as const;
 
 export type IdEntity = keyof typeof ID_PREFIXES;
