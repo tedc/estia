@@ -1409,3 +1409,14 @@ dall'intestazione) fatto nel codice, senza e2e.
   `pnpm check` verde: dominio 826, db 258, api 936, web 40, client 15. Aperto: componenti del GLO
   sul foglio stampato, quante firme vuole un PEI (parametro `quorum`), e2e Playwright non
   rilanciato (API di sviluppo spenta).
+- 2026-11-09 — HYB-7 (fatta l'8/11, integrata il 9/11): organi collegiali e scrutini tra carta e
+  registro: scelta della scuola (`GET/POST school/collegial-signature-settings`, blocco in
+  Parametri), «Sono presente» con un tocco e foglio presenze stampabile, presenze dal foglio firmato
+  (`meeting_attendance.source`, accanto alle entrate e uscite per punto di DEL-2), firme di
+  presidente e segretario sui verbali e del consiglio sul tabellone, nel registro o «firmato su
+  carta» con data e scansione; la prima firma chiude il verbale. All'integrazione: presidente solo
+  chi presiede o la presidenza (`chair_signer_required`, mai la segreteria), `boardTeachersSign`
+  falso rifiuta la firma dei docenti (`teachers_do_not_sign`); il gruppo nuovo dell'e2e dei criteri
+  lascia le presenze nel registro per non rompere il test del quorum. Migrazioni 0269-0270.
+  `pnpm check` verde: dominio 838, db 263, api 943, web 42, client 15. Aperto: firma con SPID/CIE o
+  firma qualificata, segretario della seduta scelto in riunione, e2e Playwright delle stampe.

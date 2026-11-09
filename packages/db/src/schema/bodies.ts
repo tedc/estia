@@ -172,6 +172,9 @@ export const meetingAttendance = pgTable(
     arrivedAtAgendaItemId: text('arrived_at_agenda_item_id'),
     recordedBy: text('recorded_by').references(() => users.id),
     recordedAt: timestamp('recorded_at', { withTimezone: true }),
+    // How it was taken (HYB-7): 'register' by the secretary, 'self' by the member with a tap,
+    // 'sheet' by the secretary from the signed attendance sheet; null = not yet (or before HYB-7).
+    source: text('source'),
   },
   (t) => [
     tenantKey('meeting_attendance', t),

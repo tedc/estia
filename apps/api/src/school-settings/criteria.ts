@@ -4,6 +4,7 @@ import type {
   AssessmentSettings,
   BookingSettings,
   ClientAccessSettings,
+  CollegialSignatureSettings,
   CommunicationSettings,
   CompensationReportSettings,
   ConsentChannelSettings,
@@ -73,6 +74,7 @@ import {
   type CircularPaperPolicy,
   CLASS_PUBLISH_RULES,
   type ClientAccessOptions,
+  type CollegialSignaturePolicy,
   type CompanionCommitmentPolicy,
   type ConvocationNoticeRules,
   type CoverCriterion,
@@ -90,6 +92,7 @@ import {
   checkStaffAbsenceRules,
   checkStaffCertificatePolicy,
   clockRecordingOf,
+  collegialSignaturePolicyOf,
   DECLARATION_PLACEHOLDERS,
   DEFAULT_ASSESSMENT_PAPER_POLICY,
   DEFAULT_ATTENDANCE_OPTIONS,
@@ -98,6 +101,7 @@ import {
   DEFAULT_BOOKING_RULES,
   DEFAULT_CIRCULAR_PAPER_POLICY,
   DEFAULT_CLIENT_ACCESS_OPTIONS,
+  DEFAULT_COLLEGIAL_SIGNATURE_POLICY,
   DEFAULT_COMPANION_COMMITMENT_POLICY,
   DEFAULT_CONSENT_ANSWER_CHANNEL,
   DEFAULT_CONVOCATION_NOTICE_RULES,
@@ -952,6 +956,36 @@ export async function planSignatureChannels(
 ): Promise<PlanSignatureChannelPolicy> {
   const school = await schoolOf(tx);
   return school ? PLAN_SIGNATURE_CHANNELS.read(school) : { ...DEFAULT_PLAN_SIGNATURE_CHANNELS };
+}
+
+/**
+ * Collegial bodies and scrutini between paper and register (HYB-7): where the attendance of a
+ * meeting is taken, where the minutes and the tabellone are signed, and whether every teacher of
+ * the council signs the tabellone. A value the register no longer knows reads as both.
+ */
+export const COLLEGIAL_SIGNATURES: CriteriaGroup<CollegialSignatureSettings> = {
+  action: 'school.collegial_signature_settings',
+  read: (s) =>
+    collegialSignaturePolicyOf({
+      attendance: s.bodyAttendanceChannel,
+      minutes: s.bodyMinutesChannel,
+      board: s.scrutinyBoardChannel,
+      boardTeachersSign: s.scrutinyBoardTeachersSign,
+    }),
+  write: (i) => ({
+    bodyAttendanceChannel: i.attendance,
+    bodyMinutesChannel: i.minutes,
+    scrutinyBoardChannel: i.board,
+    scrutinyBoardTeachersSign: i.boardTeachersSign,
+  }),
+};
+
+/** The school's choice on paper and register for collegial acts (HYB-7). */
+export async function collegialSignaturePolicyOfSchool(
+  tx: TenantTransaction,
+): Promise<CollegialSignaturePolicy> {
+  const school = await schoolOf(tx);
+  return school ? COLLEGIAL_SIGNATURES.read(school) : { ...DEFAULT_COLLEGIAL_SIGNATURE_POLICY };
 }
 
 /** The window for correcting topics in the school of the transaction, for `checkTopicCorrection`. */

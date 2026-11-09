@@ -313,6 +313,13 @@ export const schools = pgTable(
     standingPermissionChannel: text('standing_permission_channel').notNull().default('both'),
     earlyExitChannel: text('early_exit_channel').notNull().default('both'),
     earlyExitDeciders: text('early_exit_deciders').notNull().default('class_teachers'),
+    // Collegial bodies and scrutini between paper and register (HYB-7): where the attendance of a
+    // meeting is taken, where the minutes and the tabellone are signed ('register', 'paper',
+    // 'both'), and whether every teacher of the council signs the tabellone.
+    bodyAttendanceChannel: text('body_attendance_channel').notNull().default('both'),
+    bodyMinutesChannel: text('body_minutes_channel').notNull().default('both'),
+    scrutinyBoardChannel: text('scrutiny_board_channel').notNull().default('both'),
+    scrutinyBoardTeachersSign: boolean('scrutiny_board_teachers_sign').notNull().default(true),
     // How who anticipates signs the hour they do now (SUB-8): 'own_subject' (their own subject,
     // in their own role) or 'substitute' (as the substitute); ANTICIPATION_SIGNATURES of the domain.
     coverAnticipationSignature: text('cover_anticipation_signature')

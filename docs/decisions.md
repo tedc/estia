@@ -3464,3 +3464,25 @@ seguono `planSignerRole` (lo studente maggiorenne per ogni suo piano; i genitori
 solo se la scuola lo prevede) e si aggiunge il PFP di PLAN-8 (`schools.plan_signature_pfp`). Da
 verificare: se un PEI o un PDP vuole la firma di un genitore o di entrambi (art. 316 e 337-ter
 c.c.; D.I. 182/2020), oggi il parametro `quorum` della scuola, all'inizio `any`.
+
+### 2026-11-08 — Organi collegiali e scrutini tra carta e registro: la prima firma chiude il verbale (HYB-7)
+
+Presenze delle riunioni, verbali (di seduta e di scrutinio) e tabellone seguono la regola dei flussi
+ibridi (HYB-1): la scuola sceglie per ciascuno registro, carta o entrambi (all'inizio entrambi), e se
+il tabellone lo firmano tutti i docenti del consiglio (all'inizio sì). Nel registro ogni convocato si
+segna presente con un tocco il giorno della riunione; il segretario registra le presenze dal foglio
+firmato, e la riga dice come è stata presa (`source`). Verbale e tabellone si firmano nel registro
+(presidente e segretario; per il tabellone anche ogni docente per sé) oppure la segreteria registra
+«firmato su carta» con la data del foglio, annullabile con motivo e con la scansione allegata. La
+prima firma, in un modo o nell'altro, approva il verbale: da lì è bloccato come prima dopo
+l'approvazione, e annullare la firma su carta non lo riapre (un atto non si riapre). Le firme nel
+registro sono tabelle a parte, solo in aggiunta, una per atto (riunione, scrutinio, tabellone),
+come le firme su carta di HYB-1. La rotta di approvazione resta per compatibilità; la webapp la
+mostra solo a chi firma su carta. All'integrazione (9/11): la firma come presidente è un atto
+personale, la mettono solo chi presiede (il presidente dell'organo, il coordinatore per il consiglio
+di classe e lo scrutinio) o la presidenza, mai la segreteria (`chair_signer_required`), che registra
+invece «firmato su carta»; con `boardTeachersSign` falso l'API rifiuta la firma di un docente sul
+tabellone (`teachers_do_not_sign`), non solo la vista. Le presenze per punto di DEL-2 restano accanto
+a `source`. Da verificare: se una firma «con un tocco» basti per verbali e tabellone o serva una
+firma elettronica qualificata o avanzata (CAD art. 20-21); chi firma come segretario quando l'organo
+non ne ha uno nominato.

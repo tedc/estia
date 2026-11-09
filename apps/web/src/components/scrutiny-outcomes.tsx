@@ -2,6 +2,7 @@
 
 import { MegaphoneIcon } from '@phosphor-icons/react';
 import {
+  CollegialSignatureSettingsSchema,
   DEFERRED_OUTCOMES,
   FINAL_OUTCOMES,
   MinutesVersionSchema,
@@ -13,6 +14,7 @@ import { useEffect, useState } from 'react';
 import { z } from 'zod';
 import { Checkbox, DateField, SelectField } from '@/components/fields';
 import { formatAverage, formatInstant, OUTCOME_LABELS, todayIso } from '@/lib/format';
+import { CollegialSignaturesPanel } from './collegial-signatures';
 import { useSession } from './session';
 import { useToast } from './toast';
 import { Block, Dialog, ErrorNote, Loading, Scroll } from './ui';
@@ -426,14 +428,33 @@ function CompleteDialog({
 }
 
 /** The minutes of the scrutinio: a first draft from its data, versions, approval. */
-export function ScrutinyMinutes({ scrutinyId }: { scrutinyId: string }) {
-  const { call, personName } = useSession();
+export function ScrutinyMinutes({
+  scrutinyId,
+  title = 'Verbale dello scrutinio',
+}: {
+  scrutinyId: string;
+  /** For the printed minutes: «Verbale dello scrutinio, 4ª B, primo periodo». */
+  title?: string;
+}) {
+  const { call, personName, school } = useSession();
   const toast = useToast();
   const [text, setText] = useState('');
-  const { data, error, reload } = useLoad(
-    () => call(`/scrutinies/${scrutinyId}/minutes`, { schema: z.array(MinutesVersionSchema) }),
-    [call, scrutinyId],
-  );
+  const {
+    data: loaded,
+    error,
+    reload,
+  } = useLoad(async () => {
+    const [versions, settings] = await Promise.all([
+      call(`/scrutinies/${scrutinyId}/minutes`, { schema: z.array(MinutesVersionSchema) }),
+      call('/school/collegial-signature-settings', {
+        schema: CollegialSignatureSettingsSchema,
+      }).catch(() => null),
+    ]);
+    return { versions, settings };
+  }, [call, scrutinyId]);
+  const data = loaded?.versions ?? null;
+  // Signing closes the minutes (HYB-7); approving without signatures stays for paper only.
+  const approvable = !loaded?.settings || loaded.settings.minutes === 'paper';
   const latest = data ? [...data].sort((a, b) => b.version - a.version)[0] : null;
   useEffect(() => setText(latest?.body ?? ''), [latest?.body]);
   async function act(path: string, done: string, body: unknown = {}) {
@@ -487,21 +508,31 @@ export function ScrutinyMinutes({ scrutinyId }: { scrutinyId: string }) {
               >
                 Salva una nuova versione
               </button>
-              <button
-                type="button"
-                className="btn accent"
-                disabled={text.trim() !== latest.body.trim()}
-                onClick={() =>
-                  void act(
-                    `/scrutinies/${scrutinyId}/minutes/${latest.version}/approve`,
-                    'Verbale approvato',
-                  )
-                }
-              >
-                Approva il verbale
-              </button>
+              {approvable ? (
+                <button
+                  type="button"
+                  className="btn accent"
+                  disabled={text.trim() !== latest.body.trim()}
+                  onClick={() =>
+                    void act(
+                      `/scrutinies/${scrutinyId}/minutes/${latest.version}/approve`,
+                      'Verbale approvato',
+                    )
+                  }
+                >
+                  Approva il verbale
+                </button>
+              ) : null}
             </div>
           ) : null}
+          <CollegialSignaturesPanel
+            key={`${latest.version}-${latest.approvedAt ?? ''}`}
+            path={`/scrutinies/${scrutinyId}/minutes/${latest.version}`}
+            paperKind="scrutiny_minutes_paper"
+            title={`Firme del verbale, versione ${latest.version}`}
+            printed={{ school: school.schoolName, title, body: latest.body }}
+            onChanged={() => void reload()}
+          />
         </>
       )}
     </Block>

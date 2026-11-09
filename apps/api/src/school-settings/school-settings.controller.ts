@@ -11,6 +11,8 @@ import {
   BookingSettingsSchema,
   type ClientAccessSettings,
   ClientAccessSettingsSchema,
+  type CollegialSignatureSettings,
+  CollegialSignatureSettingsSchema,
   type CommunicationSettings,
   CommunicationSettingsSchema,
   type CompensationReportSettings,
@@ -137,6 +139,7 @@ import {
   ASSESSMENTS,
   BOOKINGS,
   CLIENT_ACCESS,
+  COLLEGIAL_SIGNATURES,
   COMMUNICATIONS,
   COMPENSATION_REPORTS,
   CONSENT_CHANNELS,
@@ -1025,5 +1028,21 @@ export class SchoolSettingsController {
     @Body(new ZodValidationPipe(FamilyActSettingsSchema)) body: FamilyActSettings,
   ) {
     return this.settings.updateCriteria(ctx, FAMILY_ACTS, body);
+  }
+
+  /** Organi collegiali e scrutini: presenze, verbale e tabellone su carta, nel registro o entrambi (HYB-7). */
+  @Get('collegial-signature-settings')
+  @ApiOkResponse({ schema: openApiSchema(CollegialSignatureSettingsSchema) })
+  collegialSignatures(@CurrentSchool() ctx: SchoolContext) {
+    return this.settings.criteria(ctx, COLLEGIAL_SIGNATURES);
+  }
+
+  @Post('collegial-signature-settings')
+  updateCollegialSignatures(
+    @CurrentSchool() ctx: SchoolContext,
+    @Body(new ZodValidationPipe(CollegialSignatureSettingsSchema))
+    body: CollegialSignatureSettings,
+  ) {
+    return this.settings.updateCriteria(ctx, COLLEGIAL_SIGNATURES, body);
   }
 }

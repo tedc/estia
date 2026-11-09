@@ -93,6 +93,11 @@ export const RecordAttendanceSchema = z.object({
     )
     .min(1)
     .max(300),
+  /**
+   * Recorded from the signed attendance sheet (HYB-7), where the school takes paper; without it,
+   * directly in the register, where the school takes the register.
+   */
+  fromSheet: z.boolean().default(false),
 });
 
 export const MinutesPointSchema = z.object({

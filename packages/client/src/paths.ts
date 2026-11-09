@@ -608,13 +608,13 @@ export interface Paths {
       operationId: 'AttachmentsController_list';
       path: Record<string, never>;
       query: {
-        ownerKind: 'communication' | 'homework' | 'consent_form' | 'student_plan' | 'scrutiny_minutes' | 'school_document' | 'meeting_minutes' | 'protocol_entry' | 'public_notice' | 'transparency_item' | 'public_notice_original' | 'assessment' | 'staff_request' | 'substitution_sheet' | 'consent_paper_answer' | 'circular_sheet' | 'justification' | 'pickup_delegation' | 'standing_permission_request' | 'early_exit_request';
+        ownerKind: 'communication' | 'homework' | 'consent_form' | 'student_plan' | 'scrutiny_minutes' | 'school_document' | 'meeting_minutes' | 'protocol_entry' | 'public_notice' | 'transparency_item' | 'public_notice_original' | 'assessment' | 'staff_request' | 'substitution_sheet' | 'consent_paper_answer' | 'circular_sheet' | 'justification' | 'pickup_delegation' | 'standing_permission_request' | 'early_exit_request' | 'meeting_attendance_sheet' | 'meeting_minutes_paper' | 'scrutiny_minutes_paper' | 'scrutiny_board_paper';
         ownerId: string;
       };
       body: never;
       response: Array<{
         id: string;
-        ownerKind: 'communication' | 'homework' | 'consent_form' | 'student_plan' | 'scrutiny_minutes' | 'school_document' | 'meeting_minutes' | 'protocol_entry' | 'public_notice' | 'transparency_item' | 'public_notice_original' | 'assessment' | 'staff_request' | 'substitution_sheet' | 'consent_paper_answer' | 'circular_sheet' | 'justification' | 'pickup_delegation' | 'standing_permission_request' | 'early_exit_request' | (string & {});
+        ownerKind: 'communication' | 'homework' | 'consent_form' | 'student_plan' | 'scrutiny_minutes' | 'school_document' | 'meeting_minutes' | 'protocol_entry' | 'public_notice' | 'transparency_item' | 'public_notice_original' | 'assessment' | 'staff_request' | 'substitution_sheet' | 'consent_paper_answer' | 'circular_sheet' | 'justification' | 'pickup_delegation' | 'standing_permission_request' | 'early_exit_request' | 'meeting_attendance_sheet' | 'meeting_minutes_paper' | 'scrutiny_minutes_paper' | 'scrutiny_board_paper' | (string & {});
         ownerId: string;
         filename: string;
         contentType: string;
@@ -633,14 +633,14 @@ export interface Paths {
       operationId: 'AttachmentsController_upload';
       path: Record<string, never>;
       query: {
-        ownerKind: 'communication' | 'homework' | 'consent_form' | 'student_plan' | 'scrutiny_minutes' | 'school_document' | 'meeting_minutes' | 'protocol_entry' | 'public_notice' | 'transparency_item' | 'public_notice_original' | 'assessment' | 'staff_request' | 'substitution_sheet' | 'consent_paper_answer' | 'circular_sheet' | 'justification' | 'pickup_delegation' | 'standing_permission_request' | 'early_exit_request';
+        ownerKind: 'communication' | 'homework' | 'consent_form' | 'student_plan' | 'scrutiny_minutes' | 'school_document' | 'meeting_minutes' | 'protocol_entry' | 'public_notice' | 'transparency_item' | 'public_notice_original' | 'assessment' | 'staff_request' | 'substitution_sheet' | 'consent_paper_answer' | 'circular_sheet' | 'justification' | 'pickup_delegation' | 'standing_permission_request' | 'early_exit_request' | 'meeting_attendance_sheet' | 'meeting_minutes_paper' | 'scrutiny_minutes_paper' | 'scrutiny_board_paper';
         ownerId: string;
         filename: string;
       };
       body: Blob | ArrayBuffer | Uint8Array;
       response: {
         id: string;
-        ownerKind: 'communication' | 'homework' | 'consent_form' | 'student_plan' | 'scrutiny_minutes' | 'school_document' | 'meeting_minutes' | 'protocol_entry' | 'public_notice' | 'transparency_item' | 'public_notice_original' | 'assessment' | 'staff_request' | 'substitution_sheet' | 'consent_paper_answer' | 'circular_sheet' | 'justification' | 'pickup_delegation' | 'standing_permission_request' | 'early_exit_request' | (string & {});
+        ownerKind: 'communication' | 'homework' | 'consent_form' | 'student_plan' | 'scrutiny_minutes' | 'school_document' | 'meeting_minutes' | 'protocol_entry' | 'public_notice' | 'transparency_item' | 'public_notice_original' | 'assessment' | 'staff_request' | 'substitution_sheet' | 'consent_paper_answer' | 'circular_sheet' | 'justification' | 'pickup_delegation' | 'standing_permission_request' | 'early_exit_request' | 'meeting_attendance_sheet' | 'meeting_minutes_paper' | 'scrutiny_minutes_paper' | 'scrutiny_board_paper' | (string & {});
         ownerId: string;
         filename: string;
         contentType: string;
@@ -1030,7 +1030,47 @@ export interface Paths {
           leftBeforeAgendaItemId?: string | null;
           arrivedAtAgendaItemId?: string | null;
         }>;
+        fromSheet?: boolean;
       };
+      response: unknown;
+    };
+  };
+  '/body-meetings/{id}/attendance-sheet': {
+    get: {
+      operationId: 'CollegialSignaturesController_attendanceSheet';
+      path: {
+        id: string;
+      };
+      query: Record<string, never>;
+      body: never;
+      response: {
+        channel: 'register' | 'paper' | 'both' | (string & {});
+        rows: Array<{
+          attendanceId: string;
+          userId: string | null;
+          displayName: string;
+          role: 'chair' | 'secretary' | 'teacher' | 'parent_rep' | 'student_rep' | 'staff_rep' | 'member' | (string & {});
+          present: boolean | null;
+          justified: boolean;
+          source: string | null;
+          recordedAt: string | null;
+        }>;
+        mine: string | null;
+        selfMark: {
+          ok: boolean;
+          reason: string | null;
+        };
+      };
+    };
+  };
+  '/body-meetings/{id}/attendance/self': {
+    post: {
+      operationId: 'CollegialSignaturesController_markSelfPresent';
+      path: {
+        id: string;
+      };
+      query: Record<string, never>;
+      body: never;
       response: unknown;
     };
   };
@@ -1100,6 +1140,84 @@ export interface Paths {
       };
       query: Record<string, never>;
       body: never;
+      response: unknown;
+    };
+  };
+  '/body-meetings/{id}/minutes/{version}/paper-signature': {
+    post: {
+      operationId: 'CollegialSignaturesController_recordMeetingMinutesPaper';
+      path: {
+        id: string;
+        version: number;
+      };
+      query: Record<string, never>;
+      body: {
+        signedOn: string;
+      };
+      response: unknown;
+    };
+  };
+  '/body-meetings/{id}/minutes/{version}/paper-signature/cancel': {
+    post: {
+      operationId: 'CollegialSignaturesController_cancelMeetingMinutesPaper';
+      path: {
+        id: string;
+        version: number;
+      };
+      query: Record<string, never>;
+      body: {
+        reason: string;
+      };
+      response: unknown;
+    };
+  };
+  '/body-meetings/{id}/minutes/{version}/signatures': {
+    get: {
+      operationId: 'CollegialSignaturesController_meetingMinutes';
+      path: {
+        id: string;
+        version: number;
+      };
+      query: Record<string, never>;
+      body: never;
+      response: {
+        channel: 'register' | 'paper' | 'both' | (string & {});
+        progress: {
+          where: string | null;
+          at: string | null;
+          askInRegister: boolean;
+          signOnPaper: boolean;
+          signed: number;
+          of: number;
+        };
+        slots: Array<{
+          role: string;
+          userId: string | null;
+          displayName: string | null;
+          signature: {
+            userId: string;
+            displayName: string;
+            signedAt: string;
+          } | null;
+        }>;
+        paper: {
+          id: string;
+          recordedAt: string;
+          recordedBy: string;
+          signedOn: string;
+        } | null;
+      };
+    };
+    post: {
+      operationId: 'CollegialSignaturesController_signMeetingMinutes';
+      path: {
+        id: string;
+        version: number;
+      };
+      query: Record<string, never>;
+      body: {
+        role: 'chair' | 'secretary' | 'teacher';
+      };
       response: unknown;
     };
   };
@@ -7567,6 +7685,32 @@ export interface Paths {
       response: unknown;
     };
   };
+  '/school/collegial-signature-settings': {
+    get: {
+      operationId: 'SchoolSettingsController_collegialSignatures';
+      path: Record<string, never>;
+      query: Record<string, never>;
+      body: never;
+      response: {
+        attendance: 'register' | 'paper' | 'both' | (string & {});
+        minutes: 'register' | 'paper' | 'both' | (string & {});
+        board: 'register' | 'paper' | 'both' | (string & {});
+        boardTeachersSign: boolean;
+      };
+    };
+    post: {
+      operationId: 'SchoolSettingsController_updateCollegialSignatures';
+      path: Record<string, never>;
+      query: Record<string, never>;
+      body: {
+        attendance: 'register' | 'paper' | 'both';
+        minutes: 'register' | 'paper' | 'both';
+        board: 'register' | 'paper' | 'both';
+        boardTeachersSign: boolean;
+      };
+      response: unknown;
+    };
+  };
   '/school/communication-settings': {
     get: {
       operationId: 'SchoolSettingsController_communications';
@@ -9101,6 +9245,80 @@ export interface Paths {
       };
     };
   };
+  '/scrutinies/{id}/board/paper-signature': {
+    post: {
+      operationId: 'CollegialSignaturesController_recordBoardPaper';
+      path: {
+        id: string;
+      };
+      query: Record<string, never>;
+      body: {
+        signedOn: string;
+      };
+      response: unknown;
+    };
+  };
+  '/scrutinies/{id}/board/paper-signature/cancel': {
+    post: {
+      operationId: 'CollegialSignaturesController_cancelBoardPaper';
+      path: {
+        id: string;
+      };
+      query: Record<string, never>;
+      body: {
+        reason: string;
+      };
+      response: unknown;
+    };
+  };
+  '/scrutinies/{id}/board/signatures': {
+    get: {
+      operationId: 'CollegialSignaturesController_board';
+      path: {
+        id: string;
+      };
+      query: Record<string, never>;
+      body: never;
+      response: {
+        channel: 'register' | 'paper' | 'both' | (string & {});
+        progress: {
+          where: string | null;
+          at: string | null;
+          askInRegister: boolean;
+          signOnPaper: boolean;
+          signed: number;
+          of: number;
+        };
+        slots: Array<{
+          role: string;
+          userId: string | null;
+          displayName: string | null;
+          signature: {
+            userId: string;
+            displayName: string;
+            signedAt: string;
+          } | null;
+        }>;
+        paper: {
+          id: string;
+          recordedAt: string;
+          recordedBy: string;
+          signedOn: string;
+        } | null;
+      };
+    };
+    post: {
+      operationId: 'CollegialSignaturesController_signBoard';
+      path: {
+        id: string;
+      };
+      query: Record<string, never>;
+      body: {
+        role: 'chair' | 'secretary' | 'teacher';
+      };
+      response: unknown;
+    };
+  };
   '/scrutinies/{id}/citizenship-essays': {
     post: {
       operationId: 'OutcomesController_recordEssay';
@@ -9204,6 +9422,84 @@ export interface Paths {
       };
       query: Record<string, never>;
       body: never;
+      response: unknown;
+    };
+  };
+  '/scrutinies/{id}/minutes/{version}/paper-signature': {
+    post: {
+      operationId: 'CollegialSignaturesController_recordScrutinyMinutesPaper';
+      path: {
+        id: string;
+        version: number;
+      };
+      query: Record<string, never>;
+      body: {
+        signedOn: string;
+      };
+      response: unknown;
+    };
+  };
+  '/scrutinies/{id}/minutes/{version}/paper-signature/cancel': {
+    post: {
+      operationId: 'CollegialSignaturesController_cancelScrutinyMinutesPaper';
+      path: {
+        id: string;
+        version: number;
+      };
+      query: Record<string, never>;
+      body: {
+        reason: string;
+      };
+      response: unknown;
+    };
+  };
+  '/scrutinies/{id}/minutes/{version}/signatures': {
+    get: {
+      operationId: 'CollegialSignaturesController_scrutinyMinutes';
+      path: {
+        id: string;
+        version: number;
+      };
+      query: Record<string, never>;
+      body: never;
+      response: {
+        channel: 'register' | 'paper' | 'both' | (string & {});
+        progress: {
+          where: string | null;
+          at: string | null;
+          askInRegister: boolean;
+          signOnPaper: boolean;
+          signed: number;
+          of: number;
+        };
+        slots: Array<{
+          role: string;
+          userId: string | null;
+          displayName: string | null;
+          signature: {
+            userId: string;
+            displayName: string;
+            signedAt: string;
+          } | null;
+        }>;
+        paper: {
+          id: string;
+          recordedAt: string;
+          recordedBy: string;
+          signedOn: string;
+        } | null;
+      };
+    };
+    post: {
+      operationId: 'CollegialSignaturesController_signScrutinyMinutes';
+      path: {
+        id: string;
+        version: number;
+      };
+      query: Record<string, never>;
+      body: {
+        role: 'chair' | 'secretary' | 'teacher';
+      };
       response: unknown;
     };
   };

@@ -1884,6 +1884,20 @@
       "when": 1794197843314,
       "tag": "0268_hyb_6_plan_paper_signatures_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 269,
+      "version": "7",
+      "when": 1794198666146,
+      "tag": "0269_hyb_7_collegial_signatures",
+      "breakpoints": true
+    },
+    {
+      "idx": 270,
+      "version": "7",
+      "when": 1794198677588,
+      "tag": "0270_hyb_7_collegial_signatures_rls",
+      "breakpoints": true
     }
   ]
 }
