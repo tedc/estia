@@ -411,6 +411,11 @@ export const NOTIFICATION_KINDS = [
    * only the plan's id, never its kind nor content, which reveal health.
    */
   'plan_to_sign',
+  /**
+   * A legal deadline of a PEI, PDP or PFI coming (PLAN-6), to whom the school chose (the
+   * inclusion referent and the coordinator at first), once per deadline. Never the content.
+   */
+  'plan_deadline',
 ] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 

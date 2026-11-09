@@ -4507,7 +4507,7 @@ export interface Paths {
       query: Record<string, never>;
       body: never;
       response: Array<{
-        kind: 'grade' | 'absence' | 'note' | 'communication' | 'meeting' | 'consent_request' | 'message' | 'payment' | 'invitation' | 'appointment' | 'substitution' | 'staff_request' | 'staff_certificate' | 'plan_to_sign' | (string & {});
+        kind: 'grade' | 'absence' | 'note' | 'communication' | 'meeting' | 'consent_request' | 'message' | 'payment' | 'invitation' | 'appointment' | 'substitution' | 'staff_request' | 'staff_certificate' | 'plan_to_sign' | 'plan_deadline' | (string & {});
         channel: 'email' | 'push' | (string & {});
         mode: 'immediate' | 'digest' | 'off' | (string & {});
       }>;
@@ -4517,7 +4517,7 @@ export interface Paths {
       path: Record<string, never>;
       query: Record<string, never>;
       body: {
-        kind: 'grade' | 'absence' | 'note' | 'communication' | 'meeting' | 'consent_request' | 'message' | 'payment' | 'invitation' | 'appointment' | 'substitution' | 'staff_request' | 'staff_certificate' | 'plan_to_sign';
+        kind: 'grade' | 'absence' | 'note' | 'communication' | 'meeting' | 'consent_request' | 'message' | 'payment' | 'invitation' | 'appointment' | 'substitution' | 'staff_request' | 'staff_certificate' | 'plan_to_sign' | 'plan_deadline';
         channel: 'email' | 'push';
         mode: 'immediate' | 'digest' | 'off';
       };
@@ -4532,7 +4532,7 @@ export interface Paths {
       body: never;
       response: Array<{
         id: string;
-        kind: 'grade' | 'absence' | 'note' | 'communication' | 'meeting' | 'consent_request' | 'message' | 'payment' | 'invitation' | 'appointment' | 'substitution' | 'staff_request' | 'staff_certificate' | 'plan_to_sign' | (string & {});
+        kind: 'grade' | 'absence' | 'note' | 'communication' | 'meeting' | 'consent_request' | 'message' | 'payment' | 'invitation' | 'appointment' | 'substitution' | 'staff_request' | 'staff_certificate' | 'plan_to_sign' | 'plan_deadline' | (string & {});
         channel: 'email' | 'push' | (string & {});
         targetId: string;
         studentId: string | null;
@@ -5527,6 +5527,20 @@ export interface Paths {
         status: 'done' | 'done_late' | 'pending' | 'overdue' | (string & {});
         doneOn: string | null;
       }>;
+    };
+  };
+  '/plan-deadlines/reminders': {
+    post: {
+      operationId: 'PlanCycleController_sendReminders';
+      path: Record<string, never>;
+      query: Record<string, never>;
+      body: {
+        schoolYearId?: string;
+      };
+      response: {
+        deadlines: number;
+        queued: number;
+      };
     };
   };
   '/plan-measure-vocabulary': {
@@ -7298,7 +7312,7 @@ export interface Paths {
       query: Record<string, never>;
       body: never;
       response: Array<{
-        kind: 'grade' | 'absence' | 'note' | 'communication' | 'meeting' | 'consent_request' | 'message' | 'payment' | 'invitation' | 'appointment' | 'substitution' | 'staff_request' | 'staff_certificate' | 'plan_to_sign' | (string & {});
+        kind: 'grade' | 'absence' | 'note' | 'communication' | 'meeting' | 'consent_request' | 'message' | 'payment' | 'invitation' | 'appointment' | 'substitution' | 'staff_request' | 'staff_certificate' | 'plan_to_sign' | 'plan_deadline' | (string & {});
         channel: 'email' | 'push' | (string & {});
         mode: 'immediate' | 'digest' | 'off' | (string & {});
         registerMode: 'immediate' | 'digest' | 'off' | (string & {});
@@ -7310,7 +7324,7 @@ export interface Paths {
       query: Record<string, never>;
       body: {
         defaults: Array<{
-          kind: 'grade' | 'absence' | 'note' | 'communication' | 'meeting' | 'consent_request' | 'message' | 'payment' | 'appointment' | 'substitution' | 'staff_request' | 'staff_certificate' | 'plan_to_sign';
+          kind: 'grade' | 'absence' | 'note' | 'communication' | 'meeting' | 'consent_request' | 'message' | 'payment' | 'appointment' | 'substitution' | 'staff_request' | 'staff_certificate' | 'plan_to_sign' | 'plan_deadline';
           channel: 'email' | 'push';
           mode: 'immediate' | 'digest' | 'off';
         }>;
@@ -7377,6 +7391,8 @@ export interface Paths {
         pdpInitial: string;
         pfiInitial: string;
         pfiFinal: string;
+        reminderDays: number | null;
+        reminderTo: Array<'inclusion_referent' | 'coordinator' | 'pfi_tutor' | 'principal' | (string & {})>;
       };
     };
     post: {
@@ -7384,12 +7400,14 @@ export interface Paths {
       path: Record<string, never>;
       query: Record<string, never>;
       body: {
-        peiInitial: string | null;
-        peiInterim: string | null;
-        peiFinal: string | null;
-        pdpInitial: string | null;
-        pfiInitial: string | null;
-        pfiFinal: string | null;
+        peiInitial?: string | null;
+        peiInterim?: string | null;
+        peiFinal?: string | null;
+        pdpInitial?: string | null;
+        pfiInitial?: string | null;
+        pfiFinal?: string | null;
+        reminderDays?: number | null;
+        reminderTo?: Array<'inclusion_referent' | 'coordinator' | 'pfi_tutor' | 'principal'>;
       };
       response: unknown;
     };

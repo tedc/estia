@@ -1,5 +1,6 @@
 import { createDatabase, users } from '@registro/db';
 import { eq } from 'drizzle-orm';
+import { todayInItaly } from './common/access';
 import { errorFields, JsonLogger } from './common/logger';
 import { type AppConfig, loadConfig } from './config';
 import { type ConvocationMailer, deliverConvocations } from './worker/convocations';
@@ -11,6 +12,7 @@ import {
 } from './worker/deliver';
 import { EmailTransport } from './worker/email';
 import { invitationIssuer } from './worker/invitations';
+import { sendPlanDeadlineReminders } from './worker/plan-reminders';
 import { PushTransport, tenantPushStore } from './worker/push';
 import { type SmtpOptions, sendMail } from './worker/smtp';
 import { generateQueuedDrafts } from './worker/timetable-drafts';
@@ -32,6 +34,9 @@ async function main(): Promise<void> {
   const mailer = convocationMailerOf(config);
   const log = new JsonLogger(config.LOG_LEVEL);
   const every = Number(process.env.WORKER_INTERVAL_MS ?? 5000);
+  // The day of the last round of the daily jobs (Italian date): they run once a day per worker,
+  // and are idempotent when several workers run.
+  let dailyDoneOn: string | null = null;
   let stopping = false;
   process.on('SIGTERM', () => {
     stopping = true;
@@ -45,6 +50,25 @@ async function main(): Promise<void> {
     } catch (error) {
       // A database hiccup: the rows stay pending, the next round tries again.
       log.write('error', 'worker_round_failed', errorFields(error));
+    }
+    try {
+      // Reminders of the plan deadlines (PLAN-6): once a day, each deadline once. A school that
+      // fails is logged and tried again the next day; the others go on.
+      const today = todayInItaly();
+      if (dailyDoneOn !== today) {
+        const report = await sendPlanDeadlineReminders(db.db, {
+          onError: (schoolId, error) =>
+            log.write('error', 'plan_deadline_reminders_school_failed', {
+              schoolId,
+              ...errorFields(error),
+            }),
+        });
+        log.write('info', 'plan_deadline_reminders', { ...report });
+        dailyDoneOn = today;
+      }
+    } catch (error) {
+      // The list of schools could not be read: the next round tries again.
+      log.write('error', 'worker_plan_reminders_failed', errorFields(error));
     }
     try {
       // Convocations of substitutes (PERS-9): to aspirants without an account, by their address.

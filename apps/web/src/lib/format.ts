@@ -611,6 +611,15 @@ export const NOTIFICATION_KIND_LABELS: Record<string, string> = {
   staff_request: 'Una domanda allo sportello del personale',
   staff_certificate: 'Un certificato della segreteria del personale',
   plan_to_sign: 'Un documento da firmare',
+  plan_deadline: 'Una scadenza di PEI, PDP o PFI in arrivo',
+};
+
+/** Who gets the reminder of a plan deadline (PLAN-6). */
+export const PLAN_REMINDER_RECIPIENT_LABELS: Record<string, string> = {
+  inclusion_referent: 'Il referente per l’inclusione (PEI e PDP)',
+  coordinator: 'Il coordinatore della classe',
+  pfi_tutor: 'Il tutor del PFI (solo PFI)',
+  principal: 'Il dirigente',
 };
 
 /** What a push says on the lock screen, as the school chooses (NOT-3). */

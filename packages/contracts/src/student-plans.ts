@@ -144,6 +144,17 @@ export const PfiTuteeSchema = z.object({
   teacherName: z.string(),
 });
 
+/**
+ * Who hears of a plan deadline coming (PLAN-6). Kept in sync with packages/domain/src/student-plans.ts
+ * (a test in apps/api checks it). Add at the end, never rename.
+ */
+export const PLAN_REMINDER_RECIPIENTS = [
+  'inclusion_referent',
+  'coordinator',
+  'pfi_tutor',
+  'principal',
+] as const;
+
 const MonthDaySchema = z
   .string()
   .regex(/^(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$/, 'expected MM-DD')
@@ -153,16 +164,31 @@ const MonthDaySchema = z
   }, 'no such day in every year');
 
 /** The school's deadlines as MM-DD; null restores the default of the domain. */
+/**
+ * The deadlines as MM-DD, null = the register's default; each one left out stays as it is (the
+ * reminder block saves only its own fields).
+ */
 export const PlanDeadlinesSettingsSchema = z.object({
-  peiInitial: MonthDaySchema.nullable(),
-  peiInterim: MonthDaySchema.nullable(),
-  peiFinal: MonthDaySchema.nullable(),
-  pdpInitial: MonthDaySchema.nullable(),
-  pfiInitial: MonthDaySchema.nullable(),
-  pfiFinal: MonthDaySchema.nullable(),
+  peiInitial: MonthDaySchema.nullable().optional(),
+  peiInterim: MonthDaySchema.nullable().optional(),
+  peiFinal: MonthDaySchema.nullable().optional(),
+  pdpInitial: MonthDaySchema.nullable().optional(),
+  pfiInitial: MonthDaySchema.nullable().optional(),
+  pfiFinal: MonthDaySchema.nullable().optional(),
+  /**
+   * Days before an open deadline when its reminder goes out (PLAN-6), 0–120; null = no reminders.
+   * Left out, it stays as it is.
+   */
+  reminderDays: z.number().int().min(0).max(120).nullable().optional(),
+  /** Who gets the reminder, in the school's order; left out, it stays as it is. */
+  reminderTo: z
+    .array(z.enum(PLAN_REMINDER_RECIPIENTS))
+    .max(PLAN_REMINDER_RECIPIENTS.length)
+    .refine((v) => new Set(v).size === v.length, 'duplicate recipient')
+    .optional(),
 });
 
-/** The deadlines in use (MM-DD), the school's own or the defaults. */
+/** The deadlines in use (MM-DD), the school's own or the defaults, and their reminder. */
 export const PlanDeadlinesSchema = z.object({
   peiInitial: z.string(),
   peiInterim: z.string(),
@@ -170,6 +196,22 @@ export const PlanDeadlinesSchema = z.object({
   pdpInitial: z.string(),
   pfiInitial: z.string(),
   pfiFinal: z.string(),
+  /** Days before the deadline (14 at first); null = no reminders. */
+  reminderDays: z.number().nullable(),
+  /** The inclusion referent and the coordinator at first. */
+  reminderTo: z.array(z.enum(PLAN_REMINDER_RECIPIENTS)),
+});
+
+/** Run on demand by the presidenza, or every day by the worker. */
+export const SendPlanRemindersSchema = z.object({
+  /** One school year; left out, every year running today. */
+  schoolYearId: idOf('schoolYear').optional(),
+});
+
+/** What a run of the reminders did: deadlines recalled now, notifications queued. */
+export const PlanRemindersResultSchema = z.object({
+  deadlines: z.number(),
+  queued: z.number(),
 });
 
 /** One deadline of one student's plan: existence and state, never the content. */
@@ -239,6 +281,8 @@ export type PfiTutor = z.infer<typeof PfiTutorSchema>;
 export type PlanDeadlinesSettings = z.infer<typeof PlanDeadlinesSettingsSchema>;
 export type PlanDeadlines = z.infer<typeof PlanDeadlinesSchema>;
 export type PlanDeadlineRow = z.infer<typeof PlanDeadlineRowSchema>;
+export type SendPlanReminders = z.infer<typeof SendPlanRemindersSchema>;
+export type PlanRemindersResult = z.infer<typeof PlanRemindersResultSchema>;
 export type PlanApproval = z.infer<typeof PlanApprovalSchema>;
 
 /** That a student needs a PEI or a PDP, before any version: the basis only, never the document. */

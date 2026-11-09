@@ -18,8 +18,8 @@ Titillium Web, colori del Ministero (`#0066CC`, `#003366`), icone Phosphor, cont
 su React Aria in tutte le schermate (`apps/web/src/components/fields.tsx`; negli e2e `pick`,
 `fillDate`, `fillTime` di `apps/web/e2e/fixtures.ts`). Dettagli: `docs/ui-design.md`.
 
-Migrazioni fino a 0247. `pnpm check` verde il 9/11 con il database attivo: dominio 731, db 219,
-api 856, web 19, client 15, script 14. E2e della webapp rilanciati l'8/11 **in dev**, contro API e web già accesi sulla
+Migrazioni fino a 0249. `pnpm check` verde il 9/11 con il database attivo: dominio 734, db 222,
+api 860, web 19, client 15, script 14. E2e della webapp rilanciati l'8/11 **in dev**, contro API e web già accesi sulla
 3101/3100 (`reuseExistingServer`: la build non serve): 60 su 60 con FAM-1 (il registro sul
 telefono di `phone.e2e.ts` a volte fallisce per lo scorrimento laterale con la macchina carica:
 si rilancia da solo). Il commit rilancia `pnpm check` da solo.
@@ -196,7 +196,7 @@ segnatura; «Da verificare» in `docs/decisions.md`). PLAN-4 fatta il 9/11 (noti
 una versione approvata di PEI, PDP o PFI, solo l'id; tipi da avvisare scelti dalla presidenza in
 `/school/plan-sign-notice-settings`; `sign()` e l'avviso usano `planSigners`; migrazioni 0244-0245;
 aperti: avviso a ogni fase o solo alla prima, firma dello studente maggiorenne per PEI e PDP; e2e web non di PLAN-4 rossi il 9/11 alle 2:47: SUB-7
-`label-content-name-mismatch` e «bozza dell'orario» di `admin.e2e.ts`). PLAN-5 fatta il 9/11 (lo studente maggiorenne legge e firma ogni suo piano, `role` della firma; i genitori di un maggiorenne firmano se la scuola lo prevede, `/school/plan-signature-settings`; l'avviso di PLAN-4 segue `planSignerRole`; «I miei piani» nel menu dello studente; `approval.presentMembers` e `qualification` dei componenti senza account; migrazioni 0246-0247; aperti: schermata dei componenti di un organo, studente componente del GLO, firma su carta del maggiorenne senza account; «Da verificare» in `docs/decisions.md`). Gli e2e web
+`label-content-name-mismatch` e «bozza dell'orario» di `admin.e2e.ts`). PLAN-5 fatta il 9/11 (lo studente maggiorenne legge e firma ogni suo piano, `role` della firma; i genitori di un maggiorenne firmano se la scuola lo prevede, `/school/plan-signature-settings`; l'avviso di PLAN-4 segue `planSignerRole`; «I miei piani» nel menu dello studente; `approval.presentMembers` e `qualification` dei componenti senza account; migrazioni 0246-0247; aperti: schermata dei componenti di un organo, studente componente del GLO, firma su carta del maggiorenne senza account; «Da verificare» in `docs/decisions.md`). PLAN-6 fatta il 9/11 (promemoria `plan_deadline` delle scadenze aperte di PEI, PDP e PFI, una volta per scadenza in `plan_deadline_reminders`; giorni e destinatari in `/school/plan-deadlines`, blocco in Parametri; `POST /plan-deadlines/reminders` e giro quotidiano del worker con `registro_schools_with_running_year()`; migrazioni 0248-0249; aperti: filtro per plesso, ora scelta dalla scuola, schermata di `GET /plan-deadlines`, e2e web «promemoria delle scadenze dei piani» da lanciare; il worker acceso va riavviato). Gli e2e web
 di `admin.e2e.ts` e `teacher.e2e.ts` falliscono (10) solo perché l'API sulla 3101 serve un `dist`
 delle 19:54: riavviarla. Il worker acceso va riavviato dopo la build: chiama
 la funzione nuova della 0168 e `registro_schools_with_pending_convocations()` della 0205.

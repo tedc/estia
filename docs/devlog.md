@@ -5,6 +5,22 @@ Breve: i dettagli stanno nei commit e nei documenti.
 
 
 
+## 2026-11-09: promemoria delle scadenze dei piani (PLAN-6)
+
+Entrato: PLAN-6. `reminderDue`/`reminderRecipientsFor` nel dominio, tipo di notifica
+`plan_deadline`, tabella `plan_deadline_reminders` (una volta per scadenza), `schools.plan_reminder_days`
+(14) e `plan_reminder_to` (referente, coordinatore) in `GET`/`POST /school/plan-deadlines`,
+`POST /plan-deadlines/reminders` (presidenza) e giro quotidiano del worker
+(`apps/api/src/worker/plan-reminders.ts`); blocco «Promemoria delle scadenze dei piani» in Parametri.
+All'integrazione, dalla revisione: il blocco del promemoria salva solo i suoi campi (le sei
+scadenze in scrittura sono facoltative, lasciate fuori restano come sono: prima il blocco
+riscriveva le scadenze lasciate al registro come MM-DD fisse); nel worker una scuola che fallisce
+non ferma le altre (è nel log e si riprova il giorno dopo) e il giro dei promemoria ha il suo
+`try`. Oggetto dell'email e testo della push da `NOTIFICATION_HEADLINES`, client rigenerato.
+Migrazioni 0248-0249. Test: dominio 734, db 222 (`plan-deadline-reminders.test.ts`), API 860
+(`plan-6.e2e.test.ts` senza skip, 3 casi), web +1 e2e (Parametri, non lanciato). Aperto: filtro per
+plesso dei referenti, ora del giorno scelta dalla scuola, schermata dell'elenco `GET /plan-deadlines`.
+
 ## 2026-11-09: firma dello studente maggiorenne e presenti del GLO (PLAN-5)
 
 Entrato: PLAN-5. Lo studente maggiorenne legge e firma ogni suo piano (`role: 'self'` in

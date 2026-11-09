@@ -3207,3 +3207,26 @@ modello di PEI; c.c., art. 2): senza amministratore di sostegno o tutore, la cap
 studente e i genitori non hanno più la responsabilità genitoriale; con un amministratore di
 sostegno o un tutore firma lui (oggi è un `guardian` con relazione `legal_guardian`). Se la
 lettura è questa, il valore iniziale giusto sarebbe `student`.
+
+## 2026-11-08 — Promemoria delle scadenze dei piani (PLAN-6)
+
+Prima di una scadenza di PEI, PDP o PFI ancora aperta (nessuna approvazione della fase) parte
+una notifica di tipo nuovo `plan_deadline`, una volta sola per scadenza: lo ricorda la tabella
+`plan_deadline_reminders` (studente, anno, tipo, fase, data), solo aggiunta. Una scadenza che la
+scuola sposta è un'altra data e ha il suo promemoria. Quanti giorni prima e a chi lo decide la
+scuola, in Parametri: `schools.plan_reminder_days` (14 all'inizio, 0 = il giorno stesso, `null` =
+nessun promemoria) e `plan_reminder_to` tra referente per l'inclusione (solo PEI e PDP, come per
+l'elenco delle scadenze), coordinatore della classe, tutor del PFI (solo PFI) e dirigente;
+all'inizio referente e coordinatore. Mai alla famiglia, mai il contenuto del piano. Arriva solo
+sui canali dove la persona riceve subito (`remind()`, come il promemoria dei colloqui): nel
+riepilogo della sera potrebbe arrivare tardi. Lo stesso caso d'uso gira ogni giorno nel worker
+(audit `system`, elenco delle scuole da `registro_schools_with_running_year()`) e a richiesta
+della presidenza (`POST /plan-deadlines/reminders`). Se per una scadenza non c'è ancora nessuno da
+avvisare (nessun coordinatore, nessun referente) non si registra e si riprova il giorno dopo; lo
+stesso per una scuola il cui giro fallisce, senza fermare le altre. In `POST
+/school/plan-deadlines` ogni campo lasciato fuori resta com'è, così il blocco del promemoria non
+riscrive le scadenze lasciate al registro.
+
+**Da verificare** con la scuola: i 14 giorni e i destinatari di partenza; con più referenti per
+l'inclusione (per plesso) oggi li avvisa tutti.
+

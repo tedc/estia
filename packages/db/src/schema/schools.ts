@@ -386,6 +386,13 @@ export const schools = pgTable(
       .array()
       .notNull()
       .default(sql`'{pei,pdp,pfi}'`),
+    // The reminder of an open deadline (PLAN-6): days before it, null = no reminders, and who
+    // gets it (packages/domain/src/student-plans.ts › PLAN_REMINDER_RECIPIENTS).
+    planReminderDays: smallint('plan_reminder_days').default(14),
+    planReminderTo: text('plan_reminder_to')
+      .array()
+      .notNull()
+      .default(sql`'{inclusion_referent,coordinator}'`),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
@@ -470,6 +477,10 @@ export const schools = pgTable(
     check(
       'schools_protocol_codes_check',
       sql`(${t.protocolIpaCode} is null or ${t.protocolIpaCode} ~ '^[a-z0-9_]{2,40}$') and (${t.protocolAooCode} is null or ${t.protocolAooCode} ~ '^[A-Z0-9_]{1,40}$') and (${t.protocolRegisterCode} is null or ${t.protocolRegisterCode} ~ '^[A-Z0-9_]{1,40}$')`,
+    ),
+    check(
+      'schools_plan_reminder_check',
+      sql`(${t.planReminderDays} is null or ${t.planReminderDays} between 0 and 120) and ${t.planReminderTo} <@ '{inclusion_referent,coordinator,pfi_tutor,principal}'::text[]`,
     ),
     check('schools_max_debt_subjects_check', sql`${t.maxDebtSubjects} >= 0`),
     check(

@@ -157,6 +157,7 @@ export const ID_PREFIXES = {
   staffClockIn: 'clk',
   staffAttendanceClosing: 'scl',
   staffRestRequest: 'rst',
+  planDeadlineReminder: 'pdr',
 } as const;
 
 export type IdEntity = keyof typeof ID_PREFIXES;
