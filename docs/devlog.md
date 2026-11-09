@@ -5,6 +5,14 @@ Breve: i dettagli stanno nei commit e nei documenti.
 
 
 
+## 2026-11-09: incarichi validi nel giorno italiano, non in quello del server
+
+Il controllo d'accesso (`school-context.guard.ts`, `client-token.guard.ts`) e due funzioni SQL
+(`registro_memberships_of`, `registro_guardians_without_first_access`) usavano `current_date`, che è
+UTC: fra mezzanotte e l'una (le due d'estate) un incarico finito ieri valeva ancora e uno che inizia
+oggi no. Ora usano il giorno di Europe/Rome (migrazione 0241). Lo aveva fatto emergere
+`grant-roles.e2e.test.ts` dopo mezzanotte, che aveva bloccato l'integrazione di PROT-5.
+
 ## 2026-11-08: `publiccode.yml` completo e controllato (PUB-1)
 
 Entrato in parte: PUB-1. `publiccode.yml` completo (standard 0.4 con estensione it 1.0,

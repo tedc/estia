@@ -24,8 +24,9 @@ import {
   schoolSignInPolicy,
   tokenState,
 } from '@registro/domain';
-import { and, eq, gte, isNull, lte, or, sql } from 'drizzle-orm';
+import { and, eq, gte, isNull, lte, or } from 'drizzle-orm';
 import type { FastifyRequest } from 'fastify';
+import { todayInItaly } from '../common/access';
 import { forbidden, unauthorized } from '../common/api-errors';
 import { DATABASE } from '../common/tokens';
 import type { SchoolContext } from '../school-context/school-context';
@@ -82,8 +83,8 @@ export class ClientTokenGuard implements CanActivate {
           .where(
             and(
               eq(memberships.userId, row.grant.userId),
-              or(isNull(memberships.startsOn), lte(memberships.startsOn, sql`current_date`)),
-              or(isNull(memberships.endsOn), gte(memberships.endsOn, sql`current_date`)),
+              or(isNull(memberships.startsOn), lte(memberships.startsOn, todayInItaly())),
+              or(isNull(memberships.endsOn), gte(memberships.endsOn, todayInItaly())),
             ),
           )
       ).map((r) => r.role);

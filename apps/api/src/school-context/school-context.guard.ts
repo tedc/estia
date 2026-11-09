@@ -9,9 +9,10 @@ import {
 } from '@nestjs/common';
 import { type Database, memberships, schools, withTenant } from '@registro/db';
 import { effectiveRoles, isId, type Role, schoolSignInPolicy } from '@registro/domain';
-import { and, eq, gte, isNull, lte, or, sql } from 'drizzle-orm';
+import { and, eq, gte, isNull, lte, or } from 'drizzle-orm';
 import type { FastifyRequest } from 'fastify';
 import type { Auth } from '../auth/auth';
+import { todayInItaly } from '../common/access';
 import { AUTH, DATABASE } from '../common/tokens';
 import { SCHOOL_HEADER, type SchoolContext } from './school-context';
 import { requireSession } from './session';
@@ -82,8 +83,8 @@ export class SchoolContextGuard implements CanActivate {
         .where(
           and(
             eq(memberships.userId, userId),
-            or(isNull(memberships.startsOn), lte(memberships.startsOn, sql`current_date`)),
-            or(isNull(memberships.endsOn), gte(memberships.endsOn, sql`current_date`)),
+            or(isNull(memberships.startsOn), lte(memberships.startsOn, todayInItaly())),
+            or(isNull(memberships.endsOn), gte(memberships.endsOn, todayInItaly())),
           ),
         );
       // The school's own sign-in rule: roles for which it turned the password off.
