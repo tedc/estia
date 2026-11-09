@@ -5,6 +5,22 @@ Breve: i dettagli stanno nei commit e nei documenti.
 
 
 
+## 2026-11-08: registro di protocollo di emergenza (PROT-5)
+
+Entrato: PROT-5 (DPR 445/2000, art. 63). Due tabelle nuove (`protocol_emergency_registers`,
+`protocol_emergency_entries`) e `protocol_entries.emergency_entry_id` (migrazioni 0235 schema, 0236
+RLS, grant e due trigger: un registro chiuso non si riapre né si richiude, in un registro chiuso non
+si registra più); `/protocol/emergency-registers` apre, registra e alla chiusura riporta in ordine
+nel protocollo ordinario; prefisso, numerazione (anno o registro) e chi autorizza sono parametri
+della scuola (`POST school/emergency-protocol-settings`, blocco in «Parametri»); blocco «Registro di
+emergenza» in `/segreteria/protocollo`, i pulsanti per aprire e chiudere seguono chi la scuola ha
+scelto. Dalla revisione: `endedAt` della chiusura facoltativo (adesso se manca), così il ruolo si
+controlla prima. `pnpm check` verde con il database (salvo il test del passaggio del dirigente,
+vedi `docs/known-issues.md`): dominio 697, db 205, api 815, web 17; Playwright dei due test PROT-5
+verde in dev. Aperto: annullare una registrazione di emergenza prima della chiusura, allegati e
+riservatezza nel registro di emergenza, colonna del numero di emergenza nel CSV giornaliero,
+stampa del registro su carta.
+
 ## 2026-11-08: registro giornaliero di protocollo in conservazione (PROT-1)
 
 Entrato: PROT-1. `POST protocol/preservations` (un giorno passato, una volta:

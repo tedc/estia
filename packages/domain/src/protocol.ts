@@ -1,5 +1,5 @@
 import { toCsv } from './csv';
-import type { ProtocolDirection } from './vocabulary';
+import type { ProtocolDirection, Role } from './vocabulary';
 
 /**
  * The protocol register (registro di protocollo informatico, DPR 445/2000, artt. 53-57): each
@@ -112,6 +112,78 @@ export function protocolYearOf(date: string): number {
 /** The number as written on the document: at least seven digits and the year («0000012/2026»). */
 export function protocolSignature(number: number, year: number): string {
   return `${String(number).padStart(7, '0')}/${year}`;
+}
+
+// ── Emergency register (DPR 445/2000, art. 63) ────────────────────────────────
+
+/**
+ * How the emergency register numbers its entries: `year` = one sequence for every emergency
+ * register of the calendar year (art. 63, c. 3: the numbering identifies each document even
+ * across successive interruptions); `register` = each register starts again from 1, and its
+ * signature carries the number of the register.
+ */
+export const EMERGENCY_NUMBERINGS = ['year', 'register'] as const;
+export type EmergencyNumbering = (typeof EMERGENCY_NUMBERINGS)[number];
+
+/** Who may authorise (open and close) an emergency register: the responsible of the service. */
+export const EMERGENCY_OPENER_ROLES = ['principal', 'dsga'] as const satisfies readonly Role[];
+export type EmergencyOpenerRole = (typeof EMERGENCY_OPENER_ROLES)[number];
+
+/**
+ * The school's choices on the emergency register: the prefix of its numbers, how it numbers,
+ * who authorises it. Each register keeps the prefix and numbering it was opened with.
+ */
+export interface EmergencyRegisterRules {
+  prefix: string;
+  numbering: EmergencyNumbering;
+  openers: readonly EmergencyOpenerRole[];
+}
+
+/** Until the school chooses: «E», one sequence per year, authorised by the principal. */
+export const DEFAULT_EMERGENCY_RULES: EmergencyRegisterRules = {
+  prefix: 'E',
+  numbering: 'year',
+  openers: ['principal'],
+};
+
+const EMERGENCY_PREFIX = /^[A-Z][A-Z0-9]{0,5}$/;
+
+/** A prefix of the emergency numbers: a capital letter, then up to five letters or digits. */
+export function isEmergencyPrefix(prefix: string): boolean {
+  return EMERGENCY_PREFIX.test(prefix);
+}
+
+/**
+ * The number of an emergency entry as written on the document: the prefix and seven digits
+ * («E0000003/2026»); with one sequence per register, the register comes first («E2-0000003/2026»).
+ * Never equal to an ordinary signature, which starts with a digit.
+ */
+export function emergencySignature(input: {
+  prefix: string;
+  numbering: EmergencyNumbering;
+  registerNumber: number;
+  number: number;
+  year: number;
+}): string {
+  const register = input.numbering === 'register' ? `${input.registerNumber}-` : '';
+  return `${input.prefix}${register}${String(input.number).padStart(7, '0')}/${input.year}`;
+}
+
+export type EmergencyTimeProblem = 'in_future' | 'before_start' | 'after_end' | null;
+
+/**
+ * Whether a moment fits an emergency register: not in the future, not before the interruption
+ * began, not after it ended (when it has). Used for the entries and for the end itself.
+ */
+export function emergencyTimeProblem(
+  at: Date,
+  register: { startedAt: Date; endedAt: Date | null },
+  now: Date,
+): EmergencyTimeProblem {
+  if (at.getTime() > now.getTime()) return 'in_future';
+  if (at.getTime() < register.startedAt.getTime()) return 'before_start';
+  if (register.endedAt && at.getTime() > register.endedAt.getTime()) return 'after_end';
+  return null;
 }
 
 const DIRECTION_LABELS: Record<ProtocolDirection, string> = {

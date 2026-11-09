@@ -25,11 +25,19 @@ export async function registerProtocolEntry(
   tx: TenantTransaction,
   ctx: SchoolContext,
   input: RegisterProtocolEntry,
+  options: { emergencyEntryId?: string } = {},
 ): Promise<RegisteredProtocolEntry> {
+  // An entry carried from the emergency register keeps the class it was given there, even if
+  // the class was retired meanwhile.
   const [klass] = await tx
     .select({ id: protocolClasses.id })
     .from(protocolClasses)
-    .where(and(eq(protocolClasses.id, input.classId), isNull(protocolClasses.cancelledAt)));
+    .where(
+      and(
+        eq(protocolClasses.id, input.classId),
+        options.emergencyEntryId ? undefined : isNull(protocolClasses.cancelledAt),
+      ),
+    );
   if (!klass)
     throw unprocessable(
       'unknown_protocol_class',
@@ -100,6 +108,7 @@ export async function registerProtocolEntry(
     circularId: input.circularId ?? null,
     reserved: input.reserved ?? false,
     reservedFor: input.reserved ? [...new Set(input.reservedFor ?? [])] : [],
+    emergencyEntryId: options.emergencyEntryId ?? null,
   });
   return {
     id,

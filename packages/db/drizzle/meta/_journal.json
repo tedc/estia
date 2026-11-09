@@ -1646,6 +1646,20 @@
       "when": 1794178614601,
       "tag": "0234_protocol_preservations_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 235,
+      "version": "7",
+      "when": 1794179529840,
+      "tag": "0235_protocol_emergency",
+      "breakpoints": true
+    },
+    {
+      "idx": 236,
+      "version": "7",
+      "when": 1794179549656,
+      "tag": "0236_protocol_emergency_rls",
+      "breakpoints": true
     }
   ]
 }

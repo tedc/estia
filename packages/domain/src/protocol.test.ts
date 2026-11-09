@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
+  DEFAULT_EMERGENCY_RULES,
   DEFAULT_TITOLARIO,
   dailyRegisterCsv,
+  emergencySignature,
+  emergencyTimeProblem,
+  isEmergencyPrefix,
   isTitolarioCode,
   parentTitolarioCode,
   protocolSegnatura,
@@ -110,5 +114,43 @@ describe('protocolSegnatura', () => {
       ok: false,
       reason: 'invalid_aoo_code',
     });
+  });
+});
+
+describe('emergency register (DPR 445/2000, art. 63)', () => {
+  it('numbers with the school prefix, by year or by register', () => {
+    const base = { prefix: 'E', registerNumber: 2, number: 3, year: 2026 } as const;
+    expect(emergencySignature({ ...base, numbering: 'year' })).toBe('E0000003/2026');
+    expect(emergencySignature({ ...base, numbering: 'register' })).toBe('E2-0000003/2026');
+    expect(emergencySignature({ ...base, prefix: 'EM', numbering: 'year' })).toBe('EM0000003/2026');
+    expect(DEFAULT_EMERGENCY_RULES).toEqual({
+      prefix: 'E',
+      numbering: 'year',
+      openers: ['principal'],
+    });
+  });
+
+  it('accepts a prefix that cannot be read as an ordinary number', () => {
+    expect(isEmergencyPrefix('E')).toBe(true);
+    expect(isEmergencyPrefix('RE2')).toBe(true);
+    expect(isEmergencyPrefix('2E')).toBe(false);
+    expect(isEmergencyPrefix('e')).toBe(false);
+    expect(isEmergencyPrefix('EMERGEN')).toBe(false);
+  });
+
+  it('keeps entries within the interruption and not in the future', () => {
+    const register = {
+      startedAt: new Date('2026-10-20T06:00:00Z'),
+      endedAt: new Date('2026-10-20T10:00:00Z'),
+    };
+    const now = new Date('2026-10-21T00:00:00Z');
+    expect(emergencyTimeProblem(new Date('2026-10-20T07:00:00Z'), register, now)).toBeNull();
+    expect(emergencyTimeProblem(new Date('2026-10-20T05:00:00Z'), register, now)).toBe(
+      'before_start',
+    );
+    expect(emergencyTimeProblem(new Date('2026-10-20T11:00:00Z'), register, now)).toBe('after_end');
+    expect(
+      emergencyTimeProblem(new Date('2026-10-22T00:00:00Z'), { ...register, endedAt: null }, now),
+    ).toBe('in_future');
   });
 });

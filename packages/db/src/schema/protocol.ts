@@ -47,6 +47,104 @@ export const protocolClasses = pgTable(
 );
 
 /**
+ * An emergency register (DPR 445/2000, art. 63): authorised by the responsible of the protocol
+ * service when the system cannot be used, with the cause and the start of the interruption; the
+ * end is written when it closes. Numbered per school and year. It keeps the prefix and numbering
+ * of the school when it was opened. One open at a time.
+ */
+export const protocolEmergencyRegisters = pgTable(
+  'protocol_emergency_registers',
+  {
+    ...tenantColumns(),
+    year: smallint('year').notNull(),
+    number: integer('number').notNull(),
+    prefix: text('prefix').notNull(),
+    numbering: text('numbering').notNull(),
+    reason: text('reason').notNull(),
+    startedAt: timestamp('started_at', { withTimezone: true }).notNull(),
+    openedBy: text('opened_by')
+      .notNull()
+      .references(() => users.id),
+    endedAt: timestamp('ended_at', { withTimezone: true }),
+    closedAt: timestamp('closed_at', { withTimezone: true }),
+    closedBy: text('closed_by').references(() => users.id),
+  },
+  (t) => [
+    tenantKey('protocol_emergency_registers', t),
+    uniqueIndex('protocol_emergency_registers_number_unique').on(t.schoolId, t.year, t.number),
+    uniqueIndex('protocol_emergency_registers_open_unique')
+      .on(t.schoolId)
+      .where(sql`${t.closedAt} is null`),
+    check('protocol_emergency_registers_number_check', sql`${t.number} > 0`),
+    check(
+      'protocol_emergency_registers_year_check',
+      sql`${t.year} = extract(year from ${t.startedAt} at time zone 'Europe/Rome')`,
+    ),
+    check(
+      'protocol_emergency_registers_prefix_check',
+      sql`${t.prefix} ~ '^[A-Z][A-Z0-9]{0,5}$' and ${t.numbering} in ('year', 'register')`,
+    ),
+    check('protocol_emergency_registers_reason_check', sql`btrim(${t.reason}) <> ''`),
+    check(
+      'protocol_emergency_registers_closed_check',
+      sql`(${t.closedAt} is null and ${t.closedBy} is null and ${t.endedAt} is null) or (${t.closedAt} is not null and ${t.closedBy} is not null and ${t.endedAt} >= ${t.startedAt})`,
+    ),
+  ],
+);
+
+/**
+ * A document registered in an emergency register: its own number (art. 63, c. 3), the date and
+ * time written there, the same data as an ordinary entry. Never changed; when the register closes
+ * it is carried into the ordinary register, which keeps the link (`protocol_entries`).
+ */
+export const protocolEmergencyEntries = pgTable(
+  'protocol_emergency_entries',
+  {
+    ...tenantColumns(),
+    registerId: text('register_id').notNull(),
+    year: smallint('year').notNull(),
+    number: integer('number').notNull(),
+    registeredAt: timestamp('registered_at', { withTimezone: true }).notNull(),
+    registeredBy: text('registered_by')
+      .notNull()
+      .references(() => users.id),
+    direction: protocolDirectionEnum('direction').notNull(),
+    correspondent: text('correspondent').notNull(),
+    subject: text('subject').notNull(),
+    classId: text('class_id').notNull(),
+    senderReference: text('sender_reference'),
+    senderDate: date('sender_date'),
+    documentSha256: text('document_sha256'),
+  },
+  (t) => [
+    tenantKey('protocol_emergency_entries', t),
+    uniqueIndex('protocol_emergency_entries_number_unique').on(t.registerId, t.number),
+    index('protocol_emergency_entries_year_idx').on(t.schoolId, t.year),
+    check('protocol_emergency_entries_number_check', sql`${t.number} > 0`),
+    check('protocol_emergency_entries_correspondent_check', sql`btrim(${t.correspondent}) <> ''`),
+    check('protocol_emergency_entries_subject_check', sql`btrim(${t.subject}) <> ''`),
+    check(
+      'protocol_emergency_entries_sender_check',
+      sql`${t.direction} = 'incoming' or (${t.senderReference} is null and ${t.senderDate} is null)`,
+    ),
+    check(
+      'protocol_emergency_entries_sha256_check',
+      sql`${t.documentSha256} is null or ${t.documentSha256} ~ '^[0-9a-f]{64}$'`,
+    ),
+    sameSchool(
+      'protocol_emergency_entries_register_fk',
+      { schoolId: t.schoolId, column: t.registerId },
+      protocolEmergencyRegisters,
+    ),
+    sameSchool(
+      'protocol_emergency_entries_class_fk',
+      { schoolId: t.schoolId, column: t.classId },
+      protocolClasses,
+    ),
+  ],
+);
+
+/**
  * An entry of the protocol register (DPR 445/2000, art. 53): number of the calendar year, gapless
  * and unique per school, date and time, correspondent, subject, classification, fingerprint of
  * the document. Never changed: annulled once with reason, author and authorisation, keeping the
@@ -77,10 +175,20 @@ export const protocolEntries = pgTable(
     reservedFor: text('reserved_for').array().notNull().default(sql`'{}'`),
     ...cancellationColumns(),
     cancellationAuthorization: text('cancellation_authorization'),
+    // Carried from the emergency register when it closed (art. 63, c. 5): the link both ways.
+    emergencyEntryId: text('emergency_entry_id'),
   },
   (t) => [
     tenantKey('protocol_entries', t),
     uniqueIndex('protocol_entries_number_unique').on(t.schoolId, t.year, t.number),
+    uniqueIndex('protocol_entries_emergency_unique')
+      .on(t.emergencyEntryId)
+      .where(sql`${t.emergencyEntryId} is not null`),
+    sameSchool(
+      'protocol_entries_emergency_fk',
+      { schoolId: t.schoolId, column: t.emergencyEntryId },
+      protocolEmergencyEntries,
+    ),
     index('protocol_entries_registered_at_idx').on(t.registeredAt),
     check('protocol_entries_number_check', sql`${t.number} > 0`),
     check(

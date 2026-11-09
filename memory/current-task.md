@@ -18,7 +18,7 @@ Titillium Web, colori del Ministero (`#0066CC`, `#003366`), icone Phosphor, cont
 su React Aria in tutte le schermate (`apps/web/src/components/fields.tsx`; negli e2e `pick`,
 `fillDate`, `fillTime` di `apps/web/e2e/fixtures.ts`). Dettagli: `docs/ui-design.md`.
 
-Migrazioni fino a 0234. `pnpm check` verde l'8/11 con il database attivo: dominio 694, db 201,
+Migrazioni fino a 0236. `pnpm check` verde l'8/11 con il database attivo: dominio 694, db 201,
 api 808, web 17. E2e della webapp rilanciati l'8/11 **in dev**, contro API e web già accesi sulla
 3101/3100 (`reuseExistingServer`: la build non serve): 60 su 60 con FAM-1 (il registro sul
 telefono di `phone.e2e.ts` a volte fallisce per lo scorrimento laterale con la macchina carica:
@@ -166,7 +166,11 @@ colonna nuova da rilanciare; entrate e uscite multiple non rappresentate). PROT-
 (registro giornaliero di protocollo in conservazione: driver finto `PRESERVATION_DRIVER`, versamento
 a mano con l'impronta del file versato, un invio riuscito non cambia più, modo, giorni vuoti,
 scadenza e sabato scelti dalla scuola; migrazioni 0233-0234; Playwright dei due test verde in dev;
-aperti il conservatore vero e l'invio automatico, PROT-9). Gli e2e web
+aperti il conservatore vero e l'invio automatico, PROT-9). PROT-5 fatta l'8/11 (registro di protocollo di
+emergenza, DPR 445/2000 art. 63: apertura con la causa, numeri di emergenza, riporto in ordine nel
+protocollo ordinario alla chiusura; prefisso, numerazione e chi autorizza scelti dalla scuola;
+trigger che rendono definitivo un registro chiuso; migrazioni 0235-0236; Playwright dei due test
+verde in dev; aperti annullamento prima della chiusura, allegati, CSV giornaliero, stampa su carta). Gli e2e web
 di `admin.e2e.ts` e `teacher.e2e.ts` falliscono (10) solo perché l'API sulla 3101 serve un `dist`
 delle 19:54: riavviarla. Il worker acceso va riavviato dopo la build: chiama
 la funzione nuova della 0168 e `registro_schools_with_pending_convocations()` della 0205.

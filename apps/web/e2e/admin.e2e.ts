@@ -110,6 +110,57 @@ test('protocollo: carica il titolario, registra, cerca e annulla un documento', 
   await expectAccessible(page);
 });
 
+test('protocollo: il registro di emergenza si apre, numera e si riporta nel protocollo', async ({
+  page,
+}) => {
+  await signInWithPassword(page, demo().principalEmail);
+  await page.waitForURL(/\/(oggi|segreteria)$/);
+  await page.goto('/segreteria/protocollo');
+  // The register is on screen (its count shows once loaded) before looking for the titolario.
+  await expect(page.getByText(/^Registrati nel \d{4}$/)).toBeVisible();
+  const load = page.getByRole('button', { name: 'Carica il titolario' });
+  if (await load.isVisible()) {
+    await load.click();
+    await expect(load).toBeHidden();
+  }
+  const close = page.getByRole('button', { name: 'Chiudi e riporta nel protocollo' });
+  const reopen = page.getByRole('button', { name: 'Apri il registro di emergenza' });
+  await expect(close.or(reopen)).toBeVisible();
+  if (await close.isVisible()) {
+    // Left open by an earlier run: closed first.
+    await close.click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Chiudi e riporta' }).click();
+    await expect(reopen).toBeVisible();
+  }
+  await reopen.click();
+  await page.getByRole('dialog').getByLabel('Causa').fill('Interruzione della rete');
+  await page.getByRole('dialog').getByRole('button', { name: 'Apri il registro' }).click();
+  await expect(
+    page.getByRole('status').filter({ hasText: /Registro di emergenza n\./ }),
+  ).toBeVisible();
+  await page.getByRole('button', { name: 'Registra in emergenza' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Mittente', { exact: true }).fill('Ufficio scolastico regionale');
+  await dialog.getByLabel('Oggetto', { exact: true }).fill('Nota urgente in emergenza');
+  await expectAccessible(page);
+  await dialog.getByRole('button', { name: 'Registra e dai il numero di emergenza' }).click();
+  await expect(page.getByRole('status').filter({ hasText: /Numero di emergenza E/ })).toBeVisible();
+  await close.click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Chiudi e riporta' }).click();
+  await expect(
+    page.getByRole('status').filter({ hasText: /documenti riportati nel protocollo/ }),
+  ).toBeVisible();
+  await page.getByPlaceholder(/Cerca per oggetto/).fill('Nota urgente in emergenza');
+  await expect(
+    page
+      // The row of the ordinary register (the emergency table lists the same subject too).
+      .getByRole('row', { name: /In emergenza E.*Nota urgente in emergenza/ })
+      .first()
+      .getByText(/^In emergenza E/),
+  ).toBeVisible();
+  await expectAccessible(page);
+});
+
 /** The codice meccanografico the seed gives the school (apps/api/src/scripts/seed-dev.ts). */
 const ministryCode = () => `DEV${demo().schoolId.slice(-7)}`;
 
@@ -929,6 +980,27 @@ test('calendario e parametri: la presidenza aggiunge una chiusura e vede i param
   await save.click();
   await expect(
     page.getByRole('status').filter({ hasText: 'Regole degli organi salvate' }).last(),
+  ).toBeVisible();
+});
+
+test('parametri: il dirigente sceglie come si numera il registro di emergenza', async ({
+  page,
+}) => {
+  await signInWithPassword(page, demo().principalEmail);
+  await page.waitForURL(/\/(oggi|segreteria)$/);
+  await page.goto('/segreteria/parametri');
+  const block = page.getByRole('region', { name: 'Registro di protocollo di emergenza' });
+  await expect(block.getByLabel('Prefisso dei numeri')).toHaveValue('E');
+  await pick(block, 'Numerazione', 'register');
+  await block.getByRole('button', { name: 'Salva' }).click();
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Scelte sul registro di emergenza salvate' }),
+  ).toBeVisible();
+  await expectAccessible(page);
+  await pick(block, 'Numerazione', 'year');
+  await block.getByRole('button', { name: 'Salva' }).click();
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Scelte sul registro di emergenza salvate' }).last(),
   ).toBeVisible();
 });
 

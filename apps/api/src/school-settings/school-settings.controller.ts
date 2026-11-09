@@ -25,6 +25,8 @@ import {
   DelegationSettingsSchema,
   type DeliberationSettings,
   DeliberationSettingsSchema,
+  type EmergencyProtocolSettings,
+  EmergencyProtocolSettingsSchema,
   type ExtraHoursSettings,
   ExtraHoursSettingsSchema,
   type GradeScaleSettings,
@@ -112,6 +114,7 @@ import {
   DEFAULT_STAFF_CERTIFICATES,
   DELEGATIONS,
   DELIBERATIONS,
+  EMERGENCY_PROTOCOL,
   EXTRA_HOURS,
   GRADE_SCALE,
   HIRING,
@@ -787,5 +790,20 @@ export class SchoolSettingsController {
     @Body(new ZodValidationPipe(PreservationSettingsSchema)) body: PreservationSettings,
   ) {
     return this.settings.updateCriteria(ctx, PRESERVATION, body);
+  }
+
+  /** The emergency protocol register: prefix, numbering, who authorises it (PROT-5). */
+  @Get('emergency-protocol-settings')
+  @ApiOkResponse({ schema: openApiSchema(EmergencyProtocolSettingsSchema) })
+  emergencyProtocol(@CurrentSchool() ctx: SchoolContext) {
+    return this.settings.criteria(ctx, EMERGENCY_PROTOCOL);
+  }
+
+  @Post('emergency-protocol-settings')
+  updateEmergencyProtocol(
+    @CurrentSchool() ctx: SchoolContext,
+    @Body(new ZodValidationPipe(EmergencyProtocolSettingsSchema)) body: EmergencyProtocolSettings,
+  ) {
+    return this.settings.updateCriteria(ctx, EMERGENCY_PROTOCOL, body);
   }
 }

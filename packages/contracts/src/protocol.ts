@@ -94,6 +94,11 @@ export const ProtocolEntrySchema = RegisteredProtocolEntrySchema.extend({
   cancellation: CancellationSchema,
   /** The authorisation of the annulment (DPR 445/2000, art. 54), with the cancellation. */
   cancellationAuthorization: z.string().nullable(),
+  /**
+   * Carried from the emergency register (DPR 445/2000, art. 63): the number it had there
+   * («E0000003/2026»), kept with the ordinary one; null for an ordinary registration.
+   */
+  emergencySignature: z.string().nullable(),
 });
 
 /** An annulment: the reason and the reference of the authorisation. */
@@ -157,6 +162,109 @@ export const ProtocolFileSchema = z.object({
 export type OpenProtocolFile = z.infer<typeof OpenProtocolFileSchema>;
 export type FileProtocolEntry = z.infer<typeof FileProtocolEntrySchema>;
 export type ProtocolFile = z.infer<typeof ProtocolFileSchema>;
+
+// ── Emergency register (DPR 445/2000, art. 63) ─────────────────────────────────
+
+// Kept in sync with packages/domain/src/protocol.ts (a test in apps/api checks it).
+export const EMERGENCY_NUMBERINGS = ['year', 'register'] as const;
+export const EMERGENCY_OPENER_ROLES = ['principal', 'dsga'] as const;
+
+const Instant = z.iso.datetime({ offset: true });
+
+/**
+ * The authorisation of the emergency register: when the protocol system stopped being usable
+ * and why. Only one register is open at a time.
+ */
+export const OpenEmergencyRegisterSchema = z.object({
+  startedAt: Instant,
+  reason: z.string().trim().min(3).max(500),
+});
+
+/**
+ * The end of the interruption (now, if left out): the register closes and its entries go to the
+ * ordinary one.
+ */
+export const CloseEmergencyRegisterSchema = z.object({ endedAt: Instant.optional() });
+
+/**
+ * A document registered in emergency, with the date and time written in the emergency register
+ * (between the start of the interruption and now). The file, if any, is attached to the entry of
+ * the ordinary register after the closing; here only its fingerprint.
+ */
+export const RegisterEmergencyEntrySchema = z
+  .object({
+    direction: z.enum(PROTOCOL_DIRECTIONS),
+    correspondent: z.string().trim().min(2).max(500),
+    subject: z.string().trim().min(3).max(1000),
+    classId: idOf('protocolClass'),
+    registeredAt: Instant,
+    senderReference: z.string().trim().min(1).max(100).optional(),
+    senderDate: DateSchema.optional(),
+    documentSha256: Sha256.optional(),
+  })
+  .refine((v) => v.direction === 'incoming' || (v.senderReference === undefined && !v.senderDate), {
+    message: 'the sender protocol is of an incoming document',
+    path: ['senderReference'],
+  });
+
+export const RegisteredEmergencyEntrySchema = z.object({
+  id: z.string(),
+  number: z.number(),
+  year: z.number(),
+  /** «E0000003/2026», or «E2-0000003/2026» when each register numbers on its own. */
+  signature: z.string(),
+  registeredAt: z.string(),
+});
+
+export const EmergencyEntrySchema = RegisteredEmergencyEntrySchema.extend({
+  direction: z.enum(PROTOCOL_DIRECTIONS),
+  correspondent: z.string(),
+  subject: z.string(),
+  classificationCode: z.string(),
+  registeredByName: z.string(),
+  /** The entry of the ordinary register it was carried into, after the closing. */
+  carriedEntryId: z.string().nullable(),
+  carriedSignature: z.string().nullable(),
+});
+
+export const EmergencyRegisterSchema = z.object({
+  id: z.string(),
+  /** The register of the year, from 1. */
+  number: z.number(),
+  year: z.number(),
+  numbering: z.enum(EMERGENCY_NUMBERINGS),
+  prefix: z.string(),
+  reason: z.string(),
+  startedAt: z.string(),
+  endedAt: z.string().nullable(),
+  openedByName: z.string(),
+  closedByName: z.string().nullable(),
+  entries: z.array(EmergencyEntrySchema),
+});
+
+/** Each emergency entry with the number it got in the ordinary register, in the same order. */
+export const ClosedEmergencyRegisterSchema = z.object({
+  id: z.string(),
+  carried: z.array(
+    z.object({
+      emergencyEntryId: z.string(),
+      emergencyNumber: z.number(),
+      emergencySignature: z.string(),
+      entryId: z.string(),
+      number: z.number(),
+      year: z.number(),
+      signature: z.string(),
+    }),
+  ),
+});
+
+export type OpenEmergencyRegister = z.infer<typeof OpenEmergencyRegisterSchema>;
+export type CloseEmergencyRegister = z.infer<typeof CloseEmergencyRegisterSchema>;
+export type RegisterEmergencyEntry = z.infer<typeof RegisterEmergencyEntrySchema>;
+export type RegisteredEmergencyEntry = z.infer<typeof RegisteredEmergencyEntrySchema>;
+export type EmergencyEntry = z.infer<typeof EmergencyEntrySchema>;
+export type EmergencyRegister = z.infer<typeof EmergencyRegisterSchema>;
+export type ClosedEmergencyRegister = z.infer<typeof ClosedEmergencyRegisterSchema>;
 
 /** Protocol the PEC messages received, in this class of the titolario. */
 export const PecFetchSchema = z.object({ classId: idOf('protocolClass') });

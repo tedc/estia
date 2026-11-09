@@ -11,6 +11,7 @@ import type {
   CoverSettings,
   DelegationSettings,
   DeliberationSettings,
+  EmergencyProtocolSettings,
   ExtraHoursSettings,
   GradeScaleSettings,
   HiringSettings,
@@ -78,6 +79,7 @@ import {
   DEFAULT_COVER_OPTIONS,
   DEFAULT_DELEGATION_POLICY,
   DEFAULT_DISABILITY_COMPANION_RATIO,
+  DEFAULT_EMERGENCY_RULES,
   DEFAULT_EXTRA_HOURS_RULES,
   DEFAULT_FORMAT_REDUCTIONS,
   DEFAULT_HIRING_RULES,
@@ -110,9 +112,14 @@ import {
   DEFAULT_TOPIC_CORRECTION_DAYS,
   DELEGATE_ROLES,
   type DelegationPolicy,
+  EMERGENCY_NUMBERINGS,
+  EMERGENCY_OPENER_ROLES,
+  type EmergencyNumbering,
+  type EmergencyRegisterRules,
   type ExtraHoursRules,
   type HiringRules,
   type HoursRequirement,
+  isEmergencyPrefix,
   isReturnByDay,
   knownAnticipationSignature,
   knownNoticeByKind,
@@ -1275,6 +1282,41 @@ export const PRESERVATION: CriteriaGroup<PreservationSettings> = {
 export async function preservationPolicyOf(tx: TenantTransaction): Promise<PreservationPolicy> {
   const school = await schoolOf(tx);
   return school ? PRESERVATION.read(school) : DEFAULT_PRESERVATION_POLICY;
+}
+
+/**
+ * The emergency protocol register (PROT-5, DPR 445/2000, art. 63): the prefix of its numbers,
+ * the numbering by year or by register, who authorises it. Changed by the principal, who answers
+ * for the protocol service; a register keeps the prefix and numbering it was opened with.
+ */
+export const EMERGENCY_PROTOCOL: CriteriaGroup<EmergencyProtocolSettings> = {
+  action: 'school.emergency_protocol_settings',
+  writers: ['principal'],
+  read: (s) => {
+    const openers = EMERGENCY_OPENER_ROLES.filter((r) =>
+      (s.emergencyProtocolOpeners as readonly string[]).includes(r),
+    );
+    return {
+      prefix: isEmergencyPrefix(s.emergencyProtocolPrefix)
+        ? s.emergencyProtocolPrefix
+        : DEFAULT_EMERGENCY_RULES.prefix,
+      numbering: (EMERGENCY_NUMBERINGS as readonly string[]).includes(s.emergencyProtocolNumbering)
+        ? (s.emergencyProtocolNumbering as EmergencyNumbering)
+        : DEFAULT_EMERGENCY_RULES.numbering,
+      openers: openers.length > 0 ? openers : [...DEFAULT_EMERGENCY_RULES.openers],
+    };
+  },
+  write: (i) => ({
+    emergencyProtocolPrefix: i.prefix,
+    emergencyProtocolNumbering: i.numbering,
+    emergencyProtocolOpeners: EMERGENCY_OPENER_ROLES.filter((r) => i.openers.includes(r)),
+  }),
+};
+
+/** The emergency register rules of the school of the transaction. */
+export async function emergencyRulesOf(tx: TenantTransaction): Promise<EmergencyRegisterRules> {
+  const school = await schoolOf(tx);
+  return school ? EMERGENCY_PROTOCOL.read(school) : DEFAULT_EMERGENCY_RULES;
 }
 
 export { schoolOf };

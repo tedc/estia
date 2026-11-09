@@ -2972,3 +2972,38 @@ in `audit_log`, la tabella resta una riga per giorno, quella che si legge).
 (DPO e manuale di conservazione); il formato del pacchetto con i metadati AgID (driver vero); chi
 cambia i parametri (presidenza e chi ha `protocol.cancel`); se le chiusure di plesso fermino anche la
 segreteria (oggi contano solo quelle di tutta la scuola).
+
+### 2026-11-08 — Registro di protocollo di emergenza (PROT-5)
+
+**Decisione.** Quando il protocollo informatico non si può usare (DPR 445/2000, art. 63), chi
+risponde del servizio apre un registro di emergenza (`POST /protocol/emergency-registers`) con la
+causa e la data e l'ora d'inizio dell'interruzione: l'apertura è l'autorizzazione e resta in
+`audit_log`. Uno solo aperto alla volta per scuola. La segreteria registra i documenti con un
+numero di emergenza proprio e la data e l'ora scritte nel registro, tra l'inizio dell'interruzione
+e adesso; le registrazioni non si modificano. Alla chiusura, con la data e l'ora di fine (adesso,
+se non si indicano), ogni registrazione riceve nell'ordine il numero successivo del protocollo
+ordinario, nella stessa transazione e sotto il lock dell'anno, e il protocollo ordinario conserva
+il collegamento (`protocol_entries.emergency_entry_id`, `emergencySignature` in lettura): art. 63,
+c. 5. La data della registrazione ordinaria è quella del riporto; quella di emergenza resta nel
+registro di emergenza. Una classe del titolario ritirata nel frattempo non impedisce il riporto.
+
+Scelte della scuola (`POST school/emergency-protocol-settings`, le scrive il dirigente): il prefisso dei
+numeri (`E` all'inizio), la numerazione (`year`: una sola per tutti i registri dell'anno,
+all'inizio, perché il c. 3 vuole che la sequenza identifichi ogni documento anche dopo più
+interruzioni; `register`: ogni registro riparte da 1 e il numero del registro entra nella
+segnatura, «E2-0000001/2026»), chi apre e chiude (`principal`, all'inizio; anche `dsga`). Ogni
+registro tiene il prefisso e la numerazione con cui è stato aperto.
+
+**Dopo la revisione (integrazione).** Un registro chiuso è un atto: la migrazione 0236 ha un
+trigger che rifiuta qualsiasi modifica di un registro con `closed_at` (né riaperto né richiuso con
+un'altra fine) e uno che rifiuta nuove registrazioni in un registro chiuso. La webapp mostra i
+pulsanti per aprire e chiudere a chi ha un ruolo tra quelli scelti dalla scuola
+(`GET school/emergency-protocol-settings`), non a ruoli fissi.
+
+**Perché.** È un obbligo della norma per ogni AOO; senza, un guasto ferma il protocollo o porta a
+registrazioni senza numero. Prefisso e numerazione dipendono dal manuale di gestione della scuola.
+
+**Da verificare.** Il formato del numero di emergenza previsto dal manuale di gestione della
+scuola (prefisso, numero del registro); se il responsabile del servizio è solo il dirigente o
+anche il DSGA; se le registrazioni di emergenza vadano anche nel registro giornaliero del giorno
+del riporto con il numero di emergenza (oggi il CSV giornaliero mostra solo il numero ordinario).

@@ -150,6 +150,8 @@ export const ID_PREFIXES = {
   staffDecree: 'dcr',
   pushSubscription: 'psb',
   protocolPreservation: 'pcs',
+  emergencyRegister: 'pem',
+  emergencyEntry: 'pee',
 } as const;
 
 export type IdEntity = keyof typeof ID_PREFIXES;

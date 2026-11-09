@@ -13,10 +13,19 @@ import type {
   RegisterProtocolEntry,
   TitolarioClass,
 } from '@registro/contracts';
-import { protocolClasses, protocolEntries, type TenantTransaction, users } from '@registro/db';
+import {
+  protocolClasses,
+  protocolEmergencyEntries,
+  protocolEmergencyRegisters,
+  protocolEntries,
+  type TenantTransaction,
+  users,
+} from '@registro/db';
 import {
   DEFAULT_TITOLARIO,
   dailyRegisterCsv,
+  type EmergencyNumbering,
+  emergencySignature,
   newId,
   parentTitolarioCode,
   protocolSignature,
@@ -269,13 +278,32 @@ async function entriesWhere(
   full = false,
 ) {
   const rows = await tx
-    .select({ e: protocolEntries, c: protocolClasses, by: users.displayName })
+    .select({
+      e: protocolEntries,
+      c: protocolClasses,
+      by: users.displayName,
+      em: {
+        number: protocolEmergencyEntries.number,
+        year: protocolEmergencyEntries.year,
+        prefix: protocolEmergencyRegisters.prefix,
+        numbering: protocolEmergencyRegisters.numbering,
+        registerNumber: protocolEmergencyRegisters.number,
+      },
+    })
     .from(protocolEntries)
     .innerJoin(protocolClasses, eq(protocolClasses.id, protocolEntries.classId))
     .innerJoin(users, eq(users.id, protocolEntries.registeredBy))
+    .leftJoin(
+      protocolEmergencyEntries,
+      eq(protocolEmergencyEntries.id, protocolEntries.emergencyEntryId),
+    )
+    .leftJoin(
+      protocolEmergencyRegisters,
+      eq(protocolEmergencyRegisters.id, protocolEmergencyEntries.registerId),
+    )
     .where(where)
     .orderBy(asc(protocolEntries.year), asc(protocolEntries.number));
-  return rows.map(({ e, c, by }): ProtocolEntry => {
+  return rows.map(({ e, c, by, em }): ProtocolEntry => {
     const open = full || mayReadReserved(ctx, e);
     return {
       id: e.id,
@@ -299,6 +327,16 @@ async function entriesWhere(
       reserved: e.reserved,
       cancellation: cancellationOf(e),
       cancellationAuthorization: e.cancellationAuthorization,
+      emergencySignature:
+        em?.number != null && em.prefix != null
+          ? emergencySignature({
+              prefix: em.prefix,
+              numbering: em.numbering as EmergencyNumbering,
+              registerNumber: em.registerNumber ?? 0,
+              number: em.number,
+              year: em.year ?? e.year,
+            })
+          : null,
     };
   });
 }

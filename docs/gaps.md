@@ -40,7 +40,6 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | [ADM-1](tasks/ADM-1.md) | Un DSGA rilegge i flussi della segreteria digitale | umano | — (serve l'umano: un DSGA) |
 | [ORA-7](tasks/ORA-7.md) | Generatore dell'orario per chi usa Argo o Spaggiari: importa ed esporta | difficile | — (all'umano: file di esempio e contatti con Argo e Spaggiari) |
 | [INT-1](tasks/INT-1.md) | Interoperabilità con SIDI, NoiPA e PDND: cosa esiste davvero | umano | — (serve l'umano: credenziali e contatti) |
-| [PROT-5](tasks/PROT-5.md) | Registro di emergenza | difficile | — |
 | [PLAN-4](tasks/PLAN-4.md) | Notifica alla famiglia di una versione da firmare | difficile | — |
 | [PLAN-5](tasks/PLAN-5.md) | Firma dello studente maggiorenne e dei componenti del GLO | difficile | — |
 | [PLAN-6](tasks/PLAN-6.md) | Promemoria delle scadenze dei piani | difficile | — |
@@ -293,6 +292,7 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | DEL-1: votazione segreta delle delibere con schede bianche e nulle, senza voto del presidente e con la parità respinta; la scuola sceglie se le schede bianche contano                            | 2026-11-08 |
 | DEL-2: presenze per punto all'ordine del giorno: chi esce prima di un punto o entra a un punto si segna sulla presenza, ogni delibera conta numero legale e votanti al suo punto, il verbale in bozza dice chi esce ed entra | 2026-11-08 |
 | PROT-1: registro giornaliero di protocollo inviato in conservazione una volta per giorno (driver finto, versamento a mano con l'impronta del file versato, un invio riuscito non cambia più); modo, giorni vuoti, scadenza e sabato scelti dalla scuola| 2026-11-08 |
+| PROT-5: registro di protocollo di emergenza (DPR 445/2000, art. 63): apertura con la causa, numeri di emergenza propri, alla chiusura riporto in ordine nel protocollo ordinario con il collegamento; prefisso, numerazione e chi autorizza scelti dalla scuola | 2026-11-08 |
 | RES-1: prenotazioni settimanali tutto o niente, risorse con approvazione (in attesa, approvata, rifiutata con motivo), aule nell'orario che bloccano le prenotazioni; durata, settimane, orario e chi approva scelti dalla scuola | 2026-11-08 |
 | NOT-3: notifiche push con Web Push (cifratura e VAPID senza dipendenze), browser per persona in `push_subscriptions` solo verso i servizi push noti; testo sul telefono bloccato (tipo di novità o solo «c'è una novità») scelto dalla scuola | 2026-11-08 |
 | TXT-4: libri adottati per classe sulla pagina pubblica della scuola (solo gli approvati, mai chi li ha proposti) e CSV delle adozioni per librerie ed editori; pubblicare, prezzi, consigliati e separatore scelti dalla scuola | 2026-11-08 |
