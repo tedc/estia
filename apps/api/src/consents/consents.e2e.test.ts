@@ -141,6 +141,7 @@ describe.skipIf(!HAS_TEST_DATABASE)('forms and consents, end to end', () => {
         respondentRole: 'guardian',
         respondedByName: 'Mamma Verdi',
         respondedAt: expect.any(String),
+        paperAnswer: null,
       },
     ]);
     expect((await s.secretary.get(`/students/${ids.other}/consent-requests`)).json()).toEqual([

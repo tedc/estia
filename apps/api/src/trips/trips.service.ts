@@ -28,7 +28,14 @@ import {
   tripParticipants,
   users,
 } from '@registro/db';
-import { checkTrip, checkTripApproval, newId, requiredCompanions } from '@registro/domain';
+import {
+  checkTrip,
+  checkTripApproval,
+  commitmentProgress,
+  committedCompanions,
+  newId,
+  requiredCompanions,
+} from '@registro/domain';
 import { and, asc, desc, eq, gte, inArray, isNull, lte, or } from 'drizzle-orm';
 import {
   classOfStudent,
@@ -46,7 +53,11 @@ import { badRequest, forbidden, notFound, unprocessable } from '../common/api-er
 import { publishConsentForm } from '../consents/consents.service';
 import { cancellationBy, cancellationOf } from '../register/cancellation';
 import type { SchoolContext } from '../school-context/school-context';
-import { disabilityCompanionRatioOf } from '../school-settings/criteria';
+import {
+  companionCommitmentPolicyOf,
+  disabilityCompanionRatioOf,
+} from '../school-settings/criteria';
+import { commitmentTraces } from './commitment-traces';
 
 const REFUSALS = {
   dates_out_of_order: 'La fine non può precedere l’inizio.',
@@ -56,6 +67,8 @@ const REFUSALS = {
   not_enough_companions: 'Gli accompagnatori non bastano per i partecipanti autorizzati.',
   extra_companion_required:
     'Servono accompagnatori in più per i partecipanti con disabilità, come stabilito dalla scuola: aggiungili prima di approvare.',
+  companion_commitment_missing:
+    'Non tutti gli accompagnatori richiesti hanno assunto l’obbligo di vigilanza, nel registro o sul foglio firmato.',
 } as const;
 
 type Trip = typeof fieldTrips.$inferSelect;
@@ -311,6 +324,10 @@ export class TripsService {
         studentsPerCompanion: detail.studentsPerCompanion,
         withDisability: withPei.length,
         disabilityCompanionRatio: await disabilityCompanionRatioOf(tx),
+        // The school approves only once the companions needed took on the duty (HYB-2).
+        ...(detail.commitment?.beforeApproval
+          ? { committed: detail.committedCompanions ?? 0 }
+          : {}),
       });
       if (!check.ok) throw unprocessable(check.reason, REFUSALS[check.reason]);
       await tx
@@ -396,24 +413,56 @@ export class TripsService {
       .where(and(eq(tripCompanions.tripId, trip.id), isNull(tripCompanions.cancelledAt)));
     const [school] = await tx.select({ ratio: schools.studentsPerCompanion }).from(schools);
     const ratio = school?.ratio ?? 15;
+    const enrolled = participants.length
+      ? await tx
+          .select({ studentId: enrollments.studentId, classGroupId: enrollments.classGroupId })
+          .from(enrollments)
+          .where(
+            and(
+              inArray(
+                enrollments.studentId,
+                participants.map((p) => p.student.id),
+              ),
+              lte(enrollments.startsOn, trip.startsOn),
+              or(isNull(enrollments.endsOn), gte(enrollments.endsOn, trip.startsOn)),
+            ),
+          )
+      : [];
     const list = participants.map(({ row, student }) => ({
       id: row.id,
       studentId: student.id,
       givenName: student.givenName,
       familyName: student.familyName,
       authorisation: answers.find((a) => a.studentId === student.id)?.answer ?? null,
+      classGroupId: enrolled.find((e) => e.studentId === student.id)?.classGroupId ?? null,
     }));
+    const policy = await companionCommitmentPolicyOf(tx);
+    const traceOf = await commitmentTraces(
+      tx,
+      companions.map((c) => c.row.id),
+    );
+    const withCommitment = companions.map((c) => {
+      const trace = traceOf(c.row.id);
+      return {
+        id: c.row.id,
+        teacherId: c.row.teacherId,
+        displayName: c.displayName,
+        commitment: commitmentProgress(
+          { registerAt: trace.register?.at ?? null, paperAt: trace.paper?.recordedAt ?? null },
+          policy.channel,
+        ),
+        paperCommitment: trace.paper,
+      };
+    });
     return {
       ...summaryOf(trip, await this.classesOf(tx, trip.id)),
       organiserId: trip.organiserId,
       consentFormId: trip.consentFormId,
       participants: list,
-      companions: companions.map((c) => ({
-        id: c.row.id,
-        teacherId: c.row.teacherId,
-        displayName: c.displayName,
-      })),
+      companions: withCommitment,
       studentsPerCompanion: ratio,
+      committedCompanions: committedCompanions(withCommitment.map((c) => c.commitment)),
+      commitment: policy,
       requiredCompanions: requiredCompanions(
         list.filter((p) => p.authorisation === 'accepted').length,
         ratio,

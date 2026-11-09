@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { CancellationSchema, DateSchema, idOf } from './common';
+import { ActChannelSchema, PaperRecordSchema } from './paper-or-register';
 
 // Kept in sync with packages/domain/src/vocabulary.ts (a test in apps/api checks it).
 export const CONSENT_FORM_KINDS = [
@@ -9,6 +10,39 @@ export const CONSENT_FORM_KINDS = [
   'other',
 ] as const;
 export const CONSENT_ANSWERS = ['accepted', 'refused'] as const;
+/**
+ * Who gave an answer: a guardian, the student of age, or `paper` (HYB-2: the slip signed on paper,
+ * recorded by the office). Values are added, never renamed: clients tolerate unknown ones.
+ */
+export const CONSENT_RESPONDENT_ROLES = ['guardian', 'self', 'paper'] as const;
+
+/**
+ * The office records a slip signed on paper (HYB-2): the answer ticked, the date written on the
+ * sheet, who signed it (the guardians, one or two, or the student of age: `self`).
+ */
+export const RecordPaperConsentSchema = z.object({
+  answer: z.enum(CONSENT_ANSWERS),
+  signedOn: DateSchema,
+  signer: z.enum(['guardian', 'self']),
+  guardianIds: z.array(idOf('user')).max(2).default([]),
+});
+
+/** A slip signed on paper as the register keeps it (HYB-2): who recorded it and what it says. */
+export const ConsentPaperAnswerSchema = PaperRecordSchema.extend({
+  signedOn: z.string(),
+  signer: z.enum(['guardian', 'self']),
+  /** The guardians who signed, by name (empty for the student of age). */
+  guardianNames: z.array(z.string()),
+});
+
+/** Who may sign a student's slip (HYB-2), for the office recording it. */
+export const ConsentPaperSignersSchema = z.object({
+  studentIsAdult: z.boolean(),
+  /** The guardians who may act for the student today. */
+  guardians: z.array(z.object({ id: z.string(), displayName: z.string() })),
+  /** Signatures an acceptance needs (two when the form needs both parents). */
+  signaturesToAccept: z.number(),
+});
 
 export const CreateConsentFormSchema = z
   .object({
@@ -79,10 +113,14 @@ export const ConsentStatusSchema = z.object({
       familyName: z.string(),
       classGroupId: z.string().nullable(),
       answer: z.enum(CONSENT_ANSWERS).nullable(),
-      respondentRole: z.enum(['guardian', 'self']).nullable(),
+      respondentRole: z.enum(CONSENT_RESPONDENT_ROLES).nullable(),
       respondedAt: z.string().nullable(),
+      /** The standing answer was signed on paper (HYB-2): the slip as recorded; null = not. */
+      paperAnswer: ConsentPaperAnswerSchema.nullable().optional(),
     }),
   ),
+  /** Where the school takes the answers (HYB-2): `register`, `paper` or `both`. */
+  answerChannel: ActChannelSchema.optional(),
 });
 
 export const MyConsentRequestSchema = z.object({
@@ -97,6 +135,10 @@ export const MyConsentRequestSchema = z.object({
   canAnswer: z.boolean(),
   /** A form for every guardian: my own answer while the others are awaited. */
   myAnswer: z.enum(CONSENT_ANSWERS).nullable().optional(),
+  /** Who gave the standing answer (`paper`: the slip signed and handed in, HYB-2). */
+  respondentRole: z.enum(CONSENT_RESPONDENT_ROLES).nullable().optional(),
+  /** The school takes the answers only on the paper slip (HYB-2): the register does not ask. */
+  answerOnPaper: z.boolean().optional(),
 });
 
 /** A form of the school with how its answers stand: the list of forms. */
@@ -113,9 +155,12 @@ export const StudentConsentRequestSchema = z.object({
   form: ConsentFormSchema,
   answer: z.enum(CONSENT_ANSWERS).nullable(),
   responseId: z.string().nullable(),
-  respondentRole: z.enum(['guardian', 'self']).nullable(),
+  respondentRole: z.enum(CONSENT_RESPONDENT_ROLES).nullable(),
+  /** Who answered; for a slip signed on paper, the office that recorded it. */
   respondedByName: z.string().nullable(),
   respondedAt: z.string().nullable(),
+  /** The standing answer was signed on paper (HYB-2); null = not. */
+  paperAnswer: ConsentPaperAnswerSchema.nullable().optional(),
 });
 
 export type CreateConsentForm = z.infer<typeof CreateConsentFormSchema>;
@@ -126,3 +171,6 @@ export type ConsentStatus = z.infer<typeof ConsentStatusSchema>;
 export type MyConsentRequest = z.infer<typeof MyConsentRequestSchema>;
 export type ConsentFormSummary = z.infer<typeof ConsentFormSummarySchema>;
 export type StudentConsentRequest = z.infer<typeof StudentConsentRequestSchema>;
+export type RecordPaperConsent = z.infer<typeof RecordPaperConsentSchema>;
+export type ConsentPaperAnswer = z.infer<typeof ConsentPaperAnswerSchema>;
+export type ConsentPaperSigners = z.infer<typeof ConsentPaperSignersSchema>;

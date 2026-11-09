@@ -17,6 +17,7 @@ import {
   communications,
   consentForms,
   consentGuardianAnswers,
+  consentPaperAnswers,
   consentRequests,
   consentResponses,
   enrollments,
@@ -26,6 +27,7 @@ import {
   users,
 } from '@registro/db';
 import {
+  answersInRegister,
   type ConsentFormKind,
   checkConsentAnswer,
   consentRespondent,
@@ -51,6 +53,8 @@ import { guardedStudents, guardianMayAct } from '../common/guardians';
 import { notify } from '../common/notify';
 import { cancellationBy, cancellationOf } from '../register/cancellation';
 import type { SchoolContext } from '../school-context/school-context';
+import { consentAnswerChannelOf } from '../school-settings/criteria';
+import { paperAnswersOf } from './consent-paper';
 
 const REFUSALS = {
   form_withdrawn: 'Il modulo è stato ritirato.',
@@ -58,7 +62,13 @@ const REFUSALS = {
   already_answered: 'C’è già una risposta: per cambiarla si revoca prima quella data.',
   not_a_respondent:
     'Risponde un genitore o tutore; per uno studente maggiorenne risponde lo studente.',
+  register_not_used:
+    'La scuola raccoglie questo modulo sul tagliando di carta: firmalo e consegnalo a scuola.',
 } as const;
+
+type RespondentRole = 'guardian' | 'self' | 'paper';
+const roleOf = (stored: string | undefined): RespondentRole | null =>
+  stored === 'guardian' || stored === 'self' || stored === 'paper' ? stored : null;
 
 export interface FormDraft {
   kind: ConsentFormKind;
@@ -298,6 +308,10 @@ export class ConsentsService {
             .from(classGroups)
             .where(inArray(classGroups.id, classIds as string[]))
         : [];
+      const paperOf = await paperAnswersOf(
+        tx,
+        visible.flatMap((r) => (r.response ? [r.response.id] : [])),
+      );
       const tally = tallyConsents(
         visible.map((r) => ({
           group: r.request.classGroupId ?? '',
@@ -321,9 +335,11 @@ export class ConsentsService {
           familyName: r.student.familyName,
           classGroupId: r.request.classGroupId,
           answer: r.response?.answer ?? null,
-          respondentRole: (r.response?.respondentRole as 'guardian' | 'self' | undefined) ?? null,
+          respondentRole: roleOf(r.response?.respondentRole),
           respondedAt: r.response?.createdAt.toISOString() ?? null,
+          paperAnswer: r.response ? paperOf(r.response.id) : null,
         })),
+        answerChannel: await consentAnswerChannelOf(tx),
       };
     });
   }
@@ -390,14 +406,19 @@ export class ConsentsService {
         .leftJoin(users, eq(users.id, consentResponses.respondedBy))
         .where(eq(consentRequests.studentId, studentId))
         .orderBy(desc(consentForms.createdAt));
+      const paperOf = await paperAnswersOf(
+        tx,
+        rows.flatMap((r) => (r.response ? [r.response.id] : [])),
+      );
       return rows.map((r) => ({
         requestId: r.request.id,
         form: formOf(r.form),
         answer: r.response?.answer ?? null,
         responseId: r.response?.id ?? null,
-        respondentRole: (r.response?.respondentRole as 'guardian' | 'self' | undefined) ?? null,
+        respondentRole: roleOf(r.response?.respondentRole),
         respondedByName: r.response ? r.respondedByName : null,
         respondedAt: r.response?.createdAt.toISOString() ?? null,
+        paperAnswer: r.response ? paperOf(r.response.id) : null,
       }));
     });
   }
@@ -446,6 +467,7 @@ export class ConsentsService {
           : []
         ).map((a) => [a.requestId, a.answer]),
       );
+      const inRegister = answersInRegister(await consentAnswerChannelOf(tx));
       return rows.map((r) => ({
         requestId: r.request.id,
         form: formOf(r.form),
@@ -454,14 +476,18 @@ export class ConsentsService {
         answer: r.response?.answer ?? null,
         responseId: r.response?.id ?? null,
         respondedAt: r.response?.createdAt.toISOString() ?? null,
-        canAnswer: checkConsentAnswer({
-          on: today,
-          deadline: r.form.deadline,
-          formWithdrawn: r.form.cancelledAt !== null,
-          alreadyAnswered: r.response !== null || mineByRequest.has(r.request.id),
-          respondent: 'guardian',
-        }).ok,
+        canAnswer:
+          inRegister &&
+          checkConsentAnswer({
+            on: today,
+            deadline: r.form.deadline,
+            formWithdrawn: r.form.cancelledAt !== null,
+            alreadyAnswered: r.response !== null || mineByRequest.has(r.request.id),
+            respondent: 'guardian',
+          }).ok,
         ...(r.form.allGuardians ? { myAnswer: mineByRequest.get(r.request.id) ?? null } : {}),
+        respondentRole: roleOf(r.response?.respondentRole),
+        answerOnPaper: !inRegister,
       }));
     });
   }
@@ -493,6 +519,8 @@ export class ConsentsService {
         respondent,
       });
       if (!check.ok) throw unprocessable(check.reason, REFUSALS[check.reason]);
+      if (!answersInRegister(await consentAnswerChannelOf(tx)))
+        throw unprocessable('register_not_used', REFUSALS.register_not_used);
       if (row.form.allGuardians && respondent === 'guardian')
         return this.answerJointly(tx, ctx, row.request, row.form.id, input.answer, today);
       await tx.insert(consentResponses).values({
@@ -529,6 +557,16 @@ export class ConsentsService {
         .update(consentResponses)
         .set(cancellationBy(ctx, input.reason))
         .where(eq(consentResponses.id, responseId));
+      // An answer given on paper withdrawn in the register: its slip no longer stands (HYB-2).
+      await tx
+        .update(consentPaperAnswers)
+        .set(cancellationBy(ctx, input.reason))
+        .where(
+          and(
+            eq(consentPaperAnswers.responseId, responseId),
+            isNull(consentPaperAnswers.cancelledAt),
+          ),
+        );
       // A joint answer withdrawn: every guardian answers again (CON-1).
       await tx
         .update(consentGuardianAnswers)

@@ -608,13 +608,13 @@ export interface Paths {
       operationId: 'AttachmentsController_list';
       path: Record<string, never>;
       query: {
-        ownerKind: 'communication' | 'homework' | 'consent_form' | 'student_plan' | 'scrutiny_minutes' | 'school_document' | 'meeting_minutes' | 'protocol_entry' | 'public_notice' | 'transparency_item' | 'public_notice_original' | 'assessment' | 'staff_request' | 'substitution_sheet';
+        ownerKind: 'communication' | 'homework' | 'consent_form' | 'student_plan' | 'scrutiny_minutes' | 'school_document' | 'meeting_minutes' | 'protocol_entry' | 'public_notice' | 'transparency_item' | 'public_notice_original' | 'assessment' | 'staff_request' | 'substitution_sheet' | 'consent_paper_answer';
         ownerId: string;
       };
       body: never;
       response: Array<{
         id: string;
-        ownerKind: 'communication' | 'homework' | 'consent_form' | 'student_plan' | 'scrutiny_minutes' | 'school_document' | 'meeting_minutes' | 'protocol_entry' | 'public_notice' | 'transparency_item' | 'public_notice_original' | 'assessment' | 'staff_request' | 'substitution_sheet' | (string & {});
+        ownerKind: 'communication' | 'homework' | 'consent_form' | 'student_plan' | 'scrutiny_minutes' | 'school_document' | 'meeting_minutes' | 'protocol_entry' | 'public_notice' | 'transparency_item' | 'public_notice_original' | 'assessment' | 'staff_request' | 'substitution_sheet' | 'consent_paper_answer' | (string & {});
         ownerId: string;
         filename: string;
         contentType: string;
@@ -633,14 +633,14 @@ export interface Paths {
       operationId: 'AttachmentsController_upload';
       path: Record<string, never>;
       query: {
-        ownerKind: 'communication' | 'homework' | 'consent_form' | 'student_plan' | 'scrutiny_minutes' | 'school_document' | 'meeting_minutes' | 'protocol_entry' | 'public_notice' | 'transparency_item' | 'public_notice_original' | 'assessment' | 'staff_request' | 'substitution_sheet';
+        ownerKind: 'communication' | 'homework' | 'consent_form' | 'student_plan' | 'scrutiny_minutes' | 'school_document' | 'meeting_minutes' | 'protocol_entry' | 'public_notice' | 'transparency_item' | 'public_notice_original' | 'assessment' | 'staff_request' | 'substitution_sheet' | 'consent_paper_answer';
         ownerId: string;
         filename: string;
       };
       body: Blob | ArrayBuffer | Uint8Array;
       response: {
         id: string;
-        ownerKind: 'communication' | 'homework' | 'consent_form' | 'student_plan' | 'scrutiny_minutes' | 'school_document' | 'meeting_minutes' | 'protocol_entry' | 'public_notice' | 'transparency_item' | 'public_notice_original' | 'assessment' | 'staff_request' | 'substitution_sheet' | (string & {});
+        ownerKind: 'communication' | 'homework' | 'consent_form' | 'student_plan' | 'scrutiny_minutes' | 'school_document' | 'meeting_minutes' | 'protocol_entry' | 'public_notice' | 'transparency_item' | 'public_notice_original' | 'assessment' | 'staff_request' | 'substitution_sheet' | 'consent_paper_answer' | (string & {});
         ownerId: string;
         filename: string;
         contentType: string;
@@ -2819,9 +2819,18 @@ export interface Paths {
           familyName: string;
           classGroupId: string | null;
           answer: ('accepted' | 'refused' | (string & {})) | null;
-          respondentRole: ('guardian' | 'self' | (string & {})) | null;
+          respondentRole: ('guardian' | 'self' | 'paper' | (string & {})) | null;
           respondedAt: string | null;
+          paperAnswer?: {
+            id: string;
+            recordedAt: string;
+            recordedBy: string;
+            signedOn: string;
+            signer: 'guardian' | 'self' | (string & {});
+            guardianNames: Array<string>;
+          } | null;
         }>;
+        answerChannel?: 'register' | 'paper' | 'both' | (string & {});
       };
     };
   };
@@ -2849,6 +2858,55 @@ export interface Paths {
         answer: 'accepted' | 'refused';
       };
       response: unknown;
+    };
+  };
+  '/consent-requests/{id}/paper-answer': {
+    post: {
+      operationId: 'ConsentPaperController_record';
+      path: {
+        id: string;
+      };
+      query: Record<string, never>;
+      body: {
+        answer: 'accepted' | 'refused';
+        signedOn: string;
+        signer: 'guardian' | 'self';
+        guardianIds?: Array<string>;
+      };
+      response: unknown;
+    };
+  };
+  '/consent-requests/{id}/paper-answer/cancel': {
+    post: {
+      operationId: 'ConsentPaperController_cancel';
+      path: {
+        id: string;
+      };
+      query: Record<string, never>;
+      body: {
+        reason: string;
+      };
+      response: unknown;
+    };
+  };
+  '/consent-requests/{id}/paper-signers': {
+    get: {
+      operationId: 'ConsentPaperController_signers';
+      path: {
+        id: string;
+      };
+      query: {
+        on?: string;
+      };
+      body: never;
+      response: {
+        studentIsAdult: boolean;
+        guardians: Array<{
+          id: string;
+          displayName: string;
+        }>;
+        signaturesToAccept: number;
+      };
     };
   };
   '/consent-responses/{id}/revoke': {
@@ -3560,14 +3618,32 @@ export interface Paths {
           givenName: string;
           familyName: string;
           authorisation: ('accepted' | 'refused' | (string & {})) | null;
+          classGroupId?: string | null;
         }>;
         companions: Array<{
           id: string;
           teacherId: string;
           displayName: string;
+          commitment?: {
+            where: string | null;
+            at: string | null;
+            askInRegister: boolean;
+            signOnPaper: boolean;
+          };
+          paperCommitment?: {
+            id: string;
+            recordedAt: string;
+            recordedBy: string;
+            signedOn: string;
+          } | null;
         }>;
         studentsPerCompanion: number;
         requiredCompanions: number;
+        committedCompanions?: number;
+        commitment?: {
+          channel: 'register' | 'paper' | 'both' | (string & {});
+          beforeApproval: boolean;
+        };
       };
     };
   };
@@ -4582,6 +4658,8 @@ export interface Paths {
         respondedAt: string | null;
         canAnswer: boolean;
         myAnswer?: ('accepted' | 'refused' | (string & {})) | null;
+        respondentRole?: ('guardian' | 'self' | 'paper' | (string & {})) | null;
+        answerOnPaper?: boolean;
       }>;
     };
   };
@@ -7311,6 +7389,26 @@ export interface Paths {
       response: unknown;
     };
   };
+  '/school/consent-channel-settings': {
+    get: {
+      operationId: 'SchoolSettingsController_consentChannels';
+      path: Record<string, never>;
+      query: Record<string, never>;
+      body: never;
+      response: {
+        answer: 'register' | 'paper' | 'both' | (string & {});
+      };
+    };
+    post: {
+      operationId: 'SchoolSettingsController_updateConsentChannels';
+      path: Record<string, never>;
+      query: Record<string, never>;
+      body: {
+        answer: 'register' | 'paper' | 'both';
+      };
+      response: unknown;
+    };
+  };
   '/school/convocation-settings': {
     get: {
       operationId: 'SchoolSettingsController_convocation';
@@ -8593,6 +8691,8 @@ export interface Paths {
       body: never;
       response: {
         classAwayPercent: number;
+        companionCommitment?: 'register' | 'paper' | 'both' | (string & {});
+        approvalNeedsCommitment?: boolean;
       };
     };
     post: {
@@ -8601,6 +8701,8 @@ export interface Paths {
       query: Record<string, never>;
       body: {
         classAwayPercent: number;
+        companionCommitment?: 'register' | 'paper' | 'both';
+        approvalNeedsCommitment?: boolean;
       };
       response: unknown;
     };
@@ -10461,9 +10563,17 @@ export interface Paths {
         };
         answer: ('accepted' | 'refused' | (string & {})) | null;
         responseId: string | null;
-        respondentRole: ('guardian' | 'self' | (string & {})) | null;
+        respondentRole: ('guardian' | 'self' | 'paper' | (string & {})) | null;
         respondedByName: string | null;
         respondedAt: string | null;
+        paperAnswer?: {
+          id: string;
+          recordedAt: string;
+          recordedBy: string;
+          signedOn: string;
+          signer: 'guardian' | 'self' | (string & {});
+          guardianNames: Array<string>;
+        } | null;
       }>;
     };
   };
@@ -12920,6 +13030,30 @@ export interface Paths {
       response: unknown;
     };
   };
+  '/trip-companions/{id}/commitment': {
+    post: {
+      operationId: 'TripCommitmentsController_commit';
+      path: {
+        id: string;
+      };
+      query: Record<string, never>;
+      body: never;
+      response: unknown;
+    };
+  };
+  '/trip-companions/{id}/commitment/withdraw': {
+    post: {
+      operationId: 'TripCommitmentsController_withdraw';
+      path: {
+        id: string;
+      };
+      query: Record<string, never>;
+      body: {
+        reason: string;
+      };
+      response: unknown;
+    };
+  };
   '/trip-companions/{id}/hours': {
     post: {
       operationId: 'TripsController_recordCompanionHours';
@@ -12931,6 +13065,32 @@ export interface Paths {
         date: string;
         minutes: number;
         note?: string;
+      };
+      response: unknown;
+    };
+  };
+  '/trip-companions/{id}/paper-commitment': {
+    post: {
+      operationId: 'TripCommitmentsController_recordPaper';
+      path: {
+        id: string;
+      };
+      query: Record<string, never>;
+      body: {
+        signedOn: string;
+      };
+      response: unknown;
+    };
+  };
+  '/trip-companions/{id}/paper-commitment/cancel': {
+    post: {
+      operationId: 'TripCommitmentsController_cancelPaper';
+      path: {
+        id: string;
+      };
+      query: Record<string, never>;
+      body: {
+        reason: string;
       };
       response: unknown;
     };

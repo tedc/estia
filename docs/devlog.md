@@ -1352,3 +1352,12 @@ dall'intestazione) fatto nel codice, senza e2e.
 - 2026-10-23 — feat(api): WEBAPI-17 moduli e consensi di uno studente (`GET /students/:id/consent-requests`, con modulo, risposta, chi ha risposto e quando, per l’amministrazione) ed elenco dei moduli con le risposte (`GET /consent-forms`); la scheda della segreteria mostra tutti i moduli dello studente invece delle sole uscite della classe. Nuova scheda SCR-W22 (facile) per la pagina che elenca i moduli. Test: 1 e2e in `consents.e2e.test.ts`.
 - 2026-10-23 — feat(api): WEBAPI-18 parametri della scuola in lettura: `GET /school/assessment-limits` (con la delibera che li ha fissati), `GET /school/guardian-settings`, `GET /school/messaging-settings` (anche per le famiglie), uno per modulo come gli altri `GET /school/*-settings` invece di un solo `GET /school/settings`; il calendario si leggeva già in `GET /school-years/:id/calendar`. `/segreteria/parametri` e «Orari dei messaggi» partono dai valori in vigore. Test: 3 e2e nei file di delibere, famiglie e messaggi.
 - 2026-11-08 — HYB-1: mattoni comuni dei flussi ibridi carta/registro: `paper-or-register.ts` (dominio e contratti), `paperRecordColumns()`/`standingRecordIndex()`, `apps/api/src/common/paper-records.ts` nell'API, `PrintSheet` A4 nella web, con «Stampato il … alle …» preso all'evento `beforeprint` (vale anche Ctrl+P) e non al caricamento della pagina; SUB-7 migrato sopra senza cambiare comportamento (test invariati, SQL di 0192 identico, `drizzle-kit generate` non trova nulla); regola in AGENTS.md §7. Corretto anche il nome accessibile di «Togli il segno» nelle supplenze (WCAG 2.5.3, l'e2e di SUB-7 falliva). Nessuna migrazione. Test: dominio +7, db +1 (senza database), web +4. Aperto: HYB-2…HYB-11; l'e2e «bozza dell'orario» fallisce, non legato a HYB-1.
+- 2026-11-08 — HYB-2: moduli e uscite tra carta e registro: la scuola sceglie dove si risponde ai
+  moduli (`consent-channel-settings`), la segreteria stampa i tagliandi e registra quelli firmati
+  (`consent_paper_answers`, `respondent_role` `paper`, annullabili, scansione) che contano per i
+  partecipanti autorizzati; chi può firmare si calcola alla data scritta sul foglio
+  (`paper-signers?on=`, come la registrazione); obbligo di vigilanza degli accompagnatori nel
+  registro o sul foglio, atteso dall'approvazione (`trip-settings`); elenco stampabile per
+  l'agenzia. Migrazioni 0259-0260. Test: dominio +11, web +4, db 5, api e2e 9.
+  Aperto: scansione del foglio degli accompagnatori, firmatari non registrati come utenti, stampa
+  da provare nel browser.

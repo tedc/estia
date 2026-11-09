@@ -24,6 +24,8 @@ export const ATTACHMENT_OWNER_KINDS = [
   'staff_request',
   /** The signed signature sheet of a day's substitutions, scanned (SUB-7): for the office. */
   'substitution_sheet',
+  /** A consent answer signed on paper and recorded by the office, scanned (HYB-2): for the office. */
+  'consent_paper_answer',
 ] as const;
 
 /** Query of an upload: the bytes are the body (`application/octet-stream`). */

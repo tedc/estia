@@ -18,9 +18,13 @@ Titillium Web, colori del Ministero (`#0066CC`, `#003366`), icone Phosphor, cont
 su React Aria in tutte le schermate (`apps/web/src/components/fields.tsx`; negli e2e `pick`,
 `fillDate`, `fillTime` di `apps/web/e2e/fixtures.ts`). Dettagli: `docs/ui-design.md`.
 
-Migrazioni fino a 0258 (HYB-1 fatta l'8/11: mattoni comuni dei flussi ibridi carta/registro,
-nessuna migrazione; PERS-10 prima, messe a disposizione da un modulo pubblico, 0257-0258; PAG-6,
-0255-0256). Prossime schede dei flussi ibridi: HYB-2…HYB-11, sopra `paper-or-register.ts`,
+Migrazioni fino a 0260 (HYB-2 fatta l'8/11: moduli e uscite tra carta e registro, tagliandi
+registrati dalla segreteria, obbligo di vigilanza degli accompagnatori atteso dall'approvazione,
+0259-0260; HYB-1 prima, mattoni comuni dei flussi ibridi carta/registro, nessuna migrazione;
+PERS-10, messe a disposizione da un modulo pubblico, 0257-0258; PAG-6, 0255-0256). Da verificare
+con l'umano (HYB-2): l'approvazione delle uscite ora aspetta l'impegno degli accompagnatori anche
+per le scuole esistenti; due firme al massimo sul tagliando; firmatari solo tra gli utenti con
+tutela. Prossime schede dei flussi ibridi: HYB-3…HYB-11, sopra `paper-or-register.ts`,
 `apps/api/src/common/paper-records.ts` e `PrintSheet` (ricetta «Rendere ibrido un flusso» in
 `docs/contributing.md`). E2e «bozza dell'orario» di `admin.e2e.ts` rosso il 9/11, da guardare.
 `pnpm check` verde il 9/11 con il database attivo: dominio 772, db 234, api 889, web 21, client 15,

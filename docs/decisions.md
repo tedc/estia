@@ -3362,3 +3362,24 @@ questi mattoni senza cambiare comportamento. L'ora nel piè di pagina del foglio
 alle …») si prende all'evento `beforeprint` del browser (con `flushSync`, prima che la pagina
 vada in stampa), non al caricamento: vale per il pulsante e per Ctrl+P, e sul server il piè di
 pagina resta vuoto, così non c'è differenza di idratazione.
+
+### 2026-11-08 — Moduli e uscite tra carta e registro (HYB-2)
+
+Un modulo (anche l'autorizzazione di un'uscita) si risponde nel registro o sul tagliando stampato,
+come sceglie la scuola (`schools.consent_answer_channel`: `register`, `paper`, `both`, all'inizio
+`both`). Il tagliando firmato lo registra la segreteria: diventa una risposta in `consent_responses`
+con `respondent_role = 'paper'` (valore aggiunto, `responded_by` = chi l'ha registrato), e i dati
+del foglio (data scritta, genitori che hanno firmato o studente maggiorenne) stanno in
+`consent_paper_answers`, un registro di carta di HYB-1. Così la risposta su carta vale come quella
+nel registro dappertutto (conteggi, partecipanti autorizzati, pagamenti) senza toccare chi legge le
+risposte. Il foglio si giudica dalla data scritta: firmato fra la pubblicazione e la scadenza, si
+può registrare anche dopo; anche chi può firmare (maggiore età, tutele) si calcola a quella data,
+sia nell'elenco dei firmatari (`paper-signers?on=`) sia nella registrazione. Con `all_guardians`
+accettare vuole la firma di ogni genitore che può agire, al massimo le due righe del tagliando;
+rifiutare basta uno, come nel registro. Annullare il tagliando annulla anche la risposta; la revoca
+della famiglia dal registro annulla anche il tagliando. Gli accompagnatori assumono l'obbligo di
+vigilanza (C.M. 291/1992) con un tocco nel registro (`trip_companion_commitments`) o sul foglio
+registrato dalla segreteria (`trip_companion_paper_commitments`); la scuola sceglie dove
+(`trip_companion_commitment`) e se la presidenza approva solo quando gli accompagnatori richiesti
+l'hanno assunto (`trip_approval_needs_commitment`, all'inizio sì: lo chiede la scheda). Dopo
+l'approvazione l'impegno non si ritira né si annulla.

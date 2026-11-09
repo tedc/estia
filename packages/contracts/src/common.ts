@@ -149,6 +149,9 @@ export const ID_PREFIX = {
   madApplication: 'mad',
   madConvocation: 'mdc',
   madMail: 'mdm',
+  consentPaperAnswer: 'cpa',
+  tripCompanionCommitment: 'tcc',
+  tripCompanionPaperCommitment: 'tcp',
 } as const;
 
 /** A public id of one entity, e.g. `idOf('student')` accepts `stu_…` only. */

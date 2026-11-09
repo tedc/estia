@@ -293,6 +293,12 @@ export const schools = pgTable(
     // the hour is signed: 'register', 'paper' or 'both' (SignatureChannel of the domain).
     substitutionAcknowledgement: text('substitution_acknowledgement').notNull().default('both'),
     substitutionLessonSignature: text('substitution_lesson_signature').notNull().default('both'),
+    // Forms and trips between paper and register (HYB-2): where the forms are answered, where
+    // the companions take on the duty of supervision ('register', 'paper' or 'both', ActChannel
+    // of the domain), and whether a trip is approved only once the companions needed committed.
+    consentAnswerChannel: text('consent_answer_channel').notNull().default('both'),
+    tripCompanionCommitment: text('trip_companion_commitment').notNull().default('both'),
+    tripApprovalNeedsCommitment: boolean('trip_approval_needs_commitment').notNull().default(true),
     // How who anticipates signs the hour they do now (SUB-8): 'own_subject' (their own subject,
     // in their own role) or 'substitute' (as the substitute); ANTICIPATION_SIGNATURES of the domain.
     coverAnticipationSignature: text('cover_anticipation_signature')

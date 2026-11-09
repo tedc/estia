@@ -53,9 +53,11 @@ describe.skipIf(!HAS_TEST_DATABASE)('field trip with a participant with a disabi
     await created(
       s.parent.client.post(`/consent-requests/${request.requestId}/answer`, { answer: 'accepted' }),
     );
-    await created(
+    const companion = await created(
       s.teacher.client.post(`/field-trips/${trip}/companions`, { teacherId: s.teacher.userId }),
     );
+    // The duty of supervision taken on (HYB-2): the approval waits for it by default.
+    await created(s.teacher.client.post(`/trip-companions/${companion}/commitment`, {}));
   });
 
   afterAll(async () => {

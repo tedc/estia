@@ -153,6 +153,7 @@ describe.skipIf(!HAS_TEST_DATABASE)('school criteria, end to end', () => {
         creditorInfo: null,
       },
     ],
+    ['consent-channel-settings', { answer: 'both' }, { answer: 'paper' }],
   ] as const;
 
   it('reads the defaults of the law and the usual practice', async () => {

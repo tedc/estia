@@ -162,6 +162,9 @@ export const ID_PREFIXES = {
   madApplication: 'mad',
   madConvocation: 'mdc',
   madMail: 'mdm',
+  consentPaperAnswer: 'cpa',
+  tripCompanionCommitment: 'tcc',
+  tripCompanionPaperCommitment: 'tcp',
 } as const;
 
 export type IdEntity = keyof typeof ID_PREFIXES;

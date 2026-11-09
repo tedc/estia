@@ -6,6 +6,7 @@ import { ClockSchema } from './common';
 import { RoleSchema } from './me';
 import { PUSH_DETAILS } from './notifications';
 import { STAFF_ASSIGNMENT_KINDS } from './organization';
+import { ActChannelSchema } from './paper-or-register';
 import { EMERGENCY_NUMBERINGS, EMERGENCY_OPENER_ROLES, PRESERVATION_MODES } from './protocol';
 import { ANTICIPATION_SIGNATURES, JUSTIFICATION_MOTIVES, SIGNATURE_CHANNELS } from './register';
 import { SUSPENSION_READINGS } from './scrutiny';
@@ -193,6 +194,14 @@ export type TextbookLoanSettings = z.infer<typeof TextbookLoanSettingsSchema>;
 /** From what share of its students on a trip a class counts as away (TRIP-3), in percent. */
 export const TripSettingsSchema = z.object({
   classAwayPercent: z.number().int().min(1).max(100),
+  /**
+   * Where the accompanying teachers take on the duty of supervision (HYB-2): `register` (a tap),
+   * `paper` (the signed sheet, recorded by the office) or `both`, the starting value. Optional
+   * when writing: left out, it stays as it is (older clients).
+   */
+  companionCommitment: ActChannelSchema.optional(),
+  /** The presidenza approves a trip only once the companions needed have committed (HYB-2). */
+  approvalNeedsCommitment: z.boolean().optional(),
 });
 
 // Kept in sync with packages/domain/src/bookings.ts (a test in apps/api checks it).
@@ -211,6 +220,13 @@ export const BookingSettingsSchema = z.object({
   /** Who approves the bookings of the resources that need it: the office or the presidenza. */
   approvers: z.enum(BOOKING_APPROVERS),
 });
+
+/**
+ * Where the forms (also the authorisations of the trips) are answered (HYB-2): in the `register`
+ * by the families, on the `paper` slip recorded by the office, or `both`, the starting value.
+ */
+export const ConsentChannelSettingsSchema = z.object({ answer: ActChannelSchema });
+export type ConsentChannelSettings = z.infer<typeof ConsentChannelSettingsSchema>;
 
 export type TripSettings = z.infer<typeof TripSettingsSchema>;
 export type BookingSettings = z.infer<typeof BookingSettingsSchema>;

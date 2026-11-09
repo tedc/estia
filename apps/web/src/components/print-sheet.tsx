@@ -88,6 +88,8 @@ export interface PrintPageProps {
   empty?: string;
   /** When the sheet is printed, in the footer (an ISO instant); absent: the one of `PrintSheet`. */
   printedAt?: string;
+  /** Above the table: the text of the act the sheet is for (a form, a circular). */
+  intro?: ReactNode;
   /** Below the table: notes, lists, the lines for the signature of who is responsible. */
   children?: ReactNode;
 }
@@ -114,6 +116,7 @@ export function PrintPage({
   signatureLabel = 'Firma',
   empty = 'Nessuna riga.',
   printedAt,
+  intro,
   children,
 }: PrintPageProps) {
   const sheetPrintedAt = useContext(PrintedAt);
@@ -129,6 +132,7 @@ export function PrintPage({
           </p>
         ) : null}
       </header>
+      {intro}
       {rows.length === 0 ? (
         <p>{empty}</p>
       ) : (

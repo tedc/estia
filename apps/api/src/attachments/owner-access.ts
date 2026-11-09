@@ -4,6 +4,7 @@ import {
   communicationRecipients,
   communications,
   consentForms,
+  consentPaperAnswers,
   consentRequests,
   homeworkAssignments,
   lessons,
@@ -289,6 +290,17 @@ export async function requireOwnerAccess(
       if (row.status !== 'pending')
         throw unprocessable('already_decided', 'La domanda è già stata decisa.');
       return;
+    }
+    case 'consent_paper_answer': {
+      const [row] = await tx
+        .select({ id: consentPaperAnswers.id })
+        .from(consentPaperAnswers)
+        .where(eq(consentPaperAnswers.id, ownerId));
+      if (!row) throw missing();
+      // The scanned slip carries the signatures of the family: for the office who recorded it
+      // (HYB-2); the families and the teachers see the answer, not the sheet.
+      if (isAdmin(ctx)) return;
+      throw denied();
     }
     case 'substitution_sheet': {
       const [row] = await tx

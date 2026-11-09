@@ -960,6 +960,10 @@ test('uscita: il docente propone, il DS approva, la famiglia autorizza, la segre
   await page.waitForURL(/\/(oggi|segreteria)$/);
   await page.goto('/uscite');
   await page.getByRole('button', { name: 'Visita al Museo Egizio' }).click();
+  // The companion signed the sheet of the duty of supervision (HYB-2): recorded, then approved.
+  await page.getByRole('button', { name: /^Foglio firmato da / }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Registra il foglio' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Foglio registrato' })).toBeVisible();
   await page.getByRole('button', { name: 'Approva' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Uscita approvata' })).toBeVisible();
   await signOut(page);

@@ -121,9 +121,15 @@ describe.skipIf(!HAS_TEST_DATABASE)('field trips, end to end', () => {
       422,
       'not_enough_companions',
     ]);
-    await created(
+    const companion = await created(
       s.teacher.client.post(`/field-trips/${ids.trip}/companions`, { teacherId: s.teacher.userId }),
     );
+    // The companion takes on the duty of supervision first, as the school asks by default (HYB-2).
+    expect(error(await principal.client.post(`/field-trips/${ids.trip}/approve`, {}))).toEqual([
+      422,
+      'companion_commitment_missing',
+    ]);
+    await created(s.teacher.client.post(`/trip-companions/${companion}/commitment`, {}));
     await created(principal.client.post(`/field-trips/${ids.trip}/approve`, {}));
     expect(
       error(

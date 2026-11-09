@@ -11,7 +11,14 @@ import {
   unique,
   uniqueIndex,
 } from 'drizzle-orm/pg-core';
-import { cancellationColumns, sameSchool, tenantColumns, tenantKey } from './columns';
+import {
+  cancellationColumns,
+  paperRecordColumns,
+  sameSchool,
+  standingRecordIndex,
+  tenantColumns,
+  tenantKey,
+} from './columns';
 import { consentAnswerEnum, consentFormKindEnum } from './enums';
 import { students } from './people';
 import { classGroups } from './structure';
@@ -84,7 +91,8 @@ export const consentRequests = pgTable(
 );
 
 /**
- * An answer: who gave it (a guardian, or the student of age) and when. An act: withdrawing the
+ * An answer: who gave it (a guardian, the student of age, or `paper`: the slip signed on paper and
+ * recorded by the office, HYB-2, whose details are in `consent_paper_answers`) and when. An act: withdrawing the
  * consent cancels it, and a new answer can follow. One standing answer per request.
  */
 export const consentResponses = pgTable(
@@ -104,7 +112,10 @@ export const consentResponses = pgTable(
     uniqueIndex('consent_responses_standing_unique')
       .on(t.requestId)
       .where(sql`${t.cancelledAt} is null`),
-    check('consent_responses_role_check', sql`${t.respondentRole} in ('guardian', 'self')`),
+    check(
+      'consent_responses_role_check',
+      sql`${t.respondentRole} in ('guardian', 'self', 'paper')`,
+    ),
     sameSchool(
       'consent_responses_request_fk',
       { schoolId: t.schoolId, column: t.requestId },
@@ -135,6 +146,45 @@ export const consentGuardianAnswers = pgTable(
       .where(sql`${t.cancelledAt} is null`),
     sameSchool(
       'consent_guardian_answers_request_fk',
+      { schoolId: t.schoolId, column: t.requestId },
+      consentRequests,
+    ),
+  ],
+);
+
+/**
+ * A slip signed on paper and recorded by the office (HYB-2): the answer itself is the
+ * `consent_responses` row it made (`respondent_role = 'paper'`, `responded_by` = the office), here
+ * what the sheet carries: the date written on it and who signed (the guardians, one or two, or the
+ * student of age). An act: cancelled with a reason, together with its answer, never deleted.
+ */
+export const consentPaperAnswers = pgTable(
+  'consent_paper_answers',
+  {
+    ...tenantColumns(),
+    responseId: text('response_id').notNull(),
+    requestId: text('request_id').notNull(),
+    signedOn: date('signed_on').notNull(),
+    signer: text('signer').notNull(),
+    guardianId: text('guardian_id').references(() => users.id),
+    secondGuardianId: text('second_guardian_id').references(() => users.id),
+    ...paperRecordColumns(),
+  },
+  (t) => [
+    tenantKey('consent_paper_answers', t),
+    standingRecordIndex('consent_paper_answers_standing_unique', t, t.responseId),
+    index('consent_paper_answers_request_idx').on(t.requestId),
+    check(
+      'consent_paper_answers_signer_check',
+      sql`(${t.signer} = 'self' and ${t.guardianId} is null and ${t.secondGuardianId} is null) or (${t.signer} = 'guardian' and ${t.guardianId} is not null and ${t.secondGuardianId} is distinct from ${t.guardianId})`,
+    ),
+    sameSchool(
+      'consent_paper_answers_response_fk',
+      { schoolId: t.schoolId, column: t.responseId },
+      consentResponses,
+    ),
+    sameSchool(
+      'consent_paper_answers_request_fk',
       { schoolId: t.schoolId, column: t.requestId },
       consentRequests,
     ),
