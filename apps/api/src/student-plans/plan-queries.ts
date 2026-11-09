@@ -6,7 +6,6 @@ import {
   meetingAttendance,
   schoolYears,
   studentPlanApprovals,
-  studentPlanSignatures,
   studentPlans,
   students,
   type TenantTransaction,
@@ -15,6 +14,7 @@ import {
 import { isAdult, measuresInForce, type PlanMeasure } from '@registro/domain';
 import { and, asc, desc, eq, inArray, isNull } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
+import { planSignatureViews } from './plan-signatures';
 
 type PlanRow = typeof studentPlans.$inferSelect;
 
@@ -109,8 +109,9 @@ export async function studentIsAdult(
 }
 
 /**
- * The versions of a student's plans with their approval, the family's signatures and which one
- * is in force for each kind (packages/domain › measuresInForce).
+ * The versions of a student's plans with their approval, the family's signatures (in the register
+ * and on paper, HYB-6) and which one is in force for each kind (packages/domain ›
+ * measuresInForce).
  */
 export async function planVersions(
   tx: TenantTransaction,
@@ -146,20 +147,12 @@ export async function planVersions(
     ).plans.map((p) => p.id),
   );
   const rows = filter?.planId ? all.filter((r) => r.plan.id === filter.planId) : all;
-  const signatures =
-    rows.length === 0
-      ? []
-      : await tx
-          .select({ s: studentPlanSignatures, name: users.displayName })
-          .from(studentPlanSignatures)
-          .innerJoin(users, eq(users.id, studentPlanSignatures.userId))
-          .where(
-            inArray(
-              studentPlanSignatures.planId,
-              rows.map((r) => r.plan.id),
-            ),
-          )
-          .orderBy(asc(studentPlanSignatures.createdAt));
+  // The family's signatures, in the register and on paper (HYB-6).
+  const views = await planSignatureViews(
+    tx,
+    studentId,
+    rows.map((r) => ({ id: r.plan.id, kind: r.plan.kind, approved: approvals.has(r.plan.id) })),
+  );
   return rows.map((r) => ({
     row: r.plan,
     id: r.plan.id,
@@ -171,15 +164,8 @@ export async function planVersions(
     authorName: r.authorName,
     createdAt: r.plan.createdAt.toISOString(),
     approval: approvals.get(r.plan.id) ?? null,
-    signatures: signatures
-      .filter(({ s }) => s.planId === r.plan.id)
-      .map(({ s, name }) => ({
-        userId: s.userId,
-        displayName: name,
-        kind: s.kind,
-        role: s.role === 'self' ? ('self' as const) : ('guardian' as const),
-        signedAt: s.createdAt.toISOString(),
-      })),
+    signatures: views.get(r.plan.id)?.signatures ?? [],
+    signatureStatus: views.get(r.plan.id)?.signatureStatus ?? null,
     inForce: inForce.has(r.plan.id),
   }));
 }

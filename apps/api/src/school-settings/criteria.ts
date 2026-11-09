@@ -24,6 +24,7 @@ import type {
   OrganisationSettings,
   PaymentSettings,
   PersonalMinutesSettings,
+  PlanSignatureChannelSettings,
   PlanSignatureSettings,
   PlanSignNoticeSettings,
   PreservationSettings,
@@ -122,6 +123,7 @@ import {
   DEFAULT_MINUTES_TEMPLATE,
   DEFAULT_PERSONAL_MINUTES_POLICY,
   DEFAULT_PLAN_SIGN_NOTICE_POLICY,
+  DEFAULT_PLAN_SIGNATURE_CHANNELS,
   DEFAULT_PLAN_SIGNATURE_POLICY,
   DEFAULT_PRESERVATION_POLICY,
   DEFAULT_PUBLIC_ORGANIGRAM,
@@ -176,6 +178,7 @@ import {
   type MinutesLabels,
   PEOPLE_PUBLISH_RULES,
   type PersonalMinutesPolicy,
+  type PlanSignatureChannelPolicy,
   type PlanSignaturePolicy,
   type PlanSignNoticePolicy,
   type PreservationMode,
@@ -186,6 +189,7 @@ import {
   type PublishedOutcomeRules,
   type PublishPolicy,
   type PushDetail,
+  planSignatureChannelsOf,
   publicationDaysByKind,
   type QuorumRule,
   REPORT_HOUR_ROUNDINGS,
@@ -917,6 +921,37 @@ export async function substitutionSignaturePolicyOf(
   return school
     ? SUBSTITUTION_SIGNATURES.read(school)
     : { ...DEFAULT_SUBSTITUTION_SIGNATURE_POLICY };
+}
+
+/**
+ * PEI, PDP, PFI and PFP between paper and register (HYB-6): where the families sign each kind of
+ * plan, and when a version counts as signed. Unknown stored values read as the defaults.
+ */
+export const PLAN_SIGNATURE_CHANNELS: CriteriaGroup<PlanSignatureChannelSettings> = {
+  action: 'school.plan_signature_channel_settings',
+  read: (s) =>
+    planSignatureChannelsOf({
+      pei: s.planSignaturePei,
+      pdp: s.planSignaturePdp,
+      pfi: s.planSignaturePfi,
+      pfp: s.planSignaturePfp,
+      quorum: s.planSignatureQuorum,
+    }),
+  write: (i) => ({
+    planSignaturePei: i.pei,
+    planSignaturePdp: i.pdp,
+    planSignaturePfi: i.pfi,
+    planSignaturePfp: i.pfp,
+    planSignatureQuorum: i.quorum,
+  }),
+};
+
+/** The school's choice on paper and register for the plans, for `planSignatureStatus`. */
+export async function planSignatureChannels(
+  tx: TenantTransaction,
+): Promise<PlanSignatureChannelPolicy> {
+  const school = await schoolOf(tx);
+  return school ? PLAN_SIGNATURE_CHANNELS.read(school) : { ...DEFAULT_PLAN_SIGNATURE_CHANNELS };
 }
 
 /** The window for correcting topics in the school of the transaction, for `checkTopicCorrection`. */

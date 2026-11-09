@@ -8206,6 +8206,34 @@ export interface Paths {
       response: unknown;
     };
   };
+  '/school/plan-signature-channel-settings': {
+    get: {
+      operationId: 'SchoolSettingsController_planSignatureChannels';
+      path: Record<string, never>;
+      query: Record<string, never>;
+      body: never;
+      response: {
+        pei: 'register' | 'paper' | 'both' | (string & {});
+        pdp: 'register' | 'paper' | 'both' | (string & {});
+        pfi: 'register' | 'paper' | 'both' | (string & {});
+        pfp: 'register' | 'paper' | 'both' | (string & {});
+        quorum: 'any' | 'all' | (string & {});
+      };
+    };
+    post: {
+      operationId: 'SchoolSettingsController_updatePlanSignatureChannels';
+      path: Record<string, never>;
+      query: Record<string, never>;
+      body: {
+        pei: 'register' | 'paper' | 'both';
+        pdp: 'register' | 'paper' | 'both';
+        pfi: 'register' | 'paper' | 'both';
+        pfp: 'register' | 'paper' | 'both';
+        quorum: 'any' | 'all';
+      };
+      response: unknown;
+    };
+  };
   '/school/plan-signature-settings': {
     get: {
       operationId: 'SchoolSettingsController_planSignatures';
@@ -10647,6 +10675,32 @@ export interface Paths {
       response: unknown;
     };
   };
+  '/student-plan-paper-signatures/{id}/cancel': {
+    post: {
+      operationId: 'PlanSignaturesController_cancelPaper';
+      path: {
+        id: string;
+      };
+      query: Record<string, never>;
+      body: {
+        reason: string;
+      };
+      response: unknown;
+    };
+  };
+  '/student-plan-signatures/{id}/cancel': {
+    post: {
+      operationId: 'PlanSignaturesController_cancelRegister';
+      path: {
+        id: string;
+      };
+      query: Record<string, never>;
+      body: {
+        reason: string;
+      };
+      response: unknown;
+    };
+  };
   '/student-plan-templates': {
     get: {
       operationId: 'StudentPlansController_templates';
@@ -10692,12 +10746,38 @@ export interface Paths {
           }>;
         } | null;
         signatures: Array<{
+          id: string;
           userId: string;
           displayName: string;
           kind: 'acknowledged' | 'signed' | (string & {});
           role: 'guardian' | 'self' | (string & {});
           signedAt: string;
         }>;
+        signatureStatus: {
+          channel: 'register' | 'paper' | 'both' | (string & {});
+          signed: boolean;
+          expectedCount: number;
+          signedCount: number;
+          signers: Array<{
+            key: string;
+            role: string;
+            displayName: string | null;
+            expected: boolean;
+            where: string | null;
+            at: string | null;
+            askInRegister: boolean;
+            signOnPaper: boolean;
+            registerSignatureId: string | null;
+            paper: {
+              id: string;
+              kind: 'acknowledged' | 'signed' | (string & {});
+              signedOn: string;
+              recordedAt: string;
+              recordedBy: string;
+              recordedByName: string;
+            } | null;
+          }>;
+        } | null;
         inForce: boolean;
         sections: Record<string, {
             text: string;
@@ -10722,6 +10802,22 @@ export interface Paths {
         stage: 'initial' | 'interim_review' | 'final_review';
         decidedOn: string;
         meetingId?: string;
+      };
+      response: unknown;
+    };
+  };
+  '/student-plans/{id}/paper-signatures': {
+    post: {
+      operationId: 'PlanSignaturesController_recordPaper';
+      path: {
+        id: string;
+      };
+      query: Record<string, never>;
+      body: {
+        signerRole: 'guardian' | 'self';
+        signerUserId?: string;
+        kind?: 'acknowledged' | 'signed';
+        signedOn: string;
       };
       response: unknown;
     };
@@ -11552,6 +11648,7 @@ export interface Paths {
           version: number;
           schoolYearId: string;
           approved: boolean;
+          signed: boolean | null;
         }>;
         measures: Array<{
           kind: 'compensatory' | 'dispensatory' | (string & {});
@@ -11630,12 +11727,38 @@ export interface Paths {
           }>;
         } | null;
         signatures: Array<{
+          id: string;
           userId: string;
           displayName: string;
           kind: 'acknowledged' | 'signed' | (string & {});
           role: 'guardian' | 'self' | (string & {});
           signedAt: string;
         }>;
+        signatureStatus: {
+          channel: 'register' | 'paper' | 'both' | (string & {});
+          signed: boolean;
+          expectedCount: number;
+          signedCount: number;
+          signers: Array<{
+            key: string;
+            role: string;
+            displayName: string | null;
+            expected: boolean;
+            where: string | null;
+            at: string | null;
+            askInRegister: boolean;
+            signOnPaper: boolean;
+            registerSignatureId: string | null;
+            paper: {
+              id: string;
+              kind: 'acknowledged' | 'signed' | (string & {});
+              signedOn: string;
+              recordedAt: string;
+              recordedBy: string;
+              recordedByName: string;
+            } | null;
+          }>;
+        } | null;
         inForce: boolean;
       }>;
     };

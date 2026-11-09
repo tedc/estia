@@ -55,6 +55,8 @@ import {
   PaymentSettingsSchema,
   type PersonalMinutesSettings,
   PersonalMinutesSettingsSchema,
+  type PlanSignatureChannelSettings,
+  PlanSignatureChannelSettingsSchema,
   type PlanSignatureSettings,
   PlanSignatureSettingsSchema,
   type PlanSignNoticeSettings,
@@ -158,6 +160,7 @@ import {
   PAYMENTS,
   PERSONAL_MINUTES,
   PLAN_SIGN_NOTICE,
+  PLAN_SIGNATURE_CHANNELS,
   PLAN_SIGNATURES,
   PRESERVATION,
   PROTOCOL_SEGNATURA,
@@ -752,6 +755,22 @@ export class SchoolSettingsController {
     @Body(new ZodValidationPipe(TabelloneSettingsSchema)) body: TabelloneSettings,
   ) {
     return this.settings.updateCriteria(ctx, TABELLONE, body);
+  }
+
+  /** PEI, PDP, PFI and PFP: the family signs in the register, on paper, or both (HYB-6). */
+  @Get('plan-signature-channel-settings')
+  @ApiOkResponse({ schema: openApiSchema(PlanSignatureChannelSettingsSchema) })
+  planSignatureChannels(@CurrentSchool() ctx: SchoolContext) {
+    return this.settings.criteria(ctx, PLAN_SIGNATURE_CHANNELS);
+  }
+
+  @Post('plan-signature-channel-settings')
+  updatePlanSignatureChannels(
+    @CurrentSchool() ctx: SchoolContext,
+    @Body(new ZodValidationPipe(PlanSignatureChannelSettingsSchema))
+    body: PlanSignatureChannelSettings,
+  ) {
+    return this.settings.updateCriteria(ctx, PLAN_SIGNATURE_CHANNELS, body);
   }
 
   /** Supplenze: notice and signature in the register, on the paper sheet, or both (SUB-7). */

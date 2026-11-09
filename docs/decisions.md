@@ -3442,3 +3442,25 @@ l'aggiornamento è condizionato (`decision` e `cancelled_at` vuoti) e, se non ca
 risponde `already_decided` e annulla l'intero atto (il permesso già inserito compreso); il
 trigger `registro_guard_family_request_decision` rifiuta nel database di riscrivere una decisione
 o di decidere una richiesta ritirata.
+
+### 2026-11-08 — PEI, PDP e PFI firmati nel registro o su carta (HYB-6)
+
+La famiglia prende visione o firma una versione approvata nel registro, con il proprio account, o
+sulla versione stampata (al tavolo del GLO, in segreteria). La scuola sceglie per ciascun piano
+(PEI, PDP, PFI e PFP) se usa il registro, la carta o tutti e due (all'inizio tutti e due, come
+prima), e quando una versione è «firmata»: basta una firma (all'inizio) o servono tutte quelle di
+chi firma. La firma su carta la registra chi tiene i dati particolari (`students.special`), con la
+data scritta sul foglio, in una tabella propria (`student_plan_paper_signatures`, mattoni di
+HYB-1); la firma nel registro diventa annullabile con motivo e non si cancella mai; per permettere
+di rifirmare dopo un annullamento il vincolo «una firma per persona e versione» diventa «una firma
+valida» (0267: si toglie `student_plan_signatures_unique` e si mette un indice unico parziale più
+largo, nessuna riga cambia). La scansione del foglio è un allegato facoltativo del piano. Lo
+studente firma su carta senza bisogno di un account (il firmatario è il ruolo `self`, non un
+utente). All'integrazione (9/11) sopra PLAN-5: la scelta tra carta e registro ha un endpoint
+proprio (`GET/POST /school/plan-signature-channel-settings`, gruppo `PLAN_SIGNATURE_CHANNELS`) accanto a
+quello di PLAN-5 su chi firma per un maggiorenne (`GET/POST /school/plan-signature-settings`), il ruolo del
+firmatario è quello di PLAN-5 (`guardian`\|`self`, non un nuovo `student`), i firmatari attesi
+seguono `planSignerRole` (lo studente maggiorenne per ogni suo piano; i genitori di un maggiorenne
+solo se la scuola lo prevede) e si aggiunge il PFP di PLAN-8 (`schools.plan_signature_pfp`). Da
+verificare: se un PEI o un PDP vuole la firma di un genitore o di entrambi (art. 316 e 337-ter
+c.c.; D.I. 182/2020), oggi il parametro `quorum` della scuola, all'inizio `any`.

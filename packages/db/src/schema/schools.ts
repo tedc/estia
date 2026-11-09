@@ -452,6 +452,14 @@ export const schools = pgTable(
     paymentCreditorTaxCode: text('payment_creditor_tax_code'),
     paymentCbillCode: text('payment_cbill_code'),
     paymentCreditorInfo: text('payment_creditor_info'),
+    // PEI, PDP, PFI and PFP signed in the register, on paper or both (HYB-6): 'register', 'paper' or
+    // 'both' (ActChannel of the domain) for each kind; when a version counts as signed: 'any'
+    // (one signer) or 'all' (packages/domain/src/plan-signatures.ts).
+    planSignaturePei: text('plan_signature_pei').notNull().default('both'),
+    planSignaturePdp: text('plan_signature_pdp').notNull().default('both'),
+    planSignaturePfi: text('plan_signature_pfi').notNull().default('both'),
+    planSignaturePfp: text('plan_signature_pfp').notNull().default('both'),
+    planSignatureQuorum: text('plan_signature_quorum').notNull().default('any'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [

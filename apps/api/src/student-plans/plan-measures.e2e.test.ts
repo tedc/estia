@@ -74,7 +74,14 @@ describe.skipIf(!HAS_TEST_DATABASE)('compensatory and dispensatory measures, end
     const all = (await s.teacher.client.get(`/students/${s.studentId}/plan-measures`)).json();
     // No version approved yet: the latest one is in force, marked as not approved.
     expect(all.plans).toEqual([
-      { id: ids.v2, kind: 'pdp', version: 2, schoolYearId: s.yearId, approved: false },
+      {
+        id: ids.v2,
+        kind: 'pdp',
+        version: 2,
+        schoolYearId: s.yearId,
+        approved: false,
+        signed: null,
+      },
     ]);
     expect(all.measures).toHaveLength(3);
     const art = (

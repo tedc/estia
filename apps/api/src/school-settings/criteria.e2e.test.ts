@@ -148,6 +148,11 @@ describe.skipIf(!HAS_TEST_DATABASE)('school criteria, end to end', () => {
       { adultSigners: 'student' },
     ],
     [
+      'plan-signature-channel-settings',
+      { pei: 'both', pdp: 'both', pfi: 'both', pfp: 'both', quorum: 'any' },
+      { pei: 'paper', pdp: 'register', pfi: 'both', pfp: 'paper', quorum: 'all' },
+    ],
+    [
       'payment-settings',
       { creditorName: null, creditorTaxCode: null, cbillCode: null, creditorInfo: null },
       {

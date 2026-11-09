@@ -156,6 +156,8 @@ import { StudentAthletesController } from './student-athletes/student-athletes.c
 import { StudentAthletesService } from './student-athletes/student-athletes.service';
 import { PlanCycleController } from './student-plans/plan-cycle.controller';
 import { PlanCycleService } from './student-plans/plan-cycle.service';
+import { PlanSignaturesController } from './student-plans/plan-signatures.controller';
+import { PlanSignaturesService } from './student-plans/plan-signatures.service';
 import { StudentPlansController } from './student-plans/student-plans.controller';
 import { StudentPlansService } from './student-plans/student-plans.service';
 import { StudentAnnualMinutesController } from './students/annual-minutes.controller';
@@ -258,6 +260,7 @@ export class AppModule implements OnApplicationShutdown {
         CircularPaperController,
         PlanCycleController,
         StudentAthletesController,
+        PlanSignaturesController,
         DeliberationsController,
         ProtocolController,
         ProtocolEmergencyController,
@@ -355,6 +358,7 @@ export class AppModule implements OnApplicationShutdown {
         CircularPaperService,
         PlanCycleService,
         StudentAthletesService,
+        PlanSignaturesService,
         DeliberationsService,
         ProtocolService,
         AlboService,

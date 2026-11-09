@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { BODY_MEMBER_ROLES } from './bodies';
 import { CancellationSchema, DateSchema, idOf } from './common';
+import { ActChannelSchema } from './paper-or-register';
 import { JUSTIFICATION_MOTIVES } from './register';
 
 // Kept in sync with packages/domain/src/vocabulary.ts (a test in apps/api checks it).
@@ -11,6 +12,7 @@ export const PLAN_SIGNATURE_ROLES = ['guardian', 'self'] as const;
 export const ADULT_PLAN_SIGNERS = ['student', 'student_and_guardians'] as const;
 export const PLAN_DEADLINE_STATUSES = ['done', 'done_late', 'pending', 'overdue'] as const;
 export const PLAN_MEASURE_KINDS = ['compensatory', 'dispensatory'] as const;
+export const PLAN_SIGNATURE_QUORUMS = ['any', 'all'] as const;
 
 /** Codes of the common measures proposed when writing (repeated from the domain, add-only). */
 export const COMMON_PLAN_MEASURE_CODES = [
@@ -81,14 +83,60 @@ export const PlanApprovalSchema = z.object({
   ),
 });
 
-/** Who in the family (or the student, for a PFI or once of age) took the version, how and when. */
+/**
+ * Who in the family (or the student, for a PFI or once of age) took the version in the register,
+ * how and when. Only standing signatures (a cancelled one is gone from here, kept in the database).
+ */
 export const PlanSignatureSchema = z.object({
+  /** The signature (`student-plan-signatures/:id/cancel`, HYB-6). */
+  id: z.string(),
   userId: z.string(),
   displayName: z.string(),
   kind: z.enum(PLAN_SIGNATURE_KINDS),
   /** `guardian`, or `self` when the student signed their own plan. Clients tolerate new values. */
   role: z.enum(PLAN_SIGNATURE_ROLES),
   signedAt: z.string(),
+});
+
+/** «Firmato su carta» (HYB-6): the signed sheet recorded by who keeps special-category data. */
+export const PlanPaperSignatureSchema = z.object({
+  id: z.string(),
+  kind: z.enum(PLAN_SIGNATURE_KINDS),
+  /** The date written on the sheet. */
+  signedOn: z.string(),
+  recordedAt: z.string(),
+  recordedBy: z.string(),
+  recordedByName: z.string(),
+});
+
+/**
+ * One signer of an approved version (HYB-6): a guardian (`key` = their user id) or the student
+ * (`key` = `student`, role `self`); `where` is `register` or `paper` (new values may be added),
+ * null = not yet; `expected` false for one who signed and is no longer expected to.
+ */
+export const PlanSignerSchema = z.object({
+  key: z.string(),
+  /** `guardian` or `self` (`PLAN_SIGNATURE_ROLES`); clients tolerate roles they do not know. */
+  role: z.string(),
+  displayName: z.string().nullable(),
+  expected: z.boolean(),
+  where: z.string().nullable(),
+  at: z.string().nullable(),
+  askInRegister: z.boolean(),
+  signOnPaper: z.boolean(),
+  /** The standing signature in the register, if any. */
+  registerSignatureId: z.string().nullable(),
+  paper: PlanPaperSignatureSchema.nullable(),
+});
+
+/** Where the signatures of a version stand, under the school's choice for its kind (HYB-6). */
+export const PlanSignatureStatusSchema = z.object({
+  channel: ActChannelSchema,
+  /** Whether the version counts as «firmato» under the school's quorum. */
+  signed: z.boolean(),
+  expectedCount: z.number(),
+  signedCount: z.number(),
+  signers: z.array(PlanSignerSchema),
 });
 
 export const StudentPlanVersionSchema = z.object({
@@ -103,6 +151,8 @@ export const StudentPlanVersionSchema = z.object({
   /** Not annulled; null for a draft. */
   approval: PlanApprovalSchema.nullable(),
   signatures: z.array(PlanSignatureSchema),
+  /** Signer by signer, in the register or on paper; null for a version not approved (HYB-6). */
+  signatureStatus: PlanSignatureStatusSchema.nullable(),
   /** The version in force of its kind: the latest approved (the latest one if none is). */
   inForce: z.boolean(),
 });
@@ -115,6 +165,37 @@ export const ApproveStudentPlanSchema = z.object({
 });
 
 export const SignStudentPlanSchema = z.object({ kind: z.enum(PLAN_SIGNATURE_KINDS) });
+
+/**
+ * «Firmato su carta» (HYB-6): a guardian (their user id) or the student signed the printed
+ * version on `signedOn`, the date of the sheet. The scan is an optional attachment of the plan.
+ */
+export const RecordPlanPaperSignatureSchema = z
+  .object({
+    /** `guardian`, or `self` for the student (PLAN_SIGNATURE_ROLES). */
+    signerRole: z.enum(PLAN_SIGNATURE_ROLES),
+    signerUserId: idOf('user').optional(),
+    kind: z.enum(PLAN_SIGNATURE_KINDS).default('signed'),
+    signedOn: DateSchema,
+  })
+  .refine((v) => (v.signerRole === 'guardian') === (v.signerUserId !== undefined), {
+    message: 'A guardian is named by their user; the student by the role only.',
+    path: ['signerUserId'],
+  });
+
+/**
+ * Where the families sign PEI, PDP, PFI and PFP (HYB-6): in the `register` with their account, on
+ * `paper` (recorded by the office), or `both`, the starting value; and when a version counts as
+ * signed: one signer (`any`, the starting value) or every one (`all`). Who signs for a student of
+ * age is the other choice, `PlanSignatureSettingsSchema` (PLAN-5).
+ */
+export const PlanSignatureChannelSettingsSchema = z.object({
+  pei: ActChannelSchema,
+  pdp: ActChannelSchema,
+  pfi: ActChannelSchema,
+  pfp: ActChannelSchema,
+  quorum: z.enum(PLAN_SIGNATURE_QUORUMS),
+});
 
 export const AppointPfiTutorSchema = z.object({
   schoolYearId: idOf('schoolYear'),
@@ -258,6 +339,8 @@ export const PlanMeasuresSchema = z.object({
       schoolYearId: z.string(),
       /** False only when no version of this kind is approved yet (the latest one is used). */
       approved: z.boolean(),
+      /** Whether the family signed it, under the school's rule (HYB-6); null when not approved. */
+      signed: z.boolean().nullable().default(null),
     }),
   ),
   measures: z.array(
@@ -277,6 +360,12 @@ export type StudentPlan = z.infer<typeof StudentPlanSchema>;
 export type PlanTemplates = z.infer<typeof PlanTemplatesSchema>;
 export type ApproveStudentPlan = z.infer<typeof ApproveStudentPlanSchema>;
 export type SignStudentPlan = z.infer<typeof SignStudentPlanSchema>;
+export type RecordPlanPaperSignature = z.infer<typeof RecordPlanPaperSignatureSchema>;
+export type PlanSignatureChannelSettings = z.infer<typeof PlanSignatureChannelSettingsSchema>;
+export type PlanSignatureStatus = z.infer<typeof PlanSignatureStatusSchema>;
+export type PlanSigner = z.infer<typeof PlanSignerSchema>;
+export type PlanSignature = z.infer<typeof PlanSignatureSchema>;
+export type PlanPaperSignature = z.infer<typeof PlanPaperSignatureSchema>;
 export type AppointPfiTutor = z.infer<typeof AppointPfiTutorSchema>;
 export type PfiTutor = z.infer<typeof PfiTutorSchema>;
 export type PlanDeadlinesSettings = z.infer<typeof PlanDeadlinesSettingsSchema>;

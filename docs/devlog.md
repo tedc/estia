@@ -1396,3 +1396,16 @@ dall'intestazione) fatto nel codice, senza e2e.
   dominio 817, db 254, api 928, web 37, client 15. Aperto: notifiche delle richieste, delega
   scelta all'uscita dal riquadro del registro, testo dei moduli da approvare, nessun e2e
   Playwright.
+- 2026-11-08 — HYB-6: PEI, PDP, PFI e PFP firmati nel registro o su carta, a scelta della scuola
+  per ciascun piano (`GET/POST school/plan-signature-channel-settings`, blocco «Firme di PEI, PDP,
+  PFI e PFP» in `/segreteria/parametri`, anche «una firma basta» o «tutte»);
+  `student_plan_paper_signatures` con la data del foglio, annullabile; firma nel registro
+  annullabile con motivo; stato per firmatario nella scheda del piano, stampa della versione
+  approvata, «firmato» nel riepilogo dello studente. Integrata il 9/11 sopra PLAN-5 e PLAN-8:
+  endpoint e gruppo propri accanto a `plan-signature-settings` (chi firma per un maggiorenne),
+  ruolo del firmatario `self` di PLAN-5 al posto di un nuovo `student`, firmatari attesi come
+  `planSignerRole` (studente maggiorenne compreso), canale anche per il PFP; corretto il test db
+  che creava due volte la stessa versione e l'e2e delle misure (`signed`). Migrazioni 0267-0268.
+  `pnpm check` verde: dominio 826, db 258, api 936, web 40, client 15. Aperto: componenti del GLO
+  sul foglio stampato, quante firme vuole un PEI (parametro `quorum`), e2e Playwright non
+  rilanciato (API di sviluppo spenta).

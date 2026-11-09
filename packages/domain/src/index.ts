@@ -43,6 +43,7 @@ export * from './paper-or-register';
 export * from './payment-documents';
 export * from './payments';
 export * from './permissions';
+export * from './plan-signatures';
 export * from './presence';
 export * from './preservation';
 export * from './protocol';

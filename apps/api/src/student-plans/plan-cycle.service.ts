@@ -23,6 +23,7 @@ import {
   schoolYears,
   studentPlanApprovals,
   studentPlanNeeds,
+  studentPlanPaperSignatures,
   studentPlanSignatures,
   studentPlans,
   students,
@@ -31,8 +32,10 @@ import {
   users,
 } from '@registro/db';
 import {
+  checkPlanRegisterSignature,
   newId,
   PLAN_APPROVING_BODY,
+  type PlanRegisterSignatureRefusal,
   planSignerRole,
   planSignNotified,
   type StudentPlanKind,
@@ -57,7 +60,11 @@ import { guardianMayAct } from '../common/guardians';
 import { notify } from '../common/notify';
 import { cancellationBy, cancellationOf } from '../register/cancellation';
 import type { SchoolContext } from '../school-context/school-context';
-import { planSignaturePolicyOf, planSignNoticeOf } from '../school-settings/criteria';
+import {
+  planSignatureChannels,
+  planSignaturePolicyOf,
+  planSignNoticeOf,
+} from '../school-settings/criteria';
 import {
   DEADLINE_COLUMNS,
   deadlineRows,
@@ -66,6 +73,13 @@ import {
   schoolReminder,
 } from './plan-deadlines';
 import { enrollmentInYear, studentIsAdult } from './plan-queries';
+
+const SIGN_REFUSALS: Record<PlanRegisterSignatureRefusal, string> = {
+  register_not_used:
+    'La scuola raccoglie la firma di questo documento su carta: firmalo in segreteria o al GLO.',
+  plan_not_approved: 'Si firma una versione approvata.',
+  plan_already_signed: 'Hai già firmato questa versione.',
+};
 
 /**
  * The cycle of a plan around its versions: approval (GLO for the PEI, class council for the PDP
@@ -168,7 +182,8 @@ export class PlanCycleService {
    * A guardian takes an approved version (acknowledges or signs it), once; the student does it for
    * their own PFI or PFP and, once of age, for every plan of theirs (`role: 'self'`); the guardians
    * of a student of age too if the school says so (`planSignerRole`). Who, on whose behalf and when
-   * are kept.
+   * are kept. Where the school takes the register for this kind of plan (HYB-6), and not when
+   * they already signed it on paper.
    */
   sign(ctx: SchoolContext, planId: string, input: SignStudentPlan): Promise<CreatedResponse> {
     const id = newId('planSignature');
@@ -191,7 +206,6 @@ export class PlanCycleService {
         .where(
           and(eq(studentPlanApprovals.planId, planId), isNull(studentPlanApprovals.cancelledAt)),
         );
-      if (!approval) throw unprocessable('plan_not_approved', 'Si firma una versione approvata.');
       const [signed] = await tx
         .select({ id: studentPlanSignatures.id })
         .from(studentPlanSignatures)
@@ -199,9 +213,26 @@ export class PlanCycleService {
           and(
             eq(studentPlanSignatures.planId, planId),
             eq(studentPlanSignatures.userId, ctx.userId),
+            isNull(studentPlanSignatures.cancelledAt),
           ),
         );
-      if (signed) throw unprocessable('plan_already_signed', 'Hai già firmato questa versione.');
+      const [onPaper] = await tx
+        .select({ id: studentPlanPaperSignatures.id })
+        .from(studentPlanPaperSignatures)
+        .where(
+          and(
+            eq(studentPlanPaperSignatures.planId, planId),
+            role === 'self'
+              ? eq(studentPlanPaperSignatures.signerRole, 'self')
+              : eq(studentPlanPaperSignatures.signerUserId, ctx.userId),
+            isNull(studentPlanPaperSignatures.cancelledAt),
+          ),
+        );
+      const check = checkPlanRegisterSignature((await planSignatureChannels(tx))[plan.kind], {
+        approved: approval !== undefined,
+        signed: signed !== undefined || onPaper !== undefined,
+      });
+      if (!check.ok) throw unprocessable(check.reason, SIGN_REFUSALS[check.reason]);
       await tx.insert(studentPlanSignatures).values({
         id,
         schoolId: ctx.schoolId,
