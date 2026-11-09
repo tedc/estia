@@ -9,6 +9,13 @@ import {
   substitutionProgress,
 } from '@registro/domain';
 import { and, inArray, isNull } from 'drizzle-orm';
+import { type PaperRecords, standingPaperRecords } from '../common/paper-records';
+
+/** «Firmato sul foglio» of the substitutions: the paper records of SUB-7 (HYB-1). */
+export const PAPER_SIGNATURES: PaperRecords<typeof substitutionPaperSignatures> = {
+  table: substitutionPaperSignatures,
+  target: substitutionPaperSignatures.substitutionId,
+};
 
 /** What the register knows of the signatures of a substitution (SUB-7). */
 export interface SignatureTrace {
@@ -28,15 +35,7 @@ export async function signatureTraces(
 ): Promise<(id: string) => SignatureTrace> {
   if (substitutionIds.length === 0) return () => none;
   const ids = [...new Set(substitutionIds)];
-  const papers = await tx
-    .select()
-    .from(substitutionPaperSignatures)
-    .where(
-      and(
-        inArray(substitutionPaperSignatures.substitutionId, ids),
-        isNull(substitutionPaperSignatures.cancelledAt),
-      ),
-    );
+  const paperOf = await standingPaperRecords(tx, PAPER_SIGNATURES, ids);
   const signed = await tx
     .select({
       substitutionId: lessonSignatures.substitutionId,
@@ -47,12 +46,9 @@ export async function signatureTraces(
       and(inArray(lessonSignatures.substitutionId, ids), isNull(lessonSignatures.cancelledAt)),
     );
   return (id) => {
-    const paper = papers.find((p) => p.substitutionId === id);
     const lesson = signed.find((l) => l.substitutionId === id);
     return {
-      paperSignature: paper
-        ? { id: paper.id, recordedAt: paper.createdAt.toISOString(), recordedBy: paper.recordedBy }
-        : null,
+      paperSignature: paperOf(id),
       lessonSignedAt: lesson?.signedAt.toISOString() ?? null,
     };
   };

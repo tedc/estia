@@ -142,6 +142,17 @@ database) o `pnpm --filter @registro/client generate:from -- --url http://localh
 `apps/api/src/common/openapi-client.test.ts` fallisce se `packages/client/src/paths.ts` non è
 aggiornato.
 
+**Flussi ibridi, carta e registro (HYB-1).** Ogni flusso che ha una versione su carta usa le
+stesse forme: la scelta della scuola per ogni passo è `register`, `paper` o `both`
+(`ActChannelSchema`; valori che si aggiungono, mai rinominati); la carta firmata registrata dalla
+segreteria è un `PaperRecord` (`id`, `recordedAt`, `recordedBy`), una sola valida per atto, che
+si annulla con motivo; lo stato di un atto è un `ActProgress` (`where`: `register`, `paper` o
+null; `at`; `askInRegister`: il registro lo chiede ancora; `signOnPaper`: il foglio vuole ancora
+la firma). Codici comuni: `paper_not_used` (422, la scuola usa solo il registro per quel passo),
+`already_marked` (422, c'è già una registrazione valida: annullala prima), più quello del flusso
+quando l'atto è chiuso e il «non trovato» della registrazione da annullare (404). Le supplenze
+(SUB-7) sono il primo flusso: `PaperSignatureSchema` è un `PaperRecord`.
+
 ## Previsto
 
 - Autenticazione per applicazioni di terzi (token con ambiti limitati, revocabili, legati a una

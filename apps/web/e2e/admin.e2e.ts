@@ -429,7 +429,7 @@ test('supplenze: la segreteria segna «firmato sul foglio» e toglie il segno (S
   ).toBeVisible();
   await expectAccessible(page);
   await page
-    .getByRole('button', { name: new RegExp(`Togli «firmato sul foglio» della ${where}`) })
+    .getByRole('button', { name: new RegExp(`Togli il segno «firmato sul foglio» della ${where}`) })
     .click();
   await page.getByLabel('Motivo').fill('Firma messa sulla riga sbagliata');
   await page.getByRole('dialog').getByRole('button', { name: 'Annulla l’atto' }).click();

@@ -15,7 +15,14 @@ import {
   uniqueIndex,
 } from 'drizzle-orm/pg-core';
 import { classEvents } from './class-events';
-import { cancellationColumns, sameSchool, tenantColumns, tenantKey } from './columns';
+import {
+  cancellationColumns,
+  paperRecordColumns,
+  sameSchool,
+  standingRecordIndex,
+  tenantColumns,
+  tenantKey,
+} from './columns';
 import {
   attendanceAuthorisationEnum,
   attendanceKindEnum,
@@ -129,22 +136,18 @@ export const substitutions = pgTable(
  * «Firmato sul foglio» (SUB-7): the office or the presidenza records in the register that the
  * substitute signed the paper sheet at the front desk for this substitution. Who and when are
  * the row; an act: cancelled with a reason, never deleted. One standing mark per substitution.
+ * The model of a paper record (`paperRecordColumns`, `standingRecordIndex`, HYB-1).
  */
 export const substitutionPaperSignatures = pgTable(
   'substitution_paper_signatures',
   {
     ...tenantColumns(),
     substitutionId: text('substitution_id').notNull(),
-    recordedBy: text('recorded_by')
-      .notNull()
-      .references(() => users.id),
-    ...cancellationColumns(),
+    ...paperRecordColumns(),
   },
   (t) => [
     tenantKey('substitution_paper_signatures', t),
-    uniqueIndex('substitution_paper_signatures_standing_unique')
-      .on(t.schoolId, t.substitutionId)
-      .where(sql`${t.cancelledAt} is null`),
+    standingRecordIndex('substitution_paper_signatures_standing_unique', t, t.substitutionId),
     sameSchool(
       'substitution_paper_signatures_substitution_fk',
       { schoolId: t.schoolId, column: t.substitutionId },

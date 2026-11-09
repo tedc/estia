@@ -17,6 +17,7 @@ describe('contracts repeat the domain vocabularies of the modules', () => {
     ['JUSTIFICATION_MOTIVES', contracts.JUSTIFICATION_MOTIVES, domain.JUSTIFICATION_MOTIVES],
     ['SIGNATURE_ROLES', contracts.SIGNATURE_ROLES, domain.SIGNATURE_ROLES],
     ['SIGNATURE_CHANNELS', contracts.SIGNATURE_CHANNELS, domain.SIGNATURE_CHANNELS],
+    ['ACT_CHANNELS', contracts.ACT_CHANNELS, domain.ACT_CHANNELS],
     ['OUT_OF_CLASS_KINDS', contracts.OUT_OF_CLASS_KINDS, domain.OUT_OF_CLASS_KINDS],
     ['CLASS_EVENT_KINDS', contracts.CLASS_EVENT_KINDS, domain.CLASS_EVENT_KINDS],
     ['DISCIPLINARY_BODIES', contracts.DISCIPLINARY_BODIES, domain.DISCIPLINARY_BODIES],

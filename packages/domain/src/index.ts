@@ -35,6 +35,7 @@ export * from './notes';
 export * from './notifications';
 export * from './organization';
 export * from './outcomes';
+export * from './paper-or-register';
 export * from './payment-documents';
 export * from './payments';
 export * from './permissions';

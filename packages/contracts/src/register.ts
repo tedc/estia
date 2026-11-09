@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { CancellationSchema, ClockSchema, DateSchema, idOf } from './common';
+import { ACT_CHANNELS, PaperRecordSchema } from './paper-or-register';
 
 export const GRADE_KINDS = ['written', 'oral', 'practical', 'graphic'] as const;
 export const ATTENDANCE_KINDS = ['absence', 'late_entry', 'early_exit', 'hourly_absence'] as const;
@@ -102,9 +103,11 @@ export const CreateSubstitutionSchema = z.object({
   slot: z.number().int().min(1).max(12),
   substituteId: idOf('user'),
 });
-// Kept in sync with packages/domain/src/substitution-signatures.ts (a test in apps/api checks it).
-/** Where a step of a substitution is taken: the register, the paper sheet, or both (SUB-7). */
-export const SIGNATURE_CHANNELS = ['register', 'paper', 'both'] as const;
+/**
+ * Where a step of a substitution is taken: the register, the paper sheet, or both (SUB-7); the
+ * channels every hybrid flow shares (HYB-1).
+ */
+export const SIGNATURE_CHANNELS = ACT_CHANNELS;
 
 /**
  * Where a substitution stands under the school's choice (SUB-7), as the API computes it:
@@ -121,12 +124,8 @@ export const SubstitutionProgressSchema = z.object({
 });
 export type SubstitutionProgress = z.infer<typeof SubstitutionProgressSchema>;
 
-/** «Firmato sul foglio»: who recorded it in the register and when (SUB-7). */
-export const PaperSignatureSchema = z.object({
-  id: z.string(),
-  recordedAt: z.string(),
-  recordedBy: z.string(),
-});
+/** «Firmato sul foglio»: who recorded it in the register and when (SUB-7), a paper record. */
+export const PaperSignatureSchema = PaperRecordSchema;
 
 export const SubstitutionSchema = z.object({
   id: z.string(),

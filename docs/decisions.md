@@ -3346,3 +3346,19 @@ Da verificare: periodo di conservazione, campi obbligatori e informativa (DPO); 
 dichiarazione (norma); registrazione a nome del dirigente rispetto al manuale di gestione
 documentale (in alternativa un `registered_by` di sistema in `protocol_entries`, scelta dell'umano).
 
+### 2026-11-08 — Flussi ibridi: mattoni comuni, tabelle per flusso (HYB-1)
+
+Ogni flusso della scuola è ibrido, carta e registro: la scuola sceglie per ogni passo `register`,
+`paper` o `both` (`ActChannel`), e l'atto su carta si registra con autore e data, si annulla con
+motivo. Invece di una tabella unica di «firme su carta» per tutti i flussi, ogni flusso ha la sua
+tabella fatta allo stesso modo (`paperRecordColumns()`, `standingRecordIndex()`), perché ognuna
+ha la sua chiave esterna nella stessa scuola, la sua RLS e i suoi dati in più (data del foglio,
+genitore che ha firmato) e alcune contengono dati particolari (PEI, PDP). In comune sono il
+dominio (`actProgress`, `checkPaperRecord`), i contratti (`PaperRecordSchema`,
+`ActProgressSchema`), l'aiuto dell'API (`apps/api/src/common/paper-records.ts`) e il foglio
+stampabile (`PrintSheet`). L'atto fatto nel registro vince sempre su quello di carta e resta
+visibile anche se la scuola poi sceglie la sola carta. Le supplenze (SUB-7) sono passate sopra
+questi mattoni senza cambiare comportamento. L'ora nel piè di pagina del foglio («Stampato il …
+alle …») si prende all'evento `beforeprint` del browser (con `flushSync`, prima che la pagina
+vada in stampa), non al caricamento: vale per il pulsante e per Ctrl+P, e sul server il piè di
+pagina resta vuoto, così non c'è differenza di idratazione.

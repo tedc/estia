@@ -119,6 +119,11 @@ cui il prossimo agente riprende. Tieni il progetto compilabile a ogni passo.
   scuola potrebbe decidere diversamente sono parametri della scuola (un gruppo di
   `apps/api/src/school-settings/criteria.ts` o una tabella per scuola), con un valore iniziale e una
   schermata per cambiarli. Il repository deve servire a chiunque scriva codice per la scuola.
+- **Ogni flusso della scuola è ibrido, carta e registro**: la scuola sceglie quali forme usa (solo
+  registro, solo carta, entrambe; `ActChannel` in `packages/domain/src/paper-or-register.ts`), e
+  l'atto fatto su carta si registra nel registro con autore e data, si annulla con motivo e non si
+  cancella (`paperRecordColumns()`, `apps/api/src/common/paper-records.ts`, il foglio stampabile
+  `apps/web/src/components/print-sheet.tsx`).
 - Mai committare `.env`, chiavi o dati reali di studenti. Dati di esempio sempre inventati.
 - Mai `git push`, `git reset --hard`, `rm -rf` o operazioni sul database di produzione senza
   conferma esplicita dell'umano. L'umano è l'architetto: non ridisegnare l'applicazione.

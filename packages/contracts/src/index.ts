@@ -25,6 +25,7 @@ export * from './messages';
 export * from './notifications';
 export * from './office';
 export * from './organization';
+export * from './paper-or-register';
 export * from './payments';
 export * from './people';
 export * from './presence';

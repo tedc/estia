@@ -45,7 +45,7 @@ export function SignatureStatus({
         <button
           type="button"
           className="btn small ghost"
-          aria-label={`Togli «firmato sul foglio» della ${where}`}
+          aria-label={`Togli il segno «firmato sul foglio» della ${where}`}
           onClick={onUnmark}
         >
           Togli il segno
