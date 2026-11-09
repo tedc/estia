@@ -109,10 +109,13 @@ export const studentPlanSignatures = pgTable(
       .notNull()
       .references(() => users.id),
     kind: planSignatureKindEnum('kind').notNull(),
+    // On whose behalf (PLAN-5): a guardian, or the student themselves (their PFI, or once of age).
+    role: text('role').notNull().default('guardian'),
   },
   (t) => [
     tenantKey('student_plan_signatures', t),
     unique('student_plan_signatures_unique').on(t.planId, t.userId),
+    check('student_plan_signatures_role_check', sql`${t.role} in ('guardian', 'self')`),
     sameSchool(
       'student_plan_signatures_plan_fk',
       { schoolId: t.schoolId, column: t.planId },

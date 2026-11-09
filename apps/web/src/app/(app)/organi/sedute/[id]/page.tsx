@@ -322,6 +322,8 @@ export default function MeetingPage() {
                           {a.leftBeforeAgendaItemId
                             ? `, esce prima del punto ${positionOf(a.leftBeforeAgendaItemId)}`
                             : ''}
+                          {a.qualification ? ` · ${a.qualification}` : ''}
+                          {a.userId ? '' : ' · senza account'}
                         </div>
                       </th>
                       <td className="c">

@@ -45,6 +45,8 @@ import {
   OrganisationSettingsSchema,
   type PersonalMinutesSettings,
   PersonalMinutesSettingsSchema,
+  type PlanSignatureSettings,
+  PlanSignatureSettingsSchema,
   type PlanSignNoticeSettings,
   PlanSignNoticeSettingsSchema,
   type PreservationSettings,
@@ -130,6 +132,7 @@ import {
   ORGANISATION,
   PERSONAL_MINUTES,
   PLAN_SIGN_NOTICE,
+  PLAN_SIGNATURES,
   PRESERVATION,
   PROTOCOL_SEGNATURA,
   PUBLIC_ORGANIGRAM,
@@ -859,5 +862,20 @@ export class SchoolSettingsController {
     @Body(new ZodValidationPipe(PlanSignNoticeSettingsSchema)) body: PlanSignNoticeSettings,
   ) {
     return this.settings.updateCriteria(ctx, PLAN_SIGN_NOTICE, body);
+  }
+
+  /** Who signs the plans of a student of age: the student alone, or with the guardians (PLAN-5). */
+  @Get('plan-signature-settings')
+  @ApiOkResponse({ schema: openApiSchema(PlanSignatureSettingsSchema) })
+  planSignatures(@CurrentSchool() ctx: SchoolContext) {
+    return this.settings.criteria(ctx, PLAN_SIGNATURES);
+  }
+
+  @Post('plan-signature-settings')
+  updatePlanSignatures(
+    @CurrentSchool() ctx: SchoolContext,
+    @Body(new ZodValidationPipe(PlanSignatureSettingsSchema)) body: PlanSignatureSettings,
+  ) {
+    return this.settings.updateCriteria(ctx, PLAN_SIGNATURES, body);
   }
 }

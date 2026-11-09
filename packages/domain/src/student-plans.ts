@@ -1,8 +1,11 @@
 import {
+  ADULT_PLAN_SIGNERS,
+  type AdultPlanSigners,
   type BodyKind,
   type PlanApprovalStage,
   type PlanDeadlineStatus,
   type PlanMeasureKind,
+  type PlanSignatureRole,
   STUDENT_PLAN_KINDS,
   type StudentPlanKind,
 } from './vocabulary';
@@ -132,19 +135,60 @@ export function nextPlanVersion(existing: readonly number[]): number {
 
 export type PlanAccess = 'write' | 'read' | 'none';
 
+type PlanRelation = 'admin' | 'teacher' | 'guardian' | 'self' | 'none';
+
 /**
  * Who sees a plan: the administration and the teachers of the student's class council write new
  * versions; the student's guardians read; nobody else. The student reads their own PFI, which is
- * shared with them (DM 92/2018, art. 3), never a PEI or a PDP.
+ * shared with them (DM 92/2018, art. 3); a PEI or a PDP only once of age, when they sign it
+ * themselves (PLAN-5).
  */
 export function planAccess(
-  relation: 'admin' | 'teacher' | 'guardian' | 'self' | 'none',
+  relation: PlanRelation,
   kind?: StudentPlanKind,
+  studentIsAdult = false,
 ): PlanAccess {
   if (relation === 'admin' || relation === 'teacher') return 'write';
   if (relation === 'guardian') return 'read';
-  if (relation === 'self' && kind === 'pfi') return 'read';
+  if (relation === 'self' && (kind === 'pfi' || studentIsAdult)) return 'read';
   return 'none';
+}
+
+/** The school's choice on who signs the plans of a student of age (PLAN-5). */
+export interface PlanSignaturePolicy {
+  adultSigners: AdultPlanSigners;
+}
+
+/**
+ * The starting value keeps what the register did before PLAN-5 (the guardians may sign) and adds
+ * the student of age: who signs for an adult is to be verified (docs/decisions.md).
+ */
+export const DEFAULT_PLAN_SIGNATURE_POLICY: PlanSignaturePolicy = {
+  adultSigners: 'student_and_guardians',
+};
+
+/** A value the register no longer knows reads as the starting one. */
+export function adultPlanSignersOf(stored: string): AdultPlanSigners {
+  return (ADULT_PLAN_SIGNERS as readonly string[]).includes(stored)
+    ? (stored as AdultPlanSigners)
+    : DEFAULT_PLAN_SIGNATURE_POLICY.adultSigners;
+}
+
+/**
+ * On whose behalf this person signs an approved plan, or `null` if they may not: a guardian for a
+ * minor (and for a student of age when the school lets the guardians sign too); the student for
+ * their own PFI and, once of age, for every plan of theirs.
+ */
+export function planSignerRole(
+  relation: PlanRelation,
+  kind: StudentPlanKind,
+  studentIsAdult: boolean,
+  policy: PlanSignaturePolicy = DEFAULT_PLAN_SIGNATURE_POLICY,
+): PlanSignatureRole | null {
+  if (relation === 'self') return kind === 'pfi' || studentIsAdult ? 'self' : null;
+  if (relation === 'guardian')
+    return !studentIsAdult || policy.adultSigners === 'student_and_guardians' ? 'guardian' : null;
+  return null;
 }
 
 /**

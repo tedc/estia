@@ -1,10 +1,13 @@
 import { z } from 'zod';
+import { BODY_MEMBER_ROLES } from './bodies';
 import { CancellationSchema, DateSchema, idOf } from './common';
 
 // Kept in sync with packages/domain/src/vocabulary.ts (a test in apps/api checks it).
 export const STUDENT_PLAN_KINDS = ['pei', 'pdp', 'pfi'] as const;
 export const PLAN_APPROVAL_STAGES = ['initial', 'interim_review', 'final_review'] as const;
 export const PLAN_SIGNATURE_KINDS = ['acknowledged', 'signed'] as const;
+export const PLAN_SIGNATURE_ROLES = ['guardian', 'self'] as const;
+export const ADULT_PLAN_SIGNERS = ['student', 'student_and_guardians'] as const;
 export const PLAN_DEADLINE_STATUSES = ['done', 'done_late', 'pending', 'overdue'] as const;
 export const PLAN_MEASURE_KINDS = ['compensatory', 'dispensatory'] as const;
 
@@ -62,13 +65,28 @@ export const PlanApprovalSchema = z.object({
   approvedBy: z.string(),
   approvedByName: z.string(),
   recordedAt: z.string(),
+  /**
+   * Who of the body was present at the meeting that approved it (its attendance), members
+   * without an account included; empty without a meeting or before the attendance is recorded.
+   */
+  presentMembers: z.array(
+    z.object({
+      userId: z.string().nullable(),
+      displayName: z.string(),
+      role: z.enum(BODY_MEMBER_ROLES),
+      /** What a member without an account is there as (specialist of the ASL, expert). */
+      qualification: z.string().nullable(),
+    }),
+  ),
 });
 
-/** Who in the family (or the student, for a PFI) took the version, how and when. */
+/** Who in the family (or the student, for a PFI or once of age) took the version, how and when. */
 export const PlanSignatureSchema = z.object({
   userId: z.string(),
   displayName: z.string(),
   kind: z.enum(PLAN_SIGNATURE_KINDS),
+  /** `guardian`, or `self` when the student signed their own plan. Clients tolerate new values. */
+  role: z.enum(PLAN_SIGNATURE_ROLES),
   signedAt: z.string(),
 });
 

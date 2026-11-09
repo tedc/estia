@@ -5,6 +5,22 @@ Breve: i dettagli stanno nei commit e nei documenti.
 
 
 
+## 2026-11-09: firma dello studente maggiorenne e presenti del GLO (PLAN-5)
+
+Entrato: PLAN-5. Lo studente maggiorenne legge e firma ogni suo piano (`role: 'self'` in
+`student_plan_signatures`); i genitori di un maggiorenne firmano se la scuola lo prevede
+(`/school/plan-signature-settings`, blocco «Firma dei piani degli studenti maggiorenni» in
+Parametri); `approval.presentMembers` dalle presenze della riunione, componenti senza account con
+`qualification`. All'integrazione: l'avviso `plan_to_sign` di PLAN-4 segue `planSignerRole` (lo
+studente maggiorenne è avvisato di ogni suo piano), voce «I miei piani» / «Il mio PFI» nel menu
+dello studente (prima non c'era), data della seduta nel test API spostata a 30 giorni (il
+preavviso del GLO è 5 giorni), client rigenerato. Migrazioni 0246-0247 (con il recupero di
+`role = 'self'` sulle firme del PFI già prese). Test: dominio 731, db 219 (`plan-5.test.ts`), API
+856 (`plan-5.e2e.test.ts` senza skip), web +2 e2e (Parametri, menu dello studente). Aperto:
+schermata per aggiungere componenti a un organo, studente componente di diritto del GLO, firma su
+carta dello studente maggiorenne senza account, presenti dell'approvazione letti dal vivo finché il
+verbale non è approvato, e2e web con uno studente maggiorenne (la scuola di prova non ne ha).
+
 ## 2026-11-09: avviso alla famiglia di un documento da firmare (PLAN-4)
 
 Entrato: PLAN-4. All'approvazione di una versione di PEI, PDP o PFI la notifica `plan_to_sign` va

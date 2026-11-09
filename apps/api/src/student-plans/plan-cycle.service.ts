@@ -38,7 +38,7 @@ import {
   PLAN_APPROVING_BODY,
   planDeadlines,
   planMilestones,
-  planSigners,
+  planSignerRole,
   planSignNotified,
   type StudentPlanKind,
 } from '@registro/domain';
@@ -46,7 +46,6 @@ import { and, asc, desc, eq, inArray, isNull, lte } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { meetingOf, requireBodyRole } from '../bodies/bodies.service';
 import {
-  ADMIN_ROLES,
   hasCapability,
   PRESIDENZA_ROLES,
   relationToStudent,
@@ -63,8 +62,8 @@ import { guardianMayAct } from '../common/guardians';
 import { notify } from '../common/notify';
 import { cancellationBy, cancellationOf } from '../register/cancellation';
 import type { SchoolContext } from '../school-context/school-context';
-import { planSignNoticeOf } from '../school-settings/criteria';
-import { enrollmentInYear } from './plan-queries';
+import { planSignaturePolicyOf, planSignNoticeOf } from '../school-settings/criteria';
+import { enrollmentInYear, studentIsAdult } from './plan-queries';
 
 const DEADLINE_COLUMNS = {
   peiInitial: 'peiInitialDueOn',
@@ -174,17 +173,25 @@ export class PlanCycleService {
 
   /**
    * A guardian takes an approved version (acknowledges or signs it), once; the student does it for
-   * their own PFI. Who and when are kept.
+   * their own PFI and, once of age, for every plan of theirs (`role: 'self'`); the guardians of a
+   * student of age too if the school says so (`planSignerRole`). Who, on whose behalf and when are
+   * kept.
    */
   sign(ctx: SchoolContext, planId: string, input: SignStudentPlan): Promise<CreatedResponse> {
     const id = newId('planSignature');
     return this.actions.write(ctx, async (tx) => {
       const plan = await planOf(tx, planId);
-      const relation = await relationToStudent(tx, ctx, plan.studentId, todayInItaly());
-      // The same rule as the notice (`planSigners`): who is told is who may sign.
-      const signer = relation === 'guardian' ? 'guardian' : relation === 'self' ? 'student' : null;
-      if (!signer || !planSigners(plan.kind).includes(signer))
-        throw forbidden('plan_signature_denied', 'Firma la famiglia (lo studente per il suo PFI).');
+      const today = todayInItaly();
+      const relation = await relationToStudent(tx, ctx, plan.studentId, today);
+      const adult = await studentIsAdult(tx, plan.studentId, today);
+      const role = planSignerRole(relation, plan.kind, adult, await planSignaturePolicyOf(tx));
+      if (!role)
+        throw forbidden(
+          'plan_signature_denied',
+          adult
+            ? 'Firma lo studente maggiorenne (la famiglia, se la scuola lo prevede).'
+            : 'Firma la famiglia (lo studente per il suo PFI).',
+        );
       const [approval] = await tx
         .select({ id: studentPlanApprovals.id })
         .from(studentPlanApprovals)
@@ -208,13 +215,14 @@ export class PlanCycleService {
         planId,
         userId: ctx.userId,
         kind: input.kind,
+        role,
       });
       return {
         result: { id },
         record: {
           action: 'student_plan.sign',
           targetId: planId,
-          details: { studentId: plan.studentId, kind: plan.kind, signature: input.kind },
+          details: { studentId: plan.studentId, kind: plan.kind, signature: input.kind, role },
         },
       };
     });
@@ -634,18 +642,22 @@ export class PlanCycleService {
 /**
  * Who is told of an approved version to sign (PLAN-4): the guardians who may act on the record
  * (never one excluded by a court, those of a student of age as the school decided), and the
- * student for their own PFI; nobody for a kind the school left out.
+ * student for their own PFI or, of age, for every plan (PLAN-5); nobody for a kind the school
+ * left out.
  */
 async function signersToTell(
   tx: TenantTransaction,
   studentId: string,
   kind: StudentPlanKind,
 ): Promise<string[]> {
-  const who = planSignNotified(kind, await planSignNoticeOf(tx));
-  if (who.length === 0) return [];
+  if (planSignNotified(kind, await planSignNoticeOf(tx)).length === 0) return [];
   const today = todayInItaly();
+  // Who is told is who may sign (`planSignerRole`, PLAN-5): a student of age signs every plan
+  // of theirs, their guardians only if the school keeps them among the signers.
+  const adult = await studentIsAdult(tx, studentId, today);
+  const policy = await planSignaturePolicyOf(tx);
   const result: string[] = [];
-  if (who.includes('guardian')) {
+  if (planSignerRole('guardian', kind, adult, policy)) {
     const links = await tx
       .select({ userId: guardianships.userId })
       .from(guardianships)
@@ -653,7 +665,7 @@ async function signersToTell(
     for (const { userId } of links)
       if (await guardianMayAct(tx, userId, studentId, 'record', today)) result.push(userId);
   }
-  if (who.includes('student')) {
+  if (planSignerRole('self', kind, adult, policy)) {
     const [student] = await tx
       .select({ userId: students.userId })
       .from(students)

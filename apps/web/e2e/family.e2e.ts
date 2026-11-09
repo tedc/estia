@@ -66,4 +66,20 @@ test.describe('studente', () => {
     await expect(page.getByText('Potrai scegliere da maggiorenne.')).toBeVisible();
     await expectAccessible(page);
   });
+
+  test('da minorenne apre il suo PFI dal menu, non il PEI né il PDP (PLAN-5)', async ({
+    page,
+    context,
+  }) => {
+    await signInWithSpid(context, demo().studentCookie);
+    await page.goto('/');
+    await expect(page).toHaveURL(/\/famiglia\/stu_/);
+    await expect(page.getByRole('link', { name: 'I miei piani' })).toHaveCount(0);
+    await page.getByRole('link', { name: 'Il mio PFI' }).click();
+    await expect(
+      page.getByRole('heading', { name: 'Piani personalizzati', level: 1 }),
+    ).toBeVisible();
+    await expect(page.getByRole('button', { name: /^(PEI|PDP) v\d/ })).toHaveCount(0);
+    await expectAccessible(page);
+  });
 });

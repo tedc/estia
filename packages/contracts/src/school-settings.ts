@@ -11,7 +11,7 @@ import { ANTICIPATION_SIGNATURES, SIGNATURE_CHANNELS } from './register';
 import { SUSPENSION_READINGS } from './scrutiny';
 import { DELEGATE_ROLES, STAFF_REQUEST_KINDS } from './staff-requests';
 import { ANNUAL_MINUTES_REASONS } from './student-annual-minutes';
-import { STUDENT_PLAN_KINDS } from './student-plans';
+import { ADULT_PLAN_SIGNERS, STUDENT_PLAN_KINDS } from './student-plans';
 import { SUPPORT_COURSE_KINDS } from './support';
 import { TEXTBOOK_LOAN_CRITERIA, TEXTBOOK_LOAN_MISSING_ISEE } from './textbooks';
 
@@ -678,3 +678,13 @@ export const PlanSignNoticeSettingsSchema = z.object({
     .refine((k) => new Set(k).size === k.length, 'each kind once'),
 });
 export type PlanSignNoticeSettings = z.infer<typeof PlanSignNoticeSettingsSchema>;
+
+/**
+ * Who signs the PEI, PDP and PFI of a student of age (PLAN-5): the student alone (`student`), or
+ * the student and the guardians who still see their record (`student_and_guardians`, the starting
+ * value). The student of age always signs their own plans.
+ */
+export const PlanSignatureSettingsSchema = z.object({
+  adultSigners: z.enum(ADULT_PLAN_SIGNERS),
+});
+export type PlanSignatureSettings = z.infer<typeof PlanSignatureSettingsSchema>;

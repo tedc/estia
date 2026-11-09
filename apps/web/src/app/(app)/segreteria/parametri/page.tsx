@@ -31,6 +31,7 @@ import { NoteCategoriesBlock } from './note-categories-block';
 import { NotificationDefaultsBlock } from './notification-defaults-block';
 import { PersonalMinutesBlock } from './personal-minutes-block';
 import { PlanSignNoticeBlock } from './plan-sign-notice-block';
+import { PlanSignatureSettingsBlock } from './plan-signature-settings-block';
 import { PreservationSettingsBlock } from './preservation-settings-block';
 import { PushSettingsBlock } from './push-settings-block';
 import { RecoveryOptOutBlock } from './recovery-opt-out-block';
@@ -478,6 +479,7 @@ export default function SchoolSettingsPage() {
           )}
         </Block>
         <PlanSignNoticeBlock />
+        <PlanSignatureSettingsBlock />
         <NotificationDefaultsBlock />
         <PushSettingsBlock />
         <MeetingReminderBlock />

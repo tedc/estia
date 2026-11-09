@@ -889,6 +889,7 @@ export interface Paths {
           id: string;
           userId: string | null;
           displayName: string;
+          qualification: string | null;
           role: 'chair' | 'secretary' | 'teacher' | 'parent_rep' | 'student_rep' | 'staff_rep' | 'member' | (string & {});
           present: boolean | null;
           justified: boolean;
@@ -941,6 +942,7 @@ export interface Paths {
         id: string | null;
         userId: string | null;
         displayName: string;
+        qualification: string | null;
         role: 'chair' | 'secretary' | 'teacher' | 'parent_rep' | 'student_rep' | 'staff_rep' | 'member' | (string & {});
         byRight: boolean;
       }>;
@@ -954,6 +956,7 @@ export interface Paths {
       body: {
         userId?: string;
         displayName: string;
+        qualification?: string;
         role: 'chair' | 'secretary' | 'teacher' | 'parent_rep' | 'student_rep' | 'staff_rep' | 'member';
         startsOn: string;
         endsOn?: string;
@@ -985,6 +988,7 @@ export interface Paths {
           id: string;
           userId: string | null;
           displayName: string;
+          qualification: string | null;
           role: 'chair' | 'secretary' | 'teacher' | 'parent_rep' | 'student_rep' | 'staff_rep' | 'member' | (string & {});
           present: boolean | null;
           justified: boolean;
@@ -7410,6 +7414,26 @@ export interface Paths {
       response: unknown;
     };
   };
+  '/school/plan-signature-settings': {
+    get: {
+      operationId: 'SchoolSettingsController_planSignatures';
+      path: Record<string, never>;
+      query: Record<string, never>;
+      body: never;
+      response: {
+        adultSigners: 'student' | 'student_and_guardians' | (string & {});
+      };
+    };
+    post: {
+      operationId: 'SchoolSettingsController_updatePlanSignatures';
+      path: Record<string, never>;
+      query: Record<string, never>;
+      body: {
+        adultSigners: 'student' | 'student_and_guardians';
+      };
+      response: unknown;
+    };
+  };
   '/school/preservation-settings': {
     get: {
       operationId: 'SchoolSettingsController_preservation';
@@ -9698,11 +9722,18 @@ export interface Paths {
           approvedBy: string;
           approvedByName: string;
           recordedAt: string;
+          presentMembers: Array<{
+            userId: string | null;
+            displayName: string;
+            role: 'chair' | 'secretary' | 'teacher' | 'parent_rep' | 'student_rep' | 'staff_rep' | 'member' | (string & {});
+            qualification: string | null;
+          }>;
         } | null;
         signatures: Array<{
           userId: string;
           displayName: string;
           kind: 'acknowledged' | 'signed' | (string & {});
+          role: 'guardian' | 'self' | (string & {});
           signedAt: string;
         }>;
         inForce: boolean;
@@ -10494,11 +10525,18 @@ export interface Paths {
           approvedBy: string;
           approvedByName: string;
           recordedAt: string;
+          presentMembers: Array<{
+            userId: string | null;
+            displayName: string;
+            role: 'chair' | 'secretary' | 'teacher' | 'parent_rep' | 'student_rep' | 'staff_rep' | 'member' | (string & {});
+            qualification: string | null;
+          }>;
         } | null;
         signatures: Array<{
           userId: string;
           displayName: string;
           kind: 'acknowledged' | 'signed' | (string & {});
+          role: 'guardian' | 'self' | (string & {});
           signedAt: string;
         }>;
         inForce: boolean;

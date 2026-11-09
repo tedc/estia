@@ -3180,3 +3180,30 @@ Da verificare: se la famiglia va avvisata a ogni fase (iniziale, verifica interm
 finale) o solo alla prima (oggi a ogni approvazione, perché ogni versione approvata si firma; se
 serve, è un'altra opzione dello stesso gruppo); se lo studente maggiorenne debba firmare, e quindi
 essere avvisato, anche il suo PEI o PDP (oggi solo il PFI: cambiarlo tocca `planSigners`).
+
+## 2026-11-08 — Firma del piano dello studente maggiorenne e presenti del GLO (PLAN-5)
+
+Lo studente maggiorenne legge e firma da sé ogni suo piano (PEI, PDP, PFI): la firma ha
+`role: 'self'` in `student_plan_signatures`, quella dei genitori `role: 'guardian'`. Se firmano
+anche i genitori di un maggiorenne lo decide la scuola (`schools.adult_plan_signers`:
+`student` oppure `student_and_guardians`, all'inizio il secondo, che conserva quello che il
+registro faceva prima); firmano comunque solo i genitori che vedono ancora il registro del figlio
+(scelta dello studente, FAM-1, e regola della scuola). La regola è nel dominio
+(`planSignerRole`), la scelta in `/school/plan-signature-settings`. All'integrazione con PLAN-4
+anche l'avviso `plan_to_sign` usa `planSignerRole` (prima `planSigners`, che non conosce l'età):
+chi è avvisato resta chi può firmare, quindi lo studente maggiorenne è avvisato di ogni suo piano
+e i suoi genitori solo se la scuola li tiene tra chi firma. Nel menu dello studente la pagina dei
+piani compare come «I miei piani» (da minorenne «Il mio PFI»): l'API decide che cosa legge.
+
+I presenti all'approvazione di un PEI non si copiano: sono i presenti registrati nella riunione
+che l'ha approvato (`meeting_attendance`, bloccata con il verbale approvato), compresi i
+componenti senza account. Questi hanno nome e `qualification` («Specialista ASL») in
+`body_members`, ripresa nelle presenze alla convocazione: non serviva una tabella nuova, perché
+`body_members.user_id` era già facoltativo. La migrazione 0247 assegna `role = 'self'` alle firme
+già prese dallo studente sul suo PFI prima della colonna.
+
+**Da verificare**: chi firma il PEI di uno studente maggiorenne (D.I. 182/2020, art. 3 e
+modello di PEI; c.c., art. 2): senza amministratore di sostegno o tutore, la capacità è dello
+studente e i genitori non hanno più la responsabilità genitoriale; con un amministratore di
+sostegno o un tutore firma lui (oggi è un `guardian` con relazione `legal_guardian`). Se la
+lettura è questa, il valore iniziale giusto sarebbe `student`.

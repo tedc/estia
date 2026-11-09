@@ -10,7 +10,7 @@ export default function FamilyPlanPage() {
     <>
       <h1 className="title">Piani personalizzati</h1>
       <p className="subtitle">
-        Documento riservato: lo vedono la famiglia e i docenti della classe.
+        Documento riservato: lo vedono la famiglia, lo studente e i docenti della classe.
       </p>
       <PlanView studentId={sid} kinds={['pei', 'pdp', 'pfi']} />
     </>

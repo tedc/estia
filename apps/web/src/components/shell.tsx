@@ -438,8 +438,20 @@ function navigation(session: Session, todo: number | null): NavGroup[] {
           { href: `${base}/agenda`, label: 'Agenda e compiti' },
           { href: `${base}/orario`, label: 'Orario' },
           ...(s.relation === 'guardian' ? [{ href: `${base}/colloqui`, label: 'Colloqui' }] : []),
-          ...(s.relation === 'guardian'
-            ? [{ href: `${base}/piano`, label: 'PEI, PDP e PFI' }]
+          // The API narrows what each one reads: the guardians every plan, the student their PFI
+          // and, of age, every plan of theirs (PLAN-5).
+          ...(s.relation === 'guardian' || s.relation === 'self'
+            ? [
+                {
+                  href: `${base}/piano`,
+                  label:
+                    s.relation === 'guardian'
+                      ? 'PEI, PDP e PFI'
+                      : s.isAdult
+                        ? 'I miei piani'
+                        : 'Il mio PFI',
+                },
+              ]
             : []),
           ...(s.relation === 'guardian' ? [{ href: `${base}/pagamenti`, label: 'Pagamenti' }] : []),
           { href: `${base}/pagelle`, label: 'Pagelle' },

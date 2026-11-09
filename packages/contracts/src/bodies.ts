@@ -38,6 +38,8 @@ export const CreateBodySchema = z.object({
 export const AddBodyMemberSchema = z.object({
   userId: idOf('user').optional(),
   displayName: z.string().trim().min(2).max(200),
+  /** What a member without an account is there as: «Specialista ASL», «Esperto esterno». */
+  qualification: z.string().trim().min(2).max(200).optional(),
   role: z.enum(BODY_MEMBER_ROLES),
   startsOn: DateSchema,
   endsOn: DateSchema.optional(),
@@ -58,6 +60,7 @@ export const BodyMemberSchema = z.object({
   id: z.string().nullable(),
   userId: z.string().nullable(),
   displayName: z.string(),
+  qualification: z.string().nullable(),
   role: z.enum(BODY_MEMBER_ROLES),
   byRight: z.boolean(),
 });
@@ -141,6 +144,7 @@ export const BodyMeetingSchema = z.object({
       id: z.string(),
       userId: z.string().nullable(),
       displayName: z.string(),
+      qualification: z.string().nullable(),
       role: z.enum(BODY_MEMBER_ROLES),
       present: z.boolean().nullable(),
       justified: z.boolean(),

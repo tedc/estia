@@ -138,6 +138,11 @@ describe.skipIf(!HAS_TEST_DATABASE)('school criteria, end to end', () => {
       { mode: 'service', sendsEmptyDays: true, deadlineWorkingDays: 1, workingSaturday: false },
       { mode: 'manual', sendsEmptyDays: false, deadlineWorkingDays: 2, workingSaturday: true },
     ],
+    [
+      'plan-signature-settings',
+      { adultSigners: 'student_and_guardians' },
+      { adultSigners: 'student' },
+    ],
   ] as const;
 
   it('reads the defaults of the law and the usual practice', async () => {
