@@ -3,6 +3,7 @@ import { ASSESSMENT_KINDS, ASSESSMENT_PAPER_RELEASES } from './agenda';
 import { PUBLIC_NOTICE_KINDS, TransparencySlugSchema } from './albo';
 import { BODY_KINDS } from './bodies';
 import { ClockSchema } from './common';
+import { NOTE_ACKNOWLEDGEMENT_SCOPES } from './discipline';
 import { RoleSchema } from './me';
 import { PUSH_DETAILS } from './notifications';
 import { STAFF_ASSIGNMENT_KINDS } from './organization';
@@ -763,3 +764,18 @@ export const RefundSettingsSchema = z.object({
   transferReferenceRequired: z.boolean(),
 });
 export type RefundSettings = z.infer<typeof RefundSettingsSchema>;
+
+/**
+ * Disciplinary measures and notes between paper and register (HYB-8), as the school decides for
+ * each step: `register`, `paper` or `both` (the starting value, either one counts). The notice of
+ * a measure (in the register, or the letter with the receipt signed); the appeal to the organo di
+ * garanzia (in the register, or on paper and by PEC recorded by the office); the «visto» of a note
+ * (in the register, or signed on the diary), for the notes `noteAcknowledgementScope` says.
+ */
+export const DisciplinePaperSettingsSchema = z.object({
+  measureNotice: ActChannelSchema,
+  appeal: ActChannelSchema,
+  noteAcknowledgement: ActChannelSchema,
+  noteAcknowledgementScope: z.enum(NOTE_ACKNOWLEDGEMENT_SCOPES),
+});
+export type DisciplinePaperSettings = z.infer<typeof DisciplinePaperSettingsSchema>;

@@ -7,6 +7,9 @@ import {
   consentForms,
   consentPaperAnswers,
   consentRequests,
+  disciplinaryAppeals,
+  disciplinaryMeasureDeliveries,
+  disciplinaryMeasures,
   earlyExitRequests,
   homeworkAssignments,
   justifications,
@@ -317,6 +320,45 @@ export async function requireOwnerAccess(
       // (HYB-2); the families and the teachers see the answer, not the sheet.
       if (isAdmin(ctx)) return;
       throw denied();
+    }
+    case 'disciplinary_measure_delivery': {
+      const [row] = await tx
+        .select({
+          studentId: disciplinaryMeasures.studentId,
+          cancelledAt: disciplinaryMeasureDeliveries.cancelledAt,
+        })
+        .from(disciplinaryMeasureDeliveries)
+        .innerJoin(
+          disciplinaryMeasures,
+          eq(disciplinaryMeasures.id, disciplinaryMeasureDeliveries.measureId),
+        )
+        .where(eq(disciplinaryMeasureDeliveries.id, ownerId));
+      if (!row) throw missing();
+      // The receipt signed by the family (HYB-8): seen like the measure, attached by who keeps
+      // the special data while it stands.
+      if (mode === 'read') {
+        await specialRelation(tx, ctx, row.studentId, today);
+        return;
+      }
+      if (!hasCapability(ctx, 'students.special')) throw denied();
+      if (row.cancelledAt)
+        throw unprocessable('delivery_cancelled', 'La consegna è stata annullata.');
+      return;
+    }
+    case 'disciplinary_appeal': {
+      const [row] = await tx
+        .select({ studentId: disciplinaryMeasures.studentId, via: disciplinaryAppeals.via })
+        .from(disciplinaryAppeals)
+        .innerJoin(disciplinaryMeasures, eq(disciplinaryMeasures.id, disciplinaryAppeals.measureId))
+        .where(eq(disciplinaryAppeals.id, ownerId));
+      if (!row) throw missing();
+      // The paper or PEC of an appeal recorded by the office (HYB-8): seen like the measure.
+      if (mode === 'read') {
+        await specialRelation(tx, ctx, row.studentId, today);
+        return;
+      }
+      if (!hasCapability(ctx, 'students.special') || row.via === 'register') throw denied();
+      return;
     }
     case 'substitution_sheet': {
       const [row] = await tx

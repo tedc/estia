@@ -608,13 +608,13 @@ export interface Paths {
       operationId: 'AttachmentsController_list';
       path: Record<string, never>;
       query: {
-        ownerKind: 'communication' | 'homework' | 'consent_form' | 'student_plan' | 'scrutiny_minutes' | 'school_document' | 'meeting_minutes' | 'protocol_entry' | 'public_notice' | 'transparency_item' | 'public_notice_original' | 'assessment' | 'staff_request' | 'substitution_sheet' | 'consent_paper_answer' | 'circular_sheet' | 'justification' | 'pickup_delegation' | 'standing_permission_request' | 'early_exit_request' | 'meeting_attendance_sheet' | 'meeting_minutes_paper' | 'scrutiny_minutes_paper' | 'scrutiny_board_paper';
+        ownerKind: 'communication' | 'homework' | 'consent_form' | 'student_plan' | 'scrutiny_minutes' | 'school_document' | 'meeting_minutes' | 'protocol_entry' | 'public_notice' | 'transparency_item' | 'public_notice_original' | 'assessment' | 'staff_request' | 'substitution_sheet' | 'consent_paper_answer' | 'circular_sheet' | 'justification' | 'pickup_delegation' | 'standing_permission_request' | 'early_exit_request' | 'meeting_attendance_sheet' | 'meeting_minutes_paper' | 'scrutiny_minutes_paper' | 'scrutiny_board_paper' | 'disciplinary_measure_delivery' | 'disciplinary_appeal';
         ownerId: string;
       };
       body: never;
       response: Array<{
         id: string;
-        ownerKind: 'communication' | 'homework' | 'consent_form' | 'student_plan' | 'scrutiny_minutes' | 'school_document' | 'meeting_minutes' | 'protocol_entry' | 'public_notice' | 'transparency_item' | 'public_notice_original' | 'assessment' | 'staff_request' | 'substitution_sheet' | 'consent_paper_answer' | 'circular_sheet' | 'justification' | 'pickup_delegation' | 'standing_permission_request' | 'early_exit_request' | 'meeting_attendance_sheet' | 'meeting_minutes_paper' | 'scrutiny_minutes_paper' | 'scrutiny_board_paper' | (string & {});
+        ownerKind: 'communication' | 'homework' | 'consent_form' | 'student_plan' | 'scrutiny_minutes' | 'school_document' | 'meeting_minutes' | 'protocol_entry' | 'public_notice' | 'transparency_item' | 'public_notice_original' | 'assessment' | 'staff_request' | 'substitution_sheet' | 'consent_paper_answer' | 'circular_sheet' | 'justification' | 'pickup_delegation' | 'standing_permission_request' | 'early_exit_request' | 'meeting_attendance_sheet' | 'meeting_minutes_paper' | 'scrutiny_minutes_paper' | 'scrutiny_board_paper' | 'disciplinary_measure_delivery' | 'disciplinary_appeal' | (string & {});
         ownerId: string;
         filename: string;
         contentType: string;
@@ -633,14 +633,14 @@ export interface Paths {
       operationId: 'AttachmentsController_upload';
       path: Record<string, never>;
       query: {
-        ownerKind: 'communication' | 'homework' | 'consent_form' | 'student_plan' | 'scrutiny_minutes' | 'school_document' | 'meeting_minutes' | 'protocol_entry' | 'public_notice' | 'transparency_item' | 'public_notice_original' | 'assessment' | 'staff_request' | 'substitution_sheet' | 'consent_paper_answer' | 'circular_sheet' | 'justification' | 'pickup_delegation' | 'standing_permission_request' | 'early_exit_request' | 'meeting_attendance_sheet' | 'meeting_minutes_paper' | 'scrutiny_minutes_paper' | 'scrutiny_board_paper';
+        ownerKind: 'communication' | 'homework' | 'consent_form' | 'student_plan' | 'scrutiny_minutes' | 'school_document' | 'meeting_minutes' | 'protocol_entry' | 'public_notice' | 'transparency_item' | 'public_notice_original' | 'assessment' | 'staff_request' | 'substitution_sheet' | 'consent_paper_answer' | 'circular_sheet' | 'justification' | 'pickup_delegation' | 'standing_permission_request' | 'early_exit_request' | 'meeting_attendance_sheet' | 'meeting_minutes_paper' | 'scrutiny_minutes_paper' | 'scrutiny_board_paper' | 'disciplinary_measure_delivery' | 'disciplinary_appeal';
         ownerId: string;
         filename: string;
       };
       body: Blob | ArrayBuffer | Uint8Array;
       response: {
         id: string;
-        ownerKind: 'communication' | 'homework' | 'consent_form' | 'student_plan' | 'scrutiny_minutes' | 'school_document' | 'meeting_minutes' | 'protocol_entry' | 'public_notice' | 'transparency_item' | 'public_notice_original' | 'assessment' | 'staff_request' | 'substitution_sheet' | 'consent_paper_answer' | 'circular_sheet' | 'justification' | 'pickup_delegation' | 'standing_permission_request' | 'early_exit_request' | 'meeting_attendance_sheet' | 'meeting_minutes_paper' | 'scrutiny_minutes_paper' | 'scrutiny_board_paper' | (string & {});
+        ownerKind: 'communication' | 'homework' | 'consent_form' | 'student_plan' | 'scrutiny_minutes' | 'school_document' | 'meeting_minutes' | 'protocol_entry' | 'public_notice' | 'transparency_item' | 'public_notice_original' | 'assessment' | 'staff_request' | 'substitution_sheet' | 'consent_paper_answer' | 'circular_sheet' | 'justification' | 'pickup_delegation' | 'standing_permission_request' | 'early_exit_request' | 'meeting_attendance_sheet' | 'meeting_minutes_paper' | 'scrutiny_minutes_paper' | 'scrutiny_board_paper' | 'disciplinary_measure_delivery' | 'disciplinary_appeal' | (string & {});
         ownerId: string;
         filename: string;
         contentType: string;
@@ -3529,6 +3529,17 @@ export interface Paths {
       response: unknown;
     };
   };
+  '/disciplinary-measures/{id}/acknowledgement': {
+    post: {
+      operationId: 'DisciplinePaperController_acknowledgeMeasure';
+      path: {
+        id: string;
+      };
+      query: Record<string, never>;
+      body: never;
+      response: unknown;
+    };
+  };
   '/disciplinary-measures/{id}/appeals': {
     get: {
       operationId: 'DisciplineController_appeals';
@@ -3542,6 +3553,8 @@ export interface Paths {
         measureId: string;
         filedOn: string;
         filedBy: string;
+        via: string;
+        signerName: string | null;
         grounds: string;
         outcome: ('accepted' | 'rejected' | (string & {})) | null;
         decidedOn: string | null;
@@ -3574,6 +3587,50 @@ export interface Paths {
       query: Record<string, never>;
       body: {
         reason: string;
+      };
+      response: unknown;
+    };
+  };
+  '/disciplinary-measures/{id}/delivery': {
+    post: {
+      operationId: 'DisciplinePaperController_recordDelivery';
+      path: {
+        id: string;
+      };
+      query: Record<string, never>;
+      body: {
+        deliveredOn: string;
+        guardianUserId?: string;
+        signerName?: string;
+      };
+      response: unknown;
+    };
+  };
+  '/disciplinary-measures/{id}/delivery/cancel': {
+    post: {
+      operationId: 'DisciplinePaperController_cancelDelivery';
+      path: {
+        id: string;
+      };
+      query: Record<string, never>;
+      body: {
+        reason: string;
+      };
+      response: unknown;
+    };
+  };
+  '/disciplinary-measures/{id}/paper-appeals': {
+    post: {
+      operationId: 'DisciplinePaperController_recordPaperAppeal';
+      path: {
+        id: string;
+      };
+      query: Record<string, never>;
+      body: {
+        filedOn: string;
+        via: 'paper' | 'pec';
+        signerName: string;
+        grounds: string;
       };
       response: unknown;
     };
@@ -5684,6 +5741,19 @@ export interface Paths {
       response: unknown;
     };
   };
+  '/notes/{id}/acknowledgement': {
+    post: {
+      operationId: 'DisciplinePaperController_acknowledgeNote';
+      path: {
+        id: string;
+      };
+      query: Record<string, never>;
+      body: {
+        studentId: string;
+      };
+      response: unknown;
+    };
+  };
   '/notes/{id}/cancel': {
     post: {
       operationId: 'RegisterController_cancelNote';
@@ -5692,6 +5762,33 @@ export interface Paths {
       };
       query: Record<string, never>;
       body: {
+        reason: string;
+      };
+      response: unknown;
+    };
+  };
+  '/notes/{id}/paper-acknowledgement': {
+    post: {
+      operationId: 'DisciplinePaperController_markNoteOnPaper';
+      path: {
+        id: string;
+      };
+      query: Record<string, never>;
+      body: {
+        studentId: string;
+      };
+      response: unknown;
+    };
+  };
+  '/notes/{id}/paper-acknowledgement/cancel': {
+    post: {
+      operationId: 'DisciplinePaperController_cancelNoteOnPaper';
+      path: {
+        id: string;
+      };
+      query: Record<string, never>;
+      body: {
+        studentId: string;
         reason: string;
       };
       response: unknown;
@@ -7893,6 +7990,32 @@ export interface Paths {
         tieRule: 'chair_prevails' | 'rejected';
         blankBallotsRule?: 'not_counted' | 'counted';
         publicRegisterFor?: Array<'class_council' | 'teachers_board' | 'department' | 'school_council' | 'executive_board' | 'guarantee_body' | 'committee' | 'glo'>;
+      };
+      response: unknown;
+    };
+  };
+  '/school/discipline-paper-settings': {
+    get: {
+      operationId: 'SchoolSettingsController_disciplinePaper';
+      path: Record<string, never>;
+      query: Record<string, never>;
+      body: never;
+      response: {
+        measureNotice: 'register' | 'paper' | 'both' | (string & {});
+        appeal: 'register' | 'paper' | 'both' | (string & {});
+        noteAcknowledgement: 'register' | 'paper' | 'both' | (string & {});
+        noteAcknowledgementScope: 'none' | 'disciplinary' | 'all' | (string & {});
+      };
+    };
+    post: {
+      operationId: 'SchoolSettingsController_updateDisciplinePaper';
+      path: Record<string, never>;
+      query: Record<string, never>;
+      body: {
+        measureNotice: 'register' | 'paper' | 'both';
+        appeal: 'register' | 'paper' | 'both';
+        noteAcknowledgement: 'register' | 'paper' | 'both';
+        noteAcknowledgementScope: 'none' | 'disciplinary' | 'all';
       };
       response: unknown;
     };
@@ -11360,6 +11483,69 @@ export interface Paths {
           reason: string;
         } | null;
       }>;
+    };
+  };
+  '/students/{id}/discipline-acknowledgements': {
+    get: {
+      operationId: 'DisciplinePaperController_forStudent';
+      path: {
+        id: string;
+      };
+      query: Record<string, never>;
+      body: never;
+      response: {
+        channels: {
+          measureNotice: 'register' | 'paper' | 'both' | (string & {});
+          appeal: 'register' | 'paper' | 'both' | (string & {});
+          noteAcknowledgement: 'register' | 'paper' | 'both' | (string & {});
+        };
+        measures: Array<{
+          measureId: string;
+          progress: {
+            where: string | null;
+            at: string | null;
+            askInRegister: boolean;
+            signOnPaper: boolean;
+          };
+          views: Array<{
+            userId: string;
+            at: string;
+          }>;
+          delivery: {
+            id: string;
+            recordedAt: string;
+            recordedBy: string;
+            deliveredOn: string;
+            signerName: string;
+            guardianUserId: string | null;
+          } | null;
+          appeal: {
+            id: string;
+            filedOn: string;
+            via: string;
+            decided: boolean;
+          } | null;
+        }>;
+        notes: Array<{
+          noteId: string;
+          asked: boolean;
+          progress: {
+            where: string | null;
+            at: string | null;
+            askInRegister: boolean;
+            signOnPaper: boolean;
+          };
+          views: Array<{
+            userId: string;
+            at: string;
+          }>;
+          paper: {
+            id: string;
+            recordedAt: string;
+            recordedBy: string;
+          } | null;
+        }>;
+      };
     };
   };
   '/students/{id}/early-exit-requests': {

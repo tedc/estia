@@ -68,6 +68,8 @@ import { DeliberationsController } from './deliberations/deliberations.controlle
 import { DeliberationsService } from './deliberations/deliberations.service';
 import { DisciplineController } from './discipline/discipline.controller';
 import { DisciplineService } from './discipline/discipline.service';
+import { DisciplinePaperController } from './discipline/discipline-paper.controller';
+import { DisciplinePaperService } from './discipline/discipline-paper.service';
 import { DocumentsController } from './documents/documents.controller';
 import { DocumentsService } from './documents/documents.service';
 import { FamiliesController } from './families/families.controller';
@@ -229,6 +231,7 @@ export class AppModule implements OnApplicationShutdown {
         ArrangementsController,
         ClassEventsController,
         DisciplineController,
+        DisciplinePaperController,
         MandatoryHoursController,
         SafetyController,
         CalendarController,
@@ -328,6 +331,7 @@ export class AppModule implements OnApplicationShutdown {
         ArrangementsService,
         ClassEventsService,
         DisciplineService,
+        DisciplinePaperService,
         MandatoryHoursService,
         SafetyService,
         CalendarService,

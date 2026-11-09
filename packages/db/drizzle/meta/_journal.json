@@ -1898,6 +1898,20 @@
       "when": 1794198677588,
       "tag": "0270_hyb_7_collegial_signatures_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 271,
+      "version": "7",
+      "when": 1794199199898,
+      "tag": "0271_hyb_8_discipline_paper",
+      "breakpoints": true
+    },
+    {
+      "idx": 272,
+      "version": "7",
+      "when": 1794199209494,
+      "tag": "0272_hyb_8_discipline_paper_rls",
+      "breakpoints": true
     }
   ]
 }

@@ -183,6 +183,21 @@ describe.skipIf(!HAS_TEST_DATABASE)('school criteria, end to end', () => {
       { attendance: 'both', minutes: 'both', board: 'both', boardTeachersSign: true },
       { attendance: 'register', minutes: 'register', board: 'paper', boardTeachersSign: false },
     ],
+    [
+      'discipline-paper-settings',
+      {
+        measureNotice: 'both',
+        appeal: 'both',
+        noteAcknowledgement: 'both',
+        noteAcknowledgementScope: 'disciplinary',
+      },
+      {
+        measureNotice: 'paper',
+        appeal: 'register',
+        noteAcknowledgement: 'paper',
+        noteAcknowledgementScope: 'all',
+      },
+    ],
   ] as const;
 
   it('reads the defaults of the law and the usual practice', async () => {

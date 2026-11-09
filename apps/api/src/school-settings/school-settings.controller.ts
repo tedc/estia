@@ -29,6 +29,8 @@ import {
   DelegationSettingsSchema,
   type DeliberationSettings,
   DeliberationSettingsSchema,
+  type DisciplinePaperSettings,
+  DisciplinePaperSettingsSchema,
   type EmergencyProtocolSettings,
   EmergencyProtocolSettingsSchema,
   type ExtraHoursSettings,
@@ -150,6 +152,7 @@ import {
   DEFAULT_STAFF_CERTIFICATES,
   DELEGATIONS,
   DELIBERATIONS,
+  DISCIPLINE_PAPER,
   EMERGENCY_PROTOCOL,
   EXTRA_HOURS,
   FAMILY_ACTS,
@@ -1044,5 +1047,20 @@ export class SchoolSettingsController {
     body: CollegialSignatureSettings,
   ) {
     return this.settings.updateCriteria(ctx, COLLEGIAL_SIGNATURES, body);
+  }
+
+  /** Discipline and notes: notice, appeal and «visto» in the register, on paper, or both (HYB-8). */
+  @Get('discipline-paper-settings')
+  @ApiOkResponse({ schema: openApiSchema(DisciplinePaperSettingsSchema) })
+  disciplinePaper(@CurrentSchool() ctx: SchoolContext) {
+    return this.settings.criteria(ctx, DISCIPLINE_PAPER);
+  }
+
+  @Post('discipline-paper-settings')
+  updateDisciplinePaper(
+    @CurrentSchool() ctx: SchoolContext,
+    @Body(new ZodValidationPipe(DisciplinePaperSettingsSchema)) body: DisciplinePaperSettings,
+  ) {
+    return this.settings.updateCriteria(ctx, DISCIPLINE_PAPER, body);
   }
 }

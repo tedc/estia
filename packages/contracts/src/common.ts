@@ -161,6 +161,8 @@ export const ID_PREFIX = {
   tripCompanionPaperCommitment: 'tcp',
   standingPermissionRequest: 'spq',
   earlyExitRequest: 'exq',
+  disciplinaryMeasureDelivery: 'dmd',
+  notePaperAcknowledgement: 'npa',
 } as const;
 
 /** A public id of one entity, e.g. `idOf('student')` accepts `stu_…` only. */

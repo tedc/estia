@@ -175,6 +175,8 @@ export const ID_PREFIXES = {
   tripCompanionPaperCommitment: 'tcp',
   standingPermissionRequest: 'spq',
   earlyExitRequest: 'exq',
+  disciplinaryMeasureDelivery: 'dmd',
+  notePaperAcknowledgement: 'npa',
 } as const;
 
 export type IdEntity = keyof typeof ID_PREFIXES;

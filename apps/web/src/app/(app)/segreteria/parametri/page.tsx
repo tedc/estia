@@ -25,6 +25,7 @@ import { CollegialSignaturesBlock } from './collegial-signatures-block';
 import { CommunicationSettingsBlock } from './communication-settings-block';
 import { DelegationSettingsBlock } from './delegation-settings-block';
 import { DeliberationSettingsBlock } from './deliberation-settings-block';
+import { DisciplinePaperBlock } from './discipline-paper-block';
 import { EmergencyProtocolBlock } from './emergency-protocol-block';
 import { FamilyActsBlock } from './family-acts-block';
 import { JustificationSettingsBlock } from './justification-settings-block';
@@ -497,6 +498,7 @@ export default function SchoolSettingsPage() {
         <MeetingReminderBlock />
         <PreservationSettingsBlock />
         <NoteCategoriesBlock />
+        <DisciplinePaperBlock />
         <DeliberationSettingsBlock />
         <CollegialSignaturesBlock />
         <ScrutinySettingsBlock />

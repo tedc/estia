@@ -3486,3 +3486,26 @@ tabellone (`teachers_do_not_sign`), non solo la vista. Le presenze per punto di 
 a `source`. Da verificare: se una firma «con un tocco» basti per verbali e tabellone o serva una
 firma elettronica qualificata o avanzata (CAD art. 20-21); chi firma come segretario quando l'organo
 non ne ha uno nominato.
+
+### 2026-11-08 — Provvedimenti e note tra carta e registro (HYB-8)
+
+Sopra i mattoni di HYB-1, la scuola sceglie in «Parametri» (presidenza) per tre passi — la
+comunicazione del provvedimento alla famiglia, il ricorso all'organo di garanzia, il «visto»
+delle note — se si fanno nel registro, su carta o in tutti e due i modi (all'inizio tutti e due:
+vale l'uno o l'altro), e quali note chiedono il «visto» (nessuna, le disciplinari, tutte quelle
+che la famiglia vede; all'inizio le disciplinari, quelle che di solito si fanno firmare sul
+diario). Nel registro la presa visione è una riga per persona con data e ora, che non si cambia
+(`disciplinary_measure_views`, `note_views`, come `communication_recipients.read_at`); la
+prende un genitore che può agire sul libretto o lo studente maggiorenne. Su carta la segreteria
+(chi ha `students.special`) stampa la lettera con la ricevuta e registra «consegnato e firmato»
+con il giorno e chi ha firmato (un genitore dell'elenco o un nome scritto), annullabile con
+motivo e con la scansione facoltativa; registra i ricorsi arrivati su carta o via PEC con il
+giorno di presentazione, che è quello che conta per il termine di `checkAppeal`, non il giorno in
+cui si registra. Il «visto firmato sul diario» lo segna un docente della classe. Una presa visione
+nel registro vince sulla carta e resta mostrata anche se poi la scuola sceglie solo la carta. La
+notifica del provvedimento alla famiglia resta com'era, qualunque sia la scelta. Il termine del
+ricorso continua a contare dalla decisione (REG-8 deciderà se dalla comunicazione).
+All'integrazione (9/11): migrazioni 0271-0272, SQL generato uguale a quello atteso. Da verificare:
+termine del ricorso dalla comunicazione (DPR 249/1998, art. 5) invece che dalla decisione, e i 15
+giorni come parametro della scuola (REG-8); «visto» chiesto all'inizio solo per le note
+disciplinari; lo studente minorenne non conferma per la famiglia; la lettera non dice i giorni.

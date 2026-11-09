@@ -18,7 +18,13 @@ Titillium Web, colori del Ministero (`#0066CC`, `#003366`), icone Phosphor, cont
 su React Aria in tutte le schermate (`apps/web/src/components/fields.tsx`; negli e2e `pick`,
 `fillDate`, `fillTime` di `apps/web/e2e/fixtures.ts`). Dettagli: `docs/ui-design.md`.
 
-Migrazioni fino a 0270 (HYB-7 fatta l'8/11, integrata il 9/11: organi collegiali e scrutini tra
+Migrazioni fino a 0272 (HYB-8 fatta l'8/11, integrata il 9/11: provvedimenti e note tra carta e
+registro, `discipline-paper-settings`, presa visione e «visto» nel registro, lettera con ricevuta,
+«consegnato e firmato», ricorso su carta o PEC, «visto sul diario», 0271-0272; da verificare con
+l'umano: termine del ricorso dalla comunicazione (REG-8), «visto» solo per le note disciplinari,
+il minorenne non conferma per la famiglia; aperto: ricorso dalla webapp della famiglia, schermata
+per decidere i ricorsi, promemoria dei provvedimenti senza presa visione;
+HYB-7 fatta l'8/11, integrata il 9/11: organi collegiali e scrutini tra
 carta e registro, `collegial-signature-settings`, «Sono presente» con un tocco, foglio presenze,
 firme di verbali e tabellone nel registro o «firmato su carta», la prima firma chiude il verbale;
 presidente solo chi presiede o la presidenza; 0269-0270; da verificare con l'umano: firma con un
@@ -47,10 +53,10 @@ registrati dalla segreteria, obbligo di vigilanza degli accompagnatori atteso da
 PERS-10, messe a disposizione da un modulo pubblico, 0257-0258; PAG-6, 0255-0256). Da verificare
 con l'umano (HYB-2): l'approvazione delle uscite ora aspetta l'impegno degli accompagnatori anche
 per le scuole esistenti; due firme al massimo sul tagliando; firmatari solo tra gli utenti con
-tutela. Prossime schede dei flussi ibridi: HYB-8…HYB-11, sopra `paper-or-register.ts`,
+tutela. Prossime schede dei flussi ibridi: HYB-9…HYB-11, sopra `paper-or-register.ts`,
 `apps/api/src/common/paper-records.ts` e `PrintSheet` (ricetta «Rendere ibrido un flusso» in
 `docs/contributing.md`). E2e «bozza dell'orario» di `admin.e2e.ts` rosso il 9/11, da guardare.
-`pnpm check` verde il 9/11 con il database attivo: dominio 838, db 263, api 943, web 42, client 15,
+`pnpm check` verde il 9/11 con il database attivo: dominio 853, db 269, api 954, web 45, client 15,
 script 14. E2e della webapp rilanciati l'8/11 **in dev**, contro API e web già accesi sulla
 3101/3100 (`reuseExistingServer`: la build non serve): 60 su 60 con FAM-1 (il registro sul
 telefono di `phone.e2e.ts` a volte fallisce per lo scorrimento laterale con la macchina carica:

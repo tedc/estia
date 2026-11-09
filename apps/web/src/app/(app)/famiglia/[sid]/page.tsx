@@ -30,6 +30,7 @@ import {
   todayIso,
   weekdayOf,
 } from '@/lib/format';
+import { DisciplineNotices } from './discipline-notices';
 
 /**
  * Today for a family (or the student): what to sign first, then the day at school, new grades,
@@ -286,6 +287,8 @@ export default function FamilyTodayPage() {
           comunicazioni.
         </p>
       )}
+
+      {!isSelf || me.isAdult ? <DisciplineNotices studentId={sid} notes={o.notes} /> : null}
 
       {answered.length > 0 ? (
         <section aria-labelledby="forms" style={{ marginTop: 20 }}>

@@ -320,6 +320,14 @@ export const schools = pgTable(
     bodyMinutesChannel: text('body_minutes_channel').notNull().default('both'),
     scrutinyBoardChannel: text('scrutiny_board_channel').notNull().default('both'),
     scrutinyBoardTeachersSign: boolean('scrutiny_board_teachers_sign').notNull().default(true),
+    // Disciplinary measures and notes between paper and register (HYB-8): where the family takes
+    // notice of a measure, where an appeal is presented, where the «visto» of a note is given:
+    // 'register', 'paper' or 'both' (ActChannel of the domain); which notes ask the «visto»:
+    // 'none', 'disciplinary' or 'all' (NOTE_ACKNOWLEDGEMENT_SCOPES of the domain).
+    disciplineMeasureNotice: text('discipline_measure_notice').notNull().default('both'),
+    disciplineAppeal: text('discipline_appeal').notNull().default('both'),
+    noteAcknowledgement: text('note_acknowledgement').notNull().default('both'),
+    noteAcknowledgementScope: text('note_acknowledgement_scope').notNull().default('disciplinary'),
     // How who anticipates signs the hour they do now (SUB-8): 'own_subject' (their own subject,
     // in their own role) or 'substitute' (as the substitute); ANTICIPATION_SIGNATURES of the domain.
     coverAnticipationSignature: text('cover_anticipation_signature')

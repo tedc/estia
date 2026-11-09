@@ -50,6 +50,10 @@ export const ATTACHMENT_OWNER_KINDS = [
   'scrutiny_minutes_paper',
   /** The tabellone of a scrutinio signed on paper, scanned (HYB-7): for the council. */
   'scrutiny_board_paper',
+  /** The receipt of a disciplinary measure, signed by the family on paper, scanned (HYB-8). */
+  'disciplinary_measure_delivery',
+  /** An appeal to the organo di garanzia that came on paper or by PEC, scanned (HYB-8). */
+  'disciplinary_appeal',
 ] as const;
 
 /** Query of an upload: the bytes are the body (`application/octet-stream`). */

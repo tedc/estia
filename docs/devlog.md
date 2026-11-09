@@ -1420,3 +1420,13 @@ dall'intestazione) fatto nel codice, senza e2e.
   lascia le presenze nel registro per non rompere il test del quorum. Migrazioni 0269-0270.
   `pnpm check` verde: dominio 838, db 263, api 943, web 42, client 15. Aperto: firma con SPID/CIE o
   firma qualificata, segretario della seduta scelto in riunione, e2e Playwright delle stampe.
+- 2026-11-09 — HYB-8: provvedimenti e note tra carta e registro. La scuola sceglie
+  (`GET/POST school/discipline-paper-settings`, blocco «Provvedimenti e note: registro e carta» in
+  Parametri) per presa visione, ricorso e «visto» delle note: registro, carta o tutti e due.
+  Presa visione e «visto» nel registro con data e ora (famiglia, scheda «oggi»); lettera
+  stampabile con ricevuta, «consegnato e firmato», ricorso su carta o PEC con il giorno di
+  presentazione (conta per il termine), «visto sul diario» del docente, tutti annullabili con
+  motivo; scansioni come allegati. 4 tabelle nuove, 2 colonne ai ricorsi, 4 a `schools`.
+  Migrazioni 0271-0272. `pnpm check` verde con il database: dominio 853, db 269, api 954, web 45,
+  client 15. Aperto: ricorso della famiglia dalla webapp, schermata per decidere i ricorsi,
+  promemoria dei provvedimenti senza presa visione, e2e Playwright.
