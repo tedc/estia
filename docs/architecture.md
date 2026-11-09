@@ -33,6 +33,7 @@ non ha scorciatoie. Così ogni regola, ogni permesso e ogni riga di audit valgon
 |---------|----------------------|--------------------------------------|--------------------------------------------|
 | L0      | `packages/domain`    | solo built-in di Node                | regole del registro: voti, medie, id       |
 | L0      | `packages/contracts` | solo `zod`                           | forma di richieste e risposte dell'API     |
+| L0      | `packages/client`    | solo built-in (`fetch`)              | client TypeScript generato dall'OpenAPI    |
 | L1      | `packages/db`        | `domain`                             | schema, migrazioni, RLS, `withTenant()`    |
 | L2      | `apps/api`           | `domain`, `contracts`, `db`          | endpoint, autenticazione, casi d'uso       |
 | L2      | `apps/web`           | `contracts`                          | interfaccia; legge e scrive solo via API   |
@@ -46,7 +47,8 @@ riusare ovunque: API, worker, futuri strumenti per i docenti.
 
 **Perché `contracts` è separato.** Gli schemi zod servono all'API per validare, alla webapp per
 leggere le risposte, e generano l'OpenAPI (`z.toJSONSchema(…, { target: 'openapi-3.0' })`,
-`apps/api/src/common/openapi-schema.ts`) da cui chi sviluppa su di noi genera i client.
+`apps/api/src/common/openapi-schema.ts`) da cui chi sviluppa su di noi genera i client; il
+nostro è `packages/client` (`docs/api.md` › Client TypeScript).
 
 ## Autenticazione
 

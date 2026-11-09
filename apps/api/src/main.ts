@@ -3,11 +3,12 @@ import { randomUUID } from 'node:crypto';
 import { UnsupportedMediaTypeException } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { FastifyAdapter, type NestFastifyApplication } from '@nestjs/platform-fastify';
-import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import { SwaggerModule } from '@nestjs/swagger';
 import { AppModule } from './app.module';
 import type { Auth } from './auth/auth';
 import { registerAuthRoutes } from './auth/routes';
 import { JsonLogger, type LogSink } from './common/logger';
+import { buildOpenApiDocument } from './common/openapi-document';
 import { RateLimiter } from './common/rate-limit';
 import { AUTH, LOGGER } from './common/tokens';
 import { type AppConfig, loadConfig } from './config';
@@ -108,14 +109,7 @@ export async function createApp(
     config.PUBLIC_API_URL,
   );
 
-  const openApi = new DocumentBuilder()
-    .setTitle('Registro API')
-    .setVersion(config.APP_VERSION)
-    .addCookieAuth('better-auth.session_token')
-    .addBearerAuth()
-    .addGlobalParameters({ name: 'x-school-id', in: 'header', required: false })
-    .build();
-  SwaggerModule.setup('docs', app, SwaggerModule.createDocument(app, openApi));
+  SwaggerModule.setup('docs', app, buildOpenApiDocument(app, config.APP_VERSION));
   return app;
 }
 

@@ -2,6 +2,7 @@
  * Layers (docs/architecture.md › Layers). A package may depend only on lower layers:
  *   L0 domain                pure rules, Node built-ins only
  *   L0 contracts             API schemas, zod only
+ *   L0 client                TypeScript client generated from the OpenAPI, Node built-ins only
  *   L1 db                    domain
  *   L2 api                   domain, contracts, db
  *   L2 web                   contracts only: it talks to the API, never to the database
@@ -37,6 +38,13 @@ module.exports = {
         dependencyTypesNot: ['local'],
         pathNot: ['^packages/contracts/src', 'node_modules/zod/'],
       },
+    },
+    {
+      name: 'client-stands-alone',
+      comment: 'client is for third parties: it knows the API only through its OpenAPI document.',
+      severity: 'error',
+      from: { path: '^packages/client/src' },
+      to: { dependencyTypesNot: ['core', 'local'], pathNot: '^packages/client/src' },
     },
     {
       name: 'db-below-api',

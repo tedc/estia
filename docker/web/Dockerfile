@@ -22,6 +22,7 @@ COPY apps/web/package.json apps/web/
 COPY packages/domain/package.json packages/domain/
 COPY packages/contracts/package.json packages/contracts/
 COPY packages/db/package.json packages/db/
+COPY packages/client/package.json packages/client/
 RUN pnpm install --frozen-lockfile
 COPY tsconfig.base.json ./
 COPY packages/contracts packages/contracts

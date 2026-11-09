@@ -48,17 +48,18 @@ repository su GitHub; fino ad allora si segue dalla copia locale (`memory/curren
 
 ## Comandi
 
-| Comando                                  | Cosa fa                                                    |
-|------------------------------------------|------------------------------------------------------------|
-| `pnpm check`                             | lint + typecheck + test + livelli + documenti + Dockerfile |
-| `pnpm test`                              | tutti i test (quelli RLS richiedono Postgres attivo)       |
-| `pnpm typecheck`                         | TypeScript su tutti i pacchetti                            |
-| `pnpm lint` / `pnpm format`              | Biome: controlla / formatta                                |
-| `pnpm layers`                            | verifica i livelli tra pacchetti                           |
-| `pnpm docs:check`                        | verifica che i percorsi citati nei `.md` esistano          |
-| `pnpm docker:check`                      | controlla i Dockerfile di produzione, senza Docker         |
-| `pnpm --filter @registro/db db:generate` | genera la migrazione dallo schema Drizzle                  |
-| `pnpm --filter @registro/db db:migrate`  | applica le migrazioni (come proprietario dello schema)     |
+| Comando                                   | Cosa fa                                                    |
+|-------------------------------------------|------------------------------------------------------------|
+| `pnpm check`                              | lint + typecheck + test + livelli + documenti + Dockerfile |
+| `pnpm test`                               | tutti i test (quelli RLS richiedono Postgres attivo)       |
+| `pnpm typecheck`                          | TypeScript su tutti i pacchetti                            |
+| `pnpm lint` / `pnpm format`               | Biome: controlla / formatta                                |
+| `pnpm layers`                             | verifica i livelli tra pacchetti                           |
+| `pnpm docs:check`                         | verifica che i percorsi citati nei `.md` esistano          |
+| `pnpm docker:check`                       | controlla i Dockerfile di produzione, senza Docker         |
+| `pnpm --filter @registro/db db:generate`  | genera la migrazione dallo schema Drizzle                  |
+| `pnpm --filter @registro/db db:migrate`   | applica le migrazioni (come proprietario dello schema)     |
+| `pnpm --filter @registro/client generate` | rigenera il client TypeScript dall'OpenAPI, senza database |
 
 Per lanciare i test di un solo pacchetto: `pnpm --filter @registro/domain test`, oppure dentro
 il pacchetto `pnpm exec vitest run src/grades.test.ts`.

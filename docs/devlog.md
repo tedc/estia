@@ -5,6 +5,16 @@ Breve: i dettagli stanno nei commit e nei documenti.
 
 
 
+## 2026-11-08: client TypeScript generato dall'OpenAPI (CLI-1)
+
+Entrato: CLI-1. `packages/client`, client TypeScript generato dall'OpenAPI (504 operazioni, 270
+corpi e 109 parametri di query ora descritti dagli schemi zod); `pnpm --filter @registro/client
+generate` senza database; gli allegati si caricano come byte (application/octet-stream, `Blob` o
+`Uint8Array` nel client). Test: aggiornamento di `paths.ts` senza database, 15 test del client,
+e2e `apps/api/src/common/cli-1.e2e.test.ts` contro l'API di test. Nessuna migrazione. Aperti: 250
+POST e 22 GET senza risposta descritta (`unknown` nel client), rotte di better-auth fuori
+dall'OpenAPI, pubblicazione su npm, conflitti di `paths.ts` tra schede parallele.
+
 ## 2026-11-08: Dockerfile di produzione (OPS-1)
 
 Entrato: OPS-1. Dockerfile di produzione per api (con worker e migrazioni) e web (Next.js

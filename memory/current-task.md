@@ -2,7 +2,7 @@
 
 > Stato vivo: si sovrascrive a fine sessione (`/handoff`). Solo lo stato attuale, la storia sta
 > in `docs/devlog.md`.
-> Aggiornato: 2026-11-08
+> Aggiornato: 2026-11-09
 
 ## Dove siamo
 
@@ -181,7 +181,10 @@ rischio di dispersione, da firmare dalla scuola con il DPO; la scuola sceglie ch
 nuovo di `admin.e2e.ts` con l'API accesa; aperti registrazione delle letture e informativa). OPS-1 fatta l'8/11 (Dockerfile di produzione
 per api, worker, migrazioni e web, utente `node`, `docker/compose.production.yml` con ClamAV,
 `pnpm docker:check`; costruite e avviate con Docker vero il 9/11; nessuna migrazione; aperti peso
-dell'immagine api, digest, ricetta Coolify). Gli e2e web
+dell'immagine api, digest, ricetta Coolify). CLI-1 fatta l'8/11 (client TypeScript `packages/client` generato
+dall'OpenAPI, anche per gli allegati in byte; nessuna migrazione: si resta a 0240; chi cambia le rotte rigenera
+`pnpm --filter @registro/client generate`, in conflitto si rigenera dopo il merge; aperti 272 risposte
+non descritte, better-auth, npm). Gli e2e web
 di `admin.e2e.ts` e `teacher.e2e.ts` falliscono (10) solo perché l'API sulla 3101 serve un `dist`
 delle 19:54: riavviarla. Il worker acceso va riavviato dopo la build: chiama
 la funzione nuova della 0168 e `registro_schools_with_pending_convocations()` della 0205.

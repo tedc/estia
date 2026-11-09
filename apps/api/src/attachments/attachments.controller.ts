@@ -1,5 +1,5 @@
 import { Body, Controller, Get, Param, Post, Query, Res, UseGuards } from '@nestjs/common';
-import { ApiOkResponse, ApiTags } from '@nestjs/swagger';
+import { ApiBody, ApiConsumes, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import {
   type AttachmentListQuery,
   AttachmentListQuerySchema,
@@ -28,6 +28,8 @@ export class AttachmentsController {
 
   /** The bytes as `application/octet-stream`; the type is read from the content. */
   @Post('attachments')
+  @ApiConsumes('application/octet-stream')
+  @ApiBody({ required: true, schema: { type: 'string', format: 'binary' } })
   @ApiOkResponse({ schema: openApiSchema(AttachmentSchema) })
   upload(
     @CurrentSchool() ctx: SchoolContext,

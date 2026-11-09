@@ -3094,3 +3094,21 @@ versioni allineate a `package.json`. Per l'installazione in proprio `docker/comp
 con Postgres, ClamAV e ruoli creati con password da variabili d'ambiente; Postgres si dichiara
 pronto solo via TCP (durante l'initdb il server temporaneo ascolta solo sul socket) e l'API parte
 dopo che ClamAV ha caricato le firme.
+
+## 2026-11-08 — Il client TypeScript si genera dall'OpenAPI, senza dipendenze, ed è nel repository (CLI-1)
+
+Il client (`packages/client`) si genera dal documento che l'API serve su `/docs-json`, con un
+generatore nostro di circa 260 righe invece di openapi-typescript/openapi-fetch: il documento usa
+solo la parte di JSON Schema che `z.toJSONSchema` produce, e un pacchetto senza dipendenze non
+porta catene di fornitura in un servizio da certificare. I corpi e le query validati con
+`ZodValidationPipe` entrano nell'OpenAPI dallo stesso schema zod, così il client e chi genera il
+proprio sanno cosa manda ogni rotta. `packages/client/src/paths.ts` generato è nel repository e un
+test senza database fallisce se non corrisponde al codice: chi cambia una rotta rigenera
+(`pnpm --filter @registro/client generate`). Nelle risposte i valori enumerati restano aperti
+(`| (string & {})`), perché l'API ne aggiunge e i client devono tollerarli. Gli allegati
+(`POST /attachments`) sono byte grezzi: l'OpenAPI li descrive come application/octet-stream, il
+client li accetta come `Blob`, `ArrayBuffer` o `Uint8Array` e li manda così come sono. La
+pubblicazione su npm resta da decidere.
+
+Da verificare: con più schede in parallelo `paths.ts` va in conflitto; si risolve rigenerando
+dopo il merge, mai a mano. Se pesa troppo, l'alternativa è non versionarlo e generarlo nel `build`.
