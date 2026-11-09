@@ -2,6 +2,7 @@ import {
   assessments,
   attachments,
   attendanceEvents,
+  classDaySheets,
   communicationRecipients,
   communications,
   consentForms,
@@ -11,6 +12,7 @@ import {
   disciplinaryMeasureDeliveries,
   disciplinaryMeasures,
   earlyExitRequests,
+  evacuationRollCalls,
   homeworkAssignments,
   justifications,
   lessons,
@@ -508,6 +510,40 @@ export async function requireOwnerAccess(
       // guardian's signature. For the office and the presidenza, who record it.
       if (isAdmin(ctx)) return;
       throw denied();
+    }
+    case 'class_day_sheet': {
+      const [row] = await tx
+        .select({ classGroupId: classDaySheets.classGroupId, date: classDaySheets.date })
+        .from(classDaySheets)
+        .where(eq(classDaySheets.id, ownerId));
+      if (!row) throw missing();
+      // The class's sheet of the day signed on paper (HYB-11): the office records and attaches
+      // it; who keeps the class register that day reads it.
+      if (isAdmin(ctx)) return;
+      if (mode === 'write') throw denied();
+      await requireClassRegisterAccess(tx, ctx, row.classGroupId, row.date);
+      return;
+    }
+    case 'evacuation_roll_call': {
+      const [row] = await tx
+        .select({
+          classGroupId: evacuationRollCalls.classGroupId,
+          date: evacuationRollCalls.date,
+          cancelledAt: evacuationRollCalls.cancelledAt,
+        })
+        .from(evacuationRollCalls)
+        .where(eq(evacuationRollCalls.id, ownerId));
+      if (!row) throw missing();
+      // The ticked evacuation sheet (HYB-11): attached by the office, read by the class's teachers.
+      if (mode === 'read') {
+        if (isAdmin(ctx)) return;
+        await requireClassRegisterAccess(tx, ctx, row.classGroupId, row.date);
+        return;
+      }
+      if (!isAdmin(ctx)) throw denied();
+      if (upload && row.cancelledAt)
+        throw unprocessable('roll_call_cancelled', 'L’appello è stato annullato.');
+      return;
     }
     case 'transparency_item': {
       const [row] = await tx

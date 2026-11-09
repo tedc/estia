@@ -29,6 +29,7 @@ export * from './notifications';
 export * from './office';
 export * from './organization';
 export * from './paper-or-register';
+export * from './paper-register';
 export * from './payments';
 export * from './people';
 export * from './presence';

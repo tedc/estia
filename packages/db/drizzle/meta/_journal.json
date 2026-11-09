@@ -1940,6 +1940,20 @@
       "when": 1794200705820,
       "tag": "0276_hyb_10_meeting_report_cards_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 277,
+      "version": "7",
+      "when": 1794201453000,
+      "tag": "0277_hyb_11_paper_register",
+      "breakpoints": true
+    },
+    {
+      "idx": 278,
+      "version": "7",
+      "when": 1794201469724,
+      "tag": "0278_hyb_11_paper_register_rls",
+      "breakpoints": true
     }
   ]
 }

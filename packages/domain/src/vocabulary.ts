@@ -500,6 +500,10 @@ export const ATTACHMENT_OWNER_KINDS = [
   'disciplinary_appeal',
   /** The pagella handed over and signed on paper, scanned (HYB-10): for the office. */
   'report_card_receipt',
+  /** The class's sheet of the day, signed on paper and scanned (HYB-11): office and class teachers. */
+  'class_day_sheet',
+  /** The ticked evacuation sheet of a roll call, scanned (HYB-11): office and class teachers. */
+  'evacuation_roll_call',
 ] as const;
 export type AttachmentOwnerKind = (typeof ATTACHMENT_OWNER_KINDS)[number];
 

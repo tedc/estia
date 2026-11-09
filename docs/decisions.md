@@ -3555,3 +3555,21 @@ prima); la consegna su carta è una tabella per flusso come vuole HYB-1, con chi
 genitore o lo studente maggiorenne) e la data del foglio, una sola valida per pagella, annullabile
 con motivo, scansione facoltativa. Chi ha visto nel registro resta «nel registro» anche se poi la
 scuola sceglie la sola carta.
+
+### 2026-11-08 — Registro di classe su carta: l'ora, non la lezione; l'appello come atto (HYB-11)
+
+La firma su carta di un'ora si registra sull'ora (classe, giorno, ora, docente, materia) e non
+sulla lezione del registro, perché nei giorni senza rete la lezione nel registro spesso non c'è:
+la tabella `lesson_paper_signatures` non tocca `lesson_signatures`, così l'ora conta come firmata
+nei cruscotti dove la scuola usa la carta senza diventare la firma del docente, che può ancora
+firmare nel registro e vince (HYB-1). La scuola sceglie dove si firmano le ore (all'inizio solo
+nel registro, come prima) e chi salva l'appello al punto di raccolta (all'inizio il docente o la
+segreteria): `schools.lesson_signature_channel`, `schools.evacuation_roll_call_channel`, blocco
+«Registro su carta» nei parametri. L'appello di evacuazione è un atto (`evacuation_roll_calls`):
+l'API ricalcola chi era atteso a quell'ora, il docente o la segreteria spuntano i presenti, i
+mancanti sono il resto; si collega alla prova `evacuation_drill` della classe se annotata, si
+annulla con motivo. Gli id degli studenti sono in array (controllati dall'API sull'iscrizione del
+giorno), non in una tabella figlia: l'appello non si modifica, si annulla e si rifà. All'integrazione
+(9/11): «firmata sul foglio» vale solo per chi è nel personale della scuola in quel giorno (inizio e
+fine del ruolo), e l'elenco degli appelli di un periodo controlla l'accesso al registro della classe
+giorno per giorno, non solo l'ultimo.

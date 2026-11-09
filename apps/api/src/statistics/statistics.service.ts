@@ -46,6 +46,7 @@ import {
 import { SchoolActions } from '../common/actions';
 import { badRequest, notFound } from '../common/api-errors';
 import { categoriesById, noteCountsAsDisciplinary } from '../notes/note-categories.service';
+import { paperSignedHours } from '../paper-register/paper-hours';
 import type { SchoolContext } from '../school-context/school-context';
 import { dropoutAudienceOf, riskThresholdsOf } from '../school-settings/criteria';
 import { gradeSettingsOf } from '../school-settings/school-settings.service';
@@ -264,6 +265,8 @@ export class StatisticsService {
             isNull(lessonSignatures.cancelledAt),
           ),
         );
+      // Hours signed on the day's sheet count where the school takes paper (HYB-11).
+      signed.push(...(await paperSignedHours(tx, { from, to })).hours);
       const counts = new Map<string, { displayName: string; expected: number; signed: number }>();
       const lessonDay = new Map<string, boolean>();
       for (let d = from; d <= to; d = addDays(d, 1)) {

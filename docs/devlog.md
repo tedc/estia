@@ -1457,3 +1457,15 @@ dall'intestazione) fatto nel codice, senza e2e.
   pagella del maggiorenne (scelta in più?), «avvenuto» non si annulla, il coordinatore non registra
   la consegna, nessuna notifica al genitore quando il personale disdice, nessun e2e Playwright delle
   nuove schermate.
+- 2026-11-09 — HYB-11: registro di classe su carta: scelta della scuola (firma delle ore, appello
+  di evacuazione) in `/segreteria/parametri`; foglio del giorno stampabile nella scheda «Ore» della
+  classe; «firmata sul foglio» registrata dalla segreteria, annullabile, conta nei cruscotti senza
+  diventare la firma del docente; scansione del foglio; appello al punto di raccolta salvato dal
+  docente o dal foglio spuntato, collegato alla prova di evacuazione, riepilogo dell'anno in
+  `/statistiche`. Migrazioni 0277-0278 (tre tabelle, due colonne di `schools`, due tipi di
+  allegato). Corretti alla revisione: il docente con il ruolo finito non si segna sul foglio, gli
+  appelli di un periodo si leggono solo per i giorni in cui si aveva la classe. `pnpm check` verde
+  con il database (dominio +9, web +2, db +5, e2e `hyb-11` 11). Aperto: argomento del foglio non
+  trascritto, ora non controllata sull'orario del docente, `/oggi` con la sola carta da
+  confermare, nessun e2e Playwright delle nuove schermate.
+

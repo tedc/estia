@@ -22,6 +22,7 @@ import {
   absenceCovers,
   type ExpectedHour,
   entriesOn,
+  inRegister,
   isValidOn,
   type JustificationMotive,
   studentRiskReasons,
@@ -34,6 +35,7 @@ import { classDayStatus } from '../calendar/school-calendar';
 import { requireAnyRole, STAFF_ROLES, teachingsOn, todayInItaly } from '../common/access';
 import { SchoolActions } from '../common/actions';
 import { absencesOn } from '../cover/cover.service';
+import { paperSignedHours } from '../paper-register/paper-hours';
 import type { SchoolContext } from '../school-context/school-context';
 import { coverOptionsOf, studentAthleteOptionsOf } from '../school-settings/criteria';
 import { gradeSettingsOf } from '../school-settings/school-settings.service';
@@ -186,13 +188,19 @@ export class TodayService {
           ),
         );
 
+      // The hours signed on the day's sheet are done; with paper only the register does not ask
+      // (HYB-11): the teacher can still sign in the register.
+      const paper = await paperSignedHours(tx, { from: date, to: date, teacherId: ctx.userId });
+
       return {
         date,
         unsignedHours: unsignedHours(
-          [...expected, ...covering],
+          // Substitutions follow their own choice (SUB-7).
+          [...(inRegister(paper.channel) ? expected : []), ...covering],
           // A substitute may do their own subject: any lesson of mine in a covered hour counts.
           [
             ...signed,
+            ...paper.hours,
             ...covering
               .filter((c) =>
                 signed.some((s) => s.classGroupId === c.classGroupId && s.slot === c.slot),

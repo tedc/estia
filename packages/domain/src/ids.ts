@@ -179,6 +179,9 @@ export const ID_PREFIXES = {
   earlyExitRequest: 'exq',
   disciplinaryMeasureDelivery: 'dmd',
   notePaperAcknowledgement: 'npa',
+  lessonPaperSignature: 'lps',
+  classDaySheet: 'cds',
+  evacuationRollCall: 'evr',
 } as const;
 
 export type IdEntity = keyof typeof ID_PREFIXES;

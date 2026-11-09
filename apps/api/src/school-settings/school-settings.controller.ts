@@ -57,6 +57,8 @@ import {
   MeetingSettingsSchema,
   type OrganisationSettings,
   OrganisationSettingsSchema,
+  type PaperRegisterSettings,
+  PaperRegisterSettingsSchema,
   type PaymentSettings,
   PaymentSettingsSchema,
   type PersonalMinutesSettings,
@@ -166,6 +168,7 @@ import {
   MEETING_REPORT_CARDS,
   MEETINGS,
   ORGANISATION,
+  PAPER_REGISTER,
   PAYMENTS,
   PERSONAL_MINUTES,
   PLAN_SIGN_NOTICE,
@@ -796,6 +799,21 @@ export class SchoolSettingsController {
     body: SubstitutionSignatureSettings,
   ) {
     return this.settings.updateCriteria(ctx, SUBSTITUTION_SIGNATURES, body);
+  }
+
+  /** The class register on paper: where hours are signed, who saves the roll call (HYB-11). */
+  @Get('paper-register-settings')
+  @ApiOkResponse({ schema: openApiSchema(PaperRegisterSettingsSchema) })
+  paperRegister(@CurrentSchool() ctx: SchoolContext) {
+    return this.settings.criteria(ctx, PAPER_REGISTER);
+  }
+
+  @Post('paper-register-settings')
+  updatePaperRegister(
+    @CurrentSchool() ctx: SchoolContext,
+    @Body(new ZodValidationPipe(PaperRegisterSettingsSchema)) body: PaperRegisterSettings,
+  ) {
+    return this.settings.updateCriteria(ctx, PAPER_REGISTER, body);
   }
 
   /** Not using the recovery course: who declares when of age, and the deadline (REC-2). */

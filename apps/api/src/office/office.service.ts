@@ -19,6 +19,7 @@ import { and, asc, eq, gte, inArray, isNull, lt, lte, or, sql } from 'drizzle-or
 import { classDayStatus } from '../calendar/school-calendar';
 import { ADMIN_ROLES, requireAnyRole, todayInItaly } from '../common/access';
 import { SchoolActions } from '../common/actions';
+import { paperSignedHours } from '../paper-register/paper-hours';
 import type { SchoolContext } from '../school-context/school-context';
 
 const className = (c: { level: number; section: string }) => `${c.level}ª ${c.section}`;
@@ -68,6 +69,8 @@ async function unsignedByClass(tx: TenantTransaction, day: string) {
     .where(
       and(eq(lessons.date, day), isNull(lessons.cancelledAt), isNull(lessonSignatures.cancelledAt)),
     );
+  // Hours signed on the day's sheet count where the school takes paper (HYB-11).
+  signed.push(...(await paperSignedHours(tx, { from: day, to: day })).hours);
   const byClass = new Map<string, { className: string; expected: number; signed: number }>();
   const lessonDay = new Map<string, boolean>();
   for (const r of rows) {

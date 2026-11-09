@@ -18,7 +18,13 @@ Titillium Web, colori del Ministero (`#0066CC`, `#003366`), icone Phosphor, cont
 su React Aria in tutte le schermate (`apps/web/src/components/fields.tsx`; negli e2e `pick`,
 `fillDate`, `fillTime` di `apps/web/e2e/fixtures.ts`). Dettagli: `docs/ui-design.md`.
 
-Migrazioni fino a 0276 (HYB-10 fatta l'8/11, integrata il 9/11: colloqui e pagella tra carta e
+Migrazioni fino a 0278 (HYB-11 fatta l'8/11, integrata il 9/11: registro di classe su carta,
+`paper-register-settings` (`lessonSignature` all'inizio `register`, `evacuationRollCall`), foglio
+del giorno stampabile nella scheda «Ore», «firmata sul foglio» della segreteria che conta nei
+cruscotti, appello di evacuazione salvato con i mancanti e riepilogo in `/statistiche`, 0277-0278;
+da verificare con l'umano: valore della firma su carta trascritta, numero minimo di prove, `/oggi`
+con la sola carta; aperto: argomento del foglio non trascritto, e2e Playwright;
+HYB-10 fatta l'8/11, integrata il 9/11: colloqui e pagella tra carta e
 registro, `meeting-report-card-settings` (non `family-act-settings`, già di HYB-5), prenotazione
 per conto del genitore, elenco del giorno con firma, «colloquio avvenuto», presa visione della
 pagella nel registro e consegna firmata registrata (anche dallo studente maggiorenne), 0275-0276;

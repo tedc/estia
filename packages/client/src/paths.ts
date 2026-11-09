@@ -608,13 +608,13 @@ export interface Paths {
       operationId: 'AttachmentsController_list';
       path: Record<string, never>;
       query: {
-        ownerKind: 'communication' | 'homework' | 'consent_form' | 'student_plan' | 'scrutiny_minutes' | 'school_document' | 'meeting_minutes' | 'protocol_entry' | 'public_notice' | 'transparency_item' | 'public_notice_original' | 'assessment' | 'staff_request' | 'substitution_sheet' | 'consent_paper_answer' | 'circular_sheet' | 'justification' | 'pickup_delegation' | 'standing_permission_request' | 'early_exit_request' | 'meeting_attendance_sheet' | 'meeting_minutes_paper' | 'scrutiny_minutes_paper' | 'scrutiny_board_paper' | 'disciplinary_measure_delivery' | 'disciplinary_appeal' | 'report_card_receipt';
+        ownerKind: 'communication' | 'homework' | 'consent_form' | 'student_plan' | 'scrutiny_minutes' | 'school_document' | 'meeting_minutes' | 'protocol_entry' | 'public_notice' | 'transparency_item' | 'public_notice_original' | 'assessment' | 'staff_request' | 'substitution_sheet' | 'consent_paper_answer' | 'circular_sheet' | 'justification' | 'pickup_delegation' | 'standing_permission_request' | 'early_exit_request' | 'meeting_attendance_sheet' | 'meeting_minutes_paper' | 'scrutiny_minutes_paper' | 'scrutiny_board_paper' | 'disciplinary_measure_delivery' | 'disciplinary_appeal' | 'report_card_receipt' | 'class_day_sheet' | 'evacuation_roll_call';
         ownerId: string;
       };
       body: never;
       response: Array<{
         id: string;
-        ownerKind: 'communication' | 'homework' | 'consent_form' | 'student_plan' | 'scrutiny_minutes' | 'school_document' | 'meeting_minutes' | 'protocol_entry' | 'public_notice' | 'transparency_item' | 'public_notice_original' | 'assessment' | 'staff_request' | 'substitution_sheet' | 'consent_paper_answer' | 'circular_sheet' | 'justification' | 'pickup_delegation' | 'standing_permission_request' | 'early_exit_request' | 'meeting_attendance_sheet' | 'meeting_minutes_paper' | 'scrutiny_minutes_paper' | 'scrutiny_board_paper' | 'disciplinary_measure_delivery' | 'disciplinary_appeal' | 'report_card_receipt' | (string & {});
+        ownerKind: 'communication' | 'homework' | 'consent_form' | 'student_plan' | 'scrutiny_minutes' | 'school_document' | 'meeting_minutes' | 'protocol_entry' | 'public_notice' | 'transparency_item' | 'public_notice_original' | 'assessment' | 'staff_request' | 'substitution_sheet' | 'consent_paper_answer' | 'circular_sheet' | 'justification' | 'pickup_delegation' | 'standing_permission_request' | 'early_exit_request' | 'meeting_attendance_sheet' | 'meeting_minutes_paper' | 'scrutiny_minutes_paper' | 'scrutiny_board_paper' | 'disciplinary_measure_delivery' | 'disciplinary_appeal' | 'report_card_receipt' | 'class_day_sheet' | 'evacuation_roll_call' | (string & {});
         ownerId: string;
         filename: string;
         contentType: string;
@@ -633,14 +633,14 @@ export interface Paths {
       operationId: 'AttachmentsController_upload';
       path: Record<string, never>;
       query: {
-        ownerKind: 'communication' | 'homework' | 'consent_form' | 'student_plan' | 'scrutiny_minutes' | 'school_document' | 'meeting_minutes' | 'protocol_entry' | 'public_notice' | 'transparency_item' | 'public_notice_original' | 'assessment' | 'staff_request' | 'substitution_sheet' | 'consent_paper_answer' | 'circular_sheet' | 'justification' | 'pickup_delegation' | 'standing_permission_request' | 'early_exit_request' | 'meeting_attendance_sheet' | 'meeting_minutes_paper' | 'scrutiny_minutes_paper' | 'scrutiny_board_paper' | 'disciplinary_measure_delivery' | 'disciplinary_appeal' | 'report_card_receipt';
+        ownerKind: 'communication' | 'homework' | 'consent_form' | 'student_plan' | 'scrutiny_minutes' | 'school_document' | 'meeting_minutes' | 'protocol_entry' | 'public_notice' | 'transparency_item' | 'public_notice_original' | 'assessment' | 'staff_request' | 'substitution_sheet' | 'consent_paper_answer' | 'circular_sheet' | 'justification' | 'pickup_delegation' | 'standing_permission_request' | 'early_exit_request' | 'meeting_attendance_sheet' | 'meeting_minutes_paper' | 'scrutiny_minutes_paper' | 'scrutiny_board_paper' | 'disciplinary_measure_delivery' | 'disciplinary_appeal' | 'report_card_receipt' | 'class_day_sheet' | 'evacuation_roll_call';
         ownerId: string;
         filename: string;
       };
       body: Blob | ArrayBuffer | Uint8Array;
       response: {
         id: string;
-        ownerKind: 'communication' | 'homework' | 'consent_form' | 'student_plan' | 'scrutiny_minutes' | 'school_document' | 'meeting_minutes' | 'protocol_entry' | 'public_notice' | 'transparency_item' | 'public_notice_original' | 'assessment' | 'staff_request' | 'substitution_sheet' | 'consent_paper_answer' | 'circular_sheet' | 'justification' | 'pickup_delegation' | 'standing_permission_request' | 'early_exit_request' | 'meeting_attendance_sheet' | 'meeting_minutes_paper' | 'scrutiny_minutes_paper' | 'scrutiny_board_paper' | 'disciplinary_measure_delivery' | 'disciplinary_appeal' | 'report_card_receipt' | (string & {});
+        ownerKind: 'communication' | 'homework' | 'consent_form' | 'student_plan' | 'scrutiny_minutes' | 'school_document' | 'meeting_minutes' | 'protocol_entry' | 'public_notice' | 'transparency_item' | 'public_notice_original' | 'assessment' | 'staff_request' | 'substitution_sheet' | 'consent_paper_answer' | 'circular_sheet' | 'justification' | 'pickup_delegation' | 'standing_permission_request' | 'early_exit_request' | 'meeting_attendance_sheet' | 'meeting_minutes_paper' | 'scrutiny_minutes_paper' | 'scrutiny_board_paper' | 'disciplinary_measure_delivery' | 'disciplinary_appeal' | 'report_card_receipt' | 'class_day_sheet' | 'evacuation_roll_call' | (string & {});
         ownerId: string;
         filename: string;
         contentType: string;
@@ -1732,6 +1732,61 @@ export interface Paths {
       response: unknown;
     };
   };
+  '/classes/{id}/day-sheet': {
+    get: {
+      operationId: 'PaperRegisterController_daySheet';
+      path: {
+        id: string;
+      };
+      query: {
+        date?: string;
+      };
+      body: never;
+      response: {
+        classGroupId: string;
+        date: string;
+        channel: 'register' | 'paper' | 'both' | (string & {});
+        signatures: boolean;
+        sheetId: string | null;
+        hours: Array<{
+          slot: number;
+          subjectId: string;
+          teacherId: string;
+          lessonId: string | null;
+          topic: string | null;
+          inTimetable: boolean;
+          registerSignedAt: string | null;
+          paperSignature: {
+            id: string;
+            recordedAt: string;
+            recordedBy: string;
+          } | null;
+          progress: {
+            where: string | null;
+            at: string | null;
+            askInRegister: boolean;
+            signOnPaper: boolean;
+          };
+        }>;
+        students: Array<{
+          studentId: string;
+          givenName: string;
+          familyName: string;
+        }>;
+      };
+    };
+    post: {
+      operationId: 'PaperRegisterController_openSheet';
+      path: {
+        id: string;
+      };
+      query: Record<string, never>;
+      body: {
+        date: string;
+      };
+      response: unknown;
+    };
+  };
   '/classes/{id}/documents': {
     get: {
       operationId: 'DocumentsController_forClass';
@@ -1836,6 +1891,58 @@ export interface Paths {
           status: 'present' | 'absent' | 'not_yet_entered' | 'exited' | 'out_of_class' | 'not_attending_religion' | 'suspended' | (string & {});
         }>;
       };
+    };
+  };
+  '/classes/{id}/evacuation-roll-calls': {
+    get: {
+      operationId: 'RollCallsController_list';
+      path: {
+        id: string;
+      };
+      query: {
+        from?: string;
+        to?: string;
+      };
+      body: never;
+      response: Array<{
+        id: string;
+        classGroupId: string;
+        date: string;
+        slot: number;
+        time: string | null;
+        calledAt: string;
+        source: string;
+        classEventId: string | null;
+        expectedCount: number;
+        presentStudentIds: Array<string>;
+        missingStudentIds: Array<string>;
+        extraStudentIds: Array<string>;
+        note: string | null;
+        recordedBy: string;
+        recordedAt: string;
+        cancellation: {
+          cancelledAt: string;
+          cancelledBy: string;
+          reason: string;
+        } | null;
+      }>;
+    };
+    post: {
+      operationId: 'RollCallsController_create';
+      path: {
+        id: string;
+      };
+      query: Record<string, never>;
+      body: {
+        date: string;
+        slot: number;
+        time?: string | null;
+        calledAt: string;
+        presentStudentIds: Array<string>;
+        source: 'register' | 'paper';
+        note?: string | null;
+      };
+      response: unknown;
     };
   };
   '/classes/{id}/extracurricular-activities': {
@@ -1973,6 +2080,22 @@ export interface Paths {
           reason: string;
         } | null;
       }>;
+    };
+  };
+  '/classes/{id}/paper-signatures': {
+    post: {
+      operationId: 'PaperRegisterController_markPaperSigned';
+      path: {
+        id: string;
+      };
+      query: Record<string, never>;
+      body: {
+        date: string;
+        slot: number;
+        teacherId: string;
+        subjectId: string;
+      };
+      response: unknown;
     };
   };
   '/classes/{id}/payment-notices': {
@@ -3881,6 +4004,40 @@ export interface Paths {
       };
     };
   };
+  '/evacuation-roll-calls/{id}/cancel': {
+    post: {
+      operationId: 'RollCallsController_cancel';
+      path: {
+        id: string;
+      };
+      query: Record<string, never>;
+      body: {
+        reason: string;
+      };
+      response: unknown;
+    };
+  };
+  '/evacuation-summary': {
+    get: {
+      operationId: 'RollCallsController_summary';
+      path: Record<string, never>;
+      query: {
+        schoolYearId: string;
+      };
+      body: never;
+      response: {
+        schoolYearId: string;
+        classes: Array<{
+          classGroupId: string;
+          className: string;
+          drills: number;
+          other: number;
+          withMissing: number;
+          lastOn: string | null;
+        }>;
+      };
+    };
+  };
   '/exemptions': {
     post: {
       operationId: 'ArrangementsController_createExemption';
@@ -4640,6 +4797,19 @@ export interface Paths {
   '/justifications/{id}/cancel': {
     post: {
       operationId: 'RegisterController_cancelJustification';
+      path: {
+        id: string;
+      };
+      query: Record<string, never>;
+      body: {
+        reason: string;
+      };
+      response: unknown;
+    };
+  };
+  '/lesson-paper-signatures/{id}/cancel': {
+    post: {
+      operationId: 'PaperRegisterController_cancelPaperSigned';
       path: {
         id: string;
       };
@@ -8433,6 +8603,28 @@ export interface Paths {
         convocationNoticeDays: number;
         studentsPerCompanion: number;
         tripDisabilityCompanionRatio?: number | null;
+      };
+      response: unknown;
+    };
+  };
+  '/school/paper-register-settings': {
+    get: {
+      operationId: 'SchoolSettingsController_paperRegister';
+      path: Record<string, never>;
+      query: Record<string, never>;
+      body: never;
+      response: {
+        lessonSignature: 'register' | 'paper' | 'both' | (string & {});
+        evacuationRollCall: 'register' | 'paper' | 'both' | (string & {});
+      };
+    };
+    post: {
+      operationId: 'SchoolSettingsController_updatePaperRegister';
+      path: Record<string, never>;
+      query: Record<string, never>;
+      body: {
+        lessonSignature: 'register' | 'paper' | 'both';
+        evacuationRollCall: 'register' | 'paper' | 'both';
       };
       response: unknown;
     };

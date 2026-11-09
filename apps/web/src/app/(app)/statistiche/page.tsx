@@ -15,6 +15,7 @@ import { Block, Empty, ErrorNote, Loading, Meter, PageHead, Scroll } from '@/com
 import { useLoad } from '@/components/use-load';
 import { useCurrentYear } from '@/components/use-year';
 import { formatAverage, formatMinutes, RISK_SIGNAL_LABELS } from '@/lib/format';
+import { EvacuationSummaryBlock } from './evacuation-summary-block';
 
 const VALIDITY: Record<string, string> = {
   ok: 'Regolare',
@@ -152,6 +153,7 @@ export default function StatisticsPage() {
               </ul>
             )}
           </Block>
+          {year ? <EvacuationSummaryBlock schoolYearId={year.id} /> : null}
         </div>
       ) : null}
 

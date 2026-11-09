@@ -165,6 +165,9 @@ export const ID_PREFIX = {
   earlyExitRequest: 'exq',
   disciplinaryMeasureDelivery: 'dmd',
   notePaperAcknowledgement: 'npa',
+  lessonPaperSignature: 'lps',
+  classDaySheet: 'cds',
+  evacuationRollCall: 'evr',
 } as const;
 
 /** A public id of one entity, e.g. `idOf('student')` accepts `stu_…` only. */

@@ -337,6 +337,11 @@ export const schools = pgTable(
     // where the pagella is received (seen in the register, handed and signed on paper, or both).
     meetingBookingChannel: text('meeting_booking_channel').notNull().default('both'),
     reportCardReceiptChannel: text('report_card_receipt_channel').notNull().default('both'),
+    // The class register on paper (HYB-11): where the teacher signs the hour ('register', as
+    // before; 'paper', the day's sheet the office records; 'both') and who saves the roll call at
+    // the assembly point ('register': the teacher; 'paper': the office from the ticked sheet).
+    lessonSignatureChannel: text('lesson_signature_channel').notNull().default('register'),
+    evacuationRollCallChannel: text('evacuation_roll_call_channel').notNull().default('both'),
     // How who anticipates signs the hour they do now (SUB-8): 'own_subject' (their own subject,
     // in their own role) or 'substitute' (as the substitute); ANTICIPATION_SIGNATURES of the domain.
     coverAnticipationSignature: text('cover_anticipation_signature')

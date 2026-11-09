@@ -9,8 +9,12 @@ import { useSession } from '@/components/session';
 import { Block, ErrorNote, Loading, Scroll } from '@/components/ui';
 import { useLoad } from '@/components/use-load';
 import { byName, hours, todayIso } from '@/lib/format';
+import { DaySheetBlock } from './day-sheet-block';
 
-/** Hours required across subjects, and PCTO hours of each student. */
+/**
+ * The class's sheet of the day (signed in the register or on paper, HYB-11), hours required across
+ * subjects, and PCTO hours of each student.
+ */
 export default function ClassHoursPage() {
   const { id: classId } = useParams<{ id: string }>();
   const { call } = useSession();
@@ -39,6 +43,7 @@ export default function ClassHoursPage() {
     .sort(byName);
   return (
     <div className="cols">
+      <DaySheetBlock classId={classId} />
       <MandatoryHours data={{ hours: data.mandatory }} />
       <Block
         title="PCTO"

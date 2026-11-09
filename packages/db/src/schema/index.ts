@@ -22,6 +22,7 @@ export * from './meetings';
 export * from './messages';
 export * from './notifications';
 export * from './organization';
+export * from './paper-register';
 export * from './payments';
 export * from './pcto';
 export * from './people';

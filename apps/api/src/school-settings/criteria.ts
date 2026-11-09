@@ -25,6 +25,7 @@ import type {
   MeetingReportCardSettings,
   MeetingSettings,
   OrganisationSettings,
+  PaperRegisterSettings,
   PaymentSettings,
   PersonalMinutesSettings,
   PlanSignatureChannelSettings,
@@ -129,6 +130,7 @@ import {
   DEFAULT_MEETING_REPORT_CARD_POLICY,
   DEFAULT_MINUTES_LABELS,
   DEFAULT_MINUTES_TEMPLATE,
+  DEFAULT_PAPER_REGISTER_POLICY,
   DEFAULT_PERSONAL_MINUTES_POLICY,
   DEFAULT_PLAN_SIGN_NOTICE_POLICY,
   DEFAULT_PLAN_SIGNATURE_CHANNELS,
@@ -189,6 +191,7 @@ import {
   type MinutesLabels,
   meetingReportCardPolicyOf,
   noteAcknowledgementScopeOf,
+  type PaperRegisterPolicy,
   PEOPLE_PUBLISH_RULES,
   type PersonalMinutesPolicy,
   type PlanSignatureChannelPolicy,
@@ -1069,6 +1072,35 @@ export async function schoolMeetingReportCardPolicy(
 ): Promise<MeetingReportCardPolicy> {
   const school = await schoolOf(tx);
   return school ? MEETING_REPORT_CARDS.read(school) : { ...DEFAULT_MEETING_REPORT_CARD_POLICY };
+}
+
+/**
+ * The class register on paper (HYB-11): where the teacher signs the hour (the register only until
+ * the school chooses, as before) and who saves the roll call at the assembly point (both). A
+ * value the register no longer knows reads as its starting value.
+ */
+export const PAPER_REGISTER: CriteriaGroup<PaperRegisterSettings> = {
+  action: 'school.paper_register_settings',
+  read: (s) => ({
+    lessonSignature: actChannelOf(
+      s.lessonSignatureChannel,
+      DEFAULT_PAPER_REGISTER_POLICY.lessonSignature,
+    ),
+    evacuationRollCall: actChannelOf(
+      s.evacuationRollCallChannel,
+      DEFAULT_PAPER_REGISTER_POLICY.evacuationRollCall,
+    ),
+  }),
+  write: (i) => ({
+    lessonSignatureChannel: i.lessonSignature,
+    evacuationRollCallChannel: i.evacuationRollCall,
+  }),
+};
+
+/** The school's choice on paper and register for the class register, for `hourProgress`. */
+export async function paperRegisterPolicyOf(tx: TenantTransaction): Promise<PaperRegisterPolicy> {
+  const school = await schoolOf(tx);
+  return school ? PAPER_REGISTER.read(school) : { ...DEFAULT_PAPER_REGISTER_POLICY };
 }
 
 /** The window for correcting topics in the school of the transaction, for `checkTopicCorrection`. */

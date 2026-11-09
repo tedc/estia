@@ -192,7 +192,7 @@ export class SafetyService {
 }
 
 /** The hour of lessons: given, or found from the bell times at `clock`. */
-async function hourOf(
+export async function hourOf(
   tx: TenantTransaction,
   date: string,
   clock: number | null,
@@ -213,7 +213,7 @@ async function hourOf(
 }
 
 /** Who is expected in the room of a class in `hour`, and who is away and why. */
-async function classEvacuation(
+export async function classEvacuation(
   tx: TenantTransaction,
   classGroupId: string,
   date: string,
