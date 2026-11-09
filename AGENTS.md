@@ -33,8 +33,8 @@ packages/
   domain/       L0  regole pure (voti, medie, id): solo built-in di Node
   contracts/    L0  schemi zod delle richieste/risposte API: solo zod
   db/           L1  Drizzle + Postgres: schema, migrazioni SQL, RLS, withTenant()
-docker/             inizializzazione di Postgres (ruoli)
-scripts/            controlli di repository (percorsi citati nei documenti)
+docker/             Postgres (ruoli), immagini di produzione di api e web (docs/deploy.md)
+scripts/            controlli di repository (percorsi citati nei documenti, Dockerfile)
 tools/              sottomoduli git di strumenti a sé (verifiche; supplenze in arrivo): solo lettura,
                     hanno regole proprie e restano fuori da lint, livelli e controlli
 ```
@@ -84,7 +84,7 @@ Valgono più di qualsiasi funzionalità. Ognuna ha un controllo automatico o un 
 
 ```sh
 docker compose up -d        # Postgres di sviluppo: senza, i test RLS vengono saltati
-pnpm check                  # lint + typecheck + test + livelli + percorsi nei documenti
+pnpm check                  # lint + typecheck + test + livelli + documenti + Dockerfile
 pnpm build                  # se hai toccato apps/ o la configurazione di build
 ```
 

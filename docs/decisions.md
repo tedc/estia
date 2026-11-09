@@ -3078,3 +3078,19 @@ letture dei segnali; informativa a studenti e famiglie.
 iniziale dei lettori, necessità della consultazione preventiva (art. 36), riesame periodico; che
 i riferimenti citati (WP248 rev. 01, provvedimento del Garante n. 467 dell'11/10/2018) siano
 ancora in vigore.
+
+## 2026-11-08 — Immagini di produzione: due Dockerfile, utente non root, controllo senza Docker (OPS-1)
+
+Due immagini dalla radice del repository: `docker/api/Dockerfile` (API, worker e migrazioni sulla
+stessa immagine, cambia solo il comando) e `docker/web/Dockerfile` (server `standalone` di
+Next.js). Base `node:22-bookworm-slim` (glibc: nessuna sorpresa con i binari nativi), pnpm alla
+versione di `packageManager`, installazione con lockfile congelato; nel runtime solo le
+dipendenze di produzione, codice di proprietà di root e processo come `node` (uid 1000), unica
+cartella scrivibile quella degli allegati locali. `NEXT_PUBLIC_API_URL` entra nel pacchetto del
+browser alla costruzione: un'immagine web per indirizzo dell'API. `pnpm docker:check`
+(`scripts/check-dockerfiles.mjs`) controlla i Dockerfile dentro `pnpm check` senza demone né rete:
+tag fissi, ultimo stadio non root con `HEALTHCHECK`, ogni `package.json` del workspace copiato,
+versioni allineate a `package.json`. Per l'installazione in proprio `docker/compose.production.yml`
+con Postgres, ClamAV e ruoli creati con password da variabili d'ambiente; Postgres si dichiara
+pronto solo via TCP (durante l'initdb il server temporaneo ascolta solo sul socket) e l'API parte
+dopo che ClamAV ha caricato le firme.

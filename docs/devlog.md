@@ -5,6 +5,17 @@ Breve: i dettagli stanno nei commit e nei documenti.
 
 
 
+## 2026-11-08: Dockerfile di produzione (OPS-1)
+
+Entrato: OPS-1. Dockerfile di produzione per api (con worker e migrazioni) e web (Next.js
+standalone), utente `node`, healthcheck; `docker/compose.production.yml` con ClamAV per
+l'installazione in proprio (Postgres pronto solo via TCP, l'API aspetta ClamAV sano);
+`pnpm docker:check` in `pnpm check`; `docs/deploy.md` riscritto. Nessuna migrazione. Provato il
+9/11 con Docker vero: le due immagini si costruiscono, girano come uid 1000, la web risponde 200 e
+l'API `/health` con il database di sviluppo. Aperti: immagine api da 1,25 GB (`pnpm deploy`),
+digest delle immagini di base, un'immagine web per indirizzo dell'API, ricetta Coolify da
+confermare, file committati in `apps/web/storage/`.
+
 ## 2026-11-08: valutazione d'impatto del rischio di dispersione (STAT-1)
 
 Entrato: STAT-1. Valutazione d'impatto (`docs/compliance/dpia-rischio-dispersione.md`, da firmare

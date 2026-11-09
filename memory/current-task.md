@@ -178,7 +178,10 @@ aperti l'e2e Playwright della schermata, i formati dei rilevatori, il token per 
 foglio firme stampabile e le assenze a ore). STAT-1 fatta l'8/11 (valutazione d'impatto del
 rischio di dispersione, da firmare dalla scuola con il DPO; la scuola sceglie chi vede i segnali,
 `dropoutAudience` in `/school/risk-settings`; migrazioni 0239-0240; da rilanciare l'e2e Playwright
-nuovo di `admin.e2e.ts` con l'API accesa; aperti registrazione delle letture e informativa). Gli e2e web
+nuovo di `admin.e2e.ts` con l'API accesa; aperti registrazione delle letture e informativa). OPS-1 fatta l'8/11 (Dockerfile di produzione
+per api, worker, migrazioni e web, utente `node`, `docker/compose.production.yml` con ClamAV,
+`pnpm docker:check`; costruite e avviate con Docker vero il 9/11; nessuna migrazione; aperti peso
+dell'immagine api, digest, ricetta Coolify). Gli e2e web
 di `admin.e2e.ts` e `teacher.e2e.ts` falliscono (10) solo perché l'API sulla 3101 serve un `dist`
 delle 19:54: riavviarla. Il worker acceso va riavviato dopo la build: chiama
 la funzione nuova della 0168 e `registro_schools_with_pending_convocations()` della 0205.
@@ -199,7 +202,7 @@ la funzione nuova della 0168 e `registro_schools_with_pending_convocations()` de
    (`docs/plans/2026-10-27-segreteria-digitale.md`): COMP-1, 2 e 3 fatte il 3-4/11 (COMP-4, ore
    precompilate, l'8/11); PERS-8 fatta il 4/11 (fascicolo, `/segreteria/personale/[id]`): PERS-9, 11, 12 e 14 fatte l'8/11;
    ORG-2 (organigramma pubblico). Libri di testo: TXT-1, TXT-2, TXT-3 e TXT-4 fatte. Una migrazione per volta.
-3. Poi, dall'indice `docs/gaps.md`: medie OPS-1, STAT-1, MOB-1, CLI-1, PUB-1, TS-1; le difficili
+3. Poi, dall'indice `docs/gaps.md`: medie MOB-1, CLI-1, PUB-1, TS-1; le difficili
    con le specifiche già scritte.
 
 ## Da seguire sempre: lo strumento delle supplenze della scuola

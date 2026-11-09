@@ -1,0 +1,27 @@
+# Build context of docker/api/Dockerfile and docker/web/Dockerfile (the repository root).
+# Never in an image: secrets, local data, build outputs (rebuilt inside), other projects.
+**/node_modules
+**/dist
+**/.next
+**/.turbo
+**/coverage
+**/*.tsbuildinfo
+**/*.log
+.env
+.env.*
+!.env.example
+.git
+.githooks
+.claude
+.opencode
+.playwright-mcp
+tools
+memory
+docs
+storage
+apps/api/storage
+apps/web/storage
+apps/web/e2e
+apps/web/test-results
+apps/web/playwright-report
+INTEGRATION-NOTES.md

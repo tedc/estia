@@ -51,7 +51,6 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | [PROT-8](tasks/PROT-8.md) | Driver PEC vero (IMAP e SMTP del gestore) | umano | — |
 | [PAG-3](tasks/PAG-3.md) | Avviso stampabile con QR code e ricevuta | difficile | — |
 | [PAG-6](tasks/PAG-6.md) | Rimborso di un avviso pagato | difficile | — |
-| [OPS-1](tasks/OPS-1.md) | Dockerfile di produzione per api e web | media | — |
 
 ## P2
 
@@ -292,6 +291,7 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | PROT-1: registro giornaliero di protocollo inviato in conservazione una volta per giorno (driver finto, versamento a mano con l'impronta del file versato, un invio riuscito non cambia più); modo, giorni vuoti, scadenza e sabato scelti dalla scuola| 2026-11-08 |
 | PROT-5: registro di protocollo di emergenza (DPR 445/2000, art. 63): apertura con la causa, numeri di emergenza propri, alla chiusura riporto in ordine nel protocollo ordinario con il collegamento; prefisso, numerazione e chi autorizza scelti dalla scuola | 2026-11-08 |
 | PERS-13: presenze del personale ATA: orario di servizio a turni e rientri, badge, timbrature dal foglio firme, dal file o dall'API del rilevatore o a mano con motivo, mese compensato nella banca delle ore, riposo compensativo dal credito deciso come le domande dello sportello; foglio, rilevatore, franchigia, straordinario e chiusure libere scelti dalla scuola | 2026-11-08 |
+| OPS-1: Dockerfile di produzione per api (con worker e migrazioni) e web (Next.js standalone), utente non root, healthcheck; `docker/compose.production.yml` con ClamAV per l'installazione in proprio; `pnpm docker:check` in `pnpm check`; costruite e avviate con Docker vero; aperti peso dell'immagine api, digest delle immagini di base, ricetta Coolify | 2026-11-08 |
 | STAT-1: valutazione d'impatto (GDPR art. 35) del rischio di dispersione, da completare e firmare dalla scuola con il DPO; la scuola sceglie chi vede i segnali di rischio di abbandono (docenti della classe, coordinatore e presidenza, presidenza, nessuno); aperti la registrazione delle letture e l'informativa alle famiglie | 2026-11-08 |
 | RES-1: prenotazioni settimanali tutto o niente, risorse con approvazione (in attesa, approvata, rifiutata con motivo), aule nell'orario che bloccano le prenotazioni; durata, settimane, orario e chi approva scelti dalla scuola | 2026-11-08 |
 | NOT-3: notifiche push con Web Push (cifratura e VAPID senza dipendenze), browser per persona in `push_subscriptions` solo verso i servizi push noti; testo sul telefono bloccato (tipo di novità o solo «c'è una novità») scelto dalla scuola | 2026-11-08 |
