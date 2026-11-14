@@ -1,4 +1,4 @@
-# REG-10 — Firma della lezione completa: compresenze, sostegno, attività svolte
+# REG-17 — Firma della lezione completa: compresenze, sostegno, attività svolte
 
 - Priorità: P1
 - Area: Registro di classe › Firma e argomenti

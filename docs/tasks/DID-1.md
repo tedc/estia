@@ -19,7 +19,7 @@ Oggi ci sono allegati ai compiti e alle verifiche, e ogni scaricamento è già s
 ma non c'è una sezione dei materiali né una vista per il docente. Fatto quando:
 
 1. **Materiali della classe**: il docente pubblica file e collegamenti (video, pagine) per una classe,
-   un gruppo o alcuni studenti, per materia e, se vuole, per lezione (REG-10) o argomento; da una data,
+   un gruppo o alcuni studenti, per materia e, se vuole, per lezione (REG-17) o argomento; da una data,
    anche programmata. Si ritirano con un motivo, non si cancellano.
 2. **Chi li ha aperti**: per ogni materiale il docente vede chi l'ha aperto o scaricato e chi no, con
    la prima e l'ultima volta e quante volte; anche i collegamenti esterni, aperti passando dal registro.

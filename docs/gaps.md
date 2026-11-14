@@ -118,6 +118,9 @@ Dalle schede chiuse fra l'8 e il 9/11. Sui rami card/fup-* il lavoro va integrat
 
 | ID | Scheda | Livello | Chi |
 |----|--------|---------|-----|
+| [REG-17](tasks/REG-17.md) | Firma della lezione completa: compresenze, sostegno, attività, alla pari con ClasseViva | difficile | — |
+| [UI-3](tasks/UI-3.md) | Lo studente a portata di clic, senza lasciare la pagina | media | — |
+| [DID-1](tasks/DID-1.md) | Materiali per la didattica e chi li ha aperti | difficile | — |
 | [AUTH-1](tasks/AUTH-1.md) | Prova completa SPID/CIE con iam-proxy-italia | umano | — (serve l'umano: 5-7 GB di disco e una riga in `/etc/hosts` con `sudo`) |
 | [AUTH-4](tasks/AUTH-4.md) | Adesione SPID e federazione CIE | umano | — (serve l'umano) |
 | [AUTH-7](tasks/AUTH-7.md) | Nomina del dirigente senza un dirigente uscente | umano | — (serve l'umano: amministrazione della piattaforma) |
