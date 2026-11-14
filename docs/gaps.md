@@ -111,6 +111,8 @@ Dalle schede chiuse fra l'8 e il 9/11. Sui rami card/fup-* il lavoro va integrat
 | [FUP-74](tasks/FUP-74.md) | Rendiconto precompilato: fonti nella nuova voce e date ripetute | media | — |
 | [FUP-75](tasks/FUP-75.md) | Foglio dei flussi ibridi: colonne comuni della data e di chi firma | facile | — |
 | [FUP-76](tasks/FUP-76.md) | Ore di assenza per materia: che cosa conta | media | — |
+| [FUP-77](tasks/FUP-77.md) | Resoconti delle sedute: connettori automatici opzionali (TODO differito) | difficile | — |
+| [FUP-78](tasks/FUP-78.md) | Resoconti delle sedute: alias espliciti e note sulle anomalie | difficile | — |
 
 ## P1
 
