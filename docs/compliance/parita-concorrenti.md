@@ -7,6 +7,7 @@ quando una fase si chiude.
 | Area                                                       | Concorrenti          | Noi                                 |
 |------------------------------------------------------------|----------------------|-------------------------------------|
 | Registro di classe, voti, assenze, note                    | sì                   | sì (API e web)                      |
+| Firma della lezione: tipi, compresenze, più ore, allegati  | ClasseViva sì        | essenziale, scheda REG-10           |
 | Famiglie e studenti, colloqui, messaggi                    | sì                   | sì                                  |
 | Scrutini, pagelle, crediti                                 | sì                   | sì                                  |
 | PEI, PDP, PFI                                              | in parte             | sì                                  |
