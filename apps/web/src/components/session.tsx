@@ -27,6 +27,7 @@ import {
 } from 'react';
 import { z } from 'zod';
 import { ApiRequestError, api, download, messageOf, type RequestOptions } from '@/lib/api';
+import { signInPath } from '@/lib/return-to';
 import { type Abilities, abilitiesOf, type Capability } from '@/lib/roles';
 import { savedSchoolId } from '@/lib/school';
 import { Loading } from './ui';
@@ -100,7 +101,8 @@ export function SessionProvider({ children }: { children: (s: Session) => ReactN
       })
       .catch((e: unknown) => {
         if (!active) return;
-        if (e instanceof ApiRequestError && e.status === 401) router.replace('/accedi');
+        if (e instanceof ApiRequestError && e.status === 401)
+          router.replace(signInPath(window.location.pathname + window.location.search));
         else setError(messageOf(e));
       });
     return () => {

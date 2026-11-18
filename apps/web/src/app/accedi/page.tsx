@@ -5,6 +5,7 @@ import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { type FormEvent, useEffect, useState } from 'react';
 import { api, messageOf } from '@/lib/api';
+import { returnTo } from '@/lib/return-to';
 
 type Methods = { password: boolean; spid: boolean; cie: boolean };
 
@@ -13,6 +14,13 @@ export default function SignInPage() {
   const [methods, setMethods] = useState<Methods | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // Where the person was going (`?dopo=`), read in an effect: no useSearchParams here.
+  const [after, setAfter] = useState('/');
+  useEffect(() => {
+    setAfter(
+      returnTo(new URLSearchParams(window.location.search).get('dopo'), window.location.origin),
+    );
+  }, []);
 
   useEffect(() => {
     api('/me/sign-in-methods', { schema: SignInMethodsResponseSchema })
@@ -30,7 +38,7 @@ export default function SignInPage() {
         method: 'POST',
         body: { email: form.get('email'), password: form.get('password') },
       });
-      router.replace('/');
+      router.replace(after);
     } catch {
       setError('Email o password non corretti. Controlla e riprova.');
       setBusy(false);
@@ -43,7 +51,7 @@ export default function SignInPage() {
     try {
       const result = await api<{ url?: string }>('/api/auth/sign-in/social', {
         method: 'POST',
-        body: { provider, callbackURL: `${window.location.origin}/` },
+        body: { provider, callbackURL: `${window.location.origin}${after}` },
       });
       if (result.url) window.location.assign(result.url);
     } catch (e) {

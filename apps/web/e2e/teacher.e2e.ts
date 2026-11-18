@@ -15,6 +15,15 @@ test.describe('docente', () => {
     await expectAccessible(page);
   });
 
+  test('senza accesso entra e torna alla pagina da cui veniva', async ({ page }) => {
+    await page.goto('/organigramma?vista=1');
+    await expect(page).toHaveURL(/\/accedi\?dopo=%2Forganigramma%3Fvista%3D1$/);
+    await page.getByLabel('Email').fill(demo().teacherEmail);
+    await page.getByLabel('Password').fill(demo().password);
+    await page.getByRole('button', { name: 'Accedi' }).click();
+    await expect(page).toHaveURL(/\/organigramma\?vista=1$/);
+  });
+
   test('una password sbagliata dice cosa fare', async ({ page }) => {
     await page.goto('/accedi');
     await page.getByLabel('Email').fill(demo().teacherEmail);
