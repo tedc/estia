@@ -82,6 +82,8 @@ import { HealthController } from './health/health.controller';
 import { MandatoryHoursController } from './mandatory-hours/mandatory-hours.controller';
 import { MandatoryHoursService } from './mandatory-hours/mandatory-hours.service';
 import { MeController } from './me/me.controller';
+import { MeetingConnectionsController } from './meeting-connections/meeting-connections.controller';
+import { MeetingConnectionsService } from './meeting-connections/meeting-connections.service';
 import { MeetingsController } from './meetings/meetings.controller';
 import { MeetingsService } from './meetings/meetings.service';
 import { MessagesController } from './messages/messages.controller';
@@ -266,6 +268,7 @@ export class AppModule implements OnApplicationShutdown {
         AttachmentsController,
         DocumentsController,
         BodiesController,
+        MeetingConnectionsController,
         CollegialSignaturesController,
         SecretariatController,
         StatisticsController,
@@ -370,6 +373,7 @@ export class AppModule implements OnApplicationShutdown {
         AttachmentsService,
         DocumentsService,
         BodiesService,
+        MeetingConnectionsService,
         CollegialSignaturesService,
         SecretariatService,
         StatisticsService,

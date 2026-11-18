@@ -879,6 +879,7 @@ export interface Paths {
         bodyId: string;
         scheduledAt: string;
         place: string;
+        onlineUrl?: string | null;
         urgentReason: string | null;
         agenda: Array<{
           id: string;
@@ -924,6 +925,7 @@ export interface Paths {
       body: {
         scheduledAt: string;
         place: string;
+        onlineUrl?: string;
         agenda: Array<string>;
         urgentReason?: string;
         notify?: boolean;
@@ -978,6 +980,7 @@ export interface Paths {
         bodyId: string;
         scheduledAt: string;
         place: string;
+        onlineUrl?: string | null;
         urgentReason: string | null;
         agenda: Array<{
           id: string;
@@ -1085,6 +1088,193 @@ export interface Paths {
         reason: string;
       };
       response: unknown;
+    };
+  };
+  '/body-meetings/{id}/connection-reports': {
+    /**
+     * Resoconti della seduta
+     *
+     * Storico completo, annullati inclusi, dal più recente (id decrescente a parità di data). Solo presidente, segretario e amministrazione vedono i metadati; gli altri lettori ricevono canManage=false e reports=[].
+     */
+    get: {
+      operationId: 'MeetingConnectionsController_list';
+      path: {
+        id: string;
+      };
+      query: Record<string, never>;
+      body: never;
+      response: {
+        canManage: boolean;
+        reports: Array<{
+          id: string;
+          provider: 'google_meet' | 'microsoft_teams' | 'other' | (string & {});
+          fileName: string;
+          sha256: string;
+          createdAt: string;
+          createdBy: string;
+          cancellation: {
+            cancelledAt: string;
+            cancelledBy: string;
+            reason: string;
+          } | null;
+        }>;
+      };
+    };
+    /** Ricalcola l’anteprima e salva evidenze immutabili, anche dopo l’approvazione del verbale. Nessuna modifica all’appello. confirmedMeeting=true conferma che il file riguarda questa seduta, non soltanto lo stesso link. */
+    post: {
+      operationId: 'MeetingConnectionsController_import';
+      path: {
+        id: string;
+      };
+      query: Record<string, never>;
+      body: {
+        provider: 'google_meet' | 'microsoft_teams' | 'other';
+        fileName: string;
+        csv: string;
+        mapping: {
+          headerRow?: number;
+          emailColumn?: number | null;
+          nameColumn?: number | null;
+          joinedColumn?: number | null;
+          leftColumn?: number | null;
+          durationColumn?: number | null;
+          durationUnit?: 'seconds' | 'minutes';
+        };
+        confirmedMeeting: true;
+      };
+      response: {
+        id: string;
+      };
+    };
+  };
+  '/body-meetings/{id}/connection-reports/preview': {
+    /** Solo chi gestisce le presenze. CSV fino a 100000 caratteri; il parser ammette al massimo 2000 righe e 100 colonne. Non registra presenze e non modifica il verbale. */
+    post: {
+      operationId: 'MeetingConnectionsController_preview';
+      path: {
+        id: string;
+      };
+      query: Record<string, never>;
+      body: {
+        provider: 'google_meet' | 'microsoft_teams' | 'other';
+        fileName: string;
+        csv: string;
+        mapping: {
+          headerRow?: number;
+          emailColumn?: number | null;
+          nameColumn?: number | null;
+          joinedColumn?: number | null;
+          leftColumn?: number | null;
+          durationColumn?: number | null;
+          durationUnit?: 'seconds' | 'minutes';
+        };
+      };
+      response: {
+        columns: Array<string>;
+        errors: Array<{
+          row: number;
+          message: string;
+        }>;
+        rows: Array<{
+          row: number;
+          email: string | null;
+          displayName: string | null;
+          firstJoinedAt: string | null;
+          lastLeftAt: string | null;
+          durationSeconds: number | null;
+          attendanceId: string | null;
+          match: 'matched' | 'unmatched' | 'missing_email' | 'ambiguous' | (string & {});
+          duplicate: boolean;
+        }>;
+        comparison: Array<{
+          attendanceId: string;
+          displayName: string;
+          present: boolean | null;
+          source: string | null;
+          connection: 'matched' | 'not_found' | 'multiple_records' | 'no_account' | 'ambiguous' | (string & {});
+          firstJoinedAt: string | null;
+          lastLeftAt: string | null;
+          durationSeconds: number | null;
+        }>;
+        canImport: boolean;
+      };
+    };
+  };
+  '/body-meetings/{id}/connection-reports/{reportId}': {
+    /**
+     * Evidenza importata e confronto con l’appello corrente
+     *
+     * rows conserva gli abbinamenti dell’importazione; comparison mostra present e source dell’appello attuale. Gli account non vengono riabbinati e le durate duplicate non vengono sommate. Solo chi gestisce le presenze.
+     */
+    get: {
+      operationId: 'MeetingConnectionsController_detail';
+      path: {
+        id: string;
+        reportId: string;
+      };
+      query: Record<string, never>;
+      body: never;
+      response: {
+        report: {
+          id: string;
+          provider: 'google_meet' | 'microsoft_teams' | 'other' | (string & {});
+          fileName: string;
+          sha256: string;
+          createdAt: string;
+          createdBy: string;
+          cancellation: {
+            cancelledAt: string;
+            cancelledBy: string;
+            reason: string;
+          } | null;
+        };
+        mapping: {
+          headerRow: number;
+          emailColumn: number | null;
+          nameColumn: number | null;
+          joinedColumn: number | null;
+          leftColumn: number | null;
+          durationColumn: number | null;
+          durationUnit: 'seconds' | 'minutes' | (string & {});
+        };
+        rows: Array<{
+          row: number;
+          email: string | null;
+          displayName: string | null;
+          firstJoinedAt: string | null;
+          lastLeftAt: string | null;
+          durationSeconds: number | null;
+          attendanceId: string | null;
+          match: 'matched' | 'unmatched' | 'missing_email' | 'ambiguous' | (string & {});
+          duplicate: boolean;
+        }>;
+        comparison: Array<{
+          attendanceId: string;
+          displayName: string;
+          present: boolean | null;
+          source: string | null;
+          connection: 'matched' | 'not_found' | 'multiple_records' | 'no_account' | 'ambiguous' | (string & {});
+          firstJoinedAt: string | null;
+          lastLeftAt: string | null;
+          durationSeconds: number | null;
+        }>;
+      };
+    };
+  };
+  '/body-meetings/{id}/connection-reports/{reportId}/cancel': {
+    post: {
+      operationId: 'MeetingConnectionsController_cancel';
+      path: {
+        id: string;
+        reportId: string;
+      };
+      query: Record<string, never>;
+      body: {
+        reason: string;
+      };
+      response: {
+        id: string;
+      };
     };
   };
   '/body-meetings/{id}/deliberations': {

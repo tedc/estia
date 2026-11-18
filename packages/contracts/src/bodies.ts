@@ -65,9 +65,27 @@ export const BodyMemberSchema = z.object({
   byRight: z.boolean(),
 });
 
+export const BodyMeetingOnlineUrlSchema = z
+  .string()
+  .trim()
+  .max(2048)
+  .url()
+  .refine(
+    (value) => {
+      try {
+        const url = new URL(value);
+        return url.protocol === 'https:' && Boolean(url.hostname) && !url.username && !url.password;
+      } catch {
+        return false;
+      }
+    },
+    { message: 'expected an HTTPS URL without credentials' },
+  );
+
 export const ConveneMeetingSchema = z.object({
   scheduledAt: z.iso.datetime({ offset: true }),
   place: z.string().trim().min(2).max(300),
+  onlineUrl: BodyMeetingOnlineUrlSchema.optional(),
   agenda: z.array(z.string().trim().min(2).max(500)).min(1).max(40),
   /** Convened with less notice than the school's rule: why. */
   urgentReason: z.string().trim().min(3).max(500).optional(),
@@ -134,6 +152,7 @@ export const BodyMeetingSchema = z.object({
   bodyId: z.string(),
   scheduledAt: z.string(),
   place: z.string(),
+  onlineUrl: BodyMeetingOnlineUrlSchema.nullable().optional(),
   urgentReason: z.string().nullable(),
   agenda: z.array(
     z.object({

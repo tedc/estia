@@ -1968,6 +1968,27 @@
       "when": 1794209064206,
       "tag": "0280_subject_absences_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 281,
+      "version": "7",
+      "when": 1794234023865,
+      "tag": "0281_meeting_connections",
+      "breakpoints": true
+    },
+    {
+      "idx": 282,
+      "version": "7",
+      "when": 1794234028206,
+      "tag": "0282_meeting_connections_rls",
+      "breakpoints": true
+    },
+    {
+      "idx": 283,
+      "version": "7",
+      "when": 1794236392565,
+      "tag": "0283_meeting_connection_comparison_snapshot",
+      "breakpoints": true
     }
   ]
 }

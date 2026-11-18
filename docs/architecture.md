@@ -104,16 +104,46 @@ Gli id pubblici hanno un prefisso che dice l'entità (`sch_`, `stu_`, `grd_`, �
 caratteri Crockford base32 casuali (`packages/domain/src/ids.ts`). Si leggono nei log, non si
 scambiano tra entità, non rivelano quanti record esistono. I prefissi fanno parte dell'API.
 
-## Flusso di una richiesta (oggi: `GET /health`)
+## Flusso di una richiesta della scuola
 
-1. Fastify riceve la richiesta, Nest la instrada a `HealthController`.
-2. Il controller usa il database iniettato (`DATABASE`) per un `select 1`.
-3. La risposta rispetta `HealthResponseSchema` di `contracts`; la webapp la valida con lo stesso
-   schema prima di mostrarla.
+1. Fastify riceve la richiesta; Nest la instrada al controller dell'area.
+2. `SchoolContextGuard` controlla sessione, scuola (`X-School-Id`) e ruoli effettivi; il
+   controller valida corpo e parametri con gli schemi di `contracts` e `ZodValidationPipe`.
+3. Il servizio controlla l'accesso al caso d'uso e all'atto. `SchoolActions.read()` o `.write()`
+   aprono `withTenant()`; query e controlli sui dati avvengono dentro quella transazione.
+4. Le regole pure di `domain` ricevono dati e scelte della scuola. Per una scrittura,
+   `SchoolActions.write()` salva risultato e riga di audit insieme; si usa anche per le letture
+   che devono essere registrate, come i resoconti di connessione.
+5. Il controller restituisce la forma di `contracts`, descritta nell'OpenAPI; la webapp usa
+   l'API, mai il database. `GET /health` resta una verifica separata della connessione.
 
-I casi d'uso del registro seguiranno lo stesso percorso, con in più: autenticazione → ruolo e
-scuola dell'utente → `withTenant()` → regola di `domain` → scrittura + riga di audit nella
-stessa transazione.
+## Evidenze delle videoconferenze degli organi
+
+Il collegamento HTTPS facoltativo `body_meetings.online_url` si fissa alla convocazione e si
+legge con i permessi della seduta; aprirlo non registra una presenza. L'acquisizione dei report
+Meet/Teams è manuale, senza OAuth né accesso alle API dei fornitori:
+
+```text
+organizzatore → export CSV → webapp: decodifica UTF-8 o UTF-16 con BOM + mapping
+    → API meeting-connections → parsing e confronto nel dominio
+    → anteprima → conferma dell'occorrenza → resoconto e righe normalizzate con RLS + audit
+```
+
+`packages/domain/src/meeting-connections.ts` interpreta la tabella e abbina solo email esatte;
+`apps/api/src/meeting-connections/` applica accesso alla seduta e gestione delle presenze. Nel
+database (`packages/db/src/schema/meeting-connections.ts`, migrazioni 0281-0283) resoconti e righe
+sono evidenze separate dall'appello: nessuna scrittura su presenze, quorum, firme o verbali.
+Il CSV grezzo non resta; restano SHA-256 del testo ricevuto, mapping, abbinamenti e stati del
+confronto immutabili all'importazione (`comparison_snapshot`: solo `attendanceId` e `connection`,
+anche per ambigui e senza account). La lettura aggiorna soltanto `present` e `source` dall'appello
+attuale, senza consultare email correnti o riabbinare gli account. Solo chi
+gestisce le presenze legge i report, con i vincoli aggiuntivi del GLO e audit delle letture.
+Guida operativa, API e limiti delle evidenze: `docs/meeting-connections.md`.
+
+I connettori automatici restano un TODO differito (`docs/tasks/FUP-77.md`, scelta del 10/11):
+il progetto non e vincolato a Meet/Teams o a un singolo istituto. Eventuali connettori per altri
+fornitori riutilizzeranno il confronto comune, con configurazione per scuola; oggi non sono
+implementati. Un ambiente scolastico autorizzato serve alla verifica dal vivo, non ai test simulati.
 
 ## Previsto
 

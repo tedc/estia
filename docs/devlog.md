@@ -3,6 +3,40 @@
 Una voce per sessione, la più recente in alto: cosa è entrato, numeri, cosa resta aperto.
 Breve: i dettagli stanno nei commit e nei documenti.
 
+## 2026-11-10: connettori delle videoconferenze lasciati come TODO
+
+Scelta dell'umano: connettori automatici opzionali rinviati, flusso CSV invariato. FUP-77 ora e
+aperta a piu fornitori (non solo Meet/Teams), senza dipendenza da una scuola specifica; test
+simulati distinti dalla verifica su ambiente autorizzato. Allineati guida, architettura,
+decisioni, indice delle mancanze e memoria. Nessuna modifica al codice o nuova dipendenza.
+
+## 2026-11-10: verifica browser dei resoconti delle sedute
+
+Conclusi i due scenari di `apps/web/e2e/meeting-connections.e2e.ts`: **2 su 2 verdi** in dev,
+con controlli axe. Coperti importazione e invalidazione dell'anteprima, confronto senza modificare
+l'appello, permessi del docente, storico, annullamento e stampa isolata. Il secondo scenario prova
+il segretario dell'organo su schermo da telefono (390 x 844), anche con verbale gia approvato.
+Rilanciato `pnpm check`: verde, 9 task riusciti, con riuso della cache Turbo dove applicabile.
+Aggiornata la memoria con la chiusura della verifica; restano FUP-77/78 e le verifiche con scuola/DPO.
+
+## 2026-11-09: sedute online e resoconti di connessione
+
+Entrati contratti, dominio, API `meeting-connections` e UI in `/organi` e `/organi/sedute/[id]`:
+link HTTPS alla convocazione, file CSV UTF-8 o UTF-16 con BOM (400 kB prima della lettura,
+100000 caratteri decodificati), mapping, anteprima invalidata al cambio input, conferma
+dell'occorrenza, storico, annullamento motivato e stampa isolata. Nessun effetto su appello,
+quorum, firme o verbali; nessun CSV grezzo conservato. La 0283 fissa gli stati per convocato in
+`comparison_snapshot`, inclusi ambiguo e senza account; solo `present`/`source` seguono l'appello
+attuale, senza riabbinare email correnti. Orari oltre 6 cifre frazionarie rifiutati. Migrazioni
+0281-0283 applicate solo allo sviluppo locale `registro`; database di test gestito dai test.
+Client rigenerato e test OpenAPI del client verdi. **`pnpm check` globale verde**
+con DB attivo (9 task riusciti): API 1000 passati + 3 skip opzionali dei provider, DB 287,
+script 14; lint e docs:check verdi. Verifiche mirate dell'area: dominio 103, API 13, DB 6;
+web 55 unitari passati. Verifica dei due scenari browser conclusa il 10/11, nella voce sopra.
+Guida `docs/meeting-connections.md`,
+architettura, API, modello dati e decisione aggiornati; restano FUP-77/78 e la validazione con
+scuola/DPO di regolamento telematico, dati minimi, conservazione e policy/licenze del tenant.
+
 
 
 ## 2026-11-09: messe a disposizione da un modulo pubblico (PERS-10)

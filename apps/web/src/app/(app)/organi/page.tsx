@@ -154,6 +154,7 @@ export default function BodiesPage() {
               const f = new FormData(e.currentTarget);
               const date = String(f.get('date'));
               const urgent = String(f.get('urgentReason') ?? '').trim();
+              const onlineUrl = String(f.get('onlineUrl') ?? '').trim();
               let id = '';
               const ok = await toast.run(async () => {
                 id = (
@@ -163,6 +164,7 @@ export default function BodiesPage() {
                     body: {
                       scheduledAt: `${date}T${String(f.get('time'))}:00${romeOffset(date)}`,
                       place: String(f.get('place')).trim(),
+                      ...(onlineUrl ? { onlineUrl } : {}),
                       agenda: String(f.get('agenda'))
                         .split('\n')
                         .map((l) => l.trim())
@@ -189,6 +191,10 @@ export default function BodiesPage() {
                 />
               </label>
             </div>
+            <label className="field">
+              Link alla riunione online (facoltativo, HTTPS)
+              <input name="onlineUrl" type="url" maxLength={2048} placeholder="https://…" />
+            </label>
             <label className="field">
               Ordine del giorno (un punto per riga)
               <textarea

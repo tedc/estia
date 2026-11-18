@@ -82,6 +82,8 @@ export const ID_PREFIX = {
   bodyMeeting: 'bmt',
   agendaItem: 'agi',
   meetingAttendance: 'mat',
+  meetingConnectionReport: 'mcr',
+  meetingConnectionEntry: 'mce',
   meetingMinutes: 'mmn',
   meetingMinutesSignature: 'mns',
   meetingMinutesPaperSignature: 'mnp',

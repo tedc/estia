@@ -1,0 +1,1 @@
+ALTER TABLE "meeting_connection_reports" ADD COLUMN "comparison_snapshot" jsonb DEFAULT '[]'::jsonb NOT NULL;

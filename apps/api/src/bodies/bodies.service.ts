@@ -404,6 +404,7 @@ export class BodiesService {
         bodyId,
         scheduledAt: new Date(input.scheduledAt),
         place: input.place,
+        onlineUrl: input.onlineUrl ?? null,
         urgentReason: input.urgentReason ?? null,
         convenedBy: ctx.userId,
       });
@@ -905,6 +906,7 @@ export async function meetingDetail(tx: TenantTransaction, id: string): Promise<
     bodyId: meeting.bodyId,
     scheduledAt: meeting.scheduledAt.toISOString(),
     place: meeting.place,
+    onlineUrl: meeting.onlineUrl,
     urgentReason: meeting.urgentReason,
     agenda: agenda.map((a) => ({
       id: a.id,

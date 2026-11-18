@@ -2,7 +2,7 @@
 
 > Stato vivo: si sovrascrive a fine sessione (`/handoff`). Solo lo stato attuale, la storia sta
 > in `docs/devlog.md`.
-> Aggiornato: 2026-11-09
+> Aggiornato: 2026-11-10
 
 ## Dove siamo
 
@@ -18,7 +18,22 @@ Titillium Web, colori del Ministero (`#0066CC`, `#003366`), icone Phosphor, cont
 su React Aria in tutte le schermate (`apps/web/src/components/fields.tsx`; negli e2e `pick`,
 `fillDate`, `fillTime` di `apps/web/e2e/fixtures.ts`). Dettagli: `docs/ui-design.md`.
 
-Migrazioni fino a 0280 (REG-9 fatta l'8/11, integrata il 9/11: «Nelle mie ore», assenze di uno
+Migrazioni fino a 0283. Sedute online e resoconti di connessione integrati il 9/11: contratti,
+dominio, API `meeting-connections` e UI in `/organi` e `/organi/sedute/[id]` completi. CSV manuale
+UTF-8 o UTF-16 con BOM, limiti 400 kB/100000 caratteri, mapping, anteprima invalidata al cambio
+input, conferma dell'occorrenza, storico, annullamento e stampa isolata; nessun effetto su
+appello/quorum/firme/verbali. La 0283 salva gli stati per convocato in `comparison_snapshot`,
+anche ambiguo e senza account: fissi come gli abbinamenti, senza email correnti; solo
+`present`/`source` seguono l'appello attuale. Nessun backfill per i report di sviluppo precedenti
+(default `[]`, confronto vuoto): annullare/reimportare se serve. Orari al massimo a 6 cifre
+frazionarie. 0281-0283 applicate solo allo sviluppo locale `registro`; DB di test dai test.
+Client rigenerato e test OpenAPI verdi. Guida `docs/meeting-connections.md`, decisione del 9/11 e
+architettura/API/modello dati aggiornati; follow-up FUP-77/78. Verifica browser conclusa il 10/11:
+due scenari verdi, incluso il segretario su schermo da telefono (390 x 844), con controlli axe.
+Da verificare con scuola/DPO: regolamento telematico, dati minimi,
+conservazione, account corretti e report/licenze/policy del tenant.
+
+REG-9 fatta l'8/11, integrata il 9/11: «Nelle mie ore», assenze di uno
 studente nelle lezioni della materia del docente, `subjectAbsences` nel dominio, scheda dello
 studente con elenco stampabile, ore sul nome nell'appello e nei voti, ore per materia nella pagella,
 `subject-absence-settings` (soglia dell'ora persa in parte, pagella), 0279-0280; da verificare con
@@ -74,19 +89,31 @@ l'umano: adesione su carta dopo la scadenza, nuova dichiarazione su carta dopo q
 stampa nel browser; HYB-2 fatta l'8/11: moduli e uscite tra carta e registro, tagliandi
 registrati dalla segreteria, obbligo di vigilanza degli accompagnatori atteso dall'approvazione,
 0259-0260; HYB-1 prima, mattoni comuni dei flussi ibridi carta/registro, nessuna migrazione;
-PERS-10, messe a disposizione da un modulo pubblico, 0257-0258; PAG-6, 0255-0256). Da verificare
+PERS-10, messe a disposizione da un modulo pubblico, 0257-0258; PAG-6, 0255-0256. Da verificare
 con l'umano (HYB-2): l'approvazione delle uscite ora aspetta l'impegno degli accompagnatori anche
 per le scuole esistenti; due firme al massimo sul tagliando; firmatari solo tra gli utenti con
 tutela. Prossime schede dei flussi ibridi: HYB-9…HYB-11, sopra `paper-or-register.ts`,
 `apps/api/src/common/paper-records.ts` e `PrintSheet` (ricetta «Rendere ibrido un flusso» in
 `docs/contributing.md`). E2e «bozza dell'orario» di `admin.e2e.ts` rosso il 9/11, da guardare.
-`pnpm check` verde il 9/11 con il database attivo: dominio 853, db 269, api 954, web 45, client 15,
-script 14. E2e della webapp rilanciati l'8/11 **in dev**, contro API e web già accesi sulla
+Ultimo `pnpm check` globale verde il 10/11, con i resoconti e il DB
+attivo (9 task riusciti): API 1000 passati + 3 skip opzionali dei provider, DB 287, script 14;
+lint e docs:check verdi.
+E2e della webapp rilanciati l'8/11 **in dev**, contro API e web già accesi sulla
 3101/3100 (`reuseExistingServer`: la build non serve): 60 su 60 con FAM-1 (il registro sul
 telefono di `phone.e2e.ts` a volte fallisce per lo scorrimento laterale con la macchina carica:
 si rilancia da solo). Il commit rilancia `pnpm check` da solo.
 
 ## Prossima azione
+
+**Sedute online/resoconti:** implementazione e verifica concluse; i due scenari browser di
+`apps/web/e2e/meeting-connections.e2e.ts` passano in dev, compreso il flusso del segretario da
+telefono. Prima dell'uso reale verificare con scuola/DPO regolamento, conservazione e account;
+download e controllo dell'occorrenza restano manuali. Per scelta dell'umano del 10/11 i connettori
+automatici restano un TODO differito (FUP-77), aperto a piu fornitori, non solo Meet/Teams, e
+configurabile per scuola: nessuna dipendenza dall'istituto dell'autore. Un tenant autorizzato
+serve alla verifica dal vivo, non a codice e test simulati. Alias/note sono FUP-78; nessuna di
+queste integrazioni e gia disponibile. Per il prossimo compito riprendere
+le priorita sotto o una scheda libera in `docs/gaps.md`.
 
 **Regola dell'umano (8/11): niente scelte della scuola fisse nel codice** (`AGENTS.md` §7). Il
 cruscotto delle supplenze ora si configura (tipi di ora e criteri in ordine). CONF-1 fatta l'8/11 (chi decide

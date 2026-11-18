@@ -3,6 +3,7 @@
 Raccolti il 9/11 dalle schede chiuse fra l'8 e il 9/11: controlli di legge, dirigente, DPO, account esterni.
 
 - Un esperto di diritto amministrativo deve dire se la firma con un tocco di un utente autenticato basta per verbali e tabellone o se serve una firma avanzata o qualificata (CAD artt. 20-21, HYB-7).
+- Scuola e DPO devono verificare regolamento delle sedute telematiche, finalità e base giuridica dei resoconti di connessione, dati minimi, accessi e conservazione (GLO incluso); chi amministra Workspace/Microsoft 365 deve confermare sul tenant licenze, policy e report disponibili. Dettagli e limiti in `docs/meeting-connections.md`.
 - Un esperto deve stabilire da quando decorre il termine del ricorso disciplinare (dalla decisione o dalla comunicazione) secondo lo Statuto vigente dopo la L. 150/2024 (REG-8).
 - Il collegio dei docenti deve verificare la scala di legge dei giudizi di religione (DPR 122/2009 art. 2) e il DPO se i docenti del consiglio possono vedere chi si avvale dell'IRC (GDPR art. 9).
 - Il DPO deve indicare come il Garante vuole il giudizio sospeso sul tabellone e se esiste un tempo massimo di pubblicazione (SCR-3).

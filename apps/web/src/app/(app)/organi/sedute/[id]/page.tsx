@@ -28,6 +28,7 @@ import {
   longDate,
 } from '@/lib/format';
 import { AttendanceSheetActions, attendanceSourceText } from './attendance-sheet';
+import { ConnectionReportsPanel } from './connection-reports';
 
 /**
  * A session of a collegial body, as it happens: who is present (the API counts the quorum on
@@ -173,6 +174,16 @@ export default function MeetingPage() {
         <p className="callout red" style={{ marginTop: 16 }}>
           Seduta annullata: {m.cancellation.reason}
         </p>
+      ) : null}
+      {m.onlineUrl && !m.cancellation ? (
+        <div className="stack no-print" style={{ marginTop: 16 }}>
+          <p>
+            <a href={m.onlineUrl} target="_blank" rel="noopener noreferrer" className="btn line">
+              Partecipa alla riunione
+            </a>
+          </p>
+          <p className="label">L’apertura del link non attesta la presenza alla seduta.</p>
+        </div>
       ) : null}
       {approved ? (
         <p className="callout accent" style={{ marginTop: 16 }}>
@@ -429,6 +440,7 @@ export default function MeetingPage() {
           </p>
         </Block>
       </div>
+      <ConnectionReportsPanel key={id} meeting={m} title={data.body?.name ?? 'Seduta'} />
     </>
   );
 }

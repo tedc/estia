@@ -3594,3 +3594,73 @@ lo scrutinio finale. All'integrazione (9/11): migrazioni 0279-0280 (tre colonne 
 loro `GRANT UPDATE`); da verificare con l'umano e il collegio: soglia dell'ora persa in parte,
 sospensione senza assenza registrata, assenza oraria lunga contata solo nella sua ora, entrata o
 uscita senza orario né ora a costo zero, ore su carta (HYB-11) contate come svolte.
+
+## 2026-11-09 — Sedute online: evidenze di connessione separate dall'appello
+
+**Decisione.** Link HTTPS facoltativo alla convocazione (`body_meetings.online_url`), nei dettagli
+riservati ai lettori della seduta; aprirlo non segna presenti, oggi non si modifica dopo la
+convocazione. Resoconti Meet/Teams importati **manualmente** come CSV con mapping esplicito,
+anteprima e conferma dell'occorrenza da chi importa: nessun OAuth, credenziale o chiamata alle API
+dei fornitori. L'URL può essere riusato e un file del giorno sbagliato non è sempre rilevabile.
+Guida operativa e fonti ufficiali: `docs/meeting-connections.md`.
+
+Due tabelle con RLS (0281-0282), `meeting_connection_reports` e `meeting_connection_entries`:
+metadati e righe normalizzate solo in aggiunta; il resoconto si annulla una volta con autore,
+data e motivo. Abbinamenti fissati all'importazione per email esatta dell'account del registro
+(`trim` e minuscolo), mai per nome o alias; l'email non garantisce identità verificata né account
+istituzionale: lo verifica la scuola. La 0283 aggiunge `comparison_snapshot`, solo array di
+`{ attendanceId, connection }`, per fissare anche gli stati dei convocati ambigui o senza account.
+La lettura non consulta email correnti né riabbina gli account: aggiorna solo `present` e `source`
+dall'appello attuale. Nessun backfill per i report precedenti (default `[]`): non si inventa una
+riconciliazione passata dalle email di oggi. Per gli eventuali import di sviluppo precedenti si
+annulla e reimporta se serve il confronto. Orari con al massimo 6 cifre frazionarie nei secondi,
+rappresentabili esattamente in PostgreSQL; precisioni superiori rifiutate, non arrotondate.
+Nessuna somma dei duplicati, nessuna durata dedotta dagli
+estremi, dato mancante `null`, non zero. Nessun effetto su appello, assenze, numero legale, firme,
+delibere o verbali; import ammesso anche dopo l'approvazione senza riaprire l'atto.
+
+**Perché.** I fornitori descrivono connessioni, non attenzione o permanenza fisica: Meet può
+aggregare più rientri senza tutti gli intervalli; Teams può omettere partecipanti o tempi secondo
+policy, opzioni e disponibilità. «Non trovato» non prova assenza o frode (ospiti, accessi
+telefonici, account diversi, report incompleti). Un tracciato canonico nostro e un mapping non
+sono una promessa di import nativo universale; tenere evidenza e decisione umana separate evita
+di attribuire al report il valore dell'appello di HYB-7.
+
+**Minimizzazione.** Il CSV grezzo non resta nel registro: restano mapping, righe, nome del file e
+SHA-256 del testo ricevuto, non una firma o una garanzia di autenticità del fornitore. L'originale
+si conserva dove e per quanto autorizzato dalla scuola; la funzione non è conservazione a norma.
+Report, metadati e stampa solo per presidente, segretario e amministrazione che può gestire le
+presenze e leggere la seduta; resta il controllo aggiuntivo del GLO. Anteprima, import, letture e
+annullamento in `audit_log` con soli id, provider, hash e conteggi, mai email, CSV, nome del file
+o URL. Non si copiano i dati della videochiamata negli audit degli atti.
+
+**Scartato per questo passo.** Integrazione automatica con Google/Microsoft prima di verificare
+permessi, tenant e licenze; abbinamenti dedotti dai nomi; durate sommate o usate come soglia fissa
+di presenza. Le integrazioni automatiche e gli alias/note sulle anomalie hanno schede distinte
+(`docs/tasks/FUP-77.md`, `docs/tasks/FUP-78.md`) e non sono disponibili oggi.
+
+**Da verificare con scuola e DPO.** Regolamento delle sedute telematiche e valore dell'evidenza
+accanto all'appello; base giuridica e informativa; scelta dei dati minimi e dei soggetti
+autorizzati, soprattutto per il GLO; tempi e modalità di conservazione/scarto di originali,
+copie, righe, audit e stampe (nessuna politica dedicata di scarto implementata). Sul tenant vero:
+licenze, policy, chi scarica i report e quali dati sono effettivamente disponibili, senza assumere
+un elenco di licenze valido per tutte le scuole. Restano aperte le verifiche sulle firme di HYB-7.
+
+## 2026-11-10 — Connettori delle videoconferenze opzionali e rinviati
+
+**Decisione dell'umano.** I connettori automatici restano un TODO (`docs/tasks/FUP-77.md`):
+non si implementano ora e non bloccano il flusso manuale. Il repository open source deve servire
+istituti diversi, senza dipendere dalla scuola dell'autore o imporre una piattaforma. Meet e
+Teams non sono un elenco chiuso: Zoom, Cisco Webex e altri fornitori sono candidati da verificare,
+non supporto gia disponibile. Ogni futuro connettore avra configurazione e autorizzazioni per
+scuola e riutilizzera il confronto comune; si sviluppa un fornitore alla volta.
+
+**Perche.** Le integrazioni richiedono verifiche specifiche di API, permessi, dati disponibili
+e manutenzione. Meglio un flusso manuale documentato e una scheda contribuibile che dichiarare
+supporto automatico non realizzato. Il CSV resta utilizzabile anche senza autorizzare servizi
+esterni; non sono introdotte dipendenze o modifiche al codice per questa decisione.
+
+**Sviluppo e attivazione.** Un tenant di scuola non e un prerequisito per codice e test simulati.
+Servira un ambiente esplicitamente autorizzato per dichiarare verificato il collegamento reale;
+ogni istituto valuta con il DPO finalita, dati minimi e conservazione prima dell'attivazione.
+Questa precisazione aggiorna il perimetro di FUP-77 senza promettere API equivalenti fra fornitori.

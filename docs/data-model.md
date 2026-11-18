@@ -184,9 +184,11 @@ su carta (solo dove la scuola usa la carta) o non ancora.
 | `document_versions`    | `dov`    | versione del testo di un documento: solo aggiunta, e solo in bozza |
 | `collegial_bodies`     | `bod`    | organo collegiale dell'anno: consiglio di classe (uno per classe), collegio dei docenti, dipartimento, consiglio d'istituto, giunta, organo di garanzia, commissione; si annulla |
 | `body_members`         | `bmb`    | componente nominato (presidente, segretario, membri di un dipartimento o del consiglio d'istituto) con date; i docenti della classe, i rappresentanti eletti e, per il collegio, tutti i docenti sono componenti di diritto senza riga; chi non ha un account (lo specialista dell'ASL, un esperto) ha nome e `qualification` (PLAN-5), ripresa in `meeting_attendance` alla convocazione |
-| `body_meetings`        | `bmt`    | convocazione: data e ora, luogo, motivo dell'urgenza se il preavviso è breve; si annulla |
+| `body_meetings`        | `bmt`    | convocazione: data e ora, luogo, motivo dell'urgenza se il preavviso è breve; `online_url` facoltativo HTTPS (max 2048 caratteri, senza credenziali), riservato ai lettori della seduta e oggi non modificabile dopo la convocazione; si annulla |
 | `agenda_items`         | `agi`    | punto dell'ordine del giorno, in ordine |
 | `meeting_attendance`   | `mat`    | convocato (fissato alla convocazione, con la `qualification` di chi non ha account) e presenza, con assenza giustificata; `left_before_agenda_item_id` e `arrived_at_agenda_item_id` (chi esce prima di un punto o entra a un punto: le delibere contano i presenti a quel punto, DEL-2); bloccata quando il verbale è approvato; i presenti alla riunione che approva un piano sono i presenti dell'approvazione; `source` (HYB-7): `register` (il segretario nel registro), `self` (il componente con un tocco, il giorno della riunione), `sheet` (il segretario dal foglio presenze firmato) |
+| `meeting_connection_reports` | `mcr` | resoconto di connessione importato a mano per una seduta: provider dichiarato (`google_meet`, `microsoft_teams`, `other`), nome del file, SHA-256 del testo CSV ricevuto, mapping, autore e data; `comparison_snapshot` (0283), solo array di `{ attendanceId, connection }`, fissa gli stati per convocato, inclusi ambiguo e senza account; `fingerprint` di CSV + provider + mapping, unico fra i resoconti attivi della stessa scuola e seduta; solo aggiunta salvo annullamento con autore, data e motivo; nessun CSV grezzo conservato |
+| `meeting_connection_entries` | `mce` | righe normalizzate del resoconto, solo aggiunta: numero del record, email, nome, primo ingresso, ultima uscita, durata dichiarata in secondi (`null` se manca), esito dell'abbinamento e duplicato; `attendance_id` solo per un abbinamento univoco all'importazione; chiavi esterne composte impediscono riferimenti a un altro resoconto o convocato di una diversa scuola/seduta |
 | `meeting_minutes`      | `mmn`    | verbale della riunione in versioni, approvato una volta, poi niente più versioni; la prima firma (nel registro o su carta) lo approva (HYB-7) |
 | `meeting_minutes_signatures` | `mns` | firma nel registro del verbale di una riunione (HYB-7): presidente e segretario (`role`), una per ruolo e una per persona, quando (`created_at`); solo aggiunta |
 | `meeting_minutes_paper_signatures` | `mnp` | «firmato su carta» del verbale di una riunione (HYB-7): la data scritta sul foglio (`signed_on`), chi l'ha registrato e quando; una sola valida per verbale, si annulla con motivo; la scansione è un allegato `meeting_minutes_paper` |
@@ -272,6 +274,18 @@ su carta (solo dove la scuola usa la carta) o non ancora.
 | `hiring_convocations`  | `hcv`    | convocazione di un aspirante per un posto, in ordine di fascia e posizione secondo le regole della scuola (`schools.hiring_convoke_count`, 1; `hiring_response_hours`, 24; `hiring_exclude_refusals`, sì; `hiring_offer_to_employed`, no; `hiring_contact_note`): scadenza, stato dell'email mandata dal worker (`mail_status`), risposta registrata una volta (accettata o rinuncia, con nota); l'accettazione punta all'account, al contratto (`staff_contracts`) e al suo protocollo in uscita riservato (VII.1, nel fascicolo personale se aperto); si ritira con motivo |
 | `staff_certificates`   | `scf`    | certificato di servizio o dichiarazione rilasciato a una persona del personale (PERS-11): tipo (`service`, `declaration`), forma (`digital` = documento informatico con il PDF nello storage e la sua impronta `document_sha256`; `paper` = da stampare e firmare a mano), titolo, uso, `content` (ciò che è stato stampato: periodi, qualifica, ore, testo, chi firma), registrazione di protocollo in uscita riservata alla persona, richiesta dello sportello a cui risponde (`request_id`, una `staff_requests` di tipo `certificate`, che diventa accolta); la forma, chi firma, i modelli sono la scelta della scuola in `schools.staff_certificate_policy`; non si modifica, si annulla con motivo |
 
+### Evidenza di connessione e appello sono distinti
+
+Le tabelle `meeting_connection_*` (0281-0283) non registrano la presenza di un convocato: la
+decide l'appello in `meeting_attendance`, da cui dipendono numero legale e verbali. Il resoconto
+può essere importato anche dopo l'approvazione del verbale senza riaprirlo. Righe, abbinamenti e
+stati del confronto sono lo snapshot dell'importazione; non si consultano email correnti né si
+riabbinano gli account. Solo `present` e `source` seguono l'appello attuale. La 0283 usa default
+`[]` senza backfill per i vecchi report: il confronto resta vuoto, non viene ricostruito. Mancanti e
+duplicati non diventano assenze o durate stimate. SHA-256 documenta il testo ricevuto, non
+l'autenticità del fornitore. Accessi di gestione, protezione del GLO, conservazione e API in
+`docs/meeting-connections.md`.
+
 ## Regole di dominio già implementate
 
 | Regola                                                       | Dove                                  |
@@ -282,6 +296,7 @@ su carta (solo dove la scuola usa la carta) o non ancora.
 | Flussi ibridi: dove si fa un passo (registro, carta, entrambi), a che punto è un atto, quando la segreteria può registrare la carta firmata (HYB-1) | `packages/domain/src/paper-or-register.ts` |
 | Firme di PEI, PDP e PFI: chi firma, dove ha firmato ciascuno, quando la versione è «firmata» per la scuola, quando si firma nel registro o si registra la carta (HYB-6) | `packages/domain/src/plan-signatures.ts` |
 | Organi collegiali e scrutini tra carta e registro: firme che verbale e tabellone vogliono, quando sono complete, chi firma una volta per ruolo, presenza con un tocco il giorno della riunione, presenze dal foglio solo dove la scuola usa la carta (HYB-7) | `packages/domain/src/collegial-signatures.ts` |
+| Resoconti di connessione degli organi: CSV con mapping esplicito, date con fuso e durate dichiarate, abbinamento per email esatta, duplicati non sommati, confronto separato dall'appello | `packages/domain/src/meeting-connections.ts` |
 | Colloqui e pagelle tra carta e registro: chi prenota (la famiglia o il personale per lei), «colloquio avvenuto», presa visione e consegna firmata della pagella, riepilogo della classe (HYB-10) | `packages/domain/src/meeting-report-cards.ts` |
 | Registro su carta: a che punto è un'ora (registro, foglio), quando si registra «firmata sul foglio», l'appello al punto di raccolta e il riepilogo delle prove (HYB-11) | `packages/domain/src/paper-register.ts` |
 | Strumenti esterni: indirizzi di ritorno ammessi (https, http solo su localhost) e uguali a quelli registrati, permessi chiesti fra quelli dati dalla scuola, PKCE S256 (RFC 7636), codice di un minuto usato una volta, token che scade dopo i minuti della scuola, punti tenuti solo se la scuola li conserva | `packages/domain/src/client-access.ts` |

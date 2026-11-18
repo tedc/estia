@@ -112,6 +112,7 @@ export const bodyMeetings = pgTable(
     bodyId: text('body_id').notNull(),
     scheduledAt: timestamp('scheduled_at', { withTimezone: true }).notNull(),
     place: text('place').notNull(),
+    onlineUrl: text('online_url'),
     urgentReason: text('urgent_reason'),
     convenedBy: text('convened_by')
       .notNull()
@@ -178,6 +179,7 @@ export const meetingAttendance = pgTable(
   },
   (t) => [
     tenantKey('meeting_attendance', t),
+    unique('meeting_attendance_school_meeting_id_unique').on(t.schoolId, t.meetingId, t.id),
     index('meeting_attendance_meeting_idx').on(t.meetingId),
     check('meeting_attendance_justified_check', sql`not ${t.justified} or ${t.present} = false`),
     check(
