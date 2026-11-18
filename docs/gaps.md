@@ -129,6 +129,9 @@ Dalle schede chiuse fra l'8 e il 9/11. Sui rami card/fup-* il lavoro va integrat
 | [REG-8](tasks/REG-8.md) | Provvedimenti: Statuto vigente dopo la L. 150/2024 | umano | — (serve un esperto: il testo vigente dello Statuto) |
 | [ADM-1](tasks/ADM-1.md) | Un DSGA rilegge i flussi della segreteria digitale | umano | — (serve l'umano: un DSGA) |
 | [ORA-7](tasks/ORA-7.md) | Generatore dell'orario per chi usa Argo o Spaggiari: importa ed esporta | difficile | — (all'umano: file di esempio e contatti con Argo e Spaggiari) |
+| [TOOL-1](tasks/TOOL-1.md) | Il generatore dell'orario come strumento a sé, collegato al registro se la scuola lo ha | difficile | — |
+| [TOOL-2](tasks/TOOL-2.md) | Il cruscotto delle supplenze come strumento a sé, dati da file o dal registro | difficile | — |
+| [TOOL-3](tasks/TOOL-3.md) | Pagina «Strumenti»: gli strumenti, il loro collegamento e gli accessi dati | media | — |
 | [INT-1](tasks/INT-1.md) | Interoperabilità con SIDI, NoiPA e PDND: cosa esiste davvero | umano | — (serve l'umano: credenziali e contatti) |
 | [PLAN-7](tasks/PLAN-7.md) | Tempi di conservazione dei piani e dei loro allegati | umano | — (serve l'umano con il DPO) |
 | [PAG-1](tasks/PAG-1.md) | Adesione a pagoPA | umano | — (serve l'umano) |
@@ -360,7 +363,7 @@ Dalle schede chiuse fra l'8 e il 9/11. Sui rami card/fup-* il lavoro va integrat
 | SCR-1: chi presiede il consiglio ricalcola medie e proposte dello scrutinio aperto con i voti messi o annullati dopo l'apertura; la scuola sceglie se le proposte scritte dal docente restano o sono sostituite; blocco «Scrutini» nei parametri | 2026-11-08 |
 | MEE-3: colloqui online con il collegamento visto solo dal docente e da chi ha prenotato; promemoria a chi prenota quando lo sceglie la scuola (giorni prima e ora, default il giorno prima alle 18:00), tolto se si annulla | 2026-11-08 |
 | MEE-2: colloqui generali, un pomeriggio con tutti i docenti delle classi; quanti colloqui con lo stesso docente per figlio lo sceglie la scuola (solo la presidenza ne dà un altro a un pomeriggio) | 2026-11-08 |
-| PRV-2: strumenti esterni con OAuth 2 e PKCE, voti proposti dal compositore confermati dal docente, mai i punti a studenti e famiglie (resta «Manda al registro» in `tools/verifiche`) | 2026-11-08 |
+| PRV-2: strumenti esterni con OAuth 2 e PKCE, voti proposti dal compositore confermati dal docente, mai i punti a studenti e famiglie; «Manda al registro» nel compositore (`tools/verifiche` a c7f2a9e) il 18/11 | 2026-11-18 |
 | PRV-1: la prova del compositore allegata alla verifica in agenda, riservata a docente e presidenza finché il docente non la mostra alla classe (da quando lo sceglie la scuola) | 2026-11-08 |
 | TT-2: monte ore personale dello studente (`student_annual_minutes`, dall'amministrazione con motivo e atto), limite delle assenze e statistiche calcolati su di esso; motivi ammessi e atto obbligatorio scelti dalla scuola | 2026-11-08 |
 | REC-2: dichiarazione formale della famiglia di non avvalersi del corso di recupero (`recovery_opt_outs`, una per carenza, ritiro con motivo); la carenza dichiarata non si iscrive al corso; studente maggiorenne e termine scelti dalla scuola | 2026-11-08 |

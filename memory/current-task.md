@@ -2,7 +2,7 @@
 
 > Stato vivo: si sovrascrive a fine sessione (`/handoff`). Solo lo stato attuale, la storia sta
 > in `docs/devlog.md`.
-> Aggiornato: 2026-11-10
+> Aggiornato: 2026-11-18
 
 ## Dove siamo
 
@@ -104,6 +104,11 @@ telefono di `phone.e2e.ts` a volte fallisce per lo scorrimento laterale con la m
 si rilancia da solo). Il commit rilancia `pnpm check` da solo.
 
 ## Prossima azione
+
+**Strumenti separati (18/11, indicazione dell'umano):** verifica, supplenze e genera orario anche
+come strumenti a sé, collegati con l'accesso OAuth di PRV-2 (`docs/plans/2026-11-18-strumenti-separati.md`).
+Schede P1 TOOL-1, TOOL-2, TOOL-3. Compositore `tools/verifiche` a c7f2a9e: PRV-2 fatta anche nel
+compositore; resta il giro completo dal vivo.
 
 **Sedute online/resoconti:** implementazione e verifica concluse; i due scenari browser di
 `apps/web/e2e/meeting-connections.e2e.ts` passano in dev, compreso il flusso del segretario da
@@ -294,7 +299,7 @@ la funzione nuova della 0168 e `registro_schools_with_pending_convocations()` de
    motore (ORA-1), dati (ORA-2), bozze dal worker (ORA-3), schermata e pubblicazione
    (`/segreteria/orario/generatore`), ritocchi a mano con ore bloccate (ORA-4), desiderata (ORA-5) e
    lezioni contemporanee (ORA-6) fatti; resta ORA-7 (Argo e Spaggiari). In sviluppo serve il worker acceso
-   (`docs/development.md`). SUB-1 e SUB-4 fatte il 7/11 (anticipi ed entrate/uscite in SUB-6: famiglie avvisate tramite il registro); prove: PRV-1 fatta (allegato alla verifica) e PRV-2 fatta lato registro (manca il secondo passo in `tools/verifiche`); sottomodulo
+   (`docs/development.md`). SUB-1 e SUB-4 fatte il 7/11 (anticipi ed entrate/uscite in SUB-6: famiglie avvisate tramite il registro); prove: PRV-1 fatta (allegato alla verifica) e PRV-2 fatta in entrambi (secondo passo nel compositore a c7f2a9e, 18/11); sottomodulo
    `tools/verifiche` aggiornato a ab83a76 il 7/11.
 
 1. **Supplenze** (confronto con `teachers-table` del 28/10 fatto): il 29/10 fatte SUB-3 (ore

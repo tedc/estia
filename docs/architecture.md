@@ -145,6 +145,20 @@ il progetto non e vincolato a Meet/Teams o a un singolo istituto. Eventuali conn
 fornitori riutilizzeranno il confronto comune, con configurazione per scuola; oggi non sono
 implementati. Un ambiente scolastico autorizzato serve alla verifica dal vivo, non ai test simulati.
 
+## Strumenti separati
+
+Verifica, supplenze e genera orario sono interni al registro ma anche strumenti a sé, usabili senza
+il registro (salvataggio proprio, import ed export su file) e collegati con l'accesso dei client
+OAuth 2 + PKCE di PRV-2 (`apps/api/src/client-access/`, rotte `/client/…`) quando la scuola lo ha.
+
+| Strumento     | Dove vive                                                                          |
+|---------------|------------------------------------------------------------------------------------|
+| Verifica      | repository a sé, sottomodulo `tools/verifiche` (solo lettura da qui), collegato    |
+| Supplenze     | motore `packages/domain/src/cover.ts`; `teachers-table` fuori dal repository       |
+| Genera orario | motore `packages/domain/src/timetable-solver.ts`, pagina nel registro              |
+
+Piano e schede (TOOL-1, TOOL-2, TOOL-3): `docs/plans/2026-11-18-strumenti-separati.md`.
+
 ## Previsto
 
 | Parte                  | Scelta                                       | Quando           |

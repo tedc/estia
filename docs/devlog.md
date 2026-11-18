@@ -1511,3 +1511,10 @@ dall'intestazione) fatto nel codice, senza e2e.
   colonna). Corretto alla revisione: commento TT-2 tornato sopra il suo schema nei contratti.
   `pnpm check` verde con il database (e2e `reg-9` 5, `outcomes` 6). Aperto: famiglie, tabellone e
   proposta di voto dello scrutinio, statistiche per materia.
+- 2026-11-18 — Strumenti separati e compositore collegato: sottomodulo `tools/verifiche` a c7f2a9e
+  («Collega il registro» e «Manda al registro» in «Correggi», PRV-2 secondo passo, fatto nel suo
+  repository). PRV-1 controllata: i file di oggi del compositore (`soloLettere`, formule LaTeX di
+  MathLive, BOM) passano il controllo del `.json`, nessuna correzione. Indicazione dell'umano del
+  18/11: verifica, supplenze e genera orario anche come strumenti a sé, collegati con l'accesso
+  OAuth di PRV-2; piano `docs/plans/2026-11-18-strumenti-separati.md`, schede TOOL-1, TOOL-2, TOOL-3
+  (P1), sezione in `docs/architecture.md`. Aperto: giro completo PRV-2 dal vivo, le tre schede.
