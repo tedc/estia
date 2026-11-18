@@ -119,6 +119,7 @@ Dalle schede chiuse fra l'8 e il 9/11. Sui rami card/fup-* il lavoro va integrat
 | ID | Scheda | Livello | Chi |
 |----|--------|---------|-----|
 | [REG-17](tasks/REG-17.md) | Firma della lezione completa: compresenze, sostegno, attività, alla pari con ClasseViva | difficile | — |
+| [GRP-1](tasks/GRP-1.md) | Gruppi di lingua e registri dei corsi, in pochi tocchi | difficile | — |
 | [UI-4](tasks/UI-4.md) | «Appello»: un tasto che sa dove sei adesso | media | — |
 | [UI-3](tasks/UI-3.md) | Lo studente a portata di clic, senza lasciare la pagina | media | — |
 | [DID-1](tasks/DID-1.md) | Materiali per la didattica e chi li ha aperti | difficile | — |
