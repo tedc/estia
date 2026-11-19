@@ -147,17 +147,15 @@ implementati. Un ambiente scolastico autorizzato serve alla verifica dal vivo, n
 
 ## Strumenti separati
 
-Verifica, supplenze e genera orario sono interni al registro ma anche strumenti a sé, usabili senza
-il registro (salvataggio proprio, import ed export su file) e collegati con l'accesso dei client
-OAuth 2 + PKCE di PRV-2 (`apps/api/src/client-access/`, rotte `/client/…`) quando la scuola lo ha.
+Verifica, supplenze e orario sono **app nuove di questo repository**, una per strumento
+(`apps/verifica`, `apps/supplenze`, `apps/orario`, da fare): ognuna si pubblica e funziona da sola
+(salvataggio nel browser, import ed export su file) e si collega al registro con l'accesso dei client
+OAuth 2 + PKCE di PRV-2 (`apps/api/src/client-access/`, rotte `/client/…`) quando la scuola lo ha. Il
+motore è lo stesso del registro (`packages/domain`, più un pacchetto per le prove); i controlli
+dell'interfaccia vanno in `packages/ui`. Non si usano il compositore `~/Sites/verifiche` né
+`teachers-table` (scelta dell'umano del 19/11).
 
-| Strumento     | Dove vive                                                                          |
-|---------------|------------------------------------------------------------------------------------|
-| Verifica      | repository a sé, sottomodulo `tools/verifiche` (solo lettura da qui), collegato    |
-| Supplenze     | motore `packages/domain/src/cover.ts`; `teachers-table` fuori dal repository       |
-| Genera orario | motore `packages/domain/src/timetable-solver.ts`, pagina nel registro              |
-
-Piano e schede (TOOL-1, TOOL-2, TOOL-3): `docs/plans/2026-11-18-strumenti-separati.md`.
+Piano e schede (TOOL-0…TOOL-4): `docs/plans/2026-11-18-strumenti-separati.md`.
 
 ## Previsto
 

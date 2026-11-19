@@ -3,6 +3,15 @@
 Una voce per sessione, la più recente in alto: cosa è entrato, numeri, cosa resta aperto.
 Breve: i dettagli stanno nei commit e nei documenti.
 
+
+## 2026-11-19: strumenti nuovi, non quelli che esistono
+
+L'umano ha precisato: verifica, supplenze e orario si fanno **nuovi**, come app di questo repository
+che vivono da sole e si collegano al registro; non si usano il compositore `~/Sites/verifiche` né
+`teachers-table`. Riscritti il piano `docs/plans/2026-11-18-strumenti-separati.md`, le schede TOOL-1…3,
+nuove TOOL-0 (base comune: `packages/ui`, modello di app, collegamento) e TOOL-4 (verifica nuova), e
+`docs/architecture.md`. Da decidere con l'umano: il sottomodulo `tools/verifiche` e i due commit del
+collegamento nel compositore (c1ab2a7, c7f2a9e, non mandati su GitHub).
 ## 2026-11-10: connettori delle videoconferenze lasciati come TODO
 
 Scelta dell'umano: connettori automatici opzionali rinviati, flusso CSV invariato. FUP-77 ora e

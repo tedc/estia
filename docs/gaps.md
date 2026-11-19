@@ -118,6 +118,11 @@ Dalle schede chiuse fra l'8 e il 9/11. Sui rami card/fup-* il lavoro va integrat
 
 | ID | Scheda | Livello | Chi |
 |----|--------|---------|-----|
+| [TOOL-0](tasks/TOOL-0.md) | Base degli strumenti: pacchetto ui, modello di app, collegamento | difficile | — |
+| [TOOL-4](tasks/TOOL-4.md) | «Verifica»: compositore e correttore nuovi, da soli o con il registro | difficile | — |
+| [TOOL-2](tasks/TOOL-2.md) | «Supplenze»: il cruscotto da solo o con il registro | difficile | — |
+| [TOOL-1](tasks/TOOL-1.md) | «Orario»: il generatore da solo o con il registro | difficile | — |
+| [TOOL-3](tasks/TOOL-3.md) | La pagina «Strumenti» del registro | media | — |
 | [REG-17](tasks/REG-17.md) | Firma della lezione completa: compresenze, sostegno, attività, alla pari con ClasseViva | difficile | — |
 | [GRP-1](tasks/GRP-1.md) | Gruppi di lingua e registri dei corsi, in pochi tocchi | difficile | — |
 | [UI-4](tasks/UI-4.md) | «Appello»: un tasto che sa dove sei adesso | media | — |
@@ -129,9 +134,6 @@ Dalle schede chiuse fra l'8 e il 9/11. Sui rami card/fup-* il lavoro va integrat
 | [REG-8](tasks/REG-8.md) | Provvedimenti: Statuto vigente dopo la L. 150/2024 | umano | — (serve un esperto: il testo vigente dello Statuto) |
 | [ADM-1](tasks/ADM-1.md) | Un DSGA rilegge i flussi della segreteria digitale | umano | — (serve l'umano: un DSGA) |
 | [ORA-7](tasks/ORA-7.md) | Generatore dell'orario per chi usa Argo o Spaggiari: importa ed esporta | difficile | — (all'umano: file di esempio e contatti con Argo e Spaggiari) |
-| [TOOL-1](tasks/TOOL-1.md) | Il generatore dell'orario come strumento a sé, collegato al registro se la scuola lo ha | difficile | — |
-| [TOOL-2](tasks/TOOL-2.md) | Il cruscotto delle supplenze come strumento a sé, dati da file o dal registro | difficile | — |
-| [TOOL-3](tasks/TOOL-3.md) | Pagina «Strumenti»: gli strumenti, il loro collegamento e gli accessi dati | media | — |
 | [INT-1](tasks/INT-1.md) | Interoperabilità con SIDI, NoiPA e PDND: cosa esiste davvero | umano | — (serve l'umano: credenziali e contatti) |
 | [PLAN-7](tasks/PLAN-7.md) | Tempi di conservazione dei piani e dei loro allegati | umano | — (serve l'umano con il DPO) |
 | [PAG-1](tasks/PAG-1.md) | Adesione a pagoPA | umano | — (serve l'umano) |
