@@ -4,7 +4,7 @@
 - Area: Strumenti separati (`docs/plans/2026-11-18-strumenti-separati.md`)
 - Livello: difficile
 - Chi: —
-- File: un pacchetto nuovo `packages/test-paper` (regole pure: domande, punti, voto, fila B, versione semplificata) e l'app `apps/verifica`; nel registro le rotte `/client/…` di `apps/api/src/client-access/` e la prova allegata alla verifica (PRV-1)
+- File: un pacchetto nuovo packages/test-paper (nuovo) (regole pure: domande, punti, voto, fila B, versione semplificata) e l'app apps/verifica (nuova); nel registro le rotte `/client/…` di `apps/api/src/client-access/` e la prova allegata alla verifica (PRV-1)
 - Esempio: le proposte di voto di PRV-2 (`docs/tasks/PRV-2.md`) e le verifiche dell'agenda; i bisogni dei docenti scritti nel compositore dell'umano (`tools/verifiche`, solo come elenco di cosa serve: il codice non si riusa)
 - Controllo: test del pacchetto (punti, voto, fila B, semplificata, formule), e2e dell'app da sola (scrive, stampa, esporta, reimporta) e collegata (sceglie la verifica, abbina a mano, manda le proposte), poi `pnpm check`
 

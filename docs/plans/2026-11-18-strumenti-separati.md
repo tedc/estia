@@ -7,7 +7,7 @@ strumenti che esistono già** (il compositore `~/Sites/verifiche`, `teachers-tab
 
 ## La regola
 
-- **Un'app per strumento**, in questo repository: `apps/verifica`, `apps/supplenze`, `apps/orario`.
+- **Un'app per strumento**, in questo repository: apps/verifica (nuova), apps/supplenze (nuova), apps/orario (nuova).
   Ognuna si pubblica da sola (un suo indirizzo, una sua build) e funziona **senza il registro**: salva
   nel browser o su file, importa ed esporta file leggibili (JSON con versione, CSV, Excel), non ha
   account né database suo.
@@ -18,7 +18,7 @@ strumenti che esistono già** (il compositore `~/Sites/verifiche`, `teachers-tab
 - **Un motore solo**: le regole stanno in pacchetti puri (`packages/domain` per supplenze e orario, un
   pacchetto nuovo per le prove) che usano sia il registro sia lo strumento; nessuna regola copiata.
 - **Lo stesso aspetto**: i controlli e i blocchi della web (`fields.tsx`, `ui.tsx`) passano in un
-  pacchetto `packages/ui` che usano registro e strumenti; stile e accessibilità come la web.
+  pacchetto packages/ui (nuovo) che usano registro e strumenti; stile e accessibilità come la web.
 - **Livelli**: le app degli strumenti sono L2 come `apps/web`, usano `domain`, `contracts`, `ui` e il
   client generato (`packages/client`), mai `db`; si registrano in `.dependency-cruiser.cjs` e in
   `docs/architecture.md`.

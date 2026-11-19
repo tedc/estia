@@ -148,11 +148,11 @@ implementati. Un ambiente scolastico autorizzato serve alla verifica dal vivo, n
 ## Strumenti separati
 
 Verifica, supplenze e orario sono **app nuove di questo repository**, una per strumento
-(`apps/verifica`, `apps/supplenze`, `apps/orario`, da fare): ognuna si pubblica e funziona da sola
+(apps/verifica (nuova), apps/supplenze (nuova), apps/orario (nuova), da fare): ognuna si pubblica e funziona da sola
 (salvataggio nel browser, import ed export su file) e si collega al registro con l'accesso dei client
 OAuth 2 + PKCE di PRV-2 (`apps/api/src/client-access/`, rotte `/client/…`) quando la scuola lo ha. Il
 motore è lo stesso del registro (`packages/domain`, più un pacchetto per le prove); i controlli
-dell'interfaccia vanno in `packages/ui`. Non si usano il compositore `~/Sites/verifiche` né
+dell'interfaccia vanno in packages/ui (nuovo). Non si usano il compositore `~/Sites/verifiche` né
 `teachers-table` (scelta dell'umano del 19/11).
 
 Piano e schede (TOOL-0…TOOL-4): `docs/plans/2026-11-18-strumenti-separati.md`.
