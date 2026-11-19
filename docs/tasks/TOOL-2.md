@@ -14,3 +14,7 @@ versione), vede le ore da coprire e i candidati in ordine con i motivi, sceglie,
 foglio firme; tutto resta nel browser. Con il registro, «Collega il registro» (scope per leggere orario e
 assenze del personale e mandare **proposte** di supplenza): la nomina la fa una persona nel registro.
 Lo stesso motore del registro, con i criteri della scuola come parametro; `teachers-table` non si usa.
+
+Aspetto e gesti di `teachers-table` (la tabella del giorno della referente), guardato come riferimento;
+codice nuovo. Da solo salva anche nel Google Drive (TOOL-0). Il foglio del giorno per i collaboratori
+scolastici è SUB-9.

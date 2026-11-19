@@ -122,6 +122,7 @@ Dalle schede chiuse fra l'8 e il 9/11. Sui rami card/fup-* il lavoro va integrat
 | [TOOL-4](tasks/TOOL-4.md) | «Verifica»: compositore e correttore nuovi, da soli o con il registro | difficile | — |
 | [TOOL-2](tasks/TOOL-2.md) | «Supplenze»: il cruscotto da solo o con il registro | difficile | — |
 | [TOOL-1](tasks/TOOL-1.md) | «Orario»: il generatore da solo o con il registro | difficile | — |
+| [SUB-9](tasks/SUB-9.md) | Le supplenze del giorno per i collaboratori scolastici | media | — |
 | [TOOL-3](tasks/TOOL-3.md) | La pagina «Strumenti» del registro | media | — |
 | [REG-17](tasks/REG-17.md) | Firma della lezione completa: compresenze, sostegno, attività, alla pari con ClasseViva | difficile | — |
 | [GRP-1](tasks/GRP-1.md) | Gruppi di lingua e registri dei corsi, in pochi tocchi | difficile | — |

@@ -19,3 +19,10 @@ Fatto quando:
    con la sua pagina d'aiuto e la privacy; livelli L2 registrati come la web.
 4. **Dal registro**: gli scope dei client crescono per strumento (`CLIENT_SCOPES`), e la scuola registra
    ogni strumento con il suo indirizzo di ritorno.
+
+5. **Tre modi di salvare**, uguali per tutti gli strumenti: nel browser, su file e nel **Google Drive** del
+   docente («Entra con Google», permesso `drive.file`, nessun database nostro), come il compositore di oggi.
+6. **Dentro il registro** gli strumenti si aprono dal menu con l'accesso di chi è entrato (docenti e
+   amministrativi), senza collegamento OAuth; i dati vengono dall'API come per la web.
+7. **Lo stile è dello strumento**, preso dal vecchio (compositore e `teachers-table`): packages/ui (nuovo) dà i
+   controlli accessibili, non impone l'aspetto della web.

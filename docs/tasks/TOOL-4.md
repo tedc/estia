@@ -22,3 +22,8 @@ Fatto quando:
    spunta, abbinamento degli elaborati sempre a mano; diventano voti quando il docente li conferma.
 3. Le scelte della scuola (fasce del voto, scala) arrivano dal registro quando è collegato, altrimenti le
    sceglie il docente.
+
+4. **Aspetto e gesti del compositore di oggi** (`~/Sites/verifiche`): foglio al centro come sarà stampato,
+   pannello dell'esercizio, intestazione scritta sul foglio, caratteri e spaziature per DSA, uso dal
+   telefono e dall'iPad. Si guarda come riferimento, il codice è nuovo.
+5. Da solo salva nel browser, su file e nel Google Drive del docente (TOOL-0).

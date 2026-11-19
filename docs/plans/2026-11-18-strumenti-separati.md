@@ -5,6 +5,19 @@ interni al registro ma devono essere anche strumenti separati. Precisata il 19/1
 strumenti che esistono già** (il compositore `~/Sites/verifiche`, `teachers-table`): se ne fanno
 **di nuovi, in questo repository, collegati al registro ma capaci di vivere da soli**.
 
+Precisata ancora il 19/11:
+
+- **Lo stile è quello dei vecchi**: il compositore nuovo ha l'aspetto e i gesti del compositore
+  `~/Sites/verifiche` (foglio al centro, pannello, caratteri e foglio leggibile per DSA), lo strumento
+  delle supplenze quello di `teachers-table`. Si guardano come riferimento visivo e d'uso; il codice è
+  nuovo.
+- **Da soli si integrano con Google Drive** (come il compositore di oggi: «Entra con Google», file nel
+  Drive del docente con il permesso `drive.file`, nessun database nostro), oltre al browser e ai file.
+- **Dentro il registro sono strumenti di lavoro**: docenti e amministrativi li aprono dal registro con il
+  loro accesso, senza collegare niente; il collegamento OAuth serve solo quando lo strumento vive fuori.
+- **Le supplenze servono anche ai collaboratori scolastici**, che di solito non usano il registro: un
+  foglio del giorno in sola lettura, senza i motivi delle assenze (scheda SUB-9).
+
 ## La regola
 
 - **Un'app per strumento**, in questo repository: apps/verifica (nuova), apps/supplenze (nuova), apps/orario (nuova).
@@ -17,8 +30,9 @@ strumenti che esistono già** (il compositore `~/Sites/verifiche`, `teachers-tab
   nel registro (proposte, non atti). I nomi arrivano dal registro al momento e restano nella pagina.
 - **Un motore solo**: le regole stanno in pacchetti puri (`packages/domain` per supplenze e orario, un
   pacchetto nuovo per le prove) che usano sia il registro sia lo strumento; nessuna regola copiata.
-- **Lo stesso aspetto**: i controlli e i blocchi della web (`fields.tsx`, `ui.tsx`) passano in un
-  pacchetto packages/ui (nuovo) che usano registro e strumenti; stile e accessibilità come la web.
+- **Controlli comuni, stile proprio**: i controlli accessibili della web (`fields.tsx`, `ui.tsx`, React
+  Aria) passano in un pacchetto packages/ui (nuovo); ogni strumento ha il suo aspetto (quello del vecchio)
+  con la stessa accessibilità.
 - **Livelli**: le app degli strumenti sono L2 come `apps/web`, usano `domain`, `contracts`, `ui` e il
   client generato (`packages/client`), mai `db`; si registrano in `.dependency-cruiser.cjs` e in
   `docs/architecture.md`.
@@ -39,3 +53,4 @@ strumenti che esistono già** (il compositore `~/Sites/verifiche`, `teachers-tab
 - [TOOL-2](../tasks/TOOL-2.md): «Supplenze», il cruscotto da solo.
 - [TOOL-1](../tasks/TOOL-1.md): «Orario», il generatore da solo.
 - [TOOL-3](../tasks/TOOL-3.md): la pagina «Strumenti» del registro.
+- [SUB-9](../tasks/SUB-9.md): il foglio del giorno delle supplenze per i collaboratori scolastici.
