@@ -28,6 +28,17 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | [INF-1](tasks/INF-1.md) | Repository remoto e prima esecuzione della CI | umano | — (serve l'umano: account e push) |
 | [INF-2](tasks/INF-2.md) | Contatti per sicurezza e codice di condotta | umano | — (serve l'umano: l'indirizzo) |
 | [INF-3](tasks/INF-3.md) | Nome del progetto | umano | — (serve l'umano: il nome) |
+| [DOC-1](tasks/DOC-1.md) | Modelli di documento della scuola: tabella, versioni e RLS | difficile | — |
+| [DOC-2](tasks/DOC-2.md) | Campi precompilati: un catalogo solo delle fonti dei dati | media | — |
+| [DOC-3](tasks/DOC-3.md) | Documenti compilati da un modello, per ogni ambito | difficile | — |
+| [DOC-4](tasks/DOC-4.md) | Consegne con scadenza e cruscotto della segreteria didattica | difficile | — |
+| [ORD-1](tasks/ORD-1.md) | Decidere dove sta l'ordine di scuola e come cambia l'unicità delle classi | umano | — |
+| [ORD-2](tasks/ORD-2.md) | Gli ordini di scuola come dati: classi, plessi e contratti | difficile | — |
+| [ORD-3](tasks/ORD-3.md) | Le regole di ogni ordine: profilo per ordine con i valori di legge | difficile | — |
+| [ORD-8](tasks/ORD-8.md) | Giudizi al posto dei voti nelle prove di tutti i giorni | difficile | — |
+| [ORD-9](tasks/ORD-9.md) | Scrutinio con giudizi e comportamento secondo l'ordine | difficile | — |
+| [ORD-10](tasks/ORD-10.md) | Esiti di fine anno per ordine: ammissione, non ammissione, sospensione | difficile | — |
+| [ORD-30](tasks/ORD-30.md) | Verificare le norme di ogni ordine con una scuola vera | umano | — |
 
 ## Punti aperti raccolti il 9/11
 
@@ -140,6 +151,41 @@ Dalle schede chiuse fra l'8 e il 9/11. Sui rami card/fup-* il lavoro va integrat
 | [PAG-1](tasks/PAG-1.md) | Adesione a pagoPA | umano | — (serve l'umano) |
 | [PAG-2](tasks/PAG-2.md) | Driver vero di `PaymentGateway` | difficile | — |
 | [PROT-8](tasks/PROT-8.md) | Driver PEC vero (IMAP e SMTP del gestore) | umano | — |
+| [DOC-5](tasks/DOC-5.md) | Il percorso del documento lo sceglie la scuola: approvazione, delibera, protocollo, albo | difficile | — |
+| [DOC-6](tasks/DOC-6.md) | Documenti su carta: stampa, consegna su carta e scansione | media | — |
+| [DOC-7](tasks/DOC-7.md) | Il documento in PDF, DOCX e ODT | media | — |
+| [DOC-8](tasks/DOC-8.md) | Programma svolto completo e presa visione dei rappresentanti | media | — |
+| [DOC-9](tasks/DOC-9.md) | Piano di lavoro precompilato | media | — |
+| [DOC-10](tasks/DOC-10.md) | Relazione finale, relazione del coordinatore e documento del 15 maggio a parti | media | — |
+| [DOC-12](tasks/DOC-12.md) | Progetti del PTOF: scheda iniziale, budget e collegamento al MOF | difficile | — |
+| [DOC-13](tasks/DOC-13.md) | Uscite: richiesta completa, delibera e approvazione | difficile | — |
+| [DOC-14](tasks/DOC-14.md) | Uscite: nomina degli accompagnatori e relazione a consuntivo | media | — |
+| [DOC-16](tasks/DOC-16.md) | Il catalogo dei modelli della scuola al posto della «modulistica» | media | — |
+| [DOC-18](tasks/DOC-18.md) | I modelli iniziali che il registro offre a ogni scuola | media | — |
+| [DOC-22](tasks/DOC-22.md) | Verificare norme e scadenze citate nei modelli dei documenti | umano | — |
+| [DOC-23](tasks/DOC-23.md) | Un docente e una segreteria didattica provano i modelli iniziali | umano | — |
+| [DOC-24](tasks/DOC-24.md) | Progetti: presenze, relazione finale, rendiconto e monitoraggio | media | — |
+| [DOC-25](tasks/DOC-25.md) | Uscite: piano annuale delle uscite | media | — |
+| [DOC-26](tasks/DOC-26.md) | Promemoria e avvisi delle consegne dei documenti | media | — |
+| [ORD-4](tasks/ORD-4.md) | Il nome della classe e l'import secondo l'ordine | media | — |
+| [ORD-5](tasks/ORD-5.md) | Togliere dalle schermate ciò che vale solo per le superiori | media | — |
+| [ORD-6](tasks/ORD-6.md) | Validità dell'anno e ore obbligatorie secondo l'ordine | difficile | — |
+| [ORD-7](tasks/ORD-7.md) | Passaggio d'anno per ordine e continuità fra ordini dello stesso istituto | difficile | — |
+| [ORD-11](tasks/ORD-11.md) | Il documento di valutazione di ogni ordine | media | — |
+| [ORD-12](tasks/ORD-12.md) | Esame del primo ciclo: ammissione e voto di ammissione | difficile | — |
+| [ORD-13](tasks/ORD-13.md) | Esame del primo ciclo: commissione, prove, colloquio e calendario | difficile | — |
+| [ORD-14](tasks/ORD-14.md) | Consiglio di orientamento della terza media | media | — |
+| [ORD-15](tasks/ORD-15.md) | Certificazione delle competenze di fine primaria e fine primo ciclo | media | — |
+| [ORD-16](tasks/ORD-16.md) | Organi collegiali di ogni ordine: interclasse, intersezione, team | difficile | — |
+| [ORD-17](tasks/ORD-17.md) | Account degli alunni secondo l'età e l'ordine; uscita autonoma | difficile | — |
+| [ORD-18](tasks/ORD-18.md) | Primaria: team dei contitolari, tempo scuola e compresenze | difficile | — |
+| [ORD-19](tasks/ORD-19.md) | Mensa: presenze al pasto, conteggio per il comune, diete | difficile | — |
+| [ORD-20](tasks/ORD-20.md) | Registro di sezione dell'infanzia | difficile | — |
+| [ORD-25](tasks/ORD-25.md) | Calendario e giorni di lezione per ordine o plesso | difficile | — |
+| [ORD-28](tasks/ORD-28.md) | I modelli di documento seguono l'ordine della classe | media | — |
+| [ORD-29](tasks/ORD-29.md) | Istituto comprensivo: un registro, più ordini | media | — |
+| [ORD-31](tasks/ORD-31.md) | Esame del primo ciclo: voto finale, lode, alunni con PEI o PDP, verbali | difficile | — |
+| [ORD-33](tasks/ORD-33.md) | La schermata dei parametri per ordine di scuola | media | — |
 
 ## P2
 
@@ -150,6 +196,19 @@ Dalle schede chiuse fra l'8 e il 9/11. Sui rami card/fup-* il lavoro va integrat
 | [MOB-1](tasks/MOB-1.md) | App Capacitor iOS/Android | media | — |
 | [PUB-1](tasks/PUB-1.md) | `publiccode.yml` completo e Developers Italia | umano | — (fatta in parte l'8/11: serve il repository pubblico, poi validatore e catalogo) |
 | [TS-1](tasks/TS-1.md) | TypeScript 7 | media | — |
+| [DOC-11](tasks/DOC-11.md) | Programmazione di team della primaria e di sezione dell'infanzia | media | — |
+| [DOC-15](tasks/DOC-15.md) | Un modulo compilabile da un collegamento, per chi non ha un account | difficile | — |
+| [DOC-17](tasks/DOC-17.md) | Importare un .docx della scuola come punto di partenza di un modello | difficile | — |
+| [DOC-19](tasks/DOC-19.md) | Richieste e segnalazioni ordinarie come modelli: acquisti, guasti, esperti esterni | media | — |
+| [DOC-20](tasks/DOC-20.md) | Segnalazioni riservate: infortunio, bullismo, disagio | difficile | — |
+| [DOC-21](tasks/DOC-21.md) | Bozza delle parti descrittive proposta dall'AI, senza nomi | difficile | — |
+| [ORD-21](tasks/ORD-21.md) | Infanzia: osservazioni, profilo in uscita e scheda di passaggio | media | — |
+| [ORD-22](tasks/ORD-22.md) | Infanzia: obbligo vaccinale come requisito d'accesso | difficile | — |
+| [ORD-23](tasks/ORD-23.md) | CPIA: periodi didattici, gruppi di livello e iscrizioni durante l'anno | difficile | — |
+| [ORD-24](tasks/ORD-24.md) | CPIA: il Patto formativo individuale | difficile | — |
+| [ORD-26](tasks/ORD-26.md) | Libri di testo per ordine: tetti di spesa e cedole librarie | media | — |
+| [ORD-27](tasks/ORD-27.md) | Disciplina e uscite secondo l'ordine | difficile | — |
+| [ORD-32](tasks/ORD-32.md) | Esame del primo ciclo: i candidati privatisti | media | — |
 
 ## Chiuse
 

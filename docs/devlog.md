@@ -4,6 +4,15 @@ Una voce per sessione, la più recente in alto: cosa è entrato, numeri, cosa re
 Breve: i dettagli stanno nei commit e nei documenti.
 
 
+## 2026-11-20: tutti gli ordini di scuola e documenti automatici: schede
+
+Decise dall'umano: copertura di ogni ordine e compilazione nel registro di ogni documento fatto a
+mano. Analisi del codice e delle norme, 56 schede: ORD-1…ORD-30 (ordini come dati, valutazione
+della primaria, esame del primo ciclo, infanzia, CPIA, comprensivi) e DOC-1…DOC-26 (motore dei
+modelli, consegne alla segreteria, programma svolto, piano di lavoro, relazioni, progetti, uscite).
+Due piani in `docs/plans/`. Aperto: le scelte di ORD-1 (serve l'umano: cambia l'unicità delle classi)
+e la verifica delle norme con scuole vere (ORD-30, DOC-22).
+
 ## 2026-11-19: strumenti nuovi, non quelli che esistono
 
 L'umano ha precisato: verifica, supplenze e orario si fanno **nuovi**, come app di questo repository

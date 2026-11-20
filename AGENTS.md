@@ -1,7 +1,10 @@
 # AGENTS.md: guida per agenti AI e contributori
 
 Registro elettronico **open source** (AGPL-3.0) per le scuole italiane, in TypeScript.
-Prima versione: **registro core per le superiori** (voti, assenze, argomenti, famiglie).
+Per **ogni ordine di scuola**: infanzia, primaria, secondaria di primo e secondo grado, CPIA,
+istituti comprensivi (decisione del 20/11; il core è nato sulle superiori, il resto è in
+`docs/plans/2026-11-20-tutti-gli-ordini.md`). Ogni documento della scuola si compila nel registro
+(`docs/plans/2026-11-20-documenti-automatici.md`).
 Obiettivo: un servizio certificabile (ISO 27001, qualificazione ACN) costruito attorno al
 lavoro vero dei docenti, con API pubbliche, integrazioni e agenti AI controllati.
 Questo file vale per ogni agente (OpenCode, Claude Code, …): `CLAUDE.md` è un link a questo.

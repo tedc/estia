@@ -3,6 +3,24 @@
 Ogni voce: data, decisione, perché, alternative scartate. Le voci non si cancellano: una
 decisione superata si segna come tale e si rimanda a quella nuova.
 
+## 2026-11-20: tutti gli ordini di scuola, e ogni documento compilato nel registro
+
+**Decisione dell'umano.** Il registro copre ogni ordine: infanzia, primaria, secondaria di primo e
+di secondo grado, CPIA e istituti comprensivi e omnicomprensivi, non solo le superiori. Gli ordini
+sono dati (sulla classe, con le regole per ordine e i valori di legge come iniziali che la scuola
+cambia dove la legge glielo lascia). Piano: `docs/plans/2026-11-20-tutti-gli-ordini.md`, schede
+ORD-1…ORD-30.
+
+**Decisione dell'umano.** Ogni documento che oggi si scarica dal sito, si compila a mano e si manda
+per email alla segreteria didattica (piano di lavoro, programma svolto, relazioni, progetti, uscite e
+ogni altro modulo) si compila nel registro: un motore solo di modelli della scuola, precompilati dai
+dati del registro, consegnati alla segreteria con scadenze e cruscotto, firmati e annullabili con
+motivo, sempre anche su carta. Piano: `docs/plans/2026-11-20-documenti-automatici.md`, schede
+DOC-1…DOC-26 (la gestione documentale prima riservata a DOC-* continua da DOC-27).
+
+**Scartato.** Un modulo per ogni documento (le scuole hanno modulistiche diverse); limitarsi alle
+superiori per la prima versione.
+
 ## 2026-10-21: notifiche per email con un client SMTP nostro
 
 **Decisione.** Il worker manda il canale email per SMTP (`NOTIFY_TRANSPORT=email`, variabili
