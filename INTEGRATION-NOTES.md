@@ -61,8 +61,21 @@ names, and the numbers quoted in `docs/deploy.md` and the cards.
 
 ## Tests run here
 
-Own database `registro_test_sec_identity` on 5433 (worktree `.env`, not committed). Counts in
-the final report of the agent.
+Own database `registro_test_sec_identity` on 5433 (worktree `.env`, not committed), migrated
+with all 291 migrations. `TURBO_FORCE=true pnpm check`: domain 1026, db 301 (78 files), web 65,
+client 15, api 1050 passed and 3 skipped of 1054 (one failure in that run,
+`apps/api/src/student-plans/plan-4.e2e.test.ts`, is a pre-existing flake: a random plan id contained
+«pdp»; green at the next run, the one of the commit hook). Lint, typecheck, layers, docs,
+Dockerfile and publiccode green.
+
+Web e2e (Playwright, API on 3302 and `next dev` on 3303, same database): desktop 84 of 85 (after
+rerunning three that timed out on the first `next dev` compile, and the teacher tests that an
+earlier version of the new test left with the second factor on) and
+phone 4 of 4, including the new `apps/web/e2e/second-factor.e2e.ts` with `expectAccessible`.
+The one failure, `admin.e2e.ts` «supplenze: la segreteria segna "firmato sul foglio"» (SUB-7),
+is pre-existing: `getByRole('link', { name: 'Supplenze' })` also matches «Supplenze di oggi»
+from SUB-9 (strict mode). Not fixed here (another group's test). With `next dev` the Next 16.4
+upgrade notice (SEC-19) stops the server once; starting it again works.
 
 ## Known gap left for SEC-16
 
