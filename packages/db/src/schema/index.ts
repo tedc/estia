@@ -14,6 +14,7 @@ export * from './competences';
 export * from './consents';
 export * from './deliberations';
 export * from './discipline';
+export * from './document-templates';
 export * from './documents';
 export * from './enums';
 export * from './health';

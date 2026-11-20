@@ -3719,3 +3719,34 @@ esterni; non sono introdotte dipendenze o modifiche al codice per questa decisio
 Servira un ambiente esplicitamente autorizzato per dichiarare verificato il collegamento reale;
 ogni istituto valuta con il DPO finalita, dati minimi e conservazione prima dell'attivazione.
 Questa precisazione aggiorna il perimetro di FUP-77 senza promettere API equivalenti fra fornitori.
+
+## 2026-11-20 — Un motore solo per i documenti della scuola: modelli con versioni (DOC-1)
+
+**Decisione dell'umano.** «Va automatizzato qualsiasi processo di compilazione documenti e invio a
+segreteria didattica»: un motore di modelli, non una funzione per documento
+(`docs/plans/2026-11-20-documenti-automatici.md`). DOC-1 fa solo i dati del modello.
+
+**Come.** Due tabelle nuove con RLS: `document_templates` (nome, ambito, dove si applica, ritiro
+con motivo) e `document_template_versions` (solo in aggiunta: definizione e scelte). Un modello non
+si modifica e non si cancella: si aggiunge una versione, o lo si ritira; un modello ritirato non
+prende versioni nuove (trigger) e libera il suo nome. La definizione (sezioni ordinate, campi
+tipati, obbligatorio sì/no, fonte facoltativa per campo o sezione) e le scelte (chi compila, chi
+riceve, firme, canale, protocollo, albo, visibilità, scadenza proposta) sono controllate nel dominio
+(`packages/domain/src/document-templates.ts`), con codici stabili e il percorso del problema, tutti
+insieme. Valori iniziali per ambito: compila chi l'ambito suggerisce, riceve la segreteria
+didattica, firma l'autore, solo registro, niente protocollo né albo, legge solo autore e
+destinatari, nessuna scadenza. Ogni scelta è della scuola, versione per versione.
+
+**Scelte tecniche.** L'ambito è un enumerato Postgres (si aggiunge con `ALTER TYPE … ADD VALUE`);
+chi compila, firme, canale e visibilità sono testo controllato dal dominio, così un valore nuovo
+non chiede di riscrivere un vincolo. Le fonti dei dati sono codici con la forma di DOC-2
+(`teaching.topics`); finché il catalogo non c'è si controlla solo la forma
+(`knownSources` facoltativo). L'albo vuole il protocollo (ALBO-4). Gli ordini di scuola sono un
+elenco locale con i valori proposti in ORD-1 (TODO di ORD-2, che porta il vocabolario vero); gli
+indirizzi sono id di `courses` controllati dall'API dentro la scuola (niente chiave esterna su un
+array). Gestiscono i modelli i ruoli con `register.admin` (presidenza e segreteria); li legge tutto
+il personale (`staff.member`), che deve compilarli.
+
+**Rinviato.** Modificare nome, descrizione e dove si applica un modello in uso (oggi solo con un
+modello nuovo); chi approva (DOC-5); compilare (DOC-3); campagne e scadenze vere (DOC-4); il
+catalogo delle fonti (DOC-2).

@@ -28,6 +28,7 @@ import {
   DISCIPLINARY_MEASURE_KINDS,
   DOCUMENT_KINDS,
   DOCUMENT_STATUSES,
+  DOCUMENT_TEMPLATE_SCOPES,
   ELECTORAL_CATEGORIES,
   EMPLOYMENT_KINDS,
   ENROLLMENT_END_REASONS,
@@ -182,3 +183,7 @@ export const employmentKindEnum = pgEnum('employment_kind', EMPLOYMENT_KINDS);
 export const schoolProfileEnum = pgEnum('school_profile', SCHOOL_PROFILES);
 export const timetableDraftStatusEnum = pgEnum('timetable_draft_status', TIMETABLE_DRAFT_STATUSES);
 export const availabilityKindEnum = pgEnum('availability_kind', AVAILABILITY_KINDS);
+export const documentTemplateScopeEnum = pgEnum(
+  'document_template_scope',
+  DOCUMENT_TEMPLATE_SCOPES,
+);

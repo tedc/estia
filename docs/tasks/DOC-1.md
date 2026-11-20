@@ -3,7 +3,7 @@
 - Priorità: P0
 - Area: Documenti › Motore dei modelli
 - Livello: difficile
-- Chi: —
+- Chi: Claude (20/11)
 - File: i documenti di oggi in `packages/db/src/schema/documents.ts` (`school_documents`, `document_versions`),
   `DOCUMENT_KINDS` in `packages/domain/src/vocabulary.ts`, il modello con sezioni in jsonb dei piani in
   `packages/db/src/schema/student-plans.ts` e quello dei certificati in `packages/db/src/schema/competences.ts`
@@ -38,3 +38,12 @@ Fatto quando:
    albo sì/no, visibilità (solo autore e destinatari, consiglio di classe, famiglie). Il percorso vero lo fa DOC-5.
 5. **Migrazione SQL rivista e solo additiva** (`docs/rules/database.md`), nessun valore di enum rinominato.
 6. Voce datata in `docs/decisions.md` e riga in `docs/data-model.md`.
+
+Fatto il 20/11, da integrare: tabelle `document_templates` e `document_template_versions` (migrazioni 0284-0285:
+schema; RLS, grant senza `DELETE`, ritiro una volta con motivo, nessuna versione nuova su un modello ritirato);
+dominio `packages/domain/src/document-templates.ts` (definizione, scelte con valori iniziali per ambito, ordini e anni
+di corso; codici stabili in `TEMPLATE_PROBLEMS`); vocabolari nuovi in fondo a `packages/domain/src/vocabulary.ts`;
+contratti `packages/contracts/src/document-templates.ts`; modulo `apps/api/src/document-templates` (crea, elenca,
+legge, versione nuova, ritira) con e2e; test RLS in `packages/db/src/rls.test.ts`; voce in `docs/decisions.md`.
+Gli ordini di scuola sono un elenco locale con i valori proposti in ORD-1 (TODO di ORD-2). Seguiti: cambiare nome,
+descrizione e dove si applica un modello in uso; i test con il database vanno eseguiti all'integrazione.
