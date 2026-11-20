@@ -23,7 +23,7 @@ Cosa è stato esaminato:
 - **Gli obblighi AgID**: dichiarazione di accessibilità, meccanismo di feedback.
 - **Il sito statico** `site/` (5 pagine).
 
-Ruoli provati, con la scuola demo inventata (`apps/web/e2e/.demo-school.json`):
+Ruoli provati, con la scuola demo inventata (`apps/web/e2e/demo-school.ts`, che la scrive in `.demo-school.json`):
 
 | Ruolo                                  | Chiaro, 1360 px | Scuro    | 320 px   |
 |----------------------------------------|-----------------|----------|----------|

@@ -24,3 +24,9 @@ apps/web/playwright-report/
 
 # The OpenAPI document written to generate the client (pnpm --filter @registro/client generate)
 packages/client/openapi.json
+
+# Tools (apps/verifica, apps/supplenze, apps/orario): static export and end-to-end files
+apps/*/out/
+apps/*/e2e/.demo-tool.json
+apps/*/test-results/
+apps/*/playwright-report/

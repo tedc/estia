@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { auditLog, students } from '@registro/db';
 import { pkceChallenge } from '@registro/domain';
-import { eq, sql } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { HAS_TEST_DATABASE, type Harness, startHarness } from '../../test/harness';
 import { addMember, created, error, type SchoolFixture, setUpSchool } from '../../test/school';
@@ -343,6 +343,43 @@ describe.skipIf(!HAS_TEST_DATABASE)('external tools and grade proposals (PRV-2)'
     );
     // The trace says how many grades were proposed, never which grades or points.
     expect(JSON.stringify(rows)).not.toContain(String(POINTS));
+  });
+
+  it('says who the tool works for, and lets the tool disconnect itself (TOOL-0)', async () => {
+    const own = await connect();
+    const me = await bearer('GET', '/client/me', own.token);
+    expect(me.statusCode).toBe(200);
+    expect(me.json()).toMatchObject({
+      clientName: 'Verifiche',
+      scopes: ['assessments.read', 'grade_proposals.write'],
+    });
+    expect(me.json().schoolName).toBeTruthy();
+    expect(Date.parse(me.json().expiresAt)).toBeGreaterThan(Date.now());
+    const gone = await bearer('POST', '/client/disconnect', own.token);
+    expect(gone.statusCode).toBe(200);
+    expect(error(await bearer('GET', '/client/me', own.token))).toEqual([401, 'invalid_token']);
+    const traces = await h.owner.db
+      .select({ id: auditLog.id })
+      .from(auditLog)
+      .where(
+        and(eq(auditLog.action, 'client_grant.disconnect'), eq(auditLog.actorId, s.teacher.userId)),
+      );
+    expect(traces).toHaveLength(1);
+    // A tool registered for the timetable cannot be given the grades.
+    const timetable = await created(
+      principal.client.post('/api-clients', {
+        name: 'Orario',
+        redirectUris: ['https://orario.example.it/collegato'],
+        scopes: ['timetable.read', 'timetable_proposals.write'],
+      }),
+    );
+    expect(
+      error(
+        await s.teacher.client.get(
+          `/api-clients/${timetable}/consent?redirectUri=${encodeURIComponent('https://orario.example.it/collegato')}&scope=assessments.read`,
+        ),
+      ),
+    ).toEqual([400, 'scope_not_allowed']);
   });
 
   it('lets the teacher revoke the access, and closes it at once', async () => {
