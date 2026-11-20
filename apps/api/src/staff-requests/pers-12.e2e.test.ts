@@ -1,6 +1,7 @@
 import { DEFAULT_STAFF_ABSENCE_RULES } from '@registro/domain';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { HAS_TEST_DATABASE, type Harness, startHarness } from '../../test/harness';
+import { inspectPdf } from '../../test/pdf-ua';
 import {
   addMember,
   type Client,
@@ -112,6 +113,15 @@ describe.skipIf(!HAS_TEST_DATABASE)('personnel desk: decrees and counts (PERS-12
     expect(pdf.statusCode).toBe(200);
     expect(pdf.headers['content-type']).toBe('application/pdf');
     expect(pdf.body.startsWith('%PDF')).toBe(true);
+    // Tagged, in Italian (A11Y-15).
+    expect(inspectPdf(pdf.rawPayload)).toMatchObject({
+      structTreeRoot: true,
+      marked: true,
+      lang: 'it-IT',
+      displayDocTitle: true,
+      fontsEmbedded: true,
+      untaggedOperators: 0,
+    });
     expect(
       error(await s.otherTeacher.client.get(`/staff-requests/${ids.illness}/decree/pdf`)),
     ).toEqual([403, 'role_required']);

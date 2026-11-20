@@ -3,6 +3,7 @@ import { auditLog, notificationOutbox, staffCertificates } from '@registro/db';
 import { and, eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { HAS_TEST_DATABASE, type Harness, startHarness } from '../../test/harness';
+import { inspectPdf } from '../../test/pdf-ua';
 import {
   addMember,
   type Client,
@@ -69,6 +70,15 @@ describe.skipIf(!HAS_TEST_DATABASE)('certificates of the personnel, end to end',
     expect(pdf.statusCode).toBe(200);
     expect(pdf.headers['content-type']).toBe('application/pdf');
     expect(createHash('sha256').update(pdf.rawPayload).digest('hex')).toBe(issued.documentSha256);
+    // Tagged, in Italian (A11Y-15).
+    expect(inspectPdf(pdf.rawPayload)).toMatchObject({
+      structTreeRoot: true,
+      marked: true,
+      lang: 'it-IT',
+      displayDocTitle: true,
+      fontsEmbedded: true,
+      untaggedOperators: 0,
+    });
 
     const mine = (
       await s.teacher.client.get(`/staff-records/${s.teacher.userId}/certificates`)
