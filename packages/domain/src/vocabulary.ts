@@ -425,6 +425,11 @@ export const NOTIFICATION_KINDS = [
    * inclusion referent and the coordinator at first), once per deadline. Never the content.
    */
   'plan_deadline',
+  /**
+   * The public MAD form reached one of the school's daily caps (SEC-12): to the office of the
+   * personnel, once a day per cap. Never who wrote.
+   */
+  'mad_limit',
 ] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 

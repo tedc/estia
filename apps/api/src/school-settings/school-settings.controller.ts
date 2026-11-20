@@ -135,6 +135,7 @@ import {
 
 import {
   DEFAULT_MAD_DECLARATION,
+  DEFAULT_MAD_LIMITS,
   DEFAULT_MAD_PRIVACY_NOTICE,
   DEFAULT_RELIGION_JUDGEMENT_SCALE,
   DEFAULT_SPORT_LEVELS,
@@ -1051,7 +1052,12 @@ export class SchoolSettingsController {
     const settings = await this.settings.criteria(ctx, MAD);
     return {
       ...settings,
-      defaults: { privacyNotice: DEFAULT_MAD_PRIVACY_NOTICE, declaration: DEFAULT_MAD_DECLARATION },
+      limits: settings.limits ?? { ...DEFAULT_MAD_LIMITS },
+      defaults: {
+        privacyNotice: DEFAULT_MAD_PRIVACY_NOTICE,
+        declaration: DEFAULT_MAD_DECLARATION,
+        limits: { ...DEFAULT_MAD_LIMITS },
+      },
     };
   }
 

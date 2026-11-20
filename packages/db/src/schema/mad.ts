@@ -153,7 +153,10 @@ export const madMails = pgTable(
       madConvocations,
     ),
     index('mad_mails_pending_idx').on(t.status).where(sql`${t.status} = 'pending'`),
-    check('mad_mails_kind_check', sql`${t.kind} in ('confirmation', 'receipt', 'convocation')`),
+    check(
+      'mad_mails_kind_check',
+      sql`${t.kind} in ('confirmation', 'receipt', 'convocation', 'tax_code_reused')`,
+    ),
     check('mad_mails_status_check', sql`${t.status} in ('pending', 'sent', 'failed')`),
     check(
       'mad_mails_convocation_check',

@@ -29,8 +29,16 @@ export type MadState = (typeof MAD_STATES)[number];
 export const MAD_ANSWERS = ['accepted', 'refused'] as const;
 export type MadAnswer = (typeof MAD_ANSWERS)[number];
 
-/** The e-mails of an offer: the link to confirm, the protocol receipt, a convocation. */
-export const MAD_MAIL_KINDS = ['confirmation', 'receipt', 'convocation'] as const;
+/**
+ * The e-mails of an offer: the link to confirm, the protocol receipt, a convocation, and the
+ * notice to the address of an earlier offer that another address used the same codice fiscale.
+ */
+export const MAD_MAIL_KINDS = [
+  'confirmation',
+  'receipt',
+  'convocation',
+  'tax_code_reused',
+] as const;
 export type MadMailKind = (typeof MAD_MAIL_KINDS)[number];
 
 export const MAD_CONVOCATION_STATES = [
@@ -283,4 +291,74 @@ export function checkMadPolicy(
     if (!Number.isInteger(h) || h < 1 || h > 720)
       return { ok: false, reason: 'hours_out_of_range' };
   return { ok: true };
+}
+
+/**
+ * How much the public form takes in a day (Italian day), the school's choice (SEC-12): offers
+ * submitted, kilobytes of curricula uploaded, automatic protocol entries, and the size of one
+ * curriculum (never above the register's `ATTACHMENT_MAX_BYTES`). Beyond a cap the form answers
+ * with a stable error and the office is told once that day.
+ */
+export interface MadLimits {
+  dailySubmissions: number;
+  dailyUploadKb: number;
+  dailyProtocolEntries: number;
+  curriculumMaxKb: number;
+}
+
+export const DEFAULT_MAD_LIMITS: MadLimits = {
+  dailySubmissions: 100,
+  dailyUploadKb: 200 * 1024,
+  dailyProtocolEntries: 100,
+  curriculumMaxKb: 5 * 1024,
+};
+
+/** The ranges a school may choose in. */
+export const MAD_LIMIT_RANGES: Record<keyof MadLimits, readonly [number, number]> = {
+  dailySubmissions: [1, 10_000],
+  dailyUploadKb: [16, 10_000_000],
+  dailyProtocolEntries: [1, 10_000],
+  curriculumMaxKb: [16, 51_200],
+};
+
+export function checkMadLimits(
+  l: MadLimits,
+): { ok: true } | { ok: false; reason: 'limit_out_of_range'; field: keyof MadLimits } {
+  for (const field of Object.keys(MAD_LIMIT_RANGES) as (keyof MadLimits)[]) {
+    const [min, max] = MAD_LIMIT_RANGES[field];
+    const v = l[field];
+    if (!Number.isInteger(v) || v < min || v > max)
+      return { ok: false, reason: 'limit_out_of_range', field };
+  }
+  return { ok: true };
+}
+
+/** What the public form did today in a school, as `audit_log` counts it. */
+export interface MadDayUsage {
+  submissions: number;
+  uploadBytes: number;
+  protocolEntries: number;
+}
+
+export type MadLimitKind = 'submissions' | 'upload_bytes' | 'protocol_entries';
+
+/**
+ * Whether one more step of the public form goes beyond the school's daily cap: a submission, an
+ * upload of `bytes`, a confirmation (an automatic protocol entry). Null when it fits.
+ */
+export function madLimitHit(
+  usage: MadDayUsage,
+  limits: MadLimits,
+  step: { kind: 'submission' } | { kind: 'upload'; bytes: number } | { kind: 'confirmation' },
+): MadLimitKind | null {
+  if (step.kind === 'submission')
+    return usage.submissions + 1 > limits.dailySubmissions ? 'submissions' : null;
+  if (step.kind === 'upload')
+    return usage.uploadBytes + step.bytes > limits.dailyUploadKb * 1024 ? 'upload_bytes' : null;
+  return usage.protocolEntries + 1 > limits.dailyProtocolEntries ? 'protocol_entries' : null;
+}
+
+/** The size of one curriculum: the school's, within the register's cap for every file. */
+export function madCurriculumMaxBytes(limits: MadLimits, registerMaxBytes: number): number {
+  return Math.min(limits.curriculumMaxKb * 1024, registerMaxBytes);
 }

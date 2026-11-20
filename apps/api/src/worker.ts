@@ -3,6 +3,7 @@ import { eq } from 'drizzle-orm';
 import { todayInItaly } from './common/access';
 import { errorFields, JsonLogger } from './common/logger';
 import { type AppConfig, loadConfig } from './config';
+import { createStorage } from './storage/storage';
 import { type ConvocationMailer, deliverConvocations } from './worker/convocations';
 import {
   deliverDigests,
@@ -12,7 +13,7 @@ import {
 } from './worker/deliver';
 import { EmailTransport } from './worker/email';
 import { invitationIssuer } from './worker/invitations';
-import { deliverMadMails, eraseDueMad, madMailerOf } from './worker/mad';
+import { deliverMadMails, eraseDueMad, madMailerOf, sweepOrphanMadCurricula } from './worker/mad';
 import { sendPlanDeadlineReminders } from './worker/plan-reminders';
 import { PushTransport, tenantPushStore } from './worker/push';
 import { type SmtpOptions, sendMail } from './worker/smtp';
@@ -34,6 +35,9 @@ async function main(): Promise<void> {
   const transport = transportOf(config, db.db, authDb.db);
   const mailer = convocationMailerOf(config);
   const madMailer = madMailerOf(config);
+  const storage = createStorage(config);
+  // The day of the last sweep of orphan curricula (SEC-12): once a day per worker.
+  let sweptOn: string | null = null;
   const log = new JsonLogger(config.LOG_LEVEL);
   const every = Number(process.env.WORKER_INTERVAL_MS ?? 5000);
   // The day of the last round of the daily jobs (Italian date): they run once a day per worker,
@@ -82,7 +86,13 @@ async function main(): Promise<void> {
       // Messe a disposizione (PERS-10): e-mails to people without an account, then the erasure
       // of the offers past the school's keeping time or never confirmed.
       await deliverMadMails(db.db, madMailer, config.WEB_ORIGIN);
-      await eraseDueMad(db.db);
+      const erasure = await eraseDueMad(db.db, storage);
+      if (erasure.failed) log.write('error', 'mad_erase_storage_failed', { ...erasure });
+      if (sweptOn !== todayInItaly()) {
+        const sweep = await sweepOrphanMadCurricula(db.db, storage);
+        log.write('info', 'mad_orphan_curricula', { ...sweep });
+        sweptOn = todayInItaly();
+      }
     } catch (error) {
       log.write('error', 'worker_mad_failed', errorFields(error));
     }

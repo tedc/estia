@@ -111,6 +111,7 @@ export const NOTIFICATION_HEADLINES: Record<NotificationKind, string> = {
   staff_certificate: 'Un certificato della segreteria del personale',
   plan_to_sign: 'Un documento da firmare',
   plan_deadline: 'Una scadenza di un piano in arrivo',
+  mad_limit: 'Il modulo delle messe a disposizione ha raggiunto un limite',
 };
 
 /** The line when the school wants nothing but «there is news» on the lock screen. */

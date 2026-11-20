@@ -2,12 +2,16 @@ import { describe, expect, it } from 'vitest';
 import {
   checkMadAnswer,
   checkMadDraft,
+  checkMadLimits,
   checkMadPolicy,
+  DEFAULT_MAD_LIMITS,
   DEFAULT_MAD_POLICY,
   type MadDraft,
   type MadFacts,
   madConvocationState,
+  madCurriculumMaxBytes,
   madDueForErasure,
+  madLimitHit,
   madProtocolSubject,
   madResponseDeadline,
   madRetainUntil,
@@ -187,5 +191,41 @@ describe('policy and protocol', () => {
   });
   it('the protocol subject says what is offered, nothing personal', () => {
     expect(madProtocolSubject(['A-12', 'ADSS'])).toBe('Messa a disposizione per A-12, ADSS');
+  });
+});
+
+describe('daily caps of the public form (SEC-12)', () => {
+  const limits = { ...DEFAULT_MAD_LIMITS, dailySubmissions: 2, dailyUploadKb: 100 };
+  const usage = { submissions: 1, uploadBytes: 60 * 1024, protocolEntries: 0 };
+
+  it('the next step fits until the school’s cap, then names the cap', () => {
+    expect(madLimitHit(usage, limits, { kind: 'submission' })).toBeNull();
+    expect(madLimitHit({ ...usage, submissions: 2 }, limits, { kind: 'submission' })).toBe(
+      'submissions',
+    );
+    expect(madLimitHit(usage, limits, { kind: 'upload', bytes: 40 * 1024 })).toBeNull();
+    expect(madLimitHit(usage, limits, { kind: 'upload', bytes: 40 * 1024 + 1 })).toBe(
+      'upload_bytes',
+    );
+    expect(
+      madLimitHit({ ...usage, protocolEntries: 100 }, DEFAULT_MAD_LIMITS, {
+        kind: 'confirmation',
+      }),
+    ).toBe('protocol_entries');
+  });
+
+  it('a curriculum is never above the register’s cap for every file', () => {
+    expect(madCurriculumMaxBytes(DEFAULT_MAD_LIMITS, 10 * 1024 * 1024)).toBe(5 * 1024 * 1024);
+    expect(madCurriculumMaxBytes(DEFAULT_MAD_LIMITS, 64 * 1024)).toBe(64 * 1024);
+  });
+
+  it('the school chooses within ranges', () => {
+    expect(checkMadLimits(DEFAULT_MAD_LIMITS)).toEqual({ ok: true });
+    expect(checkMadLimits({ ...DEFAULT_MAD_LIMITS, dailySubmissions: 0 })).toEqual({
+      ok: false,
+      reason: 'limit_out_of_range',
+      field: 'dailySubmissions',
+    });
+    expect(checkMadLimits({ ...DEFAULT_MAD_LIMITS, curriculumMaxKb: 1.5 }).ok).toBe(false);
   });
 });

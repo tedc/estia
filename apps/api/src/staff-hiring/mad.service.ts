@@ -101,6 +101,7 @@ export class MadService {
         tx,
         convocations.map((c) => c.id),
       );
+      const doubled = await doubledTaxCodes(tx, today);
       const now = new Date();
       const byId = new Map(rows.map((r) => [r.a.id, r]));
       return orderMad(
@@ -116,18 +117,28 @@ export class MadService {
             .map((c) => convocationOf(c, mails.get(c.id) ?? 'pending', now)),
           now,
           today,
+          doubled,
         );
       });
     });
   }
 
-  /** The bytes of the curriculum; every download leaves an audit line. */
+  /**
+   * The bytes of the curriculum; every download leaves an audit line. Before the e-mail is
+   * confirmed the file is in quarantine (SEC-12): anyone could have sent it, and it is erased
+   * with the offer if nobody confirms.
+   */
   async curriculum(ctx: SchoolContext, id: string) {
     requireOffice(ctx);
     const a = await this.actions.write(ctx, async (tx) => {
       const [found] = await tx.select().from(madApplications).where(eq(madApplications.id, id));
       if (!found?.cvStorageKey || found.erasedAt)
         throw notFound('curriculum_not_found', 'Curriculum non allegato o già cancellato.');
+      if (!found.confirmedAt)
+        throw unprocessable(
+          'mad_curriculum_quarantined',
+          'Il curriculum si apre dopo la conferma dell’email: fino ad allora resta in quarantena.',
+        );
       return { result: found, record: { action: 'mad.curriculum_download', targetId: id } };
     });
     return {
@@ -317,16 +328,40 @@ function convocationOf(c: Convocation, mail: MadConvocation['mail'], now: Date):
   };
 }
 
+/**
+ * The codici fiscali of more than one valid offer (SEC-12): an offer replaces the earlier one
+ * only from the same e-mail, so two addresses with one codice fiscale both stay, flagged.
+ */
+async function doubledTaxCodes(tx: TenantTransaction, today: string): Promise<Set<string>> {
+  const rows = await tx
+    .select({ taxCode: madApplications.taxCode })
+    .from(madApplications)
+    .where(
+      and(
+        isNotNull(madApplications.confirmedAt),
+        isNull(madApplications.supersededAt),
+        isNull(madApplications.erasedAt),
+        isNull(madApplications.cancelledAt),
+        sql`${madApplications.retainUntil} >= ${today}`,
+      ),
+    )
+    .groupBy(madApplications.taxCode)
+    .having(sql`count(*) > 1`);
+  return new Set(rows.map((r) => r.taxCode));
+}
+
 function applicationOf(
   a: Application,
   signature: string | null,
   convocations: MadConvocation[],
   now: Date,
   today: string,
+  doubled: ReadonlySet<string> = new Set(),
 ): MadApplication {
+  const state = madState(a, now, today);
   return {
     id: a.id,
-    state: madState(a, now, today),
+    state,
     familyName: a.familyName,
     givenName: a.givenName,
     taxCode: a.taxCode,
@@ -351,5 +386,6 @@ function applicationOf(
         : null,
     cancellationReason: a.cancellationReason,
     convocations,
+    duplicateTaxCode: state === 'active' && doubled.has(a.taxCode),
   };
 }

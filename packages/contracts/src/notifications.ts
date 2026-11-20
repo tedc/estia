@@ -18,6 +18,7 @@ export const NOTIFICATION_KINDS = [
   'staff_certificate',
   'plan_to_sign',
   'plan_deadline',
+  'mad_limit',
 ] as const;
 export const NOTIFICATION_CHANNELS = ['email', 'push'] as const;
 export const NOTIFICATION_MODES = ['immediate', 'digest', 'off'] as const;

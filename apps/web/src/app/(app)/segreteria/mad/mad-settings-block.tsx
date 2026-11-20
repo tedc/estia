@@ -1,6 +1,11 @@
 'use client';
 
-import { MAD_ORDERS, type MadSettings, type MadSettingsView } from '@registro/contracts';
+import {
+  MAD_ORDERS,
+  type MadLimits,
+  type MadSettings,
+  type MadSettingsView,
+} from '@registro/contracts';
 import { useState } from 'react';
 import { Checkbox, SelectField } from '@/components/fields';
 import { PublicLink } from '@/components/public-link';
@@ -73,6 +78,22 @@ export function MadSettingsBlock({
     </label>
   );
 
+  const limits = choice.limits ?? defaults.limits;
+  const limit = (key: keyof MadLimits, label: string, min: number, max: number) => (
+    <label className="field">
+      {label}
+      <input
+        type="number"
+        inputMode="numeric"
+        min={min}
+        max={max}
+        disabled={!edit}
+        value={limits[key]}
+        onChange={(e) => set('limits', { ...limits, [key]: Number(e.target.value) })}
+      />
+    </label>
+  );
+
   return (
     <Block
       title="Scelte della scuola"
@@ -94,6 +115,21 @@ export function MadSettingsBlock({
           {number('confirmHours', 'Ore per confermare l’email')}
           {number('responseHours', 'Ore per rispondere a una convocazione')}
         </div>
+        <fieldset className="field">
+          <legend>Limiti del giorno del modulo pubblico</legend>
+          <p className="label">
+            Oltre un limite il modulo risponde «riprova domani» e la segreteria del personale riceve
+            un avviso, una volta al giorno.
+          </p>
+          <div className="form-row">
+            {limit('dailySubmissions', 'Messe a disposizione inviate', 1, 10_000)}
+            {limit('dailyProtocolEntries', 'Protocollazioni automatiche', 1, 10_000)}
+          </div>
+          <div className="form-row">
+            {limit('dailyUploadKb', 'Curricula caricati (KB in tutto)', 16, 10_000_000)}
+            {limit('curriculumMaxKb', 'Dimensione di un curriculum (KB)', 16, 51_200)}
+          </div>
+        </fieldset>
         <fieldset className="field">
           <legend>Che cosa si chiede</legend>
           <Checkbox
