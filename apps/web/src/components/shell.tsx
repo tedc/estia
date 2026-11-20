@@ -118,7 +118,7 @@ export function Shell({ session, children }: { session: Session; children: React
     );
     for (const c of session.myClasses) {
       // «4B agenda» finds the agenda of the 4ª B: the short name as one word.
-      const short = `${c.level}${c.section}`;
+      const short = `${c.level ?? ''}${c.section}`;
       list.push(
         {
           id: `v-${c.id}`,

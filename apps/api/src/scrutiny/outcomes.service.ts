@@ -37,6 +37,7 @@ import {
 import {
   checkDeferredOutcome,
   checkOutcome,
+  classLabel,
   creditFor,
   DEFAULT_OUTCOME_RULES,
   isAdult,
@@ -96,7 +97,17 @@ const REFUSALS = {
     'L’elaborato di cittadinanza non è sufficiente: lo studente non è ammesso così.',
 } as const;
 
-const className = (row: { level: number; section: string }) => `${row.level}ª ${row.section}`;
+const className = classLabel;
+
+/** The year of course of a class in a scrutinio: a section of the infanzia has none (ORD-9). */
+function yearOfCourse(cls: { level: number | null }): number {
+  if (cls.level === null)
+    throw unprocessable(
+      'class_without_year',
+      'Una sezione dell’infanzia non ha anno di corso: lo scrutinio non vale per lei.',
+    );
+  return cls.level;
+}
 
 /**
  * Outcomes of the final scrutinio: the council decides them (rules of the domain refuse the
@@ -277,7 +288,7 @@ export class OutcomesService {
               scrutiny.isFinal && complete
                 ? proposeOutcome(
                     {
-                      level: cls.level,
+                      level: yearOfCourse(cls),
                       grades: own.map((p) => ({
                         subjectId: p.subjectId,
                         grade: p.proposedGrade as number,
@@ -784,7 +795,7 @@ export class OutcomesService {
           person.behaviourGrade as number,
         ]);
         const decision = creditFor({
-          level: cls.level,
+          level: yearOfCourse(cls),
           average: finalAverage as number,
           behaviourGrade: person.behaviourGrade as number,
           upper: input.upperBand,
@@ -1073,7 +1084,7 @@ export class OutcomesService {
     return {
       student,
       input: {
-        level: cls.level,
+        level: yearOfCourse(cls),
         grades: proposals
           .filter((p) => p.proposedGrade !== null)
           .map((p) => ({ subjectId: p.subjectId, grade: p.proposedGrade as number })),

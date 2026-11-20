@@ -1488,7 +1488,12 @@ export interface Paths {
       path: Record<string, never>;
       query: Record<string, never>;
       body: never;
-      response: unknown;
+      response: Array<{
+        id: string;
+        name: string;
+        ministryCode: string | null;
+        schoolLevel: string | null;
+      }>;
     };
     post: {
       operationId: 'StructureController_createCampus';
@@ -1498,6 +1503,7 @@ export interface Paths {
         name: string;
         ministryCode?: string;
         address?: string;
+        schoolLevel?: 'infanzia' | 'primaria' | 'secondaria_primo_grado' | 'secondaria_secondo_grado' | 'cpia_alfabetizzazione' | 'cpia_primo_livello' | 'adulti_secondo_livello';
       };
       response: unknown;
     };
@@ -1540,6 +1546,19 @@ export interface Paths {
           }>;
         }>;
       };
+    };
+  };
+  '/campuses/{id}/school-level': {
+    post: {
+      operationId: 'StructureController_setCampusSchoolLevel';
+      path: {
+        id: string;
+      };
+      query: Record<string, never>;
+      body: {
+        schoolLevel: ('infanzia' | 'primaria' | 'secondaria_primo_grado' | 'secondaria_secondo_grado' | 'cpia_alfabetizzazione' | 'cpia_primo_livello' | 'adulti_secondo_livello') | null;
+      };
+      response: unknown;
     };
   };
   '/circulars': {
@@ -1727,7 +1746,17 @@ export interface Paths {
         schoolYearId?: string;
       };
       body: never;
-      response: unknown;
+      response: Array<{
+        id: string;
+        schoolYearId: string;
+        schoolLevel: string;
+        level: number | null;
+        section: string;
+        name: string;
+        courseId: string | null;
+        campusId: string | null;
+        annualMinutes: number | null;
+      }>;
     };
     post: {
       operationId: 'StructureController_createClass';
@@ -1735,7 +1764,8 @@ export interface Paths {
       query: Record<string, never>;
       body: {
         schoolYearId: string;
-        level: number;
+        schoolLevel?: 'infanzia' | 'primaria' | 'secondaria_primo_grado' | 'secondaria_secondo_grado' | 'cpia_alfabetizzazione' | 'cpia_primo_livello' | 'adulti_secondo_livello';
+        level?: number | null;
         section: string;
         courseId?: string;
         campusId?: string;
@@ -2216,7 +2246,7 @@ export interface Paths {
       response: {
         classGroupId: string;
         schoolYearId: string;
-        level: number;
+        level: number | null;
         requirements: Array<{
           tag: 'civic_education' | 'orientation' | (string & {});
           requiredMinutes: number | null;
@@ -2420,6 +2450,20 @@ export interface Paths {
           }>;
         }>;
       };
+    };
+  };
+  '/classes/{id}/school-level': {
+    post: {
+      operationId: 'StructureController_setClassSchoolLevel';
+      path: {
+        id: string;
+      };
+      query: Record<string, never>;
+      body: {
+        schoolLevel: 'infanzia' | 'primaria' | 'secondaria_primo_grado' | 'secondaria_secondo_grado' | 'cpia_alfabetizzazione' | 'cpia_primo_livello' | 'adulti_secondo_livello';
+        level: number | null;
+      };
+      response: unknown;
     };
   };
   '/classes/{id}/scrutinies': {

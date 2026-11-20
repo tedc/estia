@@ -68,8 +68,12 @@ export function booksCost(
   };
 }
 
-/** The cap of a year of course from the school's caps (`0` or missing = no cap). */
-export function capOfLevel(capsCents: readonly number[], level: number): number | null {
+/**
+ * The cap of a year of course from the school's caps (`0` or missing = no cap). A section of the
+ * infanzia (level null) has no cap.
+ */
+export function capOfLevel(capsCents: readonly number[], level: number | null): number | null {
+  if (level === null) return null;
   const cap = capsCents[level - 1];
   return cap ? cap : null;
 }

@@ -3,6 +3,30 @@
 Ogni voce: data, decisione, perché, alternative scartate. Le voci non si cancellano: una
 decisione superata si segna come tale e si rimanda a quella nuova.
 
+## 2026-11-20: ORD-1, dove sta l'ordine di scuola e l'unicità delle classi
+
+Decisione dell'umano. Il registro serve ogni ordine di scuola, anche più ordini nella stessa scuola.
+
+- **L'ordine si scrive sulla classe** (`class_groups.school_level`). Il plesso può dire il suo
+  (`campuses.school_level`, facoltativo): è solo il valore iniziale delle classi nuove del plesso. Una
+  classe creata senza ordine prende quello del plesso, poi l'unico che la scuola usa; con più ordini la
+  segreteria lo sceglie.
+- **Vocabolario**, solo in aggiunta come ogni enumerato (`packages/domain/src/vocabulary.ts` ›
+  `SCHOOL_LEVELS`): `infanzia`, `primaria`, `secondaria_primo_grado`, `secondaria_secondo_grado`,
+  `cpia_alfabetizzazione`, `cpia_primo_livello`, `adulti_secondo_livello`. I client tollerano valori
+  sconosciuti.
+- **Unicità delle classi**: (scuola, anno, ordine, anno di corso, sezione), con `NULLS NOT DISTINCT`.
+  Migrazione non solo additiva, approvata dall'umano con il SQL rivisto (ORD-2, `0286_ord_2_school_levels.sql`).
+- **Dati di oggi**: tutte le classi esistenti diventano secondaria di secondo grado.
+- **Infanzia**: la sezione non ha anno di corso (`level` vuoto solo per l'infanzia, controllo nel
+  database); le sezioni miste di 3, 4 e 5 anni si leggono dall'età sullo studente (ORD-20).
+- **Anni per ordine**: primaria 1–5, secondaria di primo grado 1–3, di secondo grado 1–5; CPIA
+  alfabetizzazione 1–2 (A1, A2), CPIA primo livello 1–2 (primo e secondo periodo didattico), adulti
+  secondo livello 1–3 (tre periodi didattici, DPR 263/2012): un `level` per periodo, da verificare con
+  ORD-23 e ORD-30.
+- **Modelli di documento** (DOC-1): gli ordini a cui si applica un modello sono gli stessi
+  `SCHOOL_LEVELS`; l'elenco locale provvisorio di DOC-1 aveva le stesse chiavi ed è stato tolto.
+
 ## 2026-11-20: tutti gli ordini di scuola, e ogni documento compilato nel registro
 
 **Decisione dell'umano.** Il registro copre ogni ordine: infanzia, primaria, secondaria di primo e

@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 describe('contracts repeat the domain vocabularies of the modules', () => {
   it.each([
     ['ASSESSMENT_KINDS', contracts.ASSESSMENT_KINDS, domain.ASSESSMENT_KINDS],
+    ['SCHOOL_LEVELS', contracts.SCHOOL_LEVELS, domain.SCHOOL_LEVELS],
     [
       'ASSESSMENT_PAPER_RELEASES',
       contracts.ASSESSMENT_PAPER_RELEASES,
@@ -253,7 +254,6 @@ describe('contracts repeat the domain vocabularies of the modules', () => {
     ],
     ['TEMPLATE_SIGNERS', contracts.TEMPLATE_SIGNERS, domain.TEMPLATE_SIGNERS],
     ['TEMPLATE_VISIBILITIES', contracts.TEMPLATE_VISIBILITIES, domain.TEMPLATE_VISIBILITIES],
-    ['TEMPLATE_SCHOOL_ORDERS', contracts.TEMPLATE_SCHOOL_ORDERS, domain.TEMPLATE_SCHOOL_ORDERS],
   ] as const)('has the same %s', (_name, inContracts, inDomain) => {
     expect([...inContracts]).toEqual([...inDomain]);
   });

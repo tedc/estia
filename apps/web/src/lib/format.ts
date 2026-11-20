@@ -199,6 +199,19 @@ export const TEACHING_KIND_LABELS: Record<string, string> = {
   religion: 'Religione',
 };
 
+/** The school levels (ordini di scuola, ORD-2), in the order of the vocabulary. */
+export const SCHOOL_LEVEL_LABELS: Record<string, string> = {
+  infanzia: 'Infanzia',
+  primaria: 'Primaria',
+  secondaria_primo_grado: 'Secondaria di primo grado',
+  secondaria_secondo_grado: 'Secondaria di secondo grado',
+  cpia_alfabetizzazione: 'CPIA, alfabetizzazione',
+  cpia_primo_livello: 'CPIA, primo livello',
+  adulti_secondo_livello: 'Adulti, secondo livello',
+};
+/** The name of a school level; a value the webapp does not know yet is shown as it is. */
+export const schoolLevelLabel = (level: string) => SCHOOL_LEVEL_LABELS[level] ?? level;
+
 export const PLAN_LABELS: Record<string, string> = {
   pei: 'PEI',
   pdp: 'PDP',

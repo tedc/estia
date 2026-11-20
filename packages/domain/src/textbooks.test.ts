@@ -358,6 +358,8 @@ describe('spending cap of a class', () => {
   it('reads the cap of a year of course, 0 meaning none', () => {
     expect(capOfLevel([29_400, 0, 32_000, 0, 0], 1)).toBe(29_400);
     expect(capOfLevel([29_400, 0, 32_000, 0, 0], 2)).toBeNull();
+    // A section of the infanzia has no year of course, so no cap (ORD-2).
+    expect(capOfLevel([29_400, 0, 32_000, 0, 0], null)).toBeNull();
     expect(capOfLevel([], 3)).toBeNull();
   });
 });

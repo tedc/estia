@@ -3,6 +3,8 @@ import { ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import {
   type AddStudyGroupMembers,
   AddStudyGroupMembersSchema,
+  CampusSchema,
+  ClassSchema,
   type CreateCampus,
   CreateCampusSchema,
   type CreateClass,
@@ -22,8 +24,12 @@ import {
   idOf,
   type RemoveStudyGroupMembers,
   RemoveStudyGroupMembersSchema,
+  type SetCampusSchoolLevel,
+  SetCampusSchoolLevelSchema,
   type SetClassCourse,
   SetClassCourseSchema,
+  type SetClassSchoolLevel,
+  SetClassSchoolLevelSchema,
   StudyGroupMemberSchema,
 } from '@registro/contracts';
 import { z } from 'zod';
@@ -83,9 +89,21 @@ export class StructureController {
     return this.structure.createCourse(ctx, body);
   }
 
+  /** Plessi, with the school level each may give to its new classes (ORD-2). */
   @Get('campuses')
+  @ApiOkResponse({ schema: openApiSchema(z.array(CampusSchema)) })
   listCampuses(@CurrentSchool() ctx: SchoolContext) {
-    return this.structure.listNamed(ctx, 'campuses');
+    return this.structure.listCampuses(ctx);
+  }
+
+  /** Sets or takes away the school level of a plesso; its classes keep their own. */
+  @Post('campuses/:id/school-level')
+  setCampusSchoolLevel(
+    @CurrentSchool() ctx: SchoolContext,
+    @Param('id', new ZodValidationPipe(idOf('campus'))) id: string,
+    @Body(new ZodValidationPipe(SetCampusSchoolLevelSchema)) body: SetCampusSchoolLevel,
+  ) {
+    return this.structure.setCampusSchoolLevel(ctx, id, body);
   }
 
   @Post('campuses')
@@ -110,6 +128,7 @@ export class StructureController {
   }
 
   @Get('classes')
+  @ApiOkResponse({ schema: openApiSchema(z.array(ClassSchema)) })
   listClasses(
     @CurrentSchool() ctx: SchoolContext,
     @Query('schoolYearId', optionalSchoolYearPipe) schoolYearId?: string,
@@ -133,6 +152,16 @@ export class StructureController {
     @Body(new ZodValidationPipe(SetClassCourseSchema)) body: SetClassCourse,
   ) {
     return this.structure.setClassCourse(ctx, id, body);
+  }
+
+  /** Changes the school level and year of course of a class already created (ORD-2). */
+  @Post('classes/:id/school-level')
+  setClassSchoolLevel(
+    @CurrentSchool() ctx: SchoolContext,
+    @Param('id', new ZodValidationPipe(idOf('classGroup'))) id: string,
+    @Body(new ZodValidationPipe(SetClassSchoolLevelSchema)) body: SetClassSchoolLevel,
+  ) {
+    return this.structure.setClassSchoolLevel(ctx, id, body);
   }
 
   @Get('study-groups')

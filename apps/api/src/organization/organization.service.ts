@@ -19,6 +19,7 @@ import {
 } from '@registro/db';
 import {
   type AssignmentProblem,
+  classLabel,
   type LeadershipRole,
   newId,
   rolesWith,
@@ -45,7 +46,7 @@ const PROBLEMS: Record<AssignmentProblem, string> = {
   outside_school_year: 'Le date dell’incarico devono cadere nell’anno scolastico.',
 };
 
-const className = (c: { level: number; section: string }) => `${c.level}ª ${c.section}`;
+const className = classLabel;
 
 /**
  * The organigram of a school year: standing assignments recorded by the presidenza, read with

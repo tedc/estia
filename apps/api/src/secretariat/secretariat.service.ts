@@ -29,8 +29,10 @@ import {
 import {
   addDays,
   checkEnrollmentEnd,
+  classLabel,
   csvRecords,
   type ImportKind,
+  LEGACY_SCHOOL_LEVEL,
   missingColumns,
   newId,
   type RolloverStudent,
@@ -48,7 +50,7 @@ import { badRequest, notFound, unprocessable } from '../common/api-errors';
 import { PeopleService } from '../people/people.service';
 import type { SchoolContext } from '../school-context/school-context';
 
-const className = (c: { level: number; section: string }) => `${c.level}ª ${c.section}`;
+const className = classLabel;
 
 /**
  * The secretariat: enrollments that end with a reason and a class change that keeps the history,
@@ -529,7 +531,15 @@ export class SecretariatService {
         'next_year_overlaps',
         'Il nuovo anno inizia dopo la fine di quello attuale.',
       );
-    const classes = await tx.select().from(classGroups).where(eq(classGroups.schoolYearId, yearId));
+    const rows = await tx.select().from(classGroups).where(eq(classGroups.schoolYearId, yearId));
+    // The passage knows only the superiori so far: 5ª → diplomato, the same school level next
+    // year. The other school levels and the continuity between them come with ORD-7.
+    if (rows.some((c) => c.schoolLevel !== LEGACY_SCHOOL_LEVEL || c.level === null))
+      throw unprocessable(
+        'rollover_school_level_unsupported',
+        'Il passaggio al nuovo anno per ordini diversi dalla secondaria di secondo grado non è ancora disponibile.',
+      );
+    const classes = rows.map((c) => ({ ...c, level: c.level as number }));
     const classIds = classes.map((c) => c.id);
     // Once: a year whose enrollments were closed for the passage has passed already, whatever the
     // label of the year it went to.

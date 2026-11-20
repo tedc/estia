@@ -48,6 +48,11 @@ describe('mandatoryHoursProgress', () => {
     expect(third?.curricularOnly).toBe(true);
   });
 
+  it('asks nothing of a section of the infanzia, which has no year of course', () => {
+    const progress = mandatoryHoursProgress([lesson(['orientation'], ['usr_a'])], null);
+    expect(progress.every((p) => p.requiredMinutes === null && !p.curricularOnly)).toBe(true);
+  });
+
   it('takes the requirements as a parameter', () => {
     const [only] = mandatoryHoursProgress([], 2, [
       { tag: 'orientation', minutesByLevel: { 5: 600 }, curricularLevels: [] },

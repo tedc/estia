@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { CancellationSchema, idOf } from './common';
 import { RoleSchema } from './me';
 import { ACT_CHANNELS } from './paper-or-register';
+import { SCHOOL_LEVELS } from './structure';
 
 // Kept in sync with packages/domain/src/vocabulary.ts and document-templates.ts (a test in
 // apps/api checks it). Requests accept the known values; responses are plain strings, because
@@ -59,16 +60,6 @@ export const TEMPLATE_VISIBILITIES = [
   'author_and_recipients',
   'class_council',
   'families',
-] as const;
-/** TODO(ORD-2): the vocabulary of the school orders comes with ORD-2; this is ORD-1's proposal. */
-export const TEMPLATE_SCHOOL_ORDERS = [
-  'infanzia',
-  'primaria',
-  'secondaria_primo_grado',
-  'secondaria_secondo_grado',
-  'cpia_alfabetizzazione',
-  'cpia_primo_livello',
-  'adulti_secondo_livello',
 ] as const;
 
 const Key = z.string().regex(/^[a-z][a-z0-9_]{0,39}$/, 'expected a key like `class_profile`');
@@ -143,7 +134,7 @@ export const CreateDocumentTemplateSchema = z.object({
   description: z.string().trim().max(2000).nullish(),
   scope: z.enum(DOCUMENT_TEMPLATE_SCOPES),
   /** Empty = every order of the school. */
-  schoolOrders: z.array(z.enum(TEMPLATE_SCHOOL_ORDERS)).max(10).default([]),
+  schoolOrders: z.array(z.enum(SCHOOL_LEVELS)).max(10).default([]),
   /** Empty = every course. */
   courseIds: z.array(idOf('course')).max(100).default([]),
   /** Years of course (1–5); empty = all. */

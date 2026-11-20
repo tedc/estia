@@ -13,6 +13,7 @@ import {
   type DocumentTemplateScope,
   ROLES,
   type Role,
+  SCHOOL_LEVELS,
   TEMPLATE_FIELD_TYPES,
   TEMPLATE_FILLERS,
   TEMPLATE_RECIPIENT_OFFICES,
@@ -24,22 +25,6 @@ import {
   type TemplateSigner,
   type TemplateVisibility,
 } from './vocabulary';
-
-/**
- * The school orders (ordini di scuola) a template applies to; empty = all.
- * TODO(ORD-2): ORD-2 brings the vocabulary of the orders into `vocabulary.ts`; this local list is
- * the proposal of ORD-1 and is replaced by it (the stored values must match, or be migrated).
- */
-export const TEMPLATE_SCHOOL_ORDERS = [
-  'infanzia',
-  'primaria',
-  'secondaria_primo_grado',
-  'secondaria_secondo_grado',
-  'cpia_alfabetizzazione',
-  'cpia_primo_livello',
-  'adulti_secondo_livello',
-] as const;
-export type TemplateSchoolOrder = (typeof TEMPLATE_SCHOOL_ORDERS)[number];
 
 export const TEMPLATE_LIMITS = {
   sections: 50,
@@ -373,7 +358,7 @@ export function checkTemplateApplicability(input: {
 }): TemplateCheck {
   const problems: TemplateProblem[] = [];
   input.schoolOrders.forEach((order, i) => {
-    if (!(TEMPLATE_SCHOOL_ORDERS as readonly string[]).includes(order))
+    if (!(SCHOOL_LEVELS as readonly string[]).includes(order))
       problems.push({ code: 'school_order_unknown', path: `schoolOrders[${i}]` });
   });
   if (new Set(input.schoolOrders).size !== input.schoolOrders.length)

@@ -6,7 +6,8 @@ import { LESSON_TAGS } from './register';
 export const MandatoryHoursSchema = z.object({
   classGroupId: z.string(),
   schoolYearId: z.string(),
-  level: z.number(),
+  /** Year of course; null for a section of the infanzia (ORD-2). */
+  level: z.number().nullable(),
   requirements: z.array(
     z.object({
       tag: z.enum(LESSON_TAGS),

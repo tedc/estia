@@ -26,7 +26,7 @@ export const documentTemplates = pgTable(
     name: text('name').notNull(),
     description: text('description'),
     scope: documentTemplateScopeEnum('scope').notNull(),
-    // Checked by packages/domain/src/document-templates.ts (TEMPLATE_SCHOOL_ORDERS until ORD-2).
+    // School levels (ordini di scuola, SCHOOL_LEVELS); empty = all. Checked by the domain.
     schoolOrders: text('school_orders').array().notNull().default(sql`'{}'`),
     // Ids of `courses` of the school, checked by the API inside the tenant (no FK on an array).
     courseIds: text('course_ids').array().notNull().default(sql`'{}'`),

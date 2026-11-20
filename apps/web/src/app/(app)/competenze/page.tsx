@@ -33,7 +33,7 @@ export default function CompetencesPage() {
   const live = (models.data ?? []).filter((m) => !m.cancellation);
   const model = live.find((m) => m.id === modelId) ?? live[0] ?? null;
   const classes = myClasses.filter(
-    (c) => !model || model.definition.levelsOfCourse.includes(c.level),
+    (c) => !model || (c.level !== null && model.definition.levelsOfCourse.includes(c.level)),
   );
   useEffect(() => {
     if (!classes.some((c) => c.id === classId)) setClassId(classes[0]?.id ?? '');

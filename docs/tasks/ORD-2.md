@@ -3,7 +3,7 @@
 - Priorità: P0
 - Area: Struttura › Ordini di scuola
 - Livello: difficile
-- Chi: —
+- Chi: Claude
 - File: `packages/domain/src/vocabulary.ts` (vocabolario nuovo degli ordini), `class_groups` e `campuses`
   in `packages/db/src/schema/structure.ts`, `packages/contracts/src/structure.ts` (oggi `level` 1–5 senza
   ordine), `apps/api/src/structure/structure.service.ts`, le classi in segreteria
@@ -28,3 +28,14 @@ Fatto quando:
    valore del plesso o quello della scuola. Nessun campo rinominato.
 5. La **segreteria sceglie l'ordine** creando o modificando una classe, e vede le classi raggruppate per
    ordine. Una scuola con un ordine solo non vede la scelta.
+
+Fatto il 20/11, in attesa dell'integrazione (migrazione da rivedere dall'umano): vocabolario
+`SCHOOL_LEVELS` e regole in `packages/domain/src/school-levels.ts` (anni di corso per ordine, ordine
+iniziale di una classe, nome «Sezione A» per l'infanzia); colonne `school_level` su `class_groups` (le
+classi di oggi: secondaria di secondo grado) e su `campuses`; unicità con l'ordine e controllo degli anni
+per ordine; `schoolLevel` nei contratti di classi e plessi, `POST classes/:id/school-level` e
+`POST campuses/:id/school-level`; in segreteria la scelta dell'ordine e le classi per ordine quando la
+scuola ne ha più d'uno. Test: dominio, `packages/db/src/core-model.test.ts`,
+`apps/api/src/structure/school-levels.e2e.test.ts`. Restano ad altre schede: il passaggio d'anno, che per
+ora rifiuta gli ordini diversi dalle superiori (ORD-7), nomi e import per ordine (ORD-4), libri per
+ordine (ORD-26), età dei bambini dell'infanzia sullo studente (ORD-20).

@@ -386,7 +386,10 @@ export class TextbooksService {
       const motivations = (await this.motivationRows(tx, schoolYearId)).filter(
         (m) => !m.cancellation,
       );
-      return classes.map(({ cls, courseName }) => {
+      // A section of the infanzia has no year of course and no books to adopt (ORD-26).
+      return classes.flatMap(({ cls: row, courseName }) => {
+        if (row.level === null) return [];
+        const cls = { ...row, level: row.level };
         const books = adoptions.filter(
           (b) =>
             b.level === cls.level &&
@@ -406,7 +409,7 @@ export class TextbooksService {
           tolerancePercent: caps.tolerancePercent,
           motivated: motivation !== null,
         });
-        return {
+        const entry = {
           classGroupId: cls.id,
           level: cls.level,
           section: cls.section,
@@ -424,6 +427,7 @@ export class TextbooksService {
           motivationReference: motivation?.reference ?? null,
           unpricedBooks: cost.unpriced,
         };
+        return [entry];
       });
     });
   }
@@ -562,6 +566,8 @@ export class TextbooksService {
 
   /** The approved books of a class: its year, level and section, for its course or every course. */
   private async approvedBooks(tx: TenantTransaction, cls: ClassRow): Promise<Adoption[]> {
+    // A section of the infanzia has no year of course and no adopted books (ORD-26).
+    if (cls.level === null) return [];
     return (
       await this.rows(
         tx,
@@ -673,7 +679,7 @@ export class TextbooksService {
  */
 function capOfClass(
   caps: TextbookCapsSettings,
-  level: number,
+  level: number | null,
   books: readonly { format: Adoption['format']; required: boolean }[],
 ): { baseCapCents: number | null; capCents: number | null; reductionPercent: number } {
   const baseCapCents = capOfLevel(

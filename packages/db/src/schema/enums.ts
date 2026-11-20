@@ -56,6 +56,7 @@ import {
   RESOURCE_BOOKING_STATUSES,
   RESOURCE_KINDS,
   ROLES,
+  SCHOOL_LEVELS,
   SCHOOL_PROFILES,
   SIGNATURE_ROLES,
   STAFF_ABSENCE_KINDS,
@@ -187,3 +188,4 @@ export const documentTemplateScopeEnum = pgEnum(
   'document_template_scope',
   DOCUMENT_TEMPLATE_SCOPES,
 );
+export const schoolLevelEnum = pgEnum('school_level', SCHOOL_LEVELS);
