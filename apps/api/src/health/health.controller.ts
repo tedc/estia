@@ -19,11 +19,11 @@ export class HealthController {
   @ApiOkResponse({ schema: openApiSchema(HealthResponseSchema) })
   async getHealth(): Promise<HealthResponse> {
     const database = await this.pingDatabase();
-    return {
-      status: database === 'ok' ? 'ok' : 'degraded',
-      version: this.config.APP_VERSION,
-      database,
-    };
+    const status = database === 'ok' ? 'ok' : 'degraded';
+    // The version and the database only where the installation shows them (SEC-17): anyone
+    // reads this route, and the version tells which known flaws to try.
+    if (!this.config.HEALTH_DETAILS) return { status };
+    return { status, version: this.config.APP_VERSION, database };
   }
 
   private async pingDatabase(): Promise<HealthResponse['database']> {

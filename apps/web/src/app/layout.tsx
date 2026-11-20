@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import { Titillium_Web } from 'next/font/google';
+import { connection } from 'next/server';
 import type { ReactNode } from 'react';
 import { ToastProvider } from '@/components/toast';
 import './globals.css';
@@ -26,7 +27,9 @@ export const viewport: Viewport = {
   ],
 };
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+export default async function RootLayout({ children }: { children: ReactNode }) {
+  // Rendered at each request: the scripts carry the nonce of the request's CSP (src/proxy.ts).
+  await connection();
   return (
     <html lang="it" className={sans.variable}>
       <body>

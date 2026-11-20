@@ -43,6 +43,7 @@ import type {
   RiskSettings,
   ScrutinyMinutesSettings,
   ScrutinySettings,
+  SessionSettings,
   StaffAbsenceSettings,
   StaffAttendanceSettings,
   StaffCertificateSettings,
@@ -1243,6 +1244,28 @@ export const CLIENT_ACCESS: CriteriaGroup<ClientAccessSettings> = {
   action: 'school.client_access_settings',
   read: (s) => ({ tokenMinutes: s.clientTokenMinutes, keepPoints: s.clientKeepPoints }),
   write: (i) => ({ clientTokenMinutes: i.tokenMinutes, clientKeepPoints: i.keepPoints }),
+};
+
+/**
+ * Sessions and sign-in (SEC-3, SEC-5): the inactivity that closes a session, how recent a sign-in
+ * must be for the sensitive actions, the counter of wrong passwords and who is told.
+ */
+export const SESSION: CriteriaGroup<SessionSettings> = {
+  action: 'school.session_settings',
+  read: (s) => ({
+    idleMinutes: s.sessionIdleMinutes,
+    freshMinutes: s.sessionFreshMinutes,
+    lockoutThreshold: s.signInLockoutThreshold,
+    lockoutSeconds: s.signInLockoutSeconds,
+    lockoutNoticeRoles: s.signInLockoutNoticeRoles,
+  }),
+  write: (i) => ({
+    sessionIdleMinutes: i.idleMinutes,
+    sessionFreshMinutes: i.freshMinutes,
+    signInLockoutThreshold: i.lockoutThreshold,
+    signInLockoutSeconds: i.lockoutSeconds,
+    signInLockoutNoticeRoles: [...new Set(i.lockoutNoticeRoles)],
+  }),
 };
 
 /** The choices on external tools of the school of the transaction. */

@@ -6,18 +6,29 @@ import {
   ForbiddenException,
   Inject,
   Injectable,
+  UnauthorizedException,
 } from '@nestjs/common';
-import { type Database, memberships, schools, withTenant } from '@registro/db';
-import { effectiveRoles, isId, type Role, schoolSignInPolicy } from '@registro/domain';
-import { and, eq, gte, isNull, lte, or } from 'drizzle-orm';
+import { authSessions, type Database, memberships, schools, withTenant } from '@registro/db';
+import {
+  DEFAULT_SESSION_OPTIONS,
+  effectiveRoles,
+  isId,
+  type Role,
+  schoolSignInPolicy,
+  sessionIdle,
+} from '@registro/domain';
+import { and, eq, gte, isNull, lt, lte, or, sql } from 'drizzle-orm';
 import type { FastifyRequest } from 'fastify';
 import type { Auth } from '../auth/auth';
 import { todayInItaly } from '../common/access';
-import { AUTH, DATABASE } from '../common/tokens';
+import { AUTH, AUTH_DATABASE, DATABASE } from '../common/tokens';
 import { SCHOOL_HEADER, type SchoolContext } from './school-context';
 import { requireSession } from './session';
 
 type RequestWithContext = FastifyRequest & { schoolContext?: SchoolContext };
+
+/** The last use of a session is written at most this often: not one write per request. */
+const LAST_USE_STEP_MS = 60_000;
 
 /**
  * Resolves user → school → roles for every school-scoped request. The school comes from the
@@ -29,6 +40,7 @@ export class SchoolContextGuard implements CanActivate {
   constructor(
     @Inject(AUTH) private readonly auth: Auth,
     @Inject(DATABASE) private readonly db: Database,
+    @Inject(AUTH_DATABASE) private readonly authDb: Database,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -44,7 +56,33 @@ export class SchoolContextGuard implements CanActivate {
       });
     }
 
-    const { roles, passwordDisabledRoles } = await this.rolesIn(schoolId, session.userId);
+    const { roles, passwordDisabledRoles, idleMinutes } = await this.rolesIn(
+      schoolId,
+      session.userId,
+    );
+    if (roles.length === 0) await this.closeIfNoSchoolLeft(session.userId);
+    // The school's inactivity closes the session (SEC-5): on a classroom PC whoever comes next
+    // signs in again. Otherwise this use is the new last use.
+    const now = new Date();
+    if (roles.length > 0 && sessionIdle(session.lastUsedAt, now, idleMinutes)) {
+      await this.authDb.delete(authSessions).where(eq(authSessions.id, session.sessionId));
+      throw new UnauthorizedException({
+        error: {
+          code: 'session_expired',
+          message: 'La sessione è scaduta per inattività: entra di nuovo.',
+        },
+      });
+    }
+    if (now.getTime() - session.lastUsedAt.getTime() > LAST_USE_STEP_MS)
+      await this.authDb
+        .update(authSessions)
+        .set({ updatedAt: now })
+        .where(
+          and(
+            eq(authSessions.id, session.sessionId),
+            lt(authSessions.updatedAt, new Date(now.getTime() - LAST_USE_STEP_MS)),
+          ),
+        );
     const allowed = effectiveRoles(
       roles,
       session.signInMethod,
@@ -68,14 +106,27 @@ export class SchoolContextGuard implements CanActivate {
       signInMethod: session.signInMethod,
       roles,
       effectiveRoles: allowed,
+      signedInAt: session.signedInAt,
     };
     return true;
+  }
+
+  /**
+   * When the last membership of a person has ended, in every school, their sessions close
+   * (SEC-5): an account nobody's school knows any more stays signed in nowhere.
+   */
+  private async closeIfNoSchoolLeft(userId: string): Promise<void> {
+    const left = await this.db.execute<{ school_id: string }>(
+      sql`select school_id from registro_memberships_of(${userId}) limit 1`,
+    );
+    if (left.rows.length === 0)
+      await this.authDb.delete(authSessions).where(eq(authSessions.userId, userId));
   }
 
   private async rolesIn(
     schoolId: SchoolContext['schoolId'],
     userId: SchoolContext['userId'],
-  ): Promise<{ roles: Role[]; passwordDisabledRoles: Role[] }> {
+  ): Promise<{ roles: Role[]; passwordDisabledRoles: Role[]; idleMinutes: number }> {
     return withTenant(this.db, schoolId, async (tx) => {
       const rows = await tx
         .select({ role: memberships.role })
@@ -89,9 +140,18 @@ export class SchoolContextGuard implements CanActivate {
         );
       // The school's own sign-in rule: roles for which it turned the password off.
       const [school] = rows.length
-        ? await tx.select({ disabled: schools.passwordDisabledRoles }).from(schools)
+        ? await tx
+            .select({
+              disabled: schools.passwordDisabledRoles,
+              idleMinutes: schools.sessionIdleMinutes,
+            })
+            .from(schools)
         : [];
-      return { roles: rows.map((r) => r.role), passwordDisabledRoles: school?.disabled ?? [] };
+      return {
+        roles: rows.map((r) => r.role),
+        passwordDisabledRoles: school?.disabled ?? [],
+        idleMinutes: school?.idleMinutes ?? DEFAULT_SESSION_OPTIONS.idleMinutes,
+      };
     });
   }
 }

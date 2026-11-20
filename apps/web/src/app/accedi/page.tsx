@@ -5,6 +5,7 @@ import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { type FormEvent, useEffect, useState } from 'react';
 import { BrandMark } from '@/components/brand-mark';
+import { dropFromAddress, useHydrated } from '@/components/use-hydrated';
 import { api, messageOf } from '@/lib/api';
 import { returnTo } from '@/lib/return-to';
 
@@ -15,9 +16,11 @@ export default function SignInPage() {
   const [methods, setMethods] = useState<Methods | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const hydrated = useHydrated();
   // Where the person was going (`?dopo=`), read in an effect: no useSearchParams here.
   const [after, setAfter] = useState('/');
   useEffect(() => {
+    dropFromAddress(['email', 'password']);
     setAfter(
       returnTo(new URLSearchParams(window.location.search).get('dopo'), window.location.origin),
     );
@@ -103,7 +106,7 @@ export default function SignInPage() {
             <p className="divider">personale della scuola</p>
           </div>
         ) : null}
-        <form className="form" onSubmit={signInWithPassword}>
+        <form className="form" method="post" onSubmit={signInWithPassword}>
           <label className="field">
             Email
             <input name="email" type="email" autoComplete="username" required />
@@ -118,7 +121,7 @@ export default function SignInPage() {
               minLength={12}
             />
           </label>
-          <button type="submit" className="btn" disabled={busy}>
+          <button type="submit" className="btn" disabled={busy || !hydrated}>
             {busy ? 'Accesso in corso…' : 'Accedi'}
           </button>
         </form>

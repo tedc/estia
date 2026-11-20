@@ -6,6 +6,7 @@ import { eq } from 'drizzle-orm';
 import { PRESIDENZA_ROLES, requireAnyRole, STAFF_ROLES } from '../common/access';
 import { SchoolActions } from '../common/actions';
 import { unprocessable } from '../common/api-errors';
+import { requireRecentSignIn } from '../school-context/recent-sign-in';
 import type { SchoolContext } from '../school-context/school-context';
 import { type CriteriaGroup, schoolOf } from './criteria';
 
@@ -72,6 +73,7 @@ export class SchoolSettingsService {
         'Così perderesti l’accesso con cui sei entrato: entra con SPID o CIE e riprova.',
       );
     return this.actions.write(ctx, async (tx) => {
+      await requireRecentSignIn(tx, ctx);
       await tx
         .update(schools)
         .set({ passwordDisabledRoles: disabled })

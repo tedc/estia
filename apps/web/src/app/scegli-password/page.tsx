@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { type FormEvent, useEffect, useState } from 'react';
+import { dropFromAddress, useHydrated } from '@/components/use-hydrated';
 import { ApiRequestError, api, messageOf } from '@/lib/api';
 
 const EXPIRED =
@@ -16,8 +17,10 @@ export default function ChoosePasswordPage() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
+  const hydrated = useHydrated();
 
   useEffect(() => {
+    dropFromAddress(['password', 'repeat']);
     const params = new URLSearchParams(window.location.search);
     // Better Auth sends here `?error=INVALID_TOKEN` when the link no longer works.
     if (params.get('error')) setError(EXPIRED);
@@ -71,7 +74,7 @@ export default function ChoosePasswordPage() {
             Questa pagina si apre dal link dell’invito ricevuto per email.
           </p>
         ) : token && error !== EXPIRED ? (
-          <form className="form" onSubmit={choose}>
+          <form className="form" method="post" onSubmit={choose}>
             <label className="field">
               Nuova password
               <input
@@ -96,7 +99,7 @@ export default function ChoosePasswordPage() {
             <p className="label" id="password-hint">
               Almeno 12 caratteri. Una frase che ricordi va benissimo.
             </p>
-            <button type="submit" className="btn" disabled={busy}>
+            <button type="submit" className="btn" disabled={busy || !hydrated}>
               {busy ? 'Salvo…' : 'Salva la password'}
             </button>
           </form>

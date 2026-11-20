@@ -12,7 +12,9 @@ import {
 import {
   assessments,
   attendanceEvents,
+  authRateLimits,
   authSessions,
+  authSignInFailures,
   classEvents,
   classGroups,
   communicationRecipients,
@@ -48,7 +50,15 @@ import {
 import { withTenant } from './tenant';
 
 // Tables that hold no school data and need no school_id policy.
-const GLOBAL_TABLES = ['auth_accounts', 'auth_sessions', 'auth_verifications', 'schools', 'users'];
+const GLOBAL_TABLES = [
+  'auth_accounts',
+  'auth_rate_limits',
+  'auth_sessions',
+  'auth_sign_in_failures',
+  'auth_verifications',
+  'schools',
+  'users',
+];
 
 describe.skipIf(!HAS_TEST_DATABASE)('core model', () => {
   let dbs: TestDatabases;
@@ -118,6 +128,16 @@ describe.skipIf(!HAS_TEST_DATABASE)('core model', () => {
   });
 
   describe('sign-in is separate from school data', () => {
+    it('hides the limits of sign-in from the application role (SEC-3)', async () => {
+      for (const table of [authRateLimits, authSignInFailures])
+        expect(
+          await databaseErrorOf(
+            withTenant(dbs.app.db, a.school.id, (tx) => tx.select().from(table)),
+          ),
+        ).toMatch(/permission denied/);
+      await dbs.auth.db.select().from(authSignInFailures);
+    });
+
     it('hides sessions and accounts from the application role', async () => {
       expect(
         await databaseErrorOf(

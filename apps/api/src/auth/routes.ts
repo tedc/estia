@@ -1,16 +1,81 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { AUTH_BASE_PATH, type Auth } from './auth';
+import { lockoutKey, type SignInLockout } from './lockout';
 
 /**
- * Hands every request under /api/auth to Better Auth, which speaks the Fetch API: the Fastify
- * request is turned into a `Request` and the `Response` copied back, cookies included.
+ * The only paths of Better Auth the register uses (SEC-6): sign-in with a password, with SPID or
+ * CIE and its return, sign-out, the current session, the link to choose a password. Everything
+ * else (update-user, list-sessions, change-email, delete-user, …) answers 404: the name is
+ * changed by the office (`POST members/:userId/display-name`), the devices are in `/me/sessions`.
  */
-export function registerAuthRoutes(fastify: FastifyInstance, auth: Auth, publicUrl: string): void {
+const AUTH_ROUTES: readonly { method: 'GET' | 'POST'; path: RegExp }[] = [
+  { method: 'POST', path: /^\/sign-in\/email$/ },
+  { method: 'POST', path: /^\/sign-in\/social$/ },
+  { method: 'POST', path: /^\/sign-in\/oauth2$/ },
+  { method: 'GET', path: /^\/callback\/(?:spid|cie)$/ },
+  { method: 'POST', path: /^\/callback\/(?:spid|cie)$/ },
+  { method: 'GET', path: /^\/oauth2\/callback\/(?:spid|cie)$/ },
+  { method: 'POST', path: /^\/oauth2\/callback\/(?:spid|cie)$/ },
+  { method: 'POST', path: /^\/sign-out$/ },
+  { method: 'GET', path: /^\/get-session$/ },
+  { method: 'POST', path: /^\/request-password-reset$/ },
+  { method: 'GET', path: /^\/reset-password\/[^/]+$/ },
+  { method: 'POST', path: /^\/reset-password$/ },
+  { method: 'GET', path: /^\/error$/ },
+];
+
+/** Whether the register hands this request to Better Auth. */
+export function isAuthRoute(method: string, url: string): boolean {
+  const path = new URL(url, 'http://registro.invalid').pathname;
+  if (!path.startsWith(`${AUTH_BASE_PATH}/`)) return false;
+  const rest = path.slice(AUTH_BASE_PATH.length);
+  return AUTH_ROUTES.some((r) => r.method === method && r.path.test(rest));
+}
+
+/**
+ * Hands the paths above to Better Auth, which speaks the Fetch API: the Fastify request is turned
+ * into a `Request` and the `Response` copied back, cookies included. The sign-in with a password
+ * passes the counter per account first (SEC-3).
+ */
+export function registerAuthRoutes(
+  fastify: FastifyInstance,
+  auth: Auth,
+  publicUrl: string,
+  lockout?: SignInLockout,
+): void {
   fastify.route({
     method: ['GET', 'POST'],
     url: `${AUTH_BASE_PATH}/*`,
     handler: async (request: FastifyRequest, reply: FastifyReply) => {
+      if (!isAuthRoute(request.method, request.url))
+        return reply.status(404).send({
+          error: { code: 'not_found', message: 'Risorsa inesistente.', requestId: request.id },
+        });
+      const key =
+        lockout &&
+        request.method === 'POST' &&
+        request.url.startsWith(`${AUTH_BASE_PATH}/sign-in/email`)
+          ? lockoutKey((request.body as { email?: unknown } | undefined)?.email)
+          : null;
+      if (lockout && key) {
+        const wait = await lockout.waitSeconds(key);
+        if (wait > 0)
+          return reply
+            .status(429)
+            .header('retry-after', String(wait))
+            .send({
+              error: {
+                code: 'sign_in_locked',
+                message: `Troppi tentativi con la password sbagliata: riprova tra ${waitText(wait)}.`,
+                requestId: request.id,
+              },
+            });
+      }
       const response = await auth.handler(toFetchRequest(request, publicUrl));
+      if (lockout && key) {
+        if (response.status === 401) await lockout.failed(key);
+        else if (response.ok) await lockout.succeeded(key);
+      }
       reply.status(response.status);
       for (const [name, value] of response.headers) {
         if (name.toLowerCase() !== 'set-cookie') reply.header(name, value);
@@ -23,11 +88,18 @@ export function registerAuthRoutes(fastify: FastifyInstance, auth: Auth, publicU
   });
 }
 
+function waitText(seconds: number): string {
+  if (seconds < 90) return `${seconds} secondi`;
+  const minutes = Math.ceil(seconds / 60);
+  return minutes < 90 ? `${minutes} minuti` : `${Math.ceil(minutes / 60)} ore`;
+}
+
 /**
  * The session lives in an httpOnly cookie, which scripts cannot read. Better Auth also returns
- * the session token in the JSON body (`token`, `session.token`): a script injected in the page
- * could read it there and use the session elsewhere. It is removed: every client, browser or
- * not, keeps the cookie of `set-cookie` and sends it back (docs/auth.md).
+ * the session token in the JSON body (`token`, `session.token`, the tokens in a list): a script
+ * injected in the page could read it there and use the session elsewhere. Every `token` is
+ * removed, at any depth: every client, browser or not, keeps the cookie of `set-cookie` and
+ * sends it back (docs/auth.md).
  */
 export function withoutSessionToken(text: string, response: Response): string {
   if (!response.headers.get('content-type')?.includes('application/json')) return text;
@@ -38,15 +110,39 @@ export function withoutSessionToken(text: string, response: Response): string {
     return text;
   }
   if (typeof body !== 'object' || body === null) return text;
-  const record = body as Record<string, unknown>;
-  delete record.token;
-  if (typeof record.session === 'object' && record.session !== null)
-    delete (record.session as Record<string, unknown>).token;
-  return JSON.stringify(record);
+  return JSON.stringify(stripTokens(body));
 }
+
+function stripTokens(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(stripTokens);
+  if (typeof value !== 'object' || value === null) return value;
+  return Object.fromEntries(
+    Object.entries(value)
+      .filter(([key]) => key !== 'token')
+      .map(([key, item]) => [key, stripTokens(item)]),
+  );
+}
+
+/**
+ * The headers through which a client could tell Better Auth an address of its choice. They are
+ * dropped, and `x-forwarded-for` carries only the address Fastify trusts (`request.ip`, after
+ * `TRUST_PROXY`): the limit per address cannot be dodged nor pooled by a forged header (SEC-3).
+ */
+const CLIENT_ADDRESS_HEADERS = new Set([
+  'x-forwarded-for',
+  'x-real-ip',
+  'x-client-ip',
+  'cf-connecting-ip',
+  'true-client-ip',
+  'fastly-client-ip',
+  'x-cluster-client-ip',
+  'forwarded',
+]);
 
 export function toFetchRequest(request: FastifyRequest, publicUrl: string): Request {
   const headers = toFetchHeaders(request.headers);
+  for (const name of CLIENT_ADDRESS_HEADERS) headers.delete(name);
+  if (request.ip) headers.set('x-forwarded-for', request.ip);
   const hasBody =
     request.method !== 'GET' && request.method !== 'HEAD' && request.body !== undefined;
   return new Request(new URL(request.url, publicUrl), {

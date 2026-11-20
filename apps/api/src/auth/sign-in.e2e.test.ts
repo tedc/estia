@@ -57,6 +57,7 @@ describe.skipIf(!APP_URL || !AUTH_URL || !OWNER_URL)('sign-in and school context
         AUTH_DATABASE_URL: AUTH_URL,
         AUTH_SECRET: 'test-secret-test-secret-test-secret-123',
         WEB_ORIGIN,
+        SIGN_IN_RATE_LIMIT: '100000',
       }),
     );
     await app.init();

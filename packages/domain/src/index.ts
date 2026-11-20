@@ -60,6 +60,7 @@ export * from './report-suggestions';
 export * from './school-levels';
 export * from './scrutiny';
 export * from './secretariat';
+export * from './sessions';
 export * from './sign-in';
 export * from './staff-absences';
 export * from './staff-attendance';

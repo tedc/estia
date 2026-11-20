@@ -506,6 +506,18 @@ export const schools = pgTable(
     coverSheetScope: text('cover_sheet_scope').notNull().default('campus'),
     coverSheetSupervision: boolean('cover_sheet_supervision').notNull().default(false),
     coverSheetPublicLinks: boolean('cover_sheet_public_links').notNull().default(false),
+    // Sessions and sign-in (SEC-3, SEC-5; SessionSettings of the contracts): the minutes without
+    // use that close a session, how recent a sign-in must be for the sensitive actions (sign-in
+    // methods, roles, handover), and the counter per account: failed passwords before the wait,
+    // the first wait in seconds (it doubles), who in the school is told besides the person.
+    sessionIdleMinutes: smallint('session_idle_minutes').notNull().default(60),
+    sessionFreshMinutes: smallint('session_fresh_minutes').notNull().default(15),
+    signInLockoutThreshold: smallint('sign_in_lockout_threshold').notNull().default(5),
+    signInLockoutSeconds: integer('sign_in_lockout_seconds').notNull().default(60),
+    signInLockoutNoticeRoles: roleEnum('sign_in_lockout_notice_roles')
+      .array()
+      .notNull()
+      .default(sql`'{secretary}'`),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
@@ -551,6 +563,10 @@ export const schools = pgTable(
     ),
     check('schools_digest_time_check', sql`${t.digestTime} ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'`),
     check('schools_client_token_minutes_check', sql`${t.clientTokenMinutes} between 15 and 1440`),
+    check(
+      'schools_session_settings_check',
+      sql`${t.sessionIdleMinutes} between 5 and 720 and ${t.sessionFreshMinutes} between 1 and 240 and ${t.signInLockoutThreshold} between 3 and 50 and ${t.signInLockoutSeconds} between 10 and 3600`,
+    ),
     check(
       'schools_meeting_reminder_check',
       sql`(${t.meetingReminderDays} is null or ${t.meetingReminderDays} between 0 and 14) and ${t.meetingReminderTime} ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'`,

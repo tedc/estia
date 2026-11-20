@@ -2024,6 +2024,20 @@
       "when": 1795171036152,
       "tag": "0288_sub_9_cover_sheet_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 289,
+      "version": "7",
+      "when": 1795173061296,
+      "tag": "0289_sec_session",
+      "breakpoints": true
+    },
+    {
+      "idx": 290,
+      "version": "7",
+      "when": 1795173081833,
+      "tag": "0290_sec_session_rls",
+      "breakpoints": true
     }
   ]
 }

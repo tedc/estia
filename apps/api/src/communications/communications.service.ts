@@ -44,6 +44,9 @@ import { resolveAudience } from './audience';
 import { myPaperReads, standingPaperReads } from './circular-paper';
 import { publisherFor } from './publisher';
 
+/** The author's name as it was when the act was written (SEC-6); older rows: today's name. */
+const AUTHOR_NAME = sql<string>`coalesce(${communications.authorName}, ${users.displayName})`;
+
 const PUBLISH_REFUSALS = {
   admin_required: 'Queste comunicazioni le pubblica la presidenza o la segreteria.',
   class_teacher_required: 'Solo i docenti della classe possono scriverle.',
@@ -116,7 +119,7 @@ export class CommunicationsService {
       const rows = await tx
         .select({
           c: communications,
-          author: users.displayName,
+          author: AUTHOR_NAME,
           readAt: communicationRecipients.readAt,
         })
         .from(communicationRecipients)
@@ -152,7 +155,7 @@ export class CommunicationsService {
       const rows = await tx
         .select({
           c: communications,
-          author: users.displayName,
+          author: AUTHOR_NAME,
           readAt: communicationRecipients.readAt,
         })
         .from(communicationRecipients)
@@ -200,7 +203,7 @@ export class CommunicationsService {
   sent(ctx: SchoolContext): Promise<Communication[]> {
     return this.actions.read(ctx, async (tx) => {
       const rows = await tx
-        .select({ c: communications, author: users.displayName })
+        .select({ c: communications, author: AUTHOR_NAME })
         .from(communications)
         .innerJoin(users, eq(users.id, communications.authorId))
         .where(and(eq(communications.authorId, ctx.userId), eq(communications.status, 'published')))
@@ -395,7 +398,7 @@ export class CommunicationsService {
   /** A communication I may read: as a recipient, as its author, or as the administration. */
   private async visible(tx: TenantTransaction, ctx: SchoolContext, id: string) {
     const [found] = await tx
-      .select({ row: communications, author: users.displayName })
+      .select({ row: communications, author: AUTHOR_NAME })
       .from(communications)
       .innerJoin(users, eq(users.id, communications.authorId))
       .where(eq(communications.id, id));

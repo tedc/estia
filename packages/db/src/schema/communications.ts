@@ -45,6 +45,9 @@ export const communications = pgTable(
     authorId: text('author_id')
       .notNull()
       .references(() => users.id),
+    // The author's name when the act was written (SEC-6): set by the database at insert, never
+    // changed; a later change of the name does not rewrite what was sent.
+    authorName: text('author_name'),
     scope: communicationScopeEnum('scope').notNull(),
     classGroupId: text('class_group_id'),
     audience: jsonb('audience').notNull().default({}),

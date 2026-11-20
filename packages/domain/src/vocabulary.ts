@@ -425,6 +425,11 @@ export const NOTIFICATION_KINDS = [
    * inclusion referent and the coordinator at first), once per deadline. Never the content.
    */
   'plan_deadline',
+  /**
+   * Too many wrong passwords on an account (SEC-3): sign-in waits. To the person and to whom the
+   * school chose (the secretary at first); the user id only, never the address of the attempts.
+   */
+  'sign_in_lockout',
 ] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 

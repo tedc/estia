@@ -19,5 +19,8 @@ export async function requireSession(auth: Auth, request: FastifyRequest): Promi
     displayName: result.user.name,
     email: result.user.email,
     signInMethod: method,
+    sessionId: result.session.id,
+    signedInAt: new Date(result.session.createdAt),
+    lastUsedAt: new Date(result.session.updatedAt),
   };
 }

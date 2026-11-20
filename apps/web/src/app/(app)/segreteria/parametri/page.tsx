@@ -47,6 +47,7 @@ import { RegisterSettingsBlock } from './register-settings-block';
 import { ReligionJudgementsBlock } from './religion-judgements-block';
 import { RiskSettingsBlock } from './risk-settings-block';
 import { ScrutinySettingsBlock } from './scrutiny-settings-block';
+import { SessionSettingsBlock } from './session-settings-block';
 import { StaffAbsencesBlock } from './staff-absences-block';
 import { StaffCertificatesSettingsBlock } from './staff-certificates-block';
 import { StaffDecidersBlock } from './staff-deciders-block';
@@ -513,6 +514,7 @@ export default function SchoolSettingsPage() {
         <RecoveryOptOutBlock />
         <TextbookListBlock />
         <ClientAccessBlock />
+        <SessionSettingsBlock />
         <ReligionJudgementsBlock />
         <StudentAthletesBlock />
         <TabelloneSettingsBlock />

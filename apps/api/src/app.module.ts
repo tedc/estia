@@ -150,6 +150,8 @@ import { ScrutinyController } from './scrutiny/scrutiny.controller';
 import { ScrutinyService } from './scrutiny/scrutiny.service';
 import { SecretariatController } from './secretariat/secretariat.controller';
 import { SecretariatService } from './secretariat/secretariat.service';
+import { MemberAccountController, MySessionsController } from './sessions/sessions.controller';
+import { SessionsService } from './sessions/sessions.service';
 import { StaffAttendanceController } from './staff-attendance/staff-attendance.controller';
 import { StaffAttendanceService } from './staff-attendance/staff-attendance.service';
 import { MadController, MadPublicController } from './staff-hiring/mad.controller';
@@ -316,6 +318,8 @@ export class AppModule implements OnApplicationShutdown {
         StaffCertificatesController,
         ExtraHoursController,
         PaymentCallbackController,
+        MySessionsController,
+        MemberAccountController,
       ],
       providers: [
         { provide: APP_CONFIG, useValue: config },
@@ -332,6 +336,7 @@ export class AppModule implements OnApplicationShutdown {
         PreservationService,
         { provide: PAYMENT_GATEWAY, useValue: createPaymentGateway(config) },
         SchoolContextGuard,
+        SessionsService,
         ClientTokenGuard,
         ClientActions,
         ApiClientsService,

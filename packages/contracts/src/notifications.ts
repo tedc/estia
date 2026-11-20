@@ -18,6 +18,8 @@ export const NOTIFICATION_KINDS = [
   'staff_certificate',
   'plan_to_sign',
   'plan_deadline',
+  /** Too many wrong passwords on the account: sign-in waits a while (SEC-3). */
+  'sign_in_lockout',
 ] as const;
 export const NOTIFICATION_CHANNELS = ['email', 'push'] as const;
 export const NOTIFICATION_MODES = ['immediate', 'digest', 'off'] as const;

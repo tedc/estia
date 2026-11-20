@@ -63,6 +63,9 @@ import { resolveAudience } from './audience';
 import { standingPaperReads } from './circular-paper';
 import { toCommunication } from './communications.service';
 
+/** The author's name as it was when the act was written (SEC-6); older rows: today's name. */
+const AUTHOR_NAME = sql<string>`coalesce(${communications.authorName}, ${users.displayName})`;
+
 const DEADLINE_REFUSAL = 'Una scadenza non può essere già passata.';
 const ANSWER_REFUSALS = {
   no_adhesion_requested: 'Questa circolare non chiede un’adesione.',
@@ -127,7 +130,7 @@ export class CircularsService {
     requireCircularsStaff(ctx);
     return this.actions.read(ctx, async (tx) => {
       const rows = await tx
-        .select({ c: communications, author: users.displayName })
+        .select({ c: communications, author: AUTHOR_NAME })
         .from(communications)
         .innerJoin(users, eq(users.id, communications.authorId))
         .where(and(eq(communications.status, 'draft'), isNull(communications.cancelledAt)))
@@ -242,7 +245,7 @@ export class CircularsService {
     requireCircularsStaff(ctx);
     return this.actions.read(ctx, async (tx) => {
       const rows = await tx
-        .select({ c: communications, author: users.displayName })
+        .select({ c: communications, author: AUTHOR_NAME })
         .from(communications)
         .innerJoin(users, eq(users.id, communications.authorId))
         .where(and(eq(communications.schoolYearId, schoolYearId), isNotNull(communications.number)))

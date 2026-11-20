@@ -6,12 +6,14 @@ import { FastifyAdapter, type NestFastifyApplication } from '@nestjs/platform-fa
 import { SwaggerModule } from '@nestjs/swagger';
 import { AppModule } from './app.module';
 import type { Auth } from './auth/auth';
+import { SignInLockout } from './auth/lockout';
 import { registerAuthRoutes } from './auth/routes';
 import { JsonLogger, type LogSink } from './common/logger';
 import { buildOpenApiDocument } from './common/openapi-document';
 import { RateLimiter } from './common/rate-limit';
-import { AUTH, LOGGER } from './common/tokens';
-import { type AppConfig, loadConfig } from './config';
+import { securityHeaders } from './common/security-headers';
+import { AUTH, AUTH_DATABASE, DATABASE } from './common/tokens';
+import { type AppConfig, loadConfig, type TrustProxy } from './config';
 
 export async function createApp(
   config: AppConfig,
@@ -26,7 +28,7 @@ export async function createApp(
     new FastifyAdapter({
       genReqId: () => randomUUID(),
       requestIdHeader: false,
-      trustProxy: config.TRUST_PROXY,
+      trustProxy: fastifyTrustProxy(config.TRUST_PROXY),
     }),
     { logger },
   );
@@ -36,10 +38,18 @@ export async function createApp(
     .getInstance()
     .addHook('onRequest', async (request, reply) => {
       reply.header('x-request-id', request.id);
+      // Second defences on every answer (SEC-13): no sniffing, no framing, no referrer.
+      for (const [name, value] of securityHeaders(request.url)) reply.header(name, value);
+      if (!config.DOCS_PUBLIC && isDocs(request.url)) {
+        void reply.code(404).send({
+          error: { code: 'not_found', message: 'Risorsa inesistente.', requestId: request.id },
+        });
+        return reply;
+      }
       // The public pages answer anyone: a limit per address keeps loops and crawlers off them;
       // so does the token endpoint of external tools.
       if (!isPublic(request.url) && !isTokenEndpoint(request.url)) return;
-      const wait = publicLimiter.take(request.ip);
+      const wait = publicLimiter.takeAddress(request.ip);
       if (wait === null) return;
       void reply
         .code(429)
@@ -52,6 +62,13 @@ export async function createApp(
           },
         });
       return reply;
+    })
+    // Answers with data of the school, of minors too, stay out of the caches of shared PCs:
+    // `no-store` unless the route chose its own policy or is a public page (SEC-13).
+    .addHook('onSend', async (request, reply, payload) => {
+      if (!reply.hasHeader('cache-control') && !isPublic(request.url))
+        reply.header('cache-control', 'no-store');
+      return payload;
     })
     // One line per request: the route pattern, never the URL with its ids and query.
     .addHook('onResponse', async (request, reply) => {
@@ -116,6 +133,7 @@ export async function createApp(
     app.getHttpAdapter().getInstance(),
     app.get<Auth>(AUTH),
     config.PUBLIC_API_URL,
+    new SignInLockout(app.get(AUTH_DATABASE), app.get(DATABASE), logger),
   );
 
   SwaggerModule.setup('docs', app, buildOpenApiDocument(app, config.APP_VERSION));
@@ -128,6 +146,22 @@ export async function createApp(
  */
 function isPublic(url: string): boolean {
   return url.startsWith('/public/');
+}
+
+/**
+ * `TRUST_PROXY` for Fastify: a number of hops is trusted from the right (the proxy nearest the
+ * API first), as proxy-addr counts them; a list of addresses and ranges as it is.
+ */
+export function fastifyTrustProxy(
+  trust: TrustProxy,
+): boolean | string[] | ((address: string, hop: number) => boolean) {
+  if (typeof trust === 'number') return (_address: string, hop: number) => hop < trust;
+  return trust;
+}
+
+/** Swagger and the OpenAPI document (`/docs`, `/docs-json`, `/docs-yaml`). */
+function isDocs(url: string): boolean {
+  return /^\/docs(?:[-/?]|$)/.test(url);
 }
 
 /** The public form of the messe a disposizione (`src/staff-hiring/mad.controller.ts`). */

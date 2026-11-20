@@ -1,4 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto';
+import { HttpStatus } from '@nestjs/common';
+import { ApiError } from '../common/api-errors';
 import type { AppConfig } from '../config';
 
 /**
@@ -63,7 +65,29 @@ export function sha256Of(bytes: Buffer): string {
   return createHash('sha256').update(bytes).digest('hex');
 }
 
+const pecUnavailable = () =>
+  new ApiError(
+    HttpStatus.SERVICE_UNAVAILABLE,
+    'pec_unavailable',
+    'La PEC della scuola non è collegata al registro: protocolla a mano i messaggi PEC.',
+  );
+
+/**
+ * No PEC mailbox (`PEC_DRIVER=none`, the default in production until the real driver exists):
+ * every call answers 503, so nothing is protocolled as sent or received when it was not.
+ */
+export class DisabledPecGateway implements PecGateway {
+  async inbox(): Promise<never> {
+    throw pecUnavailable();
+  }
+
+  async send(): Promise<never> {
+    throw pecUnavailable();
+  }
+}
+
 export function createPecGateway(config: AppConfig): PecGateway {
   if (config.PEC_DRIVER === 'fake') return new FakePecGateway();
+  if (config.PEC_DRIVER === 'none') return new DisabledPecGateway();
   throw new Error(`no PEC driver "${config.PEC_DRIVER}"`);
 }
