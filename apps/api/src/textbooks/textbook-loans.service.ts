@@ -529,7 +529,7 @@ export class TextbookLoansService {
   private async levels(
     tx: TenantTransaction,
     requests: readonly { studentId: string; schoolYearId: string }[],
-  ): Promise<Map<string, number>> {
+  ): Promise<Map<string, number | null>> {
     if (requests.length === 0) return new Map();
     const rows = await tx
       .select({
@@ -546,7 +546,7 @@ export class TextbookLoansService {
         ),
       )
       .orderBy(desc(enrollments.startsOn));
-    const levels = new Map<string, number>();
+    const levels = new Map<string, number | null>();
     for (const r of rows) {
       const key = `${r.studentId}:${r.schoolYearId}`;
       if (!levels.has(key)) levels.set(key, r.level);

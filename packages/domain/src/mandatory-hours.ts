@@ -58,33 +58,37 @@ export interface ExtracurricularActivity {
   minutes: number;
 }
 
-/** Progress of a class of `level` towards each requirement, from its tagged lessons. */
+/**
+ * Progress of a class of `level` towards each requirement, from its tagged lessons. A section of
+ * the infanzia (level null) has no requirement (ORD-6 brings the rules of each school level).
+ */
 export function mandatoryHoursProgress(
   lessons: readonly TaggedLesson[],
-  level: number,
+  level: number | null,
   requirements: readonly HoursRequirement[] = DEFAULT_HOURS_REQUIREMENTS,
   extracurricular: readonly ExtracurricularActivity[] = [],
 ): HoursProgress[] {
   return requirements.map((req) => {
     const tagged = lessons.filter((l) => l.tags.includes(req.tag));
     // Outside the timetable counts only where not only curricular hours do (orientation, I–II).
-    const extracurricularMinutes = req.curricularLevels.includes(level)
-      ? 0
-      : extracurricular.filter((a) => a.tag === req.tag).reduce((sum, a) => sum + a.minutes, 0);
+    const extracurricularMinutes =
+      level !== null && req.curricularLevels.includes(level)
+        ? 0
+        : extracurricular.filter((a) => a.tag === req.tag).reduce((sum, a) => sum + a.minutes, 0);
     const doneMinutes =
       tagged.reduce((sum, l) => sum + l.durationMinutes, 0) + extracurricularMinutes;
     const byTeacher = new Map<string, number>();
     for (const l of tagged)
       for (const teacherId of new Set(l.signers))
         byTeacher.set(teacherId, (byTeacher.get(teacherId) ?? 0) + l.durationMinutes);
-    const requiredMinutes = req.minutesByLevel[level] ?? null;
+    const requiredMinutes = level === null ? null : (req.minutesByLevel[level] ?? null);
     return {
       tag: req.tag,
       requiredMinutes,
       doneMinutes,
       remainingMinutes:
         requiredMinutes === null ? null : Math.max(0, requiredMinutes - doneMinutes),
-      curricularOnly: req.curricularLevels.includes(level),
+      curricularOnly: level !== null && req.curricularLevels.includes(level),
       extracurricularMinutes,
       byTeacher: [...byTeacher.entries()]
         .map(([teacherId, minutes]) => ({ teacherId, minutes }))

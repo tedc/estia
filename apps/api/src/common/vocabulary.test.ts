@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 describe('contracts repeat the domain vocabularies of the modules', () => {
   it.each([
     ['ASSESSMENT_KINDS', contracts.ASSESSMENT_KINDS, domain.ASSESSMENT_KINDS],
+    ['SCHOOL_LEVELS', contracts.SCHOOL_LEVELS, domain.SCHOOL_LEVELS],
     [
       'ASSESSMENT_PAPER_RELEASES',
       contracts.ASSESSMENT_PAPER_RELEASES,

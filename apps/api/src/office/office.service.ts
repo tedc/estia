@@ -14,7 +14,7 @@ import {
   timetableEntries,
   users,
 } from '@registro/db';
-import { addDays, entriesOn } from '@registro/domain';
+import { addDays, classLabel, entriesOn } from '@registro/domain';
 import { and, asc, eq, gte, inArray, isNull, lt, lte, or, sql } from 'drizzle-orm';
 import { classDayStatus } from '../calendar/school-calendar';
 import { ADMIN_ROLES, requireAnyRole, todayInItaly } from '../common/access';
@@ -22,7 +22,7 @@ import { SchoolActions } from '../common/actions';
 import { paperSignedHours } from '../paper-register/paper-hours';
 import type { SchoolContext } from '../school-context/school-context';
 
-const className = (c: { level: number; section: string }) => `${c.level}ª ${c.section}`;
+const className = classLabel;
 
 /**
  * The office's day, school-wide, in one answer: unsigned hours of the day before by class,

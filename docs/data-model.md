@@ -34,11 +34,11 @@ su carta (solo dove la scuola usa la carta) o non ancora.
 | Tabella           | Prefisso | Cosa rappresenta                                                       |
 |-------------------|----------|------------------------------------------------------------------------|
 | `schools`         | `sch`    | l'istituto (il tenant), con codice meccanografico                      |
-| `campuses`        | `plx`    | plesso o sede                                                          |
+| `campuses`        | `plx`    | plesso o sede; `school_level` facoltativo: l'ordine del plesso, valore iniziale delle sue classi nuove (ORD-2) |
 | `school_years`    | `yr`     | anno scolastico con date di inizio e fine                              |
 | `periods`         | `prd`    | periodi di valutazione (trimestre, quadrimestre, pentamestre, altro)  |
 | `courses`         | `crs`    | indirizzo di studio                                                    |
-| `class_groups`    | `cls`    | classe: anno di corso (1–5) + sezione, per anno scolastico, con indirizzo e sede |
+| `class_groups`    | `cls`    | classe: ordine di scuola (`school_level`) + anno di corso + sezione, per anno scolastico, con indirizzo e sede. Anni per ordine: primaria 1–5, secondaria di primo grado 1–3, di secondo grado 1–5, CPIA alfabetizzazione 1–2 (A1, A2), CPIA primo livello 1–2 (periodi), adulti secondo livello 1–3 (periodi); la sezione dell'infanzia non ha anno (`level` vuoto). Unica per scuola, anno, ordine, anno di corso e sezione: in un comprensivo la «1 A» della primaria e quella della media convivono (ORD-1, ORD-2); le classi di prima di ORD-2 sono della secondaria di secondo grado |
 | `study_groups`    | `grp`    | gruppi: religione, attività alternativa, articolazioni, lingue, altro  |
 | `study_group_members` | —    | iscrizioni che fanno parte di un gruppo (anche da classi diverse)      |
 | `subjects`        | `sbj`    | materie, con codice ministeriale                                       |
@@ -293,6 +293,7 @@ l'autenticità del fornitore. Accessi di gestione, protezione del GLO, conservaz
 | Lettura dei voti («6+», «6½», «5/6», «7-») con la scala della scuola | `packages/domain/src/grades.ts`  |
 | Incarichi dell'organigramma: plesso del responsabile, classe del tutor PCTO, date nell'anno; versione pubblica in Amministrazione trasparente con la scelta della scuola (`publicOrganigram`: solo nomi e incarichi dei tipi scelti), anno scolastico in corso (`schoolYearOn`) | `packages/domain/src/organization.ts` |
 | Media ponderata; `null` se nessun voto conta                 | `packages/domain/src/grades.ts`       |
+| Ordini di scuola: anni di corso di ogni ordine (nessuno per l'infanzia), ordine di una classe nuova (del plesso, poi l'unico della scuola; con più ordini si sceglie), nome «4ª B» o «Sezione A» (ORD-2) | `packages/domain/src/school-levels.ts` |
 | Flussi ibridi: dove si fa un passo (registro, carta, entrambi), a che punto è un atto, quando la segreteria può registrare la carta firmata (HYB-1) | `packages/domain/src/paper-or-register.ts` |
 | Firme di PEI, PDP e PFI: chi firma, dove ha firmato ciascuno, quando la versione è «firmata» per la scuola, quando si firma nel registro o si registra la carta (HYB-6) | `packages/domain/src/plan-signatures.ts` |
 | Organi collegiali e scrutini tra carta e registro: firme che verbale e tabellone vogliono, quando sono complete, chi firma una volta per ruolo, presenza con un tocco il giorno della riunione, presenze dal foglio solo dove la scuola usa la carta (HYB-7) | `packages/domain/src/collegial-signatures.ts` |

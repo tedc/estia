@@ -1143,6 +1143,64 @@ describe.skipIf(!HAS_TEST_DATABASE)('core model', () => {
       ).toBe('hidden');
     });
   });
+
+  describe('school levels of the classes (ORD-2)', () => {
+    const classOf = (overrides: Partial<typeof classGroups.$inferInsert>) =>
+      withTenant(dbs.app.db, a.school.id, (tx) =>
+        tx.insert(classGroups).values({
+          id: newId('classGroup'),
+          schoolId: a.school.id,
+          schoolYearId: a.year.id,
+          level: 1,
+          section: 'Z',
+          ...overrides,
+        }),
+      );
+
+    it('makes the classes of before ORD-2 classes of the superiori', async () => {
+      const [row] = await dbs.owner
+        .select({ schoolLevel: classGroups.schoolLevel })
+        .from(classGroups)
+        .where(eq(classGroups.id, a.classGroup.id));
+      expect(row?.schoolLevel).toBe('secondaria_secondo_grado');
+    });
+
+    it('lets a «1 A» of the primaria and one of the media live in the same year', async () => {
+      await classOf({ schoolLevel: 'primaria', level: 1, section: 'A' });
+      await classOf({ schoolLevel: 'secondaria_primo_grado', level: 1, section: 'A' });
+      expect(
+        await databaseErrorOf(classOf({ schoolLevel: 'primaria', level: 1, section: 'A' })),
+      ).toMatch(/class_groups_name_unique/);
+    });
+
+    it('wants no year of course for the infanzia, and one for every other level', async () => {
+      await classOf({ schoolLevel: 'infanzia', level: null, section: 'Girasoli' });
+      expect(
+        await databaseErrorOf(
+          classOf({ schoolLevel: 'infanzia', level: null, section: 'Girasoli' }),
+        ),
+      ).toMatch(/class_groups_name_unique/);
+      expect(
+        await databaseErrorOf(classOf({ schoolLevel: 'infanzia', level: 1, section: 'Y' })),
+      ).toMatch(/class_groups_level_check/);
+      expect(
+        await databaseErrorOf(classOf({ schoolLevel: 'primaria', level: null, section: 'Y' })),
+      ).toMatch(/class_groups_level_check/);
+    });
+
+    it('keeps the year of course within the range of the level', async () => {
+      expect(
+        await databaseErrorOf(classOf({ schoolLevel: 'secondaria_primo_grado', level: 4 })),
+      ).toMatch(/class_groups_level_check/);
+      expect(
+        await databaseErrorOf(classOf({ schoolLevel: 'secondaria_secondo_grado', level: 6 })),
+      ).toMatch(/class_groups_level_check/);
+      expect(
+        await databaseErrorOf(classOf({ schoolLevel: 'cpia_primo_livello', level: 3 })),
+      ).toMatch(/class_groups_level_check/);
+      await classOf({ schoolLevel: 'adulti_secondo_livello', level: 3, section: 'X' });
+    });
+  });
 });
 
 function gradeOf(school: SeededSchool, overrides: Partial<typeof grades.$inferInsert> = {}) {

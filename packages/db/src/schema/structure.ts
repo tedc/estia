@@ -10,7 +10,7 @@ import {
   unique,
 } from 'drizzle-orm/pg-core';
 import { sameSchool, tenantColumns, tenantKey } from './columns';
-import { periodKindEnum, studyGroupKindEnum, teachingKindEnum } from './enums';
+import { periodKindEnum, schoolLevelEnum, studyGroupKindEnum, teachingKindEnum } from './enums';
 import { users } from './users';
 
 /** Plesso or site of the school; a school can have several. */
@@ -22,6 +22,9 @@ export const campuses = pgTable(
     // Codice meccanografico of the site, when it has its own.
     ministryCode: text('ministry_code'),
     address: text('address'),
+    // The school level of the plesso (ORD-2), when it has one: a filter for the istituti
+    // comprensivi and the starting value of its new classes. Null = several or not said.
+    schoolLevel: schoolLevelEnum('school_level'),
   },
   (t) => [tenantKey('campuses', t)],
 );
@@ -96,7 +99,10 @@ export const courses = pgTable(
   ],
 );
 
-/** A class in a given year: grade level (1–5) + section, e.g. "4 B". */
+/**
+ * A class in a given year: school level (ordine) + year of course + section, e.g. "4 B" of the
+ * superiori. A section of the infanzia has no year of course (level null, ORD-1).
+ */
 export const classGroups = pgTable(
   'class_groups',
   {
@@ -104,7 +110,11 @@ export const classGroups = pgTable(
     schoolYearId: text('school_year_id').notNull(),
     courseId: text('course_id'),
     campusId: text('campus_id'),
-    level: smallint('level').notNull(),
+    // The school level (ordine di scuola, ORD-1): the classes before ORD-2 are of the superiori.
+    schoolLevel: schoolLevelEnum('school_level').notNull().default('secondaria_secondo_grado'),
+    // Year of course; null only for a section of the infanzia. Ranges: SCHOOL_LEVEL_YEARS of
+    // packages/domain/src/school-levels.ts, the same as class_groups_level_check.
+    level: smallint('level'),
     section: text('section').notNull(),
     // Annual timetable in minutes (monte ore), for the validity of the year.
     annualMinutes: integer('annual_minutes'),
@@ -113,8 +123,19 @@ export const classGroups = pgTable(
   },
   (t) => [
     tenantKey('class_groups', t),
-    unique('class_groups_name_unique').on(t.schoolId, t.schoolYearId, t.level, t.section),
-    check('class_groups_level_check', sql`${t.level} between 1 and 5`),
+    // A «1 A» of the primaria and one of the media live together in an istituto comprensivo; two
+    // sections «A» of the infanzia (level null) still collide: nulls are not distinct.
+    unique('class_groups_name_unique')
+      .on(t.schoolId, t.schoolYearId, t.schoolLevel, t.level, t.section)
+      .nullsNotDistinct(),
+    check(
+      'class_groups_level_check',
+      sql`(${t.schoolLevel} = 'infanzia' and ${t.level} is null) or (${t.level} is not null and (
+        (${t.schoolLevel} in ('primaria', 'secondaria_secondo_grado') and ${t.level} between 1 and 5)
+        or (${t.schoolLevel} = 'secondaria_primo_grado' and ${t.level} between 1 and 3)
+        or (${t.schoolLevel} in ('cpia_alfabetizzazione', 'cpia_primo_livello') and ${t.level} between 1 and 2)
+        or (${t.schoolLevel} = 'adulti_secondo_livello' and ${t.level} between 1 and 3)))`,
+    ),
     sameSchool(
       'class_groups_school_year_fk',
       { schoolId: t.schoolId, column: t.schoolYearId },

@@ -55,6 +55,7 @@ import {
   RESOURCE_BOOKING_STATUSES,
   RESOURCE_KINDS,
   ROLES,
+  SCHOOL_LEVELS,
   SCHOOL_PROFILES,
   SIGNATURE_ROLES,
   STAFF_ABSENCE_KINDS,
@@ -182,3 +183,4 @@ export const employmentKindEnum = pgEnum('employment_kind', EMPLOYMENT_KINDS);
 export const schoolProfileEnum = pgEnum('school_profile', SCHOOL_PROFILES);
 export const timetableDraftStatusEnum = pgEnum('timetable_draft_status', TIMETABLE_DRAFT_STATUSES);
 export const availabilityKindEnum = pgEnum('availability_kind', AVAILABILITY_KINDS);
+export const schoolLevelEnum = pgEnum('school_level', SCHOOL_LEVELS);

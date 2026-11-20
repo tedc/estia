@@ -911,3 +911,27 @@ export const CONVOCATION_STATES = [
   'withdrawn',
 ] as const;
 export type ConvocationState = (typeof CONVOCATION_STATES)[number];
+
+/**
+ * The school level (ordine di scuola) of a class (ORD-1, ORD-2): one register serves every level,
+ * also several in the same school (istituti comprensivi e omnicomprensivi). Written on the class;
+ * the plesso may give the starting value of its new classes. Add at the end, never rename:
+ * clients tolerate values they do not know.
+ */
+export const SCHOOL_LEVELS = [
+  /** Scuola dell'infanzia: sezioni, senza anno di corso (3, 4 e 5 anni anche insieme). */
+  'infanzia',
+  /** Scuola primaria: classi dalla 1ª alla 5ª. */
+  'primaria',
+  /** Scuola secondaria di primo grado (la «media»): classi dalla 1ª alla 3ª. */
+  'secondaria_primo_grado',
+  /** Scuola secondaria di secondo grado (licei, tecnici, professionali): dalla 1ª alla 5ª. */
+  'secondaria_secondo_grado',
+  /** CPIA, percorsi di alfabetizzazione e apprendimento della lingua italiana (A1, A2). */
+  'cpia_alfabetizzazione',
+  /** CPIA, percorsi di primo livello: primo e secondo periodo didattico. */
+  'cpia_primo_livello',
+  /** Istruzione degli adulti, percorsi di secondo livello: primo, secondo e terzo periodo. */
+  'adulti_secondo_livello',
+] as const;
+export type SchoolLevel = (typeof SCHOOL_LEVELS)[number];

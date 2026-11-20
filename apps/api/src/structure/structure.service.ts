@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type {
   AddStudyGroupMembers,
+  Campus,
   ClassGroup,
   Course,
   CreateCampus,
@@ -14,7 +15,9 @@ import type {
   CreateSubject,
   CreateTeaching,
   RemoveStudyGroupMembers,
+  SetCampusSchoolLevel,
   SetClassCourse,
+  SetClassSchoolLevel,
   StudyGroupMember,
   Teaching,
 } from '@registro/contracts';
@@ -33,11 +36,18 @@ import {
   subjects,
   teachings,
 } from '@registro/db';
-import { newId } from '@registro/domain';
-import { and, asc, eq, inArray, isNull } from 'drizzle-orm';
+import {
+  classLabel,
+  initialSchoolLevel,
+  isValidClassYear,
+  newId,
+  SCHOOL_LEVEL_YEARS,
+  type SchoolLevel,
+} from '@registro/domain';
+import { and, asc, eq, inArray, isNotNull, isNull } from 'drizzle-orm';
 import { ADMIN_ROLES, requireAnyRole, STAFF_ROLES } from '../common/access';
 import { SchoolActions } from '../common/actions';
-import { badRequest, notFound } from '../common/api-errors';
+import { badRequest, notFound, unprocessable } from '../common/api-errors';
 import type { SchoolContext } from '../school-context/school-context';
 
 /** School structure: who may change it is the administration; staff may read it. */
@@ -133,6 +143,44 @@ export class StructureService {
     );
   }
 
+  /** Plessi with their school level, the starting value of their new classes (ORD-2). */
+  listCampuses(ctx: SchoolContext): Promise<Campus[]> {
+    requireAnyRole(ctx, STAFF_ROLES);
+    return this.actions.read(ctx, (tx) =>
+      tx
+        .select({
+          id: campuses.id,
+          name: campuses.name,
+          ministryCode: campuses.ministryCode,
+          schoolLevel: campuses.schoolLevel,
+        })
+        .from(campuses)
+        .orderBy(asc(campuses.name)),
+    );
+  }
+
+  /** The school level of a plesso: only the starting value of new classes, never theirs. */
+  setCampusSchoolLevel(
+    ctx: SchoolContext,
+    id: string,
+    input: SetCampusSchoolLevel,
+  ): Promise<CreatedResponse> {
+    requireAnyRole(ctx, ADMIN_ROLES);
+    return this.actions.write(ctx, async (tx) => {
+      const [row] = await tx.select().from(campuses).where(eq(campuses.id, id));
+      if (!row) throw notFound('campus_not_found', 'Plesso inesistente.');
+      await tx.update(campuses).set({ schoolLevel: input.schoolLevel }).where(eq(campuses.id, id));
+      return {
+        result: { id },
+        record: {
+          action: 'campus.set_school_level',
+          targetId: id,
+          details: { from: row.schoolLevel, to: input.schoolLevel },
+        },
+      };
+    });
+  }
+
   createCampus(ctx: SchoolContext, input: CreateCampus) {
     return this.createNamed(ctx, 'campus', input, (tx, id) =>
       tx.insert(campuses).values({ id, schoolId: ctx.schoolId, ...input }),
@@ -152,17 +200,78 @@ export class StructureService {
         .select()
         .from(classGroups)
         .where(schoolYearId ? eq(classGroups.schoolYearId, schoolYearId) : undefined)
-        .orderBy(asc(classGroups.level), asc(classGroups.section)),
+        .orderBy(asc(classGroups.schoolLevel), asc(classGroups.level), asc(classGroups.section)),
     );
     return rows.map(toClass);
   }
 
+  /**
+   * A class of a school level: the request's, otherwise the plesso's, otherwise the only one the
+   * school uses (ORD-2). The year of course must fit the school level (none for the infanzia).
+   */
   createClass(ctx: SchoolContext, input: CreateClass): Promise<CreatedResponse> {
     requireAnyRole(ctx, ADMIN_ROLES);
     const id = newId('classGroup');
     return this.actions.write(ctx, async (tx) => {
-      await tx.insert(classGroups).values({ id, schoolId: ctx.schoolId, ...input });
-      return { result: { id }, record: { action: 'class.create', targetId: id } };
+      const { schoolLevel: asked, level, ...rest } = input;
+      let campusLevel: SchoolLevel | null = null;
+      if (input.campusId) {
+        const [campus] = await tx
+          .select({ schoolLevel: campuses.schoolLevel })
+          .from(campuses)
+          .where(eq(campuses.id, input.campusId));
+        if (!campus) throw notFound('campus_not_found', 'Plesso inesistente.');
+        campusLevel = campus.schoolLevel;
+      }
+      const schoolLevel =
+        asked ??
+        initialSchoolLevel({
+          campusLevel,
+          schoolLevels: campusLevel ? [] : await schoolLevelsOf(tx),
+        });
+      if (!schoolLevel)
+        throw badRequest(
+          'school_level_required',
+          'La scuola ha più ordini: scegli l’ordine della classe o un plesso che lo dica.',
+        );
+      const year = level ?? null;
+      requireClassYear(schoolLevel, year);
+      await tx
+        .insert(classGroups)
+        .values({ id, schoolId: ctx.schoolId, ...rest, schoolLevel, level: year });
+      return {
+        result: { id },
+        record: { action: 'class.create', targetId: id, details: { schoolLevel } },
+      };
+    });
+  }
+
+  /**
+   * The school level and year of course of a class already created, e.g. a class of a
+   * comprensivo made before ORD-2 with the default level. The audit log keeps the values before.
+   */
+  setClassSchoolLevel(
+    ctx: SchoolContext,
+    id: string,
+    input: SetClassSchoolLevel,
+  ): Promise<CreatedResponse> {
+    requireAnyRole(ctx, ADMIN_ROLES);
+    return this.actions.write(ctx, async (tx) => {
+      const [row] = await tx.select().from(classGroups).where(eq(classGroups.id, id));
+      if (!row) throw notFound('class_not_found', 'Classe inesistente.');
+      requireClassYear(input.schoolLevel, input.level);
+      await tx
+        .update(classGroups)
+        .set({ schoolLevel: input.schoolLevel, level: input.level })
+        .where(eq(classGroups.id, id));
+      return {
+        result: { id },
+        record: {
+          action: 'class.set_school_level',
+          targetId: id,
+          details: { from: { schoolLevel: row.schoolLevel, level: row.level }, to: input },
+        },
+      };
     });
   }
 
@@ -323,7 +432,10 @@ export class StructureService {
         .innerJoin(classGroups, eq(classGroups.id, enrollments.classGroupId))
         .where(eq(studyGroupMembers.studyGroupId, studyGroupId))
         .orderBy(asc(students.familyName), asc(students.givenName));
-      return rows.map(({ level, section, ...m }) => ({ ...m, className: `${level}ª ${section}` }));
+      return rows.map(({ level, section, ...m }) => ({
+        ...m,
+        className: classLabel({ level, section }),
+      }));
     });
   }
 
@@ -434,13 +546,38 @@ export class StructureService {
   }
 }
 
+/** The school levels a school already uses, in its classes and its plessi. */
+async function schoolLevelsOf(tx: Parameters<Parameters<SchoolActions['write']>[1]>[0]) {
+  const [ofClasses, ofCampuses] = await Promise.all([
+    tx.selectDistinct({ schoolLevel: classGroups.schoolLevel }).from(classGroups),
+    tx
+      .selectDistinct({ schoolLevel: campuses.schoolLevel })
+      .from(campuses)
+      .where(isNotNull(campuses.schoolLevel)),
+  ]);
+  return [...ofClasses, ...ofCampuses].flatMap((r) => (r.schoolLevel ? [r.schoolLevel] : []));
+}
+
+/** Refuses a year of course outside the range of the school level (none for the infanzia). */
+function requireClassYear(schoolLevel: SchoolLevel, level: number | null) {
+  if (isValidClassYear(schoolLevel, level)) return;
+  const years = SCHOOL_LEVEL_YEARS[schoolLevel];
+  throw unprocessable(
+    'class_year_invalid',
+    years
+      ? `L’anno di corso per questo ordine va da ${years.min} a ${years.max}.`
+      : 'Una sezione dell’infanzia non ha anno di corso.',
+  );
+}
+
 export function toClass(row: typeof classGroups.$inferSelect): ClassGroup {
   return {
     id: row.id,
     schoolYearId: row.schoolYearId,
+    schoolLevel: row.schoolLevel,
     level: row.level,
     section: row.section,
-    name: `${row.level}ª ${row.section}`,
+    name: classLabel(row),
     courseId: row.courseId,
     campusId: row.campusId,
     annualMinutes: row.annualMinutes,
