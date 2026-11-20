@@ -3,6 +3,20 @@
 Una voce per sessione, la più recente in alto: cosa è entrato, numeri, cosa resta aperto.
 Breve: i dettagli stanno nei commit e nei documenti.
 
+## 2026-11-20: integrazione di DOC-1, ORD-2 e SUB-9 in main
+
+Entrati in `main` tre rami: modelli di documento della scuola (DOC-1, migrazioni 0284-0285), ordini di
+scuola come dati (ORD-2, 0286: SQL non solo additivo approvato dall'umano, rinumerato da 0284; decisione
+ORD-1 in `docs/decisions.md`; l'elenco locale degli ordini di DOC-1 diventa `SCHOOL_LEVELS`), foglio
+delle supplenze per i collaboratori scolastici (SUB-9, 0287-0288, rinumerate). Prima, `turbo.json`:
+`.env` e le `TEST_*` nella chiave dei test, così un'esecuzione con il database non riusa quella
+senza. Check con `TURBO_FORCE=true` e database di test: domain 1023, db 299, api 1026 (3 saltati: il
+contratto del driver pagoPA, voluto), web 65, client 15, script 48. SUB-9 provata per la prima volta
+con il database: corretti due e2e dell'API (codice meccanografico da `/me/school`, vigilanza riaccesa
+nell'ultima prova), la pagina d'arrivo di ATA e referenti nella web (restava su «Apro il registro…»)
+e un e2e del telefono; Playwright: SUB-9 verdi su telefono e desktop. Migrazioni su test e sviluppo.
+Aperti: DOC-27 (nuova scheda), punto 6 di SUB-9 in TOOL-2, ORD-4/7/20/26.
+
 ## 2026-11-20: tutti gli ordini di scuola e documenti automatici: schede
 
 Decise dall'umano: copertura di ogni ordine e compilazione nel registro di ogni documento fatto a

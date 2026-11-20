@@ -2,7 +2,7 @@
 
 > Stato vivo: si sovrascrive a fine sessione (`/handoff`). Solo lo stato attuale, la storia sta
 > in `docs/devlog.md`.
-> Aggiornato: 2026-11-20
+> Aggiornato: 2026-11-20 (integrazione ORD-2, DOC-1, SUB-9)
 
 ## Dove siamo
 
@@ -34,6 +34,17 @@ pubblica solo `site/`, niente build/installazioni. Guida `docs/site.md`. Browser
 0 violazioni e 0 incomplete. Nessun push/deploy: remote assente, serve repository e Pages
 abilitato dall'umano. Prossimo passo: revisione visiva/testi, scelta segno e prima pubblicazione.
 
+**Integrazione del 20/11 (ORD-1, ORD-2, DOC-1, SUB-9):** in `main` i modelli di documento della
+scuola (DOC-1, `apps/api/src/document-templates/`, migrazioni 0284-0285), gli ordini di scuola come
+dati su classi e plessi (ORD-2, `packages/domain/src/school-levels.ts`, migrazione 0286 non solo
+additiva, approvata dall'umano; decisione ORD-1 in `docs/decisions.md`) e il foglio delle supplenze
+del giorno per i collaboratori scolastici (SUB-9, `apps/api/src/cover-sheet/`, migrazioni 0287-0288).
+L'elenco provvisorio degli ordini di DOC-1 è sostituito da `SCHOOL_LEVELS` (stesse chiavi). Migrazioni
+applicate al database di test e a quello di sviluppo. Il check ora non riusa più i risultati dei test
+con il database presi da esecuzioni senza (`turbo.json`: `.env` e `TEST_*` nella chiave della cache);
+per un controllo sicuro `TURBO_FORCE=true pnpm check`. Restano: DOC-27 (cambiare nome e ambito di un
+modello in uso), il punto 6 di SUB-9 dentro TOOL-2, ORD-4/7/20/26 per i seguiti di ORD-2.
+
 Registro core completo nell'API e nella webapp (registro di classe, voti, presenze, agenda,
 comunicazioni, colloqui, orario, scrutini, PEI/PDP/PFI, famiglie, moduli, uscite, segreteria alunni,
 organi e delibere, protocollo con PEC finta, albo e trasparenza, pagoPA con driver finto, libri,
@@ -46,7 +57,7 @@ Titillium Web, colori del Ministero (`#0066CC`, `#003366`), icone Phosphor, cont
 su React Aria in tutte le schermate (`apps/web/src/components/fields.tsx`; negli e2e `pick`,
 `fillDate`, `fillTime` di `apps/web/e2e/fixtures.ts`). Dettagli: `docs/ui-design.md`.
 
-Migrazioni fino a 0283. Sedute online e resoconti di connessione integrati il 9/11: contratti,
+Migrazioni fino a 0288 (0284-0288 del 20/11). Sedute online e resoconti di connessione integrati il 9/11: contratti,
 dominio, API `meeting-connections` e UI in `/organi` e `/organi/sedute/[id]` completi. CSV manuale
 UTF-8 o UTF-16 con BOM, limiti 400 kB/100000 caratteri, mapping, anteprima invalidata al cambio
 input, conferma dell'occorrenza, storico, annullamento e stampa isolata; nessun effetto su
@@ -132,6 +143,14 @@ telefono di `phone.e2e.ts` a volte fallisce per lo scorrimento laterale con la m
 si rilancia da solo). Il commit rilancia `pnpm check` da solo.
 
 ## Prossima azione
+
+**Dopo l'integrazione del 20/11:** gli strumenti a sé TOOL-0…TOOL-4 si stanno costruendo nei
+worktree di un altro flusso di lavoro: non toccarli, si integrano quando sono pronti. In corso la
+revisione dell'accessibilità (WCAG 2.1 AA); subito dopo la revisione di sicurezza. Prossime schede:
+ORD-3 (regole di ogni ordine), ORD-8 (giudizi al posto dei voti), DOC-2, DOC-3, DOC-4 (catalogo delle
+fonti, documenti compilati, consegne con scadenza). Negli e2e della webapp, alcune prove di SUB-7 e
+SUB-8 in `apps/web/e2e/admin.e2e.ts` dipendono da quelle prima: filtrate con `-g` falliscono, vanno
+lanciate con il file intero.
 
 **Strumenti separati (18/11, indicazione dell'umano):** verifica, supplenze e genera orario anche
 come strumenti a sé, collegati con l'accesso OAuth di PRV-2 (`docs/plans/2026-11-18-strumenti-separati.md`).

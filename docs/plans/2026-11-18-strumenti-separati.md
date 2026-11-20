@@ -53,4 +53,4 @@ Precisata ancora il 19/11:
 - [TOOL-2](../tasks/TOOL-2.md): «Supplenze», il cruscotto da solo.
 - [TOOL-1](../tasks/TOOL-1.md): «Orario», il generatore da solo.
 - [TOOL-3](../tasks/TOOL-3.md): la pagina «Strumenti» del registro.
-- [SUB-9](../tasks/SUB-9.md): il foglio del giorno delle supplenze per i collaboratori scolastici.
+- SUB-9 (chiusa il 20/11/2026): il foglio del giorno delle supplenze per i collaboratori scolastici.
