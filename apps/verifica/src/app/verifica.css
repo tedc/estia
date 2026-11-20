@@ -1,0 +1,707 @@
+/* «Verifica»: the composer. The look of the old composer (a calm canvas, the sheet in the middle
+   as it will print, the panel of the chosen exercise beside it), new code. The sheet follows the
+   Dyslexia Style Guide of the British Dyslexia Association: a sans serif, 12-14 pt, line spacing
+   1.5, a little more space between letters, headings by size and space not by heavy rules, text
+   to the left, no italics, writing lines at least 8.5 mm apart. */
+
+.tool-main {
+  max-width: 1640px;
+}
+.tool-layout {
+  grid-template-columns: minmax(0, 1fr) minmax(240px, 300px);
+}
+/* The sheet is 210 mm (794 px) as it prints: with the exercise panel beside it and saving on
+   the side it needs about 1680 px. Below that, saving and the register go under the work, side by
+   side, so on a laptop the sheet keeps its printed width and its lines wrap as on paper. */
+@media (max-width: 1680px) {
+  .tool-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .tool-side {
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    align-items: start;
+  }
+}
+.tool-work {
+  padding: 12px;
+}
+
+.sheet .print-only {
+  display: none;
+}
+
+/* Pressed choices (Segmented of packages/ui, V/F, letters): the green of the old composer. */
+.tabs {
+  border: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 3px;
+  margin: 0;
+  border-radius: 8px;
+  background: var(--surface);
+  width: fit-content;
+  max-width: 100%;
+}
+.tabs button {
+  font: inherit;
+  font-size: 14.5px;
+  font-weight: 600;
+  padding: 5px 12px;
+  min-height: 32px;
+  min-width: 32px;
+  border-radius: 6px;
+  color: var(--muted);
+  background: transparent;
+  border: 1px solid transparent;
+  cursor: pointer;
+}
+.tabs button:hover {
+  color: var(--text);
+}
+.tabs button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.tabs [aria-pressed="true"] {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+.muted {
+  color: var(--muted);
+}
+.small-text {
+  font-size: 13.5px;
+  margin: 0 0 8px;
+}
+.ok-text {
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+.error-text,
+.fx-error {
+  color: #a32020;
+  font-weight: 600;
+}
+@media (prefers-color-scheme: dark) {
+  .error-text,
+  .fx-error {
+    color: #ff9b9b;
+  }
+}
+
+/* ── The bars above the sheet ─────────────────────────────────────────── */
+.v-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  margin-bottom: 10px;
+}
+.v-bar .tabs {
+  margin: 0;
+}
+.v-inside {
+  font-size: 13.5px;
+  color: var(--muted);
+}
+.v-print-bar {
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+/* ── Composer: canvas and panel ───────────────────────────────────────── */
+.composer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 360px);
+  gap: 16px;
+  align-items: start;
+}
+@media (max-width: 900px) {
+  .composer {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.canvas {
+  background: #e8ece7;
+  border-radius: 8px;
+  padding: clamp(8px, 2vw, 24px);
+  overflow-x: auto;
+}
+@media (prefers-color-scheme: dark) {
+  .canvas {
+    background: #0c100d;
+  }
+}
+.panel {
+  display: grid;
+  gap: 12px;
+  position: sticky;
+  top: 12px;
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
+}
+@media (max-width: 900px) {
+  .panel {
+    position: static;
+    max-height: none;
+  }
+}
+.ep {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg);
+}
+.ep h2 {
+  font-size: 15px;
+  margin: 0;
+}
+.ep h2:focus {
+  outline: none;
+}
+.ep-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.ep-tools,
+.add-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.ep-rows {
+  display: grid;
+  gap: 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 8px 10px 10px;
+  margin: 0;
+  min-width: 0;
+}
+.ep-rows legend {
+  font-size: 13.5px;
+  font-weight: 600;
+  padding: 0 4px;
+}
+.ep-row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.ep-row > .input {
+  flex: 1 1 8em;
+  min-width: 0;
+}
+.ep-row-actions {
+  display: flex;
+  gap: 2px;
+}
+.ep-vf {
+  margin: 0;
+}
+.ep-inline {
+  display: flex;
+  gap: 10px;
+  align-items: end;
+}
+.ep-inline.wrap {
+  flex-wrap: wrap;
+}
+.field-number input {
+  max-width: 12em;
+}
+.problems {
+  margin: 0;
+  padding-left: 18px;
+  color: #8a4a12;
+  font-size: 14px;
+}
+@media (prefers-color-scheme: dark) {
+  .problems {
+    color: #f0b07a;
+  }
+}
+
+/* ── Formula editor ───────────────────────────────────────────────────── */
+.formula-editor {
+  display: grid;
+  gap: 6px;
+}
+.fx-palette {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.fx-palette .btn {
+  min-width: 34px;
+  justify-content: center;
+}
+.fx-source {
+  font-family: ui-monospace, Menlo, monospace;
+  font-size: 14px;
+}
+.fx-preview {
+  min-height: 2.4em;
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: #fff;
+  color: #000;
+  border: 1px dashed var(--line-strong);
+}
+.fx-preview .muted {
+  color: #5a655d;
+}
+
+/* ── The sheet: what the student has on the desk ─────────────────────── */
+.sheet {
+  width: 210mm;
+  max-width: 100%;
+  min-height: 297mm;
+  margin: 0 auto;
+  padding: 14mm 15mm;
+  background: #fff;
+  color: #000;
+  box-shadow: 0 2px 14px rgba(0, 0, 0, 0.08);
+  font-family: var(--sh-font);
+  font-size: var(--sh-size);
+  line-height: var(--sh-line);
+  letter-spacing: var(--sh-letter);
+  word-spacing: var(--sh-word);
+  text-align: left;
+  font-style: normal;
+}
+@media (max-width: 600px) {
+  .sheet {
+    min-height: 0;
+    padding: 6mm 5mm;
+  }
+}
+.sheet * {
+  font-style: normal;
+}
+.sh-input {
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 1px dashed transparent;
+  border-radius: 4px;
+  padding: 0 4px;
+  margin-left: -5px;
+  max-width: 100%;
+}
+.sh-input::placeholder {
+  color: #6b736d;
+}
+.sh-input:hover {
+  border-color: #c9d4ca;
+}
+.sh-input:focus {
+  outline: 2px solid #13764f;
+  outline-offset: 1px;
+  border-color: transparent;
+}
+.sh-head {
+  margin-bottom: 1.2em;
+}
+.sh-school-name {
+  font-size: 0.85em;
+}
+input.sh-school-name {
+  width: 100%;
+}
+.sh-title {
+  display: block;
+  font-weight: 700;
+  font-size: 1.4em;
+  line-height: 1.3;
+}
+input.sh-title {
+  width: 100%;
+}
+.sh-info {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2em 1.2em;
+  margin-top: 0.2em;
+}
+input.sh-subject,
+input.sh-class {
+  width: 9em;
+}
+.sh-student {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6em 1.5em;
+  margin-top: 0.8em;
+}
+.sh-line-field {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 0.4em;
+  white-space: nowrap;
+}
+.sh-write {
+  display: inline-block;
+  width: 6em;
+  height: 1.3em;
+  border-bottom: 0.75px solid #555;
+}
+.sh-write-long {
+  width: 16em;
+}
+.sh-line-field {
+  max-width: 100%;
+}
+.sh-line-field .sh-write {
+  flex: 0 1 auto;
+  min-width: 3em;
+}
+.sh-notes {
+  display: block;
+  width: 100%;
+  margin-top: 0.5em;
+  resize: vertical;
+}
+.sh-notes-text {
+  margin: 0.5em 0 0;
+  font-size: 0.92em;
+}
+.sh-version {
+  margin: 0 0 0.8em;
+  font-size: 0.85em;
+  font-weight: 700;
+}
+.sh-empty {
+  color: #5a655d;
+}
+.sh-section + .sh-section {
+  margin-top: 1.6em;
+}
+.sh-section-title {
+  font-size: 1.25em;
+  font-weight: 700;
+  line-height: 1.3;
+  margin: 0;
+}
+.sh-section-text {
+  margin: 0.2em 0 0.6em;
+}
+.sh-exercise {
+  position: relative;
+  break-inside: avoid;
+  page-break-inside: avoid;
+  margin-top: 1.3em;
+  padding: 0.2em 0.4em;
+  margin-left: -0.4em;
+  margin-right: -0.4em;
+  border-radius: 4px;
+}
+.sh-exercise.editable {
+  cursor: pointer;
+}
+.sh-exercise.editable:hover {
+  background: #f3f7f4;
+}
+.sh-exercise.selected {
+  background: #e2efe8;
+  box-shadow: inset 3px 0 0 #13764f;
+}
+.sh-ex-head {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5em;
+}
+.sh-number {
+  font-weight: 700;
+  min-width: 1.6em;
+  flex-shrink: 0;
+}
+.sh-prompt {
+  flex: 1;
+  font-weight: 700;
+  white-space: pre-line;
+}
+.sh-points {
+  flex-shrink: 0;
+  white-space: nowrap;
+  font-size: 0.85em;
+}
+.sh-edit {
+  flex-shrink: 0;
+  font-family: system-ui, sans-serif;
+  letter-spacing: 0;
+  word-spacing: 0;
+  line-height: 1.2;
+}
+.sh-hint {
+  margin: 0.3em 0 0 2.1em;
+  font-size: 0.92em;
+}
+.sh-body {
+  margin-top: 0.5em;
+  padding-left: 2.1em;
+}
+.sh-options,
+.sh-statements,
+.sh-order,
+.sh-match ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.35em;
+}
+.sh-options li,
+.sh-statements li,
+.sh-order li,
+.sh-match li {
+  display: flex;
+  gap: 0.6em;
+  align-items: baseline;
+}
+.sh-letter {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.7em;
+  height: 1.7em;
+  border: 0.75px solid #777;
+  border-radius: 50%;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+.sh-letters {
+  display: flex;
+  gap: 1em;
+  margin: 0;
+}
+.sh-small-letter {
+  font-weight: 700;
+  min-width: 1.4em;
+}
+.sh-statement,
+.sh-match-text {
+  flex: 1;
+}
+.sh-box {
+  display: inline-grid;
+  place-items: center;
+  width: 2em;
+  height: 1.6em;
+  border: 0.75px solid #777;
+  border-radius: 3px;
+  flex-shrink: 0;
+  font-weight: 700;
+}
+.sh-match {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5em 2em;
+}
+@media (max-width: 600px) {
+  .sh-match {
+    grid-template-columns: 1fr;
+  }
+}
+.sh-fill {
+  margin: 0;
+  line-height: calc(var(--sh-line) * 1.25);
+}
+.sh-blank {
+  display: inline-block;
+  border-bottom: 0.75px solid #555;
+  height: 1.2em;
+  vertical-align: baseline;
+  margin: 0 0.2em;
+}
+.sh-bank {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4em 1.2em;
+  margin: 0 0 0.6em;
+  padding: 0.4em 0.8em;
+  border: 0.75px solid #999;
+  border-radius: 4px;
+}
+.sh-space {
+  height: calc(var(--lines) * 9mm);
+  margin-top: 0.3em;
+}
+.sh-space-lines {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent calc(9mm - 0.75px),
+    #9a9a9a calc(9mm - 0.75px),
+    #9a9a9a 9mm
+  );
+}
+.sh-space-grid {
+  background-image:
+    linear-gradient(to right, #c4c4c4 0.5px, transparent 0.5px),
+    linear-gradient(to bottom, #c4c4c4 0.5px, transparent 0.5px);
+  background-size: 5mm 5mm;
+  height: calc(var(--lines) * 10mm);
+}
+.sh-formula {
+  margin: 0.3em 0;
+}
+.sheet .key {
+  color: #0d5539;
+  border-color: #0d5539;
+  background: #e2efe8;
+}
+.sh-blank.key {
+  padding: 0 0.3em;
+  font-weight: 700;
+  height: auto;
+}
+.sh-expected.key {
+  padding: 0.3em 0.6em;
+  border-radius: 4px;
+  margin: 0;
+}
+.sh-key-table table {
+  border-collapse: collapse;
+  margin-top: 0.4em;
+}
+.sh-key-table th,
+.sh-key-table td {
+  border: 0.75px solid #999;
+  padding: 0.1em 0.8em;
+  text-align: left;
+}
+.formula-broken {
+  color: #a32020;
+}
+math.formula {
+  font-size: 1.05em;
+}
+
+/* ── Correggi ─────────────────────────────────────────────────────────── */
+.correct {
+  display: grid;
+  gap: 16px;
+}
+.correct .block {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 14px;
+  background: var(--bg);
+}
+.grid-editor {
+  display: grid;
+  gap: 10px;
+}
+.ca-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14.5px;
+}
+.ca-table th,
+.ca-table td {
+  text-align: left;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+.ca-table thead th {
+  font-size: 13px;
+  color: var(--muted);
+}
+.ca-table tr[aria-current="true"] {
+  background: var(--accent-soft);
+}
+.ca-version {
+  margin-top: 10px;
+  max-width: 22em;
+}
+.ca-exercises {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.ca-exercise {
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.ca-exercise.waiting {
+  border-color: #c98a4a;
+}
+.ca-head {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  flex-wrap: wrap;
+}
+.ca-prompt {
+  flex: 1 1 14em;
+  color: var(--muted);
+}
+.ca-score {
+  font-weight: 700;
+  white-space: nowrap;
+}
+.ca-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+}
+.ca-list .tabs {
+  margin: 0;
+}
+.ca-legend {
+  font-size: 13.5px;
+  padding-right: 6px;
+}
+
+/* ── Print: only the sheet, as it is on the screen ────────────────────── */
+@page {
+  size: A4;
+  margin: 12mm 13mm;
+}
+@media print {
+  .sheet .print-only {
+    display: inline;
+  }
+  .sheet .sh-title.print-only {
+    display: block;
+  }
+  .composer {
+    display: block;
+  }
+  .canvas {
+    background: none;
+    padding: 0;
+  }
+  .sheet {
+    width: auto;
+    min-height: 0;
+    padding: 0;
+    box-shadow: none;
+  }
+  .sh-exercise.selected,
+  .sh-exercise.editable:hover {
+    background: none;
+    box-shadow: none;
+  }
+  .sheet .key {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}

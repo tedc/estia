@@ -3,11 +3,29 @@ import { ASSESSMENT_KINDS } from './agenda';
 import { idOf } from './common';
 
 /**
- * External tools (PRV-2): a browser app such as the composer of `tools/verifiche` enters the
- * register with the teacher's access (OAuth 2, authorization code with PKCE, public client the
- * school registers). Repeats CLIENT_SCOPES of the domain.
+ * External tools (PRV-2): a browser app such as apps/verifica, apps/supplenze or apps/orario
+ * enters the register with the teacher's access (OAuth 2, authorization code with PKCE, public
+ * client the school registers). Repeats CLIENT_SCOPES, TOOL_KINDS and TOOL_SCOPES of the domain.
  */
-export const CLIENT_SCOPES = ['assessments.read', 'grade_proposals.write'] as const;
+export const CLIENT_SCOPES = [
+  'assessments.read',
+  'grade_proposals.write',
+  'substitutions.read',
+  'substitution_proposals.write',
+  'timetable.read',
+  'timetable_proposals.write',
+] as const;
+
+/** The tools of this repository; a client registered for one asks for its scopes only. */
+export const TOOL_KINDS = ['assessment', 'substitutions', 'timetable'] as const;
+export const TOOL_SCOPES: Record<
+  (typeof TOOL_KINDS)[number],
+  readonly (typeof CLIENT_SCOPES)[number][]
+> = {
+  assessment: ['assessments.read', 'grade_proposals.write'],
+  substitutions: ['substitutions.read', 'substitution_proposals.write'],
+  timetable: ['timetable.read', 'timetable_proposals.write'],
+};
 
 // ── The school's tools ────────────────────────────────────────────────────
 
@@ -93,6 +111,18 @@ export const ClientGrantListSchema = z.array(ClientGrantSchema);
 
 // ── What the tool reads and sends (Bearer token) ──────────────────────────
 
+/**
+ * Who the tool works for, so it can say «Collegato come …»: the person and the school, the
+ * scopes and when the access ends. Names stay in the page of the tool, never in its files.
+ */
+export const ClientMeSchema = z.object({
+  displayName: z.string(),
+  schoolName: z.string(),
+  clientName: z.string(),
+  scopes: z.array(z.enum(CLIENT_SCOPES)),
+  expiresAt: z.string(),
+});
+
 /** One of the teacher's assessments, with what the tool needs to show it. */
 export const ClientAssessmentSchema = z.object({
   id: z.string(),
@@ -114,6 +144,20 @@ export const ClientStudentSchema = z.object({
   familyName: z.string(),
 });
 export const ClientStudentListSchema = z.array(ClientStudentSchema);
+
+/**
+ * The school's choices a tool needs to propose grades (TOOL-4): the scale the register reads
+ * them with (what «+» and «-» are worth) and whether the points of a proposal are kept.
+ */
+export const ClientGradingSchema = z.object({
+  scale: z.object({
+    min: z.number(),
+    max: z.number(),
+    plusValue: z.number(),
+    minusValue: z.number(),
+  }),
+  keepPoints: z.boolean(),
+});
 
 export const ProposedGradeSchema = z.object({
   studentId: idOf('student'),
@@ -188,8 +232,10 @@ export type AuthorizationCode = z.infer<typeof AuthorizationCodeSchema>;
 export type TokenRequest = z.infer<typeof TokenRequestSchema>;
 export type TokenResponse = z.infer<typeof TokenResponseSchema>;
 export type ClientGrant = z.infer<typeof ClientGrantSchema>;
+export type ClientMe = z.infer<typeof ClientMeSchema>;
 export type ClientAssessment = z.infer<typeof ClientAssessmentSchema>;
 export type ClientStudent = z.infer<typeof ClientStudentSchema>;
+export type ClientGrading = z.infer<typeof ClientGradingSchema>;
 export type CreateGradeProposals = z.infer<typeof CreateGradeProposalsSchema>;
 export type CreatedProposals = z.infer<typeof CreatedProposalsSchema>;
 export type GradeProposal = z.infer<typeof GradeProposalSchema>;

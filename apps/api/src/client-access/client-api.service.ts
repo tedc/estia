@@ -1,19 +1,25 @@
 import { Injectable } from '@nestjs/common';
 import type {
   ClientAssessment,
+  ClientGrading,
+  ClientMe,
   ClientStudent,
   CreatedProposals,
   CreateGradeProposals,
 } from '@registro/contracts';
 import {
+  apiClients,
   assessments,
   classGroups,
+  clientGrants,
   enrollments,
   gradeProposals,
+  schools,
   students,
   studyGroupMembers,
   subjects,
   type TenantTransaction,
+  users,
 } from '@registro/db';
 import { newId, pointsToKeep } from '@registro/domain';
 import { and, asc, eq, gte, inArray, isNull, lte, or } from 'drizzle-orm';
@@ -38,6 +44,71 @@ const POINTS_MESSAGES = {
 @Injectable()
 export class ClientApiService {
   constructor(private readonly actions: ClientActions) {}
+
+  /**
+   * Who the tool works for, with any scope: the tool says «Collegato come …» and when the access
+   * ends. Only the person's own name and the school's.
+   */
+  me(ctx: ClientContext): Promise<ClientMe> {
+    return this.actions.act(ctx, async (tx) => {
+      const [row] = await tx
+        .select({
+          displayName: users.displayName,
+          clientName: apiClients.name,
+          expiresAt: clientGrants.tokenExpiresAt,
+        })
+        .from(clientGrants)
+        .innerJoin(apiClients, eq(apiClients.id, clientGrants.clientId))
+        .innerJoin(users, eq(users.id, clientGrants.userId))
+        .where(eq(clientGrants.id, ctx.grantId));
+      const [school] = await tx.select({ name: schools.name }).from(schools);
+      if (!row?.expiresAt || !school)
+        throw notFound('client_grant_not_found', 'Accesso inesistente.');
+      return {
+        result: {
+          displayName: row.displayName,
+          schoolName: school.name,
+          clientName: row.clientName,
+          scopes: [...ctx.scopes],
+          expiresAt: row.expiresAt.toISOString(),
+        },
+        record: { action: 'client.me', targetId: ctx.grantId },
+      };
+    });
+  }
+
+  /**
+   * «Scollega» from the tool: its access ends now, as if the teacher revoked it from
+   * «Strumenti collegati» (RFC 7009 in spirit). The token is useless from this call on.
+   */
+  disconnect(ctx: ClientContext): Promise<{ id: string }> {
+    return this.actions.act(ctx, async (tx) => {
+      await tx
+        .update(clientGrants)
+        .set({ revokedAt: new Date(), revokedBy: ctx.userId })
+        .where(and(eq(clientGrants.id, ctx.grantId), isNull(clientGrants.revokedAt)));
+      return {
+        result: { id: ctx.grantId },
+        record: { action: 'client_grant.disconnect', targetId: ctx.grantId },
+      };
+    });
+  }
+
+  /**
+   * The school's choices a tool needs to propose grades (TOOL-4): the scale the register reads
+   * them with and whether points are kept. No person's data.
+   */
+  grading(ctx: ClientContext): Promise<ClientGrading> {
+    requireScope(ctx, 'grade_proposals.write');
+    return this.actions.act(ctx, async (tx) => {
+      const scale = await gradeScaleOf(tx);
+      const options = await clientAccessOf(tx);
+      return {
+        result: { scale, keepPoints: options.keepPoints },
+        record: { action: 'client.grading', targetId: null },
+      };
+    });
+  }
 
   listAssessments(ctx: ClientContext, from?: string, to?: string): Promise<ClientAssessment[]> {
     requireScope(ctx, 'assessments.read');

@@ -1,0 +1,19 @@
+{
+  "name": "@registro/test-paper",
+  "version": "0.0.0",
+  "private": true,
+  "license": "AGPL-3.0-or-later",
+  "description": "The rules of a written test, pure and browser-safe: exercises, points, the grading grid, row B, the simplified version, correction and formulas (TOOL-4).",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@registro/domain": "workspace:*",
+    "vitest": "5.0.5"
+  }
+}

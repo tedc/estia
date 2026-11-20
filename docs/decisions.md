@@ -3803,3 +3803,58 @@ questo la pagina pubblica si aggiorna ogni due minuti, quella con l'account ogni
 **Scartato.** Un account condiviso della portineria (credenziali che girano); il codice in una
 query o in un header (finirebbe nei log del server web o vorrebbe un'eccezione CORS); i nomi
 degli assenti sul foglio dei collaboratori, che il foglio firme della presidenza invece conserva.
+
+## 2026-11-20 — La base degli strumenti: `packages/ui`, `packages/tool-kit`, tre app statiche (TOOL-0)
+
+**Decisione dell'umano (18-20/11).** Verifica, supplenze e orario sono app nuove di questo
+repository, che vivono da sole (browser, file JSON con versione, Google Drive `drive.file`, niente
+account né database nostro, pubblicabili come sito statico) e si collegano al registro con PRV-2
+quando sono fuori; aspetto e gesti dai vecchi strumenti, controlli accessibili comuni.
+
+**Come.** I controlli dei form, i blocchi e il toast della web passano in `packages/ui` (sorgente,
+`transpilePackages`), con i loro fogli (`controls.css`, `blocks.css`) che leggono solo variabili
+del tema: la web tiene il suo tema in `globals.css` e importa i fogli nell'ordine di prima
+(`globals.css`, `controls.css`, `blocks.css`, `screens.css`), così non cambia aspetto; ogni
+strumento mette le sue variabili in `theme.css` sopra `tokens.css` neutro. `packages/tool-kit`
+ha il collegamento (PKCE con WebCrypto, `state`, ritorno solo a una pagina dello strumento, token
+in `sessionStorage`), il salvataggio (copia nel browser a ogni modifica, file `estia-tool` con
+`tool` e `version` e migrazioni, Drive con Google Identity Services caricato solo a richiesta),
+l'avviso «modifiche non salvate su file» e la cornice. `apps/orario` è il modello; `apps/verifica`
+e `apps/supplenze` sono uguali, con nome, permessi e tema loro.
+
+**Scelte tecniche.** Configurazione per pubblicazione alla build (`NEXT_PUBLIC_*`, validata con
+zod, tutti gli errori insieme; senza valori lo strumento lavora da solo), non a runtime: un sito
+statico non ha server, e un registro scelto da un parametro dell'indirizzo aprirebbe al phishing.
+L'API aggiunge `GET /client/me` (per chi lavora lo strumento, con qualsiasi permesso) e
+`POST /client/disconnect` («Scollega» chiude l'accesso nel registro, in `audit_log`). I permessi
+crescono per strumento (`TOOL_KINDS`, `TOOL_SCOPES`: `substitutions.read`,
+`substitution_proposals.write`, `timetable.read`, `timetable_proposals.write`; migrazione 0289 che
+allarga il vincolo), e la presidenza registra uno strumento partendo dai permessi del suo tipo.
+
+**Rinviato.** Le rotte `/client/…` dei permessi nuovi (TOOL-1, TOOL-2); il consenso oggi accetta
+solo docenti; la pagina `/collega` parla ancora di voti per ogni strumento; gli strumenti dentro
+il registro con la sessione (TOOL-3, `sessionClient` è pronto); la pubblicazione automatica su
+GitHub Pages.
+
+## 2026-11-20 — «Verifica»: le regole in `packages/test-paper`, i voti da fuori come proposte (TOOL-4)
+
+**Come.** Le regole della prova (sette tipi di esercizio, punti, voto dalla linea per la
+sufficienza o dalle fasce, fila B con un seme, versione semplificata, correzione, formule in un
+piccolo LaTeX disegnato in MathML) stanno in un pacchetto L0 senza dipendenze, che gira nel
+browser e potrà usare il registro. `writeGrade` scrive il voto come il docente («6½», «7-» con i
+valori della scuola) e un test lo rilegge con `parseGrade` del dominio: una sola lettura del voto,
+quella del registro. Il file di «Verifica» passa alla versione 2 (prova, griglia, scala,
+elaborati numerati senza nomi), con la migrazione dalla 1.
+
+**Registro.** Da fuori (PRV-2) la scala della scuola arriva da `GET /client/grading` (nuova, con
+il permesso `grade_proposals.write`, in `audit_log`) e i voti vanno come proposte, i punti solo se
+il docente li spunta e la scuola li tiene. Da dentro il registro (TOOL-3,
+`NEXT_PUBLIC_REGISTER_SESSION_API_URL`) lo strumento usa le rotte del registro con la sessione
+(agenda, iscritti del giorno, scala) e scrive i voti con `POST /grades` dopo un dialogo di
+conferma: è il docente che li scrive, con il suo accesso, come a mano. Allegare la prova (PRV-1)
+si fa da dentro con `POST /attachments`; da fuori si salva il file e lo si allega nel registro.
+
+**Scartato.** Proposte con la sessione (la tabella `grade_proposals` vuole un accesso di uno
+strumento: servirebbe una migrazione); un permesso nuovo per allegare da fuori (cambierebbe il
+vincolo dei permessi); fasce della scuola nel registro (da decidere con l'umano: oggi le sceglie
+il docente, con valori iniziali modificabili).

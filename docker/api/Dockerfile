@@ -20,10 +20,16 @@ WORKDIR /repo
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc ./
 COPY apps/api/package.json apps/api/
 COPY apps/web/package.json apps/web/
+COPY apps/verifica/package.json apps/verifica/
+COPY apps/supplenze/package.json apps/supplenze/
+COPY apps/orario/package.json apps/orario/
 COPY packages/domain/package.json packages/domain/
 COPY packages/contracts/package.json packages/contracts/
 COPY packages/db/package.json packages/db/
 COPY packages/client/package.json packages/client/
+COPY packages/ui/package.json packages/ui/
+COPY packages/tool-kit/package.json packages/tool-kit/
+COPY packages/test-paper/package.json packages/test-paper/
 
 # Build: every dependency (TypeScript, Nest CLI, SWC), then domain, contracts, db and the API.
 FROM manifests AS build

@@ -156,7 +156,7 @@ export interface Paths {
         id: string;
         name: string;
         redirectUris: Array<string>;
-        scopes: Array<'assessments.read' | 'grade_proposals.write' | (string & {})>;
+        scopes: Array<'assessments.read' | 'grade_proposals.write' | 'substitutions.read' | 'substitution_proposals.write' | 'timetable.read' | 'timetable_proposals.write' | (string & {})>;
         archived: boolean;
         createdAt: string;
       }>;
@@ -168,7 +168,7 @@ export interface Paths {
       body: {
         name: string;
         redirectUris: Array<string>;
-        scopes: Array<'assessments.read' | 'grade_proposals.write'>;
+        scopes: Array<'assessments.read' | 'grade_proposals.write' | 'substitutions.read' | 'substitution_proposals.write' | 'timetable.read' | 'timetable_proposals.write'>;
       };
       response: unknown;
     };
@@ -183,7 +183,7 @@ export interface Paths {
       body: {
         name: string;
         redirectUris: Array<string>;
-        scopes: Array<'assessments.read' | 'grade_proposals.write'>;
+        scopes: Array<'assessments.read' | 'grade_proposals.write' | 'substitutions.read' | 'substitution_proposals.write' | 'timetable.read' | 'timetable_proposals.write'>;
       };
       response: unknown;
     };
@@ -213,7 +213,7 @@ export interface Paths {
       response: {
         clientId: string;
         name: string;
-        scopes: Array<'assessments.read' | 'grade_proposals.write' | (string & {})>;
+        scopes: Array<'assessments.read' | 'grade_proposals.write' | 'substitutions.read' | 'substitution_proposals.write' | 'timetable.read' | 'timetable_proposals.write' | (string & {})>;
       };
     };
   };
@@ -2725,7 +2725,7 @@ export interface Paths {
         clientId: string;
         clientName: string;
         userId: string;
-        scopes: Array<'assessments.read' | 'grade_proposals.write' | (string & {})>;
+        scopes: Array<'assessments.read' | 'grade_proposals.write' | 'substitutions.read' | 'substitution_proposals.write' | 'timetable.read' | 'timetable_proposals.write' | (string & {})>;
         createdAt: string;
         expiresAt: string | null;
         lastUsedAt: string | null;
@@ -2813,6 +2813,47 @@ export interface Paths {
         givenName: string;
         familyName: string;
       }>;
+    };
+  };
+  '/client/disconnect': {
+    post: {
+      operationId: 'ClientApiController_disconnect';
+      path: Record<string, never>;
+      query: Record<string, never>;
+      body: never;
+      response: unknown;
+    };
+  };
+  '/client/grading': {
+    get: {
+      operationId: 'ClientApiController_grading';
+      path: Record<string, never>;
+      query: Record<string, never>;
+      body: never;
+      response: {
+        scale: {
+          min: number;
+          max: number;
+          plusValue: number;
+          minusValue: number;
+        };
+        keepPoints: boolean;
+      };
+    };
+  };
+  '/client/me': {
+    get: {
+      operationId: 'ClientApiController_me';
+      path: Record<string, never>;
+      query: Record<string, never>;
+      body: never;
+      response: {
+        displayName: string;
+        schoolName: string;
+        clientName: string;
+        scopes: Array<'assessments.read' | 'grade_proposals.write' | 'substitutions.read' | 'substitution_proposals.write' | 'timetable.read' | 'timetable_proposals.write' | (string & {})>;
+        expiresAt: string;
+      };
     };
   };
   '/communications': {

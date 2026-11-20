@@ -19,13 +19,20 @@ WORKDIR /repo
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc ./
 COPY apps/api/package.json apps/api/
 COPY apps/web/package.json apps/web/
+COPY apps/verifica/package.json apps/verifica/
+COPY apps/supplenze/package.json apps/supplenze/
+COPY apps/orario/package.json apps/orario/
 COPY packages/domain/package.json packages/domain/
 COPY packages/contracts/package.json packages/contracts/
 COPY packages/db/package.json packages/db/
 COPY packages/client/package.json packages/client/
+COPY packages/ui/package.json packages/ui/
+COPY packages/tool-kit/package.json packages/tool-kit/
+COPY packages/test-paper/package.json packages/test-paper/
 RUN pnpm install --frozen-lockfile
 COPY tsconfig.base.json ./
 COPY packages/contracts packages/contracts
+COPY packages/ui packages/ui
 COPY apps/web apps/web
 ARG NEXT_PUBLIC_API_URL=http://localhost:3001
 ENV NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL} \

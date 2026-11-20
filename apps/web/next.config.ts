@@ -7,7 +7,7 @@ const nextConfig: NextConfig = {
   // Trace from the monorepo root, so the bundle keeps the workspace packages it imports and lands
   // at `.next/standalone/apps/web/server.js` on every machine.
   outputFileTracingRoot: join(__dirname, '../..'),
-  transpilePackages: ['@registro/contracts'],
+  transpilePackages: ['@registro/contracts', '@registro/ui'],
 };
 
 export default nextConfig;

@@ -14,8 +14,8 @@ browser con il cookie di sessione. Leggi questo file, poi solo i file della sche
 - WCAG 2.1 AA: tabelle con `<th scope>`, etichette su ogni campo, gruppi di pulsanti in
   `<fieldset>` con `<legend>`, focus visibile, niente informazione solo nel colore.
 - Controlli dei form da `src/components/fields.tsx` (`SelectField`, `DateField`, `TimeField`,
-  `Checkbox`): mai `<select>`, `<input type="date">`/`"time"` o checkbox nativi. Hanno l'etichetta
-  dentro (`label`) e mandano una stringa con `name`, quindi `FormData` funziona come prima.
+  `Checkbox`, da `packages/ui`, comuni con gli strumenti): mai `<select>`,
+  `<input type="date">`/`"time"` o checkbox nativi. Hanno l'etichetta dentro (`label`) e mandano una stringa con `name`, quindi `FormData` funziona come prima.
   Negli e2e: `pick(scope, etichetta, valore)`, `fillDate`, `fillTime` di `e2e/fixtures.ts`; una
   `Checkbox` si spunta con `.check({ force: true })` (l'input vero è nascosto sotto il disegno).
 - Testi in italiano semplice; ogni stato vuoto o errore dice cosa fare.
@@ -71,8 +71,8 @@ volta; dopo una modifica di questi elenchi chiama `reload()` della sessione.
 
 | File                                      | Componenti                                                                                                               |
 |-------------------------------------------|--------------------------------------------------------------------------------------------------------------------------|
-| `src/components/ui.tsx`                   | `PageHead`, `Block`, `Empty`, `ErrorNote`, `Dialog`, `GradeChip`, …                                                      |
-| `src/components/fields.tsx`               | `SelectField`, `DateField`, `TimeField`, `Checkbox`                                                                      |
+| `src/components/ui.tsx`                   | `PageHead`, `Block`, `Empty`, `ErrorNote`, `Dialog` (da `packages/ui`), `GradeChip`, …                                   |
+| `src/components/fields.tsx`               | `SelectField`, `DateField`, `TimeField`, `Checkbox` (da `packages/ui`)                                                   |
 | `src/components/register/*`               | ore del giorno, appello, annotazioni, `NoteDialog`, `CancelDialog`                                                       |
 | `src/components/agenda-week.tsx`          | settimana con verifiche e compiti                                                                                        |
 | `src/components/timetable-grid.tsx`       | orario settimanale come tabella                                                                                          |
@@ -95,7 +95,8 @@ volta; dopo una modifica di questi elenchi chiama `reload()` della sessione.
 
 ## Stile
 
-Solo le variabili e le classi di `src/app/globals.css` (`docs/ui-design.md`): `.btn` (`accent`,
+Solo le variabili e le classi di `src/app/globals.css`, `src/app/screens.css` e dei fogli di
+`packages/ui` (`controls.css`, `blocks.css`; `docs/ui-design.md`): `.btn` (`accent`,
 `line`, `ghost`, `small`, `danger`), `.tag` (`red`, `amber`, `green`, `accent`, `ink`), `.table`,
 `.cell` (voto scritto nella cella), `.todo-list`/`.todo`, `.callout`, `.card`, `.cols`/`.wide`,
 `.form`/`.form-row`/`.field`, `.label`, `.num`, `.steps` (iter di un atto), `.doc` (testo di un atto). Rosso = insufficiente o assente, ambra = ritardo o

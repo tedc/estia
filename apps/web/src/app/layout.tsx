@@ -2,7 +2,12 @@ import type { Metadata, Viewport } from 'next';
 import { Titillium_Web } from 'next/font/google';
 import type { ReactNode } from 'react';
 import { ToastProvider } from '@/components/toast';
+// The register's theme and frame, then the controls and blocks shared with the tools
+// (packages/ui), then the screens: the order is the cascade.
 import './globals.css';
+import '@registro/ui/controls.css';
+import '@registro/ui/blocks.css';
+import './screens.css';
 
 // Titillium Web, the typeface of the Italian public administration (Designers Italia, the
 // Ministry's sites), served from our own build (next/font). Its figures are already tabular.

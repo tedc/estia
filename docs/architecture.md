@@ -33,16 +33,25 @@ non ha scorciatoie. Così ogni regola, ogni permesso e ogni riga di audit valgon
 
 ## Livelli
 
-| Livello | Pacchetto            | Può dipendere da                     | Contiene                                   |
-|---------|----------------------|--------------------------------------|--------------------------------------------|
-| L0      | `packages/domain`    | solo built-in di Node                | regole del registro: voti, medie, id       |
-| L0      | `packages/contracts` | solo `zod`                           | forma di richieste e risposte dell'API     |
-| L0      | `packages/client`    | solo built-in (`fetch`)              | client TypeScript generato dall'OpenAPI    |
-| L1      | `packages/db`        | `domain`                             | schema, migrazioni, RLS, `withTenant()`    |
-| L2      | `apps/api`           | `domain`, `contracts`, `db`          | endpoint, autenticazione, casi d'uso       |
-| L2      | `apps/web`           | `contracts`                          | interfaccia; legge e scrive solo via API   |
+| Livello | Pacchetto             | Può dipendere da                   | Contiene                                 |
+|---------|-----------------------|------------------------------------|------------------------------------------|
+| L0      | `packages/domain`     | solo built-in di Node              | regole del registro: voti, medie, id     |
+| L0      | `packages/contracts`  | solo `zod`                         | forma di richieste e risposte dell'API   |
+| L0      | `packages/client`     | solo built-in (`fetch`)            | client TypeScript generato dall'OpenAPI  |
+| L0      | `packages/test-paper` | niente (gira nel browser)          | regole di una prova: punti, voto, fila B |
+| L1      | `packages/db`         | `domain`                           | schema, migrazioni, RLS, `withTenant()`  |
+| L1      | `packages/ui`         | solo React e React Aria            | controlli e blocchi accessibili comuni   |
+| L1      | `packages/tool-kit`   | `ui`, `client`, `contracts`        | collegamento, salvataggio, cornice tool  |
+| L2      | `apps/api`            | `domain`, `contracts`, `db`        | endpoint, autenticazione, casi d'uso     |
+| L2      | `apps/web`            | `contracts`, `ui`                  | interfaccia; legge e scrive solo via API |
+| L2      | `apps/verifica`       | `tool-kit`, `test-paper`, `client` | compositore e correttore, sito statico   |
+| L2      | `apps/supplenze`      | `contracts`, `ui`, `tool-kit`      | strumento a sé, sito statico             |
+| L2      | `apps/orario`         | `contracts`, `ui`, `tool-kit`      | strumento a sé, sito statico             |
 
 `pnpm layers` fa fallire la CI se una dipendenza viola la tabella (`.dependency-cruiser.cjs`).
+Gli strumenti possono usare anche `domain` per le regole che girano nel browser, mai `db`, mai
+`apps/api` o `apps/web`, mai un altro strumento (regole `tools-only-through-api` e
+`tools-stand-apart`).
 
 **Perché `domain` è puro.** Le regole del registro (come si legge «6½», come si calcola una
 media ponderata, quando un'assenza conta per la validità dell'anno) sono la parte che deve
@@ -151,15 +160,52 @@ implementati. Un ambiente scolastico autorizzato serve alla verifica dal vivo, n
 
 ## Strumenti separati
 
-Verifica, supplenze e orario sono **app nuove di questo repository**, una per strumento
-(apps/verifica (nuova), apps/supplenze (nuova), apps/orario (nuova), da fare): ognuna si pubblica e funziona da sola
-(salvataggio nel browser, import ed export su file) e si collega al registro con l'accesso dei client
-OAuth 2 + PKCE di PRV-2 (`apps/api/src/client-access/`, rotte `/client/…`) quando la scuola lo ha. Il
-motore è lo stesso del registro (`packages/domain`, più un pacchetto per le prove); i controlli
-dell'interfaccia vanno in packages/ui (nuovo). Non si usano il compositore `~/Sites/verifiche` né
-`teachers-table` (scelta dell'umano del 19/11).
+Verifica, supplenze e orario sono **app di questo repository**, una per strumento: `apps/verifica`,
+`apps/supplenze`, `apps/orario` (scelta dell'umano del 19/11: codice nuovo, l'aspetto e i gesti dei
+vecchi `~/Sites/verifiche` e `teachers-table`, che non si usano né si copiano). TOOL-0 ne ha
+fatto il modello; «Verifica» è completa (TOOL-4), supplenze e orario le riempiono TOOL-2 e TOOL-1.
 
-Piano e schede (TOOL-0…TOOL-4): `docs/plans/2026-11-18-strumenti-separati.md`.
+```text
+ apps/verifica · apps/supplenze · apps/orario     (Next.js, `output: 'export'`: sito statico)
+      │  pagine: lo strumento, /aiuto/, /privacy/, /collegato/ (ritorno dal registro)
+      │
+ packages/tool-kit   collegamento (OAuth 2 + PKCE dal browser, token solo nella scheda,
+      │              «Scollega»), salvataggio (browser, file JSON con versione, Google Drive
+      │              `drive.file`), avviso «modifiche non salvate», cornice, aiuto e privacy
+ packages/ui         controlli accessibili (React Aria) e blocchi, gli stessi della web
+      │
+      └── HTTPS ── apps/api: solo `/oauth/token` e `/client/…` (Bearer), come ogni client
+```
+
+- **Da solo** ogni strumento salva nel browser a ogni modifica, su file (`estia-tool`, con
+  `tool` e `version`: un file vecchio si apre migrato, uno di un altro strumento è rifiutato) e,
+  se chi lo pubblica ha un client id Google, nel Drive del docente con il permesso `drive.file`.
+  Nessun account e nessun database nostro.
+- **Collegato al registro** (PRV-2, `apps/api/src/client-access/`): «Collega il registro» porta
+  alla pagina `/collega` della web con codice e PKCE; il ritorno è `/collegato/`, che scambia il
+  codice e torna solo a una pagina dello strumento (`safeReturnPath`). Il token resta nella
+  scheda (`sessionStorage`); `GET /client/me` dice per chi lavora, `POST /client/disconnect`
+  chiude l'accesso. Ogni strumento chiede solo i suoi permessi (`TOOL_SCOPES` in
+  `packages/domain/src/client-access.ts`), e la presidenza lo registra con il suo indirizzo di
+  ritorno in Parametri › Strumenti della scuola.
+- **Dentro il registro** (TOOL-3) gli strumenti useranno la sessione di chi è entrato
+  (`sessionClient` di `packages/tool-kit`), senza OAuth. «Verifica» è pronta: con
+  `NEXT_PUBLIC_REGISTER_SESSION_API_URL` legge agenda, classe e scala con le rotte del registro e
+  scrive i voti con `POST /grades` dopo la conferma del docente (`apps/verifica/src/register-gateway.ts`).
+- **«Verifica»** (TOOL-4): le regole della prova (esercizi, punti, voto dalle fasce o dalla linea,
+  fila B, versione semplificata, correzione, formule) stanno in `packages/test-paper`, puro, che
+  potrà usare anche il registro; l'app disegna il foglio come si stampa e manda i voti proposti
+  con `POST /client/assessments/:id/grade-proposals`, con la scala della scuola da `GET /client/grading`.
+- **Configurazione per pubblicazione**, letta alla build e validata (`parseToolConfig`,
+  `.env.example` di ogni strumento): registro (tre valori o nessuno), client id Google, percorso
+  di pubblicazione (GitHub Pages di un progetto). Un valore sbagliato ferma la build.
+- **Stile**: `packages/ui` dà controlli e blocchi con le variabili del tema
+  (`packages/ui/src/styles/tokens.css`); ogni strumento mette le sue in `apps/orario/src/app/theme.css` (e così via), la
+  web le sue in `apps/web/src/app/globals.css`. L'ordine dei fogli è la cascata: tema e base
+  dell'app, `controls.css`, `blocks.css`, poi le schermate.
+
+Piano e schede (TOOL-0…TOOL-4): `docs/plans/2026-11-18-strumenti-separati.md`; ricetta per uno
+strumento nuovo: `.opencode/commands/nuovo-strumento.md`.
 
 ## Previsto
 

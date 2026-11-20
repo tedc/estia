@@ -5,6 +5,7 @@
       "**",
       "!**/dist",
       "!**/.next",
+      "!apps/*/out",
       "!**/.turbo",
       "!**/.playwright-mcp",
       "!.claude/worktrees",

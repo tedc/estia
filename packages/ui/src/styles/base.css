@@ -1,0 +1,48 @@
+/* @registro/ui: the smallest base a tool needs under controls.css and blocks.css (the register
+   has its own in apps/web/src/app/globals.css): sizes that add up, the font of the theme, focus
+   always visible (WCAG 2.4.7), the skip link. */
+* {
+  box-sizing: border-box;
+}
+html {
+  -webkit-text-size-adjust: 100%;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 15px;
+  line-height: 1.5;
+}
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+a {
+  color: var(--accent);
+}
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+.skip {
+  position: absolute;
+  left: 8px;
+  top: -60px;
+  z-index: 100;
+  background: var(--ink);
+  color: var(--on-ink);
+  padding: 8px 14px;
+  border-radius: 7px;
+}
+.skip:focus {
+  top: 8px;
+}
+.muted {
+  color: var(--muted);
+}

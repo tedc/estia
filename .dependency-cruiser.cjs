@@ -3,9 +3,14 @@
  *   L0 domain                pure rules, Node built-ins only
  *   L0 contracts             API schemas, zod only
  *   L0 client                TypeScript client generated from the OpenAPI, Node built-ins only
+ *   L0 test-paper            the rules of a written test (TOOL-4): nothing at all, it runs in a browser
  *   L1 db                    domain
+ *   L1 ui                    React controls and blocks only: no workspace package below it
+ *   L1 tool-kit              ui, client, contracts: what every tool shares (connect, save, frame)
  *   L2 api                   domain, contracts, db
- *   L2 web                   contracts only: it talks to the API, never to the database
+ *   L2 web                   contracts, ui: it talks to the API, never to the database
+ *   L2 verifica, supplenze,  contracts, ui, tool-kit, client, domain, test-paper: a static site each, which
+ *      orario               reaches the register only through its API (`/client/…`)
  * Run with `pnpm layers`; CI fails on any violation.
  */
 module.exports = {
@@ -29,6 +34,14 @@ module.exports = {
       severity: 'error',
       from: { path: '^packages/domain/src' },
       to: { dependencyTypesNot: ['core', 'local'], pathNot: '^packages/domain/src' },
+    },
+    {
+      name: 'test-paper-is-pure',
+      comment:
+        'test-paper holds the rules of a test for the register and the tool «Verifica»: no package, no Node built-in (it runs in a browser).',
+      severity: 'error',
+      from: { path: '^packages/test-paper/src' },
+      to: { pathNot: '^packages/test-paper/src' },
     },
     {
       name: 'contracts-only-zod',
@@ -58,6 +71,36 @@ module.exports = {
       severity: 'error',
       from: { path: '^packages/' },
       to: { path: '^apps/' },
+    },
+    {
+      name: 'ui-stands-alone',
+      comment: 'ui draws controls for the register and the tools: no rules, no data, no app.',
+      severity: 'error',
+      from: { path: '^packages/ui/src' },
+      to: { path: ['^packages/(domain|contracts|client|db|tool-kit)/', '^apps/'] },
+    },
+    {
+      name: 'tool-kit-below-tools',
+      comment: 'tool-kit runs in a browser: never the database or the rules of the server.',
+      severity: 'error',
+      from: { path: '^packages/tool-kit/src' },
+      to: { path: ['^packages/(db|domain)/', '^apps/', 'node_modules/(pg|drizzle-orm)/'] },
+    },
+    {
+      name: 'tools-only-through-api',
+      comment: 'A tool is a site of its own: the register only through its API, no other app.',
+      severity: 'error',
+      from: { path: '^apps/(verifica|supplenze|orario)/' },
+      to: {
+        path: ['^packages/db', '^apps/(api|web)/', 'node_modules/(pg|drizzle-orm)/'],
+      },
+    },
+    {
+      name: 'tools-stand-apart',
+      comment: 'Each tool publishes alone: what two tools share goes in tool-kit or ui.',
+      severity: 'error',
+      from: { path: '^apps/(verifica|supplenze|orario)/' },
+      to: { path: '^apps/(verifica|supplenze|orario)/', pathNot: '^apps/$1/' },
     },
     {
       name: 'web-only-through-api',

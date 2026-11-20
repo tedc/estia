@@ -1,7 +1,9 @@
-import { Body, Controller, Get, Param, Post, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, Post, Query, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import {
   ClientAssessmentListSchema,
+  ClientGradingSchema,
+  ClientMeSchema,
   ClientStudentListSchema,
   type CreateGradeProposals,
   CreateGradeProposalsSchema,
@@ -17,8 +19,9 @@ const assessmentId = new ZodValidationPipe(idOf('assessment'));
 const optionalDate = new ZodValidationPipe(DateSchema.optional());
 
 /**
- * The routes of an external tool, with its Bearer token only (PRV-2): the teacher's assessments
- * and their students, and proposed grades. Every call is in audit_log with the tool.
+ * The routes of an external tool, with its Bearer token only (PRV-2): who it works for and its
+ * own disconnection, the teacher's assessments and their students, and proposed grades. Every
+ * call is in audit_log with the tool.
  */
 @ApiTags('client-access')
 @ApiBearerAuth()
@@ -26,6 +29,26 @@ const optionalDate = new ZodValidationPipe(DateSchema.optional());
 @UseGuards(ClientTokenGuard)
 export class ClientApiController {
   constructor(private readonly api: ClientApiService) {}
+
+  @Get('me')
+  @ApiOkResponse({ schema: openApiSchema(ClientMeSchema) })
+  me(@CurrentClient() ctx: ClientContext) {
+    return this.api.me(ctx);
+  }
+
+  /** «Scollega» in the tool: the access ends at once. */
+  @Post('disconnect')
+  @HttpCode(200)
+  disconnect(@CurrentClient() ctx: ClientContext) {
+    return this.api.disconnect(ctx);
+  }
+
+  /** The school's scale and whether it keeps points: the tool proposes grades the register reads. */
+  @Get('grading')
+  @ApiOkResponse({ schema: openApiSchema(ClientGradingSchema) })
+  grading(@CurrentClient() ctx: ClientContext) {
+    return this.api.grading(ctx);
+  }
 
   @Get('assessments')
   @ApiOkResponse({ schema: openApiSchema(ClientAssessmentListSchema) })

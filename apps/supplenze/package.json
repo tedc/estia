@@ -1,0 +1,28 @@
+{
+  "name": "@registro/supplenze",
+  "version": "0.0.0",
+  "private": true,
+  "license": "AGPL-3.0-or-later",
+  "description": "Supplenze: the substitutions dashboard of Estia, a static site that works alone and connects to the register (TOOL-2).",
+  "scripts": {
+    "build": "next build",
+    "dev": "next dev --port 3011",
+    "start": "node ../../scripts/serve-static.mjs out 3011",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@phosphor-icons/react": "2.1.10",
+    "@registro/contracts": "workspace:*",
+    "@registro/tool-kit": "workspace:*",
+    "@registro/ui": "workspace:*",
+    "next": "16.4.2",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "vitest": "5.0.5"
+  }
+}
