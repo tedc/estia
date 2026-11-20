@@ -5,6 +5,7 @@ import {
   codeState,
   grantableScopes,
   hashClientSecret,
+  mayGrantScopes,
   newClientSecret,
   pkceChallenge,
   pointsToKeep,
@@ -163,5 +164,16 @@ describe('points of a proposal', () => {
     expect(proposalState({ confirmedAt: null, cancelledAt: null })).toBe('pending');
     expect(proposalState({ confirmedAt: at, cancelledAt: null })).toBe('confirmed');
     expect(proposalState({ confirmedAt: null, cancelledAt: at })).toBe('discarded');
+  });
+});
+
+describe('who gives each scope (TOOL-1)', () => {
+  it('the teacher for assessments, the office for the timetable', () => {
+    expect(mayGrantScopes(['teacher'], TOOL_SCOPES.assessment)).toBe(true);
+    expect(mayGrantScopes(['teacher'], TOOL_SCOPES.timetable)).toBe(false);
+    expect(mayGrantScopes(['secretary'], TOOL_SCOPES.timetable)).toBe(true);
+    expect(mayGrantScopes(['principal'], TOOL_SCOPES.timetable)).toBe(true);
+    expect(mayGrantScopes(['secretary'], TOOL_SCOPES.assessment)).toBe(false);
+    expect(mayGrantScopes(['teacher'], [])).toBe(false);
   });
 });

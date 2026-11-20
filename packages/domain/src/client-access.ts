@@ -1,5 +1,7 @@
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { type Id, isId } from './ids';
+import { type Capability, can } from './permissions';
+import type { Role } from './vocabulary';
 
 /**
  * Access of an external tool (PRV-2, decided 7/11): a browser app such as apps/verifica,
@@ -42,6 +44,26 @@ export const TOOL_SCOPES: Record<ToolKind, readonly ClientScope[]> = {
   substitutions: ['substitutions.read', 'substitution_proposals.write'],
   timetable: ['timetable.read', 'timetable_proposals.write'],
 };
+
+/**
+ * Who may give a tool each scope, and in whose name the tool then works (TOOL-1): the teacher for
+ * their assessments, the office of the register for the timetable (as in the register, where
+ * `register.admin` reads the data of the generator and only the presidenza publishes a draft).
+ * Substitutions stay with the teachers until TOOL-2 decides.
+ */
+export const SCOPE_CAPABILITY: Record<ClientScope, Capability> = {
+  'assessments.read': 'teaching',
+  'grade_proposals.write': 'teaching',
+  'substitutions.read': 'teaching',
+  'substitution_proposals.write': 'teaching',
+  'timetable.read': 'register.admin',
+  'timetable_proposals.write': 'register.admin',
+};
+
+/** Whether these roles may give (and keep using) every one of the scopes. */
+export function mayGrantScopes(roles: readonly Role[], scopes: readonly ClientScope[]): boolean {
+  return scopes.length > 0 && scopes.every((s) => can(roles, SCOPE_CAPABILITY[s]));
+}
 
 /** The school's choices on external tools: how long an access lasts, whether points are kept. */
 export interface ClientAccessOptions {

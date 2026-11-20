@@ -5,6 +5,7 @@ export * from './bodies';
 export * from './calendar';
 export * from './class-events';
 export * from './client-access';
+export * from './client-timetable';
 export * from './collegial-signatures';
 export * from './common';
 export * from './communications';

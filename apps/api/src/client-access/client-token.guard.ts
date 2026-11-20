@@ -15,11 +15,12 @@ import {
 } from '@registro/db';
 import {
   type ClientScope,
-  can,
   effectiveRoles,
   hashClientSecret,
   type Id,
   isSignInMethod,
+  mayGrantScopes,
+  SCOPE_CAPABILITY,
   schoolOfClientSecret,
   schoolSignInPolicy,
   tokenState,
@@ -90,8 +91,16 @@ export class ClientTokenGuard implements CanActivate {
       ).map((r) => r.role);
       const [school] = await tx.select({ disabled: schools.passwordDisabledRoles }).from(schools);
       const allowed = effectiveRoles(roles, method, schoolSignInPolicy(school?.disabled ?? []));
-      if (!can(allowed, 'teaching'))
-        throw forbidden('teaching_role_required', 'Lo strumento lavora solo per un docente.');
+      // The person must still hold what the scopes need (TOOL-1): a teacher for assessments,
+      // the office of the register for the timetable.
+      const scopes = row.grant.scopes as ClientScope[];
+      if (!mayGrantScopes(allowed, scopes))
+        throw scopes.every((s) => SCOPE_CAPABILITY[s] === 'teaching')
+          ? forbidden('teaching_role_required', 'Lo strumento lavora solo per un docente.')
+          : forbidden(
+              'client_role_required',
+              'Il tuo ruolo non permette più di usare questo strumento con il registro.',
+            );
       await tx
         .update(clientGrants)
         .set({ lastUsedAt: now })

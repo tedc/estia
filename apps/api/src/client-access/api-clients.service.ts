@@ -15,9 +15,11 @@ import {
   checkRedirectUri,
   grantableScopes,
   hashClientSecret,
+  mayGrantScopes,
   newClientSecret,
   newId,
   redirectAllowed,
+  SCOPE_CAPABILITY,
   tokenState,
 } from '@registro/domain';
 import { and, asc, desc, eq, isNotNull } from 'drizzle-orm';
@@ -109,20 +111,20 @@ export class ApiClientsService {
     ctx: SchoolContext,
     input: Omit<AuthorizeClient, 'codeChallenge' | 'codeChallengeMethod'>,
   ): Promise<ClientConsent> {
-    requireTeacher(ctx);
     return this.actions.read(ctx, async (tx) => {
       const { client, scopes } = await consentable(tx, input);
+      requireScopesHolder(ctx, scopes);
       return { clientId: client.id, name: client.name, scopes };
     });
   }
 
   /** The teacher agrees: a code for the tool, exchanged once within a minute with its verifier. */
   authorize(ctx: SchoolContext, input: AuthorizeClient): Promise<AuthorizationCode> {
-    requireTeacher(ctx);
     const id = newId('clientGrant');
     const code = newClientSecret(ctx.schoolId);
     return this.actions.write(ctx, async (tx) => {
       const { client, scopes } = await consentable(tx, input);
+      requireScopesHolder(ctx, scopes);
       await tx.insert(clientGrants).values({
         id,
         schoolId: ctx.schoolId,
@@ -149,7 +151,7 @@ export class ApiClientsService {
   /** The teacher's own accesses; the presidenza sees every teacher's. Codes never exchanged are left out. */
   grants(ctx: SchoolContext): Promise<ClientGrant[]> {
     const all = hasAnyRole(ctx, PRESIDENZA_ROLES);
-    if (!all) requireTeacher(ctx);
+    if (!all && !hasCapability(ctx, 'register.admin')) requireTeacher(ctx);
     return this.actions.read(ctx, async (tx) => {
       const rows = await tx
         .select({ grant: clientGrants, clientName: apiClients.name })
@@ -202,6 +204,19 @@ export class ApiClientsService {
       };
     });
   }
+}
+
+/**
+ * The person consenting holds what the scopes need (TOOL-1): a teacher for assessments, the
+ * office of the register for the timetable (`SCOPE_CAPABILITY`).
+ */
+function requireScopesHolder(ctx: SchoolContext, scopes: readonly ClientScope[]): void {
+  if (mayGrantScopes(ctx.effectiveRoles, scopes)) return;
+  if (scopes.every((s) => SCOPE_CAPABILITY[s] === 'teaching')) requireTeacher(ctx);
+  throw forbidden(
+    'client_role_required',
+    'Il tuo ruolo non permette di collegare questo strumento al registro.',
+  );
 }
 
 function requireTeacher(ctx: SchoolContext): void {

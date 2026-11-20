@@ -418,6 +418,8 @@ export function describeSetup(p: SetupProblem, n: ReportNames): string {
     case 'unknown_teacher':
     case 'unknown_room':
       return `${n.lessonOf(p.lessonId)}: dati incompleti.`;
+    case 'room_other_campus':
+      return `${n.lessonOf(p.lessonId)}: ${n.roomOf(p.roomId)} è in un altro plesso della classe.`;
     case 'teacher_overloaded':
       return `${n.teacherOf(p.teacherId)}: ${p.hours} ore, ma ne può fare al massimo ${p.capacity} con le ore in cui non c’è e il massimo al giorno.`;
     case 'rooms_insufficient':
@@ -454,6 +456,10 @@ export function describeViolation(v: Violation, n: ReportNames): string {
       return `${n.lessonOf(v.lessonId)}: ${v.hours} ore ${DAY_NAMES[v.day]}, oltre il massimo della materia.`;
     case 'parallel_apart':
       return `${n.parallelOf?.(v.setId) ?? 'Lezioni contemporanee'}: ${DAY_NAMES[v.day]} alla ${v.slot}ª ora non sono insieme in tutte le classi.`;
+    case 'teacher_gaps_over':
+      return `${n.teacherOf(v.teacherId)}: ${v.gaps} ore buche ${DAY_NAMES[v.day]}, oltre il suo massimo.`;
+    case 'campus_travel':
+      return `${n.teacherOf(v.teacherId)}: ${DAY_NAMES[v.day]} alla ${v.slot}ª ora cambia plesso senza il tempo per spostarsi.`;
   }
 }
 
