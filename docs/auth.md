@@ -75,6 +75,27 @@ ha registrati, la presidenza e gli uffici che la scuola sceglie (`annulOthersRol
 `/school/register-settings`, fra `secretary`, `dsga`, `admin_assistant_students`; all'inizio
 nessuno).
 
+**Anagrafe e assenze solo a chi serve (SEC-9).** `GET /students`, `GET /members` e
+`GET /classes/:id/enrollments` sono interi per chi gestisce il registro; un docente legge gli studenti
+e le famiglie delle classi di cui tiene il registro oggi (cattedra o supplenza del giorno) e il
+personale; senza cattedre riceve un elenco vuoto o 403 `not_your_class`. I membri di un gruppo di
+studio li legge per intero chi insegna nel gruppo, gli altri docenti solo quelli delle loro classi.
+La webapp carica `/staff-members` per i docenti al posto di `/members`. Le assenze di una classe
+(`GET /classes/:id/attendance`) si leggono giorno per giorno: le date delle cattedre del docente, il
+giorno di ogni sua supplenza; mai le assenze di una classe in cui lo studente stava prima.
+
+**Una persona, più scuole (SEC-8).** L'account è unico sulla piattaforma (un genitore con figli in
+due scuole), ma una scuola non scopre nulla delle altre. `POST /members` risponde allo stesso modo
+che l'email esista o no, non confronta il codice fiscale con quello dell'account esistente e non lo
+cambia; il nome mostrato negli elenchi è quello che la scuola ha scritto (`memberships.display_name`).
+Se l'account esisteva già e non ha ruoli in vigore nella scuola, il ruolo è un **invito**
+(`memberships.invited_at`): non vale finché la persona, dopo l'accesso, non lo accetta da
+`GET /me/invitations` (`POST /me/invitations/:id/accept` o `…/decline`), e la scelta della scuola
+nella webapp li mostra per primi. Un account creato ora dalla scuola, o una persona che è già nella
+scuola, ha il ruolo subito. Così anche il collegamento dell'account dello studente e il passaggio di
+consegne del dirigente; l'assunzione da graduatoria no, perché la persona ha accettato la
+convocazione. Un codice fiscale che un altro account ha già non si scrive sull'account nuovo.
+
 **Le proprie presenze (SEC-14).** Nessuno registra per sé una timbratura, la chiusura del mese o
 una voce della banca delle ore, né le annulla: risposta 400 `own_record`. La scuola può permetterlo
 (`selfRecording` di `/school/staff-attendance-settings`, all'inizio no).

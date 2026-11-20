@@ -1,37 +1,74 @@
 'use client';
 
-import { type MeResponse, MeResponseSchema } from '@registro/contracts';
+import {
+  type Invitation,
+  InvitationSchema,
+  type MeResponse,
+  MeResponseSchema,
+} from '@registro/contracts';
 import { useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { z } from 'zod';
 import { Loading } from '@/components/ui';
 import { ApiRequestError, api, messageOf } from '@/lib/api';
 import { ROLE_LABELS } from '@/lib/format';
 import { abilitiesOf, homeOf } from '@/lib/roles';
 import { saveSchoolId } from '@/lib/school';
 
-/** School picker. With exactly one usable school it goes straight to the person's home. */
+/**
+ * School picker. With exactly one usable school and no invitation it goes straight to the
+ * person's home. A school that added a person with an account elsewhere waits for their answer
+ * (SEC-8): the invitations come first.
+ */
 export default function HomePage() {
   const router = useRouter();
   const [me, setMe] = useState<MeResponse | null>(null);
+  const [invitations, setInvitations] = useState<Invitation[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const load = useCallback(
+    (redirect: boolean) =>
+      Promise.all([
+        api('/me', { schema: MeResponseSchema }),
+        api('/me/invitations', { schema: z.array(InvitationSchema) }),
+      ])
+        .then(([loaded, waiting]) => {
+          const usable = loaded.schools.filter((s) => s.effectiveRoles.length > 0);
+          const only = usable[0];
+          if (redirect && only && loaded.schools.length === 1 && waiting.length === 0) {
+            saveSchoolId(only.schoolId);
+            router.replace(homeOf(abilitiesOf(only.effectiveRoles)));
+            return;
+          }
+          setInvitations(waiting);
+          setMe(loaded);
+        })
+        .catch((e: unknown) => {
+          if (e instanceof ApiRequestError && e.status === 401) router.replace('/accedi');
+          else setError(messageOf(e));
+        }),
+    [router],
+  );
 
   useEffect(() => {
-    api('/me', { schema: MeResponseSchema })
-      .then((loaded) => {
-        const usable = loaded.schools.filter((s) => s.effectiveRoles.length > 0);
-        const only = usable[0];
-        if (only && loaded.schools.length === 1) {
-          saveSchoolId(only.schoolId);
-          router.replace(homeOf(abilitiesOf(only.effectiveRoles)));
-          return;
-        }
-        setMe(loaded);
-      })
-      .catch((e: unknown) => {
-        if (e instanceof ApiRequestError && e.status === 401) router.replace('/accedi');
-        else setError(messageOf(e));
+    void load(true);
+  }, [load]);
+
+  async function answer(invitation: Invitation, choice: 'accept' | 'decline') {
+    setBusy(true);
+    try {
+      await api(`/me/invitations/${invitation.membershipId}/${choice}`, {
+        method: 'POST',
+        body: {},
       });
-  }, [router]);
+      await load(false);
+    } catch (e: unknown) {
+      setError(messageOf(e));
+    } finally {
+      setBusy(false);
+    }
+  }
 
   function choose(school: MeResponse['schools'][number]) {
     saveSchoolId(school.schoolId);
@@ -57,7 +94,46 @@ export default function HomePage() {
     <main className="signin">
       <div className="signin-card" style={{ width: 'min(560px, 100%)' }}>
         <h1 className="title">Scegli la scuola</h1>
-        {me.schools.length === 0 ? (
+        {invitations.length > 0 ? (
+          <section aria-labelledby="invitations-title" style={{ marginBottom: 16 }}>
+            <h2 id="invitations-title" style={{ fontSize: 17, fontWeight: 600 }}>
+              Inviti da accettare
+            </h2>
+            <p className="label" style={{ marginTop: 4 }}>
+              Una scuola ti ha aggiunto con la tua email. Il ruolo vale solo se lo accetti; se non
+              conosci la scuola, rifiuta.
+            </p>
+            <ul className="plain stack">
+              {invitations.map((invitation) => (
+                <li key={invitation.membershipId} className="card">
+                  <p>
+                    <strong>{invitation.schoolName}</strong>:{' '}
+                    {ROLE_LABELS[invitation.role]?.toLowerCase() ?? invitation.role}
+                  </p>
+                  <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
+                    <button
+                      type="button"
+                      className="btn accent"
+                      disabled={busy}
+                      onClick={() => void answer(invitation, 'accept')}
+                    >
+                      Accetta
+                    </button>
+                    <button
+                      type="button"
+                      className="btn line"
+                      disabled={busy}
+                      onClick={() => void answer(invitation, 'decline')}
+                    >
+                      Rifiuta
+                    </button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
+        {me.schools.length === 0 && invitations.length === 0 ? (
           <p>
             Non hai ruoli in nessuna scuola. Chiedi alla segreteria di aggiungerti con l’email{' '}
             <strong>{me.user.email}</strong>.

@@ -3,7 +3,7 @@
 - Priorità: P1
 - Area: Sicurezza › Isolamento tra scuole
 - Livello: difficile
-- Chi: —
+- Chi: agente del gruppo «authz» (20/11)
 - File: la ricerca globale per email `apps/api/src/people/people.service.ts` (`findOrCreateUser` righe 503-515,
   `addMember` righe 104-124, `listMembers` righe 62-77, `linkStudentAccount`), il contratto
   `packages/contracts/src/people.ts`
@@ -28,3 +28,27 @@ Fatto quando:
 3. Il nome mostrato è salvato per iscrizione (migrazione additiva) e gli elenchi restituiscono quello.
 4. Stesse regole per `linkStudentAccount` e per il passaggio di consegne della presidenza.
 5. La scelta è in `docs/decisions.md`.
+
+Fatto il 20/11 (gruppo «authz», da integrare): colonne `memberships.display_name`, `invited_at`,
+`accepted_at`, `declined_at` (migrazione `0289_sec_authz`); `registro_memberships_of` conta solo i
+ruoli in vigore e `registro_invitations_of` dà gli inviti della persona (`0290_sec_authz_invitations`);
+`SchoolContextGuard` non conta un ruolo in attesa. `findOrCreateUser` in
+`apps/api/src/people/people.service.ts` non confronta né cambia l'account esistente (sparito
+`tax_code_mismatch`) e non scrive su un account nuovo un codice fiscale già di un altro;
+`invitationFor` (`apps/api/src/invitations/invitations.ts`) decide l'invito per `POST /members`,
+l'importazione della segreteria, `linkStudentAccount` e il passaggio di consegne. Endpoint
+`GET /me/invitations`, `POST /me/invitations/:id/accept` e `…/decline`; gli inviti in cima alla scelta
+della scuola (`apps/web/src/app/page.tsx`). `GET /members` e `GET /staff-members` restituiscono il
+nome scritto dalla scuola. Test `apps/api/src/invitations/sec-8.e2e.test.ts`.
+
+Resta aperto:
+- gli altri elenchi che mostrano il nome di una persona (cattedre, autori, firme) leggono ancora
+  `users.display_name`: passarli a `memberships.display_name` uno per volta;
+- la RLS di `users` per `registro_app` lascia leggere email e nome dell'account a una scuola in cui
+  la persona ha anche solo un invito: una vista per scuola dei dati della persona è lavoro da
+  disegnare con l'umano;
+- l'assunzione da graduatoria (`prepareHiredMember`) cerca ancora l'account per codice fiscale su tutta
+  la piattaforma e la risposta `invited` dice se aveva una password: lo si è lasciato perché la persona
+  ha accettato la convocazione, ma è da decidere con l'umano;
+- rifiutato un invito, la stessa scuola non può rinvitare la persona con lo stesso ruolo (vincolo
+  `memberships_role_unique`): serve una decisione su come riproporlo.

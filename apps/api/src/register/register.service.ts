@@ -62,12 +62,14 @@ import { requireOpenDay } from '../calendar/school-calendar';
 import {
   classOfStudent,
   hasAnyRole,
+  inSpans,
   isAdmin,
   isClassCoordinator,
   mayAnnulOthersActs,
   mayOverrideRegister,
   PRESIDENZA_ROLES,
   postsInClass,
+  registerDaysIn,
   relationToStudent,
   requireClassRegisterAccess,
   requireClassRegisterWrite,
@@ -493,7 +495,14 @@ export class RegisterService {
     to: string,
   ): Promise<AttendanceEvent[]> {
     return this.actions.read(ctx, async (tx) => {
-      await requireClassRegisterAccess(tx, ctx, classGroupId, to);
+      // Every day of the period is checked (SEC-9): a teacher reads the days of their posts in
+      // the class, a substitute the day of the substitution, never the rest of the year.
+      const days = await registerDaysIn(tx, ctx, classGroupId, from, to);
+      if (days !== 'all' && days.length === 0)
+        throw forbidden(
+          'not_your_class',
+          'Non hai una cattedra in questa classe per questa operazione.',
+        );
       const rows = await tx
         .select({ event: attendanceEvents })
         .from(attendanceEvents)
@@ -502,13 +511,16 @@ export class RegisterService {
           and(
             eq(enrollments.studentId, attendanceEvents.studentId),
             eq(enrollments.classGroupId, classGroupId),
+            // The event of a day the student was in this class, not in a class before.
+            lte(enrollments.startsOn, attendanceEvents.date),
+            or(isNull(enrollments.endsOn), gte(enrollments.endsOn, attendanceEvents.date)),
           ),
         )
         .where(and(gte(attendanceEvents.date, from), lte(attendanceEvents.date, to)))
         .orderBy(asc(attendanceEvents.date));
       return this.withJustified(
         tx,
-        rows.map((r) => r.event),
+        rows.map((r) => r.event).filter((e) => inSpans(days, e.date)),
       );
     });
   }

@@ -14,6 +14,7 @@ import type { FastifyRequest } from 'fastify';
 import type { Auth } from '../auth/auth';
 import { todayInItaly } from '../common/access';
 import { AUTH, DATABASE } from '../common/tokens';
+import { membershipInForce } from '../invitations/invitations';
 import { SCHOOL_HEADER, type SchoolContext } from './school-context';
 import { requireSession } from './session';
 
@@ -83,6 +84,8 @@ export class SchoolContextGuard implements CanActivate {
         .where(
           and(
             eq(memberships.userId, userId),
+            // A role waiting for the person's consent is not a role yet (SEC-8).
+            membershipInForce,
             or(isNull(memberships.startsOn), lte(memberships.startsOn, todayInItaly())),
             or(isNull(memberships.endsOn), gte(memberships.endsOn, todayInItaly())),
           ),

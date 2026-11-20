@@ -47,6 +47,7 @@ import { and, asc, eq, gte, inArray, isNotNull, isNull, or } from 'drizzle-orm';
 import { ADMIN_ROLES, relationToStudent, requireAnyRole, todayInItaly } from '../common/access';
 import { SchoolActions } from '../common/actions';
 import { badRequest, notFound, unprocessable } from '../common/api-errors';
+import { invitationFor } from '../invitations/invitations';
 import { PeopleService } from '../people/people.service';
 import type { SchoolContext } from '../school-context/school-context';
 
@@ -267,6 +268,8 @@ export class SecretariatService {
     // fails leaves the school as it was.
     const rows: {
       userId: string;
+      created: boolean;
+      displayName: string;
       studentTaxCode: string | null;
       relationship: (typeof guardianships.$inferInsert)['relationship'] | null;
     }[] = [];
@@ -274,18 +277,29 @@ export class SecretariatService {
       if (input.kind === 'teachers') {
         const row = readTeacherRow(r);
         if (!row.ok) continue;
-        const userId = await this.people.prepareMember(ctx, { ...row.value, role: 'teacher' });
-        rows.push({ userId, studentTaxCode: null, relationship: null });
+        const { userId, created } = await this.people.prepareMemberAccount(ctx, {
+          ...row.value,
+          role: 'teacher',
+        });
+        rows.push({
+          userId,
+          created,
+          displayName: row.value.displayName,
+          studentTaxCode: null,
+          relationship: null,
+        });
       } else {
         const row = readGuardianRow(r);
         if (!row.ok) continue;
-        const userId = await this.people.prepareMember(ctx, {
+        const { userId, created } = await this.people.prepareMemberAccount(ctx, {
           email: row.value.email,
           displayName: row.value.displayName,
           role: 'guardian',
         });
         rows.push({
           userId,
+          created,
+          displayName: row.value.displayName,
           studentTaxCode: row.value.studentTaxCode,
           relationship: row.value.relationship,
         });
@@ -309,9 +323,15 @@ export class SecretariatService {
           .limit(1);
         if (!member) {
           const membershipId = newId('membership');
-          await tx
-            .insert(memberships)
-            .values({ id: membershipId, schoolId: ctx.schoolId, userId: row.userId, role });
+          // An account that existed elsewhere is invited (SEC-8); the name is this school's.
+          await tx.insert(memberships).values({
+            id: membershipId,
+            schoolId: ctx.schoolId,
+            userId: row.userId,
+            role,
+            displayName: row.displayName,
+            invitedAt: await invitationFor(tx, row.userId, row.created),
+          });
           createdIds.push(membershipId);
           if (input.kind === 'teachers') created++;
           if (toInvite.has(row.userId))

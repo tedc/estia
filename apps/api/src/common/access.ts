@@ -121,6 +121,7 @@ export async function teachingsOn(tx: TenantTransaction, teacherId: string, date
     .select({
       id: teachings.id,
       classGroupId: teachings.classGroupId,
+      studyGroupId: teachings.studyGroupId,
       subjectId: teachings.subjectId,
       kind: teachings.kind,
     })
@@ -135,6 +136,88 @@ export async function teachingsOn(tx: TenantTransaction, teacherId: string, date
         or(isNull(teachings.endsOn), gte(teachings.endsOn, date)),
       ),
     );
+}
+
+/**
+ * The classes whose register this person keeps on `date` (SEC-9): the classes of their valid
+ * teaching posts and of their substitutions that day. Empty for anyone but a teacher.
+ */
+export async function classesKeptOn(
+  tx: TenantTransaction,
+  context: SchoolContext,
+  date: string,
+): Promise<Set<string>> {
+  if (!hasAnyRole(context, ['teacher', 'class_coordinator'])) return new Set();
+  const posts = await teachingsOn(tx, context.userId, date);
+  const covered = await tx
+    .select({ classGroupId: substitutions.classGroupId })
+    .from(substitutions)
+    .where(
+      and(
+        eq(substitutions.substituteId, context.userId),
+        eq(substitutions.date, date),
+        isNull(substitutions.cancelledAt),
+      ),
+    );
+  return new Set([...posts, ...covered].map((r) => r.classGroupId));
+}
+
+/** A span of days, both ends included. */
+export interface DaySpan {
+  from: string;
+  to: string;
+}
+
+/**
+ * The days within [from, to] on which this person keeps the register of the class (SEC-9): all of
+ * them for who runs the records (`'all'`); for a teacher the days of their teaching posts there
+ * (within the school year of the post) and the days of their substitutions there. A substitution,
+ * even a future one, opens its own day only, never the history of the class.
+ */
+export async function registerDaysIn(
+  tx: TenantTransaction,
+  context: SchoolContext,
+  classGroupId: string,
+  from: string,
+  to: string,
+): Promise<'all' | DaySpan[]> {
+  if (isAdmin(context)) return 'all';
+  if (!hasAnyRole(context, ['teacher', 'class_coordinator'])) return [];
+  const posts = await tx
+    .select({
+      startsOn: teachings.startsOn,
+      endsOn: teachings.endsOn,
+      yearStartsOn: schoolYears.startsOn,
+      yearEndsOn: schoolYears.endsOn,
+    })
+    .from(teachings)
+    .innerJoin(schoolYears, eq(schoolYears.id, teachings.schoolYearId))
+    .where(and(eq(teachings.teacherId, context.userId), eq(teachings.classGroupId, classGroupId)));
+  const spans: DaySpan[] = [];
+  for (const post of posts) {
+    const start = [from, post.yearStartsOn, post.startsOn ?? post.yearStartsOn].sort().at(-1);
+    const end = [to, post.yearEndsOn, post.endsOn ?? post.yearEndsOn].sort()[0];
+    if (start && end && start <= end) spans.push({ from: start, to: end });
+  }
+  const covered = await tx
+    .select({ date: substitutions.date })
+    .from(substitutions)
+    .where(
+      and(
+        eq(substitutions.substituteId, context.userId),
+        eq(substitutions.classGroupId, classGroupId),
+        gte(substitutions.date, from),
+        lte(substitutions.date, to),
+        isNull(substitutions.cancelledAt),
+      ),
+    );
+  for (const { date } of covered) spans.push({ from: date, to: date });
+  return spans;
+}
+
+/** Whether `date` falls in one of the spans of `registerDaysIn`. */
+export function inSpans(spans: 'all' | readonly DaySpan[], date: string): boolean {
+  return spans === 'all' || spans.some((s) => s.from <= date && date <= s.to);
 }
 
 /** The class a student is enrolled in on `date`, or null. */

@@ -3823,3 +3823,23 @@ Nessuno registra per sé presenze e ore (`own_record`), salvo che la scuola lo p
 
 **Scartato.** Togliere `register.admin` alla segreteria (le servono la struttura, l'anagrafe e la
 lettura delle classi); una capacità per ogni atto (troppe, e la presidenza le avrebbe tutte).
+
+## 2026-11-20 — Un account su più scuole, senza oracolo e con il consenso (SEC-8, SEC-9)
+
+**Perché.** L'audit del 20/11 (M7, M8, B4): aggiungendo un'email, la scuola A scopriva se esisteva
+sulla piattaforma, ne leggeva il nome scelto da un'altra scuola, provava un codice fiscale
+(`tax_code_mismatch`) e agganciava la persona senza consenso. E ogni docente leggeva l'anagrafe e
+le email dei membri, anche famiglie e studenti.
+
+**Come.** L'account resta unico (un genitore con figli in due scuole), ma: `POST /members` risponde
+uguale che l'email esista o no e non tocca l'account esistente; il nome è per iscrizione
+(`memberships.display_name`); un account che esisteva e non ha ruoli in vigore nella scuola riceve un
+**invito** (`memberships.invited_at`), in vigore solo quando la persona lo accetta dopo l'accesso
+(`/me/invitations`); la riga non si cancella, si accetta o si rifiuta con la data. L'account creato
+ora dalla scuola ha il ruolo subito: lì nessun dato attraversa il confine. I docenti leggono
+studenti, famiglie e iscrizioni delle classi che tengono oggi, le assenze giorno per giorno.
+
+**Scartato.** Un invito anche per gli account nuovi (migliaia di genitori con un clic in più senza
+guadagno); il legame solo per codice fiscale al primo accesso SPID o CIE (dipende da SEC-1 e lascia
+fuori chi entra con la password); mostrare alla scuola che un ruolo è in attesa (sarebbe di nuovo
+l'oracolo).

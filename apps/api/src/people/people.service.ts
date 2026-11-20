@@ -22,6 +22,7 @@ import {
   guardianships,
   memberships,
   students,
+  type TenantTransaction,
   users,
 } from '@registro/db';
 import {
@@ -36,11 +37,14 @@ import {
   rolesWith,
 } from '@registro/domain';
 import { hashPassword } from 'better-auth/crypto';
-import { and, asc, eq, gte, inArray, isNull, lte, or } from 'drizzle-orm';
+import { and, asc, eq, gte, inArray, isNull, lte, or, type SQL, sql } from 'drizzle-orm';
 import {
   ADMIN_ROLES,
+  classesKeptOn,
   hasCapability,
+  isAdmin,
   requireAnyRole,
+  requireClassRegisterAccess,
   STAFF_ADMIN_ROLES,
   STAFF_ROLES,
   todayInItaly,
@@ -48,7 +52,11 @@ import {
 import { SchoolActions } from '../common/actions';
 import { badRequest, forbidden, notFound, unprocessable } from '../common/api-errors';
 import { AUTH_DATABASE } from '../common/tokens';
+import { invitationFor } from '../invitations/invitations';
 import type { SchoolContext } from '../school-context/school-context';
+
+/** The name this school wrote for the member (SEC-8); the account's for rows before it. */
+const memberName = sql<string>`coalesce(${memberships.displayName}, ${users.displayName})`;
 
 /** The personnel may get the school's own password; families sign in with SPID or CIE. */
 const PASSWORD_ROLES = new Set(rolesWith('staff.member'));
@@ -60,21 +68,57 @@ export class PeopleService {
     @Inject(AUTH_DATABASE) private readonly authDb: Database,
   ) {}
 
+  /**
+   * Every member for who runs the records; for a teacher (SEC-9) the personnel and the students
+   * and guardians of the classes whose register they keep today, nobody else.
+   */
   listMembers(ctx: SchoolContext): Promise<Member[]> {
     requireAnyRole(ctx, STAFF_ROLES);
-    return this.actions.read(ctx, (tx) =>
-      tx
+    return this.actions.read(ctx, async (tx) => {
+      let scope: SQL | undefined;
+      if (!isAdmin(ctx)) {
+        const families = await familyUsersOf(tx, await this.studentsKept(tx, ctx));
+        scope = or(
+          inArray(memberships.role, [...PASSWORD_ROLES]),
+          families.length
+            ? and(
+                inArray(memberships.role, ['student', 'guardian']),
+                inArray(memberships.userId, families),
+              )
+            : undefined,
+        );
+      }
+      return tx
         .select({
           membershipId: memberships.id,
           userId: users.id,
-          displayName: users.displayName,
+          displayName: memberName,
           email: users.email,
           role: memberships.role,
         })
         .from(memberships)
         .innerJoin(users, eq(users.id, memberships.userId))
-        .orderBy(asc(users.displayName)),
-    );
+        .where(scope)
+        .orderBy(asc(memberName));
+    });
+  }
+
+  /** The students enrolled today in the classes whose register this teacher keeps today. */
+  private async studentsKept(tx: TenantTransaction, ctx: SchoolContext): Promise<string[]> {
+    const today = todayInItaly();
+    const classes = [...(await classesKeptOn(tx, ctx, today))];
+    if (classes.length === 0) return [];
+    const rows = await tx
+      .select({ studentId: enrollments.studentId })
+      .from(enrollments)
+      .where(
+        and(
+          inArray(enrollments.classGroupId, classes),
+          lte(enrollments.startsOn, today),
+          or(isNull(enrollments.endsOn), gte(enrollments.endsOn, today)),
+        ),
+      );
+    return [...new Set(rows.map((r) => r.studentId))];
   }
 
   /** The personnel only (teachers, ATA, presidenza, referents): no families, no students. */
@@ -85,32 +129,39 @@ export class PeopleService {
         .select({
           membershipId: memberships.id,
           userId: users.id,
-          displayName: users.displayName,
+          displayName: memberName,
           email: users.email,
           role: memberships.role,
         })
         .from(memberships)
         .innerJoin(users, eq(users.id, memberships.userId))
         .where(inArray(memberships.role, [...PASSWORD_ROLES]))
-        .orderBy(asc(users.displayName)),
+        .orderBy(asc(memberName)),
     );
   }
 
   /**
    * Adds a person with a role. The person may already exist (a parent with children in two
    * schools): they are found by email on the auth connection, which sees accounts but no school
-   * data; the role itself is written under RLS for this school.
+   * data; the role itself is written under RLS for this school. An account that existed before
+   * and has no role here takes the role only once it accepts the invitation (SEC-8); the answer
+   * is the same either way, and the name is the one this school wrote.
    */
   async addMember(
     ctx: SchoolContext,
     input: AddMember,
   ): Promise<{ userId: string; membershipId: string }> {
-    const userId = await this.prepareMember(ctx, input);
+    const { userId, created } = await this.prepareMemberAccount(ctx, input);
     const membershipId = newId('membership');
     await this.actions.write(ctx, async (tx) => {
-      await tx
-        .insert(memberships)
-        .values({ id: membershipId, schoolId: ctx.schoolId, userId, role: input.role });
+      await tx.insert(memberships).values({
+        id: membershipId,
+        schoolId: ctx.schoolId,
+        userId,
+        role: input.role,
+        displayName: input.displayName,
+        invitedAt: await invitationFor(tx, userId, created),
+      });
       return {
         result: null,
         record: {
@@ -130,6 +181,17 @@ export class PeopleService {
    * them in one, so it is all or nothing.
    */
   async prepareMember(ctx: SchoolContext, input: AddMember): Promise<Id<'user'>> {
+    return (await this.prepareMemberAccount(ctx, input)).userId;
+  }
+
+  /**
+   * As `prepareMember`, and whether the account was created now: the caller writes the role in
+   * force for a new account, an invitation for one that existed (`invitationFor`, SEC-8).
+   */
+  async prepareMemberAccount(
+    ctx: SchoolContext,
+    input: AddMember,
+  ): Promise<{ userId: Id<'user'>; created: boolean }> {
     requireAnyRole(ctx, ADMIN_ROLES);
     if (!mayGrantRole(ctx.effectiveRoles, input.role))
       throw forbidden(
@@ -146,11 +208,11 @@ export class PeopleService {
     if (input.taxCode && !taxCode)
       throw badRequest('invalid_tax_code', 'Codice fiscale non valido.');
 
-    const userId = await this.findOrCreateUser({ ...input, taxCode });
+    const { id: userId, created } = await this.findOrCreateUser({ ...input, taxCode });
     // Nobody gives a role to themselves but the principal, who answers for the whole school.
     if (userId === ctx.userId && !ctx.effectiveRoles.includes('principal'))
       throw forbidden('not_for_yourself', 'Un ruolo non si assegna a sé stessi.');
-    return userId;
+    return { userId, created };
   }
 
   /**
@@ -173,7 +235,7 @@ export class PeopleService {
       .where(eq(users.taxCode, taxCode));
     const userId =
       (known?.id as Id<'user'> | undefined) ??
-      (await this.findOrCreateUser({ ...input, email: input.email.toLowerCase(), taxCode }));
+      (await this.findOrCreateUser({ ...input, email: input.email.toLowerCase(), taxCode })).id;
     if (userId === ctx.userId)
       throw forbidden('not_for_yourself', 'Un ruolo non si assegna a sé stessi.');
     return userId;
@@ -196,9 +258,10 @@ export class PeopleService {
     if (!student) throw notFound('student_not_found', 'Studente inesistente.');
     if (student.userId)
       throw unprocessable('student_has_account', 'Lo studente ha già un account collegato.');
-    const userId = await this.prepareMember(ctx, {
+    const displayName = input.displayName ?? `${student.givenName} ${student.familyName}`;
+    const { userId, created } = await this.prepareMemberAccount(ctx, {
       email: input.email,
-      displayName: input.displayName ?? `${student.givenName} ${student.familyName}`,
+      displayName,
       role: 'student',
     });
     return this.actions.write(ctx, async (tx) => {
@@ -218,10 +281,16 @@ export class PeopleService {
           'account_has_other_roles',
           'Questo account ha già un altro ruolo nella scuola: lo studente ne usa uno suo.',
         );
+      // An account that existed elsewhere is invited: the student accepts after signing in.
       if (roles.length === 0)
-        await tx
-          .insert(memberships)
-          .values({ id: newId('membership'), schoolId: ctx.schoolId, userId, role: 'student' });
+        await tx.insert(memberships).values({
+          id: newId('membership'),
+          schoolId: ctx.schoolId,
+          userId,
+          role: 'student',
+          displayName,
+          invitedAt: await invitationFor(tx, userId, created),
+        });
       await tx.update(students).set({ userId }).where(eq(students.id, studentId));
       return {
         result: { studentId, userId },
@@ -276,7 +345,7 @@ export class PeopleService {
     const taxCode = input.taxCode ? normalizeTaxCode(input.taxCode) : null;
     if (input.taxCode && !taxCode)
       throw badRequest('invalid_tax_code', 'Codice fiscale non valido.');
-    const userId = await this.findOrCreateUser({
+    const { id: userId, created } = await this.findOrCreateUser({
       email: input.email,
       displayName: input.displayName,
       role: 'principal',
@@ -300,12 +369,15 @@ export class PeopleService {
             outgoing.map((m) => m.id),
           ),
         );
+      // A principal with an account elsewhere accepts the school after signing in (SEC-8).
       await tx.insert(memberships).values({
         id: membershipId,
         schoolId: ctx.schoolId,
         userId,
         role: 'principal',
         startsOn: input.from,
+        displayName: input.displayName,
+        invitedAt: await invitationFor(tx, userId, created),
       });
       return {
         result: null,
@@ -352,10 +424,16 @@ export class PeopleService {
     return Boolean(account);
   }
 
+  /**
+   * Every student for who runs the records; for a teacher (SEC-9) the students of the classes
+   * whose register they keep today: an empty list without a post or a substitution.
+   */
   listStudents(ctx: SchoolContext): Promise<Student[]> {
     requireAnyRole(ctx, STAFF_ROLES);
-    return this.actions.read(ctx, (tx) =>
-      tx
+    return this.actions.read(ctx, async (tx) => {
+      const kept = isAdmin(ctx) ? null : await this.studentsKept(tx, ctx);
+      if (kept && kept.length === 0) return [];
+      return tx
         .select({
           id: students.id,
           givenName: students.givenName,
@@ -363,8 +441,9 @@ export class PeopleService {
           birthDate: students.birthDate,
         })
         .from(students)
-        .orderBy(asc(students.familyName), asc(students.givenName)),
-    );
+        .where(kept ? inArray(students.id, kept) : undefined)
+        .orderBy(asc(students.familyName), asc(students.givenName));
+    });
   }
 
   createStudent(ctx: SchoolContext, input: CreateStudent): Promise<CreatedResponse> {
@@ -387,8 +466,10 @@ export class PeopleService {
   ): Promise<Enrollment[]> {
     requireAnyRole(ctx, STAFF_ROLES);
     return this.actions
-      .read(ctx, (tx) =>
-        tx
+      .read(ctx, async (tx) => {
+        // Who runs the records, or who keeps the register of the class that day (SEC-9).
+        await requireClassRegisterAccess(tx, ctx, classGroupId, date);
+        return tx
           .select()
           .from(enrollments)
           .innerJoin(students, eq(students.id, enrollments.studentId))
@@ -399,8 +480,8 @@ export class PeopleService {
               or(isNull(enrollments.endsOn), gte(enrollments.endsOn, date)),
             ),
           )
-          .orderBy(asc(students.familyName), asc(students.givenName)),
-      )
+          .orderBy(asc(students.familyName), asc(students.givenName));
+      })
       .then((rows) =>
         rows.map(({ enrollments: e, students: s }) => ({
           id: e.id,
@@ -500,27 +581,37 @@ export class PeopleService {
     });
   }
 
+  /**
+   * The account of this email, or a new one. An existing account is never compared with what this
+   * school wrote (SEC-8): its name, its tax code and whether it exists stay out of the answer, and
+   * nothing of it is changed. The tax code and the password are written on a new account only.
+   */
   private async findOrCreateUser(
     input: Omit<AddMember, 'taxCode'> & { taxCode: string | null },
-  ): Promise<Id<'user'>> {
-    const [existing] = await this.authDb.select().from(users).where(eq(users.email, input.email));
-    if (existing) {
-      if (input.taxCode && existing.taxCode && existing.taxCode !== input.taxCode) {
-        throw badRequest(
-          'tax_code_mismatch',
-          'Esiste già una persona con questa email ma un altro codice fiscale.',
-        );
-      }
-      return existing.id as Id<'user'>;
-    }
+  ): Promise<{ id: Id<'user'>; created: boolean }> {
+    const [existing] = await this.authDb
+      .select({ id: users.id })
+      .from(users)
+      .where(eq(users.email, input.email));
+    if (existing) return { id: existing.id as Id<'user'>, created: false };
     const userId = newId('user');
     const passwordHash = input.password ? await hashPassword(input.password) : null;
+    // A tax code another account already has is not written (SEC-8): a refusal would tell this
+    // school that the code exists on the platform. The identity check at the first SPID or CIE
+    // access decides who the person is.
+    const [taken] = input.taxCode
+      ? await this.authDb
+          .select({ id: users.id })
+          .from(users)
+          .where(eq(users.taxCode, input.taxCode))
+          .limit(1)
+      : [];
     await this.authDb.transaction(async (tx) => {
       await tx.insert(users).values({
         id: userId,
         email: input.email,
         displayName: input.displayName,
-        taxCode: input.taxCode,
+        taxCode: taken ? null : input.taxCode,
       });
       if (passwordHash) {
         await tx.insert(authAccounts).values({
@@ -532,6 +623,22 @@ export class PeopleService {
         });
       }
     });
-    return userId;
+    return { id: userId, created: true };
   }
+}
+
+/** The accounts of these students and of their guardians: who of the families a teacher sees. */
+async function familyUsersOf(tx: TenantTransaction, studentIds: string[]): Promise<string[]> {
+  if (studentIds.length === 0) return [];
+  const own = await tx
+    .select({ userId: students.userId })
+    .from(students)
+    .where(inArray(students.id, studentIds));
+  const guardians = await tx
+    .select({ userId: guardianships.userId })
+    .from(guardianships)
+    .where(inArray(guardianships.studentId, studentIds));
+  return [
+    ...new Set([...own, ...guardians].map((r) => r.userId).filter((u): u is string => u !== null)),
+  ];
 }

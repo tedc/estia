@@ -3,7 +3,7 @@
 - Priorità: P1
 - Area: Sicurezza › Autorizzazione
 - Livello: media
-- Chi: —
+- Chi: agente del gruppo «authz» (20/11)
 - File: gli elenchi `apps/api/src/people/people.service.ts` (`listMembers` righe 62-77, `listStudents`
   righe 355-368), `STAFF_ROLES` in `apps/api/src/common/access.ts` (riga 20, `standingSubstitution` righe
   69-91 e 208-216), le assenze `apps/api/src/register/register.service.ts` (`listAttendance` righe 482-506),
@@ -29,3 +29,18 @@ Fatto quando:
 3. In `listAttendance` ogni data del periodo è controllata: con una supplenza il periodo si restringe al
    giorno della supplenza, con una cattedra alle date della cattedra.
 4. Il join sulle iscrizioni tiene conto di `startsOn` e `endsOn`.
+
+Fatto il 20/11 (gruppo «authz», da integrare): in `apps/api/src/people/people.service.ts`
+`listStudents` e `listMembers` restano interi per `register.admin` e per un docente si restringono
+alle classi di cui tiene il registro oggi (`classesKeptOn` in `apps/api/src/common/access.ts`:
+cattedre valide e supplenze del giorno; i membri del personale restano tutti), `listClassEnrollments`
+chiede `requireClassRegisterAccess` alla data; `listStudyGroupMembers`
+(`apps/api/src/structure/structure.service.ts`) è intero per chi insegna nel gruppo, filtrato sulle
+classi per gli altri docenti. La webapp carica `/staff-members` per chi non è dell'ufficio
+(`apps/web/src/components/session.tsx`). `listAttendance` controlla ogni data
+(`registerDaysIn` e `inSpans`: date delle cattedre nell'anno, giorni delle supplenze) e il join sulle
+iscrizioni tiene conto di `startsOn` ed `endsOn`. Test `apps/api/src/people/sec-9.e2e.test.ts`.
+
+Resta aperto: `listGrades` (`GET /classes/:id/grades`) ha lo stesso join senza date sulle iscrizioni e
+controlla solo la data di oggi; altre letture per classe (note, lezioni, appelli di evacuazione) vanno
+riviste con la stessa regola giorno per giorno.

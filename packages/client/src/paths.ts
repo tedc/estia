@@ -5854,6 +5854,43 @@ export interface Paths {
       }>;
     };
   };
+  '/me/invitations': {
+    get: {
+      operationId: 'InvitationsController_list';
+      path: Record<string, never>;
+      query: Record<string, never>;
+      body: never;
+      response: Array<{
+        membershipId: string;
+        schoolId: string;
+        schoolName: string;
+        role: 'principal' | 'vice_principal' | 'teacher' | 'class_coordinator' | 'secretary' | 'guardian' | 'student' | 'ds_collaborator' | 'dsga' | 'admin_assistant_students' | 'admin_assistant_staff' | 'technical_assistant' | 'school_assistant' | 'digital_animator' | 'civics_referent' | 'inclusion_referent' | 'pcto_referent' | (string & {});
+        invitedAt: string;
+      }>;
+    };
+  };
+  '/me/invitations/{id}/accept': {
+    post: {
+      operationId: 'InvitationsController_accept';
+      path: {
+        id: string;
+      };
+      query: Record<string, never>;
+      body: never;
+      response: unknown;
+    };
+  };
+  '/me/invitations/{id}/decline': {
+    post: {
+      operationId: 'InvitationsController_decline';
+      path: {
+        id: string;
+      };
+      query: Record<string, never>;
+      body: never;
+      response: unknown;
+    };
+  };
   '/me/meeting-slots': {
     get: {
       operationId: 'MeetingsController_mySlots';

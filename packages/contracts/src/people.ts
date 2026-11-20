@@ -105,6 +105,19 @@ export const PrincipalHandoverSchema = z.object({
 /** The plesso a member of the personnel works in; null = the whole school. */
 export const SetMemberCampusSchema = z.object({ campusId: idOf('campus').nullable() });
 
+/**
+ * A role a school offered to a person who already had an account (SEC-8): it is in force only once
+ * the person accepts it after signing in. Only the signed-in person reads their invitations.
+ */
+export const InvitationSchema = z.object({
+  membershipId: z.string(),
+  schoolId: z.string(),
+  schoolName: z.string(),
+  role: RoleSchema,
+  invitedAt: z.string(),
+});
+export type Invitation = z.infer<typeof InvitationSchema>;
+
 export type AddMember = z.infer<typeof AddMemberSchema>;
 export type SetMemberCampus = z.infer<typeof SetMemberCampusSchema>;
 export type PrincipalHandover = z.infer<typeof PrincipalHandoverSchema>;
