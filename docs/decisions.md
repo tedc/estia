@@ -3858,3 +3858,29 @@ si fa da dentro con `POST /attachments`; da fuori si salva il file e lo si alleg
 strumento: servirebbe una migrazione); un permesso nuovo per allegare da fuori (cambierebbe il
 vincolo dei permessi); fasce della scuola nel registro (da decidere con l'umano: oggi le sceglie
 il docente, con valori iniziali modificabili).
+
+## 2026-11-20 — «Supplenze» da sola e collegata: lo stesso motore del registro (TOOL-2)
+
+**Come.** Il cruscotto da solo usa `coverDay()` (`packages/domain/src/cover-day.ts`): gli stessi
+passi di `CoverService.dashboardIn` su dati semplici (orario della settimana, docenti, ore a
+disposizione con i tipi della scuola, assenze e classi fuori del giorno, scelte fatte). I pezzi che
+prima stavano solo nell'API ora sono nel dominio e li usano tutti e due: che cosa lasciano di
+un'ora le lezioni di un docente (`teacherHourState`), se un compresente tiene la classe
+(`coTeacherCovers`), dove è il docente attorno all'ora (`hourPosition`); classifica, motivi e ore
+contese restano `rankCandidates`, `coverReasons`, `contestedHours`, con i criteri della scuola come
+parametro. Lo strumento importa i file con le regole del registro (`parseTimetableRow`,
+`timetableClashes`, le colonne `TIMETABLE_COLUMNS`; le righe di sostegno sono in compresenza e
+contano solo per il docente) e un JSON con versione (`estia-supplenze-scuola`, chiavi italiane).
+Le app degli strumenti importano i file del dominio per percorso (`@registro/domain/src/cover-day`),
+non l'indice, che porta `node:crypto` nel browser.
+
+**Collegata.** `GET /client/cover` dà il cruscotto del registro (`dashboardIn`, senza motivi delle
+assenze, in `audit_log` come `client.cover.read`) a chi ha `substitutions.read` e un ruolo della
+presidenza; lo strumento lo mostra con le stesse righe e gli stessi fogli, in sola lettura, e
+manda a nominare nel registro («Nomina nel registro»). La presidenza può collegare solo
+«Supplenze» (`mayConnectTool`, `PRESIDENZA_TOOL_SCOPES`); un docente qualunque strumento.
+
+**Rinviato.** Le proposte di supplenza dallo strumento al registro (`substitution_proposals.write`
+non apre ancora una rotta: servono una tabella delle proposte e la conferma nel cruscotto); il
+foglio dei collaboratori scolastici dello strumento non ha la «classe vigilata da» (è del
+registro, SUB-9).

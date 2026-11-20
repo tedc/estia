@@ -22,6 +22,8 @@ import { ApiClientsService } from './client-access/api-clients.service';
 import { ClientActions } from './client-access/client-actions';
 import { ClientApiController } from './client-access/client-api.controller';
 import { ClientApiService } from './client-access/client-api.service';
+import { ClientCoverController } from './client-access/client-cover.controller';
+import { ClientCoverService } from './client-access/client-cover.service';
 import { ClientTokenGuard } from './client-access/client-token.guard';
 import { OAuthController } from './client-access/oauth.controller';
 import { OAuthService } from './client-access/oauth.service';
@@ -233,6 +235,7 @@ export class AppModule implements OnApplicationShutdown {
         ApiClientsController,
         OAuthController,
         ClientApiController,
+        ClientCoverController,
         GradeProposalsController,
         StudentsController,
         StudentAnnualMinutesController,
@@ -337,6 +340,7 @@ export class AppModule implements OnApplicationShutdown {
         ApiClientsService,
         OAuthService,
         ClientApiService,
+        ClientCoverService,
         GradeProposalsService,
         SchoolActions,
         StructureService,

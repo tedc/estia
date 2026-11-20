@@ -31,13 +31,25 @@ describe('Supplenze', () => {
     expect(render(<ConnectedPage />)).toContain('Collegamento al registro');
   });
 
-  it('saves and opens its own files', () => {
-    const text = serializeDocument(
-      wrapDocument(substitutionsFile, { title: 'Supplenze di lunedì' }),
-    );
+  it('saves and opens its own files, and opens the files of version 1 migrated', () => {
+    const work = { ...substitutionsFile.empty(), title: 'Supplenze di lunedì' };
+    const text = serializeDocument(wrapDocument(substitutionsFile, work));
     expect(readDocument(substitutionsFile, text)).toMatchObject({
       ok: true,
-      document: { tool: 'substitutions', version: 1, data: { title: 'Supplenze di lunedì' } },
+      migrated: false,
+      document: { tool: 'substitutions', version: 2, data: { title: 'Supplenze di lunedì' } },
+    });
+    const old = JSON.stringify({
+      format: 'estia-tool',
+      tool: 'substitutions',
+      version: 1,
+      savedAt: '2026-11-19T08:00:00.000Z',
+      data: { title: 'Vecchio lavoro' },
+    });
+    expect(readDocument(substitutionsFile, old)).toMatchObject({
+      ok: true,
+      migrated: true,
+      document: { version: 2, data: { title: 'Vecchio lavoro', days: {} } },
     });
   });
 });

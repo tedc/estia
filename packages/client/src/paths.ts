@@ -2815,6 +2815,123 @@ export interface Paths {
       }>;
     };
   };
+  '/client/cover': {
+    get: {
+      operationId: 'ClientCoverController_dashboard';
+      path: Record<string, never>;
+      query: {
+        date?: string;
+        campusId?: string;
+      };
+      body: never;
+      response: {
+        date: string;
+        covered: Array<{
+          teachingId: string;
+          classGroupId: string;
+          className: string;
+          subjectId: string;
+          subjectName: string;
+          slot: number;
+          durationMinutes: number;
+          absentTeacherId: string;
+          absentTeacherName: string;
+          substitutionId: string;
+          substituteId: string;
+          substituteName: string;
+          seenAt: string | null;
+          kind: string;
+          movedSlot: number | null;
+          paperSignature: {
+            id: string;
+            recordedAt: string;
+            recordedBy: string;
+          } | null;
+          lessonSignedAt: string | null;
+          progress: {
+            seen: string | null;
+            signed: string | null;
+            askAcknowledgement: boolean;
+            askLessonSignature: boolean;
+            signOnSheet: boolean;
+          };
+        }>;
+        sheetSignatures: boolean;
+        resolved: Array<{
+          teachingId: string;
+          classGroupId: string;
+          className: string;
+          subjectId: string;
+          subjectName: string;
+          slot: number;
+          durationMinutes: number;
+          absentTeacherId: string;
+          absentTeacherName: string;
+          kind: 'late_entry' | 'early_exit' | (string & {});
+          classEventId: string;
+          noticeId: string | null;
+        }>;
+        classChanges: Array<{
+          classEventId: string;
+          classGroupId: string;
+          className: string;
+          campusId: string | null;
+          kind: 'late_entry' | 'early_exit' | (string & {});
+          fromSlot: number;
+          toSlot: number;
+          atSlot: number;
+        }>;
+        uncovered: Array<{
+          teachingId: string;
+          classGroupId: string;
+          className: string;
+          subjectId: string;
+          subjectName: string;
+          slot: number;
+          durationMinutes: number;
+          absentTeacherId: string;
+          absentTeacherName: string;
+          contested: boolean;
+          supervision?: {
+            id: string;
+            name: string;
+            at: string;
+          } | null;
+          supportPost: boolean;
+          candidates: Array<{
+            teacherId: string;
+            displayName: string;
+            available: boolean;
+            availableType: {
+              id: string;
+              name: string;
+            } | null;
+            owedMinutes: number;
+            substitutionsThisMonth: number;
+            teachesClass: boolean;
+            freed: boolean;
+            sameSection: boolean;
+            atSchool: boolean;
+            campusChange: boolean;
+            checkCampus: boolean;
+            supportTeacher: boolean;
+            supportInClass: boolean;
+            followedStudentAbsent: boolean;
+            reasons: Array<string>;
+          }>;
+          anticipations: Array<{
+            teacherId: string;
+            displayName: string;
+            teachingId: string;
+            subjectName: string;
+            movedSlot: number;
+          }>;
+          lateEntry: boolean;
+          earlyExit: boolean;
+        }>;
+      };
+    };
+  };
   '/client/disconnect': {
     post: {
       operationId: 'ClientApiController_disconnect';

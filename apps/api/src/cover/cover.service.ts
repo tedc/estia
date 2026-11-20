@@ -39,10 +39,13 @@ import {
   classChangeSlot,
   classDayChanges,
   contestedHours,
+  coTeacherCovers,
   coverReasons,
   entriesOn,
   followedStudentsAway,
+  type HourState,
   hourBankBalance,
+  hourPosition,
   isoWeekday,
   newId,
   openOwedMinutes,
@@ -50,6 +53,7 @@ import {
   rankCandidates,
   rolesWith,
   sheetHasSignatures,
+  teacherHourState,
 } from '@registro/domain';
 import { and, asc, eq, gte, inArray, isNull, lte, or } from 'drizzle-orm';
 import { classDayStatus } from '../calendar/school-calendar';
@@ -79,12 +83,6 @@ import { activeTypeOf, rowsOf } from './availability-types.service';
 
 type Absence = typeof staffAbsences.$inferSelect;
 type DayPlan = Awaited<ReturnType<CoverService['dayPlan']>>;
-/**
- * What a teacher's own lessons leave of an hour: none (`free`), all with their class away
- * (`freed`), support lessons whose followed students are all away (`followed`), a support lesson
- * in the class to cover (`in_class`), or a lesson to keep (`busy`).
- */
-type HourState = 'free' | 'freed' | 'followed' | 'in_class' | 'busy';
 
 /** Standing absences that include `date`. */
 export async function absencesOn(tx: TenantTransaction, date: string): Promise<Absence[]> {
@@ -532,19 +530,8 @@ export class CoverService {
             sameSection: (plan.sections.get(t.id) ?? new Set()).has(
               `${cls.schoolYearId}:${cls.section}`,
             ),
-            // At school before the hour, or teaching right after it (they come in an hour early).
-            atSchool: present.some((l) => l.slot < entry.slot || l.slot === entry.slot + 1),
-            campusChange: present.some(
-              (l) =>
-                Math.abs(l.slot - entry.slot) === 1 &&
-                l.campusId !== null &&
-                cls.campusId !== null &&
-                l.campusId !== cls.campusId,
-            ),
-            // Teaches in more plessi and has no lesson next to the hour: they may be elsewhere.
-            checkCampus:
-              (campusesOf.get(t.id)?.size ?? 0) > 1 &&
-              !present.some((l) => Math.abs(l.slot - entry.slot) === 1),
+            // At school around the hour, a change of plesso next to it, or where are they?
+            ...hourPosition(present, entry.slot, cls.campusId, campusesOf.get(t.id)?.size ?? 0),
             supportTeacher: plan.supportTeachers.has(t.id),
             supportInClass: state === 'in_class',
             followedStudentAbsent: state === 'followed',
@@ -925,11 +912,11 @@ export class CoverService {
         ),
       date,
     );
-    return others.some(
-      (o) =>
-        o.teachingId !== teachingId &&
-        !absentAt(o.teacherId, slot) &&
-        (o.kind === 'support') === absent.supportPost,
+    return coTeacherCovers(
+      others.map((o) => ({ ...o, support: o.kind === 'support' })),
+      teachingId,
+      (teacherId) => absentAt(teacherId, slot),
+      absent.supportPost,
     );
   }
 
@@ -941,25 +928,14 @@ export class CoverService {
     slot: number,
     classToCover: string,
   ): Promise<HourState> {
-    const here = (plan.lessons.get(teacherId) ?? []).filter((l) => l.slot === slot);
-    if (here.length === 0) return 'free';
-    const states: HourState[] = [];
-    for (const l of here)
-      states.push(
-        l.away
-          ? 'freed'
-          : l.kind !== 'support'
-            ? 'busy'
-            : (await followedAway(l.classGroupId, slot))
-              ? 'followed'
-              : l.classGroupId === classToCover
-                ? 'in_class'
-                : 'busy',
-      );
-    if (states.includes('busy')) return 'busy';
-    if (states.every((s) => s === 'freed')) return 'freed';
-    if (states.every((s) => s === 'freed' || s === 'followed')) return 'followed';
-    return 'in_class';
+    const here = [];
+    for (const l of (plan.lessons.get(teacherId) ?? []).filter((l) => l.slot === slot)) {
+      const support = l.kind === 'support';
+      // Only a support lesson still on asks whether its followed students are all away.
+      const followed = !l.away && support && (await followedAway(l.classGroupId, slot));
+      here.push({ classGroupId: l.classGroupId, support, away: l.away, followedAway: followed });
+    }
+    return teacherHourState(here, classToCover);
   }
 
   /**

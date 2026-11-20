@@ -104,7 +104,8 @@ export default function ConnectToolPage() {
           Apri il collegamento dallo strumento («Collega al registro»): manca qualcosa
           nell’indirizzo, o lo strumento non usa PKCE con S256.
         </Empty>
-      ) : !can.teacher ? (
+      ) : !can.teacher && !can.presidenza ? (
+        // The presidenza may connect «Supplenze» (TOOL-2): the API says which tools.
         <Empty title="Solo un docente collega uno strumento.">
           Entra con il tuo accesso da docente e riapri il collegamento.
         </Empty>

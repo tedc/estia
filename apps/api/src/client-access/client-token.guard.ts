@@ -20,6 +20,7 @@ import {
   hashClientSecret,
   type Id,
   isSignInMethod,
+  mayConnectTool,
   schoolOfClientSecret,
   schoolSignInPolicy,
   tokenState,
@@ -90,7 +91,14 @@ export class ClientTokenGuard implements CanActivate {
       ).map((r) => r.role);
       const [school] = await tx.select({ disabled: schools.passwordDisabledRoles }).from(schools);
       const allowed = effectiveRoles(roles, method, schoolSignInPolicy(school?.disabled ?? []));
-      if (!can(allowed, 'teaching'))
+      const scopes = row.grant.scopes as ClientScope[];
+      // A teacher for any tool; the presidenza for «Supplenze» only (TOOL-2).
+      if (
+        !mayConnectTool(
+          { teaching: can(allowed, 'teaching'), presidenza: can(allowed, 'presidenza') },
+          scopes,
+        )
+      )
         throw forbidden('teaching_role_required', 'Lo strumento lavora solo per un docente.');
       await tx
         .update(clientGrants)
@@ -104,7 +112,7 @@ export class ClientTokenGuard implements CanActivate {
         effectiveRoles: allowed,
         clientId: row.grant.clientId as Id<'apiClient'>,
         grantId: row.grant.id as Id<'clientGrant'>,
-        scopes: row.grant.scopes as ClientScope[],
+        scopes,
       };
     });
     return true;

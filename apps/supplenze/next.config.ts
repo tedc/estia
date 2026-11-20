@@ -8,7 +8,12 @@ const nextConfig: NextConfig = {
   trailingSlash: true,
   basePath: process.env.NEXT_PUBLIC_BASE_PATH || undefined,
   images: { unoptimized: true },
-  transpilePackages: ['@registro/contracts', '@registro/tool-kit', '@registro/ui'],
+  transpilePackages: [
+    '@registro/contracts',
+    '@registro/domain',
+    '@registro/tool-kit',
+    '@registro/ui',
+  ],
 };
 
 export default nextConfig;
