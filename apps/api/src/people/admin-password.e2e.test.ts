@@ -16,6 +16,7 @@ import {
   AUTH_URL,
   HAS_TEST_DATABASE,
   type Harness,
+  identitySession,
   startHarness,
   WEB_ORIGIN,
 } from '../../test/harness';
@@ -195,6 +196,42 @@ describe.skipIf(!HAS_TEST_DATABASE)('no password chosen by an administrator', ()
         ),
       );
     expect(set).toBeTruthy();
+  });
+
+  it('lets the person replace an office password from their own SPID session', async () => {
+    const email = `${newId('user')}@example.test`;
+    const old = 'scelta-dalla-segreteria-tanto-tempo-fa';
+    const userId = await createPasswordUser(h.auth.db, {
+      email,
+      displayName: 'Prof.',
+      password: old,
+    });
+    await h.owner.db
+      .insert(memberships)
+      .values({ id: newId('membership'), schoolId: a.schoolId, userId, role: 'teacher' });
+    await h.owner.db
+      .update(authAccounts)
+      .set({ passwordInvalidatedAt: new Date() })
+      .where(eq(authAccounts.userId, userId));
+    const changed = await h.app.inject({
+      method: 'POST',
+      url: '/api/auth/change-password',
+      headers: {
+        origin: WEB_ORIGIN,
+        'content-type': 'application/json',
+        cookie: await identitySession(h, userId, 'spid'),
+      },
+      payload: { currentPassword: old, newPassword: 'una-password-tutta-mia' },
+    });
+    expect(changed.statusCode, changed.body).toBe(200);
+    const signIn = await h.app.inject({
+      method: 'POST',
+      url: '/api/auth/sign-in/email',
+      headers: { origin: WEB_ORIGIN, 'content-type': 'application/json' },
+      payload: { email, password: 'una-password-tutta-mia' },
+    });
+    // Before, the mark stayed: the person's own new password was refused as the office's.
+    expect(signIn.statusCode, signIn.body).toBe(200);
   });
 
   it('invites only the personnel of the school', async () => {

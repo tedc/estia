@@ -179,6 +179,60 @@ describe.skipIf(!HAS_TEST_DATABASE)('signing in with SPID through OIDC', () => {
     expect(second.callback.body).toContain('tax_code_mismatch');
   });
 
+  it('signs in the person of the codice fiscale, not whom the same identity was linked to by email', async () => {
+    // Before SEC-1 a SPID with a shared mailbox was linked to the other parent, registered
+    // without a codice; its owner is registered too, with the codice the identity carries.
+    const owner = {
+      id: newId('user'),
+      email: `${newId('user')}@example.test`,
+      taxCode: `BNCMRA${randomInt(10, 99)}A41H${randomInt(100, 999)}K`,
+    };
+    const other = { id: newId('user'), email: `${newId('user')}@example.test` };
+    const subject = `sub-${newId('user')}`;
+    await h.owner.db.insert(users).values([
+      { ...owner, displayName: 'Mario Bianchi' },
+      { ...other, displayName: 'Lucia Bianchi' },
+    ]);
+    await h.owner.db.insert(memberships).values(
+      [owner.id, other.id].map((userId) => ({
+        id: newId('membership'),
+        schoolId,
+        userId,
+        role: 'guardian' as const,
+      })),
+    );
+    await h.owner.db.insert(authAccounts).values({
+      id: newId('authAccount'),
+      userId: other.id,
+      providerId: 'spid',
+      accountId: subject,
+    });
+    idp.state.nextClaims = {
+      sub: subject,
+      fiscal_number: `TINIT-${owner.taxCode}`,
+      email: other.email,
+    };
+    const { cookie } = await signInWithSpid();
+    const me = await h.app.inject({ method: 'GET', url: '/me', headers: { cookie } });
+    expect(me.json()).toMatchObject({ user: { id: owner.id } });
+    const links = await h.auth.db
+      .select({ userId: authAccounts.userId })
+      .from(authAccounts)
+      .where(and(eq(authAccounts.providerId, 'spid'), eq(authAccounts.accountId, subject)));
+    expect(links).toEqual([{ userId: owner.id }]);
+    const [unlinked] = await h.owner.db
+      .select({ details: auditLog.details })
+      .from(auditLog)
+      .where(
+        and(
+          eq(auditLog.schoolId, schoolId),
+          eq(auditLog.action, 'identity.unlink'),
+          eq(auditLog.targetId, other.id),
+        ),
+      );
+    expect(unlinked?.details).toMatchObject({ reason: 'tax_code_of_another_person' });
+  });
+
   it('refuses a code replayed after the provider spent it', async () => {
     idp.state.nextClaims = { fiscal_number: `TINIT-${mother.taxCode}` };
     const start = await h.app.inject({

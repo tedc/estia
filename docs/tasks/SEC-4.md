@@ -43,11 +43,24 @@ Fatto il 20/11 (gruppo identity, da integrare): 1-5.
 5. `second_factor.enable`, `second_factor.disable`, `second_factor.backup_code_use`,
    `second_factor.backup_codes_regenerate` in `audit_log` di ogni scuola della persona.
 
+Revisione avversaria (20/11): con la prima versione la sola password attivava la prima app, quindi
+chi l'aveva rubata collegava il suo telefono e passava la regola. Ora la prima app si attiva con
+SPID/CIE o nei tre giorni dopo aver scelto la password da un collegamento per email
+(`403 SECOND_FACTOR_ENROLLMENT_LINK_REQUIRED`, `POST /me/second-factor/enrollment-link`, pulsante
+in `/sicurezza`); una sessione con la sola password non legge la chiave, non rifà i codici e non
+spegne il fattore (`403 SECOND_FACTOR_SESSION_REQUIRED`). Decisione in `docs/decisions.md`.
+
 Test: `packages/domain/src/sign-in.test.ts`, `apps/api/src/auth/auth.test.ts` (`sessionProof`),
 `apps/api/src/auth/second-factor.e2e.test.ts`, `apps/web/e2e/second-factor.e2e.ts` (con
 `expectAccessible`).
 
 Resta aperto:
+
+- Chi ruba la password nei tre giorni dopo l'invito può ancora collegare il suo telefono prima
+  della persona; un avviso per email all'attivazione e allo spegnimento (oggi solo `audit_log`)
+  lo renderebbe visibile subito. Serve un tipo di notifica nuovo (`notification_kind`, migrazione).
+- Attivare l'app non chiude le altre sessioni aperte con la sola password: non agiscono con i
+  ruoli che chiedono il fattore e non toccano l'app, ma restano aperte fino alla scadenza.
 
 - Chi perde telefono e codici di riserva e non ha SPID o CIE: oggi lo sblocca solo chi gestisce
   il database (`delete from auth_two_factors …`, `update users set two_factor_enabled = false`).

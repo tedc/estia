@@ -1,8 +1,16 @@
-import { auditLog, authSessions, memberships } from '@registro/db';
+import {
+  auditLog,
+  authSessions,
+  createDatabase,
+  type DatabaseHandle,
+  memberships,
+} from '@registro/db';
 import { newId } from '@registro/domain';
 import { and, eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
+  APP_URL,
+  AUTH_URL,
   as,
   HAS_TEST_DATABASE,
   type Harness,
@@ -14,6 +22,9 @@ import {
 } from '../../test/harness';
 import { addMember, error, type SchoolFixture, setUpSchool } from '../../test/school';
 import { totpNow } from '../../test/totp';
+import { loadConfig } from '../config';
+import { deliverPending, type OutgoingNotification } from '../worker/deliver';
+import { invitationIssuer } from '../worker/invitations';
 import { createPasswordUser } from './accounts';
 
 const PASSWORD = 'una-password-lunga-abbastanza';
@@ -51,6 +62,34 @@ describe.skipIf(!HAS_TEST_DATABASE)('second factor for the personnel', () => {
     await h?.close();
   });
 
+  /** The worker sends the pending invitations; the person opens the link and chooses. */
+  async function followInvitation(userId: string, password: string) {
+    const app: DatabaseHandle = createDatabase(APP_URL as string);
+    const auth: DatabaseHandle = createDatabase(AUTH_URL as string);
+    try {
+      const config = loadConfig({
+        DATABASE_URL: APP_URL,
+        AUTH_DATABASE_URL: AUTH_URL,
+        AUTH_SECRET: 'test-secret-test-secret-test-secret-123',
+        WEB_ORIGIN,
+      });
+      const sent: OutgoingNotification[] = [];
+      await deliverPending(
+        app.db,
+        { send: async (n) => void sent.push(n) },
+        { onlySchools: [s.schoolId], invitations: invitationIssuer(config, auth.db) },
+      );
+      const token = sent
+        .find((n) => n.kind === 'invitation' && n.userId === userId)
+        ?.link?.match(/reset-password\/([^?]+)/)?.[1];
+      expect(token).toBeTruthy();
+      const reset = await post('/reset-password', { token, newPassword: password });
+      expect(reset.statusCode, reset.body).toBe(200);
+    } finally {
+      await Promise.all([app.close(), auth.close()]);
+    }
+  }
+
   const post = (path: string, payload: unknown, cookie = '') =>
     h.app.inject({
       method: 'POST',
@@ -78,6 +117,25 @@ describe.skipIf(!HAS_TEST_DATABASE)('second factor for the personnel', () => {
 
   let totpUri = '';
   let backupCodes: string[] = [];
+  /** A session opened with the password before the app was turned on. */
+  let stale = '';
+
+  it('binds no authenticator app with the password alone, until a link by email', async () => {
+    stale = await passwordSession(h, office.email, PASSWORD, { secondFactor: false });
+    // Whoever stole the password would bind their own phone and pass the school's rule.
+    const refused = await post('/two-factor/enable', { password: PASSWORD }, stale);
+    expect(refused.statusCode).toBe(403);
+    expect(refused.json()).toMatchObject({ code: 'SECOND_FACTOR_ENROLLMENT_LINK_REQUIRED' });
+    // The person asks the link for themselves; a second ask waits for the first.
+    const asked = await as(h, stale, s.schoolId).post('/me/second-factor/enrollment-link', {});
+    expect(asked.statusCode, asked.body).toBe(200);
+    expect(asked.json()).toEqual({ queued: true });
+    expect(
+      (await as(h, stale, s.schoolId).post('/me/second-factor/enrollment-link', {})).json(),
+    ).toEqual({ queued: false });
+    expect((await audited('second_factor.enrollment_link')).length).toBe(1);
+    await followInvitation(office.userId, PASSWORD);
+  });
 
   it('keeps the office roles out of a password session without the second factor', async () => {
     const cookie = await passwordSession(h, office.email, PASSWORD, { secondFactor: false });
@@ -127,6 +185,23 @@ describe.skipIf(!HAS_TEST_DATABASE)('second factor for the personnel', () => {
     const context = await schoolContext(cookie);
     expect(context.json().effectiveRoles).toEqual(expect.arrayContaining(['secretary', 'teacher']));
     expect((await audited('second_factor.enable')).length).toBe(1);
+    // The mark of the link is spent with the first app.
+    expect((await post('/two-factor/enable', { password: PASSWORD }, stale)).json()).toMatchObject({
+      code: 'SECOND_FACTOR_SESSION_REQUIRED',
+    });
+  });
+
+  it('lets a session opened before with the password alone neither read nor change the app', async () => {
+    for (const path of [
+      '/two-factor/get-totp-uri',
+      '/two-factor/generate-backup-codes',
+      '/two-factor/disable',
+    ]) {
+      const response = await post(path, { password: PASSWORD }, stale);
+      expect(response.statusCode, path).toBe(403);
+      expect(response.json()).toMatchObject({ code: 'SECOND_FACTOR_SESSION_REQUIRED' });
+    }
+    expect((await audited('second_factor.disable')).length).toBe(0);
   });
 
   it('asks the code at every password sign-in, and never trusts a device', async () => {

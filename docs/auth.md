@@ -119,7 +119,8 @@ dalla segreteria di una scuola aprirebbe anche le altre scuole della persona.
   scrive la password giusta riceve `403 PASSWORD_RESET_REQUIRED` con un messaggio che dice di
   chiedere un nuovo invito; chi la sbaglia riceve la solita risposta, così il controllo non dice
   niente a chi non la conosce. Scegliere la password dall'invito toglie il segno (`password.set`
-  in `audit_log`). Come si riconoscono e perché: `docs/decisions.md` (20/11/2026).
+  in `audit_log`); lo toglie anche `POST /api/auth/change-password` fatto dalla persona in una
+  sua sessione SPID o CIE, scrivendo quella vecchia. Come si riconoscono e perché: `docs/decisions.md` (20/11/2026).
 - **Una persona già registrata altrove**: quando una scuola aggiunge un account che esisteva già e
   non aveva ruoli in quella scuola, `member.add` ha `existingAccount: true` e la persona riceve
   per email un avviso (`account_notice`, mai una preferenza): chi non se lo aspettava chiama la
@@ -150,6 +151,16 @@ cifrati con `AUTH_SECRET` in `auth_two_factors`, che solo `registro_auth` vede.
   insegna resta docente; se non resta niente, `403 second_factor_required`. `GET /me` dice
   `secondFactor: { enabled, used }` e, per scuola, `secondFactorMissing`.
 - **SPID e CIE** hanno già due fattori: chi entra così non deve aggiungere niente.
+- **La sola password non collega un'app** (`secondFactorChangeRefusal`, prima di ogni
+  `/two-factor/*` che cambia o legge il fattore): chi avesse rubato la password collegherebbe il
+  suo telefono e da lì passerebbe la regola della scuola. La prima app si attiva con SPID o CIE,
+  oppure con la password nei tre giorni dopo averla scelta da un collegamento arrivato per email
+  (l'invito; il segno `second-factor-enrollment-<userId>` in `auth_verifications`, speso alla
+  prima app). Senza: `403 SECOND_FACTOR_ENROLLMENT_LINK_REQUIRED`, e la persona chiede il
+  collegamento da `/sicurezza` (`POST /me/second-factor/enrollment-link`, `{ queued }`; in
+  `audit_log` `second_factor.enrollment_link`). Una sessione con la sola password aperta prima
+  di attivare l'app non legge la chiave (`get-totp-uri`), non rifà i codici di riserva e non
+  spegne il fattore: `403 SECOND_FACTOR_SESSION_REQUIRED`.
 - **Nessun «ricorda questo dispositivo»**: i computer della scuola sono condivisi (LIM,
   laboratori, segreteria), quindi `trustDevice` è ignorato.
 - **Registro**: `second_factor.enable`, `second_factor.disable`, `second_factor.backup_code_use`,
@@ -197,7 +208,11 @@ l'adesione formale.
   ha `member.tax_code_add` in `audit_log`.
 - **Collegamenti fatti prima di SEC-1**: un'identità già collegata alla persona (stesso gestore e
   stesso `sub`) senza codice fiscale salvato scrive il suo codice al primo accesso
-  (`identity.tax_code_bind`); da allora un codice diverso è rifiutato.
+  (`identity.tax_code_bind`); da allora un codice diverso è rifiutato. Se invece lo stesso
+  gestore e `sub` era stato collegato per sola email a un'altra persona (una casella condivisa)
+  e il codice fiscale dell'identità è di una persona registrata, quel collegamento si toglie
+  (`identity.unlink`, motivo `tax_code_of_another_person`) ed entra la persona del codice:
+  Better Auth altrimenti aprirebbe l'account a cui l'identità era già legata.
 - **Un'identità SPID e una CIE per persona** (indice unico `auth_accounts_one_identity_idx`):
   una nuova (altro gestore, altro `sub`) sostituisce la vecchia, con `identity.unlink` e
   `identity.link` in `audit_log` di ogni scuola della persona. Da provare dal vivo con AUTH-1.

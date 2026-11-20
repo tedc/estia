@@ -47,6 +47,11 @@ Fatto il 20/11 (gruppo identity, da integrare): 1-4.
 Test: `apps/api/src/people/admin-password.e2e.test.ts` (rifiuto, invito, avviso, password
 invalidata fino all'invito, inviti solo al personale) e i test esistenti aggiornati.
 
+Revisione avversaria (20/11): il cambio della password dalla sessione SPID o CIE della persona
+(`/change-password`, con quella vecchia) non toglieva il segno, e la sua password nuova era
+rifiutata come quella della segreteria. Ora lo toglie; test in
+`apps/api/src/people/admin-password.e2e.test.ts`.
+
 Resta aperto:
 
 - Dopo il rilascio ogni scuola deve premere «Invita chi non ha la password» (o l'integratore fa

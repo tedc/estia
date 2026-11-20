@@ -115,3 +115,34 @@ export function secondFactorRolesOf(roles: readonly Role[]): Role[] {
     .filter((role) => DEFAULT_SIGN_IN_POLICY[role]?.includes('password'))
     .sort();
 }
+
+/** What a person does to their own second factor (SEC-4). */
+export type SecondFactorChange =
+  /** Sets up an authenticator app for the first time. */
+  | 'enable'
+  /** Turns it off, reads its key again or makes new recovery codes. */
+  | 'manage';
+
+/**
+ * Why a session may not change the second factor, or null when it may. A password alone never
+ * binds an authenticator app nor reads one: whoever stole the password would bind their own phone
+ * and from then on pass the school's rule. So:
+ * - SPID, CIE, or a password with the code: allowed;
+ * - a password alone, to set up the first app: only within the days after the person chose the
+ *   password from a link sent to their email (`enrollmentLink`), the proof that they are the
+ *   owner of the mailbox; otherwise `enrollment_link_required` (a new link by email, or SPID/CIE);
+ * - a password alone, for anything else, or once an app is on: `second_factor_session_required`
+ *   (a session opened before the app was turned on: sign in again with the code).
+ */
+export function secondFactorChangeRefusal(input: {
+  method: SignInMethod;
+  secondFactor: unknown;
+  change: SecondFactorChange;
+  /** The person already has an authenticator app turned on. */
+  enabled: boolean;
+  enrollmentLink: boolean;
+}): 'enrollment_link_required' | 'second_factor_session_required' | null {
+  if (hasSecondFactor(input.method, input.secondFactor)) return null;
+  if (input.change === 'manage' || input.enabled) return 'second_factor_session_required';
+  return input.enrollmentLink ? null : 'enrollment_link_required';
+}

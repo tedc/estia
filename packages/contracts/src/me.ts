@@ -60,6 +60,14 @@ export const SecondFactorQrSchema = z.object({ qrRows: z.array(z.string()) });
 export type SecondFactorQrRequest = z.infer<typeof SecondFactorQrRequestSchema>;
 export type SecondFactorQr = z.infer<typeof SecondFactorQrSchema>;
 
+/**
+ * A link by email to choose the password again, asked by the person for themselves (SEC-4):
+ * after it, a session with the password may set up the first authenticator app. `queued` is
+ * false when one is already waiting to be sent.
+ */
+export const SecondFactorEnrollmentLinkSchema = z.object({ queued: z.boolean() });
+export type SecondFactorEnrollmentLink = z.infer<typeof SecondFactorEnrollmentLinkSchema>;
+
 export const SchoolContextResponseSchema = z.object({
   schoolId: z.string(),
   userId: z.string(),

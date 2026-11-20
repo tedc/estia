@@ -1,5 +1,5 @@
 import { authAccounts, type Database, users } from '@registro/db';
-import { and, eq, isNull } from 'drizzle-orm';
+import { and, eq, isNull, ne } from 'drizzle-orm';
 
 export type IdentityRefusal =
   | 'unknown_person'
@@ -20,6 +20,11 @@ export type IdentityMatch =
       userId: string;
       /** The codice fiscale was written on the person now, from a link made before SEC-1. */
       taxCodeBound: boolean;
+      /**
+       * The person this same identity (provider and subject) was linked to before SEC-1 by the
+       * email alone, although its codice fiscale is another person's: that link is removed.
+       */
+      unlinkedFrom?: string;
     }
   | { ok: false; reason: IdentityRefusal };
 
@@ -52,7 +57,31 @@ export async function matchIdentity(
     .where(eq(users.taxCode, claims.taxCode));
   if (byCode.length > 1) return { ok: false, reason: 'ambiguous_tax_code' };
   const [found] = byCode;
-  if (found) return { ok: true, email: found.email, userId: found.id, taxCodeBound: false };
+  if (found) {
+    // Better Auth signs in the owner of an identity already linked, whatever email it is told:
+    // a link made by the email alone to someone else (a mailbox shared by two parents) would
+    // open that person's account to the owner of the codice fiscale. The codice decides.
+    const unlinked =
+      claims.providerId && claims.accountId
+        ? await authDb
+            .delete(authAccounts)
+            .where(
+              and(
+                eq(authAccounts.providerId, claims.providerId),
+                eq(authAccounts.accountId, claims.accountId),
+                ne(authAccounts.userId, found.id),
+              ),
+            )
+            .returning({ userId: authAccounts.userId })
+        : [];
+    return {
+      ok: true,
+      email: found.email,
+      userId: found.id,
+      taxCodeBound: false,
+      ...(unlinked[0] ? { unlinkedFrom: unlinked[0].userId } : {}),
+    };
+  }
 
   if (!claims.email) return { ok: false, reason: 'unknown_person' };
   const [byEmail] = await authDb

@@ -7,13 +7,16 @@ import {
   users,
 } from '@registro/db';
 import {
+  hasSecondFactor,
   type IdEntity,
   isSecondFactor,
   isSignInMethod,
   newId,
   normalizeTaxCode,
   type SecondFactor,
+  type SecondFactorChange,
   type SignInMethod,
+  secondFactorChangeRefusal,
 } from '@registro/domain';
 import { APIError, betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
@@ -21,7 +24,7 @@ import { createAuthMiddleware, getSessionFromCtx } from 'better-auth/api';
 import { verifyPassword } from 'better-auth/crypto';
 import { genericOAuth } from 'better-auth/plugins/generic-oauth';
 import { twoFactor } from 'better-auth/plugins/two-factor';
-import { and, eq, isNotNull } from 'drizzle-orm';
+import { and, eq, gt, isNotNull } from 'drizzle-orm';
 import type { JsonLogger } from '../common/logger';
 import type { AppConfig } from '../config';
 import { matchIdentity } from './identity';
@@ -84,6 +87,30 @@ const PASSWORD_LINK_SECONDS = 3 * 24 * 3600;
 
 /** The code that tells the web app a password was invalidated (SEC-2): a new invitation is due. */
 export const PASSWORD_RESET_REQUIRED = 'PASSWORD_RESET_REQUIRED';
+
+/**
+ * The codes that tell a client why a session may not change the second factor (SEC-4,
+ * `secondFactorChangeRefusal`): a new link by email is due, or a sign-in with the code.
+ */
+export const SECOND_FACTOR_REFUSAL_CODES = {
+  enrollment_link_required: 'SECOND_FACTOR_ENROLLMENT_LINK_REQUIRED',
+  second_factor_session_required: 'SECOND_FACTOR_SESSION_REQUIRED',
+} as const;
+
+/**
+ * The mark, in `auth_verifications`, that the person just chose their password from a link sent
+ * to their email: for as long as the link would last, a session with that password may set up
+ * the first authenticator app (SEC-4). Not a secret: it only says when, and it is per person.
+ */
+export const ENROLLMENT_LINK_PREFIX = 'second-factor-enrollment-';
+
+/** The endpoints that set up, read or turn off the second factor, and what each one does. */
+const SECOND_FACTOR_CHANGES: Record<string, SecondFactorChange> = {
+  '/two-factor/enable': 'enable',
+  '/two-factor/disable': 'manage',
+  '/two-factor/get-totp-uri': 'manage',
+  '/two-factor/generate-backup-codes': 'manage',
+};
 
 /**
  * Better Auth on the `registro_auth` connection: sign-in happens before a school is known, so it
@@ -149,10 +176,18 @@ export function createAuth(
       },
       // The person chose the password: a password someone else had chosen no longer counts.
       onPasswordReset: async ({ user }) => {
+        await clearInvalidatedPassword(authDb, user.id);
+        // The link came by email: the person owns the mailbox, so the first authenticator app
+        // may be set up with this password for as long as the link would have lasted.
         await authDb
-          .update(authAccounts)
-          .set({ passwordInvalidatedAt: null })
-          .where(and(eq(authAccounts.userId, user.id), eq(authAccounts.providerId, 'credential')));
+          .delete(authVerifications)
+          .where(eq(authVerifications.identifier, `${ENROLLMENT_LINK_PREFIX}${user.id}`));
+        await authDb.insert(authVerifications).values({
+          id: newId('authVerification'),
+          identifier: `${ENROLLMENT_LINK_PREFIX}${user.id}`,
+          value: user.id,
+          expiresAt: new Date(Date.now() + PASSWORD_LINK_SECONDS * 1000),
+        });
         await record({ userId: user.id, action: 'password.set' });
       },
     },
@@ -175,13 +210,24 @@ export function createAuth(
     hooks: {
       before: createAuthMiddleware(async (ctx) => {
         if (ctx.path === '/sign-in/email') await refuseInvalidatedPassword(authDb, ctx.body);
+        const change = SECOND_FACTOR_CHANGES[ctx.path];
+        if (change)
+          await refuseWeakSecondFactorChange(authDb, change, await getSessionFromCtx(ctx));
         // No «trust this device»: school computers are shared (LIM, laboratories, the office).
         if (SECOND_FACTOR_PATHS.has(ctx.path) && ctx.body?.trustDevice)
           return { context: { body: { ...ctx.body, trustDevice: false } } };
       }),
       after: createAuthMiddleware(async (ctx) => {
-        if (ctx.path !== '/two-factor/generate-backup-codes') return;
         if (ctx.context.returned instanceof Error) return;
+        // A password changed by the person (from a SPID or CIE session, typing the old one): a
+        // password an office had chosen is theirs no more, so its mark goes (SEC-2).
+        if (ctx.path === '/change-password') {
+          const session = await getSessionFromCtx(ctx);
+          if (session && (await clearInvalidatedPassword(authDb, session.user.id)))
+            await record({ userId: session.user.id, action: 'password.set' });
+          return;
+        }
+        if (ctx.path !== '/two-factor/generate-backup-codes') return;
         const session = await getSessionFromCtx(ctx);
         if (session)
           await record({
@@ -206,8 +252,13 @@ export function createAuth(
         update: {
           after: async (user, context) => {
             const enabled = (user as { twoFactorEnabled?: boolean }).twoFactorEnabled;
-            if (context?.path === '/two-factor/verify-totp' && enabled)
+            if (context?.path === '/two-factor/verify-totp' && enabled) {
+              // The mark of the link is spent: a second app needs a new one.
+              await authDb
+                .delete(authVerifications)
+                .where(eq(authVerifications.identifier, `${ENROLLMENT_LINK_PREFIX}${user.id}`));
               await record({ userId: user.id, action: 'second_factor.enable' });
+            }
             if (context?.path === '/two-factor/disable' && enabled === false)
               await record({ userId: user.id, action: 'second_factor.disable' });
           },
@@ -297,6 +348,75 @@ export function sessionProof(
 }
 
 /**
+ * A session with the password alone neither binds an authenticator app nor reads or turns off
+ * one (SEC-4, `secondFactorChangeRefusal`): who stole the password would bind their own phone,
+ * or read the key of the person's. The first app is set up after a link by email, or with SPID
+ * or CIE.
+ */
+async function refuseWeakSecondFactorChange(
+  authDb: Database,
+  change: SecondFactorChange,
+  found: {
+    session: { signInMethod?: unknown; secondFactor?: unknown };
+    user: { id: string; twoFactorEnabled?: unknown };
+  } | null,
+): Promise<void> {
+  if (!found) return; // The endpoint itself answers 401.
+  const method = found.session.signInMethod;
+  if (!isSignInMethod(method))
+    throw new APIError('UNAUTHORIZED', { message: 'Sessione non valida.' });
+  const enabled = found.user.twoFactorEnabled === true;
+  const needsLink =
+    change === 'enable' && !enabled && !hasSecondFactor(method, found.session.secondFactor);
+  const refusal = secondFactorChangeRefusal({
+    method,
+    secondFactor: found.session.secondFactor,
+    change,
+    enabled,
+    enrollmentLink: needsLink ? await hasEnrollmentLink(authDb, found.user.id) : false,
+  });
+  if (!refusal) return;
+  throw new APIError('FORBIDDEN', {
+    code: SECOND_FACTOR_REFUSAL_CODES[refusal],
+    message:
+      refusal === 'enrollment_link_required'
+        ? 'Per attivare l’app con la sola password serve prima un collegamento che arriva alla tua email: chiedilo da questa pagina (o alla segreteria), oppure entra con SPID o CIE.'
+        : 'Questa sessione è entrata senza il codice dell’app: esci e rientra con il codice, oppure entra con SPID o CIE.',
+  });
+}
+
+async function hasEnrollmentLink(authDb: Database, userId: string): Promise<boolean> {
+  const [row] = await authDb
+    .select({ id: authVerifications.id })
+    .from(authVerifications)
+    .where(
+      and(
+        eq(authVerifications.identifier, `${ENROLLMENT_LINK_PREFIX}${userId}`),
+        eq(authVerifications.value, userId),
+        gt(authVerifications.expiresAt, new Date()),
+      ),
+    )
+    .limit(1);
+  return Boolean(row);
+}
+
+/** Clears the SEC-2 mark of a password chosen by an office; whether there was one. */
+async function clearInvalidatedPassword(authDb: Database, userId: string): Promise<boolean> {
+  const cleared = await authDb
+    .update(authAccounts)
+    .set({ passwordInvalidatedAt: null })
+    .where(
+      and(
+        eq(authAccounts.userId, userId),
+        eq(authAccounts.providerId, 'credential'),
+        isNotNull(authAccounts.passwordInvalidatedAt),
+      ),
+    )
+    .returning({ id: authAccounts.id });
+  return cleared.length > 0;
+}
+
+/**
  * A password someone else chose (SEC-2) no longer signs in. Who types it right is told so, and
  * that the school sends a new invitation; who types it wrong gets the usual answer, so the
  * check reveals nothing to who does not know the password.
@@ -358,6 +478,12 @@ function oidcProviders(
           accountId: typeof profile.sub === 'string' ? profile.sub : null,
         });
         if (!match.ok) throw new APIError('UNAUTHORIZED', { message: match.reason });
+        if (match.unlinkedFrom)
+          await record({
+            userId: match.unlinkedFrom,
+            action: 'identity.unlink',
+            details: { provider: id, reason: 'tax_code_of_another_person' },
+          });
         if (match.taxCodeBound)
           await record({
             userId: match.userId,

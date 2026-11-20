@@ -7,6 +7,7 @@ import {
   isSignInMethod,
   rolesWithSecondFactor,
   schoolSignInPolicy,
+  secondFactorChangeRefusal,
   secondFactorRolesOf,
 } from './sign-in';
 
@@ -29,6 +30,24 @@ describe('second factor (SEC-4)', () => {
     ).toEqual(['teacher', 'secretary']);
     expect(rolesWithSecondFactor(['teacher'], ['teacher'], false)).toEqual([]);
     expect(rolesWithSecondFactor(['principal'], [], false)).toEqual(['principal']);
+  });
+
+  it('never binds nor reads an authenticator app with the password alone', () => {
+    const refusal = (
+      method: 'password' | 'spid',
+      secondFactor: unknown,
+      change: 'enable' | 'manage',
+      enrollmentLink = false,
+      enabled = false,
+    ) => secondFactorChangeRefusal({ method, secondFactor, change, enabled, enrollmentLink });
+    expect(refusal('password', null, 'enable')).toBe('enrollment_link_required');
+    expect(refusal('password', null, 'enable', true)).toBeNull();
+    expect(refusal('password', null, 'enable', true, true)).toBe('second_factor_session_required');
+    expect(refusal('password', null, 'manage', true)).toBe('second_factor_session_required');
+    expect(refusal('password', 'totp', 'manage')).toBeNull();
+    expect(refusal('password', 'backup_code', 'enable')).toBeNull();
+    expect(refusal('spid', null, 'enable')).toBeNull();
+    expect(refusal('spid', null, 'manage')).toBeNull();
   });
 
   it('is asked only of roles that have a password', () => {

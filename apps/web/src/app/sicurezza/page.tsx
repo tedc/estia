@@ -1,6 +1,11 @@
 'use client';
 
-import { type MeResponse, MeResponseSchema, SecondFactorQrSchema } from '@registro/contracts';
+import {
+  type MeResponse,
+  MeResponseSchema,
+  SecondFactorEnrollmentLinkSchema,
+  SecondFactorQrSchema,
+} from '@registro/contracts';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { type FormEvent, useCallback, useEffect, useState } from 'react';
@@ -26,6 +31,8 @@ export default function SecurityPage() {
   const [busy, setBusy] = useState(false);
   const [setup, setSetup] = useState<Setup | null>(null);
   const [codes, setCodes] = useState<string[] | null>(null);
+  // The password alone does not bind an app: a link by email comes first (SEC-4).
+  const [needsLink, setNeedsLink] = useState(false);
 
   const load = useCallback(() => {
     api('/me', { schema: MeResponseSchema })
@@ -38,13 +45,17 @@ export default function SecurityPage() {
   }, [router]);
   useEffect(load, [load]);
 
-  async function attempt(work: () => Promise<void>, wrong: string) {
+  async function attempt(work: () => Promise<void>, wrong: string, onRefused?: () => void) {
     setBusy(true);
     setError(null);
     setNotice(null);
     try {
       await work();
     } catch (e) {
+      if (onRefused && e instanceof ApiRequestError && e.status === 403) {
+        onRefused();
+        return;
+      }
       setError(
         e instanceof ApiRequestError && (e.status === 400 || e.status === 401)
           ? wrong
@@ -58,23 +69,27 @@ export default function SecurityPage() {
   function start(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const password = String(new FormData(event.currentTarget).get('password'));
-    void attempt(async () => {
-      const result = await api<{ totpURI: string; backupCodes: string[] }>(
-        '/api/auth/two-factor/enable',
-        { method: 'POST', body: { password } },
-      );
-      const qr = await api('/me/second-factor/qr', {
-        method: 'POST',
-        body: { uri: result.totpURI },
-        schema: SecondFactorQrSchema,
-      });
-      setSetup({
-        uri: result.totpURI,
-        secret: new URL(result.totpURI).searchParams.get('secret') ?? '',
-        qrRows: qr.qrRows,
-        backupCodes: result.backupCodes,
-      });
-    }, WRONG_PASSWORD);
+    void attempt(
+      async () => {
+        const result = await api<{ totpURI: string; backupCodes: string[] }>(
+          '/api/auth/two-factor/enable',
+          { method: 'POST', body: { password } },
+        );
+        const qr = await api('/me/second-factor/qr', {
+          method: 'POST',
+          body: { uri: result.totpURI },
+          schema: SecondFactorQrSchema,
+        });
+        setSetup({
+          uri: result.totpURI,
+          secret: new URL(result.totpURI).searchParams.get('secret') ?? '',
+          qrRows: qr.qrRows,
+          backupCodes: result.backupCodes,
+        });
+      },
+      WRONG_PASSWORD,
+      () => setNeedsLink(true),
+    );
   }
 
   function confirm(event: FormEvent<HTMLFormElement>) {
@@ -89,28 +104,55 @@ export default function SecurityPage() {
     }, WRONG_CODE);
   }
 
+  function askLink() {
+    void attempt(async () => {
+      const result = await api('/me/second-factor/enrollment-link', {
+        method: 'POST',
+        body: {},
+        schema: SecondFactorEnrollmentLinkSchema,
+      });
+      setNotice(
+        result.queued
+          ? 'Ti abbiamo mandato un collegamento per email: scegli la password da lì, poi rientra e attiva l’app.'
+          : 'Un collegamento è già in partenza verso la tua email: controlla la posta.',
+      );
+    }, WRONG_PASSWORD);
+  }
+
+  // A session that entered without the code (opened before the app was on) changes nothing.
+  const enteredWithoutCode = () =>
+    setError('Questa sessione è entrata senza il codice dell’app: esci e rientra con il codice.');
+
   function disable(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const password = String(new FormData(event.currentTarget).get('password'));
-    void attempt(async () => {
-      await api('/api/auth/two-factor/disable', { method: 'POST', body: { password } });
-      setCodes(null);
-      setNotice('Secondo fattore spento. La scuola può chiederlo per il tuo ruolo.');
-      load();
-    }, WRONG_PASSWORD);
+    void attempt(
+      async () => {
+        await api('/api/auth/two-factor/disable', { method: 'POST', body: { password } });
+        setCodes(null);
+        setNotice('Secondo fattore spento. La scuola può chiederlo per il tuo ruolo.');
+        load();
+      },
+      WRONG_PASSWORD,
+      enteredWithoutCode,
+    );
   }
 
   function regenerate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const password = String(new FormData(event.currentTarget).get('password'));
-    void attempt(async () => {
-      const result = await api<{ backupCodes: string[] }>(
-        '/api/auth/two-factor/generate-backup-codes',
-        { method: 'POST', body: { password } },
-      );
-      setCodes(result.backupCodes);
-      setNotice('Nuovi codici di riserva: quelli di prima non valgono più.');
-    }, WRONG_PASSWORD);
+    void attempt(
+      async () => {
+        const result = await api<{ backupCodes: string[] }>(
+          '/api/auth/two-factor/generate-backup-codes',
+          { method: 'POST', body: { password } },
+        );
+        setCodes(result.backupCodes);
+        setNotice('Nuovi codici di riserva: quelli di prima non valgono più.');
+      },
+      WRONG_PASSWORD,
+      enteredWithoutCode,
+    );
   }
 
   if (!me && !error)
@@ -169,6 +211,25 @@ export default function SecurityPage() {
               }}
             >
               Esci e rientra
+            </button>
+          </div>
+        ) : null}
+
+        {needsLink ? (
+          <div className="callout" role="status">
+            <p>
+              Con la sola password non si collega un’app: chi l’avesse rubata collegherebbe il suo
+              telefono. Ti mandiamo un collegamento alla tua email; dopo aver scelto la password da
+              lì, rientra e attiva l’app. Se entri con SPID o CIE puoi attivarla subito.
+            </p>
+            <button
+              type="button"
+              className="btn line"
+              style={{ marginTop: 8 }}
+              disabled={busy}
+              onClick={askLink}
+            >
+              Mandami il collegamento per email
             </button>
           </div>
         ) : null}

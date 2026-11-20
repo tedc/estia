@@ -16,8 +16,8 @@ export function notificationMail(
       text: [
         'Ciao,',
         '',
-        'la scuola ti ha dato accesso al registro elettronico. Scegli la tua password da qui',
-        '(il collegamento vale tre giorni e si usa una volta sola):',
+        'ecco il collegamento per scegliere la tua password del registro elettronico (serve',
+        'anche per attivare il secondo fattore; vale tre giorni e si usa una volta sola):',
         '',
         n.link ?? webOrigin,
         '',

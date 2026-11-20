@@ -80,3 +80,27 @@ upgrade notice (SEC-19) stops the server once; starting it again works.
 ## Known gap left for SEC-16
 
 `ClientTokenGuard` (OAuth tools) re-reads roles with the consent's sign-in method but not the second factor; see the last open item of `docs/tasks/SEC-4.md`. Not changed here to avoid colliding with the SEC-16 group on that file.
+
+## Adversarial review (second agent, same branch)
+
+Commit `fix(auth): …` after the three of the builder. No migration.
+
+- **SEC-4, bootstrap**: a password-only session could set up the first authenticator app, so a
+  stolen password bound the attacker's phone. Now `/two-factor/enable` from a password-only
+  session needs the mark `second-factor-enrollment-<userId>` in `auth_verifications`, written by
+  `onPasswordReset` (the invitation link) for three days and spent by the first app; otherwise
+  `403 SECOND_FACTOR_ENROLLMENT_LINK_REQUIRED`. New `POST /me/second-factor/enrollment-link`
+  (`{ queued }`) queues an `invitation` to oneself; button in `/sicurezza`. Password-only sessions
+  also get `403 SECOND_FACTOR_SESSION_REQUIRED` on `get-totp-uri`, `generate-backup-codes`,
+  `disable` (a session opened before the app could read its key). Rule:
+  `secondFactorChangeRefusal` in `packages/domain/src/sign-in.ts`.
+  **Other groups' tests** that call `/two-factor/enable` after `choosePassword()` get the 403:
+  follow the invitation (as `second-factor.e2e.test.ts` does) or open a SPID session.
+  `apps/web/e2e/demo-school.ts` writes the mark next to the password, as the link would.
+- **SEC-1**: an identity linked before SEC-1 by email to person V, whose codice fiscale belongs
+  to registered person U, signed in as V (Better Auth picks the owner of the link). Now the link
+  to V is removed (`identity.unlink`, `tax_code_of_another_person`) and U signs in.
+- **SEC-2**: `/change-password` by the person (SPID/CIE session) now clears
+  `password_invalidated_at`; before, their own new password was refused.
+- The invitation email text now also mentions the second factor (`apps/api/src/worker/email.ts`).
+- `packages/client/src/paths.ts` regenerated again.

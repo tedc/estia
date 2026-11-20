@@ -6030,6 +6030,17 @@ export interface Paths {
       };
     };
   };
+  '/me/second-factor/enrollment-link': {
+    post: {
+      operationId: 'MeController_secondFactorEnrollmentLink';
+      path: Record<string, never>;
+      query: Record<string, never>;
+      body: never;
+      response: {
+        queued: boolean;
+      };
+    };
+  };
   '/me/second-factor/qr': {
     post: {
       operationId: 'MeController_secondFactorQr';

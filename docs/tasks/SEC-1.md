@@ -35,7 +35,20 @@ Fatto quando:
 
 Fatto il 20/11 (gruppo identity, da integrare): 1-6. Il codice fiscale decide da solo: un'identità senza codice fiscale è rifiutata (`tax_code_missing`), una persona trovata per email ma senza codice non si lega (`tax_code_not_registered`), un collegamento di prima (stesso gestore e `sub`) salva il codice al primo accesso e poi rifiuta un codice diverso. Scelta in `docs/decisions.md` (20/11): codice fiscale obbligatorio per tutti, non il collegamento in attesa. Il codice lo scrive la scuola (`POST /members` con `taxCode`, `POST /members/:userId/tax-code`, `linkStudentAccount` da `students.tax_code`), solo se è l'unica scuola della persona. Indice unico `auth_accounts_one_identity_idx` (un `spid` e un `cie`; uno nuovo sostituisce il vecchio). `identity.link`, `identity.unlink`, `identity.tax_code_bind` in `audit_log` di ogni scuola della persona. Test: `apps/api/src/auth/identity.e2e.test.ts`, `apps/api/src/auth/spid-sign-in.e2e.test.ts`, `apps/api/src/people/admin-password.e2e.test.ts`. Migrazioni 0289-0290.
 
+Revisione avversaria (20/11): un'identità già collegata per sola email a un'altra persona
+(prima di SEC-1) faceva entrare in quell'account anche quando il suo codice fiscale era di una
+persona registrata (Better Auth sceglie il titolare del collegamento, non l'email). Ora il
+collegamento sbagliato si toglie (`identity.unlink`, `tax_code_of_another_person`); test in
+`apps/api/src/auth/spid-sign-in.e2e.test.ts`.
+
 Resta aperto:
+
+- Un codice fiscale scritto dalla segreteria di una scuola su una persona di quella sola scuola
+  vale poi anche nelle scuole che la aggiungono dopo per email, senza codice: una segreteria che
+  scrivesse il codice di un terzo che controlla entrerebbe con SPID in quelle scuole. La seconda
+  scuola che dà il codice vero lo vede rifiutato (`tax_code_mismatch`); senza codice no. Da
+  decidere con l'umano (per esempio chiedere il codice a ogni scuola che aggiunge un account già
+  esistente, o farlo confermare dalla persona al primo accesso SPID).
 
 - Chi ha ruoli in più scuole e nessun codice fiscale non può riceverlo da una scuola sola (`tax_code_other_school`): serve una procedura di chi gestisce gli account (per esempio la presidenza di tutte le scuole della persona, o la persona stessa con un collegamento firmato). Da decidere con l'umano.
 - La prova dal vivo con iam-proxy-italia e un IdP di prova AgID (SEC-22, punto 2; AUTH-1): i nomi dei claim del codice fiscale vanno confermati.

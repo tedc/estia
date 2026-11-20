@@ -10,6 +10,8 @@ import {
   MyStudentSchema,
   type SchoolContextResponse,
   SchoolContextResponseSchema,
+  type SecondFactorEnrollmentLink,
+  SecondFactorEnrollmentLinkSchema,
   type SecondFactorQr,
   type SecondFactorQrRequest,
   SecondFactorQrRequestSchema,
@@ -46,6 +48,7 @@ import type { SchoolContext } from '../school-context/school-context';
 import { CurrentSchool, SchoolContextGuard } from '../school-context/school-context.guard';
 import { requireSession } from '../school-context/session';
 import { justificationChannelOf } from '../school-settings/criteria';
+import { queueEnrollmentLink } from './enrollment-link';
 
 @ApiTags('me')
 @Controller('me')
@@ -119,6 +122,20 @@ export class MeController {
     await requireSession(this.auth, request);
     const qr = qrEncode(body.uri, { errorCorrection: 'M' });
     return { qrRows: qr.ok ? qrRows(qr.code) : [] };
+  }
+
+  /**
+   * A link by email to choose my password again, so that this password may then set up my first
+   * authenticator app (SEC-4): the password alone is not enough to bind one.
+   */
+  @Post('second-factor/enrollment-link')
+  @HttpCode(200)
+  @ApiOkResponse({ schema: openApiSchema(SecondFactorEnrollmentLinkSchema) })
+  async secondFactorEnrollmentLink(
+    @Req() request: FastifyRequest,
+  ): Promise<SecondFactorEnrollmentLink> {
+    const session = await requireSession(this.auth, request);
+    return queueEnrollmentLink(this.db, session.userId);
   }
 
   /** My context in the school of the X-School-Id header, with its name and ministry code. */

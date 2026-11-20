@@ -3869,3 +3869,32 @@ disegna l'API (`POST /me/second-factor/qr`), così il segreto non va a un serviz
 `seed:dev` la scuola di prova non chiede il secondo fattore (si accende da «Parametri»); i test
 dell'API segnano la sessione come se il codice fosse stato scritto (`passwordSession`), il
 secondo fattore vero è provato in `apps/api/src/auth/second-factor.e2e.test.ts`.
+
+## 2026-11-20 — La sola password non collega l'app del secondo fattore (SEC-4, revisione)
+
+Dalla revisione avversaria di SEC-1, SEC-2 e SEC-4. Con la prima versione chi aveva rubato la
+password di una persona che non aveva ancora attivato l'app (all'inizio: tutti) la attivava sul
+suo telefono e da lì passava la regola della scuola: il secondo fattore non proteggeva proprio
+il caso per cui c'è, e in più chiudeva fuori la persona vera.
+
+**Scelto.** Una sessione con la sola password attiva la prima app solo nei tre giorni dopo che la
+persona ha scelto la password da un collegamento arrivato alla sua email (l'invito di SEC-2, che
+tutto il personale riceve dopo la migrazione 0290): la casella di posta fa da secondo canale. Fuori
+da quella finestra la persona chiede il collegamento da `/sicurezza` (lo manda la stessa coda degli
+inviti) oppure entra con SPID o CIE. Una sessione con la sola password non legge la chiave
+dell'app, non rifà i codici di riserva e non spegne il fattore. La regola è
+`secondFactorChangeRefusal` (`packages/domain/src/sign-in.ts`); il segno è una riga di
+`auth_verifications`, senza migrazione.
+
+**Scartato.** Lasciare la finestra aperta a ogni sessione (l'industria spesso lo fa, con un avviso
+per email: qui l'avviso non basta perché l'account dà poteri sui minori); un codice OTP per email
+del plugin (aggiunge un secondo fattore per email in tutti gli accessi, che non vogliamo); far
+sbloccare l'attivazione alla segreteria (la segreteria stessa ha bisogno del fattore per agire).
+Resta aperto: chi ruba la password nei tre giorni dopo l'invito può ancora collegare il suo
+telefono; la persona se ne accorge al primo accesso (le chiede un codice che non ha).
+
+**Revisione di SEC-1.** Better Auth fa entrare il titolare di un'identità già collegata
+(stesso gestore e `sub`) qualunque email gli si dica: un collegamento fatto prima di SEC-1 per
+sola email a un'altra persona apriva il suo account anche quando il codice fiscale dell'identità
+era di una persona registrata. Ora `matchIdentity` toglie quel collegamento (`identity.unlink`,
+`tax_code_of_another_person`) e fa entrare la persona del codice.
