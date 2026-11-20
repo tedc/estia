@@ -12,9 +12,9 @@ import {
   proposalState,
   redirectAllowed,
   schoolOfClientSecret,
-  teachersMayGrant,
   TOOL_KINDS,
   TOOL_SCOPES,
+  teachersMayGrant,
   tokenState,
   verifyPkce,
 } from './client-access';

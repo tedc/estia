@@ -364,7 +364,7 @@ describe.skipIf(!HAS_TEST_DATABASE)('external tools and grade proposals (PRV-2)'
     });
     expect(me.json().schoolName).toBeTruthy();
     expect(Date.parse(me.json().expiresAt)).toBeGreaterThan(Date.now());
-    const gone = await bearer('POST', '/client/disconnect', own.token);
+    const gone = await bearer('POST', '/client/disconnect', own.token, {});
     expect(gone.statusCode).toBe(200);
     expect(error(await bearer('GET', '/client/me', own.token))).toEqual([401, 'invalid_token']);
     const traces = await h.owner.db

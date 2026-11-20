@@ -20,9 +20,9 @@ import {
   type Id,
   isSignInMethod,
   mayGrantScopes,
-  teachersMayGrant,
   schoolOfClientSecret,
   schoolSignInPolicy,
+  teachersMayGrant,
   tokenState,
 } from '@registro/domain';
 import { and, eq, gte, isNull, lte, or } from 'drizzle-orm';
