@@ -28,6 +28,7 @@ COPY packages/db/package.json packages/db/
 COPY packages/client/package.json packages/client/
 COPY packages/ui/package.json packages/ui/
 COPY packages/tool-kit/package.json packages/tool-kit/
+COPY packages/test-paper/package.json packages/test-paper/
 RUN pnpm install --frozen-lockfile
 COPY tsconfig.base.json ./
 COPY packages/contracts packages/contracts

@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type {
   ClientAssessment,
+  ClientGrading,
   ClientMe,
   ClientStudent,
   CreatedProposals,
@@ -89,6 +90,22 @@ export class ClientApiService {
       return {
         result: { id: ctx.grantId },
         record: { action: 'client_grant.disconnect', targetId: ctx.grantId },
+      };
+    });
+  }
+
+  /**
+   * The school's choices a tool needs to propose grades (TOOL-4): the scale the register reads
+   * them with and whether points are kept. No person's data.
+   */
+  grading(ctx: ClientContext): Promise<ClientGrading> {
+    requireScope(ctx, 'grade_proposals.write');
+    return this.actions.act(ctx, async (tx) => {
+      const scale = await gradeScaleOf(tx);
+      const options = await clientAccessOf(tx);
+      return {
+        result: { scale, keepPoints: options.keepPoints },
+        record: { action: 'client.grading', targetId: null },
       };
     });
   }

@@ -29,6 +29,7 @@ COPY packages/db/package.json packages/db/
 COPY packages/client/package.json packages/client/
 COPY packages/ui/package.json packages/ui/
 COPY packages/tool-kit/package.json packages/tool-kit/
+COPY packages/test-paper/package.json packages/test-paper/
 
 # Build: every dependency (TypeScript, Nest CLI, SWC), then domain, contracts, db and the API.
 FROM manifests AS build

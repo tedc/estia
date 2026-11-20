@@ -1,3 +1,105 @@
+# INTEGRATION-NOTES: TOOL-4 («Verifica»), on top of TOOL-0
+
+Branch `worktree-wf_8bebf0b9-45c-3`. It contains the TOOL-0 branch (`worktree-wf_8bebf0b9-45c-1`,
+merged first) and TOOL-4. Not edited, as asked: `docs/gaps.md`, `docs/devlog.md`,
+`memory/current-task.md` (the integrator closes TOOL-0 and TOOL-4 in the gaps, adds the devlog
+lines and updates the current task). The TOOL-0 notes follow, unchanged except the migration number.
+
+## The merge of TOOL-0
+
+- **Migration renumbered**: main already had `0286_ord_2_school_levels`, `0287`, `0288`. The
+  TOOL-0 migration is now `packages/db/drizzle/0289_tool_0_client_scopes.sql` (same SQL),
+  journal entry idx 289, `packages/db/drizzle/meta/0289_snapshot.json` = main's 0288 snapshot with
+  only the `api_clients_scopes_check` value changed (new id, `prevId` = 0288). Main's
+  `0286_snapshot.json` kept. Not run against a database: `drizzle-kit generate` should report no
+  changes; check it once with the database up (`pnpm --filter @registro/db generate` or the
+  usual check) before merging.
+- `docs/decisions.md`: both 20/11 entries kept (SUB-9 and TOOL-0); the TOOL-0 entry now says 0289.
+- `docs/compliance/audit-accessibilita-2026-11-20.md`: cited the file `.demo-school.json` of the web e2e, a
+  gitignored file that exists only after a web e2e run, so `pnpm docs:check` failed on a fresh
+  checkout. Now it cites `apps/web/e2e/demo-school.ts`, which writes it.
+
+## What TOOL-4 adds
+
+- `packages/test-paper` (new, **L0, no dependencies at all**, runs in the browser): model of a
+  test (header, sections, choice incl. «solo le lettere», true/false, fill `[[word|alt]]`, match,
+  order, open, formula), points, `problemsOf`, grading (linear through the pass mark or bands,
+  step 1/½/¼; `writeGrade` writes «6½», «6+», «7-» with the scale), row A/B (seeded, stable),
+  simplified version (exercises left out, 3 options, word box, hints), correction of anonymous
+  papers («Elaborato N»), a small LaTeX for formulas (tree → MathML in the app), `**bold**`,
+  `parsePaper`/`parseGrid`/`parseCorrectedPaper` for hand-edited files, an invented sample.
+  23 unit tests; one checks every written grade against `parseGrade` of `packages/domain`
+  (devDependency, tests only).
+- `apps/verifica` filled: «Componi» (sheet in the middle as it prints, header edited on the
+  sheet, panel of the selected exercise with move/duplicate/delete, «Aggiungi», sections, DSA
+  layout: font, size, line spacing, letter spacing, points on/off; row A/B, simplified, «Con le
+  soluzioni» with the points→grade table, «Stampa o salva in PDF» via the print stylesheet);
+  «Correggi» (scale, line or bands, new paper per version, answers by letter/V-F/words/positions,
+  manual points, table of papers with the proposed grade); «Manda al registro» (assessment of the
+  agenda, students loaded into page memory only, manual matching, optional points, proposals).
+  «Carica l’esempio» loads an invented test with three corrected papers. File format version 2
+  with migration from version 1. Phone and iPad: the panel goes under the sheet below 900 px.
+- **Inside the register** (ready for TOOL-3): with `NEXT_PUBLIC_REGISTER_SESSION_API_URL` the
+  app uses the session (`GET /me/school`, `/me/agenda`, `/classes`, `/subjects`,
+  `/classes/{id}/enrollments`, `/school/grade-scale-settings`), writes grades with `POST /grades`
+  after a confirmation dialog, and attaches the paper with `POST /attachments` (`assessment`, PRV-1).
+
+## Shared files changed
+
+| File                                                  | Change                                                                                             |
+|-------------------------------------------------------|----------------------------------------------------------------------------------------------------|
+| `packages/contracts/src/client-access.ts`             | `ClientGradingSchema`, `ClientGrading` (additive)                                                  |
+| `apps/api/src/client-access/client-api.controller.ts` | `GET /client/grading`                                                                              |
+| `apps/api/src/client-access/client-api.service.ts`    | `grading()`: school scale + `keepPoints`, scope `grade_proposals.write`, audit `client.grading`    |
+| `apps/api/src/client-access/prv-2.e2e.test.ts`        | one test for `/client/grading` (DB suite: not run here)                                            |
+| `packages/client/src/paths.ts`                        | regenerated (`pnpm --filter @registro/client generate`): only `/client/grading` added              |
+| `.dependency-cruiser.cjs`                             | rule `test-paper-is-pure`; header comment                                                          |
+| `docs/architecture.md`, `AGENTS.md`                   | `packages/test-paper` in the tables; «Verifica» in «Strumenti separati»                            |
+| `docs/decisions.md`                                   | entry «Verifica: le regole in packages/test-paper…» (20/11)                                        |
+| `docs/tasks/TOOL-4.md`                                | «Fatto il 20/11» note with what remains                                                            |
+| `docker/api/Dockerfile`, `docker/web/Dockerfile`      | copy `packages/test-paper/package.json` (frozen lockfile, `pnpm docker:check`)                     |
+| `pnpm-lock.yaml`                                      | new workspace package, verifica deps (`@registro/client`, `@registro/test-paper`, Playwright, axe) |
+
+No migration in TOOL-4.
+
+## How to run
+
+```sh
+pnpm install
+pnpm --filter @registro/test-paper test
+pnpm --filter @registro/verifica test
+pnpm --filter @registro/verifica dev      # http://localhost:3010, then «Carica l’esempio»
+pnpm --filter @registro/verifica e2e      # builds out/ and serves it on :3230; no database
+```
+
+The e2e (`apps/verifica/e2e/verifica.e2e.ts`) runs two tests, both green here: alone (example,
+header on the sheet, new exercise, row B order differs, simplified, key, print media hides
+everything but the sheet, save to file, «Nuovo», reopen, correct a new paper, grade proposed, no
+names in localStorage) and connected (a fake register answered inside the test by
+`page.route`: consent redirect with the `state`, `/oauth/token`, `/client/me`, `/client/grading`,
+assessments, students, the proposal body checked). axe (WCAG 2.1 AA, serious/critical) on the
+composer, the panel, «Correggi» and the send panel.
+
+## Risks and open points
+
+- **Inside the register the grades are written, not proposed** (`POST /grades` after the
+  dialog). `grade_proposals.grant_id` is NOT NULL, so session proposals would need a migration.
+  The human should confirm this choice with TOOL-3; `apps/verifica/AGENTS.md` says it.
+- **Session students**: `/classes/{id}/enrollments?date=` gives the whole class; for an
+  assessment of a study group the teacher sees the whole class in the matching list.
+- **Grade bands of the school** are not in the register yet: the teacher chooses them (starting
+  values editable). The scale («+», «-») comes from the register when connected.
+- **Attaching the paper from outside** is not possible (no scope for it): the panel says to save
+  the file and attach it in the register.
+- **Next 16.4.2 security notice** stops one `next build` out of two (already in the TOOL-0
+  notes). The e2e web server retries the build once; the upgrade of Next is still to do (not done
+  here: out of scope, and it touches every app).
+- Not run: the API DB suites (incl. the new `/client/grading` test) and the real-register e2e.
+- `Segmented` of `packages/ui` has no style in `packages/ui` (its `.tabs` CSS lives in the web):
+  `apps/verifica/src/app/verifica.css` styles it for the tool. Worth moving to `blocks.css`.
+
+---
+
 # INTEGRATION-NOTES: TOOL-0 (the base of the tools)
 
 Branch `worktree-wf_8bebf0b9-45c-1`. Not edited, as asked: `docs/gaps.md`, `docs/devlog.md`,
@@ -22,27 +124,27 @@ updates the current task).
 
 ## Shared files changed
 
-| File                                                                 | Change                                                                                     |
-|----------------------------------------------------------------------|--------------------------------------------------------------------------------------------|
-| `apps/web/src/app/globals.css`                                       | keeps tokens, base, shell, page head; the rest split (see below)                           |
-| `apps/web/src/app/screens.css` (new)                                 | the screens part of the old globals.css (from «Tags and numbers» on)                       |
-| `apps/web/src/app/layout.tsx`                                        | imports `globals.css`, `@registro/ui/controls.css`, `@registro/ui/blocks.css`, `screens.css` |
-| `apps/web/src/components/ui.tsx`, `fields.tsx`, `toast.tsx`          | re-export from `@registro/ui`; `Avatar`, `GradeChip`, `Dots` stay in the web               |
-| `apps/web/next.config.ts`, `apps/web/package.json`                   | `@registro/ui` dependency and `transpilePackages`                                          |
-| `apps/web/src/app/(app)/segreteria/parametri/client-access-block.tsx`| «Strumento» choice (Verifica/Supplenze/Orario/altro) pre-checks the scopes of its kind     |
-| `apps/web/src/lib/format.ts`                                         | labels of the 4 new scopes, `TOOL_KIND_LABELS`                                             |
-| `packages/domain/src/client-access.ts`                               | 4 new `CLIENT_SCOPES` (appended), `TOOL_KINDS`, `TOOL_SCOPES`                               |
-| `packages/contracts/src/client-access.ts`                            | same lists, `ClientMeSchema`                                                               |
-| `packages/db/src/schema/client-access.ts`                            | wider `api_clients_scopes_check`                                                           |
-| `apps/api/src/client-access/client-api.*.ts`                         | `GET /client/me`, `POST /client/disconnect` (audited, `client_grant.disconnect`)           |
-| `apps/api/src/client-access/prv-2.e2e.test.ts`                       | one case for me/disconnect and per-tool scopes                                             |
-| `apps/api/src/common/vocabulary.test.ts`                             | `TOOL_KINDS` domain = contracts                                                            |
-| `packages/client/src/paths.ts`                                       | regenerated (`pnpm --filter @registro/client generate`)                                    |
-| `.dependency-cruiser.cjs`                                            | rules `ui-stands-alone`, `tool-kit-below-tools`, `tools-only-through-api`, `tools-stand-apart` |
-| `docker/api/Dockerfile`, `docker/web/Dockerfile`                     | copy the new manifests (frozen lockfile); web copies `packages/ui` sources                 |
-| `docs/architecture.md`, `AGENTS.md`, `apps/web/AGENTS.md`, `docs/decisions.md` | layers, «Strumenti separati», map, decision entry                                 |
-| `turbo.json`, `.gitignore`, `biome.json`                             | `out/**` as build output, ignored                                                          |
-| `pnpm-lock.yaml`                                                     | the new workspace packages                                                                 |
+| File                                                                           | Change                                                                                         |
+|--------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------|
+| `apps/web/src/app/globals.css`                                                 | keeps tokens, base, shell, page head; the rest split (see below)                               |
+| `apps/web/src/app/screens.css` (new)                                           | the screens part of the old globals.css (from «Tags and numbers» on)                           |
+| `apps/web/src/app/layout.tsx`                                                  | imports `globals.css`, `@registro/ui/controls.css`, `@registro/ui/blocks.css`, `screens.css`   |
+| `apps/web/src/components/ui.tsx`, `fields.tsx`, `toast.tsx`                    | re-export from `@registro/ui`; `Avatar`, `GradeChip`, `Dots` stay in the web                   |
+| `apps/web/next.config.ts`, `apps/web/package.json`                             | `@registro/ui` dependency and `transpilePackages`                                              |
+| `apps/web/src/app/(app)/segreteria/parametri/client-access-block.tsx`          | «Strumento» choice (Verifica/Supplenze/Orario/altro) pre-checks the scopes of its kind         |
+| `apps/web/src/lib/format.ts`                                                   | labels of the 4 new scopes, `TOOL_KIND_LABELS`                                                 |
+| `packages/domain/src/client-access.ts`                                         | 4 new `CLIENT_SCOPES` (appended), `TOOL_KINDS`, `TOOL_SCOPES`                                  |
+| `packages/contracts/src/client-access.ts`                                      | same lists, `ClientMeSchema`                                                                   |
+| `packages/db/src/schema/client-access.ts`                                      | wider `api_clients_scopes_check`                                                               |
+| `apps/api/src/client-access/client-api.*.ts`                                   | `GET /client/me`, `POST /client/disconnect` (audited, `client_grant.disconnect`)               |
+| `apps/api/src/client-access/prv-2.e2e.test.ts`                                 | one case for me/disconnect and per-tool scopes                                                 |
+| `apps/api/src/common/vocabulary.test.ts`                                       | `TOOL_KINDS` domain = contracts                                                                |
+| `packages/client/src/paths.ts`                                                 | regenerated (`pnpm --filter @registro/client generate`)                                        |
+| `.dependency-cruiser.cjs`                                                      | rules `ui-stands-alone`, `tool-kit-below-tools`, `tools-only-through-api`, `tools-stand-apart` |
+| `docker/api/Dockerfile`, `docker/web/Dockerfile`                               | copy the new manifests (frozen lockfile); web copies `packages/ui` sources                     |
+| `docs/architecture.md`, `AGENTS.md`, `apps/web/AGENTS.md`, `docs/decisions.md` | layers, «Strumenti separati», map, decision entry                                              |
+| `turbo.json`, `.gitignore`, `biome.json`                                       | `out/**` as build output, ignored                                                              |
+| `pnpm-lock.yaml`                                                               | the new workspace packages                                                                     |
 
 ## Migration
 

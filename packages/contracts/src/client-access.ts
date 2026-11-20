@@ -145,6 +145,20 @@ export const ClientStudentSchema = z.object({
 });
 export const ClientStudentListSchema = z.array(ClientStudentSchema);
 
+/**
+ * The school's choices a tool needs to propose grades (TOOL-4): the scale the register reads
+ * them with (what «+» and «-» are worth) and whether the points of a proposal are kept.
+ */
+export const ClientGradingSchema = z.object({
+  scale: z.object({
+    min: z.number(),
+    max: z.number(),
+    plusValue: z.number(),
+    minusValue: z.number(),
+  }),
+  keepPoints: z.boolean(),
+});
+
 export const ProposedGradeSchema = z.object({
   studentId: idOf('student'),
   /** As the teacher would write it: "7", "6+", "6½". Read with the school's scale. */
@@ -221,6 +235,7 @@ export type ClientGrant = z.infer<typeof ClientGrantSchema>;
 export type ClientMe = z.infer<typeof ClientMeSchema>;
 export type ClientAssessment = z.infer<typeof ClientAssessmentSchema>;
 export type ClientStudent = z.infer<typeof ClientStudentSchema>;
+export type ClientGrading = z.infer<typeof ClientGradingSchema>;
 export type CreateGradeProposals = z.infer<typeof CreateGradeProposalsSchema>;
 export type CreatedProposals = z.infer<typeof CreatedProposalsSchema>;
 export type GradeProposal = z.infer<typeof GradeProposalSchema>;

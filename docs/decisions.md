@@ -3835,3 +3835,26 @@ allarga il vincolo), e la presidenza registra uno strumento partendo dai permess
 solo docenti; la pagina `/collega` parla ancora di voti per ogni strumento; gli strumenti dentro
 il registro con la sessione (TOOL-3, `sessionClient` è pronto); la pubblicazione automatica su
 GitHub Pages.
+
+## 2026-11-20 — «Verifica»: le regole in `packages/test-paper`, i voti da fuori come proposte (TOOL-4)
+
+**Come.** Le regole della prova (sette tipi di esercizio, punti, voto dalla linea per la
+sufficienza o dalle fasce, fila B con un seme, versione semplificata, correzione, formule in un
+piccolo LaTeX disegnato in MathML) stanno in un pacchetto L0 senza dipendenze, che gira nel
+browser e potrà usare il registro. `writeGrade` scrive il voto come il docente («6½», «7-» con i
+valori della scuola) e un test lo rilegge con `parseGrade` del dominio: una sola lettura del voto,
+quella del registro. Il file di «Verifica» passa alla versione 2 (prova, griglia, scala,
+elaborati numerati senza nomi), con la migrazione dalla 1.
+
+**Registro.** Da fuori (PRV-2) la scala della scuola arriva da `GET /client/grading` (nuova, con
+il permesso `grade_proposals.write`, in `audit_log`) e i voti vanno come proposte, i punti solo se
+il docente li spunta e la scuola li tiene. Da dentro il registro (TOOL-3,
+`NEXT_PUBLIC_REGISTER_SESSION_API_URL`) lo strumento usa le rotte del registro con la sessione
+(agenda, iscritti del giorno, scala) e scrive i voti con `POST /grades` dopo un dialogo di
+conferma: è il docente che li scrive, con il suo accesso, come a mano. Allegare la prova (PRV-1)
+si fa da dentro con `POST /attachments`; da fuori si salva il file e lo si allega nel registro.
+
+**Scartato.** Proposte con la sessione (la tabella `grade_proposals` vuole un accesso di uno
+strumento: servirebbe una migrazione); un permesso nuovo per allegare da fuori (cambierebbe il
+vincolo dei permessi); fasce della scuola nel registro (da decidere con l'umano: oggi le sceglie
+il docente, con valori iniziali modificabili).

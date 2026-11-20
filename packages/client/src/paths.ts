@@ -2824,6 +2824,23 @@ export interface Paths {
       response: unknown;
     };
   };
+  '/client/grading': {
+    get: {
+      operationId: 'ClientApiController_grading';
+      path: Record<string, never>;
+      query: Record<string, never>;
+      body: never;
+      response: {
+        scale: {
+          min: number;
+          max: number;
+          plusValue: number;
+          minusValue: number;
+        };
+        keepPoints: boolean;
+      };
+    };
+  };
   '/client/me': {
     get: {
       operationId: 'ClientApiController_me';

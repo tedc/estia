@@ -27,3 +27,8 @@ Fatto quando:
    pannello dell'esercizio, intestazione scritta sul foglio, caratteri e spaziature per DSA, uso dal
    telefono e dall'iPad. Si guarda come riferimento, il codice è nuovo.
 5. Da solo salva nel browser, su file e nel Google Drive del docente (TOOL-0).
+
+Fatto il 20/11/2026 (da integrare): `packages/test-paper` e `apps/verifica` con «Componi» e
+«Correggi», `GET /client/grading`; e2e da solo e collegato (registro finto nel test) con axe.
+Restano: fasce del voto della scuola nel registro, l'allegato da fuori, l'e2e con il registro di
+sviluppo vero (serve il database).

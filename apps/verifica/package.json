@@ -9,11 +9,14 @@
     "dev": "next dev --port 3010",
     "start": "node ../../scripts/serve-static.mjs out 3010",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "e2e": "playwright test"
   },
   "dependencies": {
     "@phosphor-icons/react": "2.1.10",
+    "@registro/client": "workspace:*",
     "@registro/contracts": "workspace:*",
+    "@registro/test-paper": "workspace:*",
     "@registro/tool-kit": "workspace:*",
     "@registro/ui": "workspace:*",
     "next": "16.4.2",
@@ -21,6 +24,8 @@
     "react-dom": "19.3.1"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.0",
+    "@playwright/test": "1.64.1",
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
     "vitest": "5.0.5"

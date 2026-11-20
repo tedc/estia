@@ -213,6 +213,15 @@ describe.skipIf(!HAS_TEST_DATABASE)('external tools and grade proposals (PRV-2)'
     expect(pupils).toEqual([{ id: s.studentId, givenName: 'Giulia', familyName: 'Verdi' }]);
   });
 
+  it('tells the tool the school’s scale and whether points are kept (TOOL-4)', async () => {
+    const grading = await bearer('GET', '/client/grading', token);
+    expect(grading.statusCode).toBe(200);
+    expect(grading.json()).toEqual({
+      scale: { min: 1, max: 10, plusValue: 0.25, minusValue: 0.25 },
+      keepPoints: expect.any(Boolean),
+    });
+  });
+
   it('takes proposals, not grades, for students of the assessment only', async () => {
     const url = `/client/assessments/${ids.assessment}/grade-proposals`;
     const other = await created(

@@ -2,6 +2,7 @@ import { Body, Controller, Get, HttpCode, Param, Post, Query, UseGuards } from '
 import { ApiBearerAuth, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import {
   ClientAssessmentListSchema,
+  ClientGradingSchema,
   ClientMeSchema,
   ClientStudentListSchema,
   type CreateGradeProposals,
@@ -40,6 +41,13 @@ export class ClientApiController {
   @HttpCode(200)
   disconnect(@CurrentClient() ctx: ClientContext) {
     return this.api.disconnect(ctx);
+  }
+
+  /** The school's scale and whether it keeps points: the tool proposes grades the register reads. */
+  @Get('grading')
+  @ApiOkResponse({ schema: openApiSchema(ClientGradingSchema) })
+  grading(@CurrentClient() ctx: ClientContext) {
+    return this.api.grading(ctx);
   }
 
   @Get('assessments')

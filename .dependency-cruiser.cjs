@@ -3,12 +3,13 @@
  *   L0 domain                pure rules, Node built-ins only
  *   L0 contracts             API schemas, zod only
  *   L0 client                TypeScript client generated from the OpenAPI, Node built-ins only
+ *   L0 test-paper            the rules of a written test (TOOL-4): nothing at all, it runs in a browser
  *   L1 db                    domain
  *   L1 ui                    React controls and blocks only: no workspace package below it
  *   L1 tool-kit              ui, client, contracts: what every tool shares (connect, save, frame)
  *   L2 api                   domain, contracts, db
  *   L2 web                   contracts, ui: it talks to the API, never to the database
- *   L2 verifica, supplenze,  contracts, ui, tool-kit, client, domain: a static site each, which
+ *   L2 verifica, supplenze,  contracts, ui, tool-kit, client, domain, test-paper: a static site each, which
  *      orario               reaches the register only through its API (`/client/…`)
  * Run with `pnpm layers`; CI fails on any violation.
  */
@@ -33,6 +34,14 @@ module.exports = {
       severity: 'error',
       from: { path: '^packages/domain/src' },
       to: { dependencyTypesNot: ['core', 'local'], pathNot: '^packages/domain/src' },
+    },
+    {
+      name: 'test-paper-is-pure',
+      comment:
+        'test-paper holds the rules of a test for the register and the tool «Verifica»: no package, no Node built-in (it runs in a browser).',
+      severity: 'error',
+      from: { path: '^packages/test-paper/src' },
+      to: { pathNot: '^packages/test-paper/src' },
     },
     {
       name: 'contracts-only-zod',

@@ -41,6 +41,7 @@ packages/
   domain/       L0  regole pure (voti, medie, id): solo built-in di Node
   contracts/    L0  schemi zod delle richieste/risposte API: solo zod
   client/       L0  client TypeScript generato dall'OpenAPI (`/docs-json`): solo fetch
+  test-paper/   L0  regole di una prova (punti, voto, fila B, semplificata, formule): niente dipendenze
   db/           L1  Drizzle + Postgres: schema, migrazioni SQL, RLS, withTenant()
   ui/           L1  controlli e blocchi accessibili (React Aria) della web e degli strumenti
   tool-kit/     L1  base degli strumenti: collegamento PKCE, salvataggio browser/file/Drive
