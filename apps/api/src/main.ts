@@ -4,6 +4,7 @@ import { UnsupportedMediaTypeException } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { FastifyAdapter, type NestFastifyApplication } from '@nestjs/platform-fastify';
 import { SwaggerModule } from '@nestjs/swagger';
+import type { FastifyRequest } from 'fastify';
 import { AppModule } from './app.module';
 import type { Auth } from './auth/auth';
 import { SignInLockout } from './auth/lockout';
@@ -39,8 +40,11 @@ export async function createApp(
     .addHook('onRequest', async (request, reply) => {
       reply.header('x-request-id', request.id);
       // Second defences on every answer (SEC-13): no sniffing, no framing, no referrer.
-      for (const [name, value] of securityHeaders(request.url)) reply.header(name, value);
-      if (!config.DOCS_PUBLIC && isDocs(request.url)) {
+      // Every check reads the route Fastify matched, not the raw URL: `/%70ublic/…` or `/%64ocs`
+      // reach the same routes as `/public/…` and `/docs`, and must not dodge their rules.
+      const route = routeOf(request);
+      for (const [name, value] of securityHeaders(route)) reply.header(name, value);
+      if (!config.DOCS_PUBLIC && (isDocs(route) || isDocs(request.url))) {
         void reply.code(404).send({
           error: { code: 'not_found', message: 'Risorsa inesistente.', requestId: request.id },
         });
@@ -48,7 +52,9 @@ export async function createApp(
       }
       // The public pages answer anyone: a limit per address keeps loops and crawlers off them;
       // so does the token endpoint of external tools.
-      if (!isPublic(request.url) && !isTokenEndpoint(request.url)) return;
+      // Either spelling counts: the matched route (encodings) or the URL (the CORS preflight,
+      // which matches Nest's catch-all OPTIONS route).
+      if (![route, request.url].some((u) => isPublic(u) || isTokenEndpoint(u))) return;
       const wait = publicLimiter.takeAddress(request.ip);
       if (wait === null) return;
       void reply
@@ -66,7 +72,7 @@ export async function createApp(
     // Answers with data of the school, of minors too, stay out of the caches of shared PCs:
     // `no-store` unless the route chose its own policy or is a public page (SEC-13).
     .addHook('onSend', async (request, reply, payload) => {
-      if (!reply.hasHeader('cache-control') && !isPublic(request.url))
+      if (!reply.hasHeader('cache-control') && !isPublic(routeOf(request)))
         reply.header('cache-control', 'no-store');
       return payload;
     })
@@ -138,6 +144,14 @@ export async function createApp(
 
   SwaggerModule.setup('docs', app, buildOpenApiDocument(app, config.APP_VERSION));
   return app;
+}
+
+/**
+ * The pattern of the route Fastify matched (`/public/schools/:code/albo`), which is what the
+ * request reaches whatever its encoding; the raw URL when no route matched (a 404).
+ */
+function routeOf(request: FastifyRequest): string {
+  return request.routeOptions.url ?? request.url;
 }
 
 /**

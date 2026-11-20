@@ -119,7 +119,9 @@ export function createAuth(
         '/sign-in/email': { window: 60, max: config.SIGN_IN_RATE_LIMIT },
         '/sign-in/social': { window: 60, max: config.SIGN_IN_RATE_LIMIT },
         '/request-password-reset': { window: 15 * 60, max: 20 },
-        '/reset-password': { window: 15 * 60, max: 20 },
+        // Choosing the password from the link: the whole staff may do it from the school's one
+        // address on the day of the invitations; the single-use token is the secret.
+        '/reset-password': { window: 60, max: config.SIGN_IN_RATE_LIMIT },
       },
     },
     advanced: {

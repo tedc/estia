@@ -269,6 +269,8 @@ export interface CriteriaGroup<T> {
   check?: (input: T) => void;
   /** A check that reads the school (a person named must be of the school): throws an API error. */
   verify?: (tx: TenantTransaction, input: T) => Promise<void>;
+  /** The group guards the sessions themselves: changing it wants a recent sign-in (SEC-5). */
+  recentSignIn?: boolean;
 }
 
 export const SCRUTINY: CriteriaGroup<ScrutinySettings> = {
@@ -1252,6 +1254,8 @@ export const CLIENT_ACCESS: CriteriaGroup<ClientAccessSettings> = {
  */
 export const SESSION: CriteriaGroup<SessionSettings> = {
   action: 'school.session_settings',
+  // An old session must not widen `freshMinutes` first and then act as a fresh one.
+  recentSignIn: true,
   read: (s) => ({
     idleMinutes: s.sessionIdleMinutes,
     freshMinutes: s.sessionFreshMinutes,

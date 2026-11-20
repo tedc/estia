@@ -40,13 +40,19 @@ Fatti tutti e sei i punti:
 
 1. `rateLimit` esplicito, acceso ovunque, finestre in `auth_rate_limits`
    (`apps/api/src/auth/rate-limit-storage.ts`); regole per `/sign-in/email`, `/sign-in/social`
-   (`SIGN_IN_RATE_LIMIT`, 30 al minuto) e reset (20 ogni 15 minuti).
+   (`SIGN_IN_RATE_LIMIT`, 30 al minuto, anche per la scelta della password dal link) e richiesta
+   di reset (20 ogni 15 minuti).
 2. Il ponte toglie le intestazioni d'indirizzo del client e scrive `x-forwarded-for: request.ip`.
 3. `TRUST_PROXY` = `false`, numero di passaggi o elenco di indirizzi/CIDR; `true` vale `1`; il compose
    di produzione usa `1`. In sviluppo resta `false` (nessun proxy davanti).
 4. Contatore per account (`apps/api/src/auth/lockout.ts`, `auth_sign_in_failures`): soglia, attesa e
    ruoli da avvisare in `POST school/session-settings`; notifica `sign_in_lockout` alla persona e ai ruoli.
-5. Limitatore pubblico: `clientKey()` (IPv4 mappati, IPv6 al /64).
+   Dalla revisione il ponte riconosce l'accesso con password sul percorso normalizzato
+   (`authPath`): prima `/api/auth/./sign-in/email` arrivava a Better Auth senza passare dal
+   contatore. E il tentativo si conta prima di provare la password, sotto il blocco della riga
+   (`SignInLockout.begin`/`finish`): prima dodici tentativi mandati insieme passavano tutti.
+5. Limitatore pubblico: `clientKey()` (IPv4 mappati, IPv6 al /64); conta la rotta trovata da
+   Fastify, così `/%70ublic/…` non sfugge (revisione).
 6. `docs/deploy.md` con l'esempio nginx.
 
 Test: `apps/api/src/common/rate-limit.test.ts`, `apps/api/src/auth/routes.test.ts`,

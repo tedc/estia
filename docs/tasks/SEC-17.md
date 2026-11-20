@@ -39,6 +39,8 @@ Fatti tutti e cinque i punti (`productionChecks` in `apps/api/src/config.ts`; `D
 in `apps/api/src/protocol/pec-gateway.ts`; `useSecureCookies` e `requireIdTokenVerification` in
 `apps/api/src/auth/auth.ts`; `HEALTH_DETAILS` e `DOCS_PUBLIC`; tabella in `docs/deploy.md`).
 `VIRUS_SCANNER=none` in produzione vuole `VIRUS_SCANNER_WAIVED=true`.
+Dalla revisione `DOCS_PUBLIC=false` chiude anche `/%64ocs` e simili: il controllo legge la rotta
+trovata da Fastify, che decodifica il percorso.
 
 Test: `apps/api/src/config.test.ts`, `apps/api/src/common/security-headers.e2e.test.ts`.
 Resta all'umano: aggiornare le variabili dell'installazione con Coolify (`VIRUS_SCANNER`,

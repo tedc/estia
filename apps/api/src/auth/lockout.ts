@@ -29,6 +29,17 @@ export function lockoutKey(email: unknown): string | null {
 
 type Policy = Pick<SessionOptions, 'lockoutThreshold' | 'lockoutSeconds'>;
 
+type SchoolOfUser = { schoolId: Id<'school'>; policy: Policy; noticeRoles: Role[] };
+
+/** A password being tried, already counted as a failure (`SignInLockout.begin`). */
+export interface SignInAttempt {
+  key: string;
+  failures: number;
+  threshold: number;
+  userId: string | null;
+  schools: SchoolOfUser[];
+}
+
 /**
  * The counter of wrong passwords per account (SEC-3), the same from any address: after the
  * threshold of the person's schools the account waits, longer at every failure, and the person
@@ -44,42 +55,60 @@ export class SignInLockout {
     private readonly now: () => Date = () => new Date(),
   ) {}
 
-  /** The seconds still to wait before this account may try a password, or 0. */
-  async waitSeconds(key: string): Promise<number> {
-    const [row] = await this.authDb
-      .select({ lockedUntil: authSignInFailures.lockedUntil })
-      .from(authSignInFailures)
-      .where(eq(authSignInFailures.email, key));
-    if (!row?.lockedUntil) return 0;
-    const left = Math.ceil((row.lockedUntil.getTime() - this.now().getTime()) / 1000);
-    return Math.max(0, left);
+  /**
+   * Before a password is tried (SEC-3): the attempt is counted at once, as a failure until it
+   * proves right, under a lock of the account's row. Guesses sent all together therefore queue on
+   * the counter, and no more than the threshold pass before the account waits; the attempt that
+   * reaches the threshold sets the wait itself. Answers the seconds to wait, or the attempt.
+   */
+  async begin(key: string): Promise<{ wait: number } | SignInAttempt> {
+    const userId = await this.userOf(key);
+    const schoolsOfUser = userId ? await this.schoolsOf(userId) : [];
+    const policy = strictestLockout(schoolsOfUser.map((s) => s.policy));
+    const now = this.now();
+    const memoryStart = now.getTime() - LOCKOUT_MEMORY_SECONDS * 1000;
+    return this.authDb.transaction(async (tx) => {
+      await tx
+        .insert(authSignInFailures)
+        .values({ email: key, failures: 0, lastFailedAt: now })
+        .onConflictDoNothing();
+      const [row] = await tx
+        .select()
+        .from(authSignInFailures)
+        .where(eq(authSignInFailures.email, key))
+        .for('update');
+      if (row?.lockedUntil && row.lockedUntil > now)
+        return { wait: Math.ceil((row.lockedUntil.getTime() - now.getTime()) / 1000) };
+      const failures = !row || row.lastFailedAt.getTime() < memoryStart ? 1 : row.failures + 1;
+      const wait = signInLockoutSeconds(failures, policy);
+      await tx
+        .update(authSignInFailures)
+        .set({
+          failures,
+          lastFailedAt: now,
+          lockedUntil: wait > 0 ? new Date(now.getTime() + wait * 1000) : null,
+        })
+        .where(eq(authSignInFailures.email, key));
+      return { key, failures, threshold: policy.lockoutThreshold, userId, schools: schoolsOfUser };
+    });
   }
 
-  /** A wrong password: one more failure, perhaps a wait, the notice when the wait starts. */
-  async failed(key: string): Promise<void> {
-    const now = this.now();
-    const [row] = await this.authDb
-      .insert(authSignInFailures)
-      .values({ email: key, failures: 1, lastFailedAt: now })
-      .onConflictDoUpdate({
-        target: authSignInFailures.email,
-        set: {
-          failures: sql`CASE WHEN ${authSignInFailures.lastFailedAt} < ${now.toISOString()}::timestamptz - make_interval(secs => ${LOCKOUT_MEMORY_SECONDS}) THEN 1 ELSE ${authSignInFailures.failures} + 1 END`,
-          lastFailedAt: now,
-        },
-      })
-      .returning({ failures: authSignInFailures.failures });
-    const failures = row?.failures ?? 1;
-    const userId = await this.userOf(key);
-    const schools = userId ? await this.schoolsOf(userId) : [];
-    const policy = strictestLockout(schools.map((s) => s.policy));
-    const wait = signInLockoutSeconds(failures, policy);
-    if (wait === 0) return;
+  /**
+   * After Better Auth answered: the right password clears the counter; a wrong one stays counted
+   * (and the person and the school are told when it reached the threshold); any other answer (a
+   * malformed request, the limit per address) gives the attempt back, the wait it set stays.
+   */
+  async finish(attempt: SignInAttempt, status: number): Promise<void> {
+    if (status >= 200 && status < 300) return this.succeeded(attempt.key);
+    if (status === 401) {
+      if (attempt.failures === attempt.threshold && attempt.userId)
+        await this.tell(attempt.userId, attempt.schools);
+      return;
+    }
     await this.authDb
       .update(authSignInFailures)
-      .set({ lockedUntil: new Date(now.getTime() + wait * 1000) })
-      .where(eq(authSignInFailures.email, key));
-    if (failures === policy.lockoutThreshold && userId) await this.tell(userId, schools);
+      .set({ failures: sql`greatest(${authSignInFailures.failures} - 1, 0)` })
+      .where(eq(authSignInFailures.email, attempt.key));
   }
 
   /** The right password: the counter starts again. */
@@ -96,9 +125,7 @@ export class SignInLockout {
   }
 
   /** The schools of the person today, with their choices on the counter. */
-  private async schoolsOf(
-    userId: string,
-  ): Promise<{ schoolId: Id<'school'>; policy: Policy; noticeRoles: Role[] }[]> {
+  private async schoolsOf(userId: string): Promise<SchoolOfUser[]> {
     const rows = await this.appDb.execute<{ school_id: string }>(
       sql`select distinct school_id from registro_memberships_of(${userId})`,
     );
@@ -127,7 +154,7 @@ export class SignInLockout {
   }
 
   /** The notice: to the person and, in each of their schools, to the roles the school chose. */
-  private async tell(userId: string, schoolsOfUser: Awaited<ReturnType<typeof this.schoolsOf>>) {
+  private async tell(userId: string, schoolsOfUser: SchoolOfUser[]) {
     for (const { schoolId, noticeRoles } of schoolsOfUser) {
       try {
         await withTenant(this.appDb, schoolId, async (tx) => {

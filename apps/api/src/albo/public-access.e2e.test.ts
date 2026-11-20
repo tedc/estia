@@ -59,6 +59,12 @@ describe.skipIf(!HAS_TEST_DATABASE)('public pages, CORS and rate limit', () => {
     expect(fourth.statusCode).toBe(429);
     expect(fourth.json().error.code).toBe('too_many_requests');
     expect(Number(fourth.headers['retry-after'])).toBeGreaterThan(0);
+    // The same route written with an encoded letter is the same route, and the same counter.
+    const encoded = await h.app.inject({
+      method: 'GET',
+      url: url.replace('/public/', '/%70ublic/'),
+    });
+    expect(encoded.statusCode).toBe(429);
     // The signed-in API is not limited by the public pages' counter.
     expect((await s.secretary.get('/me')).statusCode).toBe(200);
   });

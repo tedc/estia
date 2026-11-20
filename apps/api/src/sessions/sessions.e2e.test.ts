@@ -231,6 +231,26 @@ describe.skipIf(!HAS_TEST_DATABASE)('sessions and names', () => {
       ).toBe(201);
     });
 
+    it('wants a recent sign-in to change the session settings themselves', async () => {
+      // Otherwise an old session widens freshMinutes first and then does what it wants.
+      const old = await sessionOf(principal.userId, {
+        createdAt: new Date(Date.now() - 30 * 60_000),
+      });
+      const wider = {
+        idleMinutes: 720,
+        freshMinutes: 240,
+        lockoutThreshold: 50,
+        lockoutSeconds: 10,
+        lockoutNoticeRoles: [],
+      };
+      expect(
+        error(await as(h, old.cookie, s.schoolId).post('/school/session-settings', wider)),
+      ).toEqual([403, 'recent_sign_in_required']);
+      expect((await principal.client.get('/school/session-settings')).json()).toMatchObject({
+        freshMinutes: 15,
+      });
+    });
+
     it('closes every session when the password is chosen again', async () => {
       const member = await addMember(s, 'teacher', 'Prof. Reset');
       const other = await sessionOf(member.userId);

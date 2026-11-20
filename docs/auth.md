@@ -112,8 +112,9 @@ l'area didattica non gestisce le assenze del personale.
   prima è un parametro della scuola (`GET`/`POST school/session-settings`, `idleMinutes`, 60
   all'inizio): `SchoolContextGuard` tiene l'ultimo uso in `auth_sessions.updated_at` (al minuto) e
   oltre il limite chiude la sessione con `401 session_expired`. Le azioni delicate (metodi di
-  accesso della scuola, ruoli con poteri, passaggio di consegne della presidenza) vogliono un
-  accesso degli ultimi `freshMinutes` (15): altrimenti `403 recent_sign_in_required`.
+  accesso della scuola, ruoli con poteri, passaggio di consegne della presidenza, e gli stessi
+  parametri delle sessioni, perché una sessione vecchia non allarghi prima `freshMinutes`) vogliono
+  un accesso degli ultimi `freshMinutes` (15): altrimenti `403 recent_sign_in_required`.
 - **Uscire da tutto** (SEC-5): una nuova password chiude ogni sessione aperta
   (`revokeSessionsOnPasswordReset`); `GET me/sessions` elenca i miei dispositivi (senza token) e
   `POST me/sessions/close` (`keepCurrent`) mi fa uscire da tutti o dagli altri; la presidenza
@@ -122,14 +123,20 @@ l'area didattica non gestisce le assenze del personale.
   finisce l'ultima iscrizione di una persona in ogni scuola, al primo uso le sue sessioni si
   chiudono.
 - **Limiti ai tentativi** (SEC-3): Better Auth limita per indirizzo (`SIGN_IN_RATE_LIMIT` accessi
-  al minuto, 20 richieste di reset ogni 15 minuti) con le finestre in `auth_rate_limits`,
+  al minuto, e altrettante scelte della password dal link; 20 richieste di reset ogni 15 minuti) con le finestre in `auth_rate_limits`,
   condivise da tutte le istanze; l'indirizzo è quello che vede Fastify dopo `TRUST_PROXY` (il ponte
-  toglie `X-Forwarded-For` e simili mandati dal client), gli IPv6 contano per /64. In più un
+  toglie `X-Forwarded-For` e simili mandati dal client), gli IPv6 contano per /64. Ogni
+  controllo del ponte legge il percorso già normalizzato (`authPath`: `/./`, `/%2e/`, `/x/../`), lo
+  stesso che riceve Better Auth, e il limitatore pubblico legge la rotta trovata da Fastify, non
+  l'indirizzo scritto (`/%70ublic/…` conta come `/public/…`). In più un
   contatore per account (`auth_sign_in_failures`, per email scritta, che esista o no): dopo
   `lockoutThreshold` password sbagliate (5) l'account aspetta `lockoutSeconds` (60), il doppio a
   ogni errore successivo, al massimo un giorno, da qualsiasi indirizzo (`429 sign_in_locked` con
   `Retry-After`); la persona e i ruoli scelti dalla scuola (`lockoutNoticeRoles`, la segreteria
   all'inizio) ricevono la notifica `sign_in_lockout`. Chi è in più scuole ha la scelta più severa.
+  Il tentativo si conta prima di provare la password, sotto il blocco della riga dell'account
+  (`SignInLockout.begin`): tentativi mandati tutti insieme non passano oltre la soglia; la password
+  giusta azzera il contatore, una risposta che non è né giusta né sbagliata restituisce il tentativo.
 
 ## SPID e CIE
 

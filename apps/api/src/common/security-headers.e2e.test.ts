@@ -78,7 +78,7 @@ describe.skipIf(!HAS_TEST_DATABASE)('security headers and closed doors', () => {
     });
 
     it('closes /docs and the OpenAPI document', async () => {
-      for (const url of ['/docs', '/docs-json'])
+      for (const url of ['/docs', '/docs-json', '/%64ocs', '/%64ocs-json'])
         expect((await h.app.inject({ method: 'GET', url })).statusCode).toBe(404);
     });
 

@@ -34,6 +34,7 @@ export class SchoolSettingsService {
     requireAnyRole(ctx, group.writers ?? PRESIDENZA_ROLES);
     group.check?.(input);
     return this.actions.write(ctx, async (tx) => {
+      if (group.recentSignIn) await requireRecentSignIn(tx, ctx);
       await group.verify?.(tx, input);
       await tx.update(schools).set(group.write(input)).where(eq(schools.id, ctx.schoolId));
       return {

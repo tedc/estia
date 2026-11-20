@@ -24,12 +24,22 @@ const AUTH_ROUTES: readonly { method: 'GET' | 'POST'; path: RegExp }[] = [
   { method: 'GET', path: /^\/error$/ },
 ];
 
+/**
+ * The path of Better Auth a request asks for, after `/api/auth`, as the URL parser reads it: dot
+ * segments (`/./`, `/%2e/`, `/x/../`) resolved, the way Better Auth itself receives it from
+ * `toFetchRequest`. Every decision of the bridge reads this, never the raw URL, so a path written
+ * differently cannot reach a route while skipping its checks.
+ */
+export function authPath(url: string): string | null {
+  const path = new URL(url, 'http://registro.invalid').pathname;
+  if (!path.startsWith(`${AUTH_BASE_PATH}/`)) return null;
+  return path.slice(AUTH_BASE_PATH.length);
+}
+
 /** Whether the register hands this request to Better Auth. */
 export function isAuthRoute(method: string, url: string): boolean {
-  const path = new URL(url, 'http://registro.invalid').pathname;
-  if (!path.startsWith(`${AUTH_BASE_PATH}/`)) return false;
-  const rest = path.slice(AUTH_BASE_PATH.length);
-  return AUTH_ROUTES.some((r) => r.method === method && r.path.test(rest));
+  const rest = authPath(url);
+  return rest !== null && AUTH_ROUTES.some((r) => r.method === method && r.path.test(rest));
 }
 
 /**
@@ -52,30 +62,30 @@ export function registerAuthRoutes(
           error: { code: 'not_found', message: 'Risorsa inesistente.', requestId: request.id },
         });
       const key =
-        lockout &&
-        request.method === 'POST' &&
-        request.url.startsWith(`${AUTH_BASE_PATH}/sign-in/email`)
+        lockout && request.method === 'POST' && authPath(request.url) === '/sign-in/email'
           ? lockoutKey((request.body as { email?: unknown } | undefined)?.email)
           : null;
-      if (lockout && key) {
-        const wait = await lockout.waitSeconds(key);
-        if (wait > 0)
-          return reply
-            .status(429)
-            .header('retry-after', String(wait))
-            .send({
-              error: {
-                code: 'sign_in_locked',
-                message: `Troppi tentativi con la password sbagliata: riprova tra ${waitText(wait)}.`,
-                requestId: request.id,
-              },
-            });
+      // Counted before the password is tried, so guesses sent together cannot all pass.
+      const attempt = lockout && key ? await lockout.begin(key) : null;
+      if (attempt && 'wait' in attempt)
+        return reply
+          .status(429)
+          .header('retry-after', String(attempt.wait))
+          .send({
+            error: {
+              code: 'sign_in_locked',
+              message: `Troppi tentativi con la password sbagliata: riprova tra ${waitText(attempt.wait)}.`,
+              requestId: request.id,
+            },
+          });
+      let response: Response;
+      try {
+        response = await auth.handler(toFetchRequest(request, publicUrl));
+      } catch (error) {
+        if (lockout && attempt) await lockout.finish(attempt, 500);
+        throw error;
       }
-      const response = await auth.handler(toFetchRequest(request, publicUrl));
-      if (lockout && key) {
-        if (response.status === 401) await lockout.failed(key);
-        else if (response.ok) await lockout.succeeded(key);
-      }
+      if (lockout && attempt) await lockout.finish(attempt, response.status);
       reply.status(response.status);
       for (const [name, value] of response.headers) {
         if (name.toLowerCase() !== 'set-cookie') reply.header(name, value);

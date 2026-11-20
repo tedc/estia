@@ -93,3 +93,29 @@ alone in its statement (not used in the same migration).
 - SEC-3, SEC-13, SEC-17: checks on the real production proxy (`curl -sI`, `TRUST_PROXY=1`) and the
   Coolify variables: human.
 - `next build` printed an advisory for next 16.4.2 (known, SEC-19 of another group): not upgraded here.
+
+## Adversarial review (second agent)
+
+Fixes committed on this branch after the review, each with a test that failed before:
+
+- **Lockout bypass by path spelling**: the bridge matched `/api/auth/sign-in/email` on the raw URL
+  for the counter but on the URL-parsed path for the allow-list and the forward, so
+  `/api/auth/./sign-in/email`, `/api/auth/%2e/sign-in/email`, `/api/auth/x/../sign-in/email` reached
+  Better Auth's sign-in without being counted. Now `authPath()` is the one reading
+  (`apps/api/src/auth/routes.ts`); test over a real socket in `apps/api/src/auth/sign-in-limits.e2e.test.ts`.
+- **Lockout bypass by concurrency**: the counter was read before and written after Better Auth, so
+  guesses sent together all passed (12 of 12 with a threshold of 3). Now `SignInLockout.begin()`
+  counts the attempt first under `SELECT … FOR UPDATE` and sets the wait at the threshold;
+  `finish()` clears it on success, keeps it on 401, gives it back otherwise. `waitSeconds` and
+  `failed` are gone (no other caller).
+- **Freshness widened by an old session**: `POST school/session-settings` had no recent-sign-in
+  rule, so a stale session could set `freshMinutes: 240` and then grant roles. Now the group
+  `SESSION` has `recentSignIn: true` (new optional field of `CriteriaGroup`, read by
+  `SchoolSettingsService.updateCriteria`).
+- **Encoded paths dodged the public limiter and `DOCS_PUBLIC=false`**: Fastify decodes the path for
+  routing, so `/%70ublic/…` reached the public routes without the limit and `/%64ocs` reached
+  Swagger. The `onRequest` hook now reads the matched route pattern too (`routeOf` in
+  `apps/api/src/main.ts`).
+- **`/reset-password` limit**: 20 per 15 minutes per address would stop a staff choosing their
+  passwords from the school's network on invitation day; now `SIGN_IN_RATE_LIMIT` per minute like
+  sign-in (`request-password-reset` keeps 20 per 15 minutes).

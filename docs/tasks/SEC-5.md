@@ -35,8 +35,10 @@ Fatto quando:
    (`idleMinutes`, 60) in `SchoolContextGuard`, `401 session_expired`.
 2. Fatto in parte: metodi di accesso, ruoli con poteri (presidenza, amministrazione, segreteria del
    personale) e passaggio di consegne vogliono un accesso degli ultimi `freshMinutes` (15),
-   altrimenti `403 recent_sign_in_required`. **Resta**: una nuova autenticazione sul posto (oggi si
-   esce e si rientra) e la stessa regola su `POST school/session-settings` e sugli altri parametri.
+   altrimenti `403 recent_sign_in_required`; dalla revisione anche `POST school/session-settings`
+   (`recentSignIn` del gruppo `SESSION`), che altrimenti allargava `freshMinutes` da una sessione
+   vecchia. **Resta**: una nuova autenticazione sul posto (oggi si esce e si rientra) e la stessa
+   regola sugli altri parametri delicati (per esempio `client-access-settings`).
 3. Fatto: `revokeSessionsOnPasswordReset: true`.
 4. Fatto: `GET me/sessions`, `POST me/sessions/close`; nel profilo (`/notifiche`) il blocco «Dove sei
    entrato» con «Esci da tutti i dispositivi» (e2e con `expectAccessible` in
