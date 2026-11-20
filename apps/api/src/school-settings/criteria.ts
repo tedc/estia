@@ -43,6 +43,7 @@ import type {
   RiskSettings,
   ScrutinyMinutesSettings,
   ScrutinySettings,
+  SecondFactorSettings,
   StaffAbsenceSettings,
   StaffAttendanceSettings,
   StaffCertificateSettings,
@@ -154,6 +155,7 @@ import {
   DEFAULT_RELIGION_JUDGEMENT_SCALE,
   DEFAULT_REPORT_HOUR_ROUNDING,
   DEFAULT_RISK_THRESHOLDS,
+  DEFAULT_SECOND_FACTOR_ROLES,
   DEFAULT_STAFF_ABSENCE_RULES,
   DEFAULT_STAFF_ATTENDANCE_POLICY,
   DEFAULT_STAFF_CERTIFICATE_POLICY,
@@ -240,6 +242,7 @@ import {
   type SubjectAbsenceOptions,
   type SubstitutionSignaturePolicy,
   type SuspensionReading,
+  secondFactorRolesOf,
   signatureChannelOf,
   TEXTBOOK_EXPORT_SEPARATORS,
   type TextbookExportSeparator,
@@ -1243,6 +1246,20 @@ export const CLIENT_ACCESS: CriteriaGroup<ClientAccessSettings> = {
   action: 'school.client_access_settings',
   read: (s) => ({ tokenMinutes: s.clientTokenMinutes, keepPoints: s.clientKeepPoints }),
   write: (i) => ({ clientTokenMinutes: i.tokenMinutes, clientKeepPoints: i.keepPoints }),
+};
+
+/**
+ * The second factor (SEC-4): the roles that need the code of an authenticator app after the
+ * password, here. Only roles with a password count; SPID and CIE need nothing more. Changed by
+ * the presidenza, every change in audit_log; SchoolContextGuard applies it on every request.
+ */
+export const SECOND_FACTOR: CriteriaGroup<SecondFactorSettings> = {
+  action: 'school.second_factor_settings',
+  read: (s) => ({
+    requiredFor: secondFactorRolesOf(s.secondFactorRoles),
+    defaultFor: [...DEFAULT_SECOND_FACTOR_ROLES].sort(),
+  }),
+  write: (i) => ({ secondFactorRoles: secondFactorRolesOf(i.requiredFor) }),
 };
 
 /** The choices on external tools of the school of the transaction. */

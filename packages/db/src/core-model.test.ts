@@ -12,7 +12,9 @@ import {
 import {
   assessments,
   attendanceEvents,
+  authAccounts,
   authSessions,
+  authTwoFactors,
   classEvents,
   classGroups,
   communicationRecipients,
@@ -48,7 +50,14 @@ import {
 import { withTenant } from './tenant';
 
 // Tables that hold no school data and need no school_id policy.
-const GLOBAL_TABLES = ['auth_accounts', 'auth_sessions', 'auth_verifications', 'schools', 'users'];
+const GLOBAL_TABLES = [
+  'auth_accounts',
+  'auth_sessions',
+  'auth_two_factors',
+  'auth_verifications',
+  'schools',
+  'users',
+];
 
 describe.skipIf(!HAS_TEST_DATABASE)('core model', () => {
   let dbs: TestDatabases;
@@ -124,6 +133,28 @@ describe.skipIf(!HAS_TEST_DATABASE)('core model', () => {
           withTenant(dbs.app.db, a.school.id, (tx) => tx.select().from(authSessions)),
         ),
       ).toMatch(/permission denied/);
+    });
+
+    it('hides the authenticator apps from the application role (SEC-4)', async () => {
+      expect(
+        await databaseErrorOf(
+          withTenant(dbs.app.db, a.school.id, (tx) => tx.select().from(authTwoFactors)),
+        ),
+      ).toMatch(/permission denied/);
+      expect(await dbs.auth.db.select().from(authTwoFactors).limit(1)).toBeInstanceOf(Array);
+    });
+
+    it('keeps one SPID and one CIE identity per person (SEC-1)', async () => {
+      const link = (providerId: string, accountId: string) =>
+        dbs.auth.db.insert(authAccounts).values({
+          id: newId('authAccount'),
+          userId: a.teacher.id,
+          providerId,
+          accountId,
+        });
+      await link('spid', `sub-${newId('user')}`);
+      await link('cie', `sub-${newId('user')}`);
+      expect(await databaseErrorOf(link('spid', `sub-${newId('user')}`))).toMatch(/unique/);
     });
 
     it('hides school data from the auth role', async () => {

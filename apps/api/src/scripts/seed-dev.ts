@@ -34,6 +34,9 @@ async function main(): Promise<void> {
       id: schoolId,
       name: 'Istituto di prova',
       ministryCode: `DEV${schoolId.slice(-7)}`,
+      // Development only: the invented presidenza and office sign in with the password alone.
+      // A real school asks them a second factor (SEC-4); turn it on from «Parametri» to try it.
+      secondFactorRoles: [],
     });
     const teacherEmail = `docente+${tag}@example.test`;
     const secretaryEmail = `segreteria+${tag}@example.test`;

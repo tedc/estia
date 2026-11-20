@@ -129,6 +129,7 @@ describe.skipIf(!APP_URL || !AUTH_URL || !OWNER_URL)('sign-in and school context
           schoolName: 'Istituto A',
           roles: ['teacher', 'guardian'],
           effectiveRoles: ['teacher'],
+          secondFactorMissing: false,
         },
       ]);
     });

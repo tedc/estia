@@ -13,6 +13,9 @@ export const users = pgTable('users', {
   image: text('image'),
   // Codice fiscale: the identifier SPID and CIE guarantee. Never logged.
   taxCode: text('tax_code').unique(),
+  // A second factor after the password (SEC-4): Better Auth's two-factor plugin sets it when the
+  // person confirms an authenticator app, and clears it when they turn it off.
+  twoFactorEnabled: boolean('two_factor_enabled').notNull().default(false),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 });

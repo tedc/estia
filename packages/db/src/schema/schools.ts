@@ -72,6 +72,14 @@ export const schools = pgTable(
     // Roles that may not sign in with the school's password here (SPID or CIE only): the school
     // only takes methods away from the defaults of the domain, never adds one (CAD, art. 64).
     passwordDisabledRoles: roleEnum('password_disabled_roles').array().notNull().default(sql`'{}'`),
+    // Roles that need a second factor after the password here (SEC-4): the presidenza and the
+    // offices by default (DEFAULT_SECOND_FACTOR_ROLES of the domain); SPID and CIE need nothing.
+    secondFactorRoles: roleEnum('second_factor_roles')
+      .array()
+      .notNull()
+      .default(
+        sql`'{principal,vice_principal,ds_collaborator,dsga,secretary,admin_assistant_students,admin_assistant_staff}'`,
+      ),
     // Dropout risk signals of the statistics (packages/domain/src/statistics.ts): share of the
     // monte ore missed, fall of the average, disciplinary notes, insufficient subjects.
     riskAbsenceShare: numeric('risk_absence_share', { precision: 3, scale: 2 })

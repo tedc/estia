@@ -62,10 +62,14 @@ export function effectiveMode(
 
 /**
  * The kinds a person or the school may choose for. An invitation is not a choice: it goes to
- * whoever is invited, by email, at once.
+ * whoever is invited, by email, at once; so does a notice about the person's own account.
  */
+export const ACCOUNT_NOTIFICATION_KINDS: readonly NotificationKind[] = [
+  'invitation',
+  'account_notice',
+];
 export const CHOOSABLE_NOTIFICATION_KINDS: readonly NotificationKind[] = NOTIFICATION_KINDS.filter(
-  (kind) => kind !== 'invitation',
+  (kind) => !ACCOUNT_NOTIFICATION_KINDS.includes(kind),
 );
 
 /** Every kind × channel with the mode that applies (the person's, else the school's). */
@@ -111,6 +115,7 @@ export const NOTIFICATION_HEADLINES: Record<NotificationKind, string> = {
   staff_certificate: 'Un certificato della segreteria del personale',
   plan_to_sign: 'Un documento da firmare',
   plan_deadline: 'Una scadenza di un piano in arrivo',
+  account_notice: 'Un avviso sul tuo account del registro',
 };
 
 /** The line when the school wants nothing but «there is news» on the lock screen. */

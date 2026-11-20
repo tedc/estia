@@ -1,14 +1,27 @@
-import { authAccounts, authSessions, authVerifications, type Database, users } from '@registro/db';
+import {
+  authAccounts,
+  authSessions,
+  authTwoFactors,
+  authVerifications,
+  type Database,
+  users,
+} from '@registro/db';
 import {
   type IdEntity,
+  isSecondFactor,
   isSignInMethod,
   newId,
   normalizeTaxCode,
+  type SecondFactor,
   type SignInMethod,
 } from '@registro/domain';
 import { APIError, betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
+import { createAuthMiddleware, getSessionFromCtx } from 'better-auth/api';
+import { verifyPassword } from 'better-auth/crypto';
 import { genericOAuth } from 'better-auth/plugins/generic-oauth';
+import { twoFactor } from 'better-auth/plugins/two-factor';
+import { and, eq, isNotNull } from 'drizzle-orm';
 import type { JsonLogger } from '../common/logger';
 import type { AppConfig } from '../config';
 import { matchIdentity } from './identity';
@@ -16,11 +29,15 @@ import { matchIdentity } from './identity';
 export const AUTH_BASE_PATH = '/api/auth';
 const MIN_PASSWORD_LENGTH = 12;
 
+/** The name an authenticator app shows next to the six digits. */
+export const TOTP_ISSUER = 'Estia registro';
+
 const ID_ENTITY_BY_MODEL: Record<string, IdEntity> = {
   user: 'user',
   session: 'authSession',
   account: 'authAccount',
   verification: 'authVerification',
+  twoFactor: 'authTwoFactor',
 };
 
 // Claim names under which iam-proxy-italia may expose the codice fiscale; to be confirmed against
@@ -31,27 +48,66 @@ const TAX_CODE_CLAIMS = [
   'https://attributes.eid.gov.it/fiscal_number',
 ];
 
+const IDENTITY_PROVIDERS: readonly string[] = ['spid', 'cie'];
+
 export type Auth = ReturnType<typeof createAuth>;
 
 /**
- * Better Auth on the `registro_auth` connection: sign-in happens before a school is known, so it
- * never touches school data. Self sign-up is off: people are added by their school.
+ * Something that happened to a person's sign-in, for `audit_log` of every school they belong to
+ * (the sign-in itself knows no school): an identity linked, a password chosen, a second factor
+ * turned on or off, a recovery code used. Never a secret, a code or a codice fiscale.
  */
-/** What the worker does with a password link Better Auth makes (the invitation of a new person). */
+export interface AuthEvent {
+  userId: string;
+  action:
+    | 'identity.link'
+    | 'identity.unlink'
+    | 'identity.tax_code_bind'
+    | 'password.set'
+    | 'second_factor.enable'
+    | 'second_factor.disable'
+    | 'second_factor.backup_code_use'
+    | 'second_factor.backup_codes_regenerate';
+  details?: Record<string, unknown>;
+}
+
+/** What the API and the worker do with what sign-in produces. */
 export interface AuthHooks {
+  /** What the worker does with a password link Better Auth makes (the invitation of a person). */
   onPasswordLink?: (user: { id: string; email: string }, url: string) => Promise<void>;
+  /** Writes the event in `audit_log` (src/auth/auth-audit.ts); a failure never blocks sign-in. */
+  onAuthEvent?: (event: AuthEvent) => Promise<void>;
 }
 
 /** An invitation or a reset link lasts three days, then a new one is asked. */
 const PASSWORD_LINK_SECONDS = 3 * 24 * 3600;
 
+/** The code that tells the web app a password was invalidated (SEC-2): a new invitation is due. */
+export const PASSWORD_RESET_REQUIRED = 'PASSWORD_RESET_REQUIRED';
+
+/**
+ * Better Auth on the `registro_auth` connection: sign-in happens before a school is known, so it
+ * never touches school data. Self sign-up is off: people are added by their school.
+ */
 export function createAuth(
   config: AppConfig,
   authDb: Database,
   logger?: JsonLogger,
   hooks: AuthHooks = {},
 ) {
+  const record = async (event: AuthEvent) => {
+    try {
+      await hooks.onAuthEvent?.(event);
+    } catch (error) {
+      logger?.write('error', 'auth event not recorded', {
+        context: 'auth',
+        action: event.action,
+        error: error instanceof Error ? error.message : String(error),
+      });
+    }
+  };
   return betterAuth({
+    appName: TOTP_ISSUER,
     // The library's messages only, never its arguments (queries, users, tokens).
     logger: {
       log: (level, message) =>
@@ -68,6 +124,7 @@ export function createAuth(
         session: authSessions,
         account: authAccounts,
         verification: authVerifications,
+        twoFactor: authTwoFactors,
       },
     }),
     user: {
@@ -75,7 +132,10 @@ export function createAuth(
       additionalFields: { taxCode: { type: 'string', required: false, input: false } },
     },
     session: {
-      additionalFields: { signInMethod: { type: 'string', required: true, input: false } },
+      additionalFields: {
+        signInMethod: { type: 'string', required: true, input: false },
+        secondFactor: { type: 'string', required: false, input: false },
+      },
     },
     emailAndPassword: {
       enabled: true,
@@ -87,12 +147,20 @@ export function createAuth(
       sendResetPassword: async ({ user, url }) => {
         await hooks.onPasswordLink?.({ id: user.id, email: user.email }, url);
       },
+      // The person chose the password: a password someone else had chosen no longer counts.
+      onPasswordReset: async ({ user }) => {
+        await authDb
+          .update(authAccounts)
+          .set({ passwordInvalidatedAt: null })
+          .where(and(eq(authAccounts.userId, user.id), eq(authAccounts.providerId, 'credential')));
+        await record({ userId: user.id, action: 'password.set' });
+      },
     },
     account: {
-      // SPID and CIE identities are verified by the State: link them to the person the school
-      // registered with the same email. The schools register people without verifying their
-      // email (SPID and CIE are the verification), so the local email is not required verified:
-      // the match is by codice fiscale (src/auth/identity.ts).
+      // SPID and CIE identities are verified by the State: they are linked to the person whose
+      // codice fiscale they carry (src/auth/identity.ts), whose email `mapProfileToUser` returns.
+      // The schools register people without verifying their email, so the local email is not
+      // required verified: the codice fiscale decides, never the email alone.
       accountLinking: {
         enabled: true,
         trustedProviders: ['spid', 'cie'],
@@ -104,30 +172,164 @@ export function createAuth(
         generateId: ({ model }) => newId(ID_ENTITY_BY_MODEL[model] ?? 'authVerification'),
       },
     },
+    hooks: {
+      before: createAuthMiddleware(async (ctx) => {
+        if (ctx.path === '/sign-in/email') await refuseInvalidatedPassword(authDb, ctx.body);
+        // No «trust this device»: school computers are shared (LIM, laboratories, the office).
+        if (SECOND_FACTOR_PATHS.has(ctx.path) && ctx.body?.trustDevice)
+          return { context: { body: { ...ctx.body, trustDevice: false } } };
+      }),
+      after: createAuthMiddleware(async (ctx) => {
+        if (ctx.path !== '/two-factor/generate-backup-codes') return;
+        if (ctx.context.returned instanceof Error) return;
+        const session = await getSessionFromCtx(ctx);
+        if (session)
+          await record({
+            userId: session.user.id,
+            action: 'second_factor.backup_codes_regenerate',
+          });
+      }),
+    },
     databaseHooks: {
       session: {
         create: {
           before: async (session, context) => ({
-            data: { ...session, signInMethod: signInMethodOf(context) },
+            data: { ...session, ...sessionProof(context, session) },
           }),
+          after: async (session, context) => {
+            if (context?.path === '/two-factor/verify-backup-code')
+              await record({ userId: session.userId, action: 'second_factor.backup_code_use' });
+          },
+        },
+      },
+      user: {
+        update: {
+          after: async (user, context) => {
+            const enabled = (user as { twoFactorEnabled?: boolean }).twoFactorEnabled;
+            if (context?.path === '/two-factor/verify-totp' && enabled)
+              await record({ userId: user.id, action: 'second_factor.enable' });
+            if (context?.path === '/two-factor/disable' && enabled === false)
+              await record({ userId: user.id, action: 'second_factor.disable' });
+          },
+        },
+      },
+      account: {
+        create: {
+          // One SPID and one CIE identity per person: a new one (another provider, a new
+          // subject) replaces the old. It reaches here only with the person's codice fiscale.
+          before: async (account) => {
+            if (!IDENTITY_PROVIDERS.includes(account.providerId)) return;
+            const replaced = await authDb
+              .delete(authAccounts)
+              .where(
+                and(
+                  eq(authAccounts.userId, account.userId),
+                  eq(authAccounts.providerId, account.providerId),
+                ),
+              )
+              .returning({ id: authAccounts.id });
+            if (replaced.length > 0)
+              await record({
+                userId: account.userId,
+                action: 'identity.unlink',
+                details: { provider: account.providerId, reason: 'replaced' },
+              });
+          },
+          after: async (account) => {
+            if (IDENTITY_PROVIDERS.includes(account.providerId))
+              await record({
+                userId: account.userId,
+                action: 'identity.link',
+                details: { provider: account.providerId },
+              });
+          },
         },
       },
     },
-    plugins: oidcProviders(config, authDb),
+    plugins: [
+      twoFactor({
+        issuer: TOTP_ISSUER,
+        // Recovery codes encrypted with the auth secret, like the TOTP secret.
+        backupCodeOptions: { storeBackupCodes: 'encrypted' },
+      }),
+      ...oidcProviders(config, authDb, record),
+    ],
   });
 }
 
-/** Which method produced this session; anything unknown is refused rather than guessed. */
-function signInMethodOf(
+const SECOND_FACTOR_PATHS = new Set(['/two-factor/verify-totp', '/two-factor/verify-backup-code']);
+
+const SECOND_FACTOR_BY_PATH: Record<string, SecondFactor> = {
+  '/two-factor/verify-totp': 'totp',
+  '/two-factor/verify-backup-code': 'backup_code',
+};
+
+/**
+ * How this session proved who the person is: the method, and the second factor after a
+ * password. Sessions remade by Better Auth (turning the second factor on or off) keep the method
+ * of the session they replace; anything unknown is refused rather than guessed.
+ */
+export function sessionProof(
   context: { path?: string; params?: Record<string, unknown> } | null,
-): SignInMethod {
-  if (context?.path === '/sign-in/email') return 'password';
+  previous: Record<string, unknown> = {},
+): { signInMethod: SignInMethod; secondFactor: SecondFactor | null } {
+  const path = context?.path;
+  if (path === '/sign-in/email') return { signInMethod: 'password', secondFactor: null };
+  const factor = path ? SECOND_FACTOR_BY_PATH[path] : undefined;
+  if (factor) {
+    // Without a session to replace, this is the second step of a password sign-in (the
+    // two-factor plugin asks it only there); with one, the person just confirmed their app.
+    const method = isSignInMethod(previous.signInMethod) ? previous.signInMethod : 'password';
+    return { signInMethod: method, secondFactor: method === 'password' ? factor : null };
+  }
   const providerId = context?.params?.id;
-  if (isSignInMethod(providerId) && providerId !== 'password') return providerId;
-  throw new Error(`Cannot tell the sign-in method of ${context?.path ?? 'an internal call'}`);
+  if (isSignInMethod(providerId) && providerId !== 'password')
+    return { signInMethod: providerId, secondFactor: null };
+  if (isSignInMethod(previous.signInMethod)) {
+    // Turning the second factor off ends it on this session too.
+    const kept = path === '/two-factor/disable' ? null : previous.secondFactor;
+    return {
+      signInMethod: previous.signInMethod,
+      secondFactor: isSecondFactor(kept) ? kept : null,
+    };
+  }
+  throw new Error(`Cannot tell the sign-in method of ${path ?? 'an internal call'}`);
 }
 
-function oidcProviders(config: AppConfig, authDb: Database) {
+/**
+ * A password someone else chose (SEC-2) no longer signs in. Who types it right is told so, and
+ * that the school sends a new invitation; who types it wrong gets the usual answer, so the
+ * check reveals nothing to who does not know the password.
+ */
+async function refuseInvalidatedPassword(authDb: Database, body: unknown): Promise<void> {
+  const { email, password } = (body ?? {}) as { email?: unknown; password?: unknown };
+  if (typeof email !== 'string' || typeof password !== 'string') return;
+  const [row] = await authDb
+    .select({ hash: authAccounts.password })
+    .from(authAccounts)
+    .innerJoin(users, eq(users.id, authAccounts.userId))
+    .where(
+      and(
+        eq(users.email, email.trim().toLowerCase()),
+        eq(authAccounts.providerId, 'credential'),
+        isNotNull(authAccounts.passwordInvalidatedAt),
+      ),
+    )
+    .limit(1);
+  if (!row?.hash) return;
+  if (!(await verifyPassword({ hash: row.hash, password }))) return;
+  throw new APIError('FORBIDDEN', {
+    code: PASSWORD_RESET_REQUIRED,
+    message:
+      'Questa password l’aveva scelta la segreteria e non vale più: chiedi alla scuola un nuovo invito e scegline una tua.',
+  });
+}
+
+function oidcProviders(
+  config: AppConfig,
+  authDb: Database,
+  record: (event: AuthEvent) => Promise<void>,
+) {
   const providers = [];
   for (const id of ['spid', 'cie'] as const) {
     const prefix = id.toUpperCase() as 'SPID' | 'CIE';
@@ -144,13 +346,24 @@ function oidcProviders(config: AppConfig, authDb: Database) {
       pkce: true,
       // Only people the schools registered sign in: never a new user from an identity.
       disableSignUp: true,
-      // The identity is matched by codice fiscale first (src/auth/identity.ts); the email it
+      // The identity is matched by codice fiscale only (src/auth/identity.ts); the email it
       // returns is the registered person's, so Better Auth links the account to them.
       mapProfileToUser: async (profile: Record<string, unknown>) => {
         const taxCode = taxCodeFromClaims(profile);
         const claimed = typeof profile.email === 'string' ? profile.email : null;
-        const match = await matchIdentity(authDb, { taxCode, email: claimed });
+        const match = await matchIdentity(authDb, {
+          taxCode,
+          email: claimed,
+          providerId: id,
+          accountId: typeof profile.sub === 'string' ? profile.sub : null,
+        });
         if (!match.ok) throw new APIError('UNAUTHORIZED', { message: match.reason });
+        if (match.taxCodeBound)
+          await record({
+            userId: match.userId,
+            action: 'identity.tax_code_bind',
+            details: { provider: id, reason: 'link_before_sec_1' },
+          });
         return {
           email: match.email,
           displayName: [profile.given_name, profile.family_name].filter(Boolean).join(' '),

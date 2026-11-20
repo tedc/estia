@@ -54,37 +54,39 @@ export default function NotificationsPage() {
           </thead>
           <tbody>
             {/* The invitation always goes out: it is how a new person gets in, not a preference. */}
-            {NOTIFICATION_KINDS.filter((k) => k !== 'invitation').map((k) => (
-              <tr key={k}>
-                <th scope="row">{NOTIFICATION_KIND_LABELS[k]}</th>
-                {NOTIFICATION_CHANNELS.map((c) => (
-                  <td key={c}>
-                    <SelectField
-                      className="compact"
-                      hideLabel
-                      label={`${NOTIFICATION_KIND_LABELS[k]}, ${NOTIFICATION_CHANNEL_LABELS[c]}`}
-                      value={mode(k, c)}
-                      onChange={async (v) => {
-                        if (
-                          await toast.run(
-                            () =>
-                              call('/me/notification-preferences', {
-                                method: 'POST',
-                                body: { kind: k, channel: c, mode: v },
-                              }),
-                            'Preferenza salvata',
+            {NOTIFICATION_KINDS.filter((k) => k !== 'invitation' && k !== 'account_notice').map(
+              (k) => (
+                <tr key={k}>
+                  <th scope="row">{NOTIFICATION_KIND_LABELS[k]}</th>
+                  {NOTIFICATION_CHANNELS.map((c) => (
+                    <td key={c}>
+                      <SelectField
+                        className="compact"
+                        hideLabel
+                        label={`${NOTIFICATION_KIND_LABELS[k]}, ${NOTIFICATION_CHANNEL_LABELS[c]}`}
+                        value={mode(k, c)}
+                        onChange={async (v) => {
+                          if (
+                            await toast.run(
+                              () =>
+                                call('/me/notification-preferences', {
+                                  method: 'POST',
+                                  body: { kind: k, channel: c, mode: v },
+                                }),
+                              'Preferenza salvata',
+                            )
                           )
-                        )
-                          void reload();
-                      }}
-                      options={Object.entries(NOTIFICATION_MODE_LABELS).map(
-                        ([m, label]) => [m, label] as const,
-                      )}
-                    />
-                  </td>
-                ))}
-              </tr>
-            ))}
+                            void reload();
+                        }}
+                        options={Object.entries(NOTIFICATION_MODE_LABELS).map(
+                          ([m, label]) => [m, label] as const,
+                        )}
+                      />
+                    </td>
+                  ))}
+                </tr>
+              ),
+            )}
           </tbody>
         </table>
       </Scroll>

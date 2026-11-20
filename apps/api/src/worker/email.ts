@@ -24,6 +24,21 @@ export function notificationMail(
         'Se non aspettavi questo messaggio, ignoralo.',
       ].join('\n'),
     };
+  if (n.kind === 'account_notice')
+    return {
+      subject: SUBJECTS.account_notice,
+      text: [
+        'Ciao,',
+        '',
+        'una scuola ha cambiato qualcosa nel tuo account del registro elettronico: ti ha',
+        'aggiunto con un ruolo, oppure ha registrato il tuo codice fiscale per l’accesso con',
+        'SPID o CIE. Trovi le scuole e i ruoli nel registro, dopo l’accesso:',
+        '',
+        webOrigin,
+        '',
+        'Se non te lo aspettavi, chiama la segreteria della scuola.',
+      ].join('\n'),
+    };
   return {
     subject: SUBJECTS[n.kind as NotificationKind] ?? 'Una novità sul registro',
     text: [

@@ -1,5 +1,6 @@
-import { memberships } from '@registro/db';
+import { authAccounts, memberships } from '@registro/db';
 import { mayGrantRole, newId, type Role } from '@registro/domain';
+import { hashPassword } from 'better-auth/crypto';
 import { createPasswordUser } from '../src/auth/accounts';
 import { as, createSchool, type Harness, identitySession, passwordSession } from './harness';
 
@@ -135,18 +136,29 @@ export async function addMember(
       client: as(school.h, await passwordSession(school.h, email, PASSWORD), school.schoolId),
     };
   }
-  const response = await school.secretary.post('/members', {
-    email,
-    displayName,
-    role,
-    ...(staff ? { password: PASSWORD } : {}),
-  });
+  const response = await school.secretary.post('/members', { email, displayName, role });
   if (response.statusCode !== 201) throw new Error(`addMember: ${response.body}`);
   const userId: string = response.json().userId;
+  // The person chooses their password from the invitation (SEC-2): written as the link would.
+  if (staff) await choosePassword(school.h, userId, PASSWORD);
   const cookie = staff
     ? await passwordSession(school.h, email, PASSWORD)
     : await identitySession(school.h, userId, 'spid');
   return { userId, email, client: as(school.h, cookie, school.schoolId) };
+}
+
+/**
+ * The password a person chose from their invitation, written as Better Auth does at the end of
+ * the link: in tests there is no mailbox. Nobody else chooses it (SEC-2).
+ */
+export async function choosePassword(h: Harness, userId: string, password: string): Promise<void> {
+  await h.auth.db.insert(authAccounts).values({
+    id: newId('authAccount'),
+    userId,
+    providerId: 'credential',
+    accountId: userId,
+    password: await hashPassword(password),
+  });
 }
 
 export async function created(

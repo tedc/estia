@@ -1,4 +1,4 @@
-import { createDatabase, type DatabaseHandle, notificationOutbox } from '@registro/db';
+import { createDatabase, type DatabaseHandle, notificationOutbox, users } from '@registro/db';
 import { and, eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
@@ -39,11 +39,17 @@ describe.skipIf(!HAS_TEST_DATABASE)('invitation of an imported teacher', () => {
     expect((await s.secretary.post('/imports', { kind: 'teachers', csv })).json()).toMatchObject({
       created: 1,
     });
+    // The teachers of the fixture got their own invitation when the office added them (SEC-2).
+    const [invited] = await h.owner.db.select().from(users).where(eq(users.email, email));
     const [queued] = await h.owner.db
       .select()
       .from(notificationOutbox)
       .where(
-        and(eq(notificationOutbox.schoolId, s.schoolId), eq(notificationOutbox.kind, 'invitation')),
+        and(
+          eq(notificationOutbox.schoolId, s.schoolId),
+          eq(notificationOutbox.kind, 'invitation'),
+          eq(notificationOutbox.userId, invited?.id as string),
+        ),
       );
     expect(queued).toMatchObject({ channel: 'email', mode: 'immediate', status: 'pending' });
 
@@ -59,7 +65,7 @@ describe.skipIf(!HAS_TEST_DATABASE)('invitation of an imported teacher', () => {
       { send: async (n) => void sent.push(n) },
       { onlySchools: [s.schoolId], invitations: invitationIssuer(config, auth.db) },
     );
-    const invitation = sent.find((n) => n.kind === 'invitation');
+    const invitation = sent.find((n) => n.kind === 'invitation' && n.userId === invited?.id);
     const token = invitation?.link?.match(/reset-password\/([^?]+)/)?.[1];
     expect(token).toBeTruthy();
 

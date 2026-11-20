@@ -1,10 +1,41 @@
 import { describe, expect, it } from 'vitest';
 import {
+  DEFAULT_SECOND_FACTOR_ROLES,
   DEFAULT_SIGN_IN_POLICY,
   effectiveRoles,
+  hasSecondFactor,
   isSignInMethod,
+  rolesWithSecondFactor,
   schoolSignInPolicy,
+  secondFactorRolesOf,
 } from './sign-in';
+
+describe('second factor (SEC-4)', () => {
+  it('counts SPID and CIE as two factors, a password only with a code', () => {
+    expect(hasSecondFactor('spid', null)).toBe(true);
+    expect(hasSecondFactor('cie', undefined)).toBe(true);
+    expect(hasSecondFactor('password', null)).toBe(false);
+    expect(hasSecondFactor('password', 'something')).toBe(false);
+    expect(hasSecondFactor('password', 'totp')).toBe(true);
+    expect(hasSecondFactor('password', 'backup_code')).toBe(true);
+  });
+
+  it('drops only the roles that need it, by default the offices and the presidenza', () => {
+    expect(
+      rolesWithSecondFactor(['teacher', 'secretary'], DEFAULT_SECOND_FACTOR_ROLES, false),
+    ).toEqual(['teacher']);
+    expect(
+      rolesWithSecondFactor(['teacher', 'secretary'], DEFAULT_SECOND_FACTOR_ROLES, true),
+    ).toEqual(['teacher', 'secretary']);
+    expect(rolesWithSecondFactor(['teacher'], ['teacher'], false)).toEqual([]);
+    expect(rolesWithSecondFactor(['principal'], [], false)).toEqual(['principal']);
+  });
+
+  it('is asked only of roles that have a password', () => {
+    expect(secondFactorRolesOf(['guardian', 'teacher', 'student', 'teacher'])).toEqual(['teacher']);
+    expect(DEFAULT_SECOND_FACTOR_ROLES).not.toContain('teacher');
+  });
+});
 
 describe('effectiveRoles', () => {
   it('lets staff act with a password', () => {
