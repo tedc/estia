@@ -7,7 +7,7 @@ import { grades } from './register';
 import { users } from './users';
 
 /**
- * An external tool the school registers (PRV-2), such as the composer of `tools/verifiche`: a
+ * An external tool the school registers (PRV-2), such as apps/verifica or apps/orario: a
  * public OAuth 2 client, without a secret, that may only come back to its exact redirect
  * addresses and ask for the scopes the school allowed it. Renamed or archived, never deleted:
  * its grants and proposals point at it.
@@ -31,7 +31,7 @@ export const apiClients = pgTable(
     check('api_clients_redirect_uris_check', sql`cardinality(${t.redirectUris}) between 1 and 10`),
     check(
       'api_clients_scopes_check',
-      sql`cardinality(${t.scopes}) > 0 and ${t.scopes} <@ '{assessments.read,grade_proposals.write}'::text[]`,
+      sql`cardinality(${t.scopes}) > 0 and ${t.scopes} <@ '{assessments.read,grade_proposals.write,substitutions.read,substitution_proposals.write,timetable.read,timetable_proposals.write}'::text[]`,
     ),
   ],
 );

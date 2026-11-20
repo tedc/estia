@@ -1,0 +1,1274 @@
+/* ── Tags and numbers ──────────────────────────────────────────── */
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13.5px;
+  font-weight: 600;
+  padding: 1px 8px;
+  border-radius: 5px;
+  background: var(--hover);
+  color: var(--muted);
+  white-space: nowrap;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tag.red {
+  background: var(--red-soft);
+  color: var(--red);
+}
+.tag.amber {
+  background: var(--amber-soft);
+  color: var(--amber);
+}
+.tag.green {
+  background: var(--green-soft);
+  color: var(--green);
+}
+.tag.accent {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.tag.ink {
+  background: var(--ink);
+  color: var(--on-ink);
+}
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  display: inline-block;
+  flex: none;
+}
+.grade {
+  display: inline-block;
+  min-width: 30px;
+  text-align: center;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  padding: 0 6px;
+  border-radius: 5px;
+  background: var(--hover);
+  color: var(--text);
+}
+.grade.low {
+  background: var(--red-soft);
+  color: var(--red);
+}
+.grade.void {
+  background: transparent;
+  color: var(--faint);
+  text-decoration: line-through;
+  font-weight: 400;
+}
+.big {
+  font-size: 26px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+.big.low {
+  color: var(--red);
+}
+.avatar {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--hover);
+  display: inline-grid;
+  place-items: center;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--muted);
+  flex: none;
+}
+.who {
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 600;
+  min-width: 0;
+}
+.who small {
+  display: block;
+  font-weight: 400;
+  color: var(--muted);
+  font-size: 13.5px;
+}
+
+/* ── Tables ────────────────────────────────────────────────────── */
+.wrap {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.table caption {
+  text-align: left;
+}
+.table th {
+  text-align: left;
+  font-weight: 600;
+  font-size: 13.5px;
+  color: var(--muted);
+  padding: 7px 8px 6px;
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+  vertical-align: bottom;
+}
+.table tbody th {
+  font-size: 15px;
+  color: var(--text);
+  vertical-align: middle;
+  white-space: normal;
+}
+.table td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--line);
+  vertical-align: middle;
+}
+.table .r {
+  text-align: right;
+}
+.table .c {
+  text-align: center;
+}
+.table tr.soft > * {
+  color: var(--faint);
+}
+.table tr.focus > * {
+  background: var(--accent-soft);
+}
+.table tr.cancelled > * {
+  color: var(--faint);
+}
+.table tr.cancelled td:first-child,
+.table tr.cancelled th:first-child {
+  text-decoration: line-through;
+}
+.table.dense td,
+.table.dense th {
+  padding: 6px 6px;
+}
+.sticky-col {
+  position: sticky;
+  left: 0;
+  background: var(--bg);
+  z-index: 1;
+}
+
+/* A cell written straight in the table: looks like text until focused */
+.cell {
+  width: 100%;
+  min-width: 46px;
+  border: 1px solid transparent;
+  background: transparent;
+  border-radius: 6px;
+  padding: 4px 6px;
+  min-height: 32px;
+  text-align: center;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.cell:hover {
+  border-color: var(--line-strong);
+}
+.cell:focus {
+  border-color: var(--accent);
+  background: var(--bg);
+  outline: none;
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+.cell.text {
+  text-align: left;
+  font-weight: 400;
+}
+.cell::placeholder {
+  color: var(--faint);
+  font-weight: 400;
+}
+.cellbtn {
+  border: 0;
+  background: transparent;
+  padding: 2px;
+  cursor: pointer;
+  border-radius: 6px;
+}
+
+/* ── The day as a timeline (cockpit) ───────────────────────────── */
+.timeline {
+  position: relative;
+  margin-top: 16px;
+  padding-top: 24px;
+}
+.timeline .axis {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 20px;
+  font-size: 12.5px;
+  color: var(--faint);
+  font-variant-numeric: tabular-nums;
+}
+.timeline .axis {
+  z-index: 1;
+}
+.timeline .axis span {
+  position: absolute;
+  transform: translateX(-50%);
+}
+/* A faint line for every hour, through the track, under the lessons. */
+.timeline .axis span::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 24px;
+  width: 1px;
+  height: 108px;
+  background: var(--line);
+}
+.timeline .axis span:first-child::after,
+.timeline .axis span:last-child::after {
+  display: none;
+}
+.timeline .track {
+  position: relative;
+  height: 108px;
+  border-radius: 12px;
+  background: var(--surface);
+}
+.timeline .lesson {
+  z-index: 2;
+  position: absolute;
+  top: 8px;
+  bottom: 8px;
+  border-radius: 9px;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  overflow: hidden;
+  font-size: 13.5px;
+  text-decoration: none;
+  color: inherit;
+  min-width: 0;
+}
+.timeline .lesson b {
+  font-size: 14.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.timeline .lesson .what {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.timeline .lesson .s {
+  margin-top: auto;
+  font-size: 13px;
+  font-weight: 600;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.lesson.l-done {
+  background: var(--ink);
+  color: var(--on-ink);
+}
+.lesson.l-done:hover {
+  color: var(--on-ink);
+}
+.lesson.l-todo {
+  background: var(--bg);
+  box-shadow: inset 0 0 0 2px var(--amber-line);
+  color: var(--text);
+}
+.lesson.l-todo .s {
+  color: var(--amber);
+}
+.lesson.l-now {
+  background: var(--accent);
+  color: var(--on-color);
+}
+.lesson.l-now:hover {
+  color: var(--on-color);
+}
+.lesson.l-later {
+  background: var(--bg);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  color: var(--muted);
+}
+.lesson.sub {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+.timeline .nowline {
+  z-index: 3;
+  position: absolute;
+  top: 16px;
+  bottom: -6px;
+  width: 2px;
+  background: var(--red);
+  border-radius: 1px;
+  pointer-events: none;
+}
+.timeline .nowline span {
+  position: absolute;
+  top: -18px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--red);
+  color: var(--on-color);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 0 6px;
+  border-radius: 4px;
+  white-space: nowrap;
+}
+/* On a phone the day becomes a list */
+.daylist {
+  display: none;
+}
+@media (max-width: 720px) {
+  .timeline {
+    display: none;
+  }
+  .daylist {
+    display: grid;
+    gap: 6px;
+    margin-top: 14px;
+  }
+  .daylist a,
+  .daylist div {
+    display: grid;
+    grid-template-columns: 52px 1fr auto;
+    gap: 10px;
+    align-items: center;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px solid var(--line);
+    text-decoration: none;
+    color: var(--text);
+  }
+  .daylist .l-todo {
+    border-color: var(--amber-line);
+  }
+  .daylist .l-now {
+    border: 2px solid var(--accent);
+  }
+}
+
+/* ── To-do list ────────────────────────────────────────────────── */
+.todo-list {
+  display: flex;
+  flex-direction: column;
+}
+.todo {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 2px;
+  border-bottom: 1px solid var(--line);
+  flex-wrap: wrap;
+}
+.todo .what {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+.todo .what small {
+  display: block;
+  color: var(--muted);
+  font-size: 14px;
+}
+.kind {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  background: var(--hover);
+  color: var(--muted);
+}
+.kind.amber {
+  background: var(--amber-soft);
+  color: var(--amber);
+}
+.kind.red {
+  background: var(--red-soft);
+  color: var(--red);
+}
+.kind.accent {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.kind.green {
+  background: var(--green-soft);
+  color: var(--green);
+}
+
+/* ── Notes and stacks (callouts, empty states: packages/ui) ────── */
+.note {
+  padding: 8px 0 8px 14px;
+  border-left: 2px solid var(--line-strong);
+}
+.note.red {
+  border-left-color: var(--red);
+}
+.note.accent {
+  border-left-color: var(--accent);
+}
+.stack {
+  display: grid;
+  gap: 12px;
+}
+.stack.tight {
+  gap: 6px;
+}
+
+/* Meter */
+.meter {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--hover);
+  overflow: hidden;
+  margin-top: 8px;
+}
+.meter span {
+  display: block;
+  height: 100%;
+  background: var(--green);
+  border-radius: 3px;
+}
+.meter.amber span {
+  background: var(--amber);
+}
+.meter.red span {
+  background: var(--red);
+}
+
+/* Attendance heat strip */
+.heat {
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 3px;
+  gap: 1px;
+}
+.heat i {
+  width: 3px;
+  height: 16px;
+  border-radius: 2px;
+  background: var(--line);
+}
+.heat i.a {
+  background: var(--red);
+}
+.heat i.l {
+  background: var(--amber);
+}
+
+/* Grades as dots on a 1-10 scale, threshold at 6 */
+.dots {
+  display: inline-block;
+  vertical-align: middle;
+  position: relative;
+  width: 140px;
+  height: 20px;
+  flex: none;
+}
+.dots::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 1px;
+  background: var(--line-strong);
+}
+.dots .six {
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  left: 55.5%;
+  width: 1px;
+  background: var(--faint);
+}
+.dots i {
+  position: absolute;
+  top: 50%;
+  width: 8px;
+  height: 8px;
+  margin: -4px 0 0 -4px;
+  border-radius: 50%;
+  background: var(--ink);
+  box-shadow: 0 0 0 1.5px var(--bg);
+}
+.dots i.low {
+  background: var(--red);
+}
+
+/* Roll call: one segmented control per student */
+.presence {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 8px;
+  background: var(--surface);
+  flex-wrap: nowrap;
+  white-space: nowrap;
+}
+.presence button {
+  font-size: 14px;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 6px;
+  color: var(--muted);
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  min-height: 30px;
+}
+.presence button:hover {
+  color: var(--text);
+}
+.presence button[aria-pressed="true"].p {
+  background: var(--bg);
+  color: var(--green);
+  box-shadow: 0 0 0 1px var(--line);
+}
+.presence button[aria-pressed="true"].a {
+  background: var(--red);
+  color: var(--on-color);
+}
+.presence button[aria-pressed="true"].l {
+  background: var(--amber);
+  color: var(--on-color);
+}
+/* Health cards (classes) */
+.health {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+}
+.health a {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  text-decoration: none;
+  color: var(--text);
+  background: var(--bg);
+}
+.health a:hover {
+  border-color: var(--line-strong);
+  color: var(--text);
+}
+.health .n {
+  font-family: var(--sans);
+  font-size: 20px;
+}
+
+/* Week grid (agenda, timetable) */
+.week {
+  display: grid;
+  grid-template-columns: 56px repeat(var(--days, 5), minmax(120px, 1fr));
+  border-top: 1px solid var(--line);
+  border-left: 1px solid var(--line);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.week > * {
+  border-bottom: 1px solid var(--line);
+  border-right: 1px solid var(--line);
+  padding: 6px;
+  min-height: 56px;
+  font-size: 14px;
+  min-width: 0;
+}
+.week .wh {
+  min-height: auto;
+  font-size: 13.5px;
+  color: var(--muted);
+  font-weight: 600;
+  background: var(--surface);
+}
+.week .wh.today {
+  color: var(--accent);
+  font-weight: 600;
+}
+.week > .today {
+  background: color-mix(in srgb, var(--accent-soft) 55%, transparent);
+}
+.week .slot-label {
+  color: var(--muted);
+  font-size: 13px;
+}
+.evt {
+  display: block;
+  border-radius: 6px;
+  padding: 4px 7px;
+  font-size: 13.5px;
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  margin-bottom: 3px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.evt.test {
+  background: var(--ink);
+  color: var(--on-ink);
+}
+.evt.plain {
+  background: var(--surface);
+  color: var(--text);
+}
+.evt.conflict {
+  background: var(--red-soft);
+  color: var(--red);
+  box-shadow: inset 0 0 0 1.5px var(--red);
+}
+
+/* ── Command palette (the dialog itself: packages/ui) ──────────── */
+.cmdk {
+  width: min(640px, 100%);
+  border-radius: 14px;
+  background: var(--bg);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  max-height: 70vh;
+}
+.cmdk .q {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--line);
+}
+.cmdk .q input {
+  flex: 1;
+  border: 0;
+  outline: none;
+  font-size: 17px;
+  background: transparent;
+  min-height: 32px;
+}
+.cmdk .options {
+  margin: 0;
+  padding: 6px;
+  overflow-y: auto;
+}
+.cmdk [role="option"] {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 12px;
+  font-size: 14.5px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.cmdk [role="option"][aria-selected="true"] {
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
+.cmdk .grp {
+  margin-left: auto;
+  font-size: 13px;
+  color: var(--muted);
+}
+.cmdk .foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 16px;
+  background: var(--surface);
+  font-size: 13.5px;
+  color: var(--muted);
+  flex-wrap: wrap;
+}
+
+/* ── Phone area (families and students) ────────────────────────── */
+.family {
+  max-width: 760px;
+}
+.card {
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: var(--surface);
+}
+.card + .card {
+  margin-top: 10px;
+}
+.card.alert {
+  background: var(--amber-soft);
+  color: var(--amber-ink);
+}
+.card.alert.red {
+  background: var(--red-soft);
+  color: var(--red-ink);
+}
+.chooser {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+.tabbar {
+  display: none;
+}
+@media (max-width: 860px) {
+  .tabbar {
+    display: flex;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 30;
+    border-top: 1px solid var(--line);
+    background: var(--bg);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .tabbar a {
+    flex: 1;
+    text-align: center;
+    padding: 9px 0 12px;
+    font-size: 12.5px;
+    color: var(--muted);
+    text-decoration: none;
+    display: grid;
+    gap: 2px;
+    justify-items: center;
+  }
+  .tabbar a[aria-current="page"] {
+    color: var(--accent);
+    font-weight: 600;
+  }
+}
+
+/* ── Sign in ───────────────────────────────────────────────────── */
+.signin {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 24px 16px;
+  background: var(--surface);
+}
+.signin-card {
+  width: min(400px, 100%);
+  display: grid;
+  gap: 18px;
+  background: var(--bg);
+  padding: 28px;
+  border-radius: 14px;
+  box-shadow: 0 0 0 1px var(--line);
+}
+/* SPID and CIE buttons as the AgID and Ministry guidelines draw them: #06c in both themes. */
+.idp-btn {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 16px 0 10px;
+  border: 0;
+  border-radius: 4px;
+  background: #0066cc;
+  color: #ffffff;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.idp-btn:hover {
+  background: #004d99;
+}
+.idp-btn:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+.idp-btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.idp-btn img {
+  width: 26px;
+  height: 26px;
+  padding-right: 10px;
+  box-sizing: content-box;
+  border-right: 1px solid rgba(255, 255, 255, 0.2);
+}
+.divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.divider::before,
+.divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+
+/* ── Print (evacuation list, scrutiny board) ───────────────────── */
+@media print {
+  .side,
+  .topbar,
+  .tabbar,
+  .no-print,
+  .toast-area {
+    display: none !important;
+  }
+  .app {
+    display: block;
+  }
+  .main {
+    padding: 0;
+  }
+  body {
+    font-size: 12pt;
+    background: #fff;
+    color: #000;
+  }
+  .table td,
+  .table th {
+    border-color: #999;
+  }
+  /* «Foglio firme»: while `body.printing-sheet`, only the sheet is printed, a page per plesso. */
+  body.printing-sheet .main > :not(.print-sheet):not(.family),
+  body.printing-sheet .main > .family > :not(.print-sheet),
+  body.printing-sheet .scrim {
+    display: none !important;
+  }
+  body.printing-sheet .print-sheet {
+    display: block;
+  }
+  /* A sheet inside a page wrapper (the family area, HYB-4): the wrapper stays, only the sheet. */
+  body.printing-sheet .main > .family:has(> .print-sheet) {
+    display: block !important;
+  }
+  body.printing-sheet .main > .family > :not(.print-sheet) {
+    display: none !important;
+  }
+  .print-page {
+    break-after: page;
+  }
+  .print-page:last-child {
+    break-after: auto;
+  }
+  .print-page h2 {
+    font-size: 15pt;
+    margin: 0 0 10pt;
+  }
+  .print-page .table td {
+    height: 26pt;
+  }
+  .print-page .signature {
+    width: 35%;
+  }
+  /* `PrintPage` (src/components/print-sheet.tsx, HYB-1): the sheets of the hybrid flows, on A4. */
+  .print-head {
+    margin: 0 0 10pt;
+  }
+  .print-school {
+    margin: 0 0 2pt;
+    font-size: 10pt;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .print-sub {
+    margin: -6pt 0 0;
+    font-size: 11pt;
+  }
+  .print-page .table th {
+    color: #000;
+  }
+  .print-foot {
+    margin-top: 14pt;
+    font-size: 9pt;
+    color: #333;
+  }
+  /* The slip of a form to cut and hand back (HYB-2): a dashed line above, lines to sign. */
+  .print-cut {
+    margin: 18pt 0 8pt;
+    padding-top: 6pt;
+    border-top: 1px dashed #000;
+    font-size: 9pt;
+    text-align: center;
+  }
+  .print-sign {
+    margin: 14pt 0 0;
+    font-size: 10pt;
+  }
+}
+/* Only the sheets take the A4 page with its margins: the other prints keep the browser's. */
+@page sheet {
+  size: A4;
+  margin: 15mm;
+}
+/* The sheet printed on its own (`body.printing-sheet`): never on screen. */
+.print-sheet {
+  display: none;
+  page: sheet;
+}
+.tags .tag {
+  white-space: normal;
+}
+.cell:placeholder-shown {
+  border: 1px dashed var(--line-strong);
+}
+
+/* Steps of a procedure (circular, request): done in green, current in blue, a line between. */
+.steps {
+  list-style: none;
+  margin: 14px 0 0;
+  padding: 0;
+  display: grid;
+}
+.steps > li {
+  display: grid;
+  grid-template-columns: 22px 1fr;
+  gap: 10px;
+  padding: 0 0 18px;
+  position: relative;
+  font-size: 15px;
+}
+.steps > li::before {
+  content: "";
+  position: absolute;
+  left: 10px;
+  top: 22px;
+  bottom: 0;
+  width: 2px;
+  background: var(--line);
+}
+.steps > li:last-child::before {
+  display: none;
+}
+.steps .n {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--hover);
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.steps .done .n {
+  background: var(--green);
+  color: var(--on-color);
+}
+.steps .cur .n {
+  background: var(--accent);
+  color: var(--on-color);
+}
+.steps small {
+  display: block;
+  color: var(--muted);
+  font-size: 14px;
+}
+/* A document as it will be read: text on a card, at reading width. */
+.doc {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 22px 26px;
+  background: var(--bg);
+  font-family: var(--sans);
+  font-size: 15.5px;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  max-width: 72ch;
+}
+
+/* ── Class register: the week strip ────────────────────────────── */
+.daystrip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+  margin: 18px 0 6px;
+}
+.daystrip-month {
+  display: grid;
+  min-width: 150px;
+}
+.daystrip-month strong {
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.15;
+}
+.daystrip-week {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.daystrip-days {
+  display: flex;
+  gap: 2px;
+  margin: 0;
+  padding: 3px;
+  list-style: none;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.daystrip-day {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  width: 50px;
+  padding: 4px 0 7px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  cursor: pointer;
+  transition: background 120ms;
+}
+.daystrip-day small {
+  font-size: 12px;
+  line-height: 1.3;
+}
+.daystrip-day b {
+  font-size: 19px;
+  font-weight: 600;
+  line-height: 1.1;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.daystrip-day:hover {
+  background: var(--hover);
+}
+.daystrip-day[aria-current="date"] {
+  background: var(--bg);
+  box-shadow:
+    0 0 0 1px var(--line-strong),
+    0 1px 3px rgba(0, 51, 102, 0.12);
+}
+.daystrip-day[aria-current="date"] small {
+  color: var(--accent);
+  font-weight: 600;
+}
+.daystrip-day.today::after {
+  content: "";
+  position: absolute;
+  bottom: 3px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.daystrip-step {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+.daystrip-step:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+.daystrip-jump {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+.daystrip-picker {
+  width: 150px;
+}
+
+/* ── Class register: the hours of the day ──────────────────────── */
+.table tr.hour > th:first-child {
+  box-shadow: inset 3px 0 0 transparent;
+}
+.table tr.hour-signed > th:first-child {
+  box-shadow: inset 3px 0 0 var(--green);
+}
+.table tr.hour-todo > th:first-child {
+  box-shadow: inset 3px 0 0 var(--amber-line);
+}
+.table tr.hour > th .cellbtn {
+  display: grid;
+  justify-items: start;
+  gap: 1px;
+}
+.hour-n {
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--text);
+}
+.hour-t {
+  font-size: 13px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Text that looks written in the register until you touch it (Linear's inline edit). */
+.inline-input {
+  width: 100%;
+  min-height: 30px;
+  padding: 4px 8px;
+  margin-left: -8px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  font-size: 15px;
+  color: var(--text);
+  transition:
+    background 120ms,
+    border-color 120ms,
+    box-shadow 120ms;
+}
+.inline-input::placeholder {
+  color: var(--faint);
+}
+.inline-input:hover {
+  background: var(--surface);
+}
+.inline-input:focus {
+  outline: none;
+  background: var(--bg);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--ring);
+}
+
+/* A tag you switch on: a real checkbox, hidden, under a pill. */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 10px;
+  border: 1px dashed var(--line-hover);
+  border-radius: 999px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--muted);
+  cursor: pointer;
+  user-select: none;
+  transition:
+    background 120ms,
+    color 120ms,
+    border-color 120ms;
+}
+.chip:hover {
+  color: var(--text);
+  border-color: var(--muted);
+}
+.chip:has(:checked) {
+  border-style: solid;
+  border-color: transparent;
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
+.chip:has(:checked)::before {
+  content: "✓";
+  font-size: 12px;
+}
+.chip:has(:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* A smaller control inside a table row; `inline-label` puts the label on the left. */
+.f-field.compact .f-control {
+  min-height: 28px;
+  padding: 2px 8px;
+  font-size: 14px;
+}
+.f-field.inline-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.f-field.inline-label .f-label {
+  white-space: nowrap;
+}
+
+.quiet-link {
+  color: inherit;
+  text-decoration: none;
+}
+.quiet-link:hover {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+/* Side panels of the register day, in a row under the roll call. */
+.panels {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 0 28px;
+}
+
+/* Names in lists and tables are links you see as names: underline only on hover. */
+.todo .what a,
+.table th a,
+.who a {
+  color: inherit;
+  text-decoration: none;
+}
+.todo .what a:hover,
+.table th a:hover,
+.who a:hover {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* The class name with its switcher: the other classes, same section. */
+.title-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.class-switcher-button {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+.class-switcher-button[data-hovered],
+.class-switcher-button[data-pressed] {
+  background: var(--surface);
+  border-color: var(--line);
+  color: var(--text);
+}
+.class-switcher-button[data-focus-visible] {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}

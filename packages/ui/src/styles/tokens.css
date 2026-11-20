@@ -1,0 +1,72 @@
+/* @registro/ui: the theme variables controls.css and blocks.css read, with sober neutral values
+   (grey and ink, light and dark) for a tool that has not chosen yet. Every tool sets its own
+   values after this file (its look, from the old tool it replaces); the register sets its own in
+   apps/web/src/app/globals.css and does not import this file. Every text pair stays at least AA
+   (4.5:1), in both themes. */
+:root {
+  --bg: #ffffff;
+  --surface: #f5f5f4;
+  --hover: #ebebea;
+  --line: #e2e2e0;
+  --line-strong: #d2d2cf;
+  --line-hover: #b0b0ac;
+  --ring: rgba(40, 40, 40, 0.16);
+  --ring-strong: rgba(40, 40, 40, 0.4);
+  --shadow-pop: 0 1px 2px rgba(0, 0, 0, 0.06), 0 10px 32px -4px rgba(0, 0, 0, 0.18);
+  --text: #1a1a1a;
+  --muted: #5c5c58;
+  --faint: #5f5f5b;
+  --ink: #262626;
+  --on-ink: #ffffff;
+  --on-color: #ffffff;
+  --accent: #2b2b2b;
+  --accent-ink: #111111;
+  --accent-soft: #efefed;
+  --red: #b3261e;
+  --red-ink: #6e1712;
+  --red-soft: #fbeceb;
+  --amber: #8a5300;
+  --amber-ink: #523100;
+  --amber-line: #d8962f;
+  --amber-soft: #fff4e0;
+  --green: #1f7a4d;
+  --green-soft: #e6f2ec;
+  --scrim: rgba(0, 0, 0, 0.4);
+  --shadow: 0 0 0 1px var(--line), 0 20px 50px rgba(0, 0, 0, 0.16);
+  --sans: system-ui, -apple-system, "Segoe UI", sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #161616;
+    --surface: #1e1e1e;
+    --hover: #282828;
+    --line: #2e2e2e;
+    --line-strong: #3e3e3e;
+    --line-hover: #555555;
+    --ring: rgba(230, 230, 230, 0.22);
+    --ring-strong: rgba(230, 230, 230, 0.55);
+    --shadow-pop: 0 0 0 1px #3e3e3e, 0 16px 40px rgba(0, 0, 0, 0.55);
+    --text: #e8e8e6;
+    --muted: #b0b0ab;
+    --faint: #9a9a95;
+    --ink: #e8e8e6;
+    --on-ink: #161616;
+    --on-color: #161616;
+    --accent: #e8e8e6;
+    --accent-ink: #ffffff;
+    --accent-soft: #2a2a2a;
+    --red: #f2867c;
+    --red-ink: #ffcdc8;
+    --red-soft: #3a1f1d;
+    --amber: #f2b65a;
+    --amber-ink: #fbdcaa;
+    --amber-line: #9a6a1f;
+    --amber-soft: #352914;
+    --green: #62c795;
+    --green-soft: #15302a;
+    --scrim: rgba(0, 0, 0, 0.55);
+    --shadow: 0 0 0 1px var(--line-strong), 0 24px 60px rgba(0, 0, 0, 0.5);
+    color-scheme: dark;
+  }
+}

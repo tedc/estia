@@ -2,18 +2,46 @@ import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { type Id, isId } from './ids';
 
 /**
- * Access of an external tool (PRV-2, decided 7/11): a browser app such as the composer of
- * `tools/verifiche` enters the register with the teacher's own access, through OAuth 2 with an
- * authorization code and PKCE (RFC 6749, RFC 7636). It is a public client the school registers:
- * no secret, only its exact redirect addresses. It gets narrow scopes and nothing else.
+ * Access of an external tool (PRV-2, decided 7/11): a browser app such as apps/verifica,
+ * apps/supplenze or apps/orario enters the register with the teacher's own access, through OAuth 2
+ * with an authorization code and PKCE (RFC 6749, RFC 7636). It is a public client the school
+ * registers: no secret, only its exact redirect addresses. It gets narrow scopes and nothing else.
  */
 export const CLIENT_SCOPES = [
   /** The teacher's own assessments (verifiche) and the students of their classes, names only. */
   'assessments.read',
   /** Proposed grades for those assessments: they become grades only when the teacher confirms. */
   'grade_proposals.write',
+  /**
+   * The tool «Supplenze» (TOOL-2): the absences of the day, the timetable of the teachers and the
+   * school's substitution criteria, without the reasons of the absences.
+   */
+  'substitutions.read',
+  /** Proposed substitutions: they become substitutions only when a person confirms them. */
+  'substitution_proposals.write',
+  /** The tool «Orario» (TOOL-1): classes, subjects, chairs, time slots and the wishes of the staff. */
+  'timetable.read',
+  /** A proposed timetable: it becomes the school's timetable only when a person adopts it. */
+  'timetable_proposals.write',
 ] as const;
 export type ClientScope = (typeof CLIENT_SCOPES)[number];
+
+/**
+ * The tools of this repository (docs/plans/2026-11-18-strumenti-separati.md), each a separate
+ * app (apps/verifica, apps/supplenze, apps/orario) the school registers as a client.
+ */
+export const TOOL_KINDS = ['assessment', 'substitutions', 'timetable'] as const;
+export type ToolKind = (typeof TOOL_KINDS)[number];
+
+/**
+ * The scopes each tool asks for, and the presidenza offers when it registers it: the school may
+ * still give fewer. Scopes grow by tool, never shared by accident.
+ */
+export const TOOL_SCOPES: Record<ToolKind, readonly ClientScope[]> = {
+  assessment: ['assessments.read', 'grade_proposals.write'],
+  substitutions: ['substitutions.read', 'substitution_proposals.write'],
+  timetable: ['timetable.read', 'timetable_proposals.write'],
+};
 
 /** The school's choices on external tools: how long an access lasts, whether points are kept. */
 export interface ClientAccessOptions {

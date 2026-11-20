@@ -6,18 +6,22 @@ import {
   ApiClientListSchema,
   CLIENT_SCOPES,
   ClientAccessSettingsSchema,
+  TOOL_KINDS,
+  TOOL_SCOPES,
 } from '@registro/contracts';
 import { type FormEvent, useState } from 'react';
 import { GrantsBlock } from '@/components/client-grants';
-import { Checkbox } from '@/components/fields';
+import { Checkbox, SelectField } from '@/components/fields';
 import { useSession } from '@/components/session';
 import { useToast } from '@/components/toast';
 import { Block, Dialog, Empty, ErrorNote, Loading } from '@/components/ui';
 import { useLoad } from '@/components/use-load';
-import { CLIENT_SCOPE_LABELS } from '@/lib/format';
+import { CLIENT_SCOPE_LABELS, TOOL_KIND_LABELS } from '@/lib/format';
+
+type ToolChoice = (typeof TOOL_KINDS)[number] | 'other';
 
 /**
- * External tools of the school (PRV-2), such as the composer of the verifiche: the presidenza
+ * External tools of the school (PRV-2), such as apps/verifica or apps/orario: the presidenza
  * registers them with their exact return addresses and what they may do, chooses how long an
  * access lasts and whether the points of the proposals are kept, and sees every access.
  */
@@ -97,6 +101,8 @@ function ToolsBlock() {
   const { call } = useSession();
   const toast = useToast();
   const [editing, setEditing] = useState<ApiClient | 'new' | null>(null);
+  // A new tool starts from the scopes of its kind: the presidenza may still take some away.
+  const [tool, setTool] = useState<ToolChoice>('assessment');
   const { data, error, reload } = useLoad(
     () => call('/api-clients', { schema: ApiClientListSchema }),
     [call],
@@ -152,8 +158,8 @@ function ToolsBlock() {
         <Loading rows={2} />
       ) : active.length === 0 ? (
         <Empty title="Nessuno strumento registrato.">
-          Registra lo strumento delle verifiche con il suo indirizzo di ritorno: poi i docenti lo
-          collegano al registro.
+          Registra ogni strumento (verifica, supplenze, orario) con il suo indirizzo di ritorno: poi
+          i docenti lo collegano al registro.
         </Empty>
       ) : (
         <ul className="plain todo-list" style={{ marginTop: 12 }}>
@@ -189,13 +195,31 @@ function ToolsBlock() {
           onClose={() => setEditing(null)}
         >
           <form className="form" onSubmit={save}>
+            {editing === 'new' ? (
+              <SelectField<ToolChoice>
+                label="Strumento"
+                value={tool}
+                onChange={setTool}
+                options={[
+                  ...TOOL_KINDS.map((k) => [k, TOOL_KIND_LABELS[k] ?? k] as const),
+                  ['other', 'Un altro strumento'] as const,
+                ]}
+              />
+            ) : null}
             <label className="field">
               Nome
               <input
+                key={editing === 'new' ? tool : editing.id}
                 name="name"
                 required
                 maxLength={80}
-                defaultValue={editing === 'new' ? '' : editing.name}
+                defaultValue={
+                  editing === 'new'
+                    ? tool === 'other'
+                      ? ''
+                      : (TOOL_KIND_LABELS[tool] ?? '')
+                    : editing.name
+                }
               />
             </label>
             <label className="field">
@@ -215,9 +239,13 @@ function ToolsBlock() {
               <legend className="label">Che cosa può fare</legend>
               {CLIENT_SCOPES.map((s) => (
                 <Checkbox
-                  key={s}
+                  key={editing === 'new' ? `${tool}-${s}` : s}
                   name={`scope-${s}`}
-                  defaultChecked={editing === 'new' || editing.scopes.includes(s)}
+                  defaultChecked={
+                    editing === 'new'
+                      ? tool !== 'other' && TOOL_SCOPES[tool].includes(s)
+                      : editing.scopes.includes(s)
+                  }
                 >
                   {CLIENT_SCOPE_LABELS[s]?.label ?? s}
                 </Checkbox>

@@ -132,8 +132,7 @@ export default function ConnectToolPage() {
             ))}
           </ul>
           <p className="label" style={{ marginTop: 12 }}>
-            Non vedrà assenze, note, PEI e PDP, famiglie. A studenti e famiglie arriva solo il voto
-            che confermi, con il tuo commento: mai punti o risposte.
+            {limitsOf(data.scopes)}
           </p>
           <div className="form-row" style={{ marginTop: 16 }}>
             <button
@@ -157,4 +156,26 @@ export default function ConnectToolPage() {
       )}
     </>
   );
+}
+
+/**
+ * What the tool will not see and what its proposals are worth, by the scopes it asks: the consent
+ * must not tell a tool of the substitutions, which reads the day's absences, that it sees none.
+ */
+function limitsOf(scopes: readonly string[]): string {
+  const absences = scopes.some((s) => s.startsWith('substitution'));
+  const grades = scopes.some((s) => s.startsWith('assessments') || s.startsWith('grade'));
+  const parts = [
+    absences
+      ? 'Non vedrà i motivi delle assenze, note, PEI e PDP, famiglie.'
+      : `Non vedrà ${grades ? '' : 'voti, '}assenze, note, PEI e PDP, famiglie.`,
+  ];
+  if (grades)
+    parts.push(
+      'A studenti e famiglie arriva solo il voto che confermi, con il tuo commento: mai punti o risposte.',
+    );
+  if (absences) parts.push('Una supplenza proposta vale solo quando una persona la conferma.');
+  if (scopes.some((s) => s.startsWith('timetable')))
+    parts.push('Un orario proposto vale solo quando una persona lo adotta nel registro.');
+  return parts.join(' ');
 }

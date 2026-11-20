@@ -189,6 +189,7 @@ describe('contracts repeat the domain vocabularies of the modules', () => {
     ['PRESERVATION_MODES', contracts.PRESERVATION_MODES, domain.PRESERVATION_MODES],
     ['PRESERVATION_STATUSES', contracts.PRESERVATION_STATUSES, domain.PRESERVATION_STATUSES],
     ['CLIENT_SCOPES', contracts.CLIENT_SCOPES, domain.CLIENT_SCOPES],
+    ['TOOL_KINDS', contracts.TOOL_KINDS, domain.TOOL_KINDS],
     ['CLIENT_GRANT_STATES', contracts.CLIENT_GRANT_STATES, domain.CLIENT_GRANT_STATES],
     ['PROPOSAL_STATES', contracts.PROPOSAL_STATES, domain.PROPOSAL_STATES],
     ['ATA_ROLES', contracts.ATA_ROLES, domain.ATA_ROLES],
