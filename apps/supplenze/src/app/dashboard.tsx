@@ -27,7 +27,7 @@ import {
   signatureCsv,
   todayInItaly,
 } from '../day';
-import { reasonLabel } from '../labels';
+import { reasonLabel, toWhom } from '../labels';
 import { config, type SubstitutionsWork } from '../tool';
 import {
   choose,
@@ -301,7 +301,7 @@ export function Dashboard({
             )}
           </section>
 
-          {fromRegister ? null : <FreeByHour work={work} date={date} />}
+          {fromRegister ? null : <FreeByHour work={work} date={date} cover={cover} />}
 
           <SignatureSheet
             school={work.school}
@@ -564,7 +564,7 @@ function UncoveredRow({
         <button
           type="button"
           className="link pick"
-          aria-label={`Assegna a ${c.displayName} la supplenza ${at}`}
+          aria-label={`${c.displayName}: assegna la supplenza ${at}`}
           onClick={() =>
             onPick({
               choice: {
@@ -573,7 +573,7 @@ function UncoveredRow({
                 slot: hour.slot,
                 teacherId: c.teacherId,
               },
-              text: `Assegnare a ${c.displayName} la supplenza ${at}?`,
+              text: `Assegnare ${toWhom(c.displayName)} la supplenza ${at}?`,
             })
           }
         >
@@ -727,8 +727,16 @@ function HourCell({ school, slot }: { school: SubstitutionsWork['school']; slot:
 }
 
 /** «Chi è disponibile, ora per ora»: the hours at disposal of the day, by hour. */
-function FreeByHour({ work, date }: { work: SubstitutionsWork; date: string }) {
-  const hours = freeByHour(work.school, work, date);
+function FreeByHour({
+  work,
+  date,
+  cover,
+}: {
+  work: SubstitutionsWork;
+  date: string;
+  cover: DayCover;
+}) {
+  const hours = freeByHour(work.school, work, date, cover);
   if (hours.length === 0) return null;
   return (
     <section className="free no-print" aria-labelledby="free-title">

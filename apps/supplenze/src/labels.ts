@@ -60,3 +60,6 @@ export const CRITERION_LABELS: Record<string, { label: string; hint: string }> =
     hint: 'Prima chi ne ha fatte meno questo mese, per dividere il carico',
   },
 };
+
+/** «a Laura Testa», «ad Alberto Mancini»: the preposition before a name. */
+export const toWhom = (name: string) => (/^[aA]/.test(name) ? `ad ${name}` : `a ${name}`);

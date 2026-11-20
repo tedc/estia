@@ -129,6 +129,27 @@ describe('coverDay', () => {
     ]);
   });
 
+  it('drops a choice once its absence is narrowed: the substitute is free again', () => {
+    const input = school({
+      lessons: [...school().lessons, lesson('rossi', '3A', 1)],
+      choices: [{ kind: 'cover', teachingId: 'rossi|4B|Italiano', slot: 2, teacherId: 'disp' }],
+    });
+    expect(coverDay(input).covered).toHaveLength(1);
+    // Rossi is now absent only in the 1st hour: the choice of the 2nd no longer holds.
+    const narrowed = coverDay({
+      ...input,
+      absences: [{ teacherId: 'rossi', fromSlot: 1, toSlot: 1 }],
+    });
+    expect(narrowed.covered).toEqual([]);
+    // Nor does a late entry of a class whose hour is no longer to cover move the class.
+    const late = coverDay({
+      ...input,
+      absences: [{ teacherId: 'rossi', fromSlot: 1, toSlot: 1 }],
+      choices: [{ kind: 'late_entry', teachingId: 'rossi|4B|Italiano', slot: 2 }],
+    });
+    expect(late.classChanges).toEqual([]);
+  });
+
   it('leaves a class with its co-teacher', () => {
     const input = school({
       lessons: [...school().lessons, lesson('bianchi', '4B', 2, { subjectName: 'Storia' })],

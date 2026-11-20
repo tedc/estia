@@ -252,12 +252,22 @@ export function coverDay(input: CoverDayInput): DayCover {
         absenceCovers({ startsOn: date, endsOn: date, ...a }, date, slot),
     );
   const today = input.lessons.filter((l) => l.weekday === weekday);
+  // Only the choices on an hour still left by an absence count: one whose absence was taken back
+  // or narrowed, or whose class went away, no longer holds its substitute nor moves the class.
+  const choices = input.choices.filter((c) => {
+    const lesson = today.find((l) => l.teachingId === c.teachingId && l.slot === c.slot);
+    return (
+      lesson !== undefined &&
+      absentAt(lesson.teacherId, c.slot) &&
+      !input.classesAway.some((a) => a.classGroupId === lesson.classGroupId && inSpan(a, c.slot))
+    );
+  });
   const choiceAt = (teachingId: string, slot: number) =>
-    input.choices.find((c) => c.teachingId === teachingId && c.slot === slot);
+    choices.find((c) => c.teachingId === teachingId && c.slot === slot);
 
   // The class's hours away: trips and closures, the late entries and early exits chosen, the hour
   // an anticipation moves.
-  const classChoices = input.choices.flatMap((c) => {
+  const classChoices = choices.flatMap((c) => {
     const lesson = today.find((l) => l.teachingId === c.teachingId && l.slot === c.slot);
     if (!lesson) return [];
     if (c.kind === 'late_entry' || c.kind === 'early_exit')
@@ -303,14 +313,12 @@ export function coverDay(input: CoverDayInput): DayCover {
   };
   const teachers = input.teachers.filter((t) => inCampus(t.id));
   const substituting = new Set(
-    input.choices.flatMap((c) =>
+    choices.flatMap((c) =>
       c.kind === 'cover' || c.kind === 'anticipation' ? [`${c.teacherId}:${c.slot}`] : [],
     ),
   );
   const anticipated = new Set(
-    input.choices.flatMap((c) =>
-      c.kind === 'anticipation' ? [`${c.teacherId}:${c.movedSlot}`] : [],
-    ),
+    choices.flatMap((c) => (c.kind === 'anticipation' ? [`${c.teacherId}:${c.movedSlot}`] : [])),
   );
   const typeRank = new Map(input.availabilityTypes.map((t, i) => [t.id, { ...t, position: i }]));
 

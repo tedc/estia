@@ -5,10 +5,12 @@ import {
   coverOfWork,
   dayText,
   deskRows,
+  freeByHour,
   monthlyCounts,
   signatureCsv,
   signatureRows,
 } from './day';
+import { toWhom } from './labels';
 import { SAMPLE_ABSENT, sampleDay, sampleSchoolFile, sampleTimetableCsv } from './sample';
 import { importTimetable, readSchoolFile, schoolFileOf, timetableCsvOf } from './school';
 import { substitutionsFile } from './tool';
@@ -153,6 +155,34 @@ describe('a day of work', () => {
     expect(coverOfWork(back, MONDAY).covered).toEqual([]);
   });
 
+  it('takes the substitute off «a disposizione» in that hour, and a stale choice off the count', () => {
+    const hour = first();
+    if (!hour) throw new Error('no hour');
+    const atDisposal = hour.candidates.find((c) => c.available);
+    if (!atDisposal) throw new Error('no one at disposal');
+    const chosen = choose(work, MONDAY, {
+      kind: 'cover',
+      teachingId: hour.teachingId,
+      slot: hour.slot,
+      teacherId: atDisposal.teacherId,
+    });
+    const names = (w: typeof work) =>
+      freeByHour(w.school, w, MONDAY)
+        .find((h) => h.slot === hour.slot)
+        ?.teachers.map((t) => t.name);
+    expect(names(work)).toContain(atDisposal.displayName);
+    expect(names(chosen)).not.toContain(atDisposal.displayName);
+    // The absence is marked again for other hours only: the choice no longer counts.
+    const narrowed = setAbsence(chosen, MONDAY, {
+      teacherId: hour.absentTeacherId,
+      fromSlot: hour.slot === 1 ? 2 : 1,
+      toSlot: hour.slot === 1 ? 2 : 1,
+    });
+    expect(monthlyCounts(narrowed, '2026-11-24')[atDisposal.teacherId] ?? 0).toBe(
+      work.school.substitutionsThisMonth[atDisposal.teacherId] ?? 0,
+    );
+  });
+
   it('takes an absence back with its choices', () => {
     const hour = first();
     if (!hour) throw new Error('no hour');
@@ -197,7 +227,7 @@ describe('a day of work', () => {
       room: `Aula ${hour.classGroupId}`,
     });
     expect(dayText(chosen.school, cover, null)).toContain(
-      `supplenza a ${hour.candidates[0]?.displayName}`,
+      `supplenza ${toWhom(hour.candidates[0]?.displayName ?? '')}`,
     );
   });
 

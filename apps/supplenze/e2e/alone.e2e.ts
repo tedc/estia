@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Locator, type Page, test } from '@playwright/test';
+import { toWhom } from '../src/labels';
 
 /**
  * TOOL-2: «Supplenze» alone, as published (static site, no register): the referente loads the
@@ -71,10 +72,10 @@ test('the day of substitutions, alone in the browser', async ({ page }) => {
   const pickButton = row.locator('button.pick').first();
   const substitute = (await pickButton.textContent())?.trim() ?? '';
   await pickButton.click();
-  await expect(row.getByText(`Assegnare a ${substitute} la supplenza`)).toBeVisible();
+  await expect(row.getByText(`Assegnare ${toWhom(substitute)} la supplenza`)).toBeVisible();
   await row.getByRole('button', { name: 'Sì' }).click();
   await expect(hours).toHaveCount(before - 1);
-  const covered = page.locator('.row.covered', { hasText: `Supplenza a ${substitute}` });
+  const covered = page.locator('.row.covered', { hasText: `Supplenza ${toWhom(substitute)}` });
   await expect(covered).toBeVisible();
 
   // Another teacher absent from the 2nd hour on: more hours to cover.
@@ -129,17 +130,17 @@ test('the day of substitutions, alone in the browser', async ({ page }) => {
   await page.reload();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('lunedì 23 novembre 2026');
   await expect(
-    page.locator('.row.covered', { hasText: `Supplenza a ${substitute}` }),
+    page.locator('.row.covered', { hasText: `Supplenza ${toWhom(substitute)}` }),
   ).toBeVisible();
 
   // «Togli»: the hour is to cover again.
   await page
-    .locator('.row.covered', { hasText: `Supplenza a ${substitute}` })
+    .locator('.row.covered', { hasText: `Supplenza ${toWhom(substitute)}` })
     .getByRole('button', { name: 'Togli' })
     .click();
-  await expect(page.locator('.row.covered', { hasText: `Supplenza a ${substitute}` })).toHaveCount(
-    0,
-  );
+  await expect(
+    page.locator('.row.covered', { hasText: `Supplenza ${toWhom(substitute)}` }),
+  ).toHaveCount(0);
 
   // The next day has no absences: nothing to cover.
   await page.getByRole('button', { name: 'Giorno successivo' }).click();

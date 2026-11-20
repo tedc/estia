@@ -128,6 +128,42 @@ on 3221 stopped with the test.
 
 ---
 
+## Adversarial review of TOOL-2 (second agent, 20/11)
+
+Checked against `docs/tasks/TOOL-2.md`: static build, `alone.e2e.ts` headless on ports 3231-3233
+(2/2, axe WCAG 2.1 AA clean in light and dark, every control reachable by Tab with a visible
+focus), look against `~/Sites/teachers-table/assets/style.css` (read only: same bordeaux, ink and
+lines, the row grid hour · class · absent · candidates, chips, contested/uncovered colours; no
+code or data copied, the invented names only share common surnames), API refactor read line by
+line against the old inline code (same logic), `/client/cover` scope + role + audit.
+
+Fixed (one commit on this branch):
+
+- **Stale choices kept acting** (`packages/domain/src/cover-day.ts`): after an absence was
+  narrowed or a class marked away, its old choice still held the substitute out of the other
+  candidates of that hour and still moved the class (late entry / early exit). `coverDay` now
+  counts only the choices on hours still to cover. Domain test added.
+- **«Chi è a disposizione» listed a teacher already given a cover in that hour**
+  (`apps/supplenze/src/day.ts` `freeByHour`); it also used its own absence-span rule instead of
+  the domain `absenceCovers`. Both fixed, unit test added.
+- **Monthly substitution counts** counted stale choices of earlier days; they now count the hours
+  the engine shows as covered.
+- Italian: «ad Alberto», not «a Alberto» (`toWhom` in `labels.ts`); the accessible name of a
+  candidate starts with the visible name («Laura Testa: assegna la supplenza…», WCAG 2.5.3).
+
+Left open (not fixable here without a migration or a database):
+
+- **Proposals to the register** (`substitution_proposals.write`): the consent asks for the scope
+  but no route uses it. Needs a table, a route and a confirm step in `/segreteria/supplenze`:
+  a card of its own. Until then the consent text promises more than the tool does.
+- **`coverDay` and `CoverService.dashboardIn` share the rules but not the loop**: the order of the
+  steps is written twice (DB version and plain-data version). A later refactor could have the API
+  build a `CoverDayInput` and call `coverDay`; it needs the database suites to be safe.
+- Not run here (no database): `tool-2.e2e`, the cover e2e suites after the refactor, `prv-2.e2e`,
+  `apps/supplenze/e2e/connected.e2e.ts`.
+- `next build` stops at random on Next's security notice for 16.4.2 (retry passes); the upgrade it
+  suggests was not run: a decision for the human.
+
 # TOOL-0 notes (merged here)
 
 Branch `worktree-wf_8bebf0b9-45c-1`. Not edited, as asked: `docs/gaps.md`, `docs/devlog.md`,

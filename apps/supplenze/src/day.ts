@@ -1,7 +1,9 @@
 import type { CoverDashboard } from '@registro/contracts';
+import { absenceCovers } from '@registro/domain/src/cover';
 import { type CoverDayInput, coverDay, type DayCover } from '@registro/domain/src/cover-day';
 import { toCsv } from '@registro/domain/src/csv';
 import { isoWeekday } from '@registro/domain/src/timetable';
+import { toWhom } from './labels';
 import type { SchoolData } from './school';
 import { type DayWork, emptyDay, type SubstitutionsWork } from './tool';
 
@@ -51,17 +53,24 @@ export const dayOf = (work: SubstitutionsWork, date: string): DayWork =>
  */
 export function monthlyCounts(work: SubstitutionsWork, date: string): Record<string, number> {
   const counts = { ...work.school.substitutionsThisMonth };
-  for (const [day, w] of Object.entries(work.days)) {
+  for (const day of Object.keys(work.days)) {
     if (day.slice(0, 7) !== date.slice(0, 7) || day >= date) continue;
-    for (const c of w.choices)
-      if (c.kind === 'cover' || c.kind === 'anticipation')
-        counts[c.teacherId] = (counts[c.teacherId] ?? 0) + 1;
+    // The hours covered that day by the engine: a choice whose absence was taken back is not one.
+    const covered = coverDay({
+      ...dayInput(work, day, {}),
+      campusId: null,
+    }).covered;
+    for (const c of covered) counts[c.substituteId] = (counts[c.substituteId] ?? 0) + 1;
   }
   return counts;
 }
 
 /** The input of the engine of the register (`coverDay`) for a day of the work. */
-export function dayInput(work: SubstitutionsWork, date: string): CoverDayInput {
+export function dayInput(
+  work: SubstitutionsWork,
+  date: string,
+  substitutionsThisMonth: Record<string, number> = monthlyCounts(work, date),
+): CoverDayInput {
   const s = work.school;
   const day = dayOf(work, date);
   return {
@@ -74,7 +83,7 @@ export function dayInput(work: SubstitutionsWork, date: string): CoverDayInput {
     absences: day.absences,
     classesAway: day.classesAway,
     owedMinutes: s.owedMinutes,
-    substitutionsThisMonth: monthlyCounts(work, date),
+    substitutionsThisMonth,
     choices: day.choices,
     criteria: s.criteria,
     options: s.options,
@@ -110,7 +119,7 @@ export function coverOfRegister(board: CoverDashboard): DayCover {
 export function coverText(h: DayCover['covered'][number]): string {
   return h.kind === 'anticipation'
     ? `anticipo di ${h.substituteName} (fa ora la sua ${h.movedSlot}ª ora, la classe esce prima)`
-    : `supplenza a ${h.substituteName}`;
+    : `supplenza ${toWhom(h.substituteName)}`;
 }
 
 /** The day in a few lines, to paste in a chat or an email («Copia»). */
@@ -250,6 +259,7 @@ export function freeByHour(
   school: SchoolData,
   work: SubstitutionsWork,
   date: string,
+  cover: DayCover = coverOfWork(work, date),
 ): { slot: number; teachers: { name: string; note: string }[] }[] {
   const weekday = isoWeekday(date);
   const today = school.lessons.filter((l) => l.weekday === weekday);
@@ -258,14 +268,21 @@ export function freeByHour(
   const absentAt = (id: string, slot: number) =>
     day.absences.some(
       (a) =>
-        a.teacherId === id &&
-        (a.fromSlot === null || a.toSlot === null || (slot >= a.fromSlot && slot <= a.toSlot)),
+        a.teacherId === id && absenceCovers({ startsOn: date, endsOn: date, ...a }, date, slot),
     );
+  // Who already covers a class in that hour is no longer at disposal.
+  const covering = new Set(cover.covered.map((h) => `${h.substituteId}:${h.slot}`));
   const typeName = new Map(school.availabilityTypes.map((t) => [t.id, t.name]));
   return slots.map((slot) => ({
     slot,
     teachers: school.availability
-      .filter((a) => a.weekday === weekday && a.slot === slot && !absentAt(a.teacherId, slot))
+      .filter(
+        (a) =>
+          a.weekday === weekday &&
+          a.slot === slot &&
+          !absentAt(a.teacherId, slot) &&
+          !covering.has(`${a.teacherId}:${slot}`),
+      )
       .map((a) => ({
         name: school.teachers.find((t) => t.id === a.teacherId)?.name ?? a.teacherId,
         note: a.typeId ? (typeName.get(a.typeId) ?? 'a disposizione') : 'a disposizione',
