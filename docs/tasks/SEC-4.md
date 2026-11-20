@@ -3,7 +3,7 @@
 - Priorità: P1
 - Area: Sicurezza › Accesso
 - Livello: difficile
-- Chi: —
+- Chi: Claude (20/11, gruppo identity)
 - File: la configurazione di Better Auth `apps/api/src/auth/auth.ts`, la guardia
   `apps/api/src/school-context/school-context.guard.ts`, i metodi ammessi per ruolo
   `packages/db/src/schema/schools.ts` (`password_disabled_roles`), `docs/auth.md`, `docs/security.md`
@@ -26,3 +26,33 @@ Fatto quando:
 3. La sessione ricorda se il secondo fattore è stato usato e `SchoolContextGuard` lo controlla.
 4. Chi accede con SPID o CIE non deve aggiungere niente.
 5. Attivazione, disattivazione e uso dei codici di riserva sono in `audit_log`.
+
+Fatto il 20/11 (gruppo identity, da integrare): 1-5.
+
+1. TOTP con dieci codici di riserva (plugin `twoFactor` di Better Auth, tabella
+   `auth_two_factors` solo per `registro_auth`), dalla pagina `/sicurezza` (QR disegnato dall'API,
+   `POST /me/second-factor/qr`; chiave da scrivere a mano; codici da stampare); in `/accedi` il
+   passo del codice, anche con un codice di riserva. Niente «ricorda il dispositivo».
+2. Gruppo `SECOND_FACTOR` di `apps/api/src/school-settings/criteria.ts`
+   (`GET`/`POST /school/second-factor-settings`, blocco in «Parametri»), all'inizio
+   `DEFAULT_SECOND_FACTOR_ROLES`: presidenza, DSGA, segreteria, assistenti amministrativi.
+3. `auth_sessions.second_factor` (`totp`, `backup_code`); `SchoolContextGuard` toglie i ruoli che
+   lo chiedono a una sessione con la sola password, `403 second_factor_required` se non resta
+   niente; `GET /me` ha `secondFactor` e `secondFactorMissing`.
+4. SPID e CIE contano come due fattori.
+5. `second_factor.enable`, `second_factor.disable`, `second_factor.backup_code_use`,
+   `second_factor.backup_codes_regenerate` in `audit_log` di ogni scuola della persona.
+
+Test: `packages/domain/src/sign-in.test.ts`, `apps/api/src/auth/auth.test.ts` (`sessionProof`),
+`apps/api/src/auth/second-factor.e2e.test.ts`, `apps/web/e2e/second-factor.e2e.ts` (con
+`expectAccessible`).
+
+Resta aperto:
+
+- Chi perde telefono e codici di riserva e non ha SPID o CIE: oggi lo sblocca solo chi gestisce
+  il database (`delete from auth_two_factors …`, `update users set two_factor_enabled = false`).
+  Serve un'azione registrata (la presidenza di tutte le scuole della persona? l'amministratore
+  del servizio?): da decidere con l'umano.
+- Passkey (WebAuthn) come alternativa al TOTP.
+- «Ricorda questo dispositivo» come scelta della scuola, se una scuola lo chiede (oggi spento).
+- Gli accessi degli strumenti esterni (PRV-2, `apps/api/src/client-access/client-token.guard.ts`) ricordano il metodo del consenso ma non il secondo fattore: un consenso dato dopo SEC-4 è passato da `SchoolContextGuard` (quindi con il fattore), uno dato prima da una segreteria con la sola password vale fino alla sua scadenza (al più 24 ore). Da chiudere insieme a SEC-16 (stesso file): una colonna `client_grants.second_factor` e lo stesso `rolesWithSecondFactor` nella guardia.

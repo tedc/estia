@@ -49,6 +49,20 @@ In produzione `NODE_ENV=production` è già impostato nelle immagini.
 - Antivirus: `VIRUS_SCANNER=clamd`, `CLAMD_HOST` e `CLAMD_PORT` verso il container ufficiale di
   ClamAV (`clamav/clamav:1.4`), che aggiorna le firme da solo con freshclam (`docs/decisions.md`).
 - Pagamenti: in produzione resta `PAYMENTS_DRIVER=none` finché non c'è un partner pagoPA vero.
+- `AUTH_SECRET` cifra anche i segreti delle app di autenticazione e i codici di riserva
+  (`auth_two_factors`, SEC-4): cambiarlo li rende illeggibili, e il personale deve attivare di
+  nuovo il secondo fattore. Va ruotato solo con un piano.
+- **Rilascio di SEC-1, SEC-2 e SEC-4** (migrazioni `0289`-`0290`, numeri da confermare
+  all'integrazione), da annunciare alle scuole prima:
+  - le password scelte da un amministratore smettono di funzionare: dopo il rilascio ogni scuola
+    preme «Invita chi non ha la password» in «Personale e famiglie» (`POST /members/invitations`),
+    e il worker deve avere `NOTIFY_TRANSPORT=email` per mandare gli inviti;
+  - presidenza e uffici devono attivare il secondo fattore da «Sicurezza» (o entrare con SPID o
+    CIE); fino ad allora agiscono solo con gli altri loro ruoli. La scuola può cambiare i ruoli in
+    «Parametri»;
+  - SPID e CIE si legano solo per codice fiscale: le persone registrate senza codice fiscale non
+    entrano con SPID finché la segreteria non lo registra (`POST /members/:userId/tax-code`),
+    salvo chi era già collegato prima, che lo salva al primo accesso.
 
 ## Nostro servizio
 

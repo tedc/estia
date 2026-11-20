@@ -17,7 +17,9 @@ documento raccoglie i controlli tecnici che il codice deve già rispettare.
 
 ## Da fare
 
-- Autenticazione forte per i ruoli amministrativi (secondo fattore).
+- Secondo fattore: fatto il TOTP con codici di riserva, obbligatorio per presidenza e uffici e
+  scelto dalla scuola per ruolo (SEC-4, `docs/auth.md`); restano le passkey e lo sblocco di chi
+  perde telefono e codici.
 - Cifratura dei backup, prova periodica di ripristino, conservazione in UE.
 - Procedura di risposta agli incidenti e notifica al Garante entro 72 ore (GDPR art. 33).
 - Analisi delle dipendenze in CI e aggiornamenti periodici.

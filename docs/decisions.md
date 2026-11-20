@@ -3803,3 +3803,69 @@ questo la pagina pubblica si aggiorna ogni due minuti, quella con l'account ogni
 **Scartato.** Un account condiviso della portineria (credenziali che girano); il codice in una
 query o in un header (finirebbe nei log del server web o vorrebbe un'eccezione CORS); i nomi
 degli assenti sul foglio dei collaboratori, che il foglio firme della presidenza invece conserva.
+
+## 2026-11-20 — Identità SPID e CIE solo per codice fiscale; nessuna password scelta da altri; secondo fattore per ruolo (SEC-1, SEC-2, SEC-4)
+
+Dall'audit di sicurezza del 20/11 (`docs/compliance/audit-sicurezza-2026-11-20.md`, A1, A2, M2).
+
+**SPID e CIE: il codice fiscale è obbligatorio per legarsi a una persona (SEC-1).** Delle due
+strade della scheda (collegamento in attesa che la segreteria conferma, oppure codice fiscale
+obbligatorio) scelta la seconda, per tutti i ruoli e non solo per genitori e studenti:
+un'identità senza codice fiscale è rifiutata (`tax_code_missing`) e una persona trovata per email
+ma senza codice fiscale non si lega (`tax_code_not_registered`). Il codice lo registra la scuola
+dai documenti che ha (`POST /members` con `taxCode`, `POST /members/:userId/tax-code`, l'account
+dello studente da `students.tax_code`). Scartato il collegamento in attesa: la segreteria avrebbe
+confermato il codice che dichiara chi tenta l'accesso, cioè lo stesso dato dell'attacco (una
+casella condivisa da due genitori); scriverlo dai documenti è un controllo vero. Scartato anche
+`updateUserInfoOnLink` di Better Auth: riscrive nome ed email a ogni collegamento.
+- **Collegamenti già fatti**: chi era collegato prima (stesso gestore e stesso `sub` in
+  `auth_accounts`) salva il codice al primo accesso (fiducia al primo uso: quel collegamento
+  esisteva già) e da allora è vincolato. Se un collegamento di prima era sbagliato, questo non lo
+  scopre: lo valuta il DPO (SEC-22, punto 6).
+- **Una scuola sola scrive il codice**: solo se è l'unica scuola della persona
+  (`tax_code_other_school`), mai sopra un codice presente, mai il codice di un altro. Altrimenti
+  la segreteria di una scuola potrebbe legare il proprio SPID a un docente che insegna anche
+  altrove (la stessa rottura dell'isolamento di A2). Per chi ha ruoli in più scuole e nessun
+  codice resta una procedura di chi gestisce gli account (scheda SEC-1, punto aperto).
+- **Un'identità per tipo**: indice unico parziale su `auth_accounts (user_id, provider_id)` per
+  `spid` e `cie`; una nuova (cambio di gestore SPID, nuovo `sub`) sostituisce la vecchia: lo
+  Stato ha già garantito che è la stessa persona, con lo stesso codice.
+- **Registro**: ogni evento dell'accesso (`identity.link`, `identity.unlink`,
+  `identity.tax_code_bind`, `password.set`, `second_factor.*`) va in `audit_log` di **ogni**
+  scuola dove la persona ha un ruolo oggi (`apps/api/src/auth/auth-audit.ts`), perché il login
+  non conosce la scuola. Una scrittura che fallisce va nel log dell'applicazione e non blocca
+  l'accesso.
+
+**Password: invalidate, non segnate da cambiare (SEC-2).** `POST /members` rifiuta `password`
+con `password_not_accepted` (non la ignora: il client deve sapere che parte un invito). Per le
+password già scelte da un amministratore scartato il «cambio al prossimo accesso»: chi l'ha
+scelta la conosce e potrebbe entrare per primo e cambiarla lui. Sono invalidate
+(`auth_accounts.password_invalidated_at`, l'hash resta: niente si cancella) e la persona ne sceglie
+una dall'invito, che toglie il segno. Riconoscerle: non c'è una colonna che dica chi l'ha scelta.
+Le password scritte dall'API (`findOrCreateUser`) e dagli script sono nate con l'orologio del
+database (`now()`, microsecondi) nello stesso insert dell'account e non sono più cambiate
+(`created_at = updated_at`); quelle che la persona ha scelto da un invito Better Auth le scrive
+con l'orologio di Node (millisecondi: microsecondi multipli di 1000) o aggiorna la riga. Un caso
+su mille di password dell'ufficio con il millesimo tondo resta valida: lo dicono la migrazione,
+le note di integrazione e `docs/auth.md`, e la scuola può mandare l'invito a tutti. Chi scrive
+la password giusta riceve `PASSWORD_RESET_REQUIRED`, chi la sbaglia la risposta di sempre.
+L'aggancio di un account esistente a una nuova scuola lascia `existingAccount` in `member.add` e
+un avviso per email (`account_notice`, tipo di notifica nuovo, sempre per email e mai una
+preferenza, come `invitation`); il consenso della persona è SEC-8.
+
+**Secondo fattore: TOTP del plugin di Better Auth, per ruolo, scelto dalla scuola (SEC-4).**
+Plugin `twoFactor` di Better Auth 1.7 (TOTP RFC 6238, codici di riserva cifrati, blocco dopo
+tentativi falliti), tabella `auth_two_factors` visibile solo a `registro_auth`. Le passkey sono
+rimandate (un plugin a parte, e il TOTP funziona su ogni telefono). La regola è un gruppo della
+scuola (`SECOND_FACTOR`, `schools.second_factor_roles`), all'inizio presidenza, DSGA, segreteria
+e assistenti amministrativi (`DEFAULT_SECOND_FACTOR_ROLES`): i docenti no, perché sono molti e
+la scuola può aggiungerli. `SchoolContextGuard` toglie i ruoli che lo chiedono a una sessione con
+la sola password (una segreteria che insegna resta docente), come già fa per il metodo; la
+sessione ricorda il fattore usato (`auth_sessions.second_factor`). SPID e CIE non chiedono
+niente: hanno già due fattori. Niente «ricorda questo dispositivo» (`trustDevice` è tolto): i
+computer della scuola sono condivisi. La pagina `/sicurezza` sta fuori dalle pagine della scuola
+perché chi non ha ancora il fattore deve raggiungerla anche senza ruoli utilizzabili; il QR lo
+disegna l'API (`POST /me/second-factor/qr`), così il segreto non va a un servizio esterno. Per
+`seed:dev` la scuola di prova non chiede il secondo fattore (si accende da «Parametri»); i test
+dell'API segnano la sessione come se il codice fosse stato scritto (`passwordSession`), il
+secondo fattore vero è provato in `apps/api/src/auth/second-factor.e2e.test.ts`.

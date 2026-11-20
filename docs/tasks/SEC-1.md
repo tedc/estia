@@ -1,9 +1,8 @@
 # SEC-1 — SPID e CIE legati al codice fiscale, non all'email
-
 - Priorità: P0
 - Area: Sicurezza › Accesso con SPID e CIE
 - Livello: difficile
-- Chi: —
+- Chi: Claude (20/11, gruppo identity)
 - File: il confronto delle identità `apps/api/src/auth/identity.ts` (righe 27-35), la configurazione di
   Better Auth `apps/api/src/auth/auth.ts` (`accountLinking` righe 96-100, `mapProfileToUser` righe 149-159),
   l'account dello studente in `apps/api/src/people/people.service.ts` (`linkStudentAccount`), i contratti
@@ -33,3 +32,12 @@ Fatto quando:
 4. Al massimo un account `spid` e uno `cie` per utente.
 5. Ogni collegamento di un'identità è in `audit_log`.
 6. `docs/auth.md` descrive quello che il codice fa davvero.
+
+Fatto il 20/11 (gruppo identity, da integrare): 1-6. Il codice fiscale decide da solo: un'identità senza codice fiscale è rifiutata (`tax_code_missing`), una persona trovata per email ma senza codice non si lega (`tax_code_not_registered`), un collegamento di prima (stesso gestore e `sub`) salva il codice al primo accesso e poi rifiuta un codice diverso. Scelta in `docs/decisions.md` (20/11): codice fiscale obbligatorio per tutti, non il collegamento in attesa. Il codice lo scrive la scuola (`POST /members` con `taxCode`, `POST /members/:userId/tax-code`, `linkStudentAccount` da `students.tax_code`), solo se è l'unica scuola della persona. Indice unico `auth_accounts_one_identity_idx` (un `spid` e un `cie`; uno nuovo sostituisce il vecchio). `identity.link`, `identity.unlink`, `identity.tax_code_bind` in `audit_log` di ogni scuola della persona. Test: `apps/api/src/auth/identity.e2e.test.ts`, `apps/api/src/auth/spid-sign-in.e2e.test.ts`, `apps/api/src/people/admin-password.e2e.test.ts`. Migrazioni 0289-0290.
+
+Resta aperto:
+
+- Chi ha ruoli in più scuole e nessun codice fiscale non può riceverlo da una scuola sola (`tax_code_other_school`): serve una procedura di chi gestisce gli account (per esempio la presidenza di tutte le scuole della persona, o la persona stessa con un collegamento firmato). Da decidere con l'umano.
+- La prova dal vivo con iam-proxy-italia e un IdP di prova AgID (SEC-22, punto 2; AUTH-1): i nomi dei claim del codice fiscale vanno confermati.
+- La segreteria non vede ancora chi ha tentato l'accesso con SPID ed è stato rifiutato per `tax_code_not_registered` (servirebbe una riga per scuola senza il codice; SEC-11 registra gli accessi falliti).
+- Nella webapp manca il pulsante per registrare il codice fiscale di una persona già aggiunta (`POST /members/:userId/tax-code` c'è; oggi lo si dà aggiungendo la persona con il codice). Livello facile, `/nuova-schermata` su `apps/web/src/app/(app)/segreteria/persone/page.tsx`.
