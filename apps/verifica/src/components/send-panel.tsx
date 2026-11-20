@@ -6,12 +6,13 @@ import { Block, Dialog, Empty, ErrorNote, Loading } from '@registro/ui/blocks';
 import { Checkbox, SelectField } from '@registro/ui/fields';
 import { useToast } from '@registro/ui/toast';
 import { useEffect, useMemo, useState } from 'react';
-import type {
-  GradeToSend,
-  RegisterAssessment,
-  RegisterGateway,
-  RegisterGrading,
-  RegisterStudent,
+import {
+  type GradeToSend,
+  type RegisterAssessment,
+  type RegisterGateway,
+  type RegisterGrading,
+  type RegisterStudent,
+  sendOneByOne,
 } from '../register-gateway';
 import type { ScoredPaper } from '../scoring';
 import { type AssessmentWork, assessmentFile } from '../work';
@@ -46,6 +47,9 @@ export function SendPanel({
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState<string | null>(null);
+  // Inside the register every grade written is an act: a paper already written is not offered
+  // again (a second click, or a retry after a failure halfway, would write it twice).
+  const [written, setWritten] = useState<ReadonlySet<string>>(new Set());
 
   const load = useMemo(
     () => () => {
@@ -69,6 +73,7 @@ export function SendPanel({
     setStudents(null);
     setMatch({});
     setSent(null);
+    setWritten(new Set());
     if (!assessment) return;
     gateway
       .students(assessment)
@@ -81,8 +86,11 @@ export function SendPanel({
   const ready = scored.filter((s) => s.complete);
   const rows: { paper: ScoredPaper; studentId: string }[] = ready.flatMap((s) => {
     const studentId = match[s.paper.id];
-    return studentId && studentId !== NONE ? [{ paper: s, studentId }] : [];
+    return studentId && studentId !== NONE && !written.has(s.paper.id)
+      ? [{ paper: s, studentId }]
+      : [];
   });
+  const writtenTo = new Set([...written].map((id) => match[id]));
   const twice = rows.filter((r, i) => rows.findIndex((x) => x.studentId === r.studentId) !== i);
   const canSendPoints = gateway.mode === 'client' && (grading?.keepPoints ?? false);
   const grades: GradeToSend[] = rows.map((r) => ({
@@ -99,7 +107,15 @@ export function SendPanel({
     setBusy(true);
     const ok = await toast.run(
       async () => {
-        const count = await gateway.send(assessment, grades);
+        const count =
+          gateway.mode === 'session'
+            ? await sendOneByOne(
+                gateway,
+                assessment,
+                rows.map((r, i) => ({ key: r.paper.paper.id, grade: grades[i] as GradeToSend })),
+                (id) => setWritten((done) => new Set(done).add(id)),
+              )
+            : await gateway.send(assessment, grades);
         setSent(
           gateway.mode === 'client'
             ? `${count} ${count === 1 ? 'proposta mandata' : 'proposte mandate'}: confermale nel registro, nella verifica o in «Strumenti».`
@@ -171,18 +187,27 @@ export function SendPanel({
           ) : (
             <fieldset className="ep-rows">
               <legend>Abbina ogni elaborato al suo studente (a mano, guardando il compito)</legend>
-              {ready.map((s) => (
-                <SelectField
-                  key={s.paper.id}
-                  label={`Elaborato ${s.paper.number}, voto ${s.written}`}
-                  value={match[s.paper.id] ?? NONE}
-                  options={[
-                    [NONE, 'Non mandare'] as const,
-                    ...students.map((st) => [st.id, st.name] as const),
-                  ]}
-                  onChange={(id) => setMatch((m) => ({ ...m, [s.paper.id]: id }))}
-                />
-              ))}
+              {ready.map((s) =>
+                written.has(s.paper.id) ? (
+                  <p key={s.paper.id} className="ok-text">
+                    Elaborato {s.paper.number}: voto {s.written} registrato per{' '}
+                    {nameOf(match[s.paper.id] ?? '')}.
+                  </p>
+                ) : (
+                  <SelectField
+                    key={s.paper.id}
+                    label={`Elaborato ${s.paper.number}, voto ${s.written}`}
+                    value={match[s.paper.id] ?? NONE}
+                    options={[
+                      [NONE, 'Non mandare'] as const,
+                      ...students
+                        .filter((st) => !writtenTo.has(st.id))
+                        .map((st) => [st.id, st.name] as const),
+                    ]}
+                    onChange={(id) => setMatch((m) => ({ ...m, [s.paper.id]: id }))}
+                  />
+                ),
+              )}
             </fieldset>
           )}
           {gateway.mode === 'client' ? (

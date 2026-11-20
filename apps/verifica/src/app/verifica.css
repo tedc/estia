@@ -10,9 +10,16 @@
 .tool-layout {
   grid-template-columns: minmax(0, 1fr) minmax(240px, 300px);
 }
-@media (max-width: 1180px) {
+/* The sheet is 210 mm (794 px) as it prints: with the exercise panel beside it and saving on
+   the side it needs about 1680 px. Below that, saving and the register go under the work, side by
+   side, so on a laptop the sheet keeps its printed width and its lines wrap as on paper. */
+@media (max-width: 1680px) {
   .tool-layout {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .tool-side {
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    align-items: start;
   }
 }
 .tool-work {

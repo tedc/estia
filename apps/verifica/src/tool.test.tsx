@@ -14,7 +14,13 @@ import { describe, expect, it } from 'vitest';
 
 import { Formula, RichText } from './components/rich-text';
 import { Sheet } from './components/sheet';
-import { assessmentLabel, clientGateway, sessionGateway } from './register-gateway';
+import {
+  assessmentLabel,
+  clientGateway,
+  type RegisterGateway,
+  sendOneByOne,
+  sessionGateway,
+} from './register-gateway';
 import { scoreAll } from './scoring';
 import { assessmentFile, insideRegisterApi, tool } from './tool';
 import { emptyWork } from './work';
@@ -248,5 +254,36 @@ describe('correction and the register', () => {
       path: '/attachments',
       init: { query: { ownerKind: 'assessment', ownerId: 'ass_1', filename: 'verifica.json' } },
     });
+  });
+
+  it('remembers each grade written inside the register, so a retry never writes it twice', async () => {
+    const calls: string[] = [];
+    const gateway = {
+      mode: 'session',
+      send: async (_a: unknown, grades: { studentId: string }[]) => {
+        const id = grades[0]?.studentId ?? '';
+        if (id === 'stu_2') throw new Error('Il registro non risponde.');
+        calls.push(id);
+        return 1;
+      },
+    } as unknown as RegisterGateway;
+    const written: string[] = [];
+    const assessment = {
+      id: 'ass_1',
+      classGroupId: 'cls_1',
+      subjectId: 'sub_1',
+      date: '2026-11-20',
+      kind: 'written',
+      label: '',
+    };
+    const items = ['stu_1', 'stu_2', 'stu_3'].map((studentId, i) => ({
+      key: `p${i + 1}`,
+      grade: { studentId, written: '7' },
+    }));
+    await expect(sendOneByOne(gateway, assessment, items, (k) => written.push(k))).rejects.toThrow(
+      'non risponde',
+    );
+    expect(calls).toEqual(['stu_1']);
+    expect(written).toEqual(['p1']);
   });
 });

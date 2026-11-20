@@ -221,3 +221,23 @@ export function sessionGateway(client: Client): RegisterGateway {
     },
   };
 }
+
+/**
+ * Inside the register each grade is an act that is never deleted: they go one at a time and
+ * `onWritten` hears of each as soon as it is written, so a failure halfway leaves the teacher
+ * with the ones written marked and a retry sends only the others.
+ */
+export async function sendOneByOne<K>(
+  gateway: RegisterGateway,
+  assessment: RegisterAssessment,
+  items: readonly { key: K; grade: GradeToSend }[],
+  onWritten: (key: K) => void,
+): Promise<number> {
+  let count = 0;
+  for (const { key, grade } of items) {
+    await gateway.send(assessment, [grade]);
+    count++;
+    onWritten(key);
+  }
+  return count;
+}

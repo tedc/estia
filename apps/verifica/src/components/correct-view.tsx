@@ -55,7 +55,10 @@ function ScaleEditor({
         {n(scale.plusValue)}, il «-» vale {n(scale.minusValue)}.
       </p>
     );
-  const values = ['0', '0.25', '0.3', '0.5'].map((v) => [v, n(Number(v))] as const);
+  // Every value the register accepts (0 to 0.5, by 0.05), so a file keeps its school's scale.
+  const values = Array.from({ length: 11 }, (_, i) => String(Math.round(i * 5) / 100)).map(
+    (v) => [v, n(Number(v))] as const,
+  );
   return (
     <div className="ep-inline wrap">
       <SelectField

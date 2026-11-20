@@ -98,6 +98,36 @@ composer, the panel, «Correggi» and the send panel.
 - `Segmented` of `packages/ui` has no style in `packages/ui` (its `.tabs` CSS lives in the web):
   `apps/verifica/src/app/verifica.css` styles it for the tool. Worth moving to `blocks.css`.
 
+## Adversarial review of TOOL-4 (second agent)
+
+Checked against `docs/tasks/TOOL-4.md`: e2e headless on 3230 (2/2 green, before and after the
+fixes), an extra headless pass (light and dark, desktop 1280 and phone 390, axe WCAG 2.1 AA on
+composer, panel, key, «Correggi», phone: 0 violations of any impact; keyboard: «Modifica
+l’esercizio N» opens the panel and moves the focus to its heading; no horizontal scroll on the
+phone). No `innerHTML` anywhere (formulas are a tree turned into MathML elements). The sample and
+the fake register use invented data; nothing from `teachers-table`. `STARTING_SCALE` repeats
+`DEFAULT_GRADE_SCALE` of `packages/domain` but a test pins them equal, and `writeGrade` is
+checked against `parseGrade`: no rule diverges. `GET /client/grading` needs the scope
+`grade_proposals.write`, is audited, gives no personal data.
+
+Fixed in `fix(verifica): …` on this branch:
+- **Grades written twice inside the register.** In session mode («Registra i voti», `POST
+  /grades`) the button stayed enabled after success, and a failure halfway left no trace of the
+  grades already written: a second click or a retry wrote them again (acts that can only be
+  annulled). Now they go one at a time (`sendOneByOne`, `apps/verifica/src/register-gateway.ts`,
+  unit-tested), each paper written is marked «registrato» and leaves the list, its student leaves
+  the choices. Proposals from outside were already safe (the API replaces pending ones).
+- **The sheet squeezed on a laptop.** At 1280 px the save column, the panel and the canvas left
+  the A4 sheet ~430 px wide: one or two words per line, nothing like the print. Below 1680 px
+  saving and the register now go under the work, side by side, and the sheet keeps its 210 mm.
+- **Scale «+»/«-» limited to 0, 0,25, 0,3, 0,5**: now every value the register accepts (0 to
+  0,5 by 0,05), so a school's 0,2 is not lost when the teacher works alone.
+
+Gaps left (unchanged from the builder's list): session mode writes grades, not proposals
+(human/TOOL-3 decision); school grade bands do not exist in the register; no attach scope from
+outside; study groups show the whole class inside the register; DB suites, the real-register
+e2e and a session-mode e2e not run; Next 16.4.2 security notice (upgrade is the human's call).
+
 ---
 
 # INTEGRATION-NOTES: TOOL-0 (the base of the tools)
