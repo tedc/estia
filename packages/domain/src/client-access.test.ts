@@ -5,6 +5,7 @@ import {
   codeState,
   grantableScopes,
   hashClientSecret,
+  mayConnectTool,
   newClientSecret,
   pkceChallenge,
   pointsToKeep,
@@ -163,5 +164,21 @@ describe('points of a proposal', () => {
     expect(proposalState({ confirmedAt: null, cancelledAt: null })).toBe('pending');
     expect(proposalState({ confirmedAt: at, cancelledAt: null })).toBe('confirmed');
     expect(proposalState({ confirmedAt: null, cancelledAt: at })).toBe('discarded');
+  });
+});
+
+describe('mayConnectTool', () => {
+  it('lets a teacher connect any tool and the presidenza only «Supplenze»', () => {
+    const presidenza = { teaching: false, presidenza: true };
+    expect(mayConnectTool({ teaching: true, presidenza: false }, ['assessments.read'])).toBe(true);
+    expect(mayConnectTool(presidenza, ['substitutions.read'])).toBe(true);
+    expect(mayConnectTool(presidenza, ['substitutions.read', 'substitution_proposals.write'])).toBe(
+      true,
+    );
+    expect(mayConnectTool(presidenza, ['substitutions.read', 'assessments.read'])).toBe(false);
+    expect(mayConnectTool(presidenza, [])).toBe(false);
+    expect(mayConnectTool({ teaching: false, presidenza: false }, ['substitutions.read'])).toBe(
+      false,
+    );
   });
 });

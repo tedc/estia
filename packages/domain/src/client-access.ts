@@ -43,6 +43,28 @@ export const TOOL_SCOPES: Record<ToolKind, readonly ClientScope[]> = {
   timetable: ['timetable.read', 'timetable_proposals.write'],
 };
 
+/**
+ * The scopes a person with no teaching post may give a tool: those of «Supplenze», for the
+ * presidenza that runs the cover dashboard (TOOL-2). Every other tool works for a teacher.
+ */
+export const PRESIDENZA_TOOL_SCOPES: readonly ClientScope[] = TOOL_SCOPES.substitutions;
+
+/**
+ * Whether a person may connect a tool with these scopes, and the tool may keep working for them:
+ * a teacher any tool; the presidenza (vice principals, the principal) only «Supplenze».
+ */
+export function mayConnectTool(
+  person: { teaching: boolean; presidenza: boolean },
+  scopes: readonly ClientScope[],
+): boolean {
+  if (person.teaching) return true;
+  return (
+    person.presidenza &&
+    scopes.length > 0 &&
+    scopes.every((s) => PRESIDENZA_TOOL_SCOPES.includes(s))
+  );
+}
+
 /** The school's choices on external tools: how long an access lasts, whether points are kept. */
 export interface ClientAccessOptions {
   /** Minutes an access token lasts before the teacher connects the tool again. */

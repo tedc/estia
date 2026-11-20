@@ -15,6 +15,7 @@ import {
   checkRedirectUri,
   grantableScopes,
   hashClientSecret,
+  mayConnectTool,
   newClientSecret,
   newId,
   redirectAllowed,
@@ -109,20 +110,20 @@ export class ApiClientsService {
     ctx: SchoolContext,
     input: Omit<AuthorizeClient, 'codeChallenge' | 'codeChallengeMethod'>,
   ): Promise<ClientConsent> {
-    requireTeacher(ctx);
     return this.actions.read(ctx, async (tx) => {
       const { client, scopes } = await consentable(tx, input);
+      requireConnector(ctx, scopes);
       return { clientId: client.id, name: client.name, scopes };
     });
   }
 
   /** The teacher agrees: a code for the tool, exchanged once within a minute with its verifier. */
   authorize(ctx: SchoolContext, input: AuthorizeClient): Promise<AuthorizationCode> {
-    requireTeacher(ctx);
     const id = newId('clientGrant');
     const code = newClientSecret(ctx.schoolId);
     return this.actions.write(ctx, async (tx) => {
       const { client, scopes } = await consentable(tx, input);
+      requireConnector(ctx, scopes);
       await tx.insert(clientGrants).values({
         id,
         schoolId: ctx.schoolId,
@@ -206,6 +207,20 @@ export class ApiClientsService {
 
 function requireTeacher(ctx: SchoolContext): void {
   if (!hasCapability(ctx, 'teaching'))
+    throw forbidden('teaching_role_required', 'Solo un docente collega uno strumento al registro.');
+}
+
+/**
+ * Who may connect a tool with these scopes: a teacher any tool, the presidenza «Supplenze» only
+ * (TOOL-2). Checked once the scopes are known; a family or a student never.
+ */
+function requireConnector(ctx: SchoolContext, scopes: readonly ClientScope[]): void {
+  if (
+    !mayConnectTool(
+      { teaching: hasCapability(ctx, 'teaching'), presidenza: hasCapability(ctx, 'presidenza') },
+      scopes,
+    )
+  )
     throw forbidden('teaching_role_required', 'Solo un docente collega uno strumento al registro.');
 }
 
