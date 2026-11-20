@@ -52,8 +52,7 @@ In produzione `NODE_ENV=production` è già impostato nelle immagini.
 - `AUTH_SECRET` cifra anche i segreti delle app di autenticazione e i codici di riserva
   (`auth_two_factors`, SEC-4): cambiarlo li rende illeggibili, e il personale deve attivare di
   nuovo il secondo fattore. Va ruotato solo con un piano.
-- **Rilascio di SEC-1, SEC-2 e SEC-4** (migrazioni `0289`-`0290`, numeri da confermare
-  all'integrazione), da annunciare alle scuole prima:
+- **Rilascio di SEC-1, SEC-2 e SEC-4** (migrazioni `0290`-`0291`), da annunciare alle scuole prima:
   - le password scelte da un amministratore smettono di funzionare: dopo il rilascio ogni scuola
     preme «Invita chi non ha la password» in «Personale e famiglie» (`POST /members/invitations`),
     e il worker deve avere `NOTIFY_TRANSPORT=email` per mandare gli inviti;

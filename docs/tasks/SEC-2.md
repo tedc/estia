@@ -36,7 +36,7 @@ Fatto il 20/11 (gruppo identity, da integrare): 1-4.
    l'invito (`invitation`) nella stessa transazione del ruolo; `POST /members/invitations` lo
    rimanda a chi è indicato o a tutto il personale senza password.
 2. Scelta in `docs/decisions.md` (20/11): **invalidate**, non «da cambiare» (chi le ha scelte le
-   conosce). La migrazione `0290_sec_identity_grants.sql` segna `password_invalidated_at` sulle
+   conosce). La migrazione `0291_sec_identity_grants.sql` segna `password_invalidated_at` sulle
    password scritte dall'ufficio e mai cambiate; chi scrive la password giusta riceve
    `403 PASSWORD_RESET_REQUIRED`, chi la sbaglia la risposta di sempre; l'invito toglie il segno
    (`password.set` in `audit_log`). Un caso su mille resta valido (il millesimo tondo).

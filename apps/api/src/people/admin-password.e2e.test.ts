@@ -135,7 +135,7 @@ describe.skipIf(!HAS_TEST_DATABASE)('no password chosen by an administrator', ()
     await h.owner.db
       .insert(memberships)
       .values({ id: newId('membership'), schoolId: a.schoolId, userId, role: 'teacher' });
-    // What migration 0290 does to the passwords an office chose before SEC-2.
+    // What migration 0291 does to the passwords an office chose before SEC-2.
     await h.owner.db
       .update(authAccounts)
       .set({ passwordInvalidatedAt: new Date() })

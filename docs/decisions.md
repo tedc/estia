@@ -3994,7 +3994,7 @@ il caso per cui c'è, e in più chiudeva fuori la persona vera.
 
 **Scelto.** Una sessione con la sola password attiva la prima app solo nei tre giorni dopo che la
 persona ha scelto la password da un collegamento arrivato alla sua email (l'invito di SEC-2, che
-tutto il personale riceve dopo la migrazione 0290): la casella di posta fa da secondo canale. Fuori
+tutto il personale riceve dopo la migrazione 0291): la casella di posta fa da secondo canale. Fuori
 da quella finestra la persona chiede il collegamento da `/sicurezza` (lo manda la stessa coda degli
 inviti) oppure entra con SPID o CIE. Una sessione con la sola password non legge la chiave
 dell'app, non rifà i codici di riserva e non spegne il fattore. La regola è

@@ -114,7 +114,7 @@ dalla segreteria di una scuola aprirebbe anche le altre scuole della persona.
   elenco, a tutto il personale della scuola che non ha una password sua. Risponde con gli invitati;
   `422 not_personnel` per chi non è del personale. Pulsante «Invita chi non ha la password» in
   «Personale e famiglie».
-- **Password scelte prima da un amministratore**: la migrazione `0290_sec_identity_grants.sql`
+- **Password scelte prima da un amministratore**: la migrazione `0291_sec_identity_grants.sql`
   le marca (`auth_accounts.password_invalidated_at`) e da allora non aprono più sessioni. Chi
   scrive la password giusta riceve `403 PASSWORD_RESET_REQUIRED` con un messaggio che dice di
   chiedere un nuovo invito; chi la sbaglia riceve la solita risposta, così il controllo non dice
