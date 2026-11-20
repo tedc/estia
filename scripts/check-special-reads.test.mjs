@@ -14,6 +14,28 @@ describe('check-special-reads', () => {
     expect(untracedSpecialReads(source)).toEqual([2]);
   });
 
+  it('finds a local wrapper of specialRelation() inside actions.read, and a split call', () => {
+    const source = [
+      'class S {',
+      '  list(ctx, id) {',
+      '    return this.actions.read(ctx, async (tx) => {',
+      '      await this.relation(tx, ctx, id);',
+      '    });',
+      '  }',
+      '  other(ctx, id) {',
+      '    return this.actions',
+      '      .read(ctx, (tx) => gate(tx, ctx, id));',
+      '  }',
+      '  private relation(tx, ctx, id) {',
+      '    return specialRelation(tx, ctx, id, today);',
+      '  }',
+      '}',
+      'async function gate(tx, ctx, id) { return relationOf(tx, ctx, id); }',
+      'function relationOf(tx, ctx, id) { return specialRelation(tx, ctx, id, today); }',
+    ].join('\n');
+    expect(untracedSpecialReads(source)).toEqual([3, 8]);
+  });
+
   it('accepts a recorded read and a read that does not touch special data', () => {
     const source = [
       'a(ctx) { return this.actions.recordedRead(ctx, refusal, async (tx) => {',

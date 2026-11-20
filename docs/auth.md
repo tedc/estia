@@ -105,7 +105,10 @@ l'area didattica non gestisce le assenze del personale.
   Auth nell'intestazione interna `x-registro-client-ip`; quella mandata dal client viene tolta.
   Una scrittura fallita finisce nel log senza dati personali e non blocca l'accesso. La presidenza
   vede, con `GET /access-log`, solo le righe delle persone con un'appartenenza alla propria scuola
-  (policy RLS come per `users`); i tentativi su un'email di nessuno restano fuori da ogni scuola.
+  valida nel giorno (italiano) dell'evento (policy RLS): mai gli accessi di chi è arrivato dopo o se
+  n'è andato, per esempio un supplente passato a un'altra scuola. Chi ha appartenenze in due scuole
+  nello stesso periodo è visto da entrambe, perché l'accesso avviene prima di scegliere la scuola.
+  I tentativi su un'email di nessuno restano fuori da ogni scuola.
 - **La sessione sta solo nel cookie** (`better-auth.session_token`, `HttpOnly`): l'API toglie il
   token dai corpi JSON di `/api/auth/*` (`token`, `session.token`; `withoutSessionToken` in
   `apps/api/src/auth/routes.ts`). Un client che non è un browser (script, app) legge il cookie

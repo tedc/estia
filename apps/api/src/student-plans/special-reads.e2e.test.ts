@@ -125,6 +125,7 @@ describe.skipIf(!HAS_TEST_DATABASE)('reads of special-category data are traced',
       `${base}/disciplinary-measures`,
       `${base}/exemptions`,
       `/attachments?ownerKind=student_plan&ownerId=${planId}`,
+      `${base}/plan-measures`,
     ])
       expect(error(await stranger.client.get(path))[0], path).toBe(403);
     const rows = await rowsOf(stranger.userId, [
@@ -132,6 +133,7 @@ describe.skipIf(!HAS_TEST_DATABASE)('reads of special-category data are traced',
       'disciplinary_measure.read_refused',
       'exemption.read_refused',
       'attachment.list_refused',
+      'student_plan.measures_read_refused',
     ]);
     expect(rows.map((r) => [r.action, (r.details as { refused: string }).refused]).sort()).toEqual(
       [
@@ -139,6 +141,7 @@ describe.skipIf(!HAS_TEST_DATABASE)('reads of special-category data are traced',
         ['disciplinary_measure.read_refused', 'not_your_student'],
         ['exemption.read_refused', 'not_your_student'],
         ['plan_need.read_refused', 'not_your_student'],
+        ['student_plan.measures_read_refused', 'not_your_student'],
       ].sort(),
     );
   });

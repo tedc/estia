@@ -59,3 +59,15 @@ is changed. Not fixed here (not my file).
 Own database `registro_test_sec_audit` on port 5433 (owner `registro`, CONNECT to
 `registro_app`, `registro_auth`). The worktree `.env` (not committed) points every URL to it,
 including `DATABASE_URL`, so the web e2e also ran there (API 3302, web 3303).
+
+## Adversarial review (20/11)
+
+- `0291_sec_11_access_log_rls.sql` edited in place (not merged yet): the SELECT policy now also
+  requires the membership to be valid on the Italian day of the event. Before, a school saw the
+  sign-ins of a person from before they arrived and after they left (a substitute now working in
+  another school). Test in `packages/db/src/rls.test.ts`. If 0291 was already applied to a
+  long-lived database, drop and recreate the policy there by hand (test databases are rebuilt).
+- `GET /students/:id/plan-measures` now goes through `recordedRead`: new audit action
+  `student_plan.measures_read_refused`; `student_plan.measures_read` gained `details.studentId`.
+- `scripts/check-special-reads.mjs` also flags local wrappers of `specialRelation()` and an
+  `actions` / `.read(` call split over lines.

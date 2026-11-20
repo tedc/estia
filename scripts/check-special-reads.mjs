@@ -11,10 +11,27 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const SOURCES = join(ROOT, 'apps/api/src');
-const READ_CALL = /\bactions\.read\s*(<[^>(]*>)?\s*\(/g;
+const READ_CALL = /\bactions\s*\.\s*read\s*(<[^>(]*>)?\s*\(/g;
+// A function or method declared in the file: `function name(`, `private async name<T>(`, …
+const DECLARATION =
+  /^[ \t]*(?:export\s+)?(?:(?:private|public|protected|static|async|function)\s+)*(\w+)\s*(?:<[^>(]*>)?\s*\(/gm;
+const NOT_A_NAME = new Set([
+  'if',
+  'for',
+  'while',
+  'switch',
+  'catch',
+  'return',
+  'await',
+  'function',
+]);
 
-/** The index just after the parenthesis closing the one at `open`, ignoring strings and comments. */
+/** The index just after the bracket closing the one at `open`, ignoring strings and comments. */
 export function closingParen(text, open) {
+  return closing(text, open, '(', ')');
+}
+
+function closing(text, open, left, right) {
   let depth = 0;
   for (let i = open; i < text.length; i++) {
     const c = text[i];
@@ -33,20 +50,51 @@ export function closingParen(text, open) {
       for (i++; i < text.length && text[i] !== c; i++) if (text[i] === '\\') i++;
       continue;
     }
-    if (c === '(') depth++;
-    else if (c === ')' && --depth === 0) return i + 1;
+    if (c === left) depth++;
+    else if (c === right && --depth === 0) return i + 1;
   }
   return text.length;
 }
 
-/** The lines (1-based) of the `actions.read(` calls of one source whose body calls `specialRelation(`. */
+const callsAny = (body, names) =>
+  [...names].some((name) => new RegExp(`\\b${name}\\s*(<[^>(]*>)?\\s*\\(`).test(body));
+
+/**
+ * `specialRelation` and the functions of the same source that reach it (`private relation(…)
+ * { return specialRelation(…) }`, and wrappers of those): calling any of them is the same gate.
+ */
+export function specialGates(text) {
+  const declarations = [];
+  for (const match of text.matchAll(DECLARATION)) {
+    const name = match[1];
+    if (NOT_A_NAME.has(name) || name === 'specialRelation') continue;
+    const params = match.index + match[0].length - 1;
+    const afterParams = closingParen(text, params);
+    const brace = text.indexOf('{', afterParams);
+    // A call (`foo(x);`) is not a declaration: its body brace must follow the signature.
+    if (brace < 0 || /[;]/.test(text.slice(afterParams, brace))) continue;
+    declarations.push({ name, body: text.slice(brace, closing(text, brace, '{', '}')) });
+  }
+  const gates = new Set(['specialRelation']);
+  for (let grown = true; grown; ) {
+    grown = false;
+    for (const { name, body } of declarations)
+      if (!gates.has(name) && callsAny(body, gates)) {
+        gates.add(name);
+        grown = true;
+      }
+  }
+  return gates;
+}
+
+/** The lines (1-based) of the `actions.read(` calls of one source whose body reaches `specialRelation(`. */
 export function untracedSpecialReads(text) {
+  const gates = specialGates(text);
   const lines = [];
   for (const match of text.matchAll(READ_CALL)) {
     const open = match.index + match[0].length - 1;
     const body = text.slice(open, closingParen(text, open));
-    if (/\bspecialRelation\s*\(/.test(body))
-      lines.push(text.slice(0, match.index).split('\n').length);
+    if (callsAny(body, gates)) lines.push(text.slice(0, match.index).split('\n').length);
   }
   return lines;
 }

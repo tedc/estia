@@ -46,6 +46,12 @@ Fatto il 20/11:
 5. Schermata `/segreteria/registro-azioni` (voce «Registro delle azioni» per `audit.read`), con
    e2e e `expectAccessible` (`apps/web/e2e/audit-log.e2e.ts`).
 
+Revisione del 20/11: la policy di `access_log` mostra a una scuola le righe di una persona solo
+nei giorni (italiani) in cui la sua appartenenza era valida (prima la scuola vedeva anche gli
+accessi di un supplente dopo il suo passaggio a un'altra scuola); test in `packages/db/src/rls.test.ts`.
+Chi ha appartenenze in due scuole nello stesso periodo resta visto da entrambe: l'accesso non sa
+ancora per quale scuola si entra.
+
 Resta all'umano: il DPO non ha un ruolo nel registro (oggi lo vede solo la presidenza): aggiungere
 un ruolo `dpo` è una scelta di architettura (valore nuovo dell'enum `role`, con le sue capacità);
 i tempi di conservazione di `access_log` e `audit_log` vanno decisi con il DPO (SEC-21).

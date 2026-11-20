@@ -39,3 +39,10 @@ rifiuti `…_refused`; anche lo scaricamento di un allegato rifiutato lascia
 tipo di esonero); `health_note.read` e `student_plan.list` hanno ora anche `studentId`. Controllo
 `scripts/check-special-reads.mjs` (`pnpm special-reads:check`, dentro `pnpm check`, con i suoi
 test); e2e `apps/api/src/student-plans/special-reads.e2e.test.ts`.
+
+Revisione del 20/11: anche le misure in vigore dei piani (`GET /students/:id/plan-measures`,
+`student_plan.measures_read`) registrano il rifiuto (`student_plan.measures_read_refused`) e
+`studentId`; il controllo segnala anche le funzioni dello stesso file che arrivano a
+`specialRelation()` (`private relation(…)`, e i loro involucri) e `actions\n.read(`. Non vede un
+involucro importato da un altro file (`requireOwnerAccess` degli allegati, coperto a mano con
+`SPECIAL_OWNER_KINDS`).

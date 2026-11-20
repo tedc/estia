@@ -14,8 +14,10 @@ import {
   auditLog,
   documentTemplates,
   documentTemplateVersions,
+  memberships,
   schools,
   textbookCapMotivations,
+  users,
 } from './schema';
 import { withTenant } from './tenant';
 
@@ -323,5 +325,41 @@ describe.skipIf(!HAS_TEST_DATABASE)('row-level security: access log', () => {
       /permission denied/,
     );
     expect(await inAschool((tx) => tx.delete(accessLog))).toMatch(/permission denied/);
+  });
+
+  it('shows a school the events of a person only while they belonged to it', async () => {
+    // A substitute who left school A on 30/06 and works in school B since 01/09: A sees the
+    // sign-ins of the months with A, never those of the year in B (nor before arriving).
+    const substitute = { id: newId('user'), email: `supplente-${newId('user')}@example.test` };
+    await dbs.owner.insert(users).values({ ...substitute, displayName: 'Supplente Prova' });
+    await dbs.owner.insert(memberships).values([
+      {
+        id: newId('membership'),
+        schoolId: a.school.id,
+        userId: substitute.id,
+        role: 'teacher',
+        startsOn: '2026-09-01',
+        endsOn: '2027-06-30',
+      },
+      {
+        id: newId('membership'),
+        schoolId: b.school.id,
+        userId: substitute.id,
+        role: 'teacher',
+        startsOn: '2027-09-01',
+      },
+    ]);
+    const at = (iso: string) => ({ ...event(substitute.id), occurredAt: new Date(iso) });
+    const before = at('2026-08-31T21:00:00Z'); // 31/08 at 23:00 in Rome
+    const during = at('2027-06-30T21:30:00Z'); // 30/06 at 23:30 in Rome: still in A
+    const after = at('2027-06-30T22:30:00Z'); // 01/07 at 00:30 in Rome
+    const inB = at('2027-10-05T07:00:00Z');
+    await dbs.owner.insert(accessLog).values([before, during, after, inB]);
+    const seen = (schoolId: typeof a.school.id) =>
+      withTenant(dbs.app.db, schoolId, (tx) =>
+        tx.select({ id: accessLog.id }).from(accessLog).where(eq(accessLog.userId, substitute.id)),
+      ).then((rows) => rows.map((r) => r.id));
+    expect(await seen(a.school.id)).toEqual([during.id]);
+    expect(await seen(b.school.id)).toEqual([inB.id]);
   });
 });

@@ -210,7 +210,13 @@ export class StudentPlansService {
    * administration and the student's class teachers, e.g. during an assessment. Audited.
    */
   measures(ctx: SchoolContext, studentId: string, subjectId?: string): Promise<PlanMeasures> {
-    return this.actions.write(ctx, async (tx) => {
+    // A refusal is traced too, like every special-category read (SEC-10).
+    const refusal = {
+      action: 'student_plan.measures_read_refused',
+      targetId: studentId,
+      details: { studentId },
+    };
+    return this.actions.recordedRead(ctx, refusal, async (tx) => {
       const relation = await specialRelation(tx, ctx, studentId, todayInItaly());
       if (relation !== 'admin' && relation !== 'teacher')
         throw forbidden('plan_access_denied', 'Le misure le vedono i docenti della classe.');
@@ -257,7 +263,11 @@ export class StudentPlansService {
         record: {
           action: 'student_plan.measures_read',
           targetId: studentId,
-          details: { plans: inForce.plans.map((p) => p.id), subjectId: subjectId ?? null },
+          details: {
+            studentId,
+            plans: inForce.plans.map((p) => p.id),
+            subjectId: subjectId ?? null,
+          },
         },
       };
     });
