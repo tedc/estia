@@ -33,3 +33,22 @@ Fatto quando:
    qualsiasi indirizzo, e un avviso alla persona e alla segreteria.
 5. Il limitatore pubblico normalizza gli indirizzi (IPv4 mappati, IPv6 al /64).
 6. `docs/deploy.md` ha l'esempio nginx con `$remote_addr`.
+
+## Stato (20/11, gruppo «session»)
+
+Fatti tutti e sei i punti:
+
+1. `rateLimit` esplicito, acceso ovunque, finestre in `auth_rate_limits`
+   (`apps/api/src/auth/rate-limit-storage.ts`); regole per `/sign-in/email`, `/sign-in/social`
+   (`SIGN_IN_RATE_LIMIT`, 30 al minuto) e reset (20 ogni 15 minuti).
+2. Il ponte toglie le intestazioni d'indirizzo del client e scrive `x-forwarded-for: request.ip`.
+3. `TRUST_PROXY` = `false`, numero di passaggi o elenco di indirizzi/CIDR; `true` vale `1`; il compose
+   di produzione usa `1`. In sviluppo resta `false` (nessun proxy davanti).
+4. Contatore per account (`apps/api/src/auth/lockout.ts`, `auth_sign_in_failures`): soglia, attesa e
+   ruoli da avvisare in `POST school/session-settings`; notifica `sign_in_lockout` alla persona e ai ruoli.
+5. Limitatore pubblico: `clientKey()` (IPv4 mappati, IPv6 al /64).
+6. `docs/deploy.md` con l'esempio nginx.
+
+Test: `apps/api/src/common/rate-limit.test.ts`, `apps/api/src/auth/routes.test.ts`,
+`apps/api/src/auth/sign-in-limits.e2e.test.ts`, `packages/domain/src/sessions.test.ts`.
+Resta all'umano: provare il limite dietro il proxy vero di produzione con `TRUST_PROXY=1`.

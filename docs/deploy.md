@@ -25,7 +25,8 @@ docker build -f docker/web/Dockerfile \
 - `NEXT_PUBLIC_API_URL` è l'indirizzo pubblico dell'API **visto dal browser**: Next.js lo scrive nel
   pacchetto JavaScript durante la costruzione, quindi serve un'immagine web per ogni indirizzo
   dell'API (un ambiente = un'immagine).
-- `APP_VERSION` è la versione che `GET /health` restituisce.
+- `APP_VERSION` è la versione che `GET /health` restituisce, solo con `HEALTH_DETAILS=true` (in
+  produzione `/health` risponde soltanto `{ "status": … }`, SEC-17).
 - Nulla di `.env`, `storage/`, `docs/`, `tools/` o `.git` entra nelle immagini (`.dockerignore`).
 
 ## Avviare i processi
@@ -36,19 +37,61 @@ In produzione `NODE_ENV=production` è già impostato nelle immagini.
 | Processo   | Comando                                                              | Variabili essenziali                                                               |
 |------------|----------------------------------------------------------------------|------------------------------------------------------------------------------------|
 | migrazioni | `docker run --rm registro-api node /app/packages/db/dist/migrate.js` | `MIGRATION_DATABASE_URL` (proprietario)                                            |
-| API        | `docker run -p 3001:3001 registro-api`                               | `DATABASE_URL`, `AUTH_DATABASE_URL`, `AUTH_SECRET`, `PUBLIC_API_URL`, `WEB_ORIGIN` |
+| API        | `docker run -p 3001:3001 registro-api`                               | `DATABASE_URL`, `AUTH_DATABASE_URL`, `AUTH_SECRET`, `PUBLIC_API_URL`, `WEB_ORIGIN`, `VIRUS_SCANNER`, `CLAMD_HOST` |
 | worker     | `docker run registro-api node dist/worker.js`                        | come l'API; `NOTIFY_TRANSPORT=email` e `SMTP_*`                                    |
 | web        | `docker run -p 3000:3000 registro-web`                               | nessuna (l'indirizzo dell'API è nell'immagine)                                     |
 
 - Ordine di rilascio: **prima le migrazioni** (escono con codice 0), poi API e worker, poi web.
 - Il worker gira in quante copie servono: le righe sono bloccate, nulla parte due volte.
-- Dietro un proxy inverso (Coolify, Traefik, Caddy) metti `TRUST_PROXY=true`; il TLS lo fa il proxy.
+- Dietro un proxy inverso (Coolify, Traefik, Caddy, nginx) metti `TRUST_PROXY=1` (un proxy davanti)
+  o gli indirizzi e le reti del proxy (`TRUST_PROXY=10.0.0.5,172.18.0.0/16`); il TLS lo fa il proxy.
+  L'API legge il client dall'ultima voce di `X-Forwarded-For` aggiunta da un proxy fidato, mai da
+  quella più a sinistra, che scrive il client (SEC-3). `true` vale `1` (prima si fidava di ogni
+  voce). Con nginx passa l'indirizzo che vede, non quello che arriva:
+
+  ```nginx
+  proxy_set_header X-Forwarded-For $remote_addr;   # non $proxy_add_x_forwarded_for
+  proxy_set_header X-Forwarded-Proto $scheme;
+  ```
+- **HSTS lo mette il proxy** su API e web (`Strict-Transport-Security: max-age=63072000;
+  includeSubDomains`); la webapp lo manda anche da sé in produzione. Le altre intestazioni di
+  sicurezza (CSP con nonce, `frame-ancestors 'none'`, `X-Frame-Options`, `nosniff`,
+  `Referrer-Policy`, `Permissions-Policy`) le mandano l'API (`apps/api/src/common/security-headers.ts`)
+  e la webapp (`apps/web/src/proxy.ts`): il proxy non deve toglierle né sostituirle (SEC-13).
+- Ogni pagina della webapp si genera alla richiesta (serve il nonce della CSP): niente cache delle
+  pagine HTML nel proxy; i file di `/_next/static` si possono tenere in cache.
 - Allegati: in produzione `STORAGE_DRIVER=s3` con un bucket in UE. Con `local` l'unica cartella
   scrivibile dell'immagine è `/app/apps/api/storage`: montaci un volume, altrimenti i file si
   perdono a ogni aggiornamento.
 - Antivirus: `VIRUS_SCANNER=clamd`, `CLAMD_HOST` e `CLAMD_PORT` verso il container ufficiale di
   ClamAV (`clamav/clamav:1.4`), che aggiorna le firme da solo con freshclam (`docs/decisions.md`).
 - Pagamenti: in produzione resta `PAYMENTS_DRIVER=none` finché non c'è un partner pagoPA vero.
+
+### Variabili controllate in produzione (SEC-17)
+
+Con `NODE_ENV=production` l'API non parte, e dice tutti i motivi insieme, se una di queste è
+sbagliata (`apps/api/src/config.ts` › `productionChecks`).
+
+| Variabile                   | In produzione                                                                                                   |
+|-----------------------------|-----------------------------------------------------------------------------------------------------------------|
+| `PUBLIC_API_URL`            | obbligatoria, `https://`                                                                                        |
+| `WEB_ORIGIN`                | obbligatoria, `https://` (senza, il cookie di sessione perde `Secure`)                                         |
+| `AUTH_SECRET`               | almeno 32 caratteri, mai quello di `.env.example` o dei test: `openssl rand -base64 36`                        |
+| `VIRUS_SCANNER`             | `clamd` (obbligatoria); `none` solo con `VIRUS_SCANNER_WAIVED=true`, una rinuncia scritta della scuola         |
+| `CLAMD_HOST`, `CLAMD_PORT`  | l'indirizzo di ClamAV (`clamav`, `3310` nel compose)                                                            |
+| `PEC_DRIVER`                | `none` (predefinito: `/protocol/pec/*` risponde 503 `pec_unavailable`); `fake` rifiutato                       |
+| `PAYMENTS_DRIVER`           | `none` (predefinito); `fake` rifiutato                                                                          |
+| `PRESERVATION_DRIVER`       | `none` (predefinito); `fake` rifiutato                                                                          |
+| `S3_ENDPOINT`               | se c'è, `https://`                                                                                              |
+| `TRUST_PROXY`               | `1`, un numero di passaggi o gli indirizzi del proxy (sopra)                                                    |
+| `SIGN_IN_RATE_LIMIT`        | accessi al minuto per indirizzo (30); il contatore per account fa il resto                                     |
+| `SESSION_MAX_HOURS`         | durata massima di una sessione dall'accesso (12), usata o no; l'inattività la sceglie la scuola                |
+| `HEALTH_DETAILS`            | `false` (predefinito): `/health` dice solo lo stato; `true` anche versione e database                          |
+| `DOCS_PUBLIC`               | `true` (predefinito): `/docs` e `/docs-json` pubblici; `false` li chiude (404)                                 |
+
+In produzione Better Auth mette sempre `Secure` al cookie (`useSecureCookies`) e SPID e CIE
+partono solo se la discovery del proxy dà `issuer` e `jwks_uri` (`requireIdTokenVerification`):
+l'ID token si verifica con le chiavi del provider, mai letto sulla fiducia.
 
 ## Nostro servizio
 

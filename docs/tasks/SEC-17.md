@@ -32,3 +32,15 @@ Fatto quando:
 4. `/health` pubblico risponde solo con lo stato; versione e database dietro un'opzione. `/docs` resta
    pubblico salvo una variabile `DOCS_PUBLIC=false`.
 5. La tabella delle variabili in `docs/deploy.md` ha `VIRUS_SCANNER`, `CLAMD_HOST`, `PEC_DRIVER`.
+
+## Stato (20/11, gruppo «session»)
+
+Fatti tutti e cinque i punti (`productionChecks` in `apps/api/src/config.ts`; `DisabledPecGateway`
+in `apps/api/src/protocol/pec-gateway.ts`; `useSecureCookies` e `requireIdTokenVerification` in
+`apps/api/src/auth/auth.ts`; `HEALTH_DETAILS` e `DOCS_PUBLIC`; tabella in `docs/deploy.md`).
+`VIRUS_SCANNER=none` in produzione vuole `VIRUS_SCANNER_WAIVED=true`.
+
+Test: `apps/api/src/config.test.ts`, `apps/api/src/common/security-headers.e2e.test.ts`.
+Resta all'umano: aggiornare le variabili dell'installazione con Coolify (`VIRUS_SCANNER`,
+`CLAMD_HOST`, `PEC_DRIVER`, `TRUST_PROXY=1`, `https://` negli indirizzi) prima di questo rilascio,
+altrimenti l'API non parte.

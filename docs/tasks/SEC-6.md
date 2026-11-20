@@ -28,3 +28,15 @@ Fatto quando:
 3. Il nome mostrato si cambia solo dalla segreteria, con un endpoint registrato.
 4. Messaggi e circolari salvano il nome dell'autore al momento dell'invio (migrazione additiva) e
    mostrano quello.
+
+## Stato (20/11, gruppo «session»)
+
+Fatti tutti e quattro i punti: elenco chiuso `AUTH_ROUTES` in `apps/api/src/auth/routes.ts` (il
+resto 404); `withoutSessionToken` toglie ogni `token` a qualsiasi profondità;
+`POST members/:userId/display-name` (amministrazione, `audit_log`); `author_name` su `messages` e
+`communications` scritto da un trigger all'inserimento (migrazioni `0289_sec_session.sql`,
+`0290_sec_session_rls.sql`). **Resta**: una schermata della segreteria per cambiare il nome (oggi
+solo l'endpoint).
+
+Test: `apps/api/src/auth/routes.test.ts`, `apps/api/src/sessions/sessions.e2e.test.ts`,
+`packages/db/src/messages.test.ts`.

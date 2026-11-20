@@ -93,10 +93,43 @@ l'area didattica non gestisce le assenze del personale.
   solo SPID o CIE. Una scuola toglie metodi, non ne aggiunge (le famiglie non hanno mai una
   password), e non può chiudere fuori la sessione con cui la presidenza sta operando
   (`422 locks_yourself_out`). `GET /me` mostra ancora i ruoli secondo le regole di default.
-- **La sessione sta solo nel cookie** (`better-auth.session_token`, `HttpOnly`): l'API toglie il
-  token dai corpi JSON di `/api/auth/*` (`token`, `session.token`; `withoutSessionToken` in
-  `apps/api/src/auth/routes.ts`). Un client che non è un browser (script, app) legge il cookie
-  dall'intestazione `set-cookie` del login e lo rimanda nell'intestazione `cookie`.
+- **La sessione sta solo nel cookie** (`better-auth.session_token`, `HttpOnly`, `Secure` in
+  produzione): l'API toglie ogni `token` dai corpi JSON di `/api/auth/*`, a qualsiasi profondità,
+  anche dentro gli elenchi (`withoutSessionToken` in `apps/api/src/auth/routes.ts`). Un client che
+  non è un browser (script, app) legge il cookie dall'intestazione `set-cookie` del login e lo
+  rimanda nell'intestazione `cookie`.
+- **Solo gli endpoint di Better Auth che servono** (SEC-6, `AUTH_ROUTES` in
+  `apps/api/src/auth/routes.ts`): `POST sign-in/email`, `POST sign-in/social` e `POST sign-in/oauth2`,
+  il ritorno `callback/{spid,cie}` (e `oauth2/callback/…`), `POST sign-out`, `GET get-session`,
+  `POST request-password-reset`, `GET reset-password/:token`, `POST reset-password`, `GET error`.
+  Tutto il resto (`update-user`, `list-sessions`, `change-email`, `delete-user`, …) risponde
+  `404 not_found`. Il nome mostrato lo cambia la segreteria (`POST members/:userId/display-name`
+  con `displayName` e `reason`, in `audit_log` come `member.display_name_change`); messaggi e
+  circolari tengono il nome dell'autore di quando sono stati scritti (`author_name`, fissato dal
+  database all'inserimento).
+- **Durata delle sessioni** (SEC-5): una sessione vale `SESSION_MAX_HOURS` ore dall'accesso (12),
+  usata o no, e non si allunga con l'uso (`disableSessionRefresh`). L'inattività che la chiude
+  prima è un parametro della scuola (`GET`/`POST school/session-settings`, `idleMinutes`, 60
+  all'inizio): `SchoolContextGuard` tiene l'ultimo uso in `auth_sessions.updated_at` (al minuto) e
+  oltre il limite chiude la sessione con `401 session_expired`. Le azioni delicate (metodi di
+  accesso della scuola, ruoli con poteri, passaggio di consegne della presidenza) vogliono un
+  accesso degli ultimi `freshMinutes` (15): altrimenti `403 recent_sign_in_required`.
+- **Uscire da tutto** (SEC-5): una nuova password chiude ogni sessione aperta
+  (`revokeSessionsOnPasswordReset`); `GET me/sessions` elenca i miei dispositivi (senza token) e
+  `POST me/sessions/close` (`keepCurrent`) mi fa uscire da tutti o dagli altri; la presidenza
+  chiude tutte le sessioni di un membro con `POST members/:userId/sessions/close` (`reason`, in
+  `audit_log` come `member.sessions_close`, funzione `registro_revoke_member_sessions`); quando
+  finisce l'ultima iscrizione di una persona in ogni scuola, al primo uso le sue sessioni si
+  chiudono.
+- **Limiti ai tentativi** (SEC-3): Better Auth limita per indirizzo (`SIGN_IN_RATE_LIMIT` accessi
+  al minuto, 20 richieste di reset ogni 15 minuti) con le finestre in `auth_rate_limits`,
+  condivise da tutte le istanze; l'indirizzo è quello che vede Fastify dopo `TRUST_PROXY` (il ponte
+  toglie `X-Forwarded-For` e simili mandati dal client), gli IPv6 contano per /64. In più un
+  contatore per account (`auth_sign_in_failures`, per email scritta, che esista o no): dopo
+  `lockoutThreshold` password sbagliate (5) l'account aspetta `lockoutSeconds` (60), il doppio a
+  ogni errore successivo, al massimo un giorno, da qualsiasi indirizzo (`429 sign_in_locked` con
+  `Retry-After`); la persona e i ruoli scelti dalla scuola (`lockoutNoticeRoles`, la segreteria
+  all'inizio) ricevono la notifica `sign_in_lockout`. Chi è in più scuole ha la scelta più severa.
 
 ## SPID e CIE
 
@@ -184,4 +217,5 @@ strumento.
 | Nomi dei claim del codice fiscale confermati sulla configurazione del proxy | `taxCodeFromClaims()` prova i nomi più probabili |
 | Collegamento al profilo per **codice fiscale**, non solo per email         | oggi un'identità SPID si collega all'utente con la stessa email |
 | Recupero password via email                                                | serve un servizio di invio email                 |
-| Secondo fattore per i ruoli amministrativi                                 | `docs/security.md`                               |
+| Secondo fattore per i ruoli amministrativi                                 | `docs/security.md`, SEC-4                        |
+| Nuova autenticazione sul posto per le azioni delicate                      | oggi si esce e si rientra (`recent_sign_in_required`) |
