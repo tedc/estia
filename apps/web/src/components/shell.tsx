@@ -53,6 +53,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
 import { api } from '@/lib/api';
 import { ROLE_LABELS } from '@/lib/format';
+import { forgetPushOnThisDevice } from '@/lib/push-device';
 import type { Capability } from '@/lib/roles';
 import { clearSchoolId } from '@/lib/school';
 import { BrandMark } from './brand-mark';
@@ -100,10 +101,14 @@ export function Shell({ session, children }: { session: Session; children: React
   }, [pathname]);
 
   const signOut = useCallback(async () => {
+    // A shared tablet or a laboratory PC gets no more pushes of this person (SEC-20).
+    await forgetPushOnThisDevice((endpoint) =>
+      session.call('/me/push-subscriptions/remove', { method: 'POST', body: { endpoint } }),
+    );
     await api('/api/auth/sign-out', { method: 'POST', body: {} }).catch(() => undefined);
     clearSchoolId();
     router.replace('/accedi');
-  }, [router]);
+  }, [router, session]);
 
   const groups = useMemo(() => navigation(session, todo), [session, todo]);
   const commands = useMemo<Command[]>(() => {

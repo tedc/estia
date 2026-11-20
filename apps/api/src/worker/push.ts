@@ -1,6 +1,13 @@
-import { type Database, pushSubscriptions, type TenantTransaction, withTenant } from '@registro/db';
+import {
+  type Database,
+  memberships,
+  pushSubscriptions,
+  type TenantTransaction,
+  withTenant,
+} from '@registro/db';
 import { type Id, isPushServiceEndpoint, type PushDetail, pushNotice } from '@registro/domain';
-import { and, eq, isNull } from 'drizzle-orm';
+import { and, eq, gte, isNull, lte, or } from 'drizzle-orm';
+import { todayInItaly } from '../common/access';
 import { pushDetailOf } from '../school-settings/criteria';
 import type { NotificationTransport, OutgoingNotification, SendOutcome } from './deliver';
 import type { PushTarget, WebPushSender } from './web-push';
@@ -103,14 +110,45 @@ export class PushTransport implements NotificationTransport {
   }
 }
 
-/** The store over the database: each read in the school's own transaction, under RLS. */
+/**
+ * Whether the person still has a membership in force in the school today (the same rule as
+ * `SchoolContextGuard`): who has none does not sign in there any more, nor gets its pushes.
+ */
+async function inForce(tx: TenantTransaction, userId: string, today: string): Promise<boolean> {
+  const [m] = await tx
+    .select({ id: memberships.id })
+    .from(memberships)
+    .where(
+      and(
+        eq(memberships.userId, userId),
+        or(isNull(memberships.startsOn), lte(memberships.startsOn, today)),
+        or(isNull(memberships.endsOn), gte(memberships.endsOn, today)),
+      ),
+    )
+    .limit(1);
+  return Boolean(m);
+}
+
+/**
+ * The store over the database: each read in the school's own transaction, under RLS. The
+ * browsers of a person whose last membership in the school ended are revoked (`access_ended`,
+ * SEC-20) at the first push that would have reached them, and get nothing.
+ */
 export function tenantPushStore(db: Database): PushSubscriptionStore {
   const tenant = <T>(schoolId: string, work: (tx: TenantTransaction) => Promise<T>) =>
     withTenant(db, schoolId as Id<'school'>, work);
   return {
     live: (schoolId, userId) =>
-      tenant(schoolId, (tx) =>
-        tx
+      tenant(schoolId, async (tx) => {
+        const live = and(eq(pushSubscriptions.userId, userId), isNull(pushSubscriptions.revokedAt));
+        if (!(await inForce(tx, userId, todayInItaly()))) {
+          await tx
+            .update(pushSubscriptions)
+            .set({ revokedAt: new Date(), revokedReason: 'access_ended' })
+            .where(live);
+          return [];
+        }
+        return tx
           .select({
             id: pushSubscriptions.id,
             endpoint: pushSubscriptions.endpoint,
@@ -118,8 +156,8 @@ export function tenantPushStore(db: Database): PushSubscriptionStore {
             auth: pushSubscriptions.auth,
           })
           .from(pushSubscriptions)
-          .where(and(eq(pushSubscriptions.userId, userId), isNull(pushSubscriptions.revokedAt))),
-      ),
+          .where(live);
+      }),
     expire: async (schoolId, id) => {
       await tenant(schoolId, (tx) =>
         tx

@@ -97,6 +97,13 @@ l'area didattica non gestisce le assenze del personale.
   token dai corpi JSON di `/api/auth/*` (`token`, `session.token`; `withoutSessionToken` in
   `apps/api/src/auth/routes.ts`). Un client che non è un browser (script, app) legge il cookie
   dall'intestazione `set-cookie` del login e lo rimanda nell'intestazione `cookie`.
+- **Uscire spegne le notifiche push del dispositivo** (SEC-20): prima di chiudere la sessione la
+  webapp legge l'iscrizione push del browser, chiama `POST /me/push-subscriptions/remove` con il
+  suo endpoint e poi `unsubscribe()` (`apps/web/src/lib/push-device.ts`); senza iscrizione, o se
+  la chiamata non risponde in 3 secondi, esce come prima. Un tablet di famiglia o un PC di
+  laboratorio non riceve più le notifiche di chi è uscito. Chi non ha più un'iscrizione in vigore
+  nella scuola (`memberships`, le stesse date di `SchoolContextGuard`) non riceve push: alla prima
+  che gli spetterebbe il worker revoca i suoi browser con `revoked_reason = 'access_ended'`.
 
 ## SPID e CIE
 

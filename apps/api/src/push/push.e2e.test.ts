@@ -2,14 +2,16 @@ import {
   auditLog,
   createDatabase,
   type DatabaseHandle,
+  memberships,
   notificationOutbox,
   pushSubscriptions,
 } from '@registro/db';
-import { DEFAULT_PUSH_SERVICE_HOSTS } from '@registro/domain';
+import { addDays, DEFAULT_PUSH_SERVICE_HOSTS, newId } from '@registro/domain';
 import { and, eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { APP_URL, HAS_TEST_DATABASE, type Harness, startHarness } from '../../test/harness';
 import { addMember, created, error, type SchoolFixture, setUpSchool } from '../../test/school';
+import { todayInItaly } from '../common/access';
 import { deliverPending, LogTransport } from '../worker/deliver';
 import { PushTransport, tenantPushStore } from '../worker/push';
 import { FakeWebPushSender, generateVapidKeys } from '../worker/web-push';
@@ -187,6 +189,37 @@ describe.skipIf(!HAS_TEST_DATABASE)('push notifications, end to end', () => {
     expect(rows.find((r) => r.userId === brother.userId)?.revokedAt).toBeNull();
     await created(brother.client.post('/me/push-subscriptions/remove', { endpoint: laptop }));
     expect((await brother.client.get('/me/push-subscriptions')).json().subscriptions).toEqual([]);
+  });
+
+  it('ends the browsers of a person whose last membership ended, and pushes nothing (SEC-20)', async () => {
+    const sender = new FakeWebPushSender();
+    const transport = new PushTransport(
+      sender,
+      tenantPushStore(app.db),
+      'https://registro.scuola.example',
+      DEFAULT_PUSH_SERVICE_HOSTS,
+      new LogTransport(() => undefined),
+    );
+    const tablet = `https://fcm.googleapis.com/fcm/send/tablet-${Date.now()}`;
+    const left = await addMember(s, 'teacher', 'Docente trasferita');
+    await created(left.client.post('/me/push-subscriptions', { endpoint: tablet, keys: KEYS }));
+    // The membership ended yesterday: no sign-in in the school, and no more pushes.
+    await h.owner.db
+      .update(memberships)
+      .set({ endsOn: addDays(todayInItaly(), -1) })
+      .where(and(eq(memberships.userId, left.userId), eq(memberships.schoolId, s.schoolId)));
+    await h.owner.db.insert(notificationOutbox).values({
+      id: newId('notification'),
+      schoolId: s.schoolId,
+      userId: left.userId,
+      kind: 'communication',
+      channel: 'push',
+      targetId: s.schoolId,
+      mode: 'immediate',
+    });
+    await deliverPending(app.db, transport, { onlySchools: [s.schoolId] });
+    expect(sender.sent.filter((m) => m.endpoint === tablet)).toEqual([]);
+    expect((await live(tablet)).map((r) => r.revokedReason)).toEqual(['access_ended']);
   });
 
   it('says push is off when the deployment has no VAPID keys', async () => {
