@@ -59,6 +59,29 @@ export const CLIENT_SCOPE_LABELS: Record<string, { label: string; hint: string }
     label: 'Mandare voti proposti',
     hint: 'Diventano voti solo quando li confermi nel registro.',
   },
+  'substitutions.read': {
+    label: 'Leggere assenze del giorno, orario dei docenti e criteri delle supplenze',
+    hint: 'Senza i motivi delle assenze.',
+  },
+  'substitution_proposals.write': {
+    label: 'Mandare supplenze proposte',
+    hint: 'Diventano supplenze solo quando una persona le conferma nel registro.',
+  },
+  'timetable.read': {
+    label: 'Leggere classi, materie, cattedre, ore e desiderata per l’orario',
+    hint: 'Niente voti, assenze o famiglie.',
+  },
+  'timetable_proposals.write': {
+    label: 'Mandare un orario proposto',
+    hint: 'Diventa l’orario della scuola solo quando una persona lo adotta nel registro.',
+  },
+};
+
+/** The tools of this repository, as the presidenza registers them. */
+export const TOOL_KIND_LABELS: Record<string, string> = {
+  assessment: 'Verifica',
+  substitutions: 'Supplenze',
+  timetable: 'Orario',
 };
 
 export const CLIENT_GRANT_STATE_LABELS: Record<string, string> = {

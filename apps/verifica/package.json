@@ -1,0 +1,28 @@
+{
+  "name": "@registro/verifica",
+  "version": "0.0.0",
+  "private": true,
+  "license": "AGPL-3.0-or-later",
+  "description": "Verifica: the composer and corrector of tests of Estia, a static site that works alone and connects to the register (TOOL-4).",
+  "scripts": {
+    "build": "next build",
+    "dev": "next dev --port 3010",
+    "start": "node ../../scripts/serve-static.mjs out 3010",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@phosphor-icons/react": "2.1.10",
+    "@registro/contracts": "workspace:*",
+    "@registro/tool-kit": "workspace:*",
+    "@registro/ui": "workspace:*",
+    "next": "16.4.2",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "vitest": "5.0.5"
+  }
+}

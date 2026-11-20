@@ -3750,3 +3750,35 @@ il personale (`staff.member`), che deve compilarli.
 **Rinviato.** Modificare nome, descrizione e dove si applica un modello in uso (oggi solo con un
 modello nuovo); chi approva (DOC-5); compilare (DOC-3); campagne e scadenze vere (DOC-4); il
 catalogo delle fonti (DOC-2).
+
+## 2026-11-20 — La base degli strumenti: `packages/ui`, `packages/tool-kit`, tre app statiche (TOOL-0)
+
+**Decisione dell'umano (18-20/11).** Verifica, supplenze e orario sono app nuove di questo
+repository, che vivono da sole (browser, file JSON con versione, Google Drive `drive.file`, niente
+account né database nostro, pubblicabili come sito statico) e si collegano al registro con PRV-2
+quando sono fuori; aspetto e gesti dai vecchi strumenti, controlli accessibili comuni.
+
+**Come.** I controlli dei form, i blocchi e il toast della web passano in `packages/ui` (sorgente,
+`transpilePackages`), con i loro fogli (`controls.css`, `blocks.css`) che leggono solo variabili
+del tema: la web tiene il suo tema in `globals.css` e importa i fogli nell'ordine di prima
+(`globals.css`, `controls.css`, `blocks.css`, `screens.css`), così non cambia aspetto; ogni
+strumento mette le sue variabili in `theme.css` sopra `tokens.css` neutro. `packages/tool-kit`
+ha il collegamento (PKCE con WebCrypto, `state`, ritorno solo a una pagina dello strumento, token
+in `sessionStorage`), il salvataggio (copia nel browser a ogni modifica, file `estia-tool` con
+`tool` e `version` e migrazioni, Drive con Google Identity Services caricato solo a richiesta),
+l'avviso «modifiche non salvate su file» e la cornice. `apps/orario` è il modello; `apps/verifica`
+e `apps/supplenze` sono uguali, con nome, permessi e tema loro.
+
+**Scelte tecniche.** Configurazione per pubblicazione alla build (`NEXT_PUBLIC_*`, validata con
+zod, tutti gli errori insieme; senza valori lo strumento lavora da solo), non a runtime: un sito
+statico non ha server, e un registro scelto da un parametro dell'indirizzo aprirebbe al phishing.
+L'API aggiunge `GET /client/me` (per chi lavora lo strumento, con qualsiasi permesso) e
+`POST /client/disconnect` («Scollega» chiude l'accesso nel registro, in `audit_log`). I permessi
+crescono per strumento (`TOOL_KINDS`, `TOOL_SCOPES`: `substitutions.read`,
+`substitution_proposals.write`, `timetable.read`, `timetable_proposals.write`; migrazione 0286 che
+allarga il vincolo), e la presidenza registra uno strumento partendo dai permessi del suo tipo.
+
+**Rinviato.** Le rotte `/client/…` dei permessi nuovi (TOOL-1, TOOL-2); il consenso oggi accetta
+solo docenti; la pagina `/collega` parla ancora di voti per ogni strumento; gli strumenti dentro
+il registro con la sessione (TOOL-3, `sessionClient` è pronto); la pubblicazione automatica su
+GitHub Pages.

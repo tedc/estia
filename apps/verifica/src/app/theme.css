@@ -1,0 +1,39 @@
+/* «Verifica»: the look of the old composer (green on a paper ground, the sheet in the middle),
+   over the neutral theme of packages/ui (tokens.css). Every text pair at least AA. */
+:root {
+  --bg: #ffffff;
+  --surface: #f3f5f2;
+  --hover: #e8ede8;
+  --accent: #13764f;
+  --accent-ink: #0d5539;
+  --accent-soft: #e2efe8;
+  --ring: rgba(19, 118, 79, 0.18);
+  --ring-strong: rgba(19, 118, 79, 0.45);
+  --ink: #14201a;
+  --text: #14201a;
+  --muted: #5a655d;
+  --faint: #5a655d;
+  --line: #dde5dd;
+  --line-strong: #c9d4ca;
+}
+body {
+  background: var(--surface);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1a211c;
+    --surface: #111613;
+    --hover: #232c26;
+    --accent: #3fbf88;
+    --accent-ink: #a6e6c8;
+    --accent-soft: #1d3328;
+    --ring: rgba(63, 191, 136, 0.25);
+    --ring-strong: rgba(63, 191, 136, 0.6);
+    --ink: #e6ece7;
+    --text: #e6ece7;
+    --muted: #9aa79e;
+    --faint: #9aa79e;
+    --line: #2c372f;
+    --line-strong: #3b483f;
+  }
+}

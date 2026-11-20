@@ -1,0 +1,20 @@
+/* «Orario»: its own look over the neutral theme of packages/ui (tokens.css). A sober teal for
+   the actions; the grid of the timetable comes with TOOL-1. Every text pair at least AA. */
+:root {
+  --accent: #0f6b6b;
+  --accent-ink: #0a4f4f;
+  --accent-soft: #e3f1f1;
+  --ring: rgba(15, 107, 107, 0.18);
+  --ring-strong: rgba(15, 107, 107, 0.45);
+  --ink: #12302f;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --accent: #6cc6c6;
+    --accent-ink: #b8e6e6;
+    --accent-soft: #15302f;
+    --ring: rgba(108, 198, 198, 0.25);
+    --ring-strong: rgba(108, 198, 198, 0.6);
+    --ink: #e8e8e6;
+  }
+}

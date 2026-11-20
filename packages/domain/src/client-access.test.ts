@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  CLIENT_SCOPES,
   checkRedirectUri,
   codeState,
   grantableScopes,
@@ -10,6 +11,8 @@ import {
   proposalState,
   redirectAllowed,
   schoolOfClientSecret,
+  TOOL_KINDS,
+  TOOL_SCOPES,
   tokenState,
   verifyPkce,
 } from './client-access';
@@ -62,6 +65,17 @@ describe('scopes', () => {
     expect(grantableScopes('grade_proposals.write  assessments.read', allowed)).toEqual({
       ok: true,
       scopes: ['assessments.read', 'grade_proposals.write'],
+    });
+  });
+
+  it('gives each tool its own scopes, none shared and none unknown', () => {
+    const all = TOOL_KINDS.flatMap((kind) => TOOL_SCOPES[kind]);
+    expect(new Set(all).size).toBe(all.length);
+    expect([...all].sort()).toEqual([...CLIENT_SCOPES].sort());
+    // A tool registered for the timetable cannot ask for the grades.
+    expect(grantableScopes('grade_proposals.write', TOOL_SCOPES.timetable)).toEqual({
+      ok: false,
+      reason: 'scope_not_allowed',
     });
   });
 });
