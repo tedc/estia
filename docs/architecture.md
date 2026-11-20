@@ -161,8 +161,10 @@ implementati. Un ambiente scolastico autorizzato serve alla verifica dal vivo, n
 
 Verifica, supplenze e orario sono **app di questo repository**, una per strumento: `apps/verifica`,
 `apps/supplenze`, `apps/orario` (scelta dell'umano del 19/11: codice nuovo, l'aspetto e i gesti dei
-vecchi `~/Sites/verifiche` e `teachers-table`, che non si usano né si copiano). Oggi sono il
-modello vuoto di TOOL-0; le riempiono TOOL-4, TOOL-2 e TOOL-1.
+vecchi `~/Sites/verifiche` e `teachers-table`, che non si usano né si copiano). `apps/supplenze`
+è il cruscotto delle supplenze (TOOL-2: da solo con `coverDay()` del dominio sui file della
+scuola, collegato con `GET /client/cover`); verifica e orario sono ancora il modello di TOOL-0,
+li riempiono TOOL-4 e TOOL-1.
 
 ```text
  apps/verifica · apps/supplenze · apps/orario     (Next.js, `output: 'export'`: sito statico)

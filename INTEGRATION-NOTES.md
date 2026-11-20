@@ -1,10 +1,140 @@
-# INTEGRATION-NOTES: TOOL-0 (the base of the tools)
+# INTEGRATION-NOTES: TOOL-2 («Supplenze»), on top of TOOL-0
+
+Branch `worktree-wf_8bebf0b9-45c-4`. It starts with a merge of the TOOL-0 branch
+(`worktree-wf_8bebf0b9-45c-1`, reviewed). Its notes are below, unchanged except for the migration number. Not
+edited, as asked: `docs/gaps.md`, `docs/devlog.md`, `memory/current-task.md` (the integrator adds
+the devlog line, closes TOOL-0 and TOOL-2 in the gaps and updates the current task).
+
+## Migration: TOOL-0's 0286 is now 0289
+
+When TOOL-0 was merged here, `0286_tool_0_client_scopes` clashed with main's `0286_ord_2_school_levels`,
+`0287` and `0288` (SUB-9). In the merge commit:
+
+- the SQL was renamed to `packages/db/drizzle/0289_tool_0_client_scopes.sql` (same content);
+- `packages/db/drizzle/meta/0289_snapshot.json` was made from main's `0288_snapshot.json` with only
+  the `api_clients_scopes_check` value changed, `prevId` = 0288's id;
+- the journal got entry 289; main's `0286_snapshot.json` and journal entries were kept.
+
+No migration was run here (no database). Before merging, run
+`pnpm --filter @registro/db db:generate` once: it must say there is nothing to generate. TOOL-2
+adds **no migration**.
+
+## What TOOL-2 adds
+
+- **Engine, shared** (`packages/domain/src/cover-day.ts`, new, exported from the index):
+  `coverDay()` gives the cover of a day from plain data (timetable, teachers, hours at disposal with
+  the school's types, absences, classes away, choices, criteria, options, plesso). It uses the
+  register's `rankCandidates`, `coverReasons`, `contestedHours`, `anticipations` and
+  `classDayChanges`. Three pieces moved out of `CoverService.dashboardIn` so both use them:
+  `teacherHourState`, `coTeacherCovers`, `hourPosition`. Tests: `cover-day.test.ts`, including the
+  case of `cover.e2e.test.ts` with the same expected result.
+- **API** (`apps/api/src/client-access/`):
+  - `client-cover.controller.ts` and `client-cover.service.ts` (new): `GET /client/cover?date=&campusId=`
+    returns `CoverDashboardSchema` from `dashboardIn`. It needs `substitutions.read` and a presidenza
+    role, and is audited as `client.cover.read`.
+  - `mayConnectTool` / `PRESIDENZA_TOOL_SCOPES` in `packages/domain/src/client-access.ts`: the
+    presidenza (with no teaching post) may consent to, and keep using, «Supplenze» only. A teacher
+    may still use any tool. Consent and authorize check this after the scopes are read; the guard
+    checks it on every call. The error code is still `teaching_role_required`.
+  - New e2e: `tool-2.e2e.test.ts`. Not run here, because there is no database.
+- **Web**: `/collega` lets the presidenza through to the API check: `!can.teacher && !can.presidenza`.
+- **Client**: `packages/client/src/paths.ts` regenerated, adding `/client/cover`.
+- **App** `apps/supplenze` (filled):
+  - `apps/supplenze/src/school.ts`: reads the timetable CSV with the register's rules (`TIMETABLE_COLUMNS`, plus
+    optional `sostegno` and `aula`) and the school JSON (`estia-supplenze-scuola` v1).
+  - `apps/supplenze/src/day.ts` and `apps/supplenze/src/work.ts`: the day of work.
+  - `apps/supplenze/src/sample.ts`: an invented school with 12 classes, 31 teachers and 2 plessi.
+  - `src/app/*`: the dashboard, the school panel (criteria order, type order, moves, signature
+    column), the print sheets and `register-cover.ts`.
+  - Work file version 2; files of version 1 open migrated.
+  - Unit tests: `work.test.ts` and `tool.test.tsx`.
+  - Playwright: `apps/supplenze/e2e/alone.e2e.ts` runs on the static build, with axe. `apps/supplenze/e2e/connected.e2e.ts` and
+    `playwright.connected.config.ts` need the dev database.
+- **Docs**:
+  - `docs/api.md`: the route, plus who may consent.
+  - `docs/decisions.md`: a new entry for 2026-11-20, and the merge note.
+  - `docs/architecture.md`: the «Strumenti separati» line.
+  - `apps/supplenze/AGENTS.md`.
+  - `docs/compliance/audit-accessibilita-2026-11-20.md`: one cited path changed from
+    `.demo-school.json` (gitignored, so `docs:check` failed on a clean checkout of main) to
+    `demo-school.ts`.
+
+## Shared files touched by TOOL-2
+
+| File                                                | Change                                                                  |
+|-----------------------------------------------------|-------------------------------------------------------------------------|
+| `apps/api/src/cover/cover.service.ts`               | uses `teacherHourState`, `coTeacherCovers`, `hourPosition` (same logic) |
+| `apps/api/src/app.module.ts`                        | `ClientCoverController`, `ClientCoverService`                           |
+| `apps/api/src/client-access/client-token.guard.ts`  | `mayConnectTool` instead of «teaching only»                             |
+| `apps/api/src/client-access/api-clients.service.ts` | consent and authorize: `requireConnector` after the scopes              |
+| `packages/domain/src/client-access.ts`, `index.ts`  | `mayConnectTool`, `PRESIDENZA_TOOL_SCOPES`; `cover-day` exported        |
+| `apps/web/src/app/(app)/collega/page.tsx`           | the presidenza reaches the consent                                      |
+| `packages/client/src/paths.ts`                      | regenerated                                                             |
+| `pnpm-lock.yaml`                                    | supplenze: `@registro/domain`, `zod`, Playwright, axe, tsx              |
+
+## How to run
+
+```sh
+pnpm install
+pnpm --filter @registro/supplenze dev                 # http://localhost:3011, «Carica i dati di esempio»
+pnpm --filter @registro/supplenze test                # unit tests of the app
+pnpm --filter @registro/supplenze build               # static site in apps/supplenze/out (retry once if Next stops on its security notice)
+pnpm --filter @registro/supplenze e2e                 # serves out/ on 3221, Playwright + axe, no database
+pnpm --filter @registro/supplenze e2e:register        # API 3201, web 3200, tool 3222: needs the dev database
+```
+
+## Checks run here
+
+These passed: `pnpm lint` (warnings only, as on main), `pnpm typecheck` (15 tasks), `pnpm test`
+(database suites skipped), `pnpm layers`, `pnpm docs:check`, `site:check`, `docker:check`,
+`publiccode:check`, `next build` of supplenze, and `apps/supplenze/e2e/alone.e2e.ts` (2/2, axe has no serious or
+critical issue on the start page, the day, the school panel, help and privacy). The static server
+on 3221 stopped with the test.
+
+**Not run**, because they need the database:
+- `apps/api/src/client-access/tool-2.e2e.test.ts`;
+- `apps/api/src/client-access/prv-2.e2e.test.ts`: the consent now checks the redirect and scopes
+  before the role, so a parent with a bad redirect would get 400, not 403. The existing case uses
+  a valid redirect and still expects 403;
+- the cover e2e suites after the `cover.service.ts` refactor;
+- `apps/supplenze/e2e/connected.e2e.ts`.
+
+## Risks and open points
+
+- **Proposals not done.** `substitution_proposals.write` opens no route yet. Connected, the tool
+  reads the register's dashboard and sends the person to «Nomina nel registro»
+  (`/segreteria/supplenze?data=`). Proposals need a table (a migration), routes and a «conferma»
+  in the dashboard. That would be a new card.
+- **Standalone does not have all of the register's data.** Without a register the tool cannot
+  know:
+  - other commitments (`teacherBusy`: meetings and so on);
+  - followed students (PEI);
+  - trips as register events;
+  - the school calendar (closed days).
+  Classes away and absences are entered by hand. The rest is the same engine.
+- **Domain imports in the browser.** The tool imports domain files by path (`@registro/domain/src/…`),
+  because the index pulls in `node:crypto`. If a domain file the tool uses starts importing
+  `node:*`, the tool build breaks (loudly).
+- **The presidenza can now connect «Supplenze».** This changes the security boundary of PRV-2.
+  The ATA profiles and the office are not included. Who gets the dashboard outside the register
+  should be decided by the human.
+- **The desk sheet of the tool** has no «classe vigilata da»: that mark lives in the register
+  (SUB-9).
+- **Labels are copied.** The reason and criterion labels are a copy of the web's
+  (`apps/supplenze/src/labels.ts`). They are UI text, not rules.
+- **Next.js.** `next build` stopped once on Next's security notice about 16.4.2 and passed on the
+  retry. The notice asks to run `next upgrade --agent=security`; that is not done here and is the
+  human's call.
+
+---
+
+# TOOL-0 notes (merged here)
 
 Branch `worktree-wf_8bebf0b9-45c-1`. Not edited, as asked: `docs/gaps.md`, `docs/devlog.md`,
 `memory/current-task.md` (the integrator adds the devlog line, closes TOOL-0 in the gaps and
 updates the current task).
 
-## What is new
+### What is new
 
 - `packages/ui` (L1): `fields.tsx` and `toast.tsx` moved from `apps/web/src/components/` (git
   rename), the generic blocks of `ui.tsx` copied to `blocks.tsx`; CSS `controls.css` (buttons and
@@ -20,7 +150,7 @@ updates the current task).
 - `scripts/serve-static.mjs`: serves an `out/` folder (preview and e2e; no dependencies).
 - `.opencode/commands/nuovo-strumento.md`, AGENTS.md (+ CLAUDE.md symlink) for each new package/app.
 
-## Shared files changed
+### Shared files changed
 
 | File                                                                 | Change                                                                                     |
 |----------------------------------------------------------------------|--------------------------------------------------------------------------------------------|
@@ -44,7 +174,7 @@ updates the current task).
 | `turbo.json`, `.gitignore`, `biome.json`                             | `out/**` as build output, ignored                                                          |
 | `pnpm-lock.yaml`                                                     | the new workspace packages                                                                 |
 
-## Migration
+### Migration
 
 `packages/db/drizzle/0289_tool_0_client_scopes.sql` (+ `packages/db/drizzle/meta/0289_snapshot.json`, journal): drops
 and re-adds `api_clients_scopes_check` with the 6 scopes; only wider, existing rows pass. Not
@@ -52,7 +182,7 @@ applied here. **Number clash risk**: if another branch also adds 0286, regenerat
 merging theirs (`pnpm --filter @registro/db db:generate --name tool_0_client_scopes`, then re-add
 the comment line), never edit a merged migration.
 
-## How to run
+### How to run
 
 ```sh
 pnpm install
@@ -62,7 +192,7 @@ node scripts/serve-static.mjs apps/orario/out 3212
 pnpm --filter @registro/orario e2e            # needs the dev database + .env (see below)
 ```
 
-## Checks run here
+### Checks run here
 
 `pnpm lint` (no errors; warnings are pre-existing), `pnpm typecheck` (15 packages), `pnpm test`,
 `pnpm layers`, `pnpm docs:check`, `site:check`, `docker:check`, `publiccode:check`: green. DB
@@ -79,7 +209,7 @@ styles of ~169k synthetic elements (every literal className of the web, in 14 co
 makes the demo school, registers «Orario» with `http://localhost:3212/collegato/`, starts the
 tool with that `client_id`). The web e2e suite was not run either.
 
-## Risks and open points
+### Risks and open points
 
 - The consent page `/collega` of the web still says the tool may see grades («A studenti e
   famiglie arriva solo il voto…») for every tool: make it depend on the scopes (TOOL-3 or a card).
@@ -97,7 +227,7 @@ tool with that `client_id`). The web e2e suite was not run either.
   nothing was copied from `~/Sites/verifiche` or `teachers-table`.
 - Google sign-in was tested only with a fake `fetch` (no client id here).
 
-## Adversarial review (second agent)
+### Adversarial review (second agent)
 
 Checked: web components moved to `packages/ui` are the same code (only doc comments differ,
 `Avatar`/`GradeChip`/`Dots` stay in the web); the web CSS split keeps every rule and declaration
