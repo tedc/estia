@@ -154,6 +154,7 @@ export function FilesPanel({
         title="Esporta"
         hint="Per il registro, per un altro registro o per un foglio di calcolo"
       >
+        {/* Names other than the pickers' above: a screen reader tells import and export apart. */}
         <div className="tool-actions">
           <button
             type="button"
@@ -182,7 +183,7 @@ export function FilesPanel({
               )
             }
           >
-            <DownloadSimpleIcon size={16} aria-hidden="true" /> Foglio delle cattedre
+            <DownloadSimpleIcon size={16} aria-hidden="true" /> Esporta il foglio delle cattedre
           </button>
           <button
             type="button"
@@ -194,7 +195,7 @@ export function FilesPanel({
               )
             }
           >
-            <DownloadSimpleIcon size={16} aria-hidden="true" /> Foglio dei docenti
+            <DownloadSimpleIcon size={16} aria-hidden="true" /> Esporta il foglio dei docenti
           </button>
         </div>
         <p className="muted">

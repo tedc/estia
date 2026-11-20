@@ -120,6 +120,35 @@ the connected e2e of `apps/orario` (need the database).
 - `apps/orario` imports `@registro/domain/src/<file>` (never the index, which pulls `node:crypto`).
 - Biome warnings grew (non-null assertions in the solver, as in the rest of that file); no errors.
 
+## Review of TOOL-1 (20/11, adversarial)
+
+Checked against `docs/tasks/TOOL-1.md`: lint, typecheck, unit tests, `pnpm layers`,
+`pnpm docs:check` green; the Playwright e2e alone green on port 3232 (server stopped). The
+database suites and the connected e2e still not run (no database here). Fixed on this branch:
+
+- `apps/orario/src/work-file.ts`: the file schema repeated the kinds of the domain (profiles,
+  wishes, posts) as literal lists; it now uses `SCHOOL_PROFILES`, `WISH_KINDS`,
+  `WORKBOOK_POST_KINDS`, so a kind added in `packages/domain` does not make files refused here.
+  `data-editor.tsx` keeps only the Italian labels, typed by the domain's kinds.
+- `apps/orario/src/components/files-panel.tsx`: the import pickers and the export buttons had the
+  same accessible name («Foglio delle cattedre», «Foglio dei docenti»); the exports are now
+  «Esporta il foglio …», so a screen reader tells them apart.
+- `apps/orario/e2e/generator.alone.ts`: the hours of the grid are chosen with the keyboard
+  (Enter, Space), and the posts and teachers sheets go out and back into a new work that then
+  has complete data (axe there too).
+
+Left open (not bugs of this card, for the integrator or later cards):
+
+- «Ferma» drops the run: the best timetable found so far is not kept.
+- A lesson cannot be moved by hand into a free hour of the class (only swaps, as in the
+  register's `swapHours`).
+- The progress bar counts moves, not the time limit: with a short limit it stops before 100%.
+- Opening a file over unsaved work asks with `window.confirm` (TOOL-0 `SavePanel`), not with the
+  accessible `Dialog` of `packages/ui`.
+- No old tool is named as the visual reference of «Orario» (the plan names one only for Verifica
+  and Supplenze): its look follows the TOOL-0 frame.
+- The sample school's names were checked against `teachers-table`: none appears there.
+
 ---
 
 # INTEGRATION-NOTES: TOOL-0 (the base of the tools)

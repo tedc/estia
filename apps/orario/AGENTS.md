@@ -9,22 +9,22 @@ Il motore è quello del registro (`packages/domain`): `timetable-solver.ts` gene
 dello strumento (dati con i nomi, fogli CSV, griglie, giro con il registro). L'app disegna e
 chiama: nessuna regola qui.
 
-| Percorso                     | Che cosa                                                                   |
-|------------------------------|----------------------------------------------------------------------------|
-| `src/tool.ts`                | nome, permessi (`TOOL_SCOPES.timetable`), configurazione, formato del file |
-| `src/work-file.ts`           | lo schema del file (versione 2) e la migrazione dalla versione 1           |
-| `src/sample.ts`              | la scuola inventata di «Carica un esempio» (test: genera senza violazioni) |
-| `src/solver.worker.ts`       | il generatore in un worker; `src/lib/run-solver.ts` lo avvia e lo ferma    |
-| `src/lib/timetable-state.ts` | input del generatore e orario ricontrollato, dal lavoro                    |
-| `src/lib/register-names.ts`  | i nomi dei docenti del registro restano nella pagina, mai nei file         |
-| `src/components/`            | dati e vincoli, genera, orario (scambia, blocca, stampa), fogli, registro  |
-| `src/app/layout.tsx`         | fogli in ordine (tema neutro, controlli, blocchi, cornice, `theme.css`)    |
-| `src/app/workspace.tsx`      | il lavoro dello strumento dentro `ToolWorkspace`                           |
-| `src/app/aiuto`, `privacy`   | pagine d'aiuto e di privacy                                                |
-| `src/app/collegato`          | il ritorno dal registro (indirizzo da registrare: `https://…/collegato/`)  |
-| `src/app/theme.css`          | l'aspetto dello strumento (variabili del tema)                             |
-| `e2e/connect.e2e.ts`         | collegamento, dati dal registro, scollegamento (registro di sviluppo)      |
-| `e2e/generator.alone.ts`     | da solo: esempio, genera, scambia, blocca, foglio, file (axe a ogni passo) |
+| Percorso                     | Che cosa                                                                                               |
+|------------------------------|--------------------------------------------------------------------------------------------------------|
+| `src/tool.ts`                | nome, permessi (`TOOL_SCOPES.timetable`), configurazione, formato del file                             |
+| `src/work-file.ts`           | lo schema del file (versione 2) e la migrazione dalla versione 1                                       |
+| `src/sample.ts`              | la scuola inventata di «Carica un esempio» (test: genera senza violazioni)                             |
+| `src/solver.worker.ts`       | il generatore in un worker; `src/lib/run-solver.ts` lo avvia e lo ferma                                |
+| `src/lib/timetable-state.ts` | input del generatore e orario ricontrollato, dal lavoro                                                |
+| `src/lib/register-names.ts`  | i nomi dei docenti del registro restano nella pagina, mai nei file                                     |
+| `src/components/`            | dati e vincoli, genera, orario (scambia, blocca, stampa), fogli, registro                              |
+| `src/app/layout.tsx`         | fogli in ordine (tema neutro, controlli, blocchi, cornice, `theme.css`)                                |
+| `src/app/workspace.tsx`      | il lavoro dello strumento dentro `ToolWorkspace`                                                       |
+| `src/app/aiuto`, `privacy`   | pagine d'aiuto e di privacy                                                                            |
+| `src/app/collegato`          | il ritorno dal registro (indirizzo da registrare: `https://…/collegato/`)                              |
+| `src/app/theme.css`          | l'aspetto dello strumento (variabili del tema)                                                         |
+| `e2e/connect.e2e.ts`         | collegamento, dati dal registro, scollegamento (registro di sviluppo)                                  |
+| `e2e/generator.alone.ts`     | da solo: esempio, genera, scambia (da tastiera), blocca, fogli fuori e dentro, file (axe a ogni passo) |
 
 ## Comandi
 

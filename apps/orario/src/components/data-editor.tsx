@@ -1,13 +1,16 @@
 'use client';
 
 import { PlusIcon, TrashIcon } from '@phosphor-icons/react';
+import { SCHOOL_PROFILES, type SchoolProfile } from '@registro/domain/src/timetable-solver';
 import {
   classLoads,
   nextWorkbookId,
   TIMETABLE_DAY_NAMES,
   TIMETABLE_DAY_SHORT,
   type TimetableWorkbook,
+  WORKBOOK_POST_KINDS,
   type WorkbookPost,
+  type WorkbookPostKind,
   type WorkbookTeacher,
   workbookProblems,
 } from '@registro/domain/src/timetable-workbook';
@@ -16,18 +19,21 @@ import { Checkbox, SelectField } from '@registro/ui/fields';
 import { type ReactNode, useMemo, useState } from 'react';
 import type { UpdateWork } from '../lib/timetable-state';
 
-const PROFILES = [
-  ['liceo', 'Liceo'],
-  ['tecnico', 'Istituto tecnico'],
-  ['professionale', 'Istituto professionale'],
-  ['artistico', 'Liceo artistico'],
-] as const;
+// Labels only: the kinds are the domain's, and a kind added there fails the typecheck here.
+const PROFILE_LABELS: Record<SchoolProfile, string> = {
+  liceo: 'Liceo',
+  tecnico: 'Istituto tecnico',
+  professionale: 'Istituto professionale',
+  artistico: 'Liceo artistico',
+};
+const PROFILES = SCHOOL_PROFILES.map((p) => [p, PROFILE_LABELS[p]] as const);
 
-const POST_KINDS = [
-  ['curricular', 'Curricolare'],
-  ['lab_codocent', 'Compresenza (ITP)'],
-  ['religion', 'Religione'],
-] as const;
+const POST_KIND_LABELS: Record<WorkbookPostKind, string> = {
+  curricular: 'Curricolare',
+  lab_codocent: 'Compresenza (ITP)',
+  religion: 'Religione',
+};
+const POST_KINDS = WORKBOOK_POST_KINDS.map((k) => [k, POST_KIND_LABELS[k]] as const);
 
 const NONE = '__none__';
 

@@ -5,7 +5,8 @@ import { expect, type Page, test } from '@playwright/test';
 /**
  * TOOL-1: «Orario» alone, as published (static site, no register, no account): the sample
  * school, the generator in the browser, a change by hand checked and one refused, a locked hour,
- * the sheet of the timetable, the work saved and opened again. Accessible at every step (axe).
+ * the sheets out and back in, the work saved and opened again. Accessible at every step (axe),
+ * the hours of the grid chosen with the keyboard.
  */
 async function expectAccessible(page: Page): Promise<void> {
   const results = await new AxeBuilder({ page })
@@ -56,9 +57,12 @@ test('from the sample school to a printed and exported timetable', async ({ page
   const monday2 = grid.getByRole('button', { name: /^lunedì, 2ª ora/ });
   const before1 = await monday1.textContent();
   const before2 = await monday2.textContent();
-  await monday1.click();
+  // With the keyboard only: focus the hour, Enter to pick it, Space for the other one.
+  await monday1.focus();
+  await page.keyboard.press('Enter');
   await expect(page.getByText('Scelta: lunedì, 1ª ora.')).toBeVisible();
-  await monday2.click();
+  await monday2.focus();
+  await page.keyboard.press('Space');
   // Accepted or refused with the reason, never silently: the register's check.
   const outcome = page.locator('.toast');
   await expect(outcome).toBeVisible();
@@ -97,6 +101,17 @@ test('from the sample school to a printed and exported timetable', async ({ page
   expect(csv).toContain('@valleverde.example.it');
   await expectAccessible(page);
 
+  // The sheets of the posts and of the teachers, out and (below) back in a new work.
+  const download = async (name: string) => {
+    const [file] = await Promise.all([
+      page.waitForEvent('download'),
+      page.getByRole('button', { name, exact: true }).click(),
+    ]);
+    return readFileSync((await file.path()) as string);
+  };
+  const postsSheet = await download('Esporta il foglio delle cattedre');
+  const teachersSheet = await download('Esporta il foglio dei docenti');
+
   // The whole work as a file, and back: the timetable and the lock come with it.
   const [saved] = await Promise.all([
     page.waitForEvent('download'),
@@ -112,6 +127,23 @@ test('from the sample school to a printed and exported timetable', async ({ page
   await page.getByRole('button', { name: 'Nuovo lavoro' }).click();
   await page.getByRole('button', { name: 'Comincia da capo' }).click();
   await expect(page.getByRole('heading', { name: 'Nuovo orario' })).toBeVisible();
+
+  // The two sheets rebuild the data of the work: it can generate again.
+  await tab(page, 'Fogli e file').click();
+  await page
+    .getByLabel('Foglio delle cattedre', { exact: true })
+    .setInputFiles({ name: 'cattedre.csv', mimeType: 'text/csv', buffer: postsSheet });
+  await expect(page.getByText(/^\d+ cattedre importate\.$/)).toBeVisible();
+  await page
+    .getByLabel('Foglio dei docenti', { exact: true })
+    .setInputFiles({ name: 'docenti.csv', mimeType: 'text/csv', buffer: teachersSheet });
+  await expect(page.getByText('16 docenti aggiornati.')).toBeVisible();
+  await tab(page, 'Dati e vincoli').click();
+  await expect(page.getByText('I dati sono completi: puoi generare l’orario.')).toBeVisible();
+  await expectAccessible(page);
+
+  // The saved file over the imported work: the browser asks first.
+  page.once('dialog', (d) => void d.accept());
   await page.locator('input[type="file"][accept*="json"]').setInputFiles({
     name: 'orario.json',
     mimeType: 'application/json',

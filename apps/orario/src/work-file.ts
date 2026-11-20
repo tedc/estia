@@ -1,10 +1,17 @@
-import { emptyWorkbook, type TimetableWorkbook } from '@registro/domain/src/timetable-workbook';
+import { SCHOOL_PROFILES } from '@registro/domain/src/timetable-solver';
+import { WISH_KINDS } from '@registro/domain/src/timetable-wishes';
+import {
+  emptyWorkbook,
+  type TimetableWorkbook,
+  WORKBOOK_POST_KINDS,
+} from '@registro/domain/src/timetable-workbook';
 import { z } from 'zod';
 
 /**
  * The shape of a work of «Orario» in its file (version 2): checked when a file or the browser's
  * copy is opened, so a damaged or hand-edited file is refused with its reason, never half read.
- * The rules of the data are in packages/domain (`workbookProblems`), the same for every work.
+ * The rules of the data are in packages/domain (`workbookProblems`), the same for every work, and
+ * so are the kinds (profiles, wishes, posts): a kind added there opens here without a change.
  */
 const Id = z.string().min(1).max(80);
 const Name = z.string().max(120);
@@ -20,9 +27,9 @@ export const WorkbookSchema = z.object({
     morningSlots: z.number().int().min(1).max(8),
     afternoonDays: z.array(Day).max(6),
     afternoonSlots: z.number().int().min(0).max(6),
-    profile: z.enum(['liceo', 'tecnico', 'professionale', 'artistico']),
+    profile: z.enum(SCHOOL_PROFILES),
     acceptsWishes: z.boolean(),
-    wishKinds: z.array(z.enum(['free_day', 'start_from', 'end_by'])).max(3),
+    wishKinds: z.array(z.enum(WISH_KINDS)).max(WISH_KINDS.length),
     weights: z
       .object({
         gap: z.number().min(0).max(1000),
@@ -63,7 +70,7 @@ export const WorkbookSchema = z.object({
     .array(
       z.object({
         id: Id,
-        kind: z.enum(['curricular', 'lab_codocent', 'religion']),
+        kind: z.enum(WORKBOOK_POST_KINDS),
         classId: Id,
         subjectId: Id,
         teacherId: Id,
