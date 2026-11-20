@@ -9,13 +9,16 @@ CREATE TRIGGER guard_cancellation BEFORE UPDATE OF cancelled_at, cancelled_by, c
 ON document_templates FOR EACH ROW EXECUTE FUNCTION registro_guard_cancellation();--> statement-breakpoint
 
 -- A retired template takes no new version: the school makes a new template instead.
+-- FOR SHARE locks the template row, so a retirement running at the same time either waits for this
+-- version or is seen here: a version cannot slip in next to a concurrent retirement.
 CREATE FUNCTION registro_guard_template_version() RETURNS trigger
 LANGUAGE plpgsql AS $$
+DECLARE retired timestamptz;
 BEGIN
-  IF EXISTS (
-    SELECT 1 FROM document_templates
-    WHERE school_id = NEW.school_id AND id = NEW.template_id AND cancelled_at IS NOT NULL
-  ) THEN
+  SELECT cancelled_at INTO retired FROM document_templates
+  WHERE school_id = NEW.school_id AND id = NEW.template_id
+  FOR SHARE;
+  IF retired IS NOT NULL THEN
     RAISE EXCEPTION 'document template retired' USING ERRCODE = 'check_violation';
   END IF;
   RETURN NEW;

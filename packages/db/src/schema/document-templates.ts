@@ -41,7 +41,7 @@ export const documentTemplates = pgTable(
     check('document_templates_name_check', sql`length(btrim(${t.name})) between 1 and 200`),
     check(
       'document_templates_retired_check',
-      sql`(${t.cancelledAt} is null) = (${t.cancelledBy} is null and ${t.cancellationReason} is null)`,
+      sql`(${t.cancelledAt} is null and ${t.cancelledBy} is null and ${t.cancellationReason} is null) or (${t.cancelledAt} is not null and ${t.cancelledBy} is not null and ${t.cancellationReason} is not null)`,
     ),
     // One template in use per name: a retired one frees its name.
     uniqueIndex('document_templates_active_name_unique')

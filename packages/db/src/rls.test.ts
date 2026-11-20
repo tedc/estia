@@ -178,6 +178,14 @@ describe.skipIf(!HAS_TEST_DATABASE)('row-level security: document templates', ()
           })
           .where(eq(documentTemplates.id, templateId)),
       );
+    expect(
+      await inA((tx) =>
+        tx
+          .update(documentTemplates)
+          .set({ cancelledAt: new Date(), cancelledBy: a.teacher.id })
+          .where(eq(documentTemplates.id, templateId)),
+      ),
+    ).toMatch(/requires author and reason/);
     expect(await retire()).toBe('no error');
     expect(await retire()).toMatch(/already cancelled/);
     expect(

@@ -39,7 +39,7 @@ CREATE TABLE "document_templates" (
 	"cancellation_reason" text,
 	CONSTRAINT "document_templates_school_id_id_unique" UNIQUE("school_id","id"),
 	CONSTRAINT "document_templates_name_check" CHECK (length(btrim("document_templates"."name")) between 1 and 200),
-	CONSTRAINT "document_templates_retired_check" CHECK (("document_templates"."cancelled_at" is null) = ("document_templates"."cancelled_by" is null and "document_templates"."cancellation_reason" is null))
+	CONSTRAINT "document_templates_retired_check" CHECK (("document_templates"."cancelled_at" is null and "document_templates"."cancelled_by" is null and "document_templates"."cancellation_reason" is null) or ("document_templates"."cancelled_at" is not null and "document_templates"."cancelled_by" is not null and "document_templates"."cancellation_reason" is not null))
 );
 --> statement-breakpoint
 ALTER TABLE "document_template_versions" ADD CONSTRAINT "document_template_versions_school_id_schools_id_fk" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
