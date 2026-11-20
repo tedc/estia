@@ -76,9 +76,11 @@ l'area didattica non gestisce le assenze del personale.
                SchoolContextGuard: sessione → ruoli nella scuola (sotto RLS) → ruoli effettivi
 ```
 
-- **Better Auth** (`apps/api/src/auth/auth.ts`) gestisce password, sessioni e provider OIDC.
-  Iscrizione libera disattivata: le persone le aggiunge la scuola (`createPasswordUser()` in
-  `apps/api/src/auth/accounts.ts`). Password di almeno 12 caratteri.
+- **Better Auth** (`apps/api/src/auth/auth.ts`) gestisce password, sessioni, secondo fattore e
+  provider OIDC. Iscrizione libera disattivata: le persone le aggiunge la scuola
+  (`POST /members`). Password di almeno 12 caratteri, **scelta sempre dalla persona** (sotto).
+  `createPasswordUser()` (`apps/api/src/auth/accounts.ts`) resta per le prove e per
+  `seed:dev`, mai per persone vere.
 - **Ruolo `registro_auth`**: il login avviene prima di sapere la scuola, quindi non può passare
   dalle policy per scuola. `registro_auth` vede solo `users` e le tabelle `auth_*`; nessun dato
   scolastico (dimostrato in `packages/db/src/core-model.test.ts`).
@@ -86,17 +88,88 @@ l'area didattica non gestisce le assenze del personale.
   sessione nasce; un metodo sconosciuto fa fallire il login invece di essere indovinato.
 - **Scuola per richiesta**: header `X-School-Id`. `SchoolContextGuard`
   (`apps/api/src/school-context/school-context.guard.ts`) legge i ruoli sotto RLS e risponde
-  `401 not_signed_in`, `400 school_required`, `403 not_a_member` o
-  `403 sign_in_method_not_allowed`.
+  `401 not_signed_in`, `400 school_required`, `403 not_a_member`,
+  `403 sign_in_method_not_allowed` o `403 second_factor_required` (sotto).
 - **Regola della scuola**: la presidenza può togliere la password della scuola a dei ruoli del
   personale (`POST /school/sign-in-settings`, colonna `schools.password_disabled_roles`): per loro
   solo SPID o CIE. Una scuola toglie metodi, non ne aggiunge (le famiglie non hanno mai una
   password), e non può chiudere fuori la sessione con cui la presidenza sta operando
-  (`422 locks_yourself_out`). `GET /me` mostra ancora i ruoli secondo le regole di default.
+  (`422 locks_yourself_out`). `GET /me` mostra i ruoli effettivi con le regole di ogni scuola
+  (metodo e secondo fattore), come li applica `SchoolContextGuard`.
 - **La sessione sta solo nel cookie** (`better-auth.session_token`, `HttpOnly`): l'API toglie il
   token dai corpi JSON di `/api/auth/*` (`token`, `session.token`; `withoutSessionToken` in
   `apps/api/src/auth/routes.ts`). Un client che non è un browser (script, app) legge il cookie
   dall'intestazione `set-cookie` del login e lo rimanda nell'intestazione `cookie`.
+
+## Password: solo dall'invito (SEC-2)
+
+Nessuno sceglie la password di un altro. Utenti e credenziali sono globali: una password scelta
+dalla segreteria di una scuola aprirebbe anche le altre scuole della persona.
+
+- `POST /members` non accetta `password`: chi la manda riceve `400 password_not_accepted`. Il
+  personale senza una password sua riceve un **invito** (`notification_outbox`, tipo
+  `invitation`): il worker crea al momento dell'invio un link monouso di tre giorni
+  (`/scegli-password?token=…`). Genitori e studenti non ricevono inviti: entrano con SPID o CIE.
+- `POST /members/invitations` manda un nuovo invito al personale indicato (`userIds`) o, senza
+  elenco, a tutto il personale della scuola che non ha una password sua. Risponde con gli invitati;
+  `422 not_personnel` per chi non è del personale. Pulsante «Invita chi non ha la password» in
+  «Personale e famiglie».
+- **Password scelte prima da un amministratore**: la migrazione `0290_sec_identity_grants.sql`
+  le marca (`auth_accounts.password_invalidated_at`) e da allora non aprono più sessioni. Chi
+  scrive la password giusta riceve `403 PASSWORD_RESET_REQUIRED` con un messaggio che dice di
+  chiedere un nuovo invito; chi la sbaglia riceve la solita risposta, così il controllo non dice
+  niente a chi non la conosce. Scegliere la password dall'invito toglie il segno (`password.set`
+  in `audit_log`); lo toglie anche `POST /api/auth/change-password` fatto dalla persona in una
+  sua sessione SPID o CIE, scrivendo quella vecchia. Come si riconoscono e perché: `docs/decisions.md` (20/11/2026).
+- **Una persona già registrata altrove**: quando una scuola aggiunge un account che esisteva già e
+  non aveva ruoli in quella scuola, `member.add` ha `existingAccount: true` e la persona riceve
+  per email un avviso (`account_notice`, mai una preferenza): chi non se lo aspettava chiama la
+  segreteria. Il consenso della persona all'aggancio è SEC-8.
+
+## Secondo fattore (SEC-4)
+
+Dopo la password, un codice di 6 cifre dell'app di autenticazione (TOTP, RFC 6238) o uno dei
+codici di riserva monouso. È il plugin `twoFactor` di Better Auth: segreto e codici di riserva
+cifrati con `AUTH_SECRET` in `auth_two_factors`, che solo `registro_auth` vede.
+
+| Che cosa                    | Dove                                                                                  |
+|-----------------------------|---------------------------------------------------------------------------------------|
+| Attivare                    | `/sicurezza` (fuori dalle pagine della scuola, raggiungibile anche senza ruoli): `POST /api/auth/two-factor/enable` con la password, poi il primo codice in `/two-factor/verify-totp`. Il QR lo disegna l'API (`POST /me/second-factor/qr`): il segreto non va a servizi esterni |
+| Entrare                     | `POST /api/auth/sign-in/email` risponde `{ twoFactorRedirect: true }` senza sessione; `/two-factor/verify-totp` o `/two-factor/verify-backup-code` la aprono |
+| Codici di riserva           | dieci, ognuno vale una volta; nuovi con `/two-factor/generate-backup-codes` e la password |
+| Spegnere                    | `/two-factor/disable` con la password                                                 |
+| Nella sessione              | `auth_sessions.second_factor` = `totp` o `backup_code`, null senza; null per SPID e CIE |
+
+- **Chi deve averlo**: lo sceglie la scuola, per ruolo (`GET` e `POST /school/second-factor-settings`,
+  gruppo `SECOND_FACTOR` di `apps/api/src/school-settings/criteria.ts`, colonna
+  `schools.second_factor_roles`, blocco «Secondo fattore dopo la password» in «Parametri»). Valore
+  iniziale `DEFAULT_SECOND_FACTOR_ROLES` (`packages/domain/src/sign-in.ts`): dirigente,
+  vicepreside, collaboratori del DS, DSGA, segreteria e assistenti amministrativi. Contano solo i
+  ruoli con la password: genitori e studenti sono ignorati.
+- **Come si applica**: `SchoolContextGuard`, dopo il metodo, toglie i ruoli che chiedono il
+  secondo fattore a una sessione con la sola password (`rolesWithSecondFactor`). Una segreteria che
+  insegna resta docente; se non resta niente, `403 second_factor_required`. `GET /me` dice
+  `secondFactor: { enabled, used }` e, per scuola, `secondFactorMissing`.
+- **SPID e CIE** hanno già due fattori: chi entra così non deve aggiungere niente.
+- **La sola password non collega un'app** (`secondFactorChangeRefusal`, prima di ogni
+  `/two-factor/*` che cambia o legge il fattore): chi avesse rubato la password collegherebbe il
+  suo telefono e da lì passerebbe la regola della scuola. La prima app si attiva con SPID o CIE,
+  oppure con la password nei tre giorni dopo averla scelta da un collegamento arrivato per email
+  (l'invito; il segno `second-factor-enrollment-<userId>` in `auth_verifications`, speso alla
+  prima app). Senza: `403 SECOND_FACTOR_ENROLLMENT_LINK_REQUIRED`, e la persona chiede il
+  collegamento da `/sicurezza` (`POST /me/second-factor/enrollment-link`, `{ queued }`; in
+  `audit_log` `second_factor.enrollment_link`). Una sessione con la sola password aperta prima
+  di attivare l'app non legge la chiave (`get-totp-uri`), non rifà i codici di riserva e non
+  spegne il fattore: `403 SECOND_FACTOR_SESSION_REQUIRED`.
+- **Nessun «ricorda questo dispositivo»**: i computer della scuola sono condivisi (LIM,
+  laboratori, segreteria), quindi `trustDevice` è ignorato.
+- **Registro**: `second_factor.enable`, `second_factor.disable`, `second_factor.backup_code_use`,
+  `second_factor.backup_codes_regenerate` in `audit_log` di ogni scuola della persona
+  (`apps/api/src/auth/auth-audit.ts`). Cinque codici sbagliati chiudono la prova d'accesso, dieci
+  di fila bloccano l'account per 15 minuti (limiti del plugin).
+- **Telefono perso e niente codici di riserva**: la persona entra con SPID o CIE, oppure chi
+  gestisce gli account spegne il fattore dal database (non c'è ancora un'azione della segreteria:
+  scheda SEC-4).
 
 ## SPID e CIE
 
@@ -112,13 +185,37 @@ l'adesione formale.
   `*_OIDC_CLIENT_SECRET`. URL di ritorno da registrare sul proxy:
   `<PUBLIC_API_URL>/api/auth/callback/spid` e `…/callback/cie`.
 - **Codice fiscale**: SPID lo manda come `TINIT-RSSMRA85T10A562S`, CIE senza prefisso;
-  `normalizeTaxCode()` (`packages/domain/src/tax-code.ts`) li riporta alla stessa forma e lo
-  salva in `users.tax_code`.
-- **Chi entra**: un'identità SPID o CIE trova la persona registrata dalla scuola per codice
-  fiscale, e solo se nessuno ha quel codice per email (`matchIdentity`,
-  `apps/api/src/auth/identity.ts`). Nessun utente nasce da un'identità (`disableSignUp`); un
-  codice fiscale che contraddice quello della persona con la stessa email è rifiutato
-  (`tax_code_mismatch`). Da provare dal vivo con AUTH-1.
+  `normalizeTaxCode()` (`packages/domain/src/tax-code.ts`) li riporta alla stessa forma.
+- **Chi entra (SEC-1)**: un'identità SPID o CIE si lega alla persona **solo per codice fiscale**
+  (`matchIdentity`, `apps/api/src/auth/identity.ts`), mai per la sola email, che la persona
+  scrive da sé presso il suo gestore (una casella condivisa da due genitori). Nessun utente nasce
+  da un'identità (`disableSignUp`). I rifiuti, con il motivo nella risposta `401`:
+
+  | Motivo                    | Quando                                                                 |
+  |---------------------------|------------------------------------------------------------------------|
+  | `tax_code_missing`        | l'identità non porta un codice fiscale                                 |
+  | `unknown_person`          | nessuno ha quel codice né quell'email                                  |
+  | `tax_code_mismatch`       | la persona con quell'email ha un altro codice fiscale                  |
+  | `tax_code_not_registered` | la persona con quell'email non ha ancora un codice fiscale: lo registra la scuola |
+  | `ambiguous_tax_code`      | due persone con lo stesso codice (non dovrebbe succedere: è unico)     |
+
+- **Dove nasce il codice fiscale della persona**: lo scrive la scuola, dai documenti che ha. In
+  `POST /members` (`taxCode`), con `POST /members/:userId/tax-code` per chi ne è senza, e
+  nell'account dello studente da `students.tax_code` (`POST /students/:id/account`). Lo scrive
+  solo una scuola che è l'unica della persona (`422 tax_code_other_school`), mai sopra un codice
+  già presente (`422 tax_code_mismatch`) né con il codice di un'altra persona
+  (`422 tax_code_in_use`); la persona riceve un avviso per email (`account_notice`) e la scuola
+  ha `member.tax_code_add` in `audit_log`.
+- **Collegamenti fatti prima di SEC-1**: un'identità già collegata alla persona (stesso gestore e
+  stesso `sub`) senza codice fiscale salvato scrive il suo codice al primo accesso
+  (`identity.tax_code_bind`); da allora un codice diverso è rifiutato. Se invece lo stesso
+  gestore e `sub` era stato collegato per sola email a un'altra persona (una casella condivisa)
+  e il codice fiscale dell'identità è di una persona registrata, quel collegamento si toglie
+  (`identity.unlink`, motivo `tax_code_of_another_person`) ed entra la persona del codice:
+  Better Auth altrimenti aprirebbe l'account a cui l'identità era già legata.
+- **Un'identità SPID e una CIE per persona** (indice unico `auth_accounts_one_identity_idx`):
+  una nuova (altro gestore, altro `sub`) sostituisce la vecchia, con `identity.unlink` e
+  `identity.link` in `audit_log` di ogni scuola della persona. Da provare dal vivo con AUTH-1.
 - **Adesione**: SPID tramite AgID (la scuola come PA, o tramite un soggetto aggregatore); CIE
   tramite la federazione del Ministero dell'Interno. Va fatta prima della scuola pilota.
 - **Pulsanti**: in `/accedi` «Entra con SPID» ed «Entra con CIE» sono blu `#06c` in entrambi i
@@ -134,7 +231,9 @@ avvia un provider finto (`apps/api/test/fake-oidc.ts`, discovery, JWKS, token co
 RS256 con nonce, userinfo) al posto di iam-proxy-italia e prova l'accesso completo: la persona
 registrata dalla scuola trova la sua sessione `spid` per codice fiscale anche con un'altra email;
 un codice fiscale sconosciuto non apre sessioni (`401 unknown_person`); un codice già usato non
-vale due volte. Non prova il lato SAML del proxy verso gli IdP (AUTH-1) né l'adesione (AUTH-4).
+vale due volte; una persona registrata solo per email non si lega in silenzio
+(`401 tax_code_not_registered`); un collegamento di prima salva il codice fiscale e poi rifiuta un
+codice diverso; resta un solo account `spid` per persona, ogni collegamento in `audit_log`. Non prova il lato SAML del proxy verso gli IdP (AUTH-1) né l'adesione (AUTH-4).
 
 ## Provare SPID in locale
 
@@ -182,6 +281,6 @@ strumento.
 | Avvio di iam-proxy-italia in locale (procedura sopra, preparata)           | il lato SAML non è mai stato provato (l'OIDC sì, con il provider finto) |
 | Distinguere SPID da CIE dietro un unico proxy                              | oggi il provider si chiama `spid`; la scelta avviene sulla pagina del proxy |
 | Nomi dei claim del codice fiscale confermati sulla configurazione del proxy | `taxCodeFromClaims()` prova i nomi più probabili |
-| Collegamento al profilo per **codice fiscale**, non solo per email         | oggi un'identità SPID si collega all'utente con la stessa email |
-| Recupero password via email                                                | serve un servizio di invio email                 |
-| Secondo fattore per i ruoli amministrativi                                 | `docs/security.md`                               |
+| Recupero password via email                                                | oggi la password nuova arriva solo con un invito della scuola |
+| Spegnere il secondo fattore di chi ha perso telefono e codici               | oggi lo fa solo chi gestisce il database (SEC-4) |
+| Passkey (WebAuthn) come secondo fattore                                     | più comoda del TOTP; plugin a parte di Better Auth |

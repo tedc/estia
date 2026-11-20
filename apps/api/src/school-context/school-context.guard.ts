@@ -8,7 +8,14 @@ import {
   Injectable,
 } from '@nestjs/common';
 import { type Database, memberships, schools, withTenant } from '@registro/db';
-import { effectiveRoles, isId, type Role, schoolSignInPolicy } from '@registro/domain';
+import {
+  effectiveRoles,
+  hasSecondFactor,
+  isId,
+  type Role,
+  rolesWithSecondFactor,
+  schoolSignInPolicy,
+} from '@registro/domain';
 import { and, eq, gte, isNull, lte, or } from 'drizzle-orm';
 import type { FastifyRequest } from 'fastify';
 import type { Auth } from '../auth/auth';
@@ -44,13 +51,16 @@ export class SchoolContextGuard implements CanActivate {
       });
     }
 
-    const { roles, passwordDisabledRoles } = await this.rolesIn(schoolId, session.userId);
-    const allowed = effectiveRoles(
+    const { roles, passwordDisabledRoles, secondFactorRoles } = await this.rolesIn(
+      schoolId,
+      session.userId,
+    );
+    const byMethod = effectiveRoles(
       roles,
       session.signInMethod,
       schoolSignInPolicy(passwordDisabledRoles),
     );
-    if (allowed.length === 0) {
+    if (byMethod.length === 0) {
       throw new ForbiddenException({
         error: {
           code: roles.length === 0 ? 'not_a_member' : 'sign_in_method_not_allowed',
@@ -58,6 +68,22 @@ export class SchoolContextGuard implements CanActivate {
             roles.length === 0
               ? 'Nessun ruolo in questa scuola.'
               : 'Per questo ruolo serve l’accesso con SPID o CIE.',
+        },
+      });
+    }
+    // The school's second-factor rule (SEC-4): without it, the roles that need it are dropped.
+    const allowed = rolesWithSecondFactor(
+      byMethod,
+      secondFactorRoles,
+      hasSecondFactor(session.signInMethod, session.secondFactor),
+    );
+    if (allowed.length === 0) {
+      throw new ForbiddenException({
+        error: {
+          code: 'second_factor_required',
+          message: session.twoFactorEnabled
+            ? 'Per questo ruolo serve il codice dell’app di autenticazione: esci e rientra con il codice, oppure entra con SPID o CIE.'
+            : 'Per questo ruolo serve il secondo fattore: attivalo da «Sicurezza dell’accesso», oppure entra con SPID o CIE.',
         },
       });
     }
@@ -75,7 +101,7 @@ export class SchoolContextGuard implements CanActivate {
   private async rolesIn(
     schoolId: SchoolContext['schoolId'],
     userId: SchoolContext['userId'],
-  ): Promise<{ roles: Role[]; passwordDisabledRoles: Role[] }> {
+  ): Promise<{ roles: Role[]; passwordDisabledRoles: Role[]; secondFactorRoles: Role[] }> {
     return withTenant(this.db, schoolId, async (tx) => {
       const rows = await tx
         .select({ role: memberships.role })
@@ -88,10 +114,20 @@ export class SchoolContextGuard implements CanActivate {
           ),
         );
       // The school's own sign-in rule: roles for which it turned the password off.
+      // And the roles for which it asks a second factor after the password.
       const [school] = rows.length
-        ? await tx.select({ disabled: schools.passwordDisabledRoles }).from(schools)
+        ? await tx
+            .select({
+              disabled: schools.passwordDisabledRoles,
+              secondFactor: schools.secondFactorRoles,
+            })
+            .from(schools)
         : [];
-      return { roles: rows.map((r) => r.role), passwordDisabledRoles: school?.disabled ?? [] };
+      return {
+        roles: rows.map((r) => r.role),
+        passwordDisabledRoles: school?.disabled ?? [],
+        secondFactorRoles: school?.secondFactor ?? [],
+      };
     });
   }
 }

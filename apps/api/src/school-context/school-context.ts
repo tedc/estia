@@ -1,4 +1,4 @@
-import type { Id, Role, SignInMethod } from '@registro/domain';
+import type { Id, Role, SecondFactor, SignInMethod } from '@registro/domain';
 
 export const SCHOOL_HEADER = 'x-school-id';
 
@@ -16,4 +16,8 @@ export interface SessionInfo {
   displayName: string;
   email: string;
   signInMethod: SignInMethod;
+  /** How a password session proved the second factor (SEC-4); null without, and for SPID/CIE. */
+  secondFactor: SecondFactor | null;
+  /** Whether the person has an authenticator app turned on. */
+  twoFactorEnabled: boolean;
 }

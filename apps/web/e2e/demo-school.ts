@@ -135,6 +135,36 @@ async function spidSession(userId: string): Promise<string> {
   return encodeURIComponent(`${token}.${signature}`);
 }
 
+/**
+ * The password an invented member of the personnel chose from their invitation (nobody else
+ * chooses it, SEC-2): there is no mailbox here, so it is written directly, with the same hash as
+ * the seeded teacher (the development password), with the mark the link leaves.
+ */
+async function choosePassword(userId: string, seededEmail: string): Promise<void> {
+  const url = process.env.AUTH_DATABASE_URL;
+  if (!url || !isLocal(url)) throw new Error('AUTH_DATABASE_URL must be set and local.');
+  const db = new Client({ connectionString: url });
+  await db.connect();
+  try {
+    await db.query(
+      `insert into auth_accounts (id, user_id, account_id, provider_id, password)
+       select $1, $2, $2, 'credential', a.password from auth_accounts a
+       join users u on u.id = a.user_id
+       where u.email = $3 and a.provider_id = 'credential'`,
+      [`acc_e2e${randomBytes(8).toString('hex')}`, userId, seededEmail],
+    );
+    // As the link would: who chose the password from their email may set up the first
+    // authenticator app with it for three days (SEC-4, ENROLLMENT_LINK_PREFIX in the API).
+    await db.query(
+      `insert into auth_verifications (id, identifier, value, expires_at)
+       values ($1, $2, $3, now() + interval '3 days')`,
+      [`vrf_e2e${randomBytes(8).toString('hex')}`, `second-factor-enrollment-${userId}`, userId],
+    );
+  } finally {
+    await db.end();
+  }
+}
+
 async function linkStudentAccount(studentId: string, userId: string): Promise<void> {
   const url = process.env.MIGRATION_DATABASE_URL;
   if (!url || !isLocal(url)) throw new Error('MIGRATION_DATABASE_URL must be set and local.');
@@ -215,15 +245,15 @@ export async function createDemoSchool(): Promise<DemoSchool> {
   const maths = await subjectId('Matematica');
   const italian = await subjectId('Italiano');
 
-  const member = async (who: string, displayName: string, role: string, password = true) =>
-    (
-      await office.post<{ userId: string }>('/members', {
-        email: email(who),
-        displayName,
-        role,
-        ...(password ? { password: PASSWORD } : {}),
-      })
-    ).userId;
+  const member = async (who: string, displayName: string, role: string, password = true) => {
+    const { userId } = await office.post<{ userId: string }>('/members', {
+      email: email(who),
+      displayName,
+      role,
+    });
+    if (password) await choosePassword(userId, teacherEmail);
+    return userId;
+  };
   const ferri = await member('ferri', 'Prof.ssa Laura Ferri', 'teacher');
   const galli = await member('galli', 'Prof. Paolo Galli', 'teacher');
   await member('custode', 'Sig.ra Anna Custode', 'school_assistant');

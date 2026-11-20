@@ -11,6 +11,7 @@ import { TransparencyService } from './albo/transparency.service';
 import { AttachmentsController } from './attachments/attachments.controller';
 import { AttachmentsService } from './attachments/attachments.service';
 import { createAuth } from './auth/auth';
+import { authAuditWriter } from './auth/auth-audit';
 import { BodiesController } from './bodies/bodies.controller';
 import { BodiesService } from './bodies/bodies.service';
 import { CalendarController } from './calendar/calendar.controller';
@@ -326,7 +327,10 @@ export class AppModule implements OnApplicationShutdown {
         { provide: DATABASE, useValue: app.db },
         { provide: AUTH_DATABASE, useValue: authDb.db },
         { provide: LOGGER, useValue: logger },
-        { provide: AUTH, useValue: createAuth(config, authDb.db, logger) },
+        {
+          provide: AUTH,
+          useValue: createAuth(config, authDb.db, logger, { onAuthEvent: authAuditWriter(app.db) }),
+        },
         { provide: APP_FILTER, useClass: ApiExceptionFilter },
         { provide: STORAGE, useValue: createStorage(config) },
         { provide: VIRUS_SCANNER, useValue: createVirusScanner(config) },

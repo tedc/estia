@@ -5,7 +5,7 @@ import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { type FormEvent, useEffect, useState } from 'react';
 import { BrandMark } from '@/components/brand-mark';
-import { api, messageOf } from '@/lib/api';
+import { ApiRequestError, api, messageOf } from '@/lib/api';
 import { returnTo } from '@/lib/return-to';
 
 type Methods = { password: boolean; spid: boolean; cie: boolean };
@@ -15,6 +15,7 @@ export default function SignInPage() {
   const [methods, setMethods] = useState<Methods | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [secondStep, setSecondStep] = useState<'totp' | 'backup' | null>(null);
   // Where the person was going (`?dopo=`), read in an effect: no useSearchParams here.
   const [after, setAfter] = useState('/');
   useEffect(() => {
@@ -35,13 +36,47 @@ export default function SignInPage() {
     setBusy(true);
     setError(null);
     try {
-      await api('/api/auth/sign-in/email', {
+      const result = await api<{ twoFactorRedirect?: boolean }>('/api/auth/sign-in/email', {
         method: 'POST',
         body: { email: form.get('email'), password: form.get('password') },
       });
+      // The second factor (SEC-4): the password was right, the code of the app comes next.
+      if (result?.twoFactorRedirect) {
+        setSecondStep('totp');
+        setBusy(false);
+        return;
+      }
       router.replace(after);
-    } catch {
-      setError('Email o password non corretti. Controlla e riprova.');
+    } catch (e) {
+      // A password an office had chosen (SEC-2): only who typed it right is told so.
+      setError(
+        e instanceof ApiRequestError && e.status === 403
+          ? 'Questa password l’aveva scelta la segreteria e non vale più: chiedi alla scuola un nuovo invito e scegline una tua.'
+          : 'Email o password non corretti. Controlla e riprova.',
+      );
+      setBusy(false);
+    }
+  }
+
+  async function verifySecondFactor(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const code = String(new FormData(event.currentTarget).get('code')).trim();
+    setBusy(true);
+    setError(null);
+    try {
+      await api(
+        secondStep === 'totp'
+          ? '/api/auth/two-factor/verify-totp'
+          : '/api/auth/two-factor/verify-backup-code',
+        { method: 'POST', body: { code: secondStep === 'totp' ? code.replace(/\s/g, '') : code } },
+      );
+      router.replace(after);
+    } catch (e) {
+      setError(
+        e instanceof ApiRequestError && e.status === 401
+          ? 'Il codice non è giusto o è scaduto. Riprova; dopo troppi tentativi rientra con la password.'
+          : messageOf(e),
+      );
       setBusy(false);
     }
   }
@@ -76,7 +111,39 @@ export default function SignInPage() {
             {error}
           </p>
         ) : null}
-        {methods && (methods.spid || methods.cie) ? (
+        {secondStep ? (
+          <form className="form" onSubmit={verifySecondFactor} key={secondStep}>
+            <p>
+              {secondStep === 'totp'
+                ? 'Scrivi il codice di 6 cifre che mostra l’app di autenticazione.'
+                : 'Scrivi uno dei codici di riserva: ognuno vale una volta sola.'}
+            </p>
+            <label className="field">
+              {secondStep === 'totp' ? 'Codice dell’app' : 'Codice di riserva'}
+              <input
+                name="code"
+                autoComplete="one-time-code"
+                inputMode={secondStep === 'totp' ? 'numeric' : 'text'}
+                required
+                // biome-ignore lint/a11y/noAutofocus: the only field of the step just shown.
+                autoFocus
+              />
+            </label>
+            <button type="submit" className="btn" disabled={busy}>
+              {busy ? 'Controllo…' : 'Entra'}
+            </button>
+            <button
+              type="button"
+              className="btn ghost"
+              onClick={() => setSecondStep(secondStep === 'totp' ? 'backup' : 'totp')}
+            >
+              {secondStep === 'totp'
+                ? 'Non ho il telefono: uso un codice di riserva'
+                : 'Uso il codice dell’app'}
+            </button>
+          </form>
+        ) : null}
+        {secondStep ? null : methods && (methods.spid || methods.cie) ? (
           <div className="stack tight">
             {methods.spid ? (
               <button
@@ -103,7 +170,12 @@ export default function SignInPage() {
             <p className="divider">personale della scuola</p>
           </div>
         ) : null}
-        <form className="form" onSubmit={signInWithPassword}>
+        {/* `.form` sets `display`, so the password form leaves the page during the code step. */}
+        <form
+          className="form"
+          onSubmit={signInWithPassword}
+          style={secondStep ? { display: 'none' } : undefined}
+        >
           <label className="field">
             Email
             <input name="email" type="email" autoComplete="username" required />

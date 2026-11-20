@@ -29,15 +29,44 @@ export const MeSchoolSchema = z.object({
   schoolName: z.string(),
   /** Every role the person holds in the school. */
   roles: z.array(RoleSchema),
-  /** The roles this session may act in, given how the person signed in. */
+  /** The roles this session may act in, given how the person signed in and the school's rules. */
   effectiveRoles: z.array(RoleSchema),
+  /**
+   * Some roles are left out because the school asks a second factor after the password for them
+   * (SEC-4): turning it on, or signing in with SPID or CIE, gives them back.
+   */
+  secondFactorMissing: z.boolean().optional(),
 });
 
 export const MeResponseSchema = z.object({
   user: z.object({ id: z.string(), displayName: z.string(), email: z.string() }),
   signInMethod: SignInMethodSchema,
+  /** The authenticator app: turned on for the person, used by this session (SEC-4). */
+  secondFactor: z.object({ enabled: z.boolean(), used: z.boolean() }).optional(),
   schools: z.array(MeSchoolSchema),
 });
+
+/**
+ * The QR code of the authenticator app being set up (SEC-4): the `otpauth://` link Better Auth
+ * returned to this session, drawn by the API so no third-party service ever sees the secret.
+ */
+export const SecondFactorQrRequestSchema = z.object({
+  uri: z
+    .string()
+    .max(600)
+    .refine((uri) => uri.startsWith('otpauth://totp/'), 'expected an otpauth://totp/ link'),
+});
+export const SecondFactorQrSchema = z.object({ qrRows: z.array(z.string()) });
+export type SecondFactorQrRequest = z.infer<typeof SecondFactorQrRequestSchema>;
+export type SecondFactorQr = z.infer<typeof SecondFactorQrSchema>;
+
+/**
+ * A link by email to choose the password again, asked by the person for themselves (SEC-4):
+ * after it, a session with the password may set up the first authenticator app. `queued` is
+ * false when one is already waiting to be sent.
+ */
+export const SecondFactorEnrollmentLinkSchema = z.object({ queued: z.boolean() });
+export type SecondFactorEnrollmentLink = z.infer<typeof SecondFactorEnrollmentLinkSchema>;
 
 export const SchoolContextResponseSchema = z.object({
   schoolId: z.string(),

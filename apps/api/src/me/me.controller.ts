@@ -1,4 +1,4 @@
-import { Controller, Get, Inject, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Inject, Post, Req, UseGuards } from '@nestjs/common';
 import { ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import {
   type MeResponse,
@@ -10,16 +10,28 @@ import {
   MyStudentSchema,
   type SchoolContextResponse,
   SchoolContextResponseSchema,
+  type SecondFactorEnrollmentLink,
+  SecondFactorEnrollmentLinkSchema,
+  type SecondFactorQr,
+  type SecondFactorQrRequest,
+  SecondFactorQrRequestSchema,
+  SecondFactorQrSchema,
   type SignInMethodsResponse,
   SignInMethodsResponseSchema,
 } from '@registro/contracts';
-import { classGroups, type Database, schools, students } from '@registro/db';
+import { classGroups, type Database, schools, students, withTenant } from '@registro/db';
 import {
   capabilitiesOf,
   effectiveRoles,
+  hasSecondFactor,
+  type Id,
   isAdult,
   justificationForms,
+  qrEncode,
+  qrRows,
   type Role,
+  rolesWithSecondFactor,
+  schoolSignInPolicy,
 } from '@registro/domain';
 import { eq, inArray, sql } from 'drizzle-orm';
 import type { FastifyRequest } from 'fastify';
@@ -30,11 +42,13 @@ import { SchoolActions } from '../common/actions';
 import { guardedStudents } from '../common/guardians';
 import { openApiSchema } from '../common/openapi-schema';
 import { APP_CONFIG, AUTH, DATABASE } from '../common/tokens';
+import { ZodValidationPipe } from '../common/zod-validation.pipe';
 import type { AppConfig } from '../config';
 import type { SchoolContext } from '../school-context/school-context';
 import { CurrentSchool, SchoolContextGuard } from '../school-context/school-context.guard';
 import { requireSession } from '../school-context/session';
 import { justificationChannelOf } from '../school-settings/criteria';
+import { queueEnrollmentLink } from './enrollment-link';
 
 @ApiTags('me')
 @Controller('me')
@@ -65,11 +79,63 @@ export class MeController {
     const result = await this.db.execute<{ school_id: string; school_name: string; role: Role }>(
       sql`select school_id, school_name, role from registro_memberships_of(${session.userId})`,
     );
+    const schoolsOfMe = groupBySchool(result.rows, session.signInMethod);
+    // Each school's own rules, as SchoolContextGuard applies them: the roles it keeps for SPID
+    // and CIE, and those that need the second factor (SEC-4).
+    const satisfied = hasSecondFactor(session.signInMethod, session.secondFactor);
+    for (const school of schoolsOfMe) {
+      const [rules] = await withTenant(this.db, school.schoolId as Id<'school'>, (tx) =>
+        tx
+          .select({
+            disabled: schools.passwordDisabledRoles,
+            secondFactor: schools.secondFactorRoles,
+          })
+          .from(schools),
+      );
+      const byMethod = effectiveRoles(
+        school.roles,
+        session.signInMethod,
+        schoolSignInPolicy(rules?.disabled ?? []),
+      );
+      school.effectiveRoles = rolesWithSecondFactor(byMethod, rules?.secondFactor ?? [], satisfied);
+      school.secondFactorMissing = school.effectiveRoles.length < byMethod.length;
+    }
     return {
       user: { id: session.userId, displayName: session.displayName, email: session.email },
       signInMethod: session.signInMethod,
-      schools: groupBySchool(result.rows, session.signInMethod),
+      secondFactor: { enabled: session.twoFactorEnabled, used: session.secondFactor !== null },
+      schools: schoolsOfMe,
     };
+  }
+
+  /**
+   * The QR code of the authenticator app I am setting up (SEC-4), drawn here so the secret in
+   * the link never reaches a third-party service. Only for a signed-in person; nothing is kept.
+   */
+  @Post('second-factor/qr')
+  @HttpCode(200)
+  @ApiOkResponse({ schema: openApiSchema(SecondFactorQrSchema) })
+  async secondFactorQr(
+    @Req() request: FastifyRequest,
+    @Body(new ZodValidationPipe(SecondFactorQrRequestSchema)) body: SecondFactorQrRequest,
+  ): Promise<SecondFactorQr> {
+    await requireSession(this.auth, request);
+    const qr = qrEncode(body.uri, { errorCorrection: 'M' });
+    return { qrRows: qr.ok ? qrRows(qr.code) : [] };
+  }
+
+  /**
+   * A link by email to choose my password again, so that this password may then set up my first
+   * authenticator app (SEC-4): the password alone is not enough to bind one.
+   */
+  @Post('second-factor/enrollment-link')
+  @HttpCode(200)
+  @ApiOkResponse({ schema: openApiSchema(SecondFactorEnrollmentLinkSchema) })
+  async secondFactorEnrollmentLink(
+    @Req() request: FastifyRequest,
+  ): Promise<SecondFactorEnrollmentLink> {
+    const session = await requireSession(this.auth, request);
+    return queueEnrollmentLink(this.db, session.userId);
   }
 
   /** My context in the school of the X-School-Id header, with its name and ministry code. */

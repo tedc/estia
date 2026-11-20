@@ -10,6 +10,7 @@ import {
   passwordSession,
   startHarness,
 } from '../../test/harness';
+import { choosePassword } from '../../test/school';
 import { createPasswordUser } from '../auth/accounts';
 
 const PASSWORD = 'una-password-lunga-abbastanza';
@@ -75,10 +76,10 @@ describe.skipIf(!HAS_TEST_DATABASE)('register, end to end', () => {
       email: teacherEmail,
       displayName: 'Prof. Rossi',
       role: 'teacher',
-      password: PASSWORD,
     });
     expect(added.statusCode).toBe(201);
     ids.teacher = added.json().userId;
+    await choosePassword(h, ids.teacher as string, PASSWORD);
     await created(
       secretary.post('/teachings', {
         schoolYearId: ids.year,
@@ -90,12 +91,12 @@ describe.skipIf(!HAS_TEST_DATABASE)('register, end to end', () => {
     teacher = as(h, await passwordSession(h, teacherEmail, PASSWORD), schoolId);
 
     const otherEmail = `${newId('user')}@example.test`;
-    await secretary.post('/members', {
+    const other = await secretary.post('/members', {
       email: otherEmail,
       displayName: 'Prof. Bianchi',
       role: 'teacher',
-      password: PASSWORD,
     });
+    await choosePassword(h, other.json().userId, PASSWORD);
     otherTeacher = as(h, await passwordSession(h, otherEmail, PASSWORD), schoolId);
 
     ids.student = await created(
@@ -131,14 +132,16 @@ describe.skipIf(!HAS_TEST_DATABASE)('register, end to end', () => {
     parent = as(h, await identitySession(h, ids.parent as string, 'spid'), schoolId);
   });
 
-  it('refuses a password for a parent', async () => {
-    const response = await secretary.post('/members', {
-      email: `${newId('user')}@example.test`,
-      displayName: 'Papà',
-      role: 'guardian',
-      password: PASSWORD,
-    });
-    expect(error(response)).toEqual([400, 'password_not_allowed']);
+  it('refuses a password chosen by the office, for a parent or a teacher (SEC-2)', async () => {
+    for (const role of ['guardian', 'teacher']) {
+      const response = await secretary.post('/members', {
+        email: `${newId('user')}@example.test`,
+        displayName: 'Papà',
+        role,
+        password: PASSWORD,
+      });
+      expect(error(response)).toEqual([400, 'password_not_accepted']);
+    }
   });
 
   it('refuses structure changes from a teacher', async () => {

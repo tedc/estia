@@ -425,6 +425,12 @@ export const NOTIFICATION_KINDS = [
    * inclusion referent and the coordinator at first), once per deadline. Never the content.
    */
   'plan_deadline',
+  /**
+   * A notice about the person's own account (SEC-2): a school added them to the register, or
+   * registered their codice fiscale. By email, at once, never a choice: who did not expect it
+   * calls the school.
+   */
+  'account_notice',
 ] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 

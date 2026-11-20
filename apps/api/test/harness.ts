@@ -6,6 +6,7 @@ import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 import { authSessions, createDatabase, type DatabaseHandle, schools } from '@registro/db';
 import { type Id, newId, type SignInMethod } from '@registro/domain';
 import { makeSignature } from 'better-auth/crypto';
+import { eq } from 'drizzle-orm';
 import { loadConfig } from '../src/config';
 import { createApp } from '../src/main';
 
@@ -66,10 +67,17 @@ export async function createSchool(h: Harness, name: string): Promise<Id<'school
   return id;
 }
 
+/**
+ * A password session. The schools ask a second factor of the offices and the presidenza (SEC-4):
+ * the fixture marks the session as if the person had typed the code of their app, so module
+ * tests act as they would; `secondFactor: false` leaves the session with the password alone
+ * (the second factor itself is proved in src/auth/second-factor.e2e.test.ts).
+ */
 export async function passwordSession(
   h: Harness,
   email: string,
   password: string,
+  options: { secondFactor?: boolean } = {},
 ): Promise<string> {
   const response = await h.app.inject({
     method: 'POST',
@@ -81,7 +89,24 @@ export async function passwordSession(
     throw new Error(`sign-in failed: ${response.statusCode} ${response.body}`);
   const header = response.headers['set-cookie'];
   const cookies = Array.isArray(header) ? header : [String(header)];
-  return cookies.map((c) => c.split(';')[0]).join('; ');
+  const cookie = cookies.map((c) => c.split(';')[0]).join('; ');
+  if (options.secondFactor !== false) {
+    const token = sessionTokenOf(cookie);
+    if (token)
+      await h.auth.db
+        .update(authSessions)
+        .set({ secondFactor: 'totp' })
+        .where(eq(authSessions.token, token));
+  }
+  return cookie;
+}
+
+/** The session token inside the signed cookie `better-auth.session_token=<token>.<signature>`. */
+export function sessionTokenOf(cookie: string): string | null {
+  const match = cookie.match(/better-auth\.session_token=([^;]+)/);
+  if (!match?.[1]) return null;
+  const value = decodeURIComponent(match[1]);
+  return value.slice(0, value.lastIndexOf('.'));
 }
 
 /**

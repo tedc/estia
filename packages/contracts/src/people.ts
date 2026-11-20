@@ -11,16 +11,40 @@ const TAX_CODE = z
 export const GUARDIAN_RELATIONSHIPS = ['mother', 'father', 'legal_guardian', 'other'] as const;
 
 /**
- * Adds a person to the school with a role. Staff may get a password; guardians and students
- * sign in with SPID or CIE and are matched by email (docs/auth.md).
+ * Adds a person to the school with a role. Nobody chooses another person's password (SEC-2):
+ * the personnel get an invitation to choose their own, a request with `password` is refused
+ * with `password_not_accepted`. SPID and CIE sign a person in by their codice fiscale only
+ * (SEC-1): without `taxCode` the person signs in with the password of the invitation, or waits
+ * for the office to register it (docs/auth.md).
  */
 export const AddMemberSchema = z.object({
   email: z.string().trim().toLowerCase().email(),
   displayName: z.string().trim().min(1).max(200),
   role: RoleSchema,
   taxCode: TAX_CODE.optional(),
-  password: z.string().min(12).max(200).optional(),
 });
+/** What adding a person did: whether an invitation went out, whether they already had an account. */
+export const AddMemberResponseSchema = z.object({
+  userId: z.string(),
+  membershipId: z.string(),
+  /** An invitation to choose the password is in the outbox (personnel without one). */
+  invited: z.boolean().optional(),
+  /** The person had an account already (another role, another school): they get a notice. */
+  existingAccount: z.boolean().optional(),
+});
+
+/** The codice fiscale of a member, registered by the office: from then on SPID and CIE match it. */
+export const SetMemberTaxCodeSchema = z.object({ taxCode: TAX_CODE });
+
+/**
+ * A new invitation to choose the password, for members of the personnel: the ones named, or all
+ * of the school who cannot sign in with a password of their own (none yet, or one an office had
+ * chosen, invalidated by SEC-2).
+ */
+export const InviteMembersSchema = z.object({
+  userIds: z.array(idOf('user')).min(1).max(500).optional(),
+});
+export const InviteMembersResponseSchema = z.object({ invited: z.array(z.string()) });
 export const MemberSchema = z.object({
   membershipId: z.string(),
   userId: z.string(),
@@ -106,6 +130,10 @@ export const PrincipalHandoverSchema = z.object({
 export const SetMemberCampusSchema = z.object({ campusId: idOf('campus').nullable() });
 
 export type AddMember = z.infer<typeof AddMemberSchema>;
+export type AddMemberResponse = z.infer<typeof AddMemberResponseSchema>;
+export type SetMemberTaxCode = z.infer<typeof SetMemberTaxCodeSchema>;
+export type InviteMembers = z.infer<typeof InviteMembersSchema>;
+export type InviteMembersResponse = z.infer<typeof InviteMembersResponseSchema>;
 export type SetMemberCampus = z.infer<typeof SetMemberCampusSchema>;
 export type PrincipalHandover = z.infer<typeof PrincipalHandoverSchema>;
 export type SetStudentTaxCode = z.infer<typeof SetStudentTaxCodeSchema>;

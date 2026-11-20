@@ -1,5 +1,5 @@
 import { UnauthorizedException } from '@nestjs/common';
-import { type Id, isSignInMethod } from '@registro/domain';
+import { type Id, isSecondFactor, isSignInMethod } from '@registro/domain';
 import type { FastifyRequest } from 'fastify';
 import type { Auth } from '../auth/auth';
 import { toFetchHeaders } from '../auth/routes';
@@ -19,5 +19,10 @@ export async function requireSession(auth: Auth, request: FastifyRequest): Promi
     displayName: result.user.name,
     email: result.user.email,
     signInMethod: method,
+    secondFactor:
+      method === 'password' && isSecondFactor(result.session.secondFactor)
+        ? result.session.secondFactor
+        : null,
+    twoFactorEnabled: Boolean((result.user as { twoFactorEnabled?: unknown }).twoFactorEnabled),
   };
 }

@@ -40,7 +40,6 @@ describe.skipIf(!HAS_TEST_DATABASE)('structured logs, end to end', () => {
       email,
       displayName: 'Mario Rossi Segreto',
       role: 'teacher',
-      password: 'una-password-lunga-abbastanza',
     });
     // The same email again with another codice fiscale: refused, with the data in the error.
     await s.secretary.post('/members', {

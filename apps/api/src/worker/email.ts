@@ -16,12 +16,27 @@ export function notificationMail(
       text: [
         'Ciao,',
         '',
-        'la scuola ti ha dato accesso al registro elettronico. Scegli la tua password da qui',
-        '(il collegamento vale tre giorni e si usa una volta sola):',
+        'ecco il collegamento per scegliere la tua password del registro elettronico (serve',
+        'anche per attivare il secondo fattore; vale tre giorni e si usa una volta sola):',
         '',
         n.link ?? webOrigin,
         '',
         'Se non aspettavi questo messaggio, ignoralo.',
+      ].join('\n'),
+    };
+  if (n.kind === 'account_notice')
+    return {
+      subject: SUBJECTS.account_notice,
+      text: [
+        'Ciao,',
+        '',
+        'una scuola ha cambiato qualcosa nel tuo account del registro elettronico: ti ha',
+        'aggiunto con un ruolo, oppure ha registrato il tuo codice fiscale per l’accesso con',
+        'SPID o CIE. Trovi le scuole e i ruoli nel registro, dopo l’accesso:',
+        '',
+        webOrigin,
+        '',
+        'Se non te lo aspettavi, chiama la segreteria della scuola.',
       ].join('\n'),
     };
   return {

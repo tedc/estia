@@ -1,5 +1,6 @@
 'use client';
 
+import { AddMemberResponseSchema, InviteMembersResponseSchema } from '@registro/contracts';
 import Link from 'next/link';
 import { type FormEvent, useState } from 'react';
 import { SelectField } from '@/components/fields';
@@ -39,24 +40,45 @@ export default function PeoplePage() {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
     const taxCode = String(f.get('taxCode') ?? '').trim();
-    const password = String(f.get('password') ?? '');
-    const ok = await toast.run(
-      () =>
-        call('/members', {
-          method: 'POST',
-          body: {
-            email: String(f.get('email')).trim(),
-            displayName: String(f.get('displayName')).trim(),
-            role,
-            ...(taxCode ? { taxCode } : {}),
-            ...(password ? { password } : {}),
-          },
-        }),
-      'Persona aggiunta',
-    );
-    if (ok) {
+    // Nobody chooses another person's password (SEC-2): the personnel get an invitation.
+    try {
+      const added = await call('/members', {
+        method: 'POST',
+        body: {
+          email: String(f.get('email')).trim(),
+          displayName: String(f.get('displayName')).trim(),
+          role,
+          ...(taxCode ? { taxCode } : {}),
+        },
+        schema: AddMemberResponseSchema,
+      });
+      toast.ok(
+        added.invited
+          ? 'Persona aggiunta: riceve per email l’invito a scegliere la password'
+          : 'Persona aggiunta',
+      );
       setAdding(false);
       reload();
+    } catch (error) {
+      toast.error(error);
+    }
+  }
+
+  /** Every member of the personnel without a password of their own gets a new invitation. */
+  async function inviteAgain() {
+    try {
+      const result = await call('/members/invitations', {
+        method: 'POST',
+        body: {},
+        schema: InviteMembersResponseSchema,
+      });
+      toast.ok(
+        result.invited.length
+          ? `Inviti mandati: ${result.invited.length}`
+          : 'Tutto il personale ha già una password sua',
+      );
+    } catch (error) {
+      toast.error(error);
     }
   }
 
@@ -87,6 +109,9 @@ export default function PeoplePage() {
               onChange={(e) => setQuery(e.target.value)}
               style={{ width: 180 }}
             />
+            <button type="button" className="btn line" onClick={inviteAgain}>
+              Invita chi non ha la password
+            </button>
             <button type="button" className="btn" onClick={() => setAdding(true)}>
               Aggiungi una persona
             </button>
@@ -172,12 +197,15 @@ export default function PeoplePage() {
               <input name="taxCode" maxLength={16} />
             </label>
             {STAFF.includes(role) ? (
-              <label className="field">
-                Password iniziale (facoltativa, almeno 12 caratteri; altrimenti solo SPID o CIE)
-                <input name="password" type="password" minLength={12} autoComplete="new-password" />
-              </label>
+              <p className="label">
+                La password la sceglie la persona: riceve per email un invito, valido tre giorni.
+                Con il codice fiscale può entrare anche con SPID o CIE.
+              </p>
             ) : (
-              <p className="label">Genitori e studenti entrano con SPID o CIE, senza password.</p>
+              <p className="label">
+                Genitori e studenti entrano con SPID o CIE, senza password: serve il codice fiscale,
+                perché l’accesso si riconosce da quello e non dall’email.
+              </p>
             )}
             <div className="actions">
               <button type="submit" className="btn accent">

@@ -18,6 +18,7 @@ export const NOTIFICATION_KINDS = [
   'staff_certificate',
   'plan_to_sign',
   'plan_deadline',
+  'account_notice',
 ] as const;
 export const NOTIFICATION_CHANNELS = ['email', 'push'] as const;
 export const NOTIFICATION_MODES = ['immediate', 'digest', 'off'] as const;
@@ -92,7 +93,7 @@ export const SaveSchoolNotificationDefaultsSchema = z.object({
   defaults: z
     .array(
       NotificationPreferenceSchema.extend({
-        kind: z.enum(NOTIFICATION_KINDS).exclude(['invitation']),
+        kind: z.enum(NOTIFICATION_KINDS).exclude(['invitation', 'account_notice']),
       }),
     )
     .min(1)

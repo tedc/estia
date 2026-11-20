@@ -97,6 +97,8 @@ import {
   ScrutinyMinutesSettingsViewSchema,
   type ScrutinySettings,
   ScrutinySettingsSchema,
+  type SecondFactorSettings,
+  SecondFactorSettingsSchema,
   type SignInSettings,
   SignInSettingsSchema,
   type StaffAbsenceSettings,
@@ -190,6 +192,7 @@ import {
   RISK,
   SCRUTINY,
   SCRUTINY_MINUTES,
+  SECOND_FACTOR,
   STAFF_ABSENCES,
   STAFF_ATTENDANCE,
   STAFF_CERTIFICATES,
@@ -243,6 +246,23 @@ export class SchoolSettingsController {
     @Body(new ZodValidationPipe(SignInSettingsSchema)) body: SignInSettings,
   ) {
     return this.settings.updateSignIn(ctx, body);
+  }
+
+  /** The roles that need a second factor after the password here (SEC-4). */
+  @Get('second-factor-settings')
+  @ApiOkResponse({ schema: openApiSchema(SecondFactorSettingsSchema) })
+  secondFactor(@CurrentSchool() ctx: SchoolContext) {
+    return this.settings.criteria(ctx, SECOND_FACTOR);
+  }
+
+  @Post('second-factor-settings')
+  updateSecondFactor(
+    @CurrentSchool() ctx: SchoolContext,
+    @Body(new ZodValidationPipe(SecondFactorSettingsSchema)) body: SecondFactorSettings,
+  ) {
+    return this.settings.updateCriteria(ctx, SECOND_FACTOR, {
+      requiredFor: body.requiredFor,
+    });
   }
 
   /** Scrutinio: rounding of the proposals, most debts for a suspended judgement. */

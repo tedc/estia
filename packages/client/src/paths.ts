@@ -5896,11 +5896,16 @@ export interface Paths {
           email: string;
         };
         signInMethod: 'password' | 'spid' | 'cie' | (string & {});
+        secondFactor?: {
+          enabled: boolean;
+          used: boolean;
+        };
         schools: Array<{
           schoolId: string;
           schoolName: string;
           roles: Array<'principal' | 'vice_principal' | 'teacher' | 'class_coordinator' | 'secretary' | 'guardian' | 'student' | 'ds_collaborator' | 'dsga' | 'admin_assistant_students' | 'admin_assistant_staff' | 'technical_assistant' | 'school_assistant' | 'digital_animator' | 'civics_referent' | 'inclusion_referent' | 'pcto_referent' | (string & {})>;
           effectiveRoles: Array<'principal' | 'vice_principal' | 'teacher' | 'class_coordinator' | 'secretary' | 'guardian' | 'student' | 'ds_collaborator' | 'dsga' | 'admin_assistant_students' | 'admin_assistant_staff' | 'technical_assistant' | 'school_assistant' | 'digital_animator' | 'civics_referent' | 'inclusion_referent' | 'pcto_referent' | (string & {})>;
+          secondFactorMissing?: boolean;
         }>;
       };
     };
@@ -6179,7 +6184,7 @@ export interface Paths {
       query: Record<string, never>;
       body: never;
       response: Array<{
-        kind: 'grade' | 'absence' | 'note' | 'communication' | 'meeting' | 'consent_request' | 'message' | 'payment' | 'invitation' | 'appointment' | 'substitution' | 'staff_request' | 'staff_certificate' | 'plan_to_sign' | 'plan_deadline' | (string & {});
+        kind: 'grade' | 'absence' | 'note' | 'communication' | 'meeting' | 'consent_request' | 'message' | 'payment' | 'invitation' | 'appointment' | 'substitution' | 'staff_request' | 'staff_certificate' | 'plan_to_sign' | 'plan_deadline' | 'account_notice' | (string & {});
         channel: 'email' | 'push' | (string & {});
         mode: 'immediate' | 'digest' | 'off' | (string & {});
       }>;
@@ -6189,7 +6194,7 @@ export interface Paths {
       path: Record<string, never>;
       query: Record<string, never>;
       body: {
-        kind: 'grade' | 'absence' | 'note' | 'communication' | 'meeting' | 'consent_request' | 'message' | 'payment' | 'invitation' | 'appointment' | 'substitution' | 'staff_request' | 'staff_certificate' | 'plan_to_sign' | 'plan_deadline';
+        kind: 'grade' | 'absence' | 'note' | 'communication' | 'meeting' | 'consent_request' | 'message' | 'payment' | 'invitation' | 'appointment' | 'substitution' | 'staff_request' | 'staff_certificate' | 'plan_to_sign' | 'plan_deadline' | 'account_notice';
         channel: 'email' | 'push';
         mode: 'immediate' | 'digest' | 'off';
       };
@@ -6204,7 +6209,7 @@ export interface Paths {
       body: never;
       response: Array<{
         id: string;
-        kind: 'grade' | 'absence' | 'note' | 'communication' | 'meeting' | 'consent_request' | 'message' | 'payment' | 'invitation' | 'appointment' | 'substitution' | 'staff_request' | 'staff_certificate' | 'plan_to_sign' | 'plan_deadline' | (string & {});
+        kind: 'grade' | 'absence' | 'note' | 'communication' | 'meeting' | 'consent_request' | 'message' | 'payment' | 'invitation' | 'appointment' | 'substitution' | 'staff_request' | 'staff_certificate' | 'plan_to_sign' | 'plan_deadline' | 'account_notice' | (string & {});
         channel: 'email' | 'push' | (string & {});
         targetId: string;
         studentId: string | null;
@@ -6301,6 +6306,30 @@ export interface Paths {
         effectiveRoles: Array<'principal' | 'vice_principal' | 'teacher' | 'class_coordinator' | 'secretary' | 'guardian' | 'student' | 'ds_collaborator' | 'dsga' | 'admin_assistant_students' | 'admin_assistant_staff' | 'technical_assistant' | 'school_assistant' | 'digital_animator' | 'civics_referent' | 'inclusion_referent' | 'pcto_referent' | (string & {})>;
         schoolName: string;
         ministryCode: string;
+      };
+    };
+  };
+  '/me/second-factor/enrollment-link': {
+    post: {
+      operationId: 'MeController_secondFactorEnrollmentLink';
+      path: Record<string, never>;
+      query: Record<string, never>;
+      body: never;
+      response: {
+        queued: boolean;
+      };
+    };
+  };
+  '/me/second-factor/qr': {
+    post: {
+      operationId: 'MeController_secondFactorQr';
+      path: Record<string, never>;
+      query: Record<string, never>;
+      body: {
+        uri: string;
+      };
+      response: {
+        qrRows: Array<string>;
       };
     };
   };
@@ -6674,7 +6703,37 @@ export interface Paths {
         displayName: string;
         role: 'principal' | 'vice_principal' | 'teacher' | 'class_coordinator' | 'secretary' | 'guardian' | 'student' | 'ds_collaborator' | 'dsga' | 'admin_assistant_students' | 'admin_assistant_staff' | 'technical_assistant' | 'school_assistant' | 'digital_animator' | 'civics_referent' | 'inclusion_referent' | 'pcto_referent';
         taxCode?: string;
-        password?: string;
+      };
+      response: {
+        userId: string;
+        membershipId: string;
+        invited?: boolean;
+        existingAccount?: boolean;
+      };
+    };
+  };
+  '/members/invitations': {
+    post: {
+      operationId: 'PeopleController_inviteMembers';
+      path: Record<string, never>;
+      query: Record<string, never>;
+      body: {
+        userIds?: Array<string>;
+      };
+      response: {
+        invited: Array<string>;
+      };
+    };
+  };
+  '/members/{userId}/tax-code': {
+    post: {
+      operationId: 'PeopleController_setMemberTaxCode';
+      path: {
+        userId: string;
+      };
+      query: Record<string, never>;
+      body: {
+        taxCode: string;
       };
       response: unknown;
     };
@@ -9525,7 +9584,7 @@ export interface Paths {
       query: Record<string, never>;
       body: never;
       response: Array<{
-        kind: 'grade' | 'absence' | 'note' | 'communication' | 'meeting' | 'consent_request' | 'message' | 'payment' | 'invitation' | 'appointment' | 'substitution' | 'staff_request' | 'staff_certificate' | 'plan_to_sign' | 'plan_deadline' | (string & {});
+        kind: 'grade' | 'absence' | 'note' | 'communication' | 'meeting' | 'consent_request' | 'message' | 'payment' | 'invitation' | 'appointment' | 'substitution' | 'staff_request' | 'staff_certificate' | 'plan_to_sign' | 'plan_deadline' | 'account_notice' | (string & {});
         channel: 'email' | 'push' | (string & {});
         mode: 'immediate' | 'digest' | 'off' | (string & {});
         registerMode: 'immediate' | 'digest' | 'off' | (string & {});
@@ -10038,6 +10097,28 @@ export interface Paths {
         gradeProposalThreshold: number;
         maxDebtSubjects: number;
         recomputeKeepsEdited?: boolean;
+      };
+      response: unknown;
+    };
+  };
+  '/school/second-factor-settings': {
+    get: {
+      operationId: 'SchoolSettingsController_secondFactor';
+      path: Record<string, never>;
+      query: Record<string, never>;
+      body: never;
+      response: {
+        requiredFor: Array<'principal' | 'vice_principal' | 'teacher' | 'class_coordinator' | 'secretary' | 'guardian' | 'student' | 'ds_collaborator' | 'dsga' | 'admin_assistant_students' | 'admin_assistant_staff' | 'technical_assistant' | 'school_assistant' | 'digital_animator' | 'civics_referent' | 'inclusion_referent' | 'pcto_referent' | (string & {})>;
+        defaultFor?: Array<'principal' | 'vice_principal' | 'teacher' | 'class_coordinator' | 'secretary' | 'guardian' | 'student' | 'ds_collaborator' | 'dsga' | 'admin_assistant_students' | 'admin_assistant_staff' | 'technical_assistant' | 'school_assistant' | 'digital_animator' | 'civics_referent' | 'inclusion_referent' | 'pcto_referent' | (string & {})>;
+      };
+    };
+    post: {
+      operationId: 'SchoolSettingsController_updateSecondFactor';
+      path: Record<string, never>;
+      query: Record<string, never>;
+      body: {
+        requiredFor: Array<'principal' | 'vice_principal' | 'teacher' | 'class_coordinator' | 'secretary' | 'guardian' | 'student' | 'ds_collaborator' | 'dsga' | 'admin_assistant_students' | 'admin_assistant_staff' | 'technical_assistant' | 'school_assistant' | 'digital_animator' | 'civics_referent' | 'inclusion_referent' | 'pcto_referent'>;
+        defaultFor?: Array<'principal' | 'vice_principal' | 'teacher' | 'class_coordinator' | 'secretary' | 'guardian' | 'student' | 'ds_collaborator' | 'dsga' | 'admin_assistant_students' | 'admin_assistant_staff' | 'technical_assistant' | 'school_assistant' | 'digital_animator' | 'civics_referent' | 'inclusion_referent' | 'pcto_referent'>;
       };
       response: unknown;
     };

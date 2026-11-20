@@ -1,6 +1,7 @@
 'use client';
 
 import { type MeResponse, MeResponseSchema } from '@registro/contracts';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { Loading } from '@/components/ui';
@@ -74,9 +75,18 @@ export default function HomePage() {
                     ? `Entri come ${school.effectiveRoles.map((r) => ROLE_LABELS[r]?.toLowerCase()).join(', ')}.`
                     : 'Con questo accesso non puoi agire in questa scuola.'}
                   {blocked.length > 0
-                    ? ` Per agire come ${blocked.map((r) => ROLE_LABELS[r]?.toLowerCase()).join(', ')} entra con SPID o CIE.`
+                    ? school.secondFactorMissing
+                      ? ` Per agire come ${blocked.map((r) => ROLE_LABELS[r]?.toLowerCase()).join(', ')} la scuola chiede il secondo fattore: attivalo, oppure entra con SPID o CIE.`
+                      : ` Per agire come ${blocked.map((r) => ROLE_LABELS[r]?.toLowerCase()).join(', ')} entra con SPID o CIE.`
                     : ''}
                 </p>
+                {school.secondFactorMissing ? (
+                  <Link className="btn line" href="/sicurezza" style={{ marginTop: 10 }}>
+                    {me.secondFactor?.enabled
+                      ? 'Rientra con il codice'
+                      : 'Attiva il secondo fattore'}
+                  </Link>
+                ) : null}
                 <button
                   type="button"
                   className="btn"

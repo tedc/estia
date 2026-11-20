@@ -9,7 +9,14 @@ import {
   passwordSession,
   startHarness,
 } from '../../test/harness';
-import { addMember, type Client, error, type SchoolFixture, setUpSchool } from '../../test/school';
+import {
+  addMember,
+  type Client,
+  choosePassword,
+  error,
+  type SchoolFixture,
+  setUpSchool,
+} from '../../test/school';
 import { todayInItaly } from '../common/access';
 
 /** The leadership of the school is named by the principal, not by the offices. */
@@ -21,8 +28,8 @@ describe.skipIf(!HAS_TEST_DATABASE)('granting roles, end to end', () => {
     email: `${newId('user')}@example.test`,
     displayName: 'Persona di prova',
     role,
-    password: 'una-password-lunga-abbastanza',
   });
+  const PASSWORD = 'una-password-lunga-abbastanza';
 
   beforeAll(async () => {
     h = await startHarness();
@@ -53,13 +60,16 @@ describe.skipIf(!HAS_TEST_DATABASE)('granting roles, end to end', () => {
 
   it('refuses an office widening its own powers or giving what it does not hold', async () => {
     const office = member('admin_assistant_students');
-    expect((await principal.client.post('/members', office)).statusCode).toBe(201);
-    const officeClient = as(h, await passwordSession(h, office.email, office.password), s.schoolId);
+    const added = await principal.client.post('/members', office);
+    expect(added.statusCode).toBe(201);
+    await choosePassword(h, added.json().userId, PASSWORD);
+    const officeClient = as(h, await passwordSession(h, office.email, PASSWORD), s.schoolId);
     // The students office making itself the personnel office, or a secretary.
     for (const role of ['secretary', 'admin_assistant_staff', 'inclusion_referent'])
-      expect(
-        error(await officeClient.post('/members', { ...office, role, password: office.password })),
-      ).toEqual([403, 'principal_required']);
+      expect(error(await officeClient.post('/members', { ...office, role }))).toEqual([
+        403,
+        'principal_required',
+      ]);
     expect(error(await officeClient.post('/members', member('secretary')))).toEqual([
       403,
       'principal_required',

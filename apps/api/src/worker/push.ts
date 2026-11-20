@@ -48,6 +48,8 @@ export class PushTransport implements NotificationTransport {
     if (n.channel !== 'push') return this.fallback.send(n);
     // The link to choose a password goes by email only, never on a lock screen.
     if (n.kind === 'invitation') return { skipped: 'invitation_by_email_only' };
+    // A notice about the account goes to the address of the account, not to a shared browser.
+    if (n.kind === 'account_notice') return { skipped: 'account_notice_by_email_only' };
     const detail = await this.store.detail(n.schoolId);
     return this.toBrowsers(n.schoolId, n.userId, {
       ...pushNotice(detail, { kind: n.kind }),

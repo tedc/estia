@@ -1,7 +1,7 @@
 import { Body, Controller, Get, Param, Post, Query, UseGuards } from '@nestjs/common';
-import { ApiOkResponse, ApiTags } from '@nestjs/swagger';
+import { ApiBody, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import {
-  type AddMember,
+  AddMemberResponseSchema,
   AddMemberSchema,
   type CreateEnrollment,
   CreateEnrollmentSchema,
@@ -12,6 +12,9 @@ import {
   DateSchema,
   type EndEnrollment,
   EndEnrollmentSchema,
+  type InviteMembers,
+  InviteMembersResponseSchema,
+  InviteMembersSchema,
   idOf,
   type LinkStudentAccount,
   LinkStudentAccountSchema,
@@ -19,10 +22,13 @@ import {
   PrincipalHandoverSchema,
   type SetMemberCampus,
   SetMemberCampusSchema,
+  type SetMemberTaxCode,
+  SetMemberTaxCodeSchema,
   type SetStudentTaxCode,
   SetStudentTaxCodeSchema,
   StudentAccountSchema,
 } from '@registro/contracts';
+import { badRequest } from '../common/api-errors';
 import { openApiSchema } from '../common/openapi-schema';
 import { ZodValidationPipe } from '../common/zod-validation.pipe';
 import type { SchoolContext } from '../school-context/school-context';
@@ -46,12 +52,41 @@ export class PeopleController {
     return this.people.listStaff(ctx);
   }
 
+  /**
+   * Nobody chooses another person's password (SEC-2): a request that still sends `password` is
+   * refused with a stable code, not silently stripped, so the client learns the person gets an
+   * invitation instead.
+   */
   @Post('members')
-  addMember(
+  @ApiBody({ schema: openApiSchema(AddMemberSchema) })
+  @ApiOkResponse({ schema: openApiSchema(AddMemberResponseSchema) })
+  addMember(@CurrentSchool() ctx: SchoolContext, @Body() raw: unknown) {
+    if (typeof raw === 'object' && raw !== null && 'password' in raw)
+      throw badRequest(
+        'password_not_accepted',
+        'La password la sceglie la persona dall’invito che riceve per email: non si manda più.',
+      );
+    return this.people.addMember(ctx, new ZodValidationPipe(AddMemberSchema).transform(raw));
+  }
+
+  /** A new invitation to choose the password, for some or all of the personnel (SEC-2). */
+  @Post('members/invitations')
+  @ApiOkResponse({ schema: openApiSchema(InviteMembersResponseSchema) })
+  inviteMembers(
     @CurrentSchool() ctx: SchoolContext,
-    @Body(new ZodValidationPipe(AddMemberSchema)) body: AddMember,
+    @Body(new ZodValidationPipe(InviteMembersSchema)) body: InviteMembers,
   ) {
-    return this.people.addMember(ctx, body);
+    return this.people.inviteMembers(ctx, body);
+  }
+
+  /** The codice fiscale of a member who has none: SPID and CIE sign them in by it (SEC-1). */
+  @Post('members/:userId/tax-code')
+  setMemberTaxCode(
+    @CurrentSchool() ctx: SchoolContext,
+    @Param('userId', new ZodValidationPipe(idOf('user'))) userId: string,
+    @Body(new ZodValidationPipe(SetMemberTaxCodeSchema)) body: SetMemberTaxCode,
+  ) {
+    return this.people.setMemberTaxCode(ctx, userId, body);
   }
 
   @Get('students')

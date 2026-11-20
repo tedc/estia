@@ -1,10 +1,16 @@
 import { randomInt } from 'node:crypto';
-import { authSessions, users } from '@registro/db';
+import { auditLog, authAccounts, authSessions, memberships, users } from '@registro/db';
 import { newId } from '@registro/domain';
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { startFakeOidc } from '../../test/fake-oidc';
-import { HAS_TEST_DATABASE, type Harness, startHarness, WEB_ORIGIN } from '../../test/harness';
+import {
+  createSchool,
+  HAS_TEST_DATABASE,
+  type Harness,
+  startHarness,
+  WEB_ORIGIN,
+} from '../../test/harness';
 
 const CLIENT = { clientId: 'registro-test', clientSecret: 'registro-test-secret' };
 
@@ -22,6 +28,14 @@ describe.skipIf(!HAS_TEST_DATABASE)('signing in with SPID through OIDC', () => {
     // Unique per run: other tests register people with a codice fiscale too.
     taxCode: `VRDLRA${randomInt(10, 99)}A41H${randomInt(100, 999)}Z`,
   };
+  const father = { id: newId('user'), email: `${newId('user')}@example.test` };
+  const legacy = {
+    id: newId('user'),
+    email: `${newId('user')}@example.test`,
+    taxCode: `NRANNA${randomInt(10, 99)}A41H${randomInt(100, 999)}T`,
+    subject: `sub-${newId('user')}`,
+  };
+  let schoolId: string;
 
   beforeAll(async () => {
     idp = await startFakeOidc(CLIENT);
@@ -32,7 +46,27 @@ describe.skipIf(!HAS_TEST_DATABASE)('signing in with SPID through OIDC', () => {
         SPID_OIDC_CLIENT_SECRET: CLIENT.clientSecret,
       },
     });
-    await h.owner.db.insert(users).values({ ...mother, displayName: 'Laura Verdi' });
+    await h.owner.db.insert(users).values([
+      { ...mother, displayName: 'Laura Verdi' },
+      { id: father.id, email: father.email, displayName: 'Paolo Verdi' },
+      { id: legacy.id, email: legacy.email, displayName: 'Anna Neri' },
+    ]);
+    // A link made before SEC-1: the email alone linked it, no codice fiscale was saved.
+    await h.owner.db.insert(authAccounts).values({
+      id: newId('authAccount'),
+      userId: legacy.id,
+      providerId: 'spid',
+      accountId: legacy.subject,
+    });
+    schoolId = await createSchool(h, 'Istituto SPID');
+    await h.owner.db.insert(memberships).values(
+      [mother.id, legacy.id].map((userId) => ({
+        id: newId('membership'),
+        schoolId,
+        userId,
+        role: 'guardian' as const,
+      })),
+    );
   });
 
   afterAll(async () => {
@@ -91,6 +125,112 @@ describe.skipIf(!HAS_TEST_DATABASE)('signing in with SPID through OIDC', () => {
     expect(callback.statusCode).toBe(401);
     expect(callback.body).toContain('unknown_person');
     expect(cookie).not.toContain('better-auth.session_token=');
+  });
+
+  it('keeps one SPID identity per person, and records every link in the school (SEC-1)', async () => {
+    for (let i = 0; i < 2; i++) {
+      idp.state.nextClaims = { fiscal_number: `TINIT-${mother.taxCode}` };
+      const { cookie } = await signInWithSpid();
+      expect(cookie).toContain('better-auth.session_token=');
+    }
+    const links = await h.auth.db
+      .select({ id: authAccounts.id })
+      .from(authAccounts)
+      .where(and(eq(authAccounts.userId, mother.id), eq(authAccounts.providerId, 'spid')));
+    expect(links).toHaveLength(1);
+    const rows = await h.owner.db
+      .select({ action: auditLog.action, details: auditLog.details })
+      .from(auditLog)
+      .where(and(eq(auditLog.schoolId, schoolId), eq(auditLog.targetId, mother.id)));
+    expect(rows.map((r) => r.action)).toEqual(
+      expect.arrayContaining(['identity.link', 'identity.unlink']),
+    );
+    expect(JSON.stringify(rows)).not.toContain(mother.taxCode);
+  });
+
+  it('never links in silence a person the school registered by email only', async () => {
+    idp.state.nextClaims = { fiscal_number: 'TINIT-PLVRDI70A01H501Q', email: father.email };
+    const { callback, cookie } = await signInWithSpid();
+    expect(callback.statusCode).toBe(401);
+    expect(callback.body).toContain('tax_code_not_registered');
+    expect(cookie).not.toContain('better-auth.session_token=');
+    const [after] = await h.auth.db.select().from(users).where(eq(users.id, father.id));
+    expect(after?.taxCode).toBeNull();
+  });
+
+  it('saves the codice fiscale of a link made before, then refuses another one', async () => {
+    idp.state.nextClaims = {
+      sub: legacy.subject,
+      fiscal_number: `TINIT-${legacy.taxCode}`,
+      email: legacy.email,
+    };
+    const first = await signInWithSpid();
+    expect(first.cookie).toContain('better-auth.session_token=');
+    const [after] = await h.auth.db.select().from(users).where(eq(users.id, legacy.id));
+    expect(after?.taxCode).toBe(legacy.taxCode);
+    // Same email, same subject, another codice fiscale: not this person.
+    idp.state.nextClaims = {
+      sub: legacy.subject,
+      fiscal_number: 'TINIT-SCNSCN80A01H501X',
+      email: legacy.email,
+    };
+    const second = await signInWithSpid();
+    expect(second.callback.statusCode).toBe(401);
+    expect(second.callback.body).toContain('tax_code_mismatch');
+  });
+
+  it('signs in the person of the codice fiscale, not whom the same identity was linked to by email', async () => {
+    // Before SEC-1 a SPID with a shared mailbox was linked to the other parent, registered
+    // without a codice; its owner is registered too, with the codice the identity carries.
+    const owner = {
+      id: newId('user'),
+      email: `${newId('user')}@example.test`,
+      taxCode: `BNCMRA${randomInt(10, 99)}A41H${randomInt(100, 999)}K`,
+    };
+    const other = { id: newId('user'), email: `${newId('user')}@example.test` };
+    const subject = `sub-${newId('user')}`;
+    await h.owner.db.insert(users).values([
+      { ...owner, displayName: 'Mario Bianchi' },
+      { ...other, displayName: 'Lucia Bianchi' },
+    ]);
+    await h.owner.db.insert(memberships).values(
+      [owner.id, other.id].map((userId) => ({
+        id: newId('membership'),
+        schoolId,
+        userId,
+        role: 'guardian' as const,
+      })),
+    );
+    await h.owner.db.insert(authAccounts).values({
+      id: newId('authAccount'),
+      userId: other.id,
+      providerId: 'spid',
+      accountId: subject,
+    });
+    idp.state.nextClaims = {
+      sub: subject,
+      fiscal_number: `TINIT-${owner.taxCode}`,
+      email: other.email,
+    };
+    const { cookie } = await signInWithSpid();
+    const me = await h.app.inject({ method: 'GET', url: '/me', headers: { cookie } });
+    expect(me.json()).toMatchObject({ user: { id: owner.id } });
+    const links = await h.auth.db
+      .select({ userId: authAccounts.userId })
+      .from(authAccounts)
+      .where(and(eq(authAccounts.providerId, 'spid'), eq(authAccounts.accountId, subject)));
+    expect(links).toEqual([{ userId: owner.id }]);
+    const [unlinked] = await h.owner.db
+      .select({ details: auditLog.details })
+      .from(auditLog)
+      .where(
+        and(
+          eq(auditLog.schoolId, schoolId),
+          eq(auditLog.action, 'identity.unlink'),
+          eq(auditLog.targetId, other.id),
+        ),
+      );
+    expect(unlinked?.details).toMatchObject({ reason: 'tax_code_of_another_person' });
   });
 
   it('refuses a code replayed after the provider spent it', async () => {

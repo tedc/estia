@@ -68,8 +68,14 @@ describe.skipIf(!HAS_TEST_DATABASE)('notifications, end to end', () => {
     expect(about(absence)).toEqual(['email:digest', 'push:immediate']);
     expect(mine.every((n: { status: string }) => n.status === 'pending')).toBe(true);
     // The author is never notified of their own act, and other people see none of this.
-    expect((await s.teacher.client.get('/me/notifications')).json()).toEqual([]);
-    expect((await s.otherTeacher.client.get('/me/notifications')).json()).toEqual([]);
+    // (The teachers' own invitation to choose the password, from when the office added them, is
+    // about their account, not about this act.)
+    const news = async (client: typeof s.teacher.client) =>
+      ((await client.get('/me/notifications')).json() as { kind: string }[]).filter(
+        (n) => n.kind !== 'invitation',
+      );
+    expect(await news(s.teacher.client)).toEqual([]);
+    expect(await news(s.otherTeacher.client)).toEqual([]);
   });
 
   // TEST-1: an excluded guardian gets no new notification about the student.

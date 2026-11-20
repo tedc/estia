@@ -37,6 +37,18 @@ export const SignInSettingsSchema = z.object({
 });
 export type SignInSettings = z.infer<typeof SignInSettingsSchema>;
 
+/**
+ * The roles that need a second factor after the password (SEC-4): the code of an authenticator
+ * app, or a recovery code. The presidenza and the offices until the school chooses otherwise;
+ * only roles with a password count (SPID and CIE already have two factors). `defaultFor` is
+ * what the register suggests, read only.
+ */
+export const SecondFactorSettingsSchema = z.object({
+  requiredFor: z.array(RoleSchema).max(30),
+  defaultFor: z.array(RoleSchema).optional(),
+});
+export type SecondFactorSettings = z.infer<typeof SecondFactorSettingsSchema>;
+
 /** Scrutinio criteria of the collegio docenti (CAL-3). */
 export const ScrutinySettingsSchema = z.object({
   /** Decimals from which a proposal rounds the average up: 0.5 is the usual rounding. */

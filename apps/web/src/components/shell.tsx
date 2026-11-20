@@ -261,6 +261,11 @@ export function Shell({ session, children }: { session: Session; children: React
             <Link href="/notifiche" className="btn ghost small">
               Notifiche
             </Link>
+            {can.staff ? (
+              <Link href="/sicurezza" className="btn ghost small">
+                Sicurezza
+              </Link>
+            ) : null}
             {me.schools.length > 1 ? (
               <Link href="/" className="btn ghost small">
                 Cambia scuola

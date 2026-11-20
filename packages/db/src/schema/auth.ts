@@ -1,4 +1,13 @@
-import { index, pgTable, text, timestamp } from 'drizzle-orm/pg-core';
+import { sql } from 'drizzle-orm';
+import {
+  boolean,
+  index,
+  integer,
+  pgTable,
+  text,
+  timestamp,
+  uniqueIndex,
+} from 'drizzle-orm/pg-core';
 import { users } from './users';
 
 // Tables owned by Better Auth (apps/api/src/auth). Global like `users`; only `registro_auth`
@@ -17,6 +26,9 @@ export const authSessions = pgTable(
     userAgent: text('user_agent'),
     // password | spid | cie: decides which roles the session may act in.
     signInMethod: text('sign_in_method').notNull(),
+    // totp | backup_code: how a password session proved the second factor (SEC-4); null when it
+    // did not, and always null for SPID and CIE, which have two factors of their own.
+    secondFactor: text('second_factor'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
@@ -40,10 +52,19 @@ export const authAccounts = pgTable(
     scope: text('scope'),
     // Password hash for the "credential" provider.
     password: text('password'),
+    // A password someone else chose (SEC-2): set, it no longer signs in, and the person chooses
+    // a new one from an invitation, which clears it. Never the password of the person.
+    passwordInvalidatedAt: timestamp('password_invalidated_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [index('auth_accounts_user_idx').on(t.userId)],
+  (t) => [
+    index('auth_accounts_user_idx').on(t.userId),
+    // One SPID and one CIE identity per person (SEC-1): a new one replaces the old.
+    uniqueIndex('auth_accounts_one_identity_idx')
+      .on(t.userId, t.providerId)
+      .where(sql`${t.providerId} in ('spid', 'cie')`),
+  ],
 );
 
 export const authVerifications = pgTable('auth_verifications', {
@@ -53,4 +74,23 @@ export const authVerifications = pgTable('auth_verifications', {
   expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
+/**
+ * The authenticator app of a person (SEC-4, Better Auth's two-factor plugin): the TOTP secret
+ * and the recovery codes, both encrypted with the auth secret. One per person.
+ */
+export const authTwoFactors = pgTable('auth_two_factors', {
+  id: text('id').primaryKey(),
+  userId: text('user_id')
+    .notNull()
+    .unique()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  secret: text('secret').notNull(),
+  backupCodes: text('backup_codes').notNull(),
+  // False until the person types the first code: an app set up and never confirmed asks nothing.
+  verified: boolean('verified').notNull().default(true),
+  failedVerificationCount: integer('failed_verification_count').notNull().default(0),
+  lockedUntil: timestamp('locked_until', { withTimezone: true }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 });
