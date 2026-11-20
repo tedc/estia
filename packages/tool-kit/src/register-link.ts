@@ -13,8 +13,17 @@ import { safeReturnPath } from './safe-return';
 /** The page of the tool the register comes back to; registered by the school exactly. */
 export const CONNECTED_PATH = '/collegato/';
 
-const PENDING_KEY = 'registro.connect.pending';
-const TOKEN_KEY = 'registro.connect.token';
+/**
+ * The keys of the tab, one pair per register client: tools published on the same origin (the
+ * GitHub Pages of one account, `/estia-orario` and `/estia-supplenze`) share sessionStorage, and
+ * one tool must never pick up the token or the pending request of another.
+ */
+export function pendingKey(clientId: string): string {
+  return `registro.connect.pending.${clientId}`;
+}
+export function tokenKey(clientId: string): string {
+  return `registro.connect.token.${clientId}`;
+}
 
 /** What a tab remembers while the teacher is on the consent page of the register. */
 const PendingSchema = z.object({
@@ -73,8 +82,9 @@ export async function startConnect(input: {
     returnTo: safeReturnPath(input.returnTo),
     startedAt: input.now ?? Date.now(),
   };
-  input.storage.setItem(PENDING_KEY, JSON.stringify(pending));
-  const url = new URL('/collega', input.register.webUrl);
+  input.storage.setItem(pendingKey(input.register.clientId), JSON.stringify(pending));
+  // `webUrl` may carry a path (the register under `/registro`): kept, not replaced by `/collega`.
+  const url = new URL(`${input.register.webUrl}/collega`);
   url.searchParams.set('response_type', 'code');
   url.searchParams.set('client_id', input.register.clientId);
   url.searchParams.set('redirect_uri', input.redirectUri);
@@ -104,8 +114,8 @@ export async function finishConnect(input: {
   now?: number;
 }): Promise<FinishResult> {
   const q = new URLSearchParams(input.search);
-  const raw = input.storage.getItem(PENDING_KEY);
-  input.storage.removeItem(PENDING_KEY);
+  const raw = input.storage.getItem(pendingKey(input.register.clientId));
+  input.storage.removeItem(pendingKey(input.register.clientId));
   const pending = raw ? PendingSchema.safeParse(safeJson(raw)) : null;
   const returnTo = pending?.success ? safeReturnPath(pending.data.returnTo) : '/';
   const now = input.now ?? Date.now();
@@ -167,25 +177,30 @@ export async function finishConnect(input: {
     expiresAt: now + token.data.expires_in * 1000,
     scopes: token.data.scope.split(' ').filter(Boolean),
   };
-  input.storage.setItem(TOKEN_KEY, JSON.stringify(connection));
+  input.storage.setItem(tokenKey(input.register.clientId), JSON.stringify(connection));
   return { ok: true, connection, returnTo };
 }
 
 /** The connection of this tab, if it has one still within its time. */
-export function currentConnection(storage: TabStorage, now = Date.now()): Connection | null {
-  const raw = storage.getItem(TOKEN_KEY);
+export function currentConnection(
+  register: Pick<Register, 'clientId'>,
+  storage: TabStorage,
+  now = Date.now(),
+): Connection | null {
+  const key = tokenKey(register.clientId);
+  const raw = storage.getItem(key);
   const parsed = raw ? ConnectionSchema.safeParse(safeJson(raw)) : null;
   if (!parsed?.success) return null;
   if (parsed.data.expiresAt <= now) {
-    storage.removeItem(TOKEN_KEY);
+    storage.removeItem(key);
     return null;
   }
   return parsed.data;
 }
 
 /** Forgets the token of this tab (the register already refused it, or the tab disconnects). */
-export function forgetConnection(storage: TabStorage): void {
-  storage.removeItem(TOKEN_KEY);
+export function forgetConnection(register: Pick<Register, 'clientId'>, storage: TabStorage): void {
+  storage.removeItem(tokenKey(register.clientId));
 }
 
 /**
@@ -198,8 +213,8 @@ export async function disconnect(input: {
   storage: TabStorage;
   fetch?: typeof fetch;
 }): Promise<{ revoked: boolean }> {
-  const connection = currentConnection(input.storage);
-  input.storage.removeItem(TOKEN_KEY);
+  const connection = currentConnection(input.register, input.storage);
+  forgetConnection(input.register, input.storage);
   if (!connection) return { revoked: false };
   try {
     const response = await (input.fetch ?? fetch)(`${input.register.apiUrl}/client/disconnect`, {

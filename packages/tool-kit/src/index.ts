@@ -35,11 +35,13 @@ export {
   type FinishResult,
   finishConnect,
   forgetConnection,
+  pendingKey,
   type Register,
   redirectUriOf,
   registerClient,
   sessionClient,
   startConnect,
   type TabStorage,
+  tokenKey,
 } from './register-link';
 export { safeReturnPath } from './safe-return';

@@ -59,7 +59,8 @@ test('connects to the register, comes back, and disconnects', async ({ page }) =
   await expect(page.getByText('Collegato come')).toBeVisible();
   await expect(page.getByLabel('Titolo del lavoro')).toHaveValue('Orario 2026/27');
   expect(page.url()).not.toContain('code=');
-  const token = await page.evaluate(() => sessionStorage.getItem('registro.connect.token'));
+  const key = `registro.connect.token.${demo().clientId}`;
+  const token = await page.evaluate((k) => sessionStorage.getItem(k), key);
   expect(token).toBeTruthy();
   // Only in this tab: never in the browser's lasting storage.
   expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toContain('accessToken');
@@ -67,7 +68,7 @@ test('connects to the register, comes back, and disconnects', async ({ page }) =
   // «Scollega»: the register closes the access, the tab forgets it.
   await page.getByRole('button', { name: 'Scollega' }).click();
   await expect(page.getByText('il registro ha chiuso l’accesso')).toBeVisible();
-  expect(await page.evaluate(() => sessionStorage.getItem('registro.connect.token'))).toBeNull();
+  expect(await page.evaluate((k) => sessionStorage.getItem(k), key)).toBeNull();
   const { accessToken } = JSON.parse(token ?? '{}') as { accessToken: string };
   const after = await page.request.get(
     `${process.env.E2E_API_URL ?? 'http://localhost:3201'}/client/me`,

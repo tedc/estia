@@ -47,7 +47,7 @@ export function useRegister(tool: ToolDefinition) {
   const refresh = useCallback(async () => {
     const storage = tabStore();
     if (!register || !storage) return;
-    const connection = currentConnection(storage);
+    const connection = currentConnection(register, storage);
     if (!connection) {
       setState({ status: 'disconnected' });
       return;
@@ -58,7 +58,7 @@ export function useRegister(tool: ToolDefinition) {
       if (answer.ok)
         setState({ status: 'connected', connection, me: answer.data as RegisterIdentity });
       else if (answer.status === 401) {
-        forgetConnection(storage);
+        forgetConnection(register, storage);
         setState({ status: 'disconnected', message: answer.error.message });
       }
     } catch {

@@ -96,3 +96,29 @@ tool with that `client_id`). The web e2e suite was not run either.
   dashboard of teachers-table) is for TOOL-4/TOOL-2. Only colours were taken as visual reference;
   nothing was copied from `~/Sites/verifiche` or `teachers-table`.
 - Google sign-in was tested only with a fake `fetch` (no client id here).
+
+## Adversarial review (second agent)
+
+Checked: web components moved to `packages/ui` are the same code (only doc comments differ,
+`Avatar`/`GradeChip`/`Dots` stay in the web); the web CSS split keeps every rule and declaration
+(same 402 selectors, same lines once sorted; only the order changed, with the builder's
+computed-style comparison covering it); web unit tests 61/61. PKCE: S256, random state checked
+before anything else, pending request used once and dropped after 15 minutes, code removed from
+the address, return only to a path of the tool, token only in sessionStorage. Google: scope
+`drive.file` only, token in React state, client id from the environment. No secrets committed
+(`.env.example` only has commented placeholders). Layers clean.
+
+Fixed in `fix(tools): …` on this branch:
+- **Tab keys per client.** `registro.connect.token` and `registro.connect.pending` were the same
+  for every tool, so two tools on one origin (the GitHub Pages of one account: `/estia-orario`
+  and `/estia-supplenze`) shared sessionStorage, and one tool picked up the other's token and
+  showed «Collegato» with the wrong client and scopes. Now `registro.connect.token.<client_id>`
+  (`tokenKey`, `pendingKey`); `currentConnection` and `forgetConnection` take the register.
+- **Consent address under a path.** `new URL('/collega', webUrl)` dropped a path of the register
+  (`https://scuola.it/registro` became `https://scuola.it/collega`); now `${webUrl}/collega`.
+- **Consent text by scopes.** `/collega` told every tool «Non vedrà assenze …» and spoke of
+  grades; a Supplenze tool reads the day's absences. The text now follows the scopes asked.
+
+Still open: **migration 0286 clashes with main**, which already has `0286_ord_2_school_levels`,
+`0287` and `0288` (SUB-9). Before merging, rebase on main and regenerate this migration as 0289
+(SQL unchanged, new snapshot and journal entry); do not merge as is.

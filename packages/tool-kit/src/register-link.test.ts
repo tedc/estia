@@ -8,6 +8,7 @@ import {
   redirectUriOf,
   startConnect,
   type TabStorage,
+  tokenKey,
 } from './register-link';
 import { safeReturnPath } from './safe-return';
 
@@ -90,6 +91,30 @@ describe('connect and disconnect', () => {
     expect(url.searchParams.get('state')).toBeTruthy();
   });
 
+  it('keeps the path of a register published under one', async () => {
+    const url = new URL(
+      await startConnect({
+        register: { ...register, webUrl: 'https://scuola.example.it/registro' },
+        redirectUri: REDIRECT,
+        scopes: ['timetable.read'],
+        returnTo: '/',
+        storage: memory(),
+      }),
+    );
+    expect(url.origin + url.pathname).toBe('https://scuola.example.it/registro/collega');
+  });
+
+  it('never hands one tool the token of another on the same origin', () => {
+    const storage = memory();
+    const other = { ...register, clientId: 'apc_OTHER000000000000000000000' };
+    storage.setItem(
+      tokenKey(other.clientId),
+      JSON.stringify({ accessToken: 'sch_X.other', expiresAt: Date.now() + 60_000, scopes: [] }),
+    );
+    expect(currentConnection(register, storage)).toBeNull();
+    expect(currentConnection(other, storage)?.accessToken).toBe('sch_X.other');
+  });
+
   it('exchanges the code with the verifier, keeps the token in the tab, goes back safely', async () => {
     const storage = memory();
     const url = await started(storage, '//evil.example/');
@@ -124,9 +149,9 @@ describe('connect and disconnect', () => {
       returnTo: '/',
       connection: { accessToken: 'sch_X.token', expiresAt: 3_602_000, scopes: ['timetable.read'] },
     });
-    expect(currentConnection(storage, 3_000)?.accessToken).toBe('sch_X.token');
+    expect(currentConnection(register, storage, 3_000)?.accessToken).toBe('sch_X.token');
     // At its time the token is forgotten.
-    expect(currentConnection(storage, 3_602_000)).toBeNull();
+    expect(currentConnection(register, storage, 3_602_000)).toBeNull();
   });
 
   it('refuses another state, a refusal, an old request, and never replays one', async () => {
@@ -189,13 +214,13 @@ describe('connect and disconnect', () => {
         }),
     });
     expect(result).toMatchObject({ ok: false, message: 'Codice non valido, scaduto o già usato.' });
-    expect(currentConnection(storage)).toBeNull();
+    expect(currentConnection(register, storage)).toBeNull();
   });
 
   it('«Scollega» revokes the token in the register and forgets it, even offline', async () => {
     const storage = memory();
     storage.setItem(
-      'registro.connect.token',
+      tokenKey(register.clientId),
       JSON.stringify({ accessToken: 'sch_X.token', expiresAt: Date.now() + 60_000, scopes: [] }),
     );
     let auth = '';
@@ -210,10 +235,10 @@ describe('connect and disconnect', () => {
     });
     expect(out).toEqual({ revoked: true });
     expect(auth).toBe('Bearer sch_X.token');
-    expect(currentConnection(storage)).toBeNull();
+    expect(currentConnection(register, storage)).toBeNull();
 
     storage.setItem(
-      'registro.connect.token',
+      tokenKey(register.clientId),
       JSON.stringify({ accessToken: 't', expiresAt: Date.now() + 60_000, scopes: [] }),
     );
     const offline = await disconnect({
@@ -224,6 +249,6 @@ describe('connect and disconnect', () => {
       },
     });
     expect(offline).toEqual({ revoked: false });
-    expect(currentConnection(storage)).toBeNull();
+    expect(currentConnection(register, storage)).toBeNull();
   });
 });
