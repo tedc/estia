@@ -28,6 +28,7 @@ import { and, eq, gt, isNotNull } from 'drizzle-orm';
 import type { JsonLogger } from '../common/logger';
 import type { AppConfig } from '../config';
 import { matchIdentity } from './identity';
+import { databaseRateLimitStorage } from './rate-limit-storage';
 
 export const AUTH_BASE_PATH = '/api/auth';
 const MIN_PASSWORD_LENGTH = 12;
@@ -158,11 +159,16 @@ export function createAuth(
       fields: { name: 'displayName' },
       additionalFields: { taxCode: { type: 'string', required: false, input: false } },
     },
+    // A session lasts SESSION_MAX_HOURS from the sign-in, used or not, and never stretches with
+    // use (SEC-5): the absolute limit. The inactivity that closes it sooner is the school's
+    // choice, checked by SchoolContextGuard, which also keeps `updatedAt` as the last use.
     session: {
       additionalFields: {
         signInMethod: { type: 'string', required: true, input: false },
         secondFactor: { type: 'string', required: false, input: false },
       },
+      expiresIn: config.SESSION_MAX_HOURS * 3600,
+      disableSessionRefresh: true,
     },
     emailAndPassword: {
       enabled: true,
@@ -171,6 +177,8 @@ export function createAuth(
       // The link to choose a password, single use: the worker sends it (an invitation); the API
       // itself sends nothing, so asking a reset from outside reveals nothing.
       resetPasswordTokenExpiresIn: PASSWORD_LINK_SECONDS,
+      // A new password closes every session already open, on every device (SEC-5).
+      revokeSessionsOnPasswordReset: true,
       sendResetPassword: async ({ user, url }) => {
         await hooks.onPasswordLink?.({ id: user.id, email: user.email }, url);
       },
@@ -202,7 +210,31 @@ export function createAuth(
         requireLocalEmailVerified: false,
       },
     },
+    // The limit per address, on in every environment, in the database so every instance shares
+    // it (SEC-3). Wide enough for a whole school behind one NAT: the counter per account
+    // (src/auth/lockout.ts) stops guessing one person's password from many addresses.
+    rateLimit: {
+      enabled: true,
+      window: 60,
+      max: 300,
+      customStorage: databaseRateLimitStorage(authDb),
+      customRules: {
+        '/sign-in/email': { window: 60, max: config.SIGN_IN_RATE_LIMIT },
+        '/sign-in/social': { window: 60, max: config.SIGN_IN_RATE_LIMIT },
+        '/request-password-reset': { window: 15 * 60, max: 20 },
+        // Choosing the password from the link: the whole staff may do it from the school's one
+        // address on the day of the invitations; the single-use token is the secret.
+        '/reset-password': { window: 60, max: config.SIGN_IN_RATE_LIMIT },
+        // The second factor: the plugin's own rule (3 every 10 seconds per address and path) would
+        // stop the office staff typing their codes together from the school's one address.
+        '/two-factor/*': { window: 60, max: config.SIGN_IN_RATE_LIMIT },
+      },
+    },
     advanced: {
+      // The bridge (src/auth/routes.ts) writes here only the address Fastify trusts.
+      ipAddress: { ipAddressHeaders: ['x-forwarded-for'], ipv6Subnet: 64 },
+      // In production the cookie is Secure whatever the address says (SEC-17).
+      useSecureCookies: config.NODE_ENV === 'production',
       database: {
         generateId: ({ model }) => newId(ID_ENTITY_BY_MODEL[model] ?? 'authVerification'),
       },
@@ -464,6 +496,8 @@ function oidcProviders(
       clientSecret,
       scopes: ['openid', 'profile', 'email'],
       pkce: true,
+      // The ID token is verified with the keys of the provider, never decoded on trust (SEC-17).
+      requireIdTokenVerification: true,
       // Only people the schools registered sign in: never a new user from an identity.
       disableSignUp: true,
       // The identity is matched by codice fiscale only (src/auth/identity.ts); the email it

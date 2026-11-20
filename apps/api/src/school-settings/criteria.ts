@@ -44,6 +44,7 @@ import type {
   ScrutinyMinutesSettings,
   ScrutinySettings,
   SecondFactorSettings,
+  SessionSettings,
   StaffAbsenceSettings,
   StaffAttendanceSettings,
   StaffCertificateSettings,
@@ -271,6 +272,8 @@ export interface CriteriaGroup<T> {
   check?: (input: T) => void;
   /** A check that reads the school (a person named must be of the school): throws an API error. */
   verify?: (tx: TenantTransaction, input: T) => Promise<void>;
+  /** The group guards the sessions themselves: changing it wants a recent sign-in (SEC-5). */
+  recentSignIn?: boolean;
 }
 
 export const SCRUTINY: CriteriaGroup<ScrutinySettings> = {
@@ -1255,11 +1258,37 @@ export const CLIENT_ACCESS: CriteriaGroup<ClientAccessSettings> = {
  */
 export const SECOND_FACTOR: CriteriaGroup<SecondFactorSettings> = {
   action: 'school.second_factor_settings',
+  // Like the sign-in methods: an old session must not drop the second factor first (SEC-5).
+  recentSignIn: true,
   read: (s) => ({
     requiredFor: secondFactorRolesOf(s.secondFactorRoles),
     defaultFor: [...DEFAULT_SECOND_FACTOR_ROLES].sort(),
   }),
   write: (i) => ({ secondFactorRoles: secondFactorRolesOf(i.requiredFor) }),
+};
+
+/**
+ * Sessions and sign-in (SEC-3, SEC-5): the inactivity that closes a session, how recent a sign-in
+ * must be for the sensitive actions, the counter of wrong passwords and who is told.
+ */
+export const SESSION: CriteriaGroup<SessionSettings> = {
+  action: 'school.session_settings',
+  // An old session must not widen `freshMinutes` first and then act as a fresh one.
+  recentSignIn: true,
+  read: (s) => ({
+    idleMinutes: s.sessionIdleMinutes,
+    freshMinutes: s.sessionFreshMinutes,
+    lockoutThreshold: s.signInLockoutThreshold,
+    lockoutSeconds: s.signInLockoutSeconds,
+    lockoutNoticeRoles: s.signInLockoutNoticeRoles,
+  }),
+  write: (i) => ({
+    sessionIdleMinutes: i.idleMinutes,
+    sessionFreshMinutes: i.freshMinutes,
+    signInLockoutThreshold: i.lockoutThreshold,
+    signInLockoutSeconds: i.lockoutSeconds,
+    signInLockoutNoticeRoles: [...new Set(i.lockoutNoticeRoles)],
+  }),
 };
 
 /** The choices on external tools of the school of the transaction. */

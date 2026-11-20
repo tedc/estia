@@ -4013,3 +4013,42 @@ telefono; la persona se ne accorge al primo accesso (le chiede un codice che non
 sola email a un'altra persona apriva il suo account anche quando il codice fiscale dell'identità
 era di una persona registrata. Ora `matchIdentity` toglie quel collegamento (`identity.unlink`,
 `tax_code_of_another_person`) e fa entrare la persona del codice.
+
+## 2026-11-20 — Sessioni, limiti all'accesso e intestazioni di sicurezza (SEC-3, SEC-5, SEC-6, SEC-13, SEC-17)
+
+**Limiti all'accesso.** Due livelli. Per indirizzo: il limitatore di Better Auth, acceso in ogni
+ambiente, con le finestre in `auth_rate_limits` (un'istruzione `INSERT … ON CONFLICT` conta e
+azzera insieme: niente lettura poi scrittura che si possa scavalcare in parallelo), largo
+(`SIGN_IN_RATE_LIMIT`, 30 al minuto) per una scuola dietro un solo NAT. Per account: il ponte
+(`apps/api/src/auth/routes.ts`) conta le password sbagliate per email scritta, che esista o no,
+in `auth_sign_in_failures`, e fa aspettare il doppio a ogni errore oltre la soglia della scuola.
+Soglia, attesa e chi avvisare sono parametri della scuola; chi è in più scuole ha la scelta più
+severa (`strictestLockout`). L'indirizzo è sempre `request.ip` di Fastify: il ponte toglie le
+intestazioni d'indirizzo del client e scrive solo quella, quindi Better Auth non ha bisogno di
+`trustedProxies` propri. `TRUST_PROXY` accetta un numero di passaggi o un elenco di indirizzi;
+`true` vale `1` (fidarsi di ogni passaggio era il difetto B9).
+
+**Sessioni.** Durata assoluta dall'accesso (`SESSION_MAX_HOURS`, 12) senza allungamento
+(`disableSessionRefresh`), così vale ovunque, anche su `get-session`. L'inattività è della scuola
+e la controlla `SchoolContextGuard`, che usa `auth_sessions.updated_at` come ultimo uso (scritto al
+più una volta al minuto): con il rinnovo di Better Auth spento nessun altro lo tocca. Le azioni
+delicate chiedono un accesso recente (`freshMinutes`) invece di una nuova autenticazione sul
+posto, che resta da fare. La presidenza chiude le sessioni di un membro con una funzione
+`SECURITY DEFINER` (`registro_revoke_member_sessions`), così la riga di `audit_log` sta nella
+stessa transazione.
+
+**Nome dell'autore.** Un trigger `BEFORE INSERT` su `messages` e `communications` scrive
+`author_name` dal nome della persona in quel momento, qualsiasi cosa dica l'insert, e nessun grant
+lo cambia: copre ogni percorso di scrittura, presente e futuro. Le righe di prima prendono il nome
+di oggi, l'unico noto.
+
+**Intestazioni.** L'API manda le sue a ogni risposta da un hook `onRequest` e `no-store` da un
+`onSend` quando la rotta non ha scelto. La webapp genera un nonce per richiesta in `apps/web/src/proxy.ts`
+(Next 16) e il layout radice aspetta la richiesta (`connection()`): ogni pagina si genera alla
+richiesta, il prezzo della CSP con nonce. Gli stili restano `unsafe-inline` perché i componenti
+usano l'attributo `style`, che un nonce non copre. HSTS lo chiede il proxy (la webapp lo manda
+anche da sé in produzione).
+
+**Scartato.** Il limite per account nella memoria del processo (non condiviso tra istanze); una
+tabella di contatori per scuola (il login avviene prima di sapere la scuola); copiare il nome
+dell'autore nel codice di ogni servizio (un percorso dimenticato lo perderebbe).

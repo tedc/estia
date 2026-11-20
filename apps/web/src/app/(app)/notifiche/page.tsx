@@ -17,6 +17,7 @@ import {
   NOTIFICATION_MODE_LABELS,
 } from '@/lib/format';
 import { PushDeviceBlock } from './push-device-block';
+import { SessionsBlock } from './sessions-block';
 
 /**
  * What the register tells me and how: for each kind of event, by email and by push, at once, in
@@ -96,6 +97,9 @@ export default function NotificationsPage() {
       </p>
       <div style={{ marginTop: 20, maxWidth: 720 }}>
         <PushDeviceBlock />
+      </div>
+      <div style={{ marginTop: 20, maxWidth: 720 }}>
+        <SessionsBlock />
       </div>
     </>
   );

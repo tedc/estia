@@ -28,7 +28,7 @@ import {
   newId,
   withinMessagingWindow,
 } from '@registro/domain';
-import { and, asc, desc, eq, inArray, isNull } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import {
   ADMIN_ROLES,
   classOfStudent,
@@ -45,6 +45,9 @@ import { badRequest, forbidden, notFound, unprocessable } from '../common/api-er
 import { guardedStudents } from '../common/guardians';
 import { familyOf, notify } from '../common/notify';
 import type { SchoolContext } from '../school-context/school-context';
+
+/** The author's name as it was when the act was written (SEC-6); older rows: today's name. */
+const AUTHOR_NAME = sql<string>`coalesce(${messages.authorName}, ${users.displayName})`;
 
 type Row = typeof conversations.$inferSelect;
 
@@ -225,7 +228,7 @@ export class MessagesService {
     return this.actions.read(ctx, async (tx) => {
       const conversation = await this.readable(tx, ctx, conversationId);
       const rows = await tx
-        .select({ m: messages, authorName: users.displayName })
+        .select({ m: messages, authorName: AUTHOR_NAME })
         .from(messages)
         .innerJoin(users, eq(users.id, messages.authorId))
         .where(eq(messages.conversationId, conversationId))

@@ -40,12 +40,14 @@ import {
   type NotificationKind,
   newId,
   normalizeTaxCode,
+  type Role,
   rolesWith,
 } from '@registro/domain';
 import { and, asc, eq, gte, inArray, isNotNull, isNull, lte, ne, or, sql } from 'drizzle-orm';
 import {
   ADMIN_ROLES,
   hasCapability,
+  PRESIDENZA_ROLES,
   requireAnyRole,
   STAFF_ADMIN_ROLES,
   STAFF_ROLES,
@@ -54,6 +56,7 @@ import {
 import { SchoolActions } from '../common/actions';
 import { badRequest, forbidden, notFound, unprocessable } from '../common/api-errors';
 import { AUTH_DATABASE, DATABASE } from '../common/tokens';
+import { requireRecentSignIn } from '../school-context/recent-sign-in';
 import type { SchoolContext } from '../school-context/school-context';
 
 /**
@@ -70,6 +73,13 @@ interface MemberAccount {
   /** A codice fiscale the school gave for a person found without one: bound by `bindTaxCode`. */
   taxCodeToBind: string | null;
 }
+
+/** The roles with powers over the school: presidenza, administration, office of the staff. */
+const POWER_ROLES: ReadonlySet<Role> = new Set([
+  ...PRESIDENZA_ROLES,
+  ...ADMIN_ROLES,
+  ...STAFF_ADMIN_ROLES,
+]);
 
 @Injectable()
 export class PeopleService {
@@ -182,6 +192,9 @@ export class PeopleService {
     const taxCode = input.taxCode ? normalizeTaxCode(input.taxCode) : null;
     if (input.taxCode && !taxCode)
       throw badRequest('invalid_tax_code', 'Codice fiscale non valido.');
+    // A role with powers over the school wants a recent sign-in (SEC-5).
+    if (POWER_ROLES.has(input.role))
+      await this.actions.read(ctx, (tx) => requireRecentSignIn(tx, ctx));
 
     const account = await this.findOrCreateUser({ ...input, taxCode });
     // Nobody gives a role to themselves but the principal, who answers for the whole school.
@@ -458,6 +471,7 @@ export class PeopleService {
     const membershipId = newId('membership');
     const lastDay = addDays(input.from, -1);
     await this.actions.write(ctx, async (tx) => {
+      await requireRecentSignIn(tx, ctx);
       const outgoing = await tx
         .select()
         .from(memberships)

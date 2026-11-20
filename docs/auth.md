@@ -96,10 +96,53 @@ l'area didattica non gestisce le assenze del personale.
   password), e non può chiudere fuori la sessione con cui la presidenza sta operando
   (`422 locks_yourself_out`). `GET /me` mostra i ruoli effettivi con le regole di ogni scuola
   (metodo e secondo fattore), come li applica `SchoolContextGuard`.
-- **La sessione sta solo nel cookie** (`better-auth.session_token`, `HttpOnly`): l'API toglie il
-  token dai corpi JSON di `/api/auth/*` (`token`, `session.token`; `withoutSessionToken` in
-  `apps/api/src/auth/routes.ts`). Un client che non è un browser (script, app) legge il cookie
-  dall'intestazione `set-cookie` del login e lo rimanda nell'intestazione `cookie`.
+- **La sessione sta solo nel cookie** (`better-auth.session_token`, `HttpOnly`, `Secure` in
+  produzione): l'API toglie ogni `token` dai corpi JSON di `/api/auth/*`, a qualsiasi profondità,
+  anche dentro gli elenchi (`withoutSessionToken` in `apps/api/src/auth/routes.ts`). Un client che
+  non è un browser (script, app) legge il cookie dall'intestazione `set-cookie` del login e lo
+  rimanda nell'intestazione `cookie`.
+- **Solo gli endpoint di Better Auth che servono** (SEC-6, `AUTH_ROUTES` in
+  `apps/api/src/auth/routes.ts`): `POST sign-in/email`, `POST sign-in/social` e `POST sign-in/oauth2`,
+  il ritorno `callback/{spid,cie}` (e `oauth2/callback/…`), `POST sign-out`, `GET get-session`,
+  `POST request-password-reset`, `GET reset-password/:token`, `POST reset-password`,
+  `POST change-password` (la propria password, scrivendo la vecchia), `GET error`,
+  e il secondo fattore (SEC-4): `POST two-factor/verify-totp`, `verify-backup-code`, `enable`,
+  `disable`, `get-totp-uri`, `generate-backup-codes`.
+  Tutto il resto (`update-user`, `list-sessions`, `change-email`, `delete-user`, …) risponde
+  `404 not_found`. Il nome mostrato lo cambia la segreteria (`POST members/:userId/display-name`
+  con `displayName` e `reason`, in `audit_log` come `member.display_name_change`); messaggi e
+  circolari tengono il nome dell'autore di quando sono stati scritti (`author_name`, fissato dal
+  database all'inserimento).
+- **Durata delle sessioni** (SEC-5): una sessione vale `SESSION_MAX_HOURS` ore dall'accesso (12),
+  usata o no, e non si allunga con l'uso (`disableSessionRefresh`). L'inattività che la chiude
+  prima è un parametro della scuola (`GET`/`POST school/session-settings`, `idleMinutes`, 60
+  all'inizio): `SchoolContextGuard` tiene l'ultimo uso in `auth_sessions.updated_at` (al minuto) e
+  oltre il limite chiude la sessione con `401 session_expired`. Le azioni delicate (metodi di
+  accesso della scuola, ruoli con poteri, passaggio di consegne della presidenza, e gli stessi
+  parametri delle sessioni, perché una sessione vecchia non allarghi prima `freshMinutes`) vogliono
+  un accesso degli ultimi `freshMinutes` (15): altrimenti `403 recent_sign_in_required`.
+- **Uscire da tutto** (SEC-5): una nuova password chiude ogni sessione aperta
+  (`revokeSessionsOnPasswordReset`); `GET me/sessions` elenca i miei dispositivi (senza token) e
+  `POST me/sessions/close` (`keepCurrent`) mi fa uscire da tutti o dagli altri; la presidenza
+  chiude tutte le sessioni di un membro con `POST members/:userId/sessions/close` (`reason`, in
+  `audit_log` come `member.sessions_close`, funzione `registro_revoke_member_sessions`); quando
+  finisce l'ultima iscrizione di una persona in ogni scuola, al primo uso le sue sessioni si
+  chiudono.
+- **Limiti ai tentativi** (SEC-3): Better Auth limita per indirizzo (`SIGN_IN_RATE_LIMIT` accessi
+  al minuto, e altrettante scelte della password dal link; 20 richieste di reset ogni 15 minuti; i codici del secondo fattore `SIGN_IN_RATE_LIMIT` al minuto per percorso) con le finestre in `auth_rate_limits`,
+  condivise da tutte le istanze; l'indirizzo è quello che vede Fastify dopo `TRUST_PROXY` (il ponte
+  toglie `X-Forwarded-For` e simili mandati dal client), gli IPv6 contano per /64. Ogni
+  controllo del ponte legge il percorso già normalizzato (`authPath`: `/./`, `/%2e/`, `/x/../`), lo
+  stesso che riceve Better Auth, e il limitatore pubblico legge la rotta trovata da Fastify, non
+  l'indirizzo scritto (`/%70ublic/…` conta come `/public/…`). In più un
+  contatore per account (`auth_sign_in_failures`, per email scritta, che esista o no): dopo
+  `lockoutThreshold` password sbagliate (5) l'account aspetta `lockoutSeconds` (60), il doppio a
+  ogni errore successivo, al massimo un giorno, da qualsiasi indirizzo (`429 sign_in_locked` con
+  `Retry-After`); la persona e i ruoli scelti dalla scuola (`lockoutNoticeRoles`, la segreteria
+  all'inizio) ricevono la notifica `sign_in_lockout`. Chi è in più scuole ha la scelta più severa.
+  Il tentativo si conta prima di provare la password, sotto il blocco della riga dell'account
+  (`SignInLockout.begin`): tentativi mandati tutti insieme non passano oltre la soglia; la password
+  giusta azzera il contatore, una risposta che non è né giusta né sbagliata restituisce il tentativo.
 
 ## Password: solo dall'invito (SEC-2)
 
@@ -284,3 +327,4 @@ strumento.
 | Recupero password via email                                                | oggi la password nuova arriva solo con un invito della scuola |
 | Spegnere il secondo fattore di chi ha perso telefono e codici               | oggi lo fa solo chi gestisce il database (SEC-4) |
 | Passkey (WebAuthn) come secondo fattore                                     | più comoda del TOTP; plugin a parte di Better Auth |
+| Nuova autenticazione sul posto per le azioni delicate                      | oggi si esce e si rientra (`recent_sign_in_required`) |

@@ -165,7 +165,7 @@ export default function PublicMadPage() {
           </div>
         </div>
       ) : unattached ? (
-        <form className="form" style={{ marginTop: 20 }} onSubmit={retryAttach}>
+        <form className="form" method="post" style={{ marginTop: 20 }} onSubmit={retryAttach}>
           {problem ? (
             <p className="callout" role="alert">
               {problem}
@@ -185,7 +185,7 @@ export default function PublicMadPage() {
           </button>
         </form>
       ) : (
-        <form className="form" style={{ marginTop: 20 }} onSubmit={submit}>
+        <form className="form" method="post" style={{ marginTop: 20 }} onSubmit={submit}>
           <fieldset className="field">
             <legend>Chi sei</legend>
             <div className="form-row">

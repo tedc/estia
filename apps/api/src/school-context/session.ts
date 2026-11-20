@@ -24,5 +24,8 @@ export async function requireSession(auth: Auth, request: FastifyRequest): Promi
         ? result.session.secondFactor
         : null,
     twoFactorEnabled: Boolean((result.user as { twoFactorEnabled?: unknown }).twoFactorEnabled),
+    sessionId: result.session.id,
+    signedInAt: new Date(result.session.createdAt),
+    lastUsedAt: new Date(result.session.updatedAt),
   };
 }

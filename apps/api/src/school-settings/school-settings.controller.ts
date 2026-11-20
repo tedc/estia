@@ -99,6 +99,8 @@ import {
   ScrutinySettingsSchema,
   type SecondFactorSettings,
   SecondFactorSettingsSchema,
+  type SessionSettings,
+  SessionSettingsSchema,
   type SignInSettings,
   SignInSettingsSchema,
   type StaffAbsenceSettings,
@@ -193,6 +195,7 @@ import {
   SCRUTINY,
   SCRUTINY_MINUTES,
   SECOND_FACTOR,
+  SESSION,
   STAFF_ABSENCES,
   STAFF_ATTENDANCE,
   STAFF_CERTIFICATES,
@@ -703,6 +706,21 @@ export class SchoolSettingsController {
     @Body(new ZodValidationPipe(ClientAccessSettingsSchema)) body: ClientAccessSettings,
   ) {
     return this.settings.updateCriteria(ctx, CLIENT_ACCESS, body);
+  }
+
+  /** Sessions and sign-in (SEC-3, SEC-5): inactivity, recent sign-in, wrong passwords. */
+  @Get('session-settings')
+  @ApiOkResponse({ schema: openApiSchema(SessionSettingsSchema) })
+  session(@CurrentSchool() ctx: SchoolContext) {
+    return this.settings.criteria(ctx, SESSION);
+  }
+
+  @Post('session-settings')
+  updateSession(
+    @CurrentSchool() ctx: SchoolContext,
+    @Body(new ZodValidationPipe(SessionSettingsSchema)) body: SessionSettings,
+  ) {
+    return this.settings.updateCriteria(ctx, SESSION, body);
   }
 
   /** What else the cover dashboard offers: anticipations, late entries, early exits (SUB-6). */

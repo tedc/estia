@@ -5342,8 +5342,8 @@ export interface Paths {
       body: never;
       response: {
         status: 'ok' | 'degraded' | (string & {});
-        version: string;
-        database: 'ok' | 'unreachable' | (string & {});
+        version?: string;
+        database?: 'ok' | 'unreachable' | (string & {});
       };
     };
   };
@@ -6184,7 +6184,7 @@ export interface Paths {
       query: Record<string, never>;
       body: never;
       response: Array<{
-        kind: 'grade' | 'absence' | 'note' | 'communication' | 'meeting' | 'consent_request' | 'message' | 'payment' | 'invitation' | 'appointment' | 'substitution' | 'staff_request' | 'staff_certificate' | 'plan_to_sign' | 'plan_deadline' | 'account_notice' | (string & {});
+        kind: 'grade' | 'absence' | 'note' | 'communication' | 'meeting' | 'consent_request' | 'message' | 'payment' | 'invitation' | 'appointment' | 'substitution' | 'staff_request' | 'staff_certificate' | 'plan_to_sign' | 'plan_deadline' | 'account_notice' | 'sign_in_lockout' | (string & {});
         channel: 'email' | 'push' | (string & {});
         mode: 'immediate' | 'digest' | 'off' | (string & {});
       }>;
@@ -6194,7 +6194,7 @@ export interface Paths {
       path: Record<string, never>;
       query: Record<string, never>;
       body: {
-        kind: 'grade' | 'absence' | 'note' | 'communication' | 'meeting' | 'consent_request' | 'message' | 'payment' | 'invitation' | 'appointment' | 'substitution' | 'staff_request' | 'staff_certificate' | 'plan_to_sign' | 'plan_deadline' | 'account_notice';
+        kind: 'grade' | 'absence' | 'note' | 'communication' | 'meeting' | 'consent_request' | 'message' | 'payment' | 'invitation' | 'appointment' | 'substitution' | 'staff_request' | 'staff_certificate' | 'plan_to_sign' | 'plan_deadline' | 'account_notice' | 'sign_in_lockout';
         channel: 'email' | 'push';
         mode: 'immediate' | 'digest' | 'off';
       };
@@ -6209,7 +6209,7 @@ export interface Paths {
       body: never;
       response: Array<{
         id: string;
-        kind: 'grade' | 'absence' | 'note' | 'communication' | 'meeting' | 'consent_request' | 'message' | 'payment' | 'invitation' | 'appointment' | 'substitution' | 'staff_request' | 'staff_certificate' | 'plan_to_sign' | 'plan_deadline' | 'account_notice' | (string & {});
+        kind: 'grade' | 'absence' | 'note' | 'communication' | 'meeting' | 'consent_request' | 'message' | 'payment' | 'invitation' | 'appointment' | 'substitution' | 'staff_request' | 'staff_certificate' | 'plan_to_sign' | 'plan_deadline' | 'account_notice' | 'sign_in_lockout' | (string & {});
         channel: 'email' | 'push' | (string & {});
         targetId: string;
         studentId: string | null;
@@ -6330,6 +6330,36 @@ export interface Paths {
       };
       response: {
         qrRows: Array<string>;
+      };
+    };
+  };
+  '/me/sessions': {
+    get: {
+      operationId: 'MySessionsController_list';
+      path: Record<string, never>;
+      query: Record<string, never>;
+      body: never;
+      response: Array<{
+        id: string;
+        signInMethod: string;
+        signedInAt: string;
+        lastUsedAt: string;
+        expiresAt: string;
+        userAgent: string | null;
+        current: boolean;
+      }>;
+    };
+  };
+  '/me/sessions/close': {
+    post: {
+      operationId: 'MySessionsController_close';
+      path: Record<string, never>;
+      query: Record<string, never>;
+      body: {
+        keepCurrent?: boolean;
+      };
+      response: {
+        closed: number;
       };
     };
   };
@@ -6722,6 +6752,35 @@ export interface Paths {
       };
       response: {
         invited: Array<string>;
+      };
+    };
+  };
+  '/members/{userId}/display-name': {
+    post: {
+      operationId: 'MemberAccountController_setDisplayName';
+      path: {
+        userId: string;
+      };
+      query: Record<string, never>;
+      body: {
+        displayName: string;
+        reason: string;
+      };
+      response: unknown;
+    };
+  };
+  '/members/{userId}/sessions/close': {
+    post: {
+      operationId: 'MemberAccountController_closeSessions';
+      path: {
+        userId: string;
+      };
+      query: Record<string, never>;
+      body: {
+        reason: string;
+      };
+      response: {
+        closed: number;
       };
     };
   };
@@ -9584,7 +9643,7 @@ export interface Paths {
       query: Record<string, never>;
       body: never;
       response: Array<{
-        kind: 'grade' | 'absence' | 'note' | 'communication' | 'meeting' | 'consent_request' | 'message' | 'payment' | 'invitation' | 'appointment' | 'substitution' | 'staff_request' | 'staff_certificate' | 'plan_to_sign' | 'plan_deadline' | 'account_notice' | (string & {});
+        kind: 'grade' | 'absence' | 'note' | 'communication' | 'meeting' | 'consent_request' | 'message' | 'payment' | 'invitation' | 'appointment' | 'substitution' | 'staff_request' | 'staff_certificate' | 'plan_to_sign' | 'plan_deadline' | 'account_notice' | 'sign_in_lockout' | (string & {});
         channel: 'email' | 'push' | (string & {});
         mode: 'immediate' | 'digest' | 'off' | (string & {});
         registerMode: 'immediate' | 'digest' | 'off' | (string & {});
@@ -9596,7 +9655,7 @@ export interface Paths {
       query: Record<string, never>;
       body: {
         defaults: Array<{
-          kind: 'grade' | 'absence' | 'note' | 'communication' | 'meeting' | 'consent_request' | 'message' | 'payment' | 'appointment' | 'substitution' | 'staff_request' | 'staff_certificate' | 'plan_to_sign' | 'plan_deadline';
+          kind: 'grade' | 'absence' | 'note' | 'communication' | 'meeting' | 'consent_request' | 'message' | 'payment' | 'appointment' | 'substitution' | 'staff_request' | 'staff_certificate' | 'plan_to_sign' | 'plan_deadline' | 'sign_in_lockout';
           channel: 'email' | 'push';
           mode: 'immediate' | 'digest' | 'off';
         }>;
@@ -10119,6 +10178,34 @@ export interface Paths {
       body: {
         requiredFor: Array<'principal' | 'vice_principal' | 'teacher' | 'class_coordinator' | 'secretary' | 'guardian' | 'student' | 'ds_collaborator' | 'dsga' | 'admin_assistant_students' | 'admin_assistant_staff' | 'technical_assistant' | 'school_assistant' | 'digital_animator' | 'civics_referent' | 'inclusion_referent' | 'pcto_referent'>;
         defaultFor?: Array<'principal' | 'vice_principal' | 'teacher' | 'class_coordinator' | 'secretary' | 'guardian' | 'student' | 'ds_collaborator' | 'dsga' | 'admin_assistant_students' | 'admin_assistant_staff' | 'technical_assistant' | 'school_assistant' | 'digital_animator' | 'civics_referent' | 'inclusion_referent' | 'pcto_referent'>;
+      };
+      response: unknown;
+    };
+  };
+  '/school/session-settings': {
+    get: {
+      operationId: 'SchoolSettingsController_session';
+      path: Record<string, never>;
+      query: Record<string, never>;
+      body: never;
+      response: {
+        idleMinutes: number;
+        freshMinutes: number;
+        lockoutThreshold: number;
+        lockoutSeconds: number;
+        lockoutNoticeRoles: Array<'principal' | 'vice_principal' | 'teacher' | 'class_coordinator' | 'secretary' | 'guardian' | 'student' | 'ds_collaborator' | 'dsga' | 'admin_assistant_students' | 'admin_assistant_staff' | 'technical_assistant' | 'school_assistant' | 'digital_animator' | 'civics_referent' | 'inclusion_referent' | 'pcto_referent' | (string & {})>;
+      };
+    };
+    post: {
+      operationId: 'SchoolSettingsController_updateSession';
+      path: Record<string, never>;
+      query: Record<string, never>;
+      body: {
+        idleMinutes: number;
+        freshMinutes: number;
+        lockoutThreshold: number;
+        lockoutSeconds: number;
+        lockoutNoticeRoles: Array<'principal' | 'vice_principal' | 'teacher' | 'class_coordinator' | 'secretary' | 'guardian' | 'student' | 'ds_collaborator' | 'dsga' | 'admin_assistant_students' | 'admin_assistant_staff' | 'technical_assistant' | 'school_assistant' | 'digital_animator' | 'civics_referent' | 'inclusion_referent' | 'pcto_referent'>;
       };
       response: unknown;
     };

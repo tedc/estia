@@ -135,6 +135,9 @@ describe.skipIf(!HAS_TEST_DATABASE)('second factor for the personnel', () => {
     ).toEqual({ queued: false });
     expect((await audited('second_factor.enrollment_link')).length).toBe(1);
     await followInvitation(office.userId, PASSWORD);
+    // Choosing the password from the link closes every session (SEC-5): the stale one is reopened.
+    expect((await schoolContext(stale)).statusCode).toBe(401);
+    stale = await passwordSession(h, office.email, PASSWORD, { secondFactor: false });
   });
 
   it('keeps the office roles out of a password session without the second factor', async () => {

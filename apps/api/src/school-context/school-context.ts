@@ -9,6 +9,8 @@ export interface SchoolContext {
   signInMethod: SignInMethod;
   roles: Role[];
   effectiveRoles: Role[];
+  /** When the person signed in, for the actions that want a recent sign-in (SEC-5). */
+  signedInAt?: Date;
 }
 
 export interface SessionInfo {
@@ -20,4 +22,8 @@ export interface SessionInfo {
   secondFactor: SecondFactor | null;
   /** Whether the person has an authenticator app turned on. */
   twoFactorEnabled: boolean;
+  /** The session of the request (never its token), its sign-in and its last use (SEC-5). */
+  sessionId: string;
+  signedInAt: Date;
+  lastUsedAt: Date;
 }

@@ -44,6 +44,7 @@ export * from './safety';
 export * from './school-settings';
 export * from './scrutiny';
 export * from './secretariat';
+export * from './sessions';
 export * from './staff';
 export * from './staff-attendance';
 export * from './staff-certificates';

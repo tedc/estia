@@ -9,7 +9,7 @@ import {
   seedSchool,
   type TestDatabases,
 } from '../test/database';
-import { conversations, messageReports, messages } from './schema';
+import { conversations, messageReports, messages, users } from './schema';
 import { withTenant } from './tenant';
 
 describe.skipIf(!HAS_TEST_DATABASE)('messages', () => {
@@ -83,5 +83,53 @@ describe.skipIf(!HAS_TEST_DATABASE)('messages', () => {
           .values({ ...conversation, id: newId('conversation'), studentId: b.student.id }),
       ),
     ).toMatch(/foreign key/);
+  });
+
+  it('fixes the author name when the message is sent, whatever the insert says (SEC-6)', async () => {
+    const conversation = {
+      id: newId('conversation'),
+      schoolId: a.school.id,
+      studentId: a.student.id,
+      staffId: a.teacher.id,
+      subject: 'Nome',
+      openedBy: a.teacher.id,
+    };
+    await run((tx) => tx.insert(conversations).values(conversation));
+    const id = newId('message');
+    const [author] = await dbs.owner
+      .select({ name: users.displayName })
+      .from(users)
+      .where(eq(users.id, a.teacher.id));
+    await withTenant(dbs.app.db, a.school.id, (tx) =>
+      tx.insert(messages).values({
+        id,
+        schoolId: a.school.id,
+        conversationId: conversation.id,
+        authorId: a.teacher.id,
+        authorName: 'Il Dirigente',
+        body: 'Buongiorno',
+      }),
+    );
+    const stored = async () =>
+      (
+        await dbs.owner
+          .select({ name: messages.authorName })
+          .from(messages)
+          .where(eq(messages.id, id))
+      )[0]?.name;
+    expect(await stored()).toBe(author?.name);
+    await withTenant(dbs.app.db, a.school.id, (tx) =>
+      tx.update(users).set({ displayName: 'Nome nuovo' }).where(eq(users.id, a.teacher.id)),
+    );
+    expect(await stored()).toBe(author?.name);
+    expect(
+      await run((tx) =>
+        tx.update(messages).set({ authorName: 'altro' }).where(eq(messages.id, id)),
+      ),
+    ).toMatch(/permission denied/);
+    await dbs.owner
+      .update(users)
+      .set({ displayName: author?.name ?? '' })
+      .where(eq(users.id, a.teacher.id));
   });
 });

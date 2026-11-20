@@ -94,3 +94,25 @@ export const authTwoFactors = pgTable('auth_two_factors', {
   lockedUntil: timestamp('locked_until', { withTimezone: true }),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 });
+
+/**
+ * The windows of Better Auth's limit per address (SEC-3), in the database so every API instance
+ * shares them: one row per address and path, counted and reset in one statement
+ * (apps/api/src/auth/rate-limit-storage.ts).
+ */
+export const authRateLimits = pgTable('auth_rate_limits', {
+  key: text('key').primaryKey(),
+  count: integer('count').notNull(),
+  windowStartedAt: timestamp('window_started_at', { withTimezone: true }).notNull(),
+});
+
+/**
+ * Failed passwords per account (SEC-3), by the email typed, whether a person has it or not: the
+ * same answer for both. The wait grows with the failures and is the same from any address.
+ */
+export const authSignInFailures = pgTable('auth_sign_in_failures', {
+  email: text('email').primaryKey(),
+  failures: integer('failures').notNull(),
+  lastFailedAt: timestamp('last_failed_at', { withTimezone: true }).notNull(),
+  lockedUntil: timestamp('locked_until', { withTimezone: true }),
+});

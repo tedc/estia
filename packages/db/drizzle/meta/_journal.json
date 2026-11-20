@@ -2045,6 +2045,20 @@
       "when": 1795182264301,
       "tag": "0291_sec_identity_grants",
       "breakpoints": true
+    },
+    {
+      "idx": 292,
+      "version": "7",
+      "when": 1795199854354,
+      "tag": "0292_sec_session",
+      "breakpoints": true
+    },
+    {
+      "idx": 293,
+      "version": "7",
+      "when": 1795199886653,
+      "tag": "0293_sec_session_rls",
+      "breakpoints": true
     }
   ]
 }

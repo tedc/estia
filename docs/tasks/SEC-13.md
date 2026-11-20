@@ -31,3 +31,17 @@ Fatto quando:
 3. Il modulo di `/accedi` ha `method="post"` e il pulsante resta disattivo finché la pagina non è pronta;
    un eventuale parametro `password` nell'indirizzo viene tolto al caricamento.
 4. `docs/deploy.md` chiede HSTS al proxy.
+
+## Stato (20/11, gruppo «session»)
+
+1. Fatto: `apps/web/src/proxy.ts` con nonce per richiesta e `apps/web/src/lib/security-headers.ts`;
+   il layout radice aspetta la richiesta (`connection()`); `poweredByHeader: false`.
+2. Fatto: `apps/api/src/common/security-headers.ts` e `no-store` in `apps/api/src/main.ts`.
+3. Fatto: `/accedi`, `/scegli-password` e i moduli della MAD con `method="post"`; i pulsanti di
+   `/accedi` e `/scegli-password` restano spenti finché React non è pronto; `email`, `password` e
+   `repeat` tolti dall'indirizzo al caricamento (`apps/web/src/components/use-hydrated.ts`).
+4. Fatto: `docs/deploy.md` chiede HSTS al proxy.
+
+Test: `apps/web/src/lib/security-headers.test.ts`, `apps/web/e2e/security.e2e.ts`,
+`apps/api/src/common/security-headers.e2e.test.ts`. Resta all'umano: `curl -sI` sull'installazione
+vera.

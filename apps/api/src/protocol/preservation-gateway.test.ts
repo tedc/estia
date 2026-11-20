@@ -1,16 +1,11 @@
 import { describe, expect, it } from 'vitest';
+import { MINIMAL_ENV, PRODUCTION_ENV } from '../../test/config';
 import { loadConfig } from '../config';
 import {
   createPreservationGateway,
   FakePreservationGateway,
   NoPreservationGateway,
 } from './preservation-gateway';
-
-const MINIMAL = {
-  DATABASE_URL: 'postgres://u:p@localhost:5432/registro',
-  AUTH_DATABASE_URL: 'postgres://a:p@localhost:5432/registro',
-  AUTH_SECRET: 'x'.repeat(32),
-};
 
 const pkg = {
   reference: 'pcs_test',
@@ -34,10 +29,12 @@ describe('the conservatore of the daily register', () => {
   });
 
   it('none in production: nothing is sent, the office records its own deliveries', async () => {
-    const gateway = createPreservationGateway(loadConfig({ ...MINIMAL, NODE_ENV: 'production' }));
+    const gateway = createPreservationGateway(loadConfig(PRODUCTION_ENV));
     expect(gateway).toBeInstanceOf(NoPreservationGateway);
     expect(gateway.available).toBe(false);
     expect((await gateway.send(pkg)).accepted).toBe(false);
-    expect(createPreservationGateway(loadConfig(MINIMAL))).toBeInstanceOf(FakePreservationGateway);
+    expect(createPreservationGateway(loadConfig(MINIMAL_ENV))).toBeInstanceOf(
+      FakePreservationGateway,
+    );
   });
 });

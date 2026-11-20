@@ -44,6 +44,9 @@ export async function startHarness(
       ATTACHMENT_MAX_BYTES: String(64 * 1024),
       // Quiet tests: request lines only where a test asks for them.
       LOG_LEVEL: options.logLevel ?? 'warn',
+      // Every test file signs in from 127.0.0.1 against one database: the limit per address is
+      // tried by its own test (src/auth/sign-in-limits.e2e.test.ts).
+      SIGN_IN_RATE_LIMIT: '100000',
       ...options.env,
     }),
     { logSink: options.logSink },

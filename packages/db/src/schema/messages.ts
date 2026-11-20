@@ -39,6 +39,9 @@ export const messages = pgTable(
     authorId: text('author_id')
       .notNull()
       .references(() => users.id),
+    // The author's name when the message was sent (SEC-6): set by the database at insert, never
+    // changed; a later change of the name does not rewrite what was sent.
+    authorName: text('author_name'),
     body: text('body').notNull(),
   },
   (t) => [
