@@ -272,6 +272,7 @@ export default function ClassesPage() {
         <NewClassDialog
           yearLabel={year.label}
           levels={multiLevel ? levels : null}
+          onlyLevel={multiLevel ? null : (levels[0] ?? null)}
           courses={data.courses}
           campuses={data.campuses}
           onClose={() => setDialog(null)}
@@ -505,6 +506,7 @@ type ClassBody = {
 function NewClassDialog({
   yearLabel,
   levels,
+  onlyLevel,
   courses,
   campuses,
   onClose,
@@ -512,13 +514,15 @@ function NewClassDialog({
 }: {
   yearLabel: string;
   levels: string[] | null;
+  /** The only school level of the school, when it has one: an infanzia alone has no year. */
+  onlyLevel: string | null;
   courses: { id: string; name: string }[];
   campuses: { id: string; name: string; schoolLevel: string | null }[];
   onClose: () => void;
   onSave: (body: ClassBody) => void;
 }) {
   const [schoolLevel, setSchoolLevel] = useState(levels?.[0] ?? '');
-  const noYear = levels !== null && schoolLevel === 'infanzia';
+  const noYear = (levels ? schoolLevel : onlyLevel) === 'infanzia';
   return (
     <Dialog title={`Nuova classe, ${yearLabel}`} onClose={onClose}>
       <form
