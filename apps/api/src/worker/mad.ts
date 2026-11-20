@@ -345,8 +345,15 @@ export async function sweepOrphanMadCurricula(
         );
         orphans.push(...keys.filter((k) => !kept.has(k)));
       }
-      if (orphans.length === 0) return;
-      for (const key of orphans) await storage.delete(key);
+      // A storage that stops answering midway must not lose the audit of what it did delete:
+      // the keys it refused stay for the next sweep.
+      const gone: string[] = [];
+      for (const key of orphans)
+        await storage.delete(key).then(
+          () => gone.push(key),
+          () => undefined,
+        );
+      if (gone.length === 0) return;
       await tx.insert(auditLog).values({
         id: newId('audit'),
         schoolId: schoolId as Id<'school'>,
@@ -354,9 +361,9 @@ export async function sweepOrphanMadCurricula(
         actorKind: 'system',
         action: 'mad.curriculum_orphans_delete',
         targetId: schoolId,
-        details: { deleted: orphans.length, storageKeys: orphans },
+        details: { deleted: gone.length, storageKeys: gone },
       });
-      deleted += orphans.length;
+      deleted += gone.length;
     });
   }
   return { deleted };

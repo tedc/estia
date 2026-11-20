@@ -55,7 +55,12 @@ Stato (20/11, gruppo «mad»):
    entrambe, `duplicateTaxCode` nell'elenco (etichetta «Codice fiscale doppio»), e l'indirizzo
    precedente riceve l'email `tax_code_reused`, senza l'altro indirizzo né il nome.
 
-Test: `apps/api/src/staff-hiring/mad-sec-12.e2e.test.ts` (8), `storage.test.ts`, `mad.test.ts`.
+Revisione (20/11): l'indirizzo precedente riceve al più un avviso `tax_code_reused` al giorno per
+offerta, anche se molti indirizzi riusano il codice fiscale; la pulizia degli orfani registra in
+`audit_log` i file che ha davvero cancellato anche se lo storage si ferma a metà (gli altri al
+giro dopo).
+
+Test: `apps/api/src/staff-hiring/mad-sec-12.e2e.test.ts` (10), `storage.test.ts`, `mad.test.ts`.
 
 Aperto: con il tetto delle protocollazioni raggiunto la conferma risponde «riprova domani»; se la
 scadenza della conferma (`confirmHours`) passa prima, l'offerta decade e la persona deve

@@ -99,8 +99,10 @@ l'area didattica non gestisce le assenze del personale.
   dall'intestazione `set-cookie` del login e lo rimanda nell'intestazione `cookie`.
 - **Uscire spegne le notifiche push del dispositivo** (SEC-20): prima di chiudere la sessione la
   webapp legge l'iscrizione push del browser, chiama `POST /me/push-subscriptions/remove` con il
-  suo endpoint e poi `unsubscribe()` (`apps/web/src/lib/push-device.ts`); senza iscrizione, o se
-  la chiamata non risponde in 3 secondi, esce come prima. Un tablet di famiglia o un PC di
+  suo endpoint e poi `unsubscribe()` (`apps/web/src/lib/push-device.ts`). Il browser si disiscrive
+  anche se il registro non risponde (offline, errore, oltre 3 secondi): il servizio push dimentica
+  l'endpoint e il primo invio del registro, con 404/410, chiude l'iscrizione anche lì. Senza
+  iscrizione esce come prima; ogni passo rinuncia dopo 3 secondi. Un tablet di famiglia o un PC di
   laboratorio non riceve più le notifiche di chi è uscito. Chi non ha più un'iscrizione in vigore
   nella scuola (`memberships`, le stesse date di `SchoolContextGuard`) non riceve push: alla prima
   che gli spetterebbe il worker revoca i suoi browser con `revoked_reason = 'access_ended'`.

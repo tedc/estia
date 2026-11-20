@@ -27,8 +27,10 @@ Stato (20/11, gruppo «mad»):
 
 1. Fatto: `forgetPushOnThisDevice` (`apps/web/src/lib/push-device.ts`), chiamata da `signOut` in
    `apps/web/src/components/shell.tsx`: prima `POST /me/push-subscriptions/remove`, poi
-   `unsubscribe()`; senza iscrizione, con un errore o dopo 3 secondi esce come prima. Test
-   unitario `apps/web/src/lib/push-device.test.ts`.
+   `unsubscribe()`; senza iscrizione, con un errore o dopo 3 secondi esce come prima. Revisione
+   (20/11): il browser si disiscrive anche quando il registro non risponde (prima un PC di
+   laboratorio offline restava iscritto); ogni passo ha il suo tempo massimo. Test unitario
+   `apps/web/src/lib/push-device.test.ts`.
 2. Fatto nel worker: `tenantPushStore().live` controlla che la persona abbia un'iscrizione in
    vigore nella scuola (le date di `SchoolContextGuard`); se non ce l'ha revoca i suoi browser con
    `revoked_reason = 'access_ended'` (migrazione 0289) e non manda nulla. Copre anche le

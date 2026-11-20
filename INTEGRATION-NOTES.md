@@ -61,6 +61,17 @@ local placeholder `{}` (gitignored, not committed) let `pnpm check` pass.
 - `apps/api/src/storage/storage.test.ts` (+2), `packages/domain/src/mad.test.ts` (+3),
   `apps/web/src/lib/push-device.test.ts` (new, 3).
 
+## Adversarial review (20/11, second agent)
+
+- SEC-20: `forgetPushOnThisDevice` now calls `unsubscribe()` even when the register call fails or
+  times out (before, an offline lab PC stayed subscribed); each step has its own timeout and the
+  timer is cleared. `push-device.test.ts` now 4 tests.
+- SEC-12: at most one `tax_code_reused` mail per earlier offer per Italian day (many addresses
+  reusing one codice fiscale could flood the earlier address, up to the protocol cap).
+- SEC-12: `sweepOrphanMadCurricula` audits only the keys it deleted and keeps going when a delete
+  fails (before, a failure midway rolled back the audit of files already gone).
+- Two new e2e tests in `mad-sec-12.e2e.test.ts` (10 total). The integrator fixed the second one: the sweep visits only schools with an offer, so the test submits one first.
+
 ## Not done (in the cards)
 
 - SEC-12: confirmation refused at the protocol cap may lapse past `confirmHours` (school choice).

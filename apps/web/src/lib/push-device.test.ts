@@ -38,14 +38,24 @@ describe('signing out ends the push of this browser (SEC-20)', () => {
     expect(calls).toEqual([]);
   });
 
-  it('never blocks signing out: an error or a slow register gives up', async () => {
-    const { b, state } = browser('https://fcm.googleapis.com/fcm/send/abc');
+  it('never blocks signing out, and the browser forgets the subscription even offline', async () => {
+    const offline = browser('https://fcm.googleapis.com/fcm/send/abc');
     expect(
       await forgetPushOnThisDevice(async () => {
         throw new Error('offline');
-      }, b),
+      }, offline.b),
     ).toBe('failed');
-    expect(state.unsubscribed).toBe(false);
-    expect(await forgetPushOnThisDevice(() => new Promise(() => undefined), b, 10)).toBe('failed');
+    // A laboratory PC without network still stops getting the previous person's pushes.
+    expect(offline.state.unsubscribed).toBe(true);
+    const slow = browser('https://fcm.googleapis.com/fcm/send/abc');
+    expect(await forgetPushOnThisDevice(() => new Promise(() => undefined), slow.b, 10)).toBe(
+      'failed',
+    );
+    expect(slow.state.unsubscribed).toBe(true);
+  });
+
+  it('gives up on a browser that never answers', async () => {
+    const stuck: PushBrowser = { current: () => new Promise(() => undefined) };
+    expect(await forgetPushOnThisDevice(async () => undefined, stuck, 10)).toBe('failed');
   });
 });

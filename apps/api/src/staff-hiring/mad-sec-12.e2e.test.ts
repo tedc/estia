@@ -11,7 +11,7 @@ import { newId } from '@registro/domain';
 import { and, eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { APP_URL, HAS_TEST_DATABASE, type Harness, startHarness } from '../../test/harness';
-import { addMember, type Client, error, type SchoolFixture, setUpSchool } from '../../test/school';
+import { addMember, type Client, error, setUpSchool } from '../../test/school';
 import { STORAGE } from '../common/tokens';
 import type { FileStorage } from '../storage/storage';
 import { deliverMadMails, eraseDueMad, sweepOrphanMadCurricula } from '../worker/mad';
@@ -190,6 +190,24 @@ describe.skipIf(!HAS_TEST_DATABASE)('public MAD form: files, duplicates, caps', 
     ]);
   });
 
+  it('the earlier address is told once a day, however many addresses reuse its codice fiscale', async () => {
+    const f = await openSchool();
+    const cf = taxCode();
+    const first = await f.submit({ taxCode: cf });
+    await f.upload(first.id, first.uploadKey);
+    expect((await f.confirm(first.id)).statusCode).toBe(201);
+    for (const name of ['Seconda', 'Terza', 'Quarta']) {
+      const other = await f.submit({ taxCode: cf, givenName: name });
+      await f.upload(other.id, other.uploadKey);
+      expect((await f.confirm(other.id)).statusCode).toBe(201);
+    }
+    await deliverMadMails(app.db, mailer, SITE, { onlySchools: [f.s.schoolId] });
+    const notices = outbox.filter(
+      (m) => m.to === first.body.email && m.subject.includes('codice fiscale'),
+    );
+    expect(notices).toHaveLength(1);
+  });
+
   it('beyond the school’s daily caps the form refuses, and the office is told once', async () => {
     const f = await openSchool({ dailySubmissions: 2, dailyUploadKb: 30, curriculumMaxKb: 20 });
     const form = (await h.app.inject({ method: 'GET', url: f.base })).json();
@@ -277,5 +295,38 @@ describe.skipIf(!HAS_TEST_DATABASE)('public MAD form: files, duplicates, caps', 
     await expect(storage.get(orphan)).rejects.toThrow();
     for (const key of [kept, fresh, attachment])
       expect((await storage.get(key)).length).toBeGreaterThan(0);
+  });
+
+  it('a storage failing midway keeps the audit of what the sweep did delete', async () => {
+    const f = await openSchool();
+    // The sweep visits only schools with an offer (`registro_schools_with_mad()`).
+    await f.submit();
+    const keys = [0, 1].map(() => `${f.s.schoolId}/${newId('madApplication')}`);
+    for (const key of keys) await storage.put(key, pdf(), 'application/pdf');
+    const dir = (h.app.get(STORAGE) as unknown as { root: string }).root;
+    const old = new Date(Date.now() - 2 * 3_600_000);
+    for (const key of keys) await utimes(join(dir, key), old, old);
+    const [refused] = keys.slice().sort().reverse();
+    const flaky: FileStorage = {
+      put: (k, b, t) => storage.put(k, b, t),
+      get: (k) => storage.get(k),
+      list: (p) => storage.list(p),
+      delete: (k) => (k === refused ? Promise.reject(new Error('down')) : storage.delete(k)),
+    };
+    const swept = await sweepOrphanMadCurricula(app.db, flaky, { onlySchools: [f.s.schoolId] });
+    expect(swept.deleted).toBe(1);
+    const [audit] = await h.owner.db
+      .select()
+      .from(auditLog)
+      .where(
+        and(
+          eq(auditLog.schoolId, f.s.schoolId),
+          eq(auditLog.action, 'mad.curriculum_orphans_delete'),
+        ),
+      );
+    expect((audit?.details as { storageKeys?: string[] } | undefined)?.storageKeys).toEqual(
+      keys.filter((k) => k !== refused),
+    );
+    expect((await storage.get(refused as string)).length).toBeGreaterThan(0);
   });
 });

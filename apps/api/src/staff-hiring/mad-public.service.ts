@@ -411,9 +411,31 @@ export class MadPublicService {
         .where(
           and(earlier, ne(madApplications.email, a.email), isNull(madApplications.cancelledAt)),
         );
-      if (others.length)
+      // One notice per offer and day: many addresses reusing a codice fiscale never turn the
+      // school's mail into a flood towards the earlier address (it is told, the office sees all).
+      const toldToday = new Set(
+        others.length
+          ? (
+              await tx
+                .select({ id: madMails.applicationId })
+                .from(madMails)
+                .where(
+                  and(
+                    eq(madMails.kind, 'tax_code_reused'),
+                    inArray(
+                      madMails.applicationId,
+                      others.map((o) => o.id),
+                    ),
+                    gte(madMails.createdAt, startOfItalianDay),
+                  ),
+                )
+            ).map((m) => m.id)
+          : [],
+      );
+      const toTell = others.filter((o) => !toldToday.has(o.id));
+      if (toTell.length)
         await tx.insert(madMails).values(
-          others.map((o) => ({
+          toTell.map((o) => ({
             id: newId('madMail'),
             schoolId: school.id,
             applicationId: o.id,
