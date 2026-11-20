@@ -70,4 +70,23 @@ number. `0290` must run after `0289` (the functions read the new columns).
   pending invitation read the account's email and name; hiring by tax code; re-inviting after a
   decline hits `memberships_role_unique`.
 - SEC-9: `listGrades` has the same undated enrollment join; other per-class reads to review day by day.
-- SEC-14: clock-in imports from the reader file accept the importer's own rows; own staff absences.
+- SEC-14: own staff absences; `recovered` hour-bank rows written with a substitution.
+
+## Adversarial review (20/11, second agent)
+
+Fixed in a separate commit on this branch:
+
+- SEC-14: `POST staff-attendance/clock-ins/batch` takes a `userId`, so the office recorded its own
+  clock-ins through it (and through a crafted reader file): the importer's own rows are now line
+  errors unless `selfRecording`. The DSGA, a writer of the staff-attendance rules, could switch
+  `selfRecording` on for themselves: the field is now restricted to the presidenza
+  (`CriteriaGroup.restricted`, a new optional key checked in `SchoolSettingsService.updateCriteria`).
+- SEC-8: the password was hashed only for a new account, so the answer time of `POST /members` with
+  a password told whether the email existed: it is hashed first. `notify()` no longer queues mail
+  or push for a person whose only roles in the school are pending invitations (they stay among the
+  recipients and in `recipientCount`, which would otherwise be an oracle); the teachers' import does
+  not send the set-password link to an invited account; the client token guard counts only roles in
+  force.
+- **Residual, high:** the identity oracle of SEC-8 is still reachable through any list that reads
+  `users.displayName` (about forty services): add the email with a probe name, read it in another
+  list. Written at the top of the open items of `docs/tasks/SEC-8.md`.

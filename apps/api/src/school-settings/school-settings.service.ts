@@ -5,7 +5,7 @@ import { DEFAULT_SIGN_IN_POLICY, effectiveRoles, schoolSignInPolicy } from '@reg
 import { eq } from 'drizzle-orm';
 import { PRESIDENZA_ROLES, requireAnyRole, STAFF_ROLES } from '../common/access';
 import { SchoolActions } from '../common/actions';
-import { unprocessable } from '../common/api-errors';
+import { forbidden, unprocessable } from '../common/api-errors';
 import type { SchoolContext } from '../school-context/school-context';
 import { type CriteriaGroup, schoolOf } from './criteria';
 
@@ -33,6 +33,7 @@ export class SchoolSettingsService {
     requireAnyRole(ctx, group.writers ?? PRESIDENZA_ROLES);
     group.check?.(input);
     return this.actions.write(ctx, async (tx) => {
+      await requireRestrictedFields(tx, ctx, group, input);
       await group.verify?.(tx, input);
       await tx.update(schools).set(group.write(input)).where(eq(schools.id, ctx.schoolId));
       return {
@@ -112,4 +113,23 @@ export async function signInSettingsOf(tx: TenantTransaction): Promise<SignInSet
 export async function gradeSettingsOf(tx: TenantTransaction): Promise<GradeSettings> {
   const [school] = await tx.select({ passMark: schools.passMark }).from(schools);
   return { passMark: school ? Number(school.passMark) : 6 };
+}
+
+/** A restricted field of the group (`CriteriaGroup.restricted`) changes only by its roles. */
+async function requireRestrictedFields<T>(
+  tx: TenantTransaction,
+  ctx: SchoolContext,
+  group: CriteriaGroup<T>,
+  input: T,
+): Promise<void> {
+  const restricted = Object.entries(group.restricted ?? {}) as [keyof T, readonly string[]][];
+  if (restricted.length === 0) return;
+  const school = await schoolOf(tx);
+  if (!school) return;
+  const current = group.read(school);
+  for (const [field, roles] of restricted) {
+    if (input[field] === undefined || input[field] === current[field]) continue;
+    if (!ctx.effectiveRoles.some((r) => roles.includes(r)))
+      throw forbidden('role_required', 'Questa scelta la cambia la presidenza.');
+  }
 }

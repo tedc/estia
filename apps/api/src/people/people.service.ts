@@ -589,13 +589,15 @@ export class PeopleService {
   private async findOrCreateUser(
     input: Omit<AddMember, 'taxCode'> & { taxCode: string | null },
   ): Promise<{ id: Id<'user'>; created: boolean }> {
+    // Hashed before the lookup, whether the account exists or not: the time of the answer must not
+    // tell this school that it existed (SEC-8). The hash of an existing account is thrown away.
+    const passwordHash = input.password ? await hashPassword(input.password) : null;
     const [existing] = await this.authDb
       .select({ id: users.id })
       .from(users)
       .where(eq(users.email, input.email));
     if (existing) return { id: existing.id as Id<'user'>, created: false };
     const userId = newId('user');
-    const passwordHash = input.password ? await hashPassword(input.password) : null;
     // A tax code another account already has is not written (SEC-8): a refusal would tell this
     // school that the code exists on the platform. The identity check at the first SPID or CIE
     // access decides who the person is.

@@ -33,6 +33,12 @@ propria banca delle ore (`createBankEntry` e `cancelBankEntry`). Parametro `self
 «Regole delle presenze» di `/segreteria/presenze`. Test
 `apps/api/src/staff-attendance/sec-14.e2e.test.ts`.
 
-Resta aperto: l'importazione del file del rilevatore (`POST staff-attendance/clock-ins/import` e `…/batch`) accetta anche le
-righe di chi importa, perché vengono dal lettore e non da chi scrive; le assenze del personale
-(`createAbsence`) per sé non sono state toccate.
+Rivisto il 20/11: l'importazione (`POST staff-attendance/clock-ins/import` e `…/batch`, che accetta anche
+`userId`) lascia fuori le righe di chi importa, con un errore di riga, salvo `selfRecording`; e
+`selfRecording` lo cambia solo la presidenza (`restricted` del gruppo in
+`apps/api/src/school-settings/criteria.ts`): il DSGA, che scrive le altre regole, avrebbe tolto il
+controllo su di sé. Test in `apps/api/src/staff-attendance/sec-14.e2e.test.ts`.
+
+Resta aperto: le assenze del personale (`createAbsence`) per sé non sono state toccate; le ore
+`recovered` della banca scritte con una supplenza (`cover.service.ts`, `recovers`) non guardano se
+il supplente è chi registra.

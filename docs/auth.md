@@ -98,7 +98,8 @@ convocazione. Un codice fiscale che un altro account ha già non si scrive sull'
 
 **Le proprie presenze (SEC-14).** Nessuno registra per sé una timbratura, la chiusura del mese o
 una voce della banca delle ore, né le annulla: risposta 400 `own_record`. La scuola può permetterlo
-(`selfRecording` di `/school/staff-attendance-settings`, all'inizio no).
+(`selfRecording` di `/school/staff-attendance-settings`, all'inizio no, e lo cambia solo la presidenza).
+Nell'importazione del rilevatore le righe di chi importa restano fuori, fra gli errori di riga.
 
 ## Come funziona
 

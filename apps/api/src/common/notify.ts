@@ -1,5 +1,6 @@
 import {
   guardianships,
+  memberships,
   notificationOutbox,
   notificationPreferences,
   schoolNotificationDefaults,
@@ -19,6 +20,26 @@ import {
 import { and, eq, inArray, isNotNull } from 'drizzle-orm';
 import { clockInItaly, todayInItaly } from './access';
 import { guardedStudents } from './guardians';
+
+/**
+ * Without the people whose only roles in this school wait for their consent (SEC-8): no message
+ * of a school reaches a person before they accept it. They stay among the recipients (the school
+ * must not learn from a count that the account existed); they only get no notice.
+ */
+async function reachable(tx: TenantTransaction, userIds: string[]): Promise<string[]> {
+  if (userIds.length === 0) return userIds;
+  const rows = await tx
+    .select({
+      userId: memberships.userId,
+      invitedAt: memberships.invitedAt,
+      acceptedAt: memberships.acceptedAt,
+    })
+    .from(memberships)
+    .where(inArray(memberships.userId, userIds));
+  const inForce = new Set(rows.filter((r) => !r.invitedAt || r.acceptedAt).map((r) => r.userId));
+  const waiting = new Set(rows.filter((r) => r.invitedAt && !r.acceptedAt).map((r) => r.userId));
+  return userIds.filter((u) => inForce.has(u) || !waiting.has(u));
+}
 
 export interface NotificationEvent {
   kind: NotificationKind;
@@ -55,7 +76,10 @@ export async function notify(
   schoolId: string,
   event: NotificationEvent,
 ): Promise<number> {
-  const userIds = [...new Set(event.userIds)].filter((u) => u !== authorId);
+  const userIds = await reachable(
+    tx,
+    [...new Set(event.userIds)].filter((u) => u !== authorId),
+  );
   if (userIds.length === 0) return 0;
   const preferences = await tx
     .select()

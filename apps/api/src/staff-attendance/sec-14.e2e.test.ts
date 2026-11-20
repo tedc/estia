@@ -84,9 +84,42 @@ describe.skipIf(!HAS_TEST_DATABASE)('nobody records their own hours (SEC-14)', (
     await created(dsga.client.post('/hour-bank-entries', bank(s.teacher.userId)));
   });
 
-  it('lets the school allow it, changed by the presidenza or the DSGA', async () => {
+  it('refuses the own rows of an import, takes the others', async () => {
+    const settings = (await principal.client.get('/school/staff-attendance-settings')).json();
+    await created(
+      principal.client.post('/school/staff-attendance-settings', {
+        ...settings,
+        recording: 'both',
+      }),
+    );
+    const result = await dsga.client.post('/staff-attendance/clock-ins/batch', {
+      punches: [
+        { userId: dsga.userId, date: '2026-10-15', time: '07:30', direction: 'in' },
+        { userId: s.teacher.userId, date: '2026-10-15', time: '07:31', direction: 'in' },
+      ],
+    });
+    expect(result.statusCode).toBe(201);
+    expect(result.json()).toMatchObject({ imported: 1, duplicates: 0 });
+    expect(result.json().errors.map((e: { line: number }) => e.line)).toEqual([1]);
+    await created(principal.client.post('/school/staff-attendance-settings', settings));
+  });
+
+  it('lets the school allow it, changed by the presidenza only', async () => {
     const settings = (await principal.client.get('/school/staff-attendance-settings')).json();
     expect(settings.selfRecording).toBe(false);
+    // The DSGA changes the other rules, not the one about their own hours.
+    expect(
+      error(
+        await dsga.client.post('/school/staff-attendance-settings', {
+          ...settings,
+          selfRecording: true,
+        }),
+      ),
+    ).toEqual([403, 'role_required']);
+    await created(
+      dsga.client.post('/school/staff-attendance-settings', { ...settings, toleranceMinutes: 5 }),
+    );
+    await created(principal.client.post('/school/staff-attendance-settings', settings));
     await created(
       principal.client.post('/school/staff-attendance-settings', {
         ...settings,

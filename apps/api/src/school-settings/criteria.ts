@@ -269,6 +269,11 @@ export interface CriteriaGroup<T> {
   check?: (input: T) => void;
   /** A check that reads the school (a person named must be of the school): throws an API error. */
   verify?: (tx: TenantTransaction, input: T) => Promise<void>;
+  /**
+   * Fields of the group that only some of its writers may change (a writer must not lift a
+   * control on themselves): a change by anyone else is refused; the same value passes.
+   */
+  restricted?: { [K in keyof T]?: readonly Role[] };
 }
 
 export const SCRUTINY: CriteriaGroup<ScrutinySettings> = {
@@ -419,6 +424,9 @@ export const STAFF_LEAVE: CriteriaGroup<StaffLeaveSettings> = {
 export const STAFF_ATTENDANCE: CriteriaGroup<StaffAttendanceSettings> = {
   action: 'school.staff_attendance_settings',
   writers: ['principal', 'vice_principal', 'ds_collaborator', 'dsga'],
+  // The DSGA is the office whose own hours `selfRecording` would let through (SEC-14): only the
+  // presidenza lifts that control.
+  restricted: { selfRecording: rolesWith('presidenza') },
   read: (s) => ({
     recording: clockRecordingOf(s.staffClockRecording),
     toleranceMinutes: s.staffToleranceMinutes,
@@ -449,12 +457,16 @@ export async function requireNotOwnRecord(
   personId: string,
 ): Promise<void> {
   if (actorId !== personId) return;
-  const school = await schoolOf(tx);
-  if (school?.staffSelfRecording) return;
+  if (await selfRecordingAllowed(tx)) return;
   throw badRequest(
     'own_record',
     'Le proprie presenze e le proprie ore le registra un’altra persona dell’ufficio.',
   );
+}
+
+/** Whether the school lets the office record its own presence and hours (SEC-14). */
+export async function selfRecordingAllowed(tx: TenantTransaction): Promise<boolean> {
+  return (await schoolOf(tx))?.staffSelfRecording ?? false;
 }
 
 /** The presence rules of the school of the transaction, for `attendanceDay`. */

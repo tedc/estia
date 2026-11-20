@@ -29,6 +29,7 @@ import type { FastifyRequest } from 'fastify';
 import { todayInItaly } from '../common/access';
 import { forbidden, unauthorized } from '../common/api-errors';
 import { DATABASE } from '../common/tokens';
+import { membershipInForce } from '../invitations/invitations';
 import type { SchoolContext } from '../school-context/school-context';
 
 /**
@@ -83,6 +84,8 @@ export class ClientTokenGuard implements CanActivate {
           .where(
             and(
               eq(memberships.userId, row.grant.userId),
+              // A role waiting for the person's consent is not a role yet (SEC-8).
+              membershipInForce,
               or(isNull(memberships.startsOn), lte(memberships.startsOn, todayInItaly())),
               or(isNull(memberships.endsOn), gte(memberships.endsOn, todayInItaly())),
             ),

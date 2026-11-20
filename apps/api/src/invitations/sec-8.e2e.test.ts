@@ -1,4 +1,6 @@
+import { notificationOutbox } from '@registro/db';
 import { newId } from '@registro/domain';
+import { and, eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   as,
@@ -155,5 +157,41 @@ describe.skipIf(!HAS_TEST_DATABASE)('no identity oracle across schools (SEC-8)',
       displayName: string;
     }[];
     expect(members.find((m) => m.userId === userId)?.displayName).toBe('Giulio Bassi');
+  });
+
+  it('sends nothing of school B to a person who has not accepted it', async () => {
+    const waiting = `${newId('user')}@example.test`;
+    await created(
+      a.secretary.post('/members', { email: waiting, displayName: 'In A', role: 'guardian' }),
+    );
+    const pending = await b.secretary.post('/members', {
+      email: waiting,
+      displayName: 'Genitore invitato',
+      role: 'guardian',
+    });
+    const fresh = await b.secretary.post('/members', {
+      email: `${newId('user')}@example.test`,
+      displayName: 'Genitore nuovo',
+      role: 'guardian',
+    });
+    const pendingId = pending.json().userId as string;
+    const freshId = fresh.json().userId as string;
+    // The same answer for both: no count tells that one of them existed.
+    const sent = await b.secretary.post('/communications', {
+      title: 'Avviso',
+      body: 'Testo',
+      audience: { scope: 'people', userIds: [pendingId, freshId] },
+    });
+    expect(sent.statusCode).toBe(201);
+    expect(sent.json().recipientCount).toBe(2);
+    const queued = (userId: string) =>
+      h.owner.db
+        .select()
+        .from(notificationOutbox)
+        .where(
+          and(eq(notificationOutbox.userId, userId), eq(notificationOutbox.schoolId, b.schoolId)),
+        );
+    expect(await queued(pendingId)).toEqual([]);
+    expect((await queued(freshId)).length).toBeGreaterThan(0);
   });
 });

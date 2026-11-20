@@ -62,6 +62,7 @@ import { cancellationBy, cancellationOf } from '../register/cancellation';
 import type { SchoolContext } from '../school-context/school-context';
 import {
   requireNotOwnRecord,
+  selfRecordingAllowed,
   staffAttendancePolicyOf,
   staffDeciderPolicyOf,
 } from '../school-settings/criteria';
@@ -354,6 +355,7 @@ export class StaffAttendanceService {
     return this.actions.write(ctx, async (tx) => {
       const policy = await staffAttendancePolicyOf(tx);
       requireSource(policy, source, null);
+      const selfAllowed = await selfRecordingAllowed(tx);
       const badges = await tx
         .select({ code: staffBadges.code, userId: staffBadges.userId })
         .from(staffBadges)
@@ -382,6 +384,15 @@ export class StaffAttendanceService {
             message: p.badge
               ? `Il badge ${p.badge} non è di nessuno: assegnalo in «Badge».`
               : 'Persona non del personale della scuola.',
+          });
+          continue;
+        }
+        // The file or the batch is sent by a person, who may have written it (SEC-14): their own
+        // rows are left to another person of the office, unless the school allows it.
+        if (userId === ctx.userId && !selfAllowed) {
+          problems.push({
+            line: p.line,
+            message: 'Le proprie timbrature le importa un’altra persona dell’ufficio.',
           });
           continue;
         }

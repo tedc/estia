@@ -41,7 +41,19 @@ l'importazione della segreteria, `linkStudentAccount` e il passaggio di consegne
 della scuola (`apps/web/src/app/page.tsx`). `GET /members` e `GET /staff-members` restituiscono il
 nome scritto dalla scuola. Test `apps/api/src/invitations/sec-8.e2e.test.ts`.
 
+Rivisto il 20/11: la password si calcola prima di cercare l'account, così il tempo della risposta
+non dice se esisteva; nessuna notifica della scuola raggiunge chi ha solo un invito in attesa
+(`notify` in `apps/api/src/common/notify.ts`, la persona resta fra i destinatari e nel conteggio);
+l'importazione dei docenti non manda il link per la password a chi è invitato; il token dei client
+(`client-token.guard.ts`) conta solo i ruoli in vigore. Test in
+`apps/api/src/invitations/sec-8.e2e.test.ts`.
+
 Resta aperto:
+- **l'oracolo resta raggiungibile** finché gli altri elenchi leggono `users.display_name`: la scuola B
+  aggiunge l'email con un nome di prova e la legge in un altro elenco (i tutori di uno studente in
+  `families.service.ts`, le presenze del personale, gli organi: una quarantina di servizi leggono
+  `users.displayName`); se compare un altro nome, l'account
+  esisteva e quel nome è della scuola A. Va chiuso prima di considerare SEC-8 fatta;
 - gli altri elenchi che mostrano il nome di una persona (cattedre, autori, firme) leggono ancora
   `users.display_name`: passarli a `memberships.display_name` uno per volta;
 - la RLS di `users` per `registro_app` lascia leggere email e nome dell'account a una scuola in cui

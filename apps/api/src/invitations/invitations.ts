@@ -28,7 +28,7 @@ export async function invitationFor(
 }
 
 /** The condition "a role in force": never invited, or accepted (SEC-8). */
-export const membershipInForce = sql`(${memberships.invitedAt} is null or ${memberships.acceptedAt} is not null)`;
+export const membershipInForce = sql<boolean>`(${memberships.invitedAt} is null or ${memberships.acceptedAt} is not null)`;
 
 type InvitationRow = {
   membership_id: string;

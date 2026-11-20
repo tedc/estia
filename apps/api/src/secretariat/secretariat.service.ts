@@ -324,17 +324,19 @@ export class SecretariatService {
         if (!member) {
           const membershipId = newId('membership');
           // An account that existed elsewhere is invited (SEC-8); the name is this school's.
+          const invitedAt = await invitationFor(tx, row.userId, row.created);
           await tx.insert(memberships).values({
             id: membershipId,
             schoolId: ctx.schoolId,
             userId: row.userId,
             role,
             displayName: row.displayName,
-            invitedAt: await invitationFor(tx, row.userId, row.created),
+            invitedAt,
           });
           createdIds.push(membershipId);
           if (input.kind === 'teachers') created++;
-          if (toInvite.has(row.userId))
+          // No mail of this school reaches a person before they accept its invitation (SEC-8).
+          if (toInvite.has(row.userId) && invitedAt === null)
             await tx.insert(notificationOutbox).values({
               id: newId('notification'),
               schoolId: ctx.schoolId,
