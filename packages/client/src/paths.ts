@@ -3977,6 +3977,220 @@ export interface Paths {
       response: unknown;
     };
   };
+  '/document-templates': {
+    get: {
+      operationId: 'DocumentTemplatesController_list';
+      path: Record<string, never>;
+      query: {
+        status?: 'active' | 'retired';
+      };
+      body: never;
+      response: Array<{
+        id: string;
+        name: string;
+        description: string | null;
+        scope: string;
+        schoolOrders: Array<string>;
+        courseIds: Array<string>;
+        classLevels: Array<number>;
+        status: string;
+        latestVersion: number;
+        createdAt: string;
+        retirement: {
+          cancelledAt: string;
+          cancelledBy: string;
+          reason: string;
+        } | null;
+      }>;
+    };
+    post: {
+      operationId: 'DocumentTemplatesController_create';
+      path: Record<string, never>;
+      query: Record<string, never>;
+      body: {
+        name: string;
+        description?: string | null;
+        scope: 'teaching' | 'class' | 'person' | 'project' | 'trip' | 'department' | 'campus' | 'school';
+        schoolOrders?: Array<'infanzia' | 'primaria' | 'secondaria_primo_grado' | 'secondaria_secondo_grado' | 'cpia_alfabetizzazione' | 'cpia_primo_livello' | 'adulti_secondo_livello'>;
+        courseIds?: Array<string>;
+        classLevels?: Array<number>;
+        definition: {
+          sections: Array<{
+            key: string;
+            title: string;
+            help?: string | null;
+            source?: string | null;
+            fields: Array<{
+              key: string;
+              label: string;
+              type: 'text' | 'long_text' | 'number' | 'date' | 'choice' | 'multi_choice' | 'table' | 'signature' | 'attachment';
+              required?: boolean;
+              help?: string | null;
+              source?: string | null;
+              options?: Array<string>;
+              columns?: Array<{
+                key: string;
+                label: string;
+              }>;
+            }>;
+          }>;
+        };
+        settings?: {
+          filledBy?: Array<'teaching_teacher' | 'class_coordinator' | 'class_council' | 'person' | 'project_referent' | 'trip_leader' | 'department_coordinator' | 'campus_head' | 'office' | 'presidenza'>;
+          recipients?: Array<{
+            kind: 'office';
+            office: 'students_office' | 'staff_office' | 'presidenza' | 'dsga';
+          } | {
+            kind: 'role';
+            role: 'principal' | 'vice_principal' | 'teacher' | 'class_coordinator' | 'secretary' | 'guardian' | 'student' | 'ds_collaborator' | 'dsga' | 'admin_assistant_students' | 'admin_assistant_staff' | 'technical_assistant' | 'school_assistant' | 'digital_animator' | 'civics_referent' | 'inclusion_referent' | 'pcto_referent';
+          }>;
+          signatures?: Array<'author' | 'class_coordinator' | 'class_council' | 'student_representatives' | 'guardian_representatives' | 'presidenza' | 'dsga'>;
+          channel?: 'register' | 'paper' | 'both';
+          protocol?: boolean;
+          albo?: boolean;
+          visibility?: 'author_and_recipients' | 'class_council' | 'families';
+          deadline?: {
+            kind: 'none';
+          } | {
+            kind: 'yearly';
+            month: number;
+            day: number;
+          } | {
+            kind: 'days_before';
+            days: number;
+          };
+        };
+      };
+      response: {
+        id: string;
+      };
+    };
+  };
+  '/document-templates/{id}': {
+    get: {
+      operationId: 'DocumentTemplatesController_get';
+      path: {
+        id: string;
+      };
+      query: Record<string, never>;
+      body: never;
+      response: {
+        id: string;
+        name: string;
+        description: string | null;
+        scope: string;
+        schoolOrders: Array<string>;
+        courseIds: Array<string>;
+        classLevels: Array<number>;
+        status: string;
+        latestVersion: number;
+        createdAt: string;
+        retirement: {
+          cancelledAt: string;
+          cancelledBy: string;
+          reason: string;
+        } | null;
+        versions: Array<{
+          id: string;
+          version: number;
+          definition: {
+            sections: Array<Record<string, unknown>>;
+          } & Record<string, unknown>;
+          settings: {
+            filledBy: Array<string>;
+            recipients: Array<{
+              kind: string;
+            } & Record<string, unknown>>;
+            signatures: Array<string>;
+            channel: string;
+            protocol: boolean;
+            albo: boolean;
+            visibility: string;
+            deadline: {
+              kind: string;
+            } & Record<string, unknown>;
+          };
+          createdAt: string;
+          createdBy: string;
+        }>;
+      };
+    };
+  };
+  '/document-templates/{id}/retire': {
+    post: {
+      operationId: 'DocumentTemplatesController_retire';
+      path: {
+        id: string;
+      };
+      query: Record<string, never>;
+      body: {
+        reason: string;
+      };
+      response: {
+        id: string;
+      };
+    };
+  };
+  '/document-templates/{id}/versions': {
+    post: {
+      operationId: 'DocumentTemplatesController_newVersion';
+      path: {
+        id: string;
+      };
+      query: Record<string, never>;
+      body: {
+        definition: {
+          sections: Array<{
+            key: string;
+            title: string;
+            help?: string | null;
+            source?: string | null;
+            fields: Array<{
+              key: string;
+              label: string;
+              type: 'text' | 'long_text' | 'number' | 'date' | 'choice' | 'multi_choice' | 'table' | 'signature' | 'attachment';
+              required?: boolean;
+              help?: string | null;
+              source?: string | null;
+              options?: Array<string>;
+              columns?: Array<{
+                key: string;
+                label: string;
+              }>;
+            }>;
+          }>;
+        };
+        settings?: {
+          filledBy?: Array<'teaching_teacher' | 'class_coordinator' | 'class_council' | 'person' | 'project_referent' | 'trip_leader' | 'department_coordinator' | 'campus_head' | 'office' | 'presidenza'>;
+          recipients?: Array<{
+            kind: 'office';
+            office: 'students_office' | 'staff_office' | 'presidenza' | 'dsga';
+          } | {
+            kind: 'role';
+            role: 'principal' | 'vice_principal' | 'teacher' | 'class_coordinator' | 'secretary' | 'guardian' | 'student' | 'ds_collaborator' | 'dsga' | 'admin_assistant_students' | 'admin_assistant_staff' | 'technical_assistant' | 'school_assistant' | 'digital_animator' | 'civics_referent' | 'inclusion_referent' | 'pcto_referent';
+          }>;
+          signatures?: Array<'author' | 'class_coordinator' | 'class_council' | 'student_representatives' | 'guardian_representatives' | 'presidenza' | 'dsga'>;
+          channel?: 'register' | 'paper' | 'both';
+          protocol?: boolean;
+          albo?: boolean;
+          visibility?: 'author_and_recipients' | 'class_council' | 'families';
+          deadline?: {
+            kind: 'none';
+          } | {
+            kind: 'yearly';
+            month: number;
+            day: number;
+          } | {
+            kind: 'days_before';
+            days: number;
+          };
+        };
+      };
+      response: {
+        id: string;
+      };
+    };
+  };
   '/documents': {
     post: {
       operationId: 'DocumentsController_create';

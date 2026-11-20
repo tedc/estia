@@ -1,12 +1,15 @@
 import { newId } from '@registro/domain';
+import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   connectTestDatabases,
   databaseErrorOf,
   HAS_TEST_DATABASE,
+  type SeededSchool,
+  seedSchool,
   type TestDatabases,
 } from '../test/database';
-import { auditLog, schools } from './schema';
+import { auditLog, documentTemplates, documentTemplateVersions, schools } from './schema';
 import { withTenant } from './tenant';
 
 const SCHOOL_A = newId('school');
@@ -68,5 +71,125 @@ describe.skipIf(!HAS_TEST_DATABASE)('row-level security: schools and audit', () 
     expect(
       await databaseErrorOf(withTenant(dbs.app.db, SCHOOL_A, (tx) => tx.delete(auditLog))),
     ).toMatch(/permission denied/);
+  });
+});
+
+// DOC-1: the templates of one school are invisible to another; versions are only added and a
+// template is retired with a reason, never deleted.
+describe.skipIf(!HAS_TEST_DATABASE)('row-level security: document templates', () => {
+  let dbs: TestDatabases;
+  let a: SeededSchool;
+  let b: SeededSchool;
+  const templateId = newId('documentTemplate');
+  const definition = {
+    sections: [
+      {
+        key: 'main',
+        title: 'Relazione',
+        fields: [{ key: 'text', label: 'Testo', type: 'long_text', required: true }],
+      },
+    ],
+  };
+  const version = () => ({
+    id: newId('documentTemplateVersion'),
+    schoolId: a.school.id,
+    templateId,
+    version: 1,
+    definition,
+    filledBy: ['teaching_teacher'],
+    recipients: [{ kind: 'office', office: 'students_office' }],
+    createdBy: a.teacher.id,
+  });
+  const inA = (work: Parameters<typeof withTenant>[2]) =>
+    databaseErrorOf(withTenant(dbs.app.db, a.school.id, work));
+
+  beforeAll(async () => {
+    dbs = connectTestDatabases();
+    a = await seedSchool(dbs.owner, 'Istituto A');
+    b = await seedSchool(dbs.owner, 'Istituto B');
+    await dbs.owner.insert(documentTemplates).values({
+      id: templateId,
+      schoolId: a.school.id,
+      name: 'Piano di lavoro',
+      scope: 'teaching',
+      createdBy: a.teacher.id,
+    });
+  });
+
+  afterAll(async () => {
+    await dbs?.close();
+  });
+
+  it("hides a school's templates from another and refuses cross-school versions", async () => {
+    expect(await inA((tx) => tx.insert(documentTemplateVersions).values(version()))).toBe(
+      'no error',
+    );
+    const seenByB = await withTenant(dbs.app.db, b.school.id, (tx) =>
+      tx.select().from(documentTemplates),
+    );
+    expect(seenByB).toEqual([]);
+    expect(
+      await databaseErrorOf(
+        withTenant(dbs.app.db, b.school.id, (tx) =>
+          tx.insert(documentTemplateVersions).values({
+            ...version(),
+            schoolId: b.school.id,
+            version: 2,
+            createdBy: b.teacher.id,
+          }),
+        ),
+      ),
+    ).toMatch(/document_template_versions_template_fk/);
+  });
+
+  it('keeps versions append-only and the template undeletable', async () => {
+    expect(await inA((tx) => tx.insert(documentTemplateVersions).values(version()))).toMatch(
+      /document_template_versions_unique/,
+    );
+    expect(
+      await inA((tx) =>
+        tx
+          .update(documentTemplateVersions)
+          .set({ definition: {} })
+          .where(eq(documentTemplateVersions.templateId, templateId)),
+      ),
+    ).toMatch(/permission denied/);
+    expect(await inA((tx) => tx.delete(documentTemplateVersions))).toMatch(/permission denied/);
+    expect(await inA((tx) => tx.delete(documentTemplates))).toMatch(/permission denied/);
+    expect(
+      await inA((tx) =>
+        tx
+          .update(documentTemplates)
+          .set({ name: 'Altro' })
+          .where(eq(documentTemplates.id, templateId)),
+      ),
+    ).toMatch(/permission denied/);
+  });
+
+  it('retires a template once, with a reason, and then takes no new version', async () => {
+    const retire = () =>
+      inA((tx) =>
+        tx
+          .update(documentTemplates)
+          .set({
+            cancelledAt: new Date(),
+            cancelledBy: a.teacher.id,
+            cancellationReason: 'Sostituito dal modello nuovo',
+          })
+          .where(eq(documentTemplates.id, templateId)),
+      );
+    expect(
+      await inA((tx) =>
+        tx
+          .update(documentTemplates)
+          .set({ cancelledAt: new Date(), cancelledBy: a.teacher.id })
+          .where(eq(documentTemplates.id, templateId)),
+      ),
+    ).toMatch(/requires author and reason/);
+    expect(await retire()).toBe('no error');
+    expect(await retire()).toMatch(/already cancelled/);
+    expect(
+      await inA((tx) => tx.insert(documentTemplateVersions).values({ ...version(), version: 3 })),
+    ).toMatch(/document template retired/);
   });
 });

@@ -23,6 +23,7 @@ export * from './delegations';
 export * from './deliberations';
 export * from './discipline';
 export * from './discipline-paper';
+export * from './document-templates';
 export * from './documents';
 export * from './extra-hours';
 export * from './family-requests';

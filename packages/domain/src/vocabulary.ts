@@ -911,3 +911,107 @@ export const CONVOCATION_STATES = [
   'withdrawn',
 ] as const;
 export type ConvocationState = (typeof CONVOCATION_STATES)[number];
+
+/**
+ * What a school document template is about (DOC-1, the template engine): a teaching post
+ * (cattedra), a class, a person (incarico, funzione strumentale), a project of the PTOF, a trip
+ * (uscita, viaggio), a department, a campus (plesso), the whole school. Add values at the end;
+ * clients tolerate unknown ones.
+ */
+export const DOCUMENT_TEMPLATE_SCOPES = [
+  'teaching',
+  'class',
+  'person',
+  'project',
+  'trip',
+  'department',
+  'campus',
+  'school',
+] as const;
+export type DocumentTemplateScope = (typeof DOCUMENT_TEMPLATE_SCOPES)[number];
+
+/** A template is in use until it is retired, with a reason (never deleted). */
+export const DOCUMENT_TEMPLATE_STATUSES = ['active', 'retired'] as const;
+export type DocumentTemplateStatus = (typeof DOCUMENT_TEMPLATE_STATUSES)[number];
+
+/**
+ * The type of a field of a template: short text, long text, number, date, one choice, several
+ * choices, a table with columns, a signature, an attachment.
+ */
+export const TEMPLATE_FIELD_TYPES = [
+  'text',
+  'long_text',
+  'number',
+  'date',
+  'choice',
+  'multi_choice',
+  'table',
+  'signature',
+  'attachment',
+] as const;
+export type TemplateFieldType = (typeof TEMPLATE_FIELD_TYPES)[number];
+
+/**
+ * Who fills a document of a template: the teacher of the teaching post, the coordinator of the
+ * class, the class council (each teacher of the class), the person themselves, the referent of
+ * the project, the leader of the trip, the coordinator of the department, the head of the campus;
+ * the office and the presidenza fit every scope.
+ */
+export const TEMPLATE_FILLERS = [
+  'teaching_teacher',
+  'class_coordinator',
+  'class_council',
+  'person',
+  'project_referent',
+  'trip_leader',
+  'department_coordinator',
+  'campus_head',
+  'office',
+  'presidenza',
+] as const;
+export type TemplateFiller = (typeof TEMPLATE_FILLERS)[number];
+
+/**
+ * An office that receives a document inside the register: the students' office (segreteria
+ * didattica), the personnel office, the presidenza, the DSGA.
+ */
+export const TEMPLATE_RECIPIENT_OFFICES = [
+  'students_office',
+  'staff_office',
+  'presidenza',
+  'dsga',
+] as const;
+export type TemplateRecipientOffice = (typeof TEMPLATE_RECIPIENT_OFFICES)[number];
+
+/**
+ * Who signs a document of a template: its author, the class coordinator, the class council, the
+ * representatives of the students or of the families (programma svolto), the presidenza, the DSGA.
+ */
+export const TEMPLATE_SIGNERS = [
+  'author',
+  'class_coordinator',
+  'class_council',
+  'student_representatives',
+  'guardian_representatives',
+  'presidenza',
+  'dsga',
+] as const;
+export type TemplateSigner = (typeof TEMPLATE_SIGNERS)[number];
+
+/**
+ * Who reads a document of a template, beyond the presidenza: only its author and its recipients,
+ * the class council too, the families too.
+ */
+export const TEMPLATE_VISIBILITIES = [
+  'author_and_recipients',
+  'class_council',
+  'families',
+] as const;
+export type TemplateVisibility = (typeof TEMPLATE_VISIBILITIES)[number];
+
+/**
+ * The deadline a template proposes (the campaign of DOC-4 may change it): none, a day of the
+ * school year (31 October), some days before the event (a trip asked 15 days before).
+ */
+export const TEMPLATE_DEADLINE_KINDS = ['none', 'yearly', 'days_before'] as const;
+export type TemplateDeadlineKind = (typeof TEMPLATE_DEADLINE_KINDS)[number];

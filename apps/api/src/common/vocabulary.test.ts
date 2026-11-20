@@ -234,6 +234,26 @@ describe('contracts repeat the domain vocabularies of the modules', () => {
       contracts.ATTENDANCE_AUTHORISATIONS,
       domain.ATTENDANCE_AUTHORISATIONS,
     ],
+    [
+      'DOCUMENT_TEMPLATE_SCOPES',
+      contracts.DOCUMENT_TEMPLATE_SCOPES,
+      domain.DOCUMENT_TEMPLATE_SCOPES,
+    ],
+    [
+      'DOCUMENT_TEMPLATE_STATUSES',
+      contracts.DOCUMENT_TEMPLATE_STATUSES,
+      domain.DOCUMENT_TEMPLATE_STATUSES,
+    ],
+    ['TEMPLATE_FIELD_TYPES', contracts.TEMPLATE_FIELD_TYPES, domain.TEMPLATE_FIELD_TYPES],
+    ['TEMPLATE_FILLERS', contracts.TEMPLATE_FILLERS, domain.TEMPLATE_FILLERS],
+    [
+      'TEMPLATE_RECIPIENT_OFFICES',
+      contracts.TEMPLATE_RECIPIENT_OFFICES,
+      domain.TEMPLATE_RECIPIENT_OFFICES,
+    ],
+    ['TEMPLATE_SIGNERS', contracts.TEMPLATE_SIGNERS, domain.TEMPLATE_SIGNERS],
+    ['TEMPLATE_VISIBILITIES', contracts.TEMPLATE_VISIBILITIES, domain.TEMPLATE_VISIBILITIES],
+    ['TEMPLATE_SCHOOL_ORDERS', contracts.TEMPLATE_SCHOOL_ORDERS, domain.TEMPLATE_SCHOOL_ORDERS],
   ] as const)('has the same %s', (_name, inContracts, inDomain) => {
     expect([...inContracts]).toEqual([...inDomain]);
   });
