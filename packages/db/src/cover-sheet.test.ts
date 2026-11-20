@@ -146,6 +146,45 @@ describe.skipIf(!HAS_TEST_DATABASE)('cover sheet links and supervisions', () => 
     ).toMatch(/cover_supervisions_teaching_fk/);
   });
 
+  it("keeps each school's links and marks to itself", async () => {
+    const teachingId = await teachingOf(a);
+    const mark = {
+      id: newId('coverSupervision'),
+      schoolId: a.school.id,
+      classGroupId: a.classGroup.id,
+      teachingId,
+      date: '2026-11-06',
+      slot: 1,
+      supervisedBy: a.teacher.id,
+    };
+    expect(await run((tx) => tx.insert(coverSupervisions).values(mark))).toBe('no error');
+    expect(
+      await withTenant(dbs.app.db, b.school.id, (tx) => tx.select().from(coverSupervisions)),
+    ).toEqual([]);
+    expect(await dbs.app.db.select().from(coverSupervisions)).toEqual([]);
+    expect(await dbs.app.db.select().from(coverSheetLinks)).toEqual([]);
+    // Written from school B's transaction with school A's id: refused by the policy.
+    expect(
+      await run(
+        (tx) => tx.insert(coverSupervisions).values({ ...mark, id: newId('coverSupervision') }),
+        () => b,
+      ),
+    ).toMatch(/row-level security/);
+    expect(
+      await run(
+        (tx) =>
+          tx.insert(coverSheetLinks).values({
+            id: newId('coverSheetLink'),
+            schoolId: a.school.id,
+            campusId: campusA,
+            codeHash: HASH('e'),
+            createdBy: a.teacher.id,
+          }),
+        () => b,
+      ),
+    ).toMatch(/row-level security/);
+  });
+
   it("lets the app change the school's choice on the sheet", async () => {
     expect(
       await run((tx) =>

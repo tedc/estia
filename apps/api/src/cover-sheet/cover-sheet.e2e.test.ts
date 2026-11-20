@@ -179,6 +179,14 @@ describe.skipIf(!HAS_TEST_DATABASE || !IN_YEAR)(
         403,
         'campus_not_allowed',
       ]);
+      // The sheet of the day only: no other day's covers for the ATA profiles.
+      expect(
+        error(
+          await custode.client.get(
+            `/cover-sheet?date=${TODAY === '2026-09-15' ? '2026-09-16' : '2026-09-15'}`,
+          ),
+        ),
+      ).toEqual([422, 'not_today']);
     });
 
     it('never lets her assign, resolve or read the dashboard', async () => {

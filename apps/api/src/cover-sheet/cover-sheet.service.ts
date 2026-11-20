@@ -116,6 +116,9 @@ export class CoverSheetService {
             ? 'Il tuo profilo non vede le supplenze del giorno: lo sceglie la scuola.'
             : 'Vedi solo le supplenze del tuo plesso.',
         );
+      // The ATA profiles read the sheet of the day only; the presidenza also other days (print).
+      if (date !== todayInItaly() && !hasAnyRole(ctx, PRESIDENZA_ROLES))
+        throw unprocessable('not_today', 'Il foglio delle supplenze è solo quello di oggi.');
       return this.build(tx, {
         date,
         campusId: choice.campusId,
@@ -134,6 +137,12 @@ export class CoverSheetService {
       const access: CoverSheetAccess = hasAnyRole(ctx, PRESIDENZA_ROLES)
         ? { kind: 'none' }
         : await this.accessOf(tx, ctx, policy);
+      // The cheap refusals before reading the whole dashboard of the day.
+      if (!policy.supervision)
+        throw unprocessable('supervision_off', SUPERVISION_REFUSALS.supervision_off);
+      if (access.kind === 'none') throw forbidden('no_access', SUPERVISION_REFUSALS.no_access);
+      if (input.date !== todayInItaly())
+        throw unprocessable('not_today', SUPERVISION_REFUSALS.not_today);
       const board = await this.cover.dashboardIn(tx, input.date);
       const hour = board.uncovered.find(
         (h) => h.teachingId === input.teachingId && h.slot === input.slot,
@@ -142,7 +151,7 @@ export class CoverSheetService {
         hour?.classGroupId ??
         board.covered.find((h) => h.teachingId === input.teachingId && h.slot === input.slot)
           ?.classGroupId;
-      if (!classGroupId && policy.supervision && access.kind !== 'none')
+      if (!classGroupId)
         throw unprocessable('hour_not_uncovered', SUPERVISION_REFUSALS.hour_not_uncovered);
       const [cls] = classGroupId
         ? await tx
