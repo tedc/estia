@@ -34,11 +34,16 @@ Leggi questo file, poi `memory/current-task.md`, poi solo i documenti che servon
 apps/
   api/          L2  NestJS 12 su Fastify: l'unica API (REST + OpenAPI su /docs)
   web/          L2  Next.js 16: PWA per docenti, famiglie, studenti, segreteria
+  verifica/     L2  strumenti a sé, siti statici collegabili al registro (PRV-2): compositore
+  supplenze/        delle verifiche, cruscotto delle supplenze, generatore dell'orario;
+  orario/           `apps/orario` è il modello (docs/architecture.md › Strumenti separati)
 packages/
   domain/       L0  regole pure (voti, medie, id): solo built-in di Node
   contracts/    L0  schemi zod delle richieste/risposte API: solo zod
   client/       L0  client TypeScript generato dall'OpenAPI (`/docs-json`): solo fetch
   db/           L1  Drizzle + Postgres: schema, migrazioni SQL, RLS, withTenant()
+  ui/           L1  controlli e blocchi accessibili (React Aria) della web e degli strumenti
+  tool-kit/     L1  base degli strumenti: collegamento PKCE, salvataggio browser/file/Drive
 docker/             Postgres (ruoli), immagini di produzione di api e web (docs/deploy.md)
 scripts/            controlli di repository (percorsi citati nei documenti, Dockerfile)
 tools/              sottomoduli git di strumenti a sé (verifiche; supplenze in arrivo): solo lettura,
@@ -142,7 +147,7 @@ L'umano prosegue spesso con OpenCode e modelli gratuiti, con poco contesto. Quin
   l'indice corto in `docs/gaps.md` e un **livello** (facile per un modello gratuito, media con
   `/rivedi`, difficile per un modello forte, umano); una scheda nuova segue la stessa forma;
 - una ricetta che si ripete diventa un comando in `.opencode/commands/` (`.claude/commands` è un
-  link): `prendi-compito`, `rivedi`, `modulo-api`, `nuova-schermata`, `nuova-tabella`, `check`, `handoff`;
+  link): `prendi-compito`, `rivedi`, `modulo-api`, `nuova-schermata`, `nuova-tabella`, `nuovo-strumento`, `check`, `handoff`;
 - niente funzioni riservate a un solo strumento: ogni `CLAUDE.md` è un link al suo `AGENTS.md`,
   `opencode.json` carica `memory/current-task.md`;
 - l'umano lavora «come un treno»: l'agente porta a termine tutti i passi da solo e si ferma solo

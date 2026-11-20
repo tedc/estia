@@ -1,0 +1,178 @@
+/* @registro/ui: the blocks of blocks.tsx (callout, empty state, dialog, toast, skeleton, stepper)
+   and `.sr-only`. Theme variables only, as in controls.css. */
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.callout {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 10px 14px;
+  border-radius: 8px;
+  border: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+  background: var(--amber-soft);
+  color: var(--amber-ink);
+  font-size: 15px;
+  line-height: 1.45;
+}
+.callout.green {
+  background: var(--green-soft);
+  color: var(--green);
+}
+.callout.red {
+  background: var(--red-soft);
+  color: var(--red-ink);
+}
+.callout.accent {
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
+.callout.plain {
+  background: var(--surface);
+  color: var(--text);
+}
+.empty {
+  padding: 20px 0;
+  color: var(--muted);
+  font-size: 15px;
+}
+.empty strong {
+  display: block;
+  color: var(--text);
+  font-weight: 600;
+}
+
+.scrim {
+  position: fixed;
+  inset: 0;
+  background: var(--scrim);
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 12vh 16px 16px;
+  z-index: 60;
+}
+.dialog {
+  width: min(560px, 100%);
+  max-height: 80vh;
+  overflow: auto;
+  border-radius: 14px;
+  background: var(--bg);
+  box-shadow: var(--shadow);
+  padding: 20px;
+}
+.dialog h2 {
+  font-family: var(--sans);
+  font-weight: 600;
+  font-size: 17px;
+  letter-spacing: -0.01em;
+  margin-bottom: 14px;
+}
+
+/* Toast */
+.toast-area {
+  position: fixed;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 70;
+  width: max-content;
+  max-width: calc(100vw - 32px);
+}
+.toast {
+  background: var(--ink);
+  color: var(--on-ink);
+  border-radius: 9px;
+  padding: 9px 16px;
+  font-size: 15px;
+  box-shadow: var(--shadow);
+}
+.toast.error {
+  background: var(--red);
+  color: var(--on-color);
+}
+
+/* Skeleton while a page loads: the shape of what is coming, not a spinner. */
+.skeleton {
+  display: grid;
+  gap: 10px;
+  margin-top: 16px;
+}
+.skeleton .bone {
+  height: 12px;
+  border-radius: 6px;
+  background: linear-gradient(90deg, var(--surface) 0%, var(--hover) 40%, var(--surface) 80%);
+  background-size: 300% 100%;
+  animation: bone 1.4s ease-in-out infinite;
+}
+.skeleton .bone.head {
+  height: 22px;
+  width: 38%;
+  margin-bottom: 8px;
+}
+.skeleton .bone.row {
+  height: 34px;
+}
+@keyframes bone {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -50% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .skeleton .bone {
+    animation: none;
+  }
+}
+
+/* Back, now, forward joined in one bordered group. */
+.stepper {
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+  display: inline-flex;
+  align-items: stretch;
+  height: 32px;
+  border: 1px solid var(--line-strong);
+  border-radius: 7px;
+  background: var(--bg);
+  box-shadow: 0 1px 1px rgba(0, 51, 102, 0.04);
+  overflow: hidden;
+}
+.stepper button {
+  display: grid;
+  place-items: center;
+  min-width: 32px;
+  padding: 0 10px;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 14.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.stepper button + button {
+  border-left: 1px solid var(--line);
+}
+.stepper button:hover {
+  background: var(--surface);
+}
+.stepper button:focus-visible {
+  outline-offset: -2px;
+}
+
+/* The icon of a callout sits on the first line of its text. */
+.callout > svg {
+  flex: none;
+  margin-top: 2px;
+}
