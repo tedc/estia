@@ -41,6 +41,14 @@ const FALLBACK: Partial<Record<Role, Capability[]>> = {
   admin_assistant_students: ['register.admin', 'register.read', 'staff.member'],
   teacher: ['register.read', 'teaching', 'staff.member'],
   class_coordinator: ['register.read', 'teaching', 'staff.member'],
+  // The rest of the personnel (ATA, referents) land on the personnel desk.
+  admin_assistant_staff: ['staff.member'],
+  technical_assistant: ['staff.member'],
+  school_assistant: ['staff.member'],
+  digital_animator: ['staff.member'],
+  civics_referent: ['staff.member'],
+  inclusion_referent: ['staff.member'],
+  pcto_referent: ['staff.member'],
 };
 
 export function abilitiesOf(

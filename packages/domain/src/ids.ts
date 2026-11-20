@@ -186,6 +186,8 @@ export const ID_PREFIXES = {
   evacuationRollCall: 'evr',
   documentTemplate: 'dtm',
   documentTemplateVersion: 'dtv',
+  coverSheetLink: 'csl',
+  coverSupervision: 'cvg',
 } as const;
 
 export type IdEntity = keyof typeof ID_PREFIXES;

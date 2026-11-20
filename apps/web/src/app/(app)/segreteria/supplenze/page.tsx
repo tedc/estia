@@ -27,6 +27,7 @@ import { useLoad } from '@/components/use-load';
 import {
   COVER_REASON_LABELS,
   capitalize,
+  clockOf,
   longDate,
   ordinal,
   stepSchoolDay,
@@ -36,6 +37,7 @@ import {
 import { AvailabilityBlock } from './availability-block';
 import { CoverOptionsBlock } from './cover-options-block';
 import { CoverSettingsBlock } from './cover-settings-block';
+import { CoverSheetBlock } from './cover-sheet-block';
 import { SheetScanBlock } from './sheet-scan-block';
 import { SignatureSettingsBlock } from './signature-settings-block';
 import {
@@ -463,6 +465,11 @@ export default function SubstitutionsPage() {
                         Contesa: più ore che docenti liberi
                       </span>
                     ) : null}
+                    {u.supervision ? (
+                      <span className="tag green">
+                        Vigilata da {u.supervision.name} dalle {clockOf(u.supervision.at)}
+                      </span>
+                    ) : null}
                     {u.anticipations.length || u.lateEntry || u.earlyExit ? (
                       <fieldset
                         className="actions"
@@ -833,6 +840,7 @@ export default function SubstitutionsPage() {
           <AvailabilityBlock onChanged={() => void reload()} />
           <CoverSettingsBlock onChanged={() => void reload()} />
           <CoverOptionsBlock onChanged={() => void reload()} />
+          <CoverSheetBlock />
         </>
       ) : null}
       <SignatureSettingsBlock onChanged={() => void reload()} />

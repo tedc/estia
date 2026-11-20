@@ -172,6 +172,8 @@ export const ID_PREFIX = {
   evacuationRollCall: 'evr',
   documentTemplate: 'dtm',
   documentTemplateVersion: 'dtv',
+  coverSheetLink: 'csl',
+  coverSupervision: 'cvg',
 } as const;
 
 /** A public id of one entity, e.g. `idOf('student')` accepts `stu_…` only. */

@@ -34,3 +34,29 @@ test('il registro di classe si usa anche sul telefono', async ({ page }) => {
   await expect(page.getByRole('heading', { name: demo().className, level: 1 })).toBeVisible();
   await expectNoSideScroll(page);
 });
+
+test('la collaboratrice scolastica vede le supplenze di oggi sul telefono (SUB-9)', async ({
+  page,
+}) => {
+  await signInWithPassword(page, demo().assistantEmail);
+  await expect(page).toHaveURL(/\/personale$/);
+  await page.getByRole('button', { name: 'Apri il menu' }).click();
+  await page.getByRole('link', { name: 'Supplenze di oggi' }).click();
+  await expect(page.getByRole('heading', { name: 'Supplenze di oggi', level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Adesso' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Entrate e uscite delle classi' })).toBeVisible();
+  // Only who covers what: never who is absent, nor why.
+  await expect(page.getByText(/Assente/)).toHaveCount(0);
+  // Read only: nothing to assign from here.
+  await expect(page.getByRole('button', { name: /Copri|Assegna/ })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Stampa il foglio' })).toBeVisible();
+  await expectNoSideScroll(page);
+  await expectAccessible(page);
+});
+
+test('senza codice la pagina della portineria spiega cosa fare (SUB-9)', async ({ page }) => {
+  await page.goto('/scuole/ABCD12345/supplenze');
+  await expect(page.getByRole('alert').filter({ hasText: 'Manca il codice' })).toBeVisible();
+  await expectNoSideScroll(page);
+  await expectAccessible(page);
+});

@@ -25,6 +25,8 @@ import {
   CoverOptionsSettingsSchema,
   type CoverSettings,
   CoverSettingsSchema,
+  type CoverSheetSettings,
+  CoverSheetSettingsSchema,
   type DelegationSettings,
   DelegationSettingsSchema,
   type DeliberationSettings,
@@ -154,6 +156,7 @@ import {
   CONVOCATION,
   COVER,
   COVER_OPTIONS,
+  COVER_SHEET,
   DEFAULT_SCRUTINY_MINUTES,
   DEFAULT_STAFF_CERTIFICATES,
   DELEGATIONS,
@@ -695,6 +698,24 @@ export class SchoolSettingsController {
     @Body(new ZodValidationPipe(CoverOptionsSettingsSchema)) body: CoverOptionsSettings,
   ) {
     return this.settings.updateCriteria(ctx, COVER_OPTIONS, body);
+  }
+
+  /**
+   * The day's cover sheet of the ATA personnel (SUB-9): which profiles, plesso or whole school,
+   * «classe vigilata da me», links per plesso without an account.
+   */
+  @Get('cover-sheet-settings')
+  @ApiOkResponse({ schema: openApiSchema(CoverSheetSettingsSchema) })
+  coverSheet(@CurrentSchool() ctx: SchoolContext) {
+    return this.settings.criteria(ctx, COVER_SHEET);
+  }
+
+  @Post('cover-sheet-settings')
+  updateCoverSheet(
+    @CurrentSchool() ctx: SchoolContext,
+    @Body(new ZodValidationPipe(CoverSheetSettingsSchema)) body: CoverSheetSettings,
+  ) {
+    return this.settings.updateCriteria(ctx, COVER_SHEET, body);
   }
 
   /** The register of the class: the days in which who signed a lesson may correct its topic. */

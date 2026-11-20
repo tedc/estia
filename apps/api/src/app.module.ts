@@ -64,6 +64,11 @@ import { AvailabilityTypesController } from './cover/availability-types.controll
 import { AvailabilityTypesService } from './cover/availability-types.service';
 import { CoverController } from './cover/cover.controller';
 import { CoverService } from './cover/cover.service';
+import {
+  CoverSheetController,
+  CoverSheetPublicController,
+} from './cover-sheet/cover-sheet.controller';
+import { CoverSheetService } from './cover-sheet/cover-sheet.service';
 import { DeliberationsController } from './deliberations/deliberations.controller';
 import { DeliberationsService } from './deliberations/deliberations.service';
 import { DisciplineController } from './discipline/discipline.controller';
@@ -261,6 +266,7 @@ export class AppModule implements OnApplicationShutdown {
         TripsController,
         TripCommitmentsController,
         CoverController,
+        CoverSheetController,
         AvailabilityTypesController,
         NoteCategoriesController,
         MessagesController,
@@ -292,6 +298,7 @@ export class AppModule implements OnApplicationShutdown {
         PreservationController,
         AlboController,
         PublicPagesController,
+        CoverSheetPublicController,
         MadPublicController,
         MadController,
         StaffRequestsController,
@@ -367,6 +374,7 @@ export class AppModule implements OnApplicationShutdown {
         TripsService,
         TripCommitmentsService,
         CoverService,
+        CoverSheetService,
         AvailabilityTypesService,
         NoteCategoriesService,
         MessagesService,

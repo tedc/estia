@@ -3654,6 +3654,129 @@ export interface Paths {
       response: unknown;
     };
   };
+  '/cover-sheet': {
+    get: {
+      operationId: 'CoverSheetController_sheet';
+      path: Record<string, never>;
+      query: {
+        date?: string;
+        campusId?: string;
+      };
+      body: never;
+      response: {
+        date: string;
+        school: {
+          name: string;
+        };
+        campus: {
+          id: string;
+          name: string;
+        } | null;
+        campuses: Array<{
+          id: string;
+          name: string;
+        }>;
+        generatedAt: string;
+        canSupervise: boolean;
+        hours: Array<{
+          teachingId: string;
+          classGroupId: string;
+          className: string;
+          room: string | null;
+          slot: number;
+          startsAt: string | null;
+          endsAt: string | null;
+          when: string | null;
+          status: string;
+          substituteName: string | null;
+          supervision: {
+            id: string;
+            name: string;
+            mine: boolean;
+            at: string;
+          } | null;
+        }>;
+        classChanges: Array<{
+          classGroupId: string;
+          className: string;
+          kind: 'late_entry' | 'early_exit' | (string & {});
+          atSlot: number;
+          atTime: string | null;
+        }>;
+      };
+    };
+  };
+  '/cover-sheet/links': {
+    get: {
+      operationId: 'CoverSheetController_links';
+      path: Record<string, never>;
+      query: Record<string, never>;
+      body: never;
+      response: Array<{
+        id: string;
+        campusId: string;
+        campusName: string;
+        createdAt: string;
+        createdByName: string;
+        lastOpenedAt: string | null;
+      }>;
+    };
+    post: {
+      operationId: 'CoverSheetController_rotateLink';
+      path: Record<string, never>;
+      query: Record<string, never>;
+      body: {
+        campusId: string;
+      };
+      response: {
+        id: string;
+        campusId: string;
+        code: string;
+        path: string;
+        url: string;
+        qrRows: Array<string>;
+      };
+    };
+  };
+  '/cover-sheet/links/{id}/cancel': {
+    post: {
+      operationId: 'CoverSheetController_cancelLink';
+      path: {
+        id: string;
+      };
+      query: Record<string, never>;
+      body: {
+        reason: string;
+      };
+      response: unknown;
+    };
+  };
+  '/cover-sheet/supervisions': {
+    post: {
+      operationId: 'CoverSheetController_markSupervision';
+      path: Record<string, never>;
+      query: Record<string, never>;
+      body: {
+        teachingId: string;
+        date: string;
+        slot: number;
+      };
+      response: unknown;
+    };
+  };
+  '/cover-sheet/supervisions/{id}/cancel': {
+    post: {
+      operationId: 'CoverSheetController_cancelSupervision';
+      path: {
+        id: string;
+      };
+      query: Record<string, never>;
+      body: {
+        reason: string;
+      };
+      response: unknown;
+    };
+  };
   '/cover/anticipate': {
     post: {
       operationId: 'CoverController_anticipate';
@@ -3760,6 +3883,11 @@ export interface Paths {
           absentTeacherId: string;
           absentTeacherName: string;
           contested: boolean;
+          supervision?: {
+            id: string;
+            name: string;
+            at: string;
+          } | null;
           supportPost: boolean;
           candidates: Array<{
             teacherId: string;
@@ -7661,6 +7789,58 @@ export interface Paths {
       };
     };
   };
+  '/public/schools/{ministryCode}/cover-sheet/{code}': {
+    get: {
+      operationId: 'CoverSheetPublicController_sheet';
+      path: {
+        ministryCode: string;
+        code: string;
+      };
+      query: Record<string, never>;
+      body: never;
+      response: {
+        date: string;
+        school: {
+          name: string;
+        };
+        campus: {
+          id: string;
+          name: string;
+        } | null;
+        campuses: Array<{
+          id: string;
+          name: string;
+        }>;
+        generatedAt: string;
+        canSupervise: boolean;
+        hours: Array<{
+          teachingId: string;
+          classGroupId: string;
+          className: string;
+          room: string | null;
+          slot: number;
+          startsAt: string | null;
+          endsAt: string | null;
+          when: string | null;
+          status: string;
+          substituteName: string | null;
+          supervision: {
+            id: string;
+            name: string;
+            mine: boolean;
+            at: string;
+          } | null;
+        }>;
+        classChanges: Array<{
+          classGroupId: string;
+          className: string;
+          kind: 'late_entry' | 'early_exit' | (string & {});
+          atSlot: number;
+          atTime: string | null;
+        }>;
+      };
+    };
+  };
   '/public/schools/{ministryCode}/files/{id}': {
     get: {
       operationId: 'PublicPagesController_file';
@@ -8633,6 +8813,32 @@ export interface Paths {
       query: Record<string, never>;
       body: {
         criteria: Array<'support_for_support' | 'same_campus' | 'no_extra_cost' | 'support_stays_in_class' | 'teaches_class' | 'same_section' | 'availability_type' | 'freed' | 'owes_hours' | 'at_school' | 'fewest_substitutions'>;
+      };
+      response: unknown;
+    };
+  };
+  '/school/cover-sheet-settings': {
+    get: {
+      operationId: 'SchoolSettingsController_coverSheet';
+      path: Record<string, never>;
+      query: Record<string, never>;
+      body: never;
+      response: {
+        profiles: Array<'principal' | 'vice_principal' | 'teacher' | 'class_coordinator' | 'secretary' | 'guardian' | 'student' | 'ds_collaborator' | 'dsga' | 'admin_assistant_students' | 'admin_assistant_staff' | 'technical_assistant' | 'school_assistant' | 'digital_animator' | 'civics_referent' | 'inclusion_referent' | 'pcto_referent' | (string & {})>;
+        scope: 'campus' | 'school' | (string & {});
+        supervision: boolean;
+        publicLinks: boolean;
+      };
+    };
+    post: {
+      operationId: 'SchoolSettingsController_updateCoverSheet';
+      path: Record<string, never>;
+      query: Record<string, never>;
+      body: {
+        profiles: Array<'principal' | 'vice_principal' | 'teacher' | 'class_coordinator' | 'secretary' | 'guardian' | 'student' | 'ds_collaborator' | 'dsga' | 'admin_assistant_students' | 'admin_assistant_staff' | 'technical_assistant' | 'school_assistant' | 'digital_animator' | 'civics_referent' | 'inclusion_referent' | 'pcto_referent'>;
+        scope: 'campus' | 'school';
+        supervision: boolean;
+        publicLinks: boolean;
       };
       response: unknown;
     };
