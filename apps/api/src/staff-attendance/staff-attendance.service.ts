@@ -60,7 +60,11 @@ import { badRequest, conflict, forbidden, notFound, unprocessable } from '../com
 import { rolesBetween } from '../principal-delegations/in-force';
 import { cancellationBy, cancellationOf } from '../register/cancellation';
 import type { SchoolContext } from '../school-context/school-context';
-import { staffAttendancePolicyOf, staffDeciderPolicyOf } from '../school-settings/criteria';
+import {
+  requireNotOwnRecord,
+  staffAttendancePolicyOf,
+  staffDeciderPolicyOf,
+} from '../school-settings/criteria';
 import { decisionGroundOf } from '../staff-requests/decider';
 
 const SCHEDULE_REFUSALS = {
@@ -272,6 +276,7 @@ export class StaffAttendanceService {
     return this.actions.write(ctx, async (tx) => {
       const policy = await staffAttendancePolicyOf(tx);
       requireSource(policy, input.source, input.reason);
+      await requireNotOwnRecord(tx, ctx.userId, input.userId);
       await requireMember(tx, input.userId);
       await requireOpenMonth(tx, input.userId, input.date.slice(0, 7));
       const inserted = await tx
@@ -421,6 +426,7 @@ export class StaffAttendanceService {
       if (!row) throw notFound('staff_clock_in_not_found', 'Timbratura inesistente.');
       if (row.cancelledAt)
         throw unprocessable('already_cancelled', 'La timbratura è già annullata.');
+      await requireNotOwnRecord(tx, ctx.userId, row.userId);
       await requireOpenMonth(tx, row.userId, row.date.slice(0, 7));
       await tx
         .update(staffClockIns)
@@ -475,6 +481,7 @@ export class StaffAttendanceService {
     requireAnyRole(ctx, STAFF_ADMIN_ROLES);
     const id = newId('staffAttendanceClosing');
     return this.actions.write(ctx, async (tx) => {
+      await requireNotOwnRecord(tx, ctx.userId, input.userId);
       const m = await monthOf(tx, input.userId, input.month);
       if (!m.scheduled)
         throw unprocessable('no_schedule', 'La persona non ha un orario di servizio nel mese.');
@@ -553,6 +560,7 @@ export class StaffAttendanceService {
         .where(eq(staffAttendanceClosings.id, id));
       if (!row) throw notFound('closing_not_found', 'Chiusura inesistente.');
       if (row.cancelledAt) throw unprocessable('already_cancelled', 'Il mese è già riaperto.');
+      await requireNotOwnRecord(tx, ctx.userId, row.userId);
       const cancel = cancellationBy(ctx, input.reason);
       await tx
         .update(staffAttendanceClosings)

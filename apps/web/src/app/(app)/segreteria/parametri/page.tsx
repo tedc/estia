@@ -43,7 +43,7 @@ import { PreservationSettingsBlock } from './preservation-settings-block';
 import { PushSettingsBlock } from './push-settings-block';
 import { RecoveryOptOutBlock } from './recovery-opt-out-block';
 import { RefundSettingsBlock } from './refund-settings-block';
-import { RegisterSettingsBlock } from './register-settings-block';
+import { AnnulOthersBlock, RegisterSettingsBlock } from './register-settings-block';
 import { ReligionJudgementsBlock } from './religion-judgements-block';
 import { RiskSettingsBlock } from './risk-settings-block';
 import { ScrutinySettingsBlock } from './scrutiny-settings-block';
@@ -443,6 +443,7 @@ export default function SchoolSettingsPage() {
           </form>
         </Block>
         <RegisterSettingsBlock />
+        <AnnulOthersBlock />
         <JustificationSettingsBlock />
         <PaperRegisterBlock />
         <RiskSettingsBlock />

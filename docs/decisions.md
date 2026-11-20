@@ -3803,3 +3803,23 @@ questo la pagina pubblica si aggiorna ogni due minuti, quella con l'account ogni
 **Scartato.** Un account condiviso della portineria (credenziali che girano); il codice in una
 query o in un header (finirebbe nei log del server web o vorrebbe un'eccezione CORS); i nomi
 degli assenti sul foglio dei collaboratori, che il foglio firme della presidenza invece conserva.
+
+## 2026-11-20 — La segreteria legge il registro, non scrive gli atti dei docenti (SEC-7, SEC-14)
+
+**Perché.** L'audit di sicurezza del 20/11 (M6, B5) ha trovato che `register.admin` (presidenza,
+segreteria, DSGA, ufficio alunni) passava prima di ogni controllo sulla materia: la segreteria
+metteva voti e note a proprio nome, annullava atti di altri, apriva e chiudeva scrutini e concedeva
+deroghe (competenza di docenti, consiglio e collegio, DPR 122/2009 art. 14 c. 7). E l'ufficio del
+personale registrava per sé timbrature e ore della banca.
+
+**Come.** Una capacità nuova, `register.override`, solo della presidenza (aggiunta in fondo a
+`CAPABILITIES`): scrive nel registro di ogni classe, annulla gli atti degli altri, deroghe,
+presiede ogni consiglio. `register.admin` resta per leggere e per ciò che l'ufficio tiene davvero:
+appello, ritardi e uscite al banco, giustificazioni portate su carta, trascrizione delle firme di
+carta del consiglio. Chi annulla gli atti degli altri oltre alla presidenza è un parametro della
+scuola (`annulOthersRoles`, fra gli uffici, all'inizio nessuno); mai un docente, che annulla i suoi.
+Nessuno registra per sé presenze e ore (`own_record`), salvo che la scuola lo permetta
+(`selfRecording`, all'inizio no).
+
+**Scartato.** Togliere `register.admin` alla segreteria (le servono la struttura, l'anagrafe e la
+lettura delle classi); una capacità per ogni atto (troppe, e la presidenza le avrebbe tutte).

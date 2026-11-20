@@ -134,6 +134,21 @@ export function AttendanceSettingsBlock({ onChanged }: { onChanged: () => void }
               </Checkbox>
             ))}
           </fieldset>
+          <fieldset className="field">
+            <legend>Le proprie presenze</legend>
+            <Checkbox
+              disabled={!edit}
+              checked={choice.selfRecording ?? false}
+              onChange={(selfRecording) => setChoice({ ...choice, selfRecording })}
+            >
+              Chi lavora in segreteria può registrare le proprie timbrature, chiudere il proprio
+              mese e accreditarsi ore nella banca delle ore
+            </Checkbox>
+          </fieldset>
+          <p className="label">
+            Se non lo spunti, le presenze e le ore di chi lavora in segreteria le registra un’altra
+            persona dell’ufficio o la presidenza.
+          </p>
           <p className="label">
             Le feste nazionali sono sempre libere. Nelle altre chiusure l’orario resta dovuto: le
             ore non lavorate vanno nella banca delle ore, da recuperare. Il giorno si compensa: chi

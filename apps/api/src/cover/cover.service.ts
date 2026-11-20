@@ -70,6 +70,7 @@ import type { SchoolContext } from '../school-context/school-context';
 import {
   coverCriteriaOf,
   coverOptionsOf,
+  requireNotOwnRecord,
   substitutionSignaturePolicyOf,
 } from '../school-settings/criteria';
 import { signatureTraces, withProgress } from '../substitutions/signature-traces';
@@ -277,6 +278,7 @@ export class CoverService {
     return this.actions.write(ctx, async (tx) => {
       if (input.kind !== 'adjustment' && input.minutes < 0)
         throw badRequest('minutes_positive', 'I minuti dovuti o recuperati sono positivi.');
+      await requireNotOwnRecord(tx, ctx.userId, input.teacherId);
       await this.requireMember(tx, input.teacherId);
       await tx.insert(hourBankEntries).values({
         id,
@@ -297,7 +299,13 @@ export class CoverService {
 
   cancelBankEntry(ctx: SchoolContext, id: string, input: CancelRequest): Promise<CreatedResponse> {
     requireAnyRole(ctx, STAFF_ADMIN_ROLES);
-    return this.cancel(ctx, id, input, hourBankEntries, 'hour_bank');
+    return this.cancel(ctx, id, input, hourBankEntries, 'hour_bank', async (tx) => {
+      const [row] = await tx
+        .select({ teacherId: hourBankEntries.teacherId })
+        .from(hourBankEntries)
+        .where(eq(hourBankEntries.id, id));
+      if (row) await requireNotOwnRecord(tx, ctx.userId, row.teacherId);
+    });
   }
 
   /** The administration, or the teacher their own. */
@@ -1239,10 +1247,13 @@ export class CoverService {
     input: CancelRequest,
     table: typeof staffAbsences | typeof staffAvailability | typeof hourBankEntries,
     name: string,
+    // A check of the row in the same transaction (nobody annuls their own hours, SEC-14).
+    check?: (tx: TenantTransaction) => Promise<void>,
   ): Promise<CreatedResponse> {
     return this.actions.write(ctx, async (tx) => {
       const [row] = await tx.select({ id: table.id }).from(table).where(eq(table.id, id));
       if (!row) throw notFound(`${name}_not_found`, 'Elemento inesistente.');
+      if (check) await check(tx);
       await tx.update(table).set(cancellationBy(ctx, input.reason)).where(eq(table.id, id));
       return { result: { id }, record: { action: `${name}.cancel`, targetId: id, details: input } };
     });

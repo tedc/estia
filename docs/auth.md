@@ -30,7 +30,7 @@ le capacità della sessione nella scuola dell'header `X-School-Id`, calcolate da
 
 | Capacità          | Cosa permette                                                             |
 |-------------------|---------------------------------------------------------------------------|
-| `register.admin`  | gestire il registro: struttura, studenti, iscrizioni, esiti, tutte le classi |
+| `register.admin`  | gestire il registro: struttura, studenti, iscrizioni; leggere tutte le classi |
 | `register.read`   | leggere il registro della scuola (struttura, persone, studenti)           |
 | `staff.admin`     | personale: assenze del personale, disponibilità, banca delle ore          |
 | `presidenza`      | supplenze, ritardi e uscite, permessi permanenti, cruscotti               |
@@ -38,10 +38,11 @@ le capacità della sessione nella scuola dell'header `X-School-Id`, calcolate da
 | `staff.member`    | membro del personale: può entrare anche con la password della scuola      |
 | `civics.overview` | monte ore di Educazione civica di tutte le classi (solo i totali)         |
 | `students.special` | dati particolari (PEI, PDP, PFI e GLO, salute, provvedimenti, religione, esoneri): presidenza, segreteria, ufficio alunni; mai il DSGA |
+| `register.override` | scrivere nel registro di ogni classe (voti, note, verifiche, lezioni), annullare gli atti degli altri, deroghe, presiedere ogni consiglio: solo la presidenza (SEC-7) |
 
 | Ruolo                                  | Valore                     | Capacità                                                         |
 |----------------------------------------|----------------------------|------------------------------------------------------------------|
-| Dirigente scolastico                   | `principal`                | register.admin, register.read, staff.admin, presidenza, staff.member |
+| Dirigente scolastico                   | `principal`                | register.admin, register.read, register.override, staff.admin, presidenza, staff.member |
 | Vicepreside                            | `vice_principal`           | come il dirigente                                                |
 | Collaboratore del DS                   | `ds_collaborator`          | come il vicepreside                                              |
 | Segreteria (ruolo storico, entrambe le aree) | `secretary`          | register.admin, register.read, staff.admin, staff.member         |
@@ -61,6 +62,22 @@ vedono voti né dati degli studenti. Un referente è un docente con un ruolo in 
 referente aggiunge solo la vista d'insieme che coordina, mai le schede degli studenti; le
 cattedre restano quelle del ruolo di docente. L'area del personale non legge gli studenti,
 l'area didattica non gestisce le assenze del personale.
+
+**Gli atti dei docenti e del consiglio (SEC-7).** `register.admin` legge il registro di ogni classe
+ma non scrive gli atti dei docenti: voti, note, verifiche e lezioni li scrive chi ha una cattedra
+nella classe (o la supplenza del giorno, per ciò che non è di una materia) e la presidenza
+(`requireClassRegisterWrite`). Scrutini, esiti, deroghe, certificazione delle competenze e
+approvazione dei piani li fa chi presiede il consiglio: il coordinatore della classe o la presidenza
+(`requireCouncilChair`). L'appello, i ritardi e le uscite al banco, le giustificazioni portate su
+carta e la trascrizione delle firme di carta del consiglio (HYB-7, `requireCouncilPaperRecorder`)
+restano anche alla segreteria, con chi ha firmato e la data. Gli atti di un altro li annulla chi li
+ha registrati, la presidenza e gli uffici che la scuola sceglie (`annulOthersRoles` di
+`/school/register-settings`, fra `secretary`, `dsga`, `admin_assistant_students`; all'inizio
+nessuno).
+
+**Le proprie presenze (SEC-14).** Nessuno registra per sé una timbratura, la chiusura del mese o
+una voce della banca delle ore, né le annulla: risposta 400 `own_record`. La scuola può permetterlo
+(`selfRecording` di `/school/staff-attendance-settings`, all'inizio no).
 
 ## Come funziona
 

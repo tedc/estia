@@ -78,8 +78,8 @@ describe.skipIf(!HAS_TEST_DATABASE)('school criteria, end to end', () => {
     ],
     [
       'register-settings',
-      { topicCorrectionDays: 0, justificationChannel: 'both' },
-      { topicCorrectionDays: 3, justificationChannel: 'register' },
+      { topicCorrectionDays: 0, justificationChannel: 'both', annulOthersRoles: [] },
+      { topicCorrectionDays: 3, justificationChannel: 'register', annulOthersRoles: ['secretary'] },
     ],
     ['meeting-settings', { meetingDayBlocksPerTeacher: 1 }, { meetingDayBlocksPerTeacher: 2 }],
     [

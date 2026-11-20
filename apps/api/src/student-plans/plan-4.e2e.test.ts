@@ -15,12 +15,15 @@ describe.skipIf(!HAS_TEST_DATABASE)('the family is told of a plan to sign (PLAN-
   let h: Harness;
   let s: SchoolFixture;
   let father: Awaited<ReturnType<typeof addMember>>;
+  // The council approves a PDP: its coordinator or the presidenza, never the secretariat (SEC-7).
+  let principal: Awaited<ReturnType<typeof addMember>>;
   let plan: string;
 
   beforeAll(async () => {
     h = await startHarness();
     s = await setUpSchool(h);
     father = await addMember(s, 'guardian', 'Papà Verdi');
+    principal = await addMember(s, 'principal', 'Dirigente');
     const guardianship = await created(
       s.secretary.post('/guardianships', {
         studentId: s.studentId,
@@ -51,7 +54,7 @@ describe.skipIf(!HAS_TEST_DATABASE)('the family is told of a plan to sign (PLAN-
     const before = (await s.parent.client.get('/me/notifications')).json();
     expect(toSign(before)).toEqual([]);
     await created(
-      s.secretary.post(`/student-plans/${plan}/approve`, {
+      principal.client.post(`/student-plans/${plan}/approve`, {
         stage: 'initial',
         decidedOn: '2026-10-01',
       }),
@@ -90,7 +93,7 @@ describe.skipIf(!HAS_TEST_DATABASE)('the family is told of a plan to sign (PLAN-
       }),
     );
     await created(
-      s.secretary.post(`/student-plans/${second}/approve`, {
+      principal.client.post(`/student-plans/${second}/approve`, {
         stage: 'interim_review',
         decidedOn: '2026-10-02',
       }),

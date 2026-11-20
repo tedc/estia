@@ -2,6 +2,7 @@ import {
   classGroups,
   enrollments,
   guardianships,
+  schools,
   schoolYears,
   students,
   substitutions,
@@ -179,21 +180,101 @@ export async function isClassCoordinator(
   return teachesClass(tx, context.userId, classGroupId, date);
 }
 
-/** Who chairs the class council here: the administration, or the coordinator of the class. */
+/**
+ * The presidenza, who acts on the register of every class (`register.override`, SEC-7): running
+ * the records (`register.admin`, the secretariat too) reads every class but writes in none.
+ */
+export const mayOverrideRegister = (context: SchoolContext) =>
+  hasCapability(context, 'register.override');
+
+/**
+ * May annul a register act recorded by someone else (a grade, a note, an absence, an assessment,
+ * a lesson): the presidenza, or an office the school allows (`register_override_roles`, SEC-7,
+ * none by default). Who recorded the act annuls it anyway.
+ */
+export async function mayAnnulOthersActs(
+  tx: TenantTransaction,
+  context: SchoolContext,
+): Promise<boolean> {
+  if (mayOverrideRegister(context)) return true;
+  if (!isAdmin(context)) return false;
+  const [row] = await tx.select({ roles: schools.registerOverrideRoles }).from(schools);
+  const allowed: readonly Role[] = row?.roles ?? [];
+  return context.effectiveRoles.some((role) => allowed.includes(role));
+}
+
+/** Who chairs the class council here: the presidenza, or the coordinator of the class. */
 export async function requireCouncilChair(
   tx: TenantTransaction,
   context: SchoolContext,
   classGroupId: string,
 ): Promise<void> {
-  if (isAdmin(context)) return;
+  if (mayOverrideRegister(context)) return;
   if (await isClassCoordinator(tx, context, classGroupId, todayInItaly())) return;
   throw forbidden(
     'council_chair_required',
-    'Lo scrutinio lo apre e lo chiude il coordinatore della classe o la presidenza.',
+    'Lo fa chi presiede il consiglio di classe: il coordinatore della classe o la presidenza.',
   );
 }
 
-/** May act on the register of a class: admins always, teachers with a valid teaching post there. */
+/**
+ * May record in the register what the council signed on paper (HYB-7: the signed tabellone, the
+ * signed minutes) and annul that record: the council chair, or the office that transcribes it
+ * (SEC-7). The record names the day of the paper signature; the act stays the council's.
+ */
+export async function requireCouncilPaperRecorder(
+  tx: TenantTransaction,
+  context: SchoolContext,
+  classGroupId: string,
+): Promise<void> {
+  if (isAdmin(context)) return;
+  await requireCouncilChair(tx, context, classGroupId);
+}
+
+/**
+ * May write the teachers' acts in the register of a class (grades, notes, assessments, lessons):
+ * the presidenza, a teacher with a valid teaching post there, or the substitute of the day for
+ * what is not of a subject. Running the records is not enough (SEC-7): the secretariat transcribes
+ * acts signed on paper with `paperRecordColumns()`, naming who signed them.
+ */
+export async function requireClassRegisterWrite(
+  tx: TenantTransaction,
+  context: SchoolContext,
+  classGroupId: string,
+  date: string,
+  subjectId?: string,
+): Promise<void> {
+  if (mayOverrideRegister(context)) return;
+  if (await teachesOrSubstitutes(tx, context, classGroupId, date, subjectId)) return;
+  throw forbidden(
+    'not_your_class',
+    'Scrive nel registro di questa classe chi ha una cattedra o la supplenza del giorno, o la presidenza.',
+  );
+}
+
+async function teachesOrSubstitutes(
+  tx: TenantTransaction,
+  context: SchoolContext,
+  classGroupId: string,
+  date: string,
+  subjectId?: string,
+): Promise<boolean> {
+  if (!hasAnyRole(context, ['teacher', 'class_coordinator'])) return false;
+  if (await teachesClass(tx, context.userId, classGroupId, date, subjectId)) return true;
+  // A substitute keeps the class register (roll call, notes) on the day of the substitution;
+  // what belongs to a subject (grades, assessments) stays with its teachers.
+  return (
+    subjectId === undefined &&
+    (await standingSubstitution(tx, context.userId, classGroupId, date)) !== null
+  );
+}
+
+/**
+ * May read the register of a class, and keep what the office keeps there (roll call, late entries
+ * and early exits at the desk, justifications brought on paper): who runs the records, the
+ * teachers with a valid teaching post there, the substitute of the day for what is not of a
+ * subject. The teachers' own acts are written through `requireClassRegisterWrite`.
+ */
 export async function requireClassRegisterAccess(
   tx: TenantTransaction,
   context: SchoolContext,
@@ -202,21 +283,7 @@ export async function requireClassRegisterAccess(
   subjectId?: string,
 ): Promise<void> {
   if (isAdmin(context)) return;
-  if (
-    hasAnyRole(context, ['teacher', 'class_coordinator']) &&
-    (await teachesClass(tx, context.userId, classGroupId, date, subjectId))
-  ) {
-    return;
-  }
-  // A substitute keeps the class register (roll call, notes) on the day of the substitution;
-  // what belongs to a subject (grades, assessments) stays with its teachers.
-  if (
-    subjectId === undefined &&
-    hasAnyRole(context, ['teacher', 'class_coordinator']) &&
-    (await standingSubstitution(tx, context.userId, classGroupId, date))
-  ) {
-    return;
-  }
+  if (await teachesOrSubstitutes(tx, context, classGroupId, date, subjectId)) return;
   throw forbidden('not_your_class', 'Non hai una cattedra in questa classe per questa operazione.');
 }
 

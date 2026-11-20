@@ -71,6 +71,8 @@ describe.skipIf(!HAS_TEST_DATABASE)('staff roles and permissions, end to end', (
       'albo.publish',
       'students.special',
       'pcto.overview',
+      // The presidenza acts on every class register; the DSGA above does not (SEC-7).
+      'register.override',
     ]);
     expect(await capabilities(s.parent.client)).toEqual([]);
   });

@@ -54,6 +54,7 @@ import {
   PRESIDENZA_ROLES,
   requireClassTeacherAccess,
   requireCouncilChair,
+  requireCouncilPaperRecorder,
   teachesClass,
   todayInItaly,
 } from '../common/access';
@@ -493,7 +494,7 @@ export class CollegialSignaturesService {
     return this.actions.write(ctx, async (tx) => {
       await lockAct(tx, 'scrutiny_minutes', scrutinyId);
       const scrutiny = await scrutinyOf(tx, scrutinyId);
-      await requireCouncilChair(tx, ctx, scrutiny.classGroupId);
+      await requireCouncilPaperRecorder(tx, ctx, scrutiny.classGroupId);
       const { row, latest } = await scrutinyMinutesOf(tx, scrutinyId, version);
       const policy = await collegialSignaturePolicyOfSchool(tx);
       requirePaperRecord(
@@ -535,7 +536,7 @@ export class CollegialSignaturesService {
   ): Promise<CreatedResponse> {
     return this.actions.write(ctx, async (tx) => {
       const scrutiny = await scrutinyOf(tx, scrutinyId);
-      await requireCouncilChair(tx, ctx, scrutiny.classGroupId);
+      await requireCouncilPaperRecorder(tx, ctx, scrutiny.classGroupId);
       const { row } = await scrutinyMinutesOf(tx, scrutinyId, version);
       const id = await cancelStandingPaperRecord(
         tx,
@@ -616,7 +617,7 @@ export class CollegialSignaturesService {
     return this.actions.write(ctx, async (tx) => {
       await lockAct(tx, 'scrutiny_board', scrutinyId);
       const scrutiny = await scrutinyOf(tx, scrutinyId);
-      await requireCouncilChair(tx, ctx, scrutiny.classGroupId);
+      await requireCouncilPaperRecorder(tx, ctx, scrutiny.classGroupId);
       const policy = await collegialSignaturePolicyOfSchool(tx);
       requirePaperRecord(
         checkPaperRecord(policy.board, {
@@ -651,7 +652,7 @@ export class CollegialSignaturesService {
   ): Promise<CreatedResponse> {
     return this.actions.write(ctx, async (tx) => {
       const scrutiny = await scrutinyOf(tx, scrutinyId);
-      await requireCouncilChair(tx, ctx, scrutiny.classGroupId);
+      await requireCouncilPaperRecorder(tx, ctx, scrutiny.classGroupId);
       const id = await cancelStandingPaperRecord(
         tx,
         ctx,

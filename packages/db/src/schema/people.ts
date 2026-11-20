@@ -7,6 +7,7 @@ import {
   pgTable,
   primaryKey,
   text,
+  timestamp,
   unique,
 } from 'drizzle-orm/pg-core';
 import { cancellationColumns, sameSchool, tenantColumns, tenantKey } from './columns';
@@ -27,9 +28,21 @@ export const memberships = pgTable(
     endsOn: date('ends_on'),
     // The plesso a member of the personnel works in (ATA staff above all); null = the whole school.
     campusId: text('campus_id'),
+    // The name this school wrote for the person (SEC-8): lists show it, never the name another
+    // school chose. Null on rows before it existed: the account's name.
+    displayName: text('display_name'),
+    // An invitation (SEC-8): a person who already had an account and no role in this school
+    // takes the role only once they accept it after signing in. Null = in force from the start.
+    invitedAt: timestamp('invited_at', { withTimezone: true }),
+    acceptedAt: timestamp('accepted_at', { withTimezone: true }),
+    declinedAt: timestamp('declined_at', { withTimezone: true }),
   },
   (t) => [
     tenantKey('memberships', t),
+    check(
+      'memberships_invitation_check',
+      sql`(${t.acceptedAt} is null and ${t.declinedAt} is null) or (${t.invitedAt} is not null and (${t.acceptedAt} is null or ${t.declinedAt} is null))`,
+    ),
     sameSchool('memberships_campus_fk', { schoolId: t.schoolId, column: t.campusId }, campuses),
     unique('memberships_role_unique').on(t.schoolId, t.userId, t.role),
     index('memberships_user_idx').on(t.userId),
