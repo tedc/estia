@@ -18,7 +18,13 @@
  * hard rule. A teacher in more lessons of a set (one teacher for students of two classes) counts
  * once in each hour.
  *
- * Pure and deterministic: the same input and seed give the same timetable.
+ * Teachers across campuses (TOOL-1): a class may belong to a campus (plesso), and a teacher who
+ * changes campus on a day needs the free hours the school says to travel between them
+ * (`campusTravelSlots`). A teacher may have a most of gaps (ore buche) a day. Both are hard rules.
+ *
+ * Pure and deterministic: the same input and seed give the same timetable. A time budget
+ * (`timeBudgetMs`) may stop the search early: then the result depends on the speed of the
+ * machine too, and `search.stoppedBy` says so.
  */
 
 /** The kind of school decides what matters most after the hard rules. */
@@ -38,12 +44,16 @@ export interface SolverClass {
   id: string;
   /** At most this many hours a day (default: every slot of the day). */
   maxPerDay?: number;
+  /** The campus (plesso) the class is in, for teachers moving between campuses (TOOL-1). */
+  campusId?: string;
 }
 
 export interface SolverRoom {
   id: string;
   /** E.g. «lab», «gym». */
   kind: string;
+  /** The campus the room is in: only classes of that campus may use it. None = any campus. */
+  campusId?: string;
 }
 
 export interface SolverLesson {
@@ -77,6 +87,8 @@ export interface SolverTeacher {
   unavailable?: { day: number; slot: number }[];
   /** At most this many hours a day: hard. */
   maxPerDay?: number;
+  /** At most this many gaps (ore buche) in a day: hard (TOOL-1). None = only the preference. */
+  maxGapsPerDay?: number;
   wishes?: TeacherWishes;
 }
 
@@ -104,6 +116,20 @@ export interface SolverInput {
    * taught at the same time. Every lesson of a set has the same weekly hours.
    */
   parallel?: ParallelLessons[];
+  /**
+   * Free hours a teacher needs between two lessons in different campuses on the same day (TOOL-1):
+   * 0 = only never in two campuses in the same hour, 1 = one free hour to travel. None = no rule.
+   */
+  campusTravelSlots?: number;
+  /**
+   * Milliseconds the search may last at most: it stops there with the best it has (TOOL-1, the
+   * generator in the browser). None = only the iterations.
+   */
+  timeBudgetMs?: number;
+  /** The clock for the time budget (milliseconds); `Date.now` when absent. For tests. */
+  clock?: () => number;
+  /** Called now and then during the search, for a progress bar: moves done, of how many. */
+  onProgress?: (done: number, total: number) => void;
 }
 
 /** Lessons of different classes held at the same hours, moved together. */
@@ -146,13 +172,19 @@ export type Violation =
   | { kind: 'room_shortage'; day: number; slot: number; lessonIds: string[] }
   | { kind: 'subject_day_overload'; lessonId: string; day: number; hours: number }
   /** An hour of a parallel set that not every class of the set has at that time. */
-  | { kind: 'parallel_apart'; setId: string; day: number; slot: number };
+  | { kind: 'parallel_apart'; setId: string; day: number; slot: number }
+  /** More gaps in a teacher's day than the most they accept (TOOL-1). */
+  | { kind: 'teacher_gaps_over'; teacherId: string; day: number; gaps: number }
+  /** A teacher changes campus without the free hours to travel (TOOL-1). */
+  | { kind: 'campus_travel'; teacherId: string; day: number; slot: number };
 
 export type SetupProblem =
   | { kind: 'class_hours_mismatch'; classId: string; lessonHours: number; capacity: number }
   | { kind: 'unknown_class'; lessonId: string }
   | { kind: 'unknown_teacher'; lessonId: string; teacherId: string }
   | { kind: 'unknown_room'; lessonId: string; roomId: string }
+  /** A lesson may use a room of another campus than its class's (TOOL-1). */
+  | { kind: 'room_other_campus'; lessonId: string; roomId: string }
   /** A teacher has more hours than the week can hold, minus the hours they are away. */
   | { kind: 'teacher_overloaded'; teacherId: string; hours: number; capacity: number }
   /** The lessons needing these rooms have more hours than the rooms have in a week. */
@@ -191,6 +223,11 @@ export interface SolverResult {
   };
   /** Days per class, e.g. { cls_a: { 1: 6, 2: 6, 3: 7 } }. */
   dayLengths: Record<string, Record<number, number>>;
+  /**
+   * How the search ended (TOOL-1): every move tried, a timetable with no cost found earlier, or
+   * the time budget over. Absent in drafts generated before.
+   */
+  search?: { moves: number; stoppedBy: 'moves' | 'solved' | 'time' };
 }
 
 /** Weights: hard rules dwarf every preference. */
@@ -269,8 +306,13 @@ export function solveTimetable(input: SolverInput): SolverResult {
     for (const t of l.teacherIds)
       if (!teacherIndex.has(t))
         setup.push({ kind: 'unknown_teacher', lessonId: l.id, teacherId: t });
-    for (const r of l.roomIds ?? [])
-      if (!roomIndex.has(r)) setup.push({ kind: 'unknown_room', lessonId: l.id, roomId: r });
+    const campus = input.classes[classIndex.get(l.classId) ?? -1]?.campusId;
+    for (const r of l.roomIds ?? []) {
+      const room = input.rooms?.[roomIndex.get(r) ?? -1];
+      if (!room) setup.push({ kind: 'unknown_room', lessonId: l.id, roomId: r });
+      else if (room.campusId && campus && room.campusId !== campus)
+        setup.push({ kind: 'room_other_campus', lessonId: l.id, roomId: r });
+    }
   }
 
   // Parallel sets: known lessons, one set each, one lesson per class, the same weekly hours.
@@ -409,7 +451,15 @@ export function solveTimetable(input: SolverInput): SolverResult {
     unevenDays: 0,
   };
   if (setup.length > 0)
-    return { ok: false, setup, placements: [], violations: [], costs: empty, dayLengths: {} };
+    return {
+      ok: false,
+      setup,
+      placements: [],
+      violations: [],
+      costs: empty,
+      dayLengths: {},
+      search: { moves: 0, stoppedBy: 'moves' },
+    };
 
   const lessons = input.lessons;
   const L = lessons.length;
@@ -515,10 +565,26 @@ export function solveTimetable(input: SolverInput): SolverResult {
   const roomCells: Set<number>[] = Array.from({ length: D * S }, () => new Set());
   const rIdx = (dp: number, s: number) => dp * S + (s - 1);
   const lessonDayHours = new Int16Array(L * D);
+  // Campuses (TOOL-1): which campus each lesson is in, and the teachers' hours per campus.
+  const campusIds = [
+    ...new Set(input.classes.flatMap((c) => (c.campusId ? [c.campusId] : []))),
+  ].sort();
+  const K = campusIds.length;
+  const travel = input.campusTravelSlots;
+  const campusRule = K > 1 && travel !== undefined && travel >= 0;
+  const lessonCampus = lessons.map((l) => {
+    const id = input.classes[classIndex.get(l.classId)!]?.campusId;
+    return id ? campusIds.indexOf(id) : -1;
+  });
+  const teacherCampusAt = new Int16Array(campusRule ? T * D * S * K : 0);
+  const kIdx = (t: number, dp: number, s: number, k: number) => tIdx(t, dp, s) * K + k;
   const apply = (cell: number, lesson: number, sign: 1 | -1) => {
     const c = cells[cell]!;
     const dp = dayPos.get(c.day)!;
     for (const t of lessonTeachers[lesson]!) teacherAt[tIdx(t, dp, c.slot)]! += sign;
+    const k = lessonCampus[lesson]!;
+    if (campusRule && k >= 0)
+      for (const t of lessonTeachers[lesson]!) teacherCampusAt[kIdx(t, dp, c.slot, k)]! += sign;
     lessonDayHours[lesson * D + dp]! += sign;
     if (needsRoom[lesson]) {
       if (sign > 0) roomCells[rIdx(dp, c.slot)]!.add(cell);
@@ -537,6 +603,32 @@ export function solveTimetable(input: SolverInput): SolverResult {
     }
   });
   const wishes = input.teachers.map((t) => (input.respectWishes ? t.wishes : undefined));
+  const maxGaps = input.teachers.map((t) => t.maxGapsPerDay);
+
+  /**
+   * The hours of a teacher's day that come too soon after an hour in another campus: the slot of
+   * each arrival without the free hours to travel.
+   */
+  const travelBreaks = (t: number, dp: number): number[] => {
+    if (!campusRule) return [];
+    const out: number[] = [];
+    let lastSlot = 0;
+    let lastCampuses: number[] = [];
+    for (let s = 1; s <= S; s++) {
+      const here: number[] = [];
+      for (let k = 0; k < K; k++) if (teacherCampusAt[kIdx(t, dp, s, k)]! > 0) here.push(k);
+      if (here.length === 0) continue;
+      const moved =
+        here.length > 1 ||
+        (lastSlot > 0 &&
+          s - lastSlot - 1 < travel! &&
+          here.some((k) => lastCampuses.some((j) => j !== k)));
+      if (moved) out.push(s);
+      lastSlot = s;
+      lastCampuses = here;
+    }
+    return out;
+  };
 
   // Cost of one teacher on one day: clashes, unavailability, overload, gaps, start/end wishes.
   const teacherDayCost = (t: number, dp: number) => {
@@ -558,7 +650,13 @@ export function solveTimetable(input: SolverInput): SolverResult {
     }
     const max = input.teachers[t]!.maxPerDay;
     if (max && count > max) cost += HARD * (count - max);
-    if (count > 0) cost += weights.gap * (last - first + 1 - count);
+    if (count > 0) {
+      const gaps = last - first + 1 - count;
+      cost += weights.gap * gaps;
+      const most = maxGaps[t];
+      if (most !== undefined && gaps > most) cost += HARD * (gaps - most);
+    }
+    if (campusRule) cost += HARD * travelBreaks(t, dp).length;
     return cost;
   };
   // The week of a teacher: the free day among the wished ones.
@@ -748,7 +846,24 @@ export function solveTimetable(input: SolverInput): SolverResult {
       apply(b, la, 1);
     }
   };
-  for (let it = 0; it < iterations && total > 0 && swappable.length > 0; it++) {
+  const clock = input.clock ?? Date.now;
+  const deadline = input.timeBudgetMs === undefined ? null : clock() + input.timeBudgetMs;
+  let moves = 0;
+  let stoppedBy: 'moves' | 'solved' | 'time' = 'moves';
+  for (let it = 0; it < iterations && swappable.length > 0; it++) {
+    if (total <= 0) {
+      stoppedBy = 'solved';
+      break;
+    }
+    // The clock and the progress every 1024 moves: cheap, and often enough for a page.
+    if ((it & 1023) === 0 && it > 0) {
+      input.onProgress?.(it, iterations);
+      if (deadline !== null && clock() >= deadline) {
+        stoppedBy = 'time';
+        break;
+      }
+    }
+    moves = it + 1;
     const list = swappable[Math.floor(random() * swappable.length)]!;
     const a = list[Math.floor(random() * list.length)]!;
     const b = list[Math.floor(random() * list.length)]!;
@@ -790,7 +905,13 @@ export function solveTimetable(input: SolverInput): SolverResult {
       const max = input.teachers[t]!.maxPerDay;
       if (max && count > max)
         violations.push({ kind: 'teacher_day_overload', teacherId, day: days[dp]!, hours: count });
-      if (count) costs.teacherGaps += last - first + 1 - count;
+      const gaps = count ? last - first + 1 - count : 0;
+      costs.teacherGaps += gaps;
+      const most = maxGaps[t];
+      if (most !== undefined && gaps > most)
+        violations.push({ kind: 'teacher_gaps_over', teacherId, day: days[dp]!, gaps });
+      for (const slot of travelBreaks(t, dp))
+        violations.push({ kind: 'campus_travel', teacherId, day: days[dp]!, slot });
     }
     if (twCost[t]! > 0) costs.wishesUnmet += 1;
   }
@@ -859,6 +980,7 @@ export function solveTimetable(input: SolverInput): SolverResult {
     violations,
     costs,
     dayLengths: lengthsByClass,
+    search: { moves, stoppedBy },
   };
 }
 

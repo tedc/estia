@@ -5,18 +5,24 @@ import {
   ClientGradingSchema,
   ClientMeSchema,
   ClientStudentListSchema,
+  ClientTimetablePlanningSchema,
   type CreateGradeProposals,
   CreateGradeProposalsSchema,
   DateSchema,
   idOf,
+  type SendTimetableDraft,
+  SendTimetableDraftSchema,
+  SentTimetableDraftSchema,
 } from '@registro/contracts';
 import { openApiSchema } from '../common/openapi-schema';
 import { ZodValidationPipe } from '../common/zod-validation.pipe';
 import { ClientApiService } from './client-api.service';
+import { ClientTimetableService } from './client-timetable.service';
 import { type ClientContext, ClientTokenGuard, CurrentClient } from './client-token.guard';
 
 const assessmentId = new ZodValidationPipe(idOf('assessment'));
 const optionalDate = new ZodValidationPipe(DateSchema.optional());
+const optionalYear = new ZodValidationPipe(idOf('schoolYear').optional());
 
 /**
  * The routes of an external tool, with its Bearer token only (PRV-2): who it works for and its
@@ -28,7 +34,10 @@ const optionalDate = new ZodValidationPipe(DateSchema.optional());
 @Controller('client')
 @UseGuards(ClientTokenGuard)
 export class ClientApiController {
-  constructor(private readonly api: ClientApiService) {}
+  constructor(
+    private readonly api: ClientApiService,
+    private readonly timetable: ClientTimetableService,
+  ) {}
 
   @Get('me')
   @ApiOkResponse({ schema: openApiSchema(ClientMeSchema) })
@@ -73,5 +82,25 @@ export class ClientApiController {
     @Body(new ZodValidationPipe(CreateGradeProposalsSchema)) body: CreateGradeProposals,
   ) {
     return this.api.propose(ctx, id, body);
+  }
+
+  /** «Orario» (TOOL-1): the data of a year for the generator; the latest year without one. */
+  @Get('timetable/planning')
+  @ApiOkResponse({ schema: openApiSchema(ClientTimetablePlanningSchema) })
+  timetablePlanning(
+    @CurrentClient() ctx: ClientContext,
+    @Query('schoolYearId', optionalYear) schoolYearId?: string,
+  ) {
+    return this.timetable.planning(ctx, schoolYearId);
+  }
+
+  /** «Orario» (TOOL-1): a generated timetable as a draft; the presidenza publishes it. */
+  @Post('timetable/drafts')
+  @ApiOkResponse({ schema: openApiSchema(SentTimetableDraftSchema) })
+  sendTimetableDraft(
+    @CurrentClient() ctx: ClientContext,
+    @Body(new ZodValidationPipe(SendTimetableDraftSchema)) body: SendTimetableDraft,
+  ) {
+    return this.timetable.sendDraft(ctx, body);
   }
 }

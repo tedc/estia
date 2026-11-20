@@ -11,6 +11,7 @@ import '@registro/ui/controls.css';
 import '@registro/ui/blocks.css';
 import '@registro/tool-kit/frame.css';
 import './theme.css';
+import './orario.css';
 
 export const metadata: Metadata = {
   title: { default: `${tool.name} | Estia`, template: `%s | ${tool.name}` },

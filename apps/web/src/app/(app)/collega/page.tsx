@@ -45,12 +45,14 @@ function backToTool(request: Request, params: Record<string, string>) {
 }
 
 /**
- * The consent of the teacher to an external tool of the school (PRV-2), the authorization page
+ * The consent of a person (a teacher, the office for «Orario») to an external tool of the school (PRV-2), the authorization page
  * of OAuth 2: what the tool is and what it may do. A wrong tool or address stays here, never
  * goes back to the address (it might not be the school's tool).
  */
 export default function ConnectToolPage() {
-  const { call, can } = useSession();
+  // Who may connect depends on what the tool asks (a teacher for the assessments, the office for
+  // the timetable): the API says it, with its message, when it refuses the consent.
+  const { call } = useSession();
   const toast = useToast();
   const [request, setRequest] = useState<Request | null | undefined>(undefined);
   const [busy, setBusy] = useState(false);
@@ -103,11 +105,6 @@ export default function ConnectToolPage() {
         <Empty title="Richiesta incompleta.">
           Apri il collegamento dallo strumento («Collega al registro»): manca qualcosa
           nell’indirizzo, o lo strumento non usa PKCE con S256.
-        </Empty>
-      ) : !can.teacher && !can.presidenza ? (
-        // The presidenza may connect «Supplenze» (TOOL-2): the API says which tools.
-        <Empty title="Solo un docente collega uno strumento.">
-          Entra con il tuo accesso da docente e riapri il collegamento.
         </Empty>
       ) : error ? (
         <ErrorNote error={error} retry={reload} />

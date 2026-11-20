@@ -81,6 +81,7 @@ export * from './timetable-drafts';
 export * from './timetable-planning';
 export * from './timetable-solver';
 export * from './timetable-wishes';
+export * from './timetable-workbook';
 export * from './today';
 export * from './trips';
 export * from './vocabulary';

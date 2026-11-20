@@ -1,5 +1,7 @@
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { type Id, isId } from './ids';
+import { type Capability, can } from './permissions';
+import type { Role } from './vocabulary';
 
 /**
  * Access of an external tool (PRV-2, decided 7/11): a browser app such as apps/verifica,
@@ -44,25 +46,32 @@ export const TOOL_SCOPES: Record<ToolKind, readonly ClientScope[]> = {
 };
 
 /**
- * The scopes a person with no teaching post may give a tool: those of «Supplenze», for the
- * presidenza that runs the cover dashboard (TOOL-2). Every other tool works for a teacher.
+ * Who may give a tool each scope, and in whose name the tool then works: any one of the listed
+ * capabilities is enough. The teacher for their assessments; the teachers and the presidenza for
+ * «Supplenze» (TOOL-2: the presidenza runs the cover dashboard with no teaching post); the office
+ * of the register for the timetable (TOOL-1, as in the register, where `register.admin` reads the
+ * data of the generator and only the presidenza publishes a draft).
  */
-export const PRESIDENZA_TOOL_SCOPES: readonly ClientScope[] = TOOL_SCOPES.substitutions;
+export const SCOPE_CAPABILITY: Record<ClientScope, readonly Capability[]> = {
+  'assessments.read': ['teaching'],
+  'grade_proposals.write': ['teaching'],
+  'substitutions.read': ['teaching', 'presidenza'],
+  'substitution_proposals.write': ['teaching', 'presidenza'],
+  'timetable.read': ['register.admin'],
+  'timetable_proposals.write': ['register.admin'],
+};
 
-/**
- * Whether a person may connect a tool with these scopes, and the tool may keep working for them:
- * a teacher any tool; the presidenza (vice principals, the principal) only «Supplenze».
- */
-export function mayConnectTool(
-  person: { teaching: boolean; presidenza: boolean },
-  scopes: readonly ClientScope[],
-): boolean {
-  if (person.teaching) return true;
+/** Whether these roles may give (and keep using) every one of the scopes. */
+export function mayGrantScopes(roles: readonly Role[], scopes: readonly ClientScope[]): boolean {
   return (
-    person.presidenza &&
     scopes.length > 0 &&
-    scopes.every((s) => PRESIDENZA_TOOL_SCOPES.includes(s))
+    scopes.every((s) => SCOPE_CAPABILITY[s].some((capability) => can(roles, capability)))
   );
+}
+
+/** Whether a teacher may give every one of the scopes: refusals then say «solo un docente». */
+export function teachersMayGrant(scopes: readonly ClientScope[]): boolean {
+  return scopes.every((s) => SCOPE_CAPABILITY[s].includes('teaching'));
 }
 
 /** The school's choices on external tools: how long an access lasts, whether points are kept. */

@@ -1,11 +1,13 @@
 import { TOOL_SCOPES } from '@registro/contracts';
+import { emptyWorkbook, type TimetableWorkbook } from '@registro/domain/src/timetable-workbook';
 import { type DocumentSpec, parseToolConfig } from '@registro/tool-kit';
 import type { ToolDefinition } from '@registro/tool-kit/react';
+import { migrateWorkbook, parseWorkbook } from './work-file';
 
 /**
- * «Orario»: the timetable generator (TOOL-1 fills it). The settings of this deployment come from
- * the environment at build time (`.env.example` in this folder): without them the tool works
- * alone. A wrong value stops the build.
+ * «Orario»: the timetable generator (TOOL-1). The settings of this deployment come from the
+ * environment at build time (`.env.example` in this folder): without them the tool works alone.
+ * A wrong value stops the build.
  */
 export const config = parseToolConfig({
   registerApiUrl: process.env.NEXT_PUBLIC_REGISTER_API_URL,
@@ -21,23 +23,19 @@ export const tool: ToolDefinition = {
   tagline: 'Il generatore dell’orario della scuola',
   scopes: TOOL_SCOPES.timetable,
   keeps: [
-    'Il titolo del lavoro e, quando arriverà il generatore, classi, materie, cattedre, ore e vincoli che scrivi tu.',
+    'Classi, plessi, materie, docenti (nome e, se vuoi, email), aule, cattedre con le ore, vincoli e desiderata che scrivi o importi, e l’orario generato.',
     'Mai voti, assenze o dati delle famiglie.',
   ],
   config,
 };
 
-/** The work of the tool. Version 1: only the title, until the generator arrives (TOOL-1). */
-export interface TimetableWork {
-  title: string;
-}
+export type TimetableWork = TimetableWorkbook;
 
+/** Version 2: the whole work of the generator (version 1 had only the title). */
 export const timetableFile: DocumentSpec<TimetableWork> = {
   tool: 'timetable',
-  version: 1,
-  empty: () => ({ title: '' }),
-  parse: (data) =>
-    data && typeof data === 'object' && typeof (data as { title?: unknown }).title === 'string'
-      ? { title: (data as TimetableWork).title }
-      : null,
+  version: 2,
+  empty: emptyWorkbook,
+  parse: parseWorkbook,
+  migrate: migrateWorkbook,
 };

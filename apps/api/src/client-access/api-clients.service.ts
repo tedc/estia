@@ -15,10 +15,11 @@ import {
   checkRedirectUri,
   grantableScopes,
   hashClientSecret,
-  mayConnectTool,
+  mayGrantScopes,
   newClientSecret,
   newId,
   redirectAllowed,
+  teachersMayGrant,
   tokenState,
 } from '@registro/domain';
 import { and, asc, desc, eq, isNotNull } from 'drizzle-orm';
@@ -112,7 +113,7 @@ export class ApiClientsService {
   ): Promise<ClientConsent> {
     return this.actions.read(ctx, async (tx) => {
       const { client, scopes } = await consentable(tx, input);
-      requireConnector(ctx, scopes);
+      requireScopesHolder(ctx, scopes);
       return { clientId: client.id, name: client.name, scopes };
     });
   }
@@ -123,7 +124,7 @@ export class ApiClientsService {
     const code = newClientSecret(ctx.schoolId);
     return this.actions.write(ctx, async (tx) => {
       const { client, scopes } = await consentable(tx, input);
-      requireConnector(ctx, scopes);
+      requireScopesHolder(ctx, scopes);
       await tx.insert(clientGrants).values({
         id,
         schoolId: ctx.schoolId,
@@ -150,7 +151,7 @@ export class ApiClientsService {
   /** The teacher's own accesses; the presidenza sees every teacher's. Codes never exchanged are left out. */
   grants(ctx: SchoolContext): Promise<ClientGrant[]> {
     const all = hasAnyRole(ctx, PRESIDENZA_ROLES);
-    if (!all) requireTeacher(ctx);
+    if (!all && !hasCapability(ctx, 'register.admin')) requireTeacher(ctx);
     return this.actions.read(ctx, async (tx) => {
       const rows = await tx
         .select({ grant: clientGrants, clientName: apiClients.name })
@@ -205,22 +206,22 @@ export class ApiClientsService {
   }
 }
 
-function requireTeacher(ctx: SchoolContext): void {
-  if (!hasCapability(ctx, 'teaching'))
-    throw forbidden('teaching_role_required', 'Solo un docente collega uno strumento al registro.');
+/**
+ * The person consenting holds what the scopes need (`SCOPE_CAPABILITY`): a teacher for
+ * assessments, a teacher or the presidenza for «Supplenze» (TOOL-2), the office of the register
+ * for the timetable (TOOL-1). Checked once the scopes are known; a family or a student never.
+ */
+function requireScopesHolder(ctx: SchoolContext, scopes: readonly ClientScope[]): void {
+  if (mayGrantScopes(ctx.effectiveRoles, scopes)) return;
+  if (teachersMayGrant(scopes)) requireTeacher(ctx);
+  throw forbidden(
+    'client_role_required',
+    'Il tuo ruolo non permette di collegare questo strumento al registro.',
+  );
 }
 
-/**
- * Who may connect a tool with these scopes: a teacher any tool, the presidenza «Supplenze» only
- * (TOOL-2). Checked once the scopes are known; a family or a student never.
- */
-function requireConnector(ctx: SchoolContext, scopes: readonly ClientScope[]): void {
-  if (
-    !mayConnectTool(
-      { teaching: hasCapability(ctx, 'teaching'), presidenza: hasCapability(ctx, 'presidenza') },
-      scopes,
-    )
-  )
+function requireTeacher(ctx: SchoolContext): void {
+  if (!hasCapability(ctx, 'teaching'))
     throw forbidden('teaching_role_required', 'Solo un docente collega uno strumento al registro.');
 }
 

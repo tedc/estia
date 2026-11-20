@@ -2973,6 +2973,127 @@ export interface Paths {
       };
     };
   };
+  '/client/timetable/drafts': {
+    post: {
+      operationId: 'ClientApiController_sendTimetableDraft';
+      path: Record<string, never>;
+      query: Record<string, never>;
+      body: {
+        schoolYearId: string;
+        seed: number;
+        iterations: number;
+        hours: Array<{
+          classGroupId: string;
+          teachingIds: Array<string>;
+          day: number;
+          slot: number;
+        }>;
+      };
+      response: {
+        id: string;
+        ok: boolean;
+        violations: Array<string>;
+      };
+    };
+  };
+  '/client/timetable/planning': {
+    get: {
+      operationId: 'ClientApiController_timetablePlanning';
+      path: Record<string, never>;
+      query: {
+        schoolYearId?: string;
+      };
+      body: never;
+      response: {
+        schoolYearId: string;
+        settings: {
+          id: string;
+          days: Array<number>;
+          morningSlots: number;
+          afternoonDays: Array<number>;
+          afternoonSlots: number;
+          profile: 'liceo' | 'tecnico' | 'professionale' | 'artistico' | (string & {});
+          acceptsWishes: boolean;
+          wishesDeadline: string | null;
+          wishKinds: Array<'free_day' | 'start_from' | 'end_by' | (string & {})>;
+          wishesMinFreeDays: number;
+          weights: {
+            gap?: number;
+            block?: number;
+            repeat?: number;
+            wish?: number;
+            uneven?: number;
+          } | null;
+          updatedAt: string;
+          updatedByName: string;
+        } | null;
+        posts: Array<{
+          teachingId: string;
+          kind: 'curricular' | 'lab_codocent' | 'support' | 'religion' | (string & {});
+          classGroupId: string;
+          className: string;
+          subjectId: string;
+          subjectName: string;
+          teacherId: string;
+          teacherName: string;
+          studyGroupId: string | null;
+          studyGroupName: string | null;
+          load: {
+            weeklyHours: number;
+            blockSize: number | null;
+            maxPerDay: number | null;
+            roomIds: Array<string>;
+          } | null;
+        }>;
+        teachers: Array<{
+          teacherId: string;
+          name: string;
+          terms: {
+            unavailable: Array<{
+              day: number;
+              slot: number;
+            }>;
+            maxPerDay: number | null;
+            freeDayAmong: Array<number>;
+            startFrom: number | null;
+            endBy: number | null;
+            wishesSentAt: string | null;
+          } | null;
+        }>;
+        rooms: Array<{
+          id: string;
+          kind: string;
+          name: string;
+        }>;
+        parallelSets: Array<{
+          id: string;
+          name: string;
+          teachingIds: Array<string>;
+          updatedAt: string;
+          updatedByName: string;
+        }>;
+        classHours: Array<{
+          classGroupId: string;
+          className: string;
+          hours: number;
+        }>;
+        problems: Array<string>;
+        schoolYearLabel: string;
+        years: Array<{
+          id: string;
+          label: string;
+        }>;
+        campuses: Array<{
+          id: string;
+          name: string;
+        }>;
+        classCampuses: Array<{
+          classGroupId: string;
+          campusId: string | null;
+        }>;
+      };
+    };
+  };
   '/communications': {
     post: {
       operationId: 'CommunicationsController_publish';

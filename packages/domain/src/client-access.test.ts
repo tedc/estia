@@ -5,13 +5,14 @@ import {
   codeState,
   grantableScopes,
   hashClientSecret,
-  mayConnectTool,
+  mayGrantScopes,
   newClientSecret,
   pkceChallenge,
   pointsToKeep,
   proposalState,
   redirectAllowed,
   schoolOfClientSecret,
+  teachersMayGrant,
   TOOL_KINDS,
   TOOL_SCOPES,
   tokenState,
@@ -167,18 +168,31 @@ describe('points of a proposal', () => {
   });
 });
 
-describe('mayConnectTool', () => {
-  it('lets a teacher connect any tool and the presidenza only «Supplenze»', () => {
-    const presidenza = { teaching: false, presidenza: true };
-    expect(mayConnectTool({ teaching: true, presidenza: false }, ['assessments.read'])).toBe(true);
-    expect(mayConnectTool(presidenza, ['substitutions.read'])).toBe(true);
-    expect(mayConnectTool(presidenza, ['substitutions.read', 'substitution_proposals.write'])).toBe(
-      true,
-    );
-    expect(mayConnectTool(presidenza, ['substitutions.read', 'assessments.read'])).toBe(false);
-    expect(mayConnectTool(presidenza, [])).toBe(false);
-    expect(mayConnectTool({ teaching: false, presidenza: false }, ['substitutions.read'])).toBe(
+describe('who gives each scope (TOOL-1, TOOL-2)', () => {
+  it('the teacher for assessments, the office for the timetable', () => {
+    expect(mayGrantScopes(['teacher'], TOOL_SCOPES.assessment)).toBe(true);
+    expect(mayGrantScopes(['teacher'], TOOL_SCOPES.timetable)).toBe(false);
+    expect(mayGrantScopes(['secretary'], TOOL_SCOPES.timetable)).toBe(true);
+    expect(mayGrantScopes(['principal'], TOOL_SCOPES.timetable)).toBe(true);
+    expect(mayGrantScopes(['secretary'], TOOL_SCOPES.assessment)).toBe(false);
+    expect(mayGrantScopes(['teacher'], [])).toBe(false);
+  });
+
+  it('a teacher or the presidenza for «Supplenze», never the presidenza for the rest of a tool', () => {
+    expect(mayGrantScopes(['teacher'], TOOL_SCOPES.substitutions)).toBe(true);
+    expect(mayGrantScopes(['vice_principal'], TOOL_SCOPES.substitutions)).toBe(true);
+    expect(mayGrantScopes(['ds_collaborator'], ['substitutions.read'])).toBe(true);
+    expect(mayGrantScopes(['vice_principal'], ['substitutions.read', 'assessments.read'])).toBe(
       false,
     );
+    expect(mayGrantScopes(['secretary'], TOOL_SCOPES.substitutions)).toBe(false);
+    expect(mayGrantScopes(['guardian'], TOOL_SCOPES.substitutions)).toBe(false);
+    expect(mayGrantScopes(['vice_principal'], [])).toBe(false);
+  });
+
+  it('tells when only a teacher could give the scopes', () => {
+    expect(teachersMayGrant(TOOL_SCOPES.assessment)).toBe(true);
+    expect(teachersMayGrant(TOOL_SCOPES.substitutions)).toBe(true);
+    expect(teachersMayGrant(TOOL_SCOPES.timetable)).toBe(false);
   });
 });
