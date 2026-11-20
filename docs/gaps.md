@@ -140,12 +140,12 @@ Dalle schede chiuse fra l'8 e il 9/11. Sui rami card/fup-* il lavoro va integrat
 
 | ID | Scheda | Livello | Chi |
 |----|--------|---------|-----|
-| [TOOL-0](tasks/TOOL-0.md) | Base degli strumenti: pacchetto ui, modello di app, collegamento | difficile | — |
-| [TOOL-4](tasks/TOOL-4.md) | «Verifica»: compositore e correttore nuovi, da soli o con il registro | difficile | — |
-| [TOOL-2](tasks/TOOL-2.md) | «Supplenze»: il cruscotto da solo o con il registro | difficile | — |
-| [TOOL-1](tasks/TOOL-1.md) | «Orario»: il generatore da solo o con il registro | difficile | — |
 | [DOC-27](tasks/DOC-27.md) | Cambiare nome, descrizione e dove si applica un modello in uso | difficile | — |
 | [TOOL-3](tasks/TOOL-3.md) | La pagina «Strumenti» del registro | media | — |
+| [TOOL-5](tasks/TOOL-5.md) | «Supplenze» manda proposte di supplenza al registro | difficile | — |
+| [TOOL-6](tasks/TOOL-6.md) | Chi può collegare uno strumento: decidere ruolo per ruolo | umano | — (serve una decisione dell'umano) |
+| [TOOL-7](tasks/TOOL-7.md) | «Verifica» dentro il registro: voti scritti o proposte? | umano | — (serve una decisione dell'umano) |
+| [TOOL-8](tasks/TOOL-8.md) | Aggiornare Next.js oltre la 16.4.2 (avviso di sicurezza) | umano | — (l'aggiornamento lo decide l'umano) |
 | [REG-17](tasks/REG-17.md) | Firma della lezione completa: compresenze, sostegno, attività, alla pari con ClasseViva | difficile | — |
 | [GRP-1](tasks/GRP-1.md) | Gruppi di lingua e registri dei corsi, in pochi tocchi | difficile | — |
 | [UI-4](tasks/UI-4.md) | «Appello»: un tasto che sa dove sei adesso | media | — |
@@ -221,6 +221,13 @@ Dalle schede chiuse fra l'8 e il 9/11. Sui rami card/fup-* il lavoro va integrat
 
 | ID | Scheda | Livello | Chi |
 |----|--------|---------|-----|
+| [TOOL-9](tasks/TOOL-9.md) | `GET /client/me` e il registro delle azioni: una riga per ogni apertura? | media | — |
+| [TOOL-10](tasks/TOOL-10.md) | Le fasce del voto della scuola nel registro, lette da «Verifica» | difficile | — |
+| [TOOL-11](tasks/TOOL-11.md) | «Verifica»: allegare la prova da fuori e i gruppi di studio | difficile | — |
+| [TOOL-12](tasks/TOOL-12.md) | Un solo giro del cruscotto delle supplenze: l'API chiama `coverDay()` | difficile | — |
+| [TOOL-13](tasks/TOOL-13.md) | «Orario»: ritocchi del generatore | media | — |
+| [TOOL-14](tasks/TOOL-14.md) | Gli strumenti importano il dominio senza percorsi interni | media | — |
+| [TOOL-15](tasks/TOOL-15.md) | Salvare nel Google Drive con un client vero | umano | — (serve l'umano: un client OAuth di Google) |
 | [PROT-9](tasks/PROT-9.md) | Invio automatico del registro giornaliero in conservazione | media | — |
 | [STO-1](tasks/STO-1.md) | Fornitore S3 in UE per gli allegati | umano | — (serve l'umano: la scelta del fornitore in UE) |
 | [MOB-1](tasks/MOB-1.md) | App Capacitor iOS/Android | media | — |
@@ -520,3 +527,7 @@ Dalle schede chiuse fra l'8 e il 9/11. Sui rami card/fup-* il lavoro va integrat
 | ORD-2: ordini di scuola come dati su classi e plessi (migrazione 0286, non solo additiva, approvata), anni di corso per ordine, sezioni dell'infanzia senza anno, contratti e segreteria; restano ORD-4, ORD-7, ORD-20, ORD-26 | 2026-11-20 |
 | DOC-1: modelli di documento della scuola con versioni solo in aggiunta e ritiro con motivo (migrazioni 0284-0285, RLS), ordini di scuola da `SCHOOL_LEVELS`; resta DOC-27                         | 2026-11-20 |
 | SUB-9: foglio delle supplenze del giorno per i collaboratori scolastici, link per plesso con codice, «classe vigilata da me» (migrazioni 0287-0288); resta il punto 6 in TOOL-2                   | 2026-11-20 |
+| TOOL-0: base degli strumenti: `packages/ui`, `packages/tool-kit`, tre app statiche (`apps/verifica`, `apps/supplenze`, `apps/orario`), collegamento OAuth con PKCE, `GET /client/me` e `POST /client/disconnect`, sei permessi (migrazione 0289) | 2026-11-20 |
+| TOOL-4: «Verifica», compositore e correttore nuovi (`packages/test-paper`, `GET /client/grading`), da sola o collegata; restano TOOL-7, TOOL-10, TOOL-11                                          | 2026-11-20 |
+| TOOL-2: «Supplenze», il cruscotto del giorno da solo con `coverDay()` del dominio o collegato con `GET /client/cover`; la presidenza collega «Supplenze»; restano TOOL-5, TOOL-12                 | 2026-11-20 |
+| TOOL-1: «Orario», il generatore nel browser con import ed export, collegato legge i dati e manda una bozza (`/client/timetable/…`), permessi dell'ufficio; resta TOOL-13                          | 2026-11-20 |

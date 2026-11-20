@@ -2,9 +2,14 @@
 
 > Stato vivo: si sovrascrive a fine sessione (`/handoff`). Solo lo stato attuale, la storia sta
 > in `docs/devlog.md`.
-> Aggiornato: 2026-11-20 (integrazione ORD-2, DOC-1, SUB-9)
+> Aggiornato: 2026-11-20 (integrazione degli strumenti TOOL-0, TOOL-4, TOOL-2, TOOL-1)
 
 ## Dove siamo
+
+**Strumenti separati (20/11):** TOOL-0, TOOL-4, TOOL-2 e TOOL-1 sono in `main` (migrazione 0289,
+applicata su sviluppo). Una regola per chi collega uno strumento: `SCOPE_CAPABILITY`. Check completo
+con il database verde, e2e headless dei tre strumenti verdi (Orario e Supplenze anche collegati).
+Prossima azione: TOOL-3 (pagina «Strumenti»), poi le decisioni dell'umano TOOL-6, TOOL-7, TOOL-8.
 
 **Identità Estia (19/11):** nome scelto dall'umano. Prima proposta terracotta/avorio
 **rifiutata per colori e tipografia**. Studio 02 «contemporanea ma non elettrica»: colori e

@@ -3,6 +3,22 @@
 Una voce per sessione, la più recente in alto: cosa è entrato, numeri, cosa resta aperto.
 Breve: i dettagli stanno nei commit e nei documenti.
 
+## 2026-11-20: integrazione degli strumenti separati (TOOL-0, TOOL-4, TOOL-2, TOOL-1) in main
+
+Entrati in `main`, dal ramo `integrate-tools`, i tre rami degli strumenti, ognuno con la sua fusione di
+TOOL-0: una sola migrazione 0289 (`0289_tool_0_client_scopes`, i sei permessi; `drizzle-kit generate`
+non trova altro), applicata su test e sviluppo. TOOL-2 e TOOL-1 decidevano in due modi chi collega uno
+strumento (`mayConnectTool` e `SCOPE_CAPABILITY`): ora una regola sola, `SCOPE_CAPABILITY` con una o più
+capacità per permesso (supplenze a `teaching` o `presidenza`, verifiche a `teaching`, orario a
+`register.admin`), al consenso e a ogni chiamata. Prima prova con il database: corretto il test di
+`/client/disconnect` (corpo JSON vuoto), gli e2e collegati («Consenti» esatto) e Biome sul file
+`.demo-tool.json` scritto dagli e2e. Check con `TURBO_FORCE=true` e database di test: domain 1058,
+db 299, api 1035 (3 saltati: pagoPA, voluto), web 65, client 15, ui 6, tool-kit 25, test-paper 23,
+verifica 15, supplenze 16, orario 9, script 48. Playwright headless: tre strumenti da soli (2+2+2),
+Orario e Supplenze collegati a API e web veri (2+1); `pnpm build` verde. Next 16.4.2 ferma spesso
+la prima `next build`/`next dev` con l'avviso di sicurezza (TOOL-8). Nuove schede TOOL-5…TOOL-15;
+resta TOOL-3.
+
 ## 2026-11-20: integrazione di DOC-1, ORD-2 e SUB-9 in main
 
 Entrati in `main` tre rami: modelli di documento della scuola (DOC-1, migrazioni 0284-0285), ordini di

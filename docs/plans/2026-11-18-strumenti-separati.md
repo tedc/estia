@@ -48,9 +48,13 @@ Precisata ancora il 19/11:
 
 ## Schede, in ordine
 
-- [TOOL-0](../tasks/TOOL-0.md): la base comune (pacchetto `ui`, modello di app strumento, collegamento).
-- [TOOL-4](../tasks/TOOL-4.md): «Verifica», compositore e correttore nuovi.
-- [TOOL-2](../tasks/TOOL-2.md): «Supplenze», il cruscotto da solo.
-- [TOOL-1](../tasks/TOOL-1.md): «Orario», il generatore da solo.
+- TOOL-0 (chiusa il 20/11/2026): la base comune (pacchetto `ui`, modello di app strumento, collegamento).
+- TOOL-4 (chiusa il 20/11/2026): «Verifica», compositore e correttore nuovi.
+- TOOL-2 (chiusa il 20/11/2026): «Supplenze», il cruscotto da solo.
+- TOOL-1 (chiusa il 20/11/2026): «Orario», il generatore da solo.
 - [TOOL-3](../tasks/TOOL-3.md): la pagina «Strumenti» del registro.
 - SUB-9 (chiusa il 20/11/2026): il foglio del giorno delle supplenze per i collaboratori scolastici.
+- Rimasti dall'integrazione del 20/11: [TOOL-5](../tasks/TOOL-5.md) (proposte di supplenza),
+  [TOOL-6](../tasks/TOOL-6.md) (chi collega che cosa), [TOOL-7](../tasks/TOOL-7.md) (voti o proposte da
+  dentro il registro), [TOOL-8](../tasks/TOOL-8.md) (Next.js), [TOOL-9](../tasks/TOOL-9.md) …
+  [TOOL-15](../tasks/TOOL-15.md) (ritocchi e pulizie, in `docs/gaps.md`).
