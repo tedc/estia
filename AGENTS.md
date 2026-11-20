@@ -5,6 +5,8 @@ Per **ogni ordine di scuola**: infanzia, primaria, secondaria di primo e secondo
 istituti comprensivi (decisione del 20/11; il core è nato sulle superiori, il resto è in
 `docs/plans/2026-11-20-tutti-gli-ordini.md`). Ogni documento della scuola si compila nel registro
 (`docs/plans/2026-11-20-documenti-automatici.md`).
+Per **tutte le persone della scuola**, ognuna con la sua vista: docenti, presidenza, segreteria e
+amministrativi, alunni, genitori, e i collaboratori scolastici (il foglio delle supplenze, SUB-9).
 Obiettivo: un servizio certificabile (ISO 27001, qualificazione ACN) costruito attorno al
 lavoro vero dei docenti, con API pubbliche, integrazioni e agenti AI controllati.
 Questo file vale per ogni agente (OpenCode, Claude Code, …): `CLAUDE.md` è un link a questo.
