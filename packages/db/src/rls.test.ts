@@ -1,5 +1,5 @@
 import { newId } from '@registro/domain';
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   connectTestDatabases,
@@ -9,7 +9,13 @@ import {
   seedSchool,
   type TestDatabases,
 } from '../test/database';
-import { auditLog, documentTemplates, documentTemplateVersions, schools } from './schema';
+import {
+  auditLog,
+  documentTemplates,
+  documentTemplateVersions,
+  schools,
+  textbookCapMotivations,
+} from './schema';
 import { withTenant } from './tenant';
 
 const SCHOOL_A = newId('school');
@@ -191,5 +197,72 @@ describe.skipIf(!HAS_TEST_DATABASE)('row-level security: document templates', ()
     expect(
       await inA((tx) => tx.insert(documentTemplateVersions).values({ ...version(), version: 3 })),
     ).toMatch(/document template retired/);
+  });
+});
+
+// SEC-15: an annulled act stays annulled. The motivated deliberations of the textbook caps had
+// the grant to update the cancellation columns but no guard; every such table now has it.
+describe.skipIf(!HAS_TEST_DATABASE)('row-level security: cancellations are guarded', () => {
+  let dbs: TestDatabases;
+  let a: SeededSchool;
+
+  beforeAll(async () => {
+    dbs = connectTestDatabases();
+    a = await seedSchool(dbs.owner, 'Istituto A');
+  });
+
+  afterAll(async () => {
+    await dbs?.close();
+  });
+
+  it('refuses removing or rewriting the cancellation of a textbook cap motivation', async () => {
+    const id = newId('textbookCapMotivation');
+    const inA = (work: Parameters<typeof withTenant>[2]) =>
+      databaseErrorOf(withTenant(dbs.app.db, a.school.id, work));
+    expect(
+      await inA((tx) =>
+        tx.insert(textbookCapMotivations).values({
+          id,
+          schoolId: a.school.id,
+          schoolYearId: a.year.id,
+          level: 2,
+          motivation: 'Testo nuovo per le seconde.',
+          reference: 'Delibera n. 7 del 15/05/2027',
+          recordedBy: a.teacher.id,
+        }),
+      ),
+    ).toBe('no error');
+    const update = (set: Partial<typeof textbookCapMotivations.$inferInsert>) =>
+      inA((tx) =>
+        tx.update(textbookCapMotivations).set(set).where(eq(textbookCapMotivations.id, id)),
+      );
+    expect(await update({ cancelledAt: new Date(), cancelledBy: a.teacher.id })).toMatch(
+      /requires author and reason/,
+    );
+    expect(
+      await update({
+        cancelledAt: new Date(),
+        cancelledBy: a.teacher.id,
+        cancellationReason: 'Errore',
+      }),
+    ).toBe('no error');
+    expect(
+      await update({ cancelledAt: null, cancelledBy: null, cancellationReason: null }),
+    ).toMatch(/already cancelled/);
+    expect(await update({ cancellationReason: 'Altro motivo' })).toMatch(/already cancelled/);
+  });
+
+  it('has the guard on every table whose cancellation the application may update', async () => {
+    const result = await dbs.owner.execute<{ table_name: string }>(sql`
+      select distinct p.table_name from information_schema.column_privileges p
+      where p.table_schema = 'public' and p.grantee = 'registro_app'
+        and p.column_name = 'cancelled_at' and p.privilege_type = 'UPDATE'
+        and not exists (
+          select 1 from pg_trigger t join pg_class c on c.oid = t.tgrelid
+          join pg_proc f on f.oid = t.tgfoid
+          where c.relname = p.table_name and not t.tgisinternal
+            and f.proname = 'registro_guard_cancellation')
+      order by 1`);
+    expect(result.rows.map((r) => r.table_name)).toEqual([]);
   });
 });
