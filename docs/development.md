@@ -59,6 +59,7 @@ repository su GitHub; fino ad allora si segue dalla copia locale (`memory/curren
 | `pnpm site:check`                         | controlla pagine, link e asset del minisito statico (`docs/site.md`) |
 | `pnpm docker:check`                       | controlla i Dockerfile di produzione, senza Docker                |
 | `pnpm publiccode:check`                   | controlli locali di `publiccode.yml` (`docs/releasing.md`)        |
+| `pnpm special-reads:check`                | ogni lettura di dati particolari lascia una riga in `audit_log`   |
 | `pnpm --filter @registro/db db:generate`  | genera la migrazione dallo schema Drizzle                         |
 | `pnpm --filter @registro/db db:migrate`   | applica le migrazioni (come proprietario dello schema)            |
 | `pnpm --filter @registro/client generate` | rigenera il client TypeScript dall'OpenAPI, senza database        |

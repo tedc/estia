@@ -101,7 +101,13 @@ export class DisciplinePaperService {
 
   /** Where the notices of a student's measures and notes stand, for who may see them. */
   forStudent(ctx: SchoolContext, studentId: string): Promise<DisciplineAcknowledgements> {
-    return this.actions.read(ctx, async (tx) => {
+    const refusal = {
+      action: 'discipline_acknowledgement.read_refused',
+      targetId: studentId,
+      details: { studentId },
+    };
+    // The notices of the measures are special data: the read is traced (SEC-10).
+    return this.actions.recordedRead(ctx, refusal, async (tx) => {
       const today = todayInItaly();
       const relation = await relationToStudent(tx, ctx, studentId, today);
       const family = relation === 'guardian' || relation === 'self';
@@ -115,14 +121,22 @@ export class DisciplinePaperService {
         },
       );
       const policy = await disciplinePaperPolicyOf(tx);
+      const measures = seesMeasures ? await this.measuresOf(tx, studentId, policy) : [];
       return {
-        channels: {
-          measureNotice: policy.measureNotice,
-          appeal: policy.appeal,
-          noteAcknowledgement: policy.noteAcknowledgement,
+        result: {
+          channels: {
+            measureNotice: policy.measureNotice,
+            appeal: policy.appeal,
+            noteAcknowledgement: policy.noteAcknowledgement,
+          },
+          measures,
+          notes: await this.notesOf(tx, studentId, family, policy, today),
         },
-        measures: seesMeasures ? await this.measuresOf(tx, studentId, policy) : [],
-        notes: await this.notesOf(tx, studentId, family, policy, today),
+        record: {
+          action: 'discipline_acknowledgement.read',
+          targetId: studentId,
+          details: { studentId, measures: measures.length },
+        },
       };
     });
   }

@@ -159,15 +159,21 @@ export class ArrangementsService {
     return this.cancel(ctx, exemptions, id, input, 'exemption');
   }
 
+  /** Exemptions (religion among them) are special-category data: every read is traced. */
   studentExemptions(ctx: SchoolContext, studentId: string): Promise<Exemption[]> {
-    return this.actions.read(ctx, async (tx) => {
+    const refusal = {
+      action: 'exemption.read_refused',
+      targetId: studentId,
+      details: { studentId },
+    };
+    return this.actions.recordedRead(ctx, refusal, async (tx) => {
       await specialRelation(tx, ctx, studentId, todayInItaly());
       const rows = await tx
         .select()
         .from(exemptions)
         .where(eq(exemptions.studentId, studentId))
         .orderBy(asc(exemptions.startsOn));
-      return rows.map((r) => ({
+      const result = rows.map((r) => ({
         id: r.id,
         studentId: r.studentId,
         kind: r.kind,
@@ -177,6 +183,14 @@ export class ArrangementsService {
         recordedBy: r.recordedBy,
         cancellation: cancellationOf(r),
       }));
+      return {
+        result,
+        record: {
+          action: 'exemption.read',
+          targetId: studentId,
+          details: { studentId, count: result.length },
+        },
+      };
     });
   }
 

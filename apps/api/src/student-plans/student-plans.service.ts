@@ -62,7 +62,11 @@ export class StudentPlansService {
   }
 
   list(ctx: SchoolContext, studentId: string): Promise<StudentPlanVersion[]> {
-    const refusal = { action: 'student_plan.list_refused', targetId: studentId };
+    const refusal = {
+      action: 'student_plan.list_refused',
+      targetId: studentId,
+      details: { studentId },
+    };
     return this.actions.recordingRefusal(ctx, refusal, () => this.listPlans(ctx, studentId));
   }
 
@@ -81,7 +85,7 @@ export class StudentPlansService {
         record: {
           action: 'student_plan.list',
           targetId: studentId,
-          details: { count: rows.length },
+          details: { studentId, count: rows.length },
         },
       };
     });

@@ -149,7 +149,11 @@ export class SafetyService {
 
   /** Read through `write`: every read leaves a row in `audit_log`, without the content. */
   healthNotes(ctx: SchoolContext, studentId: string): Promise<HealthNote[]> {
-    const refusal = { action: 'health_note.read_refused', targetId: studentId };
+    const refusal = {
+      action: 'health_note.read_refused',
+      targetId: studentId,
+      details: { studentId },
+    };
     return this.actions.recordingRefusal(ctx, refusal, () => this.readHealthNotes(ctx, studentId));
   }
 
@@ -174,7 +178,7 @@ export class SafetyService {
         record: {
           action: 'health_note.read',
           targetId: studentId,
-          details: { count: rows.length },
+          details: { studentId, count: rows.length },
         },
       };
     });

@@ -7,7 +7,7 @@ import type {
   CreatedResponse,
   UploadAttachmentQuery,
 } from '@registro/contracts';
-import { attachments } from '@registro/db';
+import { attachments, type TenantTransaction } from '@registro/db';
 import { ASSESSMENT_PAPER_TYPES, checkUpload, newId } from '@registro/domain';
 import { and, asc, eq } from 'drizzle-orm';
 import { SchoolActions } from '../common/actions';
@@ -18,7 +18,7 @@ import { cancellationBy, cancellationOf } from '../register/cancellation';
 import type { SchoolContext } from '../school-context/school-context';
 import type { FileStorage } from '../storage/storage';
 import type { VirusScanner } from '../storage/virus-scanner';
-import { requireOwnerAccess } from './owner-access';
+import { requireOwnerAccess, SPECIAL_OWNER_KINDS, specialOwnerStudent } from './owner-access';
 
 const REFUSALS = {
   empty: 'Il file è vuoto.',
@@ -107,8 +107,9 @@ export class AttachmentsService {
     });
   }
 
+  /** The files of an act; for plans and disciplinary measures every listing is traced (SEC-10). */
   list(ctx: SchoolContext, query: AttachmentListQuery): Promise<Attachment[]> {
-    return this.actions.read(ctx, async (tx) => {
+    const rowsOf = async (tx: TenantTransaction) => {
       await requireOwnerAccess(tx, ctx, query.ownerKind, query.ownerId, 'read');
       const rows = await tx
         .select()
@@ -118,17 +119,43 @@ export class AttachmentsService {
         )
         .orderBy(asc(attachments.createdAt));
       return rows.map(attachmentOf);
+    };
+    if (!SPECIAL_OWNER_KINDS.has(query.ownerKind)) return this.actions.read(ctx, rowsOf);
+    const owner = { ownerKind: query.ownerKind, ownerId: query.ownerId };
+    const refusal = { action: 'attachment.list_refused', targetId: query.ownerId, details: owner };
+    return this.actions.recordedRead(ctx, refusal, async (tx) => {
+      const result = await rowsOf(tx);
+      const studentId = await specialOwnerStudent(tx, query.ownerKind, query.ownerId);
+      return {
+        result,
+        record: {
+          action: 'attachment.list',
+          targetId: query.ownerId,
+          details: { ...owner, studentId, count: result.length },
+        },
+      };
     });
   }
 
   /** The bytes, for who may read the act; each download leaves an audit line. */
   async download(ctx: SchoolContext, id: string) {
-    const row = await this.actions.write(ctx, async (tx) => {
+    const refusal = { action: 'attachment.download_refused', targetId: id };
+    const row = await this.actions.recordedRead(ctx, refusal, async (tx) => {
       const [found] = await tx.select().from(attachments).where(eq(attachments.id, id));
       if (!found) throw notFound('attachment_not_found', 'Allegato inesistente.');
       await requireOwnerAccess(tx, ctx, found.ownerKind, found.ownerId, 'read');
       if (found.cancelledAt) throw notFound('attachment_not_found', 'Allegato ritirato.');
-      return { result: found, record: { action: 'attachment.download', targetId: id } };
+      const studentId = SPECIAL_OWNER_KINDS.has(found.ownerKind)
+        ? await specialOwnerStudent(tx, found.ownerKind, found.ownerId)
+        : null;
+      return {
+        result: found,
+        record: {
+          action: 'attachment.download',
+          targetId: id,
+          ...(studentId ? { details: { ownerKind: found.ownerKind, studentId } } : {}),
+        },
+      };
     });
     return { row, body: await this.storage.get(row.storageKey) };
   }
