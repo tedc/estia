@@ -1,0 +1,379 @@
+/* «Orario»: the screens of the generator over the theme (theme.css) and the shared controls.
+   Tables to fill in, the week as a grid, the printed sheets. Colours only from the variables. */
+.stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+.stack > *,
+.work-panel,
+.tool-work {
+  min-width: 0;
+}
+.wrap {
+  overflow-x: auto;
+  max-width: 100%;
+}
+.wrap:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.block-head {
+  flex-wrap: wrap;
+}
+.stack-tight {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.stack > .block {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 14px 16px;
+  background: var(--bg);
+}
+.muted {
+  color: var(--muted);
+}
+.red-text {
+  color: var(--red, #b42318);
+}
+.green-text {
+  color: var(--green, #1a7f37);
+}
+.work-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 12px 16px;
+  margin-bottom: 12px;
+}
+.work-head .grow {
+  flex: 1 1 280px;
+}
+.work-head .tool-actions {
+  margin-top: 0;
+}
+.field {
+  display: grid;
+  gap: 4px;
+  font-weight: 600;
+  font-size: 14px;
+}
+.input {
+  font: inherit;
+  font-weight: 400;
+  padding: 6px 8px;
+  min-height: 34px;
+  border: 1px solid var(--line-strong, var(--line));
+  border-radius: 7px;
+  background: var(--bg);
+  color: var(--text);
+  min-width: 0;
+}
+.input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.num-input {
+  width: 6.5em;
+}
+.wide-input {
+  width: min(320px, 100%);
+}
+.cell-field .input {
+  width: 100%;
+  min-width: 7em;
+}
+.cell-field .num-input {
+  min-width: 4.5em;
+  width: 5em;
+}
+.work-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  border-bottom: 1px solid var(--line);
+  margin: 4px 0 16px;
+}
+.work-tabs button {
+  font: inherit;
+  font-weight: 600;
+  padding: 8px 12px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+.work-tabs button:hover {
+  color: var(--text);
+}
+.work-tabs button[aria-current="page"] {
+  color: var(--accent-ink);
+  border-bottom-color: var(--accent);
+}
+.work-tabs button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.badge {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 0 6px;
+  border-radius: 9px;
+  background: var(--red, #b42318);
+  color: #fff;
+  font-size: 12px;
+}
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px 16px;
+  align-items: end;
+}
+.day-choice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  border: 0;
+  padding: 0;
+  margin: 4px 0 0;
+}
+.rows {
+  display: grid;
+  gap: 6px;
+}
+.rows li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.cols-2 {
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+}
+.plain {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.problems {
+  margin: 6px 0 0;
+  padding-left: 20px;
+}
+.problems li + li {
+  margin-top: 4px;
+}
+.table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 14px;
+}
+.table th,
+.table td {
+  border-bottom: 1px solid var(--line);
+  padding: 6px 8px;
+  text-align: left;
+  vertical-align: top;
+}
+.table thead th {
+  font-size: 13px;
+  color: var(--muted);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.data-table .day-choice {
+  flex-wrap: nowrap;
+}
+.data-table td,
+.data-table th {
+  vertical-align: middle;
+}
+.data-table tbody th {
+  font-weight: 400;
+}
+.num {
+  font-variant-numeric: tabular-nums;
+}
+.stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 28px;
+  margin-bottom: 8px;
+}
+.stat .label {
+  font-size: 13px;
+  color: var(--muted);
+}
+.stat .value {
+  font-size: 24px;
+  font-weight: 700;
+}
+.progress-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+}
+.progress-row progress {
+  flex: 1;
+  height: 12px;
+  accent-color: var(--accent);
+}
+.view-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  align-items: end;
+  margin-bottom: 8px;
+}
+.tabs {
+  display: inline-flex;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 2px;
+  gap: 2px;
+}
+.tabs button {
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  padding: 5px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+.tabs button[aria-pressed="true"] {
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
+.tabs button:focus-visible {
+  outline: 2px solid var(--accent);
+}
+.week-grid {
+  table-layout: fixed;
+  min-width: 640px;
+}
+.week-grid caption {
+  text-align: left;
+  font-weight: 700;
+  font-size: 16px;
+  padding: 4px 0 8px;
+}
+.week-grid thead th:first-child,
+.week-grid tbody th {
+  width: 3.5em;
+}
+.week-grid td {
+  border: 1px solid var(--line);
+  padding: 0;
+  height: 3.6em;
+}
+.week-grid td.free {
+  background: var(--hover);
+}
+.week-grid .lesson {
+  display: grid;
+  padding: 4px 6px;
+  line-height: 1.25;
+}
+.week-grid .lesson strong {
+  font-size: 13.5px;
+}
+.week-grid .lesson small,
+.week-grid .lock {
+  font-size: 12px;
+  color: var(--muted);
+}
+.week-grid .lock {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 0 6px 4px;
+}
+.cell-button {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 3.6em;
+  font: inherit;
+  text-align: left;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  padding: 0;
+}
+.cell-button:hover {
+  background: var(--accent-soft);
+}
+.cell-button:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: -3px;
+}
+.cell-button.chosen {
+  outline: 3px solid var(--accent);
+  outline-offset: -3px;
+  background: var(--accent-soft);
+}
+.cell-button.locked {
+  box-shadow: inset 4px 0 0 var(--accent-ink);
+}
+.grid-pick td,
+.grid-pick th {
+  text-align: center;
+}
+.pickers {
+  display: grid;
+  gap: 12px;
+}
+.picker {
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+}
+.picker label.btn {
+  cursor: pointer;
+}
+.picker input:focus-visible + small,
+.picker:focus-within label.btn {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.scroll-list {
+  max-height: 50vh;
+  overflow: auto;
+  border: 0;
+  padding: 0;
+}
+.print-pages {
+  display: none;
+}
+@media print {
+  body.print-all > *:not(.print-pages) {
+    display: none !important;
+  }
+  body.print-all .print-pages {
+    display: block;
+  }
+  .print-page {
+    break-after: page;
+  }
+  .print-head {
+    font-size: 12px;
+    margin: 0 0 4px;
+  }
+  .week-grid {
+    min-width: 0;
+    font-size: 11px;
+  }
+  .week-grid td.free {
+    background: none;
+  }
+  .cell-button {
+    min-height: 0;
+  }
+}

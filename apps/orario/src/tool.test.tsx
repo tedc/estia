@@ -1,4 +1,5 @@
 import { TOOL_SCOPES } from '@registro/contracts';
+import { emptyWorkbook } from '@registro/domain/src/timetable-workbook';
 import { readDocument, serializeDocument, wrapDocument } from '@registro/tool-kit';
 import { ConnectedPage, HelpPage, PrivacyPage, ToolProvider } from '@registro/tool-kit/react';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -32,10 +33,32 @@ describe('Orario', () => {
   });
 
   it('saves and opens its own files', () => {
-    const text = serializeDocument(wrapDocument(timetableFile, { title: 'Orario 2026/27' }));
+    const work = { ...emptyWorkbook(), title: 'Orario 2026/27' };
+    const text = serializeDocument(wrapDocument(timetableFile, work));
     expect(readDocument(timetableFile, text)).toMatchObject({
       ok: true,
-      document: { tool: 'timetable', version: 1, data: { title: 'Orario 2026/27' } },
+      document: { tool: 'timetable', version: 2, data: work },
     });
+  });
+
+  it('opens a file of version 1 (only the title) as an empty work with that title', () => {
+    const old = JSON.stringify({
+      format: 'estia-tool',
+      tool: 'timetable',
+      version: 1,
+      savedAt: '2026-11-19T10:00:00.000Z',
+      data: { title: 'Orario vecchio' },
+    });
+    const read = readDocument(timetableFile, old);
+    expect(read).toMatchObject({ ok: true, migrated: true });
+    if (read.ok)
+      expect(read.document.data).toEqual({ ...emptyWorkbook(), title: 'Orario vecchio' });
+  });
+
+  it('refuses a damaged work with its reason', () => {
+    const bad = serializeDocument(
+      wrapDocument(timetableFile, { ...emptyWorkbook(), posts: [{ id: 'x' }] } as never),
+    );
+    expect(readDocument(timetableFile, bad)).toMatchObject({ ok: false, reason: 'invalid' });
   });
 });

@@ -4,12 +4,12 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
 
 /**
- * TOOL-0: «Orario», a site of its own, connects to a register of development with the teacher's
- * access (OAuth 2 code + PKCE), says who it works for, comes back to the page it left, and
+ * TOOL-0: «Orario», a site of its own, connects to a register of development with the access of
+ * the office (OAuth 2 code + PKCE; the timetable scopes are the office's since TOOL-1), says who it works for, comes back to the page it left, and
  * disconnects: the register closes the access at once.
  */
 interface DemoTool {
-  teacherEmail: string;
+  secretaryEmail: string;
   password: string;
   clientId: string;
 }
@@ -31,9 +31,9 @@ async function expectAccessible(page: Page): Promise<void> {
 }
 
 test('connects to the register, comes back, and disconnects', async ({ page }) => {
-  // The teacher is signed in to the register, as every morning.
+  // The office is signed in to the register, as every morning.
   await page.goto(`${WEB}/accedi`);
-  await page.getByLabel('Email').fill(demo().teacherEmail);
+  await page.getByLabel('Email').fill(demo().secretaryEmail);
   await page.getByLabel('Password').fill(demo().password);
   await page.getByRole('button', { name: 'Accedi' }).click();
   await page.waitForURL((url) => !url.pathname.startsWith('/accedi'));
@@ -65,6 +65,15 @@ test('connects to the register, comes back, and disconnects', async ({ page }) =
   // Only in this tab: never in the browser's lasting storage.
   expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toContain('accessToken');
 
+  // TOOL-1: the data of the register's year come in, with the register's checks.
+  await page
+    .getByRole('navigation', { name: 'Parti del lavoro' })
+    .getByRole('button', { name: 'Registro' })
+    .click();
+  await page.getByRole('button', { name: 'Leggi i dati del registro' }).click();
+  await expect(page.getByText(/\d+ cattedre, \d+ docenti/)).toBeVisible();
+  await expectAccessible(page);
+
   // «Scollega»: the register closes the access, the tab forgets it.
   await page.getByRole('button', { name: 'Scollega' }).click();
   await expect(page.getByText('il registro ha chiuso l’accesso')).toBeVisible();
@@ -79,7 +88,7 @@ test('connects to the register, comes back, and disconnects', async ({ page }) =
 
 test('a refused consent leaves the tool working alone', async ({ page }) => {
   await page.goto(`${WEB}/accedi`);
-  await page.getByLabel('Email').fill(demo().teacherEmail);
+  await page.getByLabel('Email').fill(demo().secretaryEmail);
   await page.getByLabel('Password').fill(demo().password);
   await page.getByRole('button', { name: 'Accedi' }).click();
   await page.waitForURL((url) => !url.pathname.startsWith('/accedi'));

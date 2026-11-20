@@ -161,8 +161,9 @@ implementati. Un ambiente scolastico autorizzato serve alla verifica dal vivo, n
 
 Verifica, supplenze e orario sono **app di questo repository**, una per strumento: `apps/verifica`,
 `apps/supplenze`, `apps/orario` (scelta dell'umano del 19/11: codice nuovo, l'aspetto e i gesti dei
-vecchi `~/Sites/verifiche` e `teachers-table`, che non si usano né si copiano). Oggi sono il
-modello vuoto di TOOL-0; le riempiono TOOL-4, TOOL-2 e TOOL-1.
+vecchi `~/Sites/verifiche` e `teachers-table`, che non si usano né si copiano). `apps/orario` è
+completo (TOOL-1); `apps/verifica` e `apps/supplenze` sono ancora il modello di TOOL-0 e li
+riempiono TOOL-4 e TOOL-2.
 
 ```text
  apps/verifica · apps/supplenze · apps/orario     (Next.js, `output: 'export'`: sito statico)
@@ -187,6 +188,12 @@ modello vuoto di TOOL-0; le riempiono TOOL-4, TOOL-2 e TOOL-1.
   chiude l'accesso. Ogni strumento chiede solo i suoi permessi (`TOOL_SCOPES` in
   `packages/domain/src/client-access.ts`), e la presidenza lo registra con il suo indirizzo di
   ritorno in Parametri › Strumenti della scuola.
+- **«Orario»** (TOOL-1) usa il motore del registro da `packages/domain`: `solveTimetable` in un
+  worker del browser (con tempo massimo), `swapHours` per le modifiche a mano, il lavoro con i
+  nomi e i fogli in `timetable-workbook.ts`. Collegato, la segreteria (`register.admin`, non il
+  docente: `SCOPE_CAPABILITY`) legge `GET /client/timetable/planning` e manda l'orario con
+  `POST /client/timetable/drafts`: il registro lo ricontrolla con i suoi dati e lo tiene come bozza
+  (`timetable_drafts`), che solo la presidenza pubblica.
 - **Dentro il registro** (TOOL-3) gli strumenti useranno la sessione di chi è entrato
   (`sessionClient` di `packages/tool-kit`), senza OAuth.
 - **Configurazione per pubblicazione**, letta alla build e validata (`parseToolConfig`,

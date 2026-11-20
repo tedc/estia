@@ -3835,3 +3835,36 @@ allarga il vincolo), e la presidenza registra uno strumento partendo dai permess
 solo docenti; la pagina `/collega` parla ancora di voti per ogni strumento; gli strumenti dentro
 il registro con la sessione (TOOL-3, `sessionClient` è pronto); la pubblicazione automatica su
 GitHub Pages.
+
+## 2026-11-20 — «Orario» da solo e con il registro (TOOL-1)
+
+**Come.** L'app `apps/orario` usa il motore del registro dai file di `packages/domain` (mai
+dall'indice, che porta `node:crypto` nel browser): `solveTimetable` in un worker, `swapHours` per
+gli scambi, `prepareSolverInput` dietro `prepareWorkbook`. Il lavoro dello strumento
+(`timetable-workbook.ts`) ha i nomi, i plessi e i fogli; l'orario generato si tiene per cattedre
+(non per le lezioni di un giro), così sopravvive a un cambio di dati che non le tocca, come
+`carryLocks`. Il motore guadagna tre regole, tutte facoltative e scelte di chi compila: ore buche
+massime al giorno per docente (rigida), ore libere per cambiare plesso (rigida, con il plesso della
+classe e dell'aula) e un tempo massimo della ricerca (`search.stoppedBy`); senza di esse il
+generatore del registro dà gli stessi orari di prima.
+
+**Chi si collega.** I permessi dell'orario sono dell'ufficio (`register.admin`), non del docente:
+`SCOPE_CAPABILITY` in `packages/domain/src/client-access.ts` dice per ogni permesso chi lo dà, e
+valgono sia il consenso sia ogni chiamata (`ClientTokenGuard`). Chi legge i dati del generatore nel
+registro manda anche la bozza: è una proposta, la pubblica solo la presidenza.
+
+**Bozza dallo strumento.** `POST /client/timetable/drafts` manda le ore per classe e cattedre; il
+registro prepara il suo input dai dati di oggi, rifiuta ore che non sono sue lezioni o lezioni con
+ore mancanti (`placementsFromDraftHours`), ricontrolla le regole (`evaluateTimetable`) e salva una
+bozza `done`. Nessuna migrazione: la tabella `timetable_drafts` basta; chi l'ha mandata è in
+`audit_log` (`client.timetable_draft.create`, con lo strumento).
+
+**Nomi.** I nomi dei docenti che arrivano dal registro restano nella pagina
+(`apps/orario/src/lib/register-names.ts`): il file e la copia del browser li tengono vuoti; per
+rivederli si rileggono i dati del registro.
+
+**Rinviato.** Il segno «mandata da Orario» nell'elenco delle bozze del registro (oggi solo
+nell'audit); l'XML di aSc Orari (ORA-7); `/segreteria/orario/generatore` dentro il registro con lo
+strumento (TOOL-3); un'esportazione che il registro importi anche per compresenze e lezioni
+contemporanee nella stessa classe (oggi «Manda come bozza»).
+
