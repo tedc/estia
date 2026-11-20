@@ -3719,3 +3719,32 @@ esterni; non sono introdotte dipendenze o modifiche al codice per questa decisio
 Servira un ambiente esplicitamente autorizzato per dichiarare verificato il collegamento reale;
 ogni istituto valuta con il DPO finalita, dati minimi e conservazione prima dell'attivazione.
 Questa precisazione aggiorna il perimetro di FUP-77 senza promettere API equivalenti fra fornitori.
+
+## 2026-11-20 — Il foglio delle supplenze per i collaboratori scolastici (SUB-9)
+
+**Decisione dell'umano (20/11).** Il registro serve tutte le utenze: docenti, amministrativi,
+studenti, genitori e anche i collaboratori scolastici per le supplenze. Il foglio del giorno è in
+sola lettura e mostra solo chi copre cosa.
+
+**Come.** `GET /cover-sheet` legge il cruscotto della presidenza (`CoverService.dashboardIn`, le
+stesse regole, nessuna copia) e lo restringe: classe, aula, ora, chi arriva, vigilanza, entrate e
+uscite. Mai chi è assente, i motivi, le materie o i candidati. Chi lo vede è un gruppo di
+parametri (`COVER_SHEET` in `apps/api/src/school-settings/criteria.ts`): profili ATA (all'inizio
+collaboratori scolastici e DSGA), plesso o istituto (all'inizio il plesso, dal plesso del ruolo in
+`memberships.campus_id`; un ruolo senza plesso vale per tutto l'istituto), «classe vigilata da me»
+e collegamenti senza account (all'inizio spenti). La presidenza vede tutti i plessi ma non segna la
+vigilanza, che è di chi vigila.
+
+**Collegamento della portineria.** Un collegamento per plesso, con un codice di 192 bit casuali
+(32 caratteri base64url) mostrato una volta sola; il registro tiene solo lo SHA-256
+(`cover_sheet_links.code_hash`). Cambiare il codice annulla il vecchio. Il codice sta dopo `#`
+nell'indirizzo della webapp (`/scuole/<codice meccanografico>/supplenze#<codice>`), quindi il
+server web non lo riceve; la pagina lo manda all'API nel percorso di
+`GET /public/schools/:ministryCode/cover-sheet/:code`, che registra nei log solo lo schema della
+rotta, risponde `no-store` e ha il limite per indirizzo di tutte le rotte `/public/`. Ogni
+apertura è una riga di `audit_log` del sistema (`cover_sheet.public_open`, senza codice): per
+questo la pagina pubblica si aggiorna ogni due minuti, quella con l'account ogni minuto.
+
+**Scartato.** Un account condiviso della portineria (credenziali che girano); il codice in una
+query o in un header (finirebbe nei log del server web o vorrebbe un'eccezione CORS); i nomi
+degli assenti sul foglio dei collaboratori, che il foglio firme della presidenza invece conserva.

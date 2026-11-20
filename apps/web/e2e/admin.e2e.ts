@@ -389,6 +389,21 @@ test('supplenze: la presidenza sceglie i criteri e i tipi di ora a disposizione'
   ).toBeVisible();
 });
 
+test('supplenze: la presidenza sceglie chi vede il foglio del giorno (SUB-9)', async ({ page }) => {
+  await signInWithPassword(page, demo().principalEmail);
+  await page.waitForURL(/\/(oggi|segreteria)$/);
+  await page.goto('/segreteria/supplenze');
+  const block = page.getByRole('region', { name: 'Foglio per i collaboratori scolastici' });
+  await expect(block.getByRole('checkbox', { name: 'Collaboratore scolastico' })).toBeChecked();
+  await block.getByRole('checkbox', { name: /Classe vigilata da me/ }).check({ force: true });
+  await block.getByRole('checkbox', { name: /Collegamenti senza account/ }).check({ force: true });
+  await block.getByRole('button', { name: 'Salva il foglio' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Scelte salvate' })).toBeVisible();
+  // The demo school has no plessi: the block says where to add them.
+  await expect(block.getByText(/La scuola non ha plessi/)).toBeVisible();
+  await expectAccessible(page);
+});
+
 test('supplenze: la scuola sceglie registro, foglio o tutti e due per le firme (SUB-7)', async ({
   page,
 }) => {

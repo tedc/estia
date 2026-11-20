@@ -3,7 +3,7 @@
 - Priorità: P1
 - Area: Personale › Supplenze dell'ultimo minuto
 - Livello: media
-- Chi: —
+- Chi: Claude (20/11), da integrare
 - File: il cruscotto `apps/api/src/cover/cover.service.ts`, il foglio firme e l'elenco per la portineria
   `apps/web/src/app/(app)/segreteria/supplenze/signature-sheet.ts`, i ruoli in `packages/domain/src/vocabulary.ts`
   (`school_assistant`, collaboratore scolastico), i gruppi di `apps/api/src/school-settings/criteria.ts`
@@ -31,3 +31,10 @@ Fatto quando:
 5. Il collaboratore può segnare «classe vigilata da me» per un'ora scoperta, se la scuola lo sceglie, e
    la presidenza lo vede nel cruscotto.
 6. Lo stesso foglio esce dallo strumento «Supplenze» quando vive da solo (TOOL-2): esportato o condiviso.
+
+Stato (20/11): punti 1-5 nel codice. API `apps/api/src/cover-sheet/` sopra il cruscotto, parametri
+`COVER_SHEET`, tabelle `cover_sheet_links` e `cover_supervisions`, schermate
+`apps/web/src/app/(app)/supplenze-oggi/page.tsx` e `apps/web/src/app/scuole/[codice]/supplenze/page.tsx`,
+blocco della presidenza in `apps/web/src/app/(app)/segreteria/supplenze/cover-sheet-block.tsx`. Resta
+il punto 6 (TOOL-2, strumento a sé) e la prova e2e con il database. Decisione del 20/11 in
+`docs/decisions.md`.

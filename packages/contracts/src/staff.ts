@@ -206,6 +206,14 @@ export const CoverDashboardSchema = z.object({
        * not all can be covered, and choosing one takes a teacher from another.
        */
       contested: z.boolean(),
+      /**
+       * «Classe vigilata da»: a collaboratore scolastico watches the class until someone arrives
+       * (SUB-9); null: nobody marked it. Absent from servers before SUB-9.
+       */
+      supervision: z
+        .object({ id: z.string(), name: z.string(), at: z.string() })
+        .nullable()
+        .optional(),
       /** The absent teacher's post is a support post (sostegno): support teachers come first. */
       supportPost: z.boolean(),
       candidates: z.array(

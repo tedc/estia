@@ -21,6 +21,8 @@ export interface DemoSchool {
   teacherEmail: string;
   secretaryEmail: string;
   principalEmail: string;
+  /** A collaboratrice scolastica, for the day's cover sheet (SUB-9). */
+  assistantEmail: string;
   guardianName: string;
   /** Value of the `better-auth.session_token` cookie of the guardian (SPID). */
   guardianCookie: string;
@@ -224,6 +226,7 @@ export async function createDemoSchool(): Promise<DemoSchool> {
     ).userId;
   const ferri = await member('ferri', 'Prof.ssa Laura Ferri', 'teacher');
   const galli = await member('galli', 'Prof. Paolo Galli', 'teacher');
+  await member('custode', 'Sig.ra Anna Custode', 'school_assistant');
   const guardianName = 'Maria Verdi';
   const guardian = await member('genitore', guardianName, 'guardian', false);
   const members = await office.get<{ userId: string; email: string; role: string }[]>('/members');
@@ -520,6 +523,7 @@ export async function createDemoSchool(): Promise<DemoSchool> {
     teacherEmail,
     secretaryEmail,
     principalEmail: email('preside'),
+    assistantEmail: email('custode'),
     guardianName,
     guardianCookie,
     studentCookie,

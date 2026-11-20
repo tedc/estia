@@ -496,6 +496,16 @@ export const schools = pgTable(
     planSignaturePfi: text('plan_signature_pfi').notNull().default('both'),
     planSignaturePfp: text('plan_signature_pfp').notNull().default('both'),
     planSignatureQuorum: text('plan_signature_quorum').notNull().default('any'),
+    // The day's cover sheet for the ATA personnel (SUB-9, CoverSheetPolicy of the domain): which
+    // roles see it, for their plesso ('campus') or the whole school ('school'), whether they may
+    // mark «classe vigilata da me», whether the links per plesso without an account work.
+    coverSheetProfiles: roleEnum('cover_sheet_profiles')
+      .array()
+      .notNull()
+      .default(sql`'{school_assistant,dsga}'`),
+    coverSheetScope: text('cover_sheet_scope').notNull().default('campus'),
+    coverSheetSupervision: boolean('cover_sheet_supervision').notNull().default(false),
+    coverSheetPublicLinks: boolean('cover_sheet_public_links').notNull().default(false),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [

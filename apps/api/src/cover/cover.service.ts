@@ -17,6 +17,7 @@ import {
   availabilityTypes,
   classEvents,
   classGroups,
+  coverSupervisions,
   hourBankEntries,
   memberships,
   schoolYears,
@@ -97,6 +98,28 @@ export async function absencesOn(tx: TenantTransaction, date: string): Promise<A
         gte(staffAbsences.endsOn, date),
       ),
     );
+}
+
+/** The standing «classe vigilata da» marks of a day, by `teachingId:slot` (SUB-9). */
+export async function supervisionsOn(
+  tx: TenantTransaction,
+  date: string,
+): Promise<Map<string, { id: string; name: string; at: string; userId: string }>> {
+  const rows = await tx
+    .select({ s: coverSupervisions, name: users.displayName })
+    .from(coverSupervisions)
+    .innerJoin(users, eq(users.id, coverSupervisions.supervisedBy))
+    .where(and(eq(coverSupervisions.date, date), isNull(coverSupervisions.cancelledAt)));
+  return new Map(
+    rows.map(({ s, name }) => [
+      `${s.teachingId}:${s.slot}`,
+      { id: s.id, name, at: s.createdAt.toISOString(), userId: s.supervisedBy },
+    ]),
+  );
+}
+
+function supervisionOf(mark: { id: string; name: string; at: string } | undefined) {
+  return mark ? { id: mark.id, name: mark.name, at: mark.at } : null;
 }
 
 /**
@@ -309,269 +332,284 @@ export class CoverService {
   /** The hours absences leave uncovered on `date`, with the free teachers for each. */
   dashboard(ctx: SchoolContext, date: string, campusId?: string): Promise<CoverDashboard> {
     requireAnyRole(ctx, PRESIDENZA_ROLES);
-    return this.actions.read(ctx, async (tx) => {
-      // Staff absences, and the companions of a trip in its hours (TRIP-3).
-      const absences: {
-        userId: string;
-        startsOn: string;
-        endsOn: string;
-        fromSlot: number | null;
-        toSlot: number | null;
-      }[] = [...(await absencesOn(tx, date)), ...(await tripCompanionAbsences(tx, date))];
-      const absentAt = (userId: string, slot: number) =>
-        absences.some((a) => a.userId === userId && absenceCovers(a, date, slot));
-      const found: Omit<CoverDashboard['uncovered'][number], 'contested'>[] = [];
-      const covered: CoverDashboard['covered'] = [];
-      const resolved: CoverDashboard['resolved'] = [];
-      // The plessi where each teacher has a class today (SUB-4): a dashboard of one plesso proposes
-      // its teachers and those with no class at all, as the school's own tool does.
-      const campusesOf = await this.teacherCampuses(tx, date);
-      const inCampus = (teacherId: string) => {
-        const mine = campusesOf.get(teacherId);
-        return !campusId || !mine || mine.size === 0 || mine.has(campusId);
-      };
-      const teachers = (await this.teachers(tx, date)).filter((t) => inCampus(t.id));
-      const bank = await this.balances(tx);
-      const monthStart = `${date.slice(0, 8)}01`;
-      const monthly = await tx
-        .select({ substituteId: substitutions.substituteId })
-        .from(substitutions)
-        .where(
-          and(
-            isNull(substitutions.cancelledAt),
-            gte(substitutions.date, monthStart),
-            lte(substitutions.date, date),
-          ),
-        );
-      const available = await tx
-        .select()
-        .from(staffAvailability)
-        .where(
-          and(
-            isNull(staffAvailability.cancelledAt),
-            eq(staffAvailability.weekday, isoWeekday(date)),
-            lte(staffAvailability.validFrom, date),
-            or(isNull(staffAvailability.validTo), gte(staffAvailability.validTo, date)),
-          ),
-        );
-      // The school's types in order (archived ones count as untyped) and its ranking criteria.
-      const types = new Map(
-        (await rowsOf(tx)).filter((t) => t.archivedAt === null).map((t) => [t.id, t]),
+    return this.actions.read(ctx, (tx) => this.dashboardIn(tx, date, campusId));
+  }
+
+  /**
+   * The dashboard in a transaction, without checking who asks: the presidenza reads it whole
+   * (`dashboard`), the day's sheet of the ATA personnel only what it may show (SUB-9).
+   */
+  async dashboardIn(
+    tx: TenantTransaction,
+    date: string,
+    campusId?: string,
+  ): Promise<CoverDashboard> {
+    // Staff absences, and the companions of a trip in its hours (TRIP-3).
+    const absences: {
+      userId: string;
+      startsOn: string;
+      endsOn: string;
+      fromSlot: number | null;
+      toSlot: number | null;
+    }[] = [...(await absencesOn(tx, date)), ...(await tripCompanionAbsences(tx, date))];
+    const absentAt = (userId: string, slot: number) =>
+      absences.some((a) => a.userId === userId && absenceCovers(a, date, slot));
+    const found: Omit<CoverDashboard['uncovered'][number], 'contested'>[] = [];
+    const covered: CoverDashboard['covered'] = [];
+    const resolved: CoverDashboard['resolved'] = [];
+    // The plessi where each teacher has a class today (SUB-4): a dashboard of one plesso proposes
+    // its teachers and those with no class at all, as the school's own tool does.
+    const campusesOf = await this.teacherCampuses(tx, date);
+    const inCampus = (teacherId: string) => {
+      const mine = campusesOf.get(teacherId);
+      return !campusId || !mine || mine.size === 0 || mine.has(campusId);
+    };
+    const teachers = (await this.teachers(tx, date)).filter((t) => inCampus(t.id));
+    const bank = await this.balances(tx);
+    const monthStart = `${date.slice(0, 8)}01`;
+    const monthly = await tx
+      .select({ substituteId: substitutions.substituteId })
+      .from(substitutions)
+      .where(
+        and(
+          isNull(substitutions.cancelledAt),
+          gte(substitutions.date, monthStart),
+          lte(substitutions.date, date),
+        ),
       );
-      const criteria = await coverCriteriaOf(tx);
-      const options = await coverOptionsOf(tx);
-      const signaturePolicy = await substitutionSignaturePolicyOf(tx);
-      const plan = await this.dayPlan(tx, date);
-      const followedAway = this.followedAway(tx, date);
-      for (const absentId of [...new Set(absences.map((a) => a.userId))]) {
-        const posts = await teachingsOn(tx, absentId, date);
-        if (posts.length === 0) continue;
-        const entries = entriesOn(
-          await tx
-            .select()
-            .from(timetableEntries)
-            .where(
-              inArray(
-                timetableEntries.teachingId,
-                posts.map((p) => p.id),
-              ),
+    const available = await tx
+      .select()
+      .from(staffAvailability)
+      .where(
+        and(
+          isNull(staffAvailability.cancelledAt),
+          eq(staffAvailability.weekday, isoWeekday(date)),
+          lte(staffAvailability.validFrom, date),
+          or(isNull(staffAvailability.validTo), gte(staffAvailability.validTo, date)),
+        ),
+      );
+    // The school's types in order (archived ones count as untyped) and its ranking criteria.
+    const types = new Map(
+      (await rowsOf(tx)).filter((t) => t.archivedAt === null).map((t) => [t.id, t]),
+    );
+    const criteria = await coverCriteriaOf(tx);
+    const options = await coverOptionsOf(tx);
+    const signaturePolicy = await substitutionSignaturePolicyOf(tx);
+    const plan = await this.dayPlan(tx, date);
+    const followedAway = this.followedAway(tx, date);
+    for (const absentId of [...new Set(absences.map((a) => a.userId))]) {
+      const posts = await teachingsOn(tx, absentId, date);
+      if (posts.length === 0) continue;
+      const entries = entriesOn(
+        await tx
+          .select()
+          .from(timetableEntries)
+          .where(
+            inArray(
+              timetableEntries.teachingId,
+              posts.map((p) => p.id),
             ),
-          date,
-        );
-        for (const entry of entries) {
-          if (!absentAt(absentId, entry.slot)) continue;
-          const post = posts.find((p) => p.id === entry.teachingId);
-          if (!post) continue;
-          const [cls] = await tx
-            .select()
-            .from(classGroups)
-            .where(eq(classGroups.id, post.classGroupId));
-          if (!cls || !(await classDayStatus(tx, cls, date)).lessonDay) continue;
-          if (campusId && cls.campusId !== campusId) continue;
-          const trip = (await tripHoursOfClasses(tx, [cls.id], date)).get(cls.id);
-          if (trip && entry.slot >= trip.fromSlot && entry.slot <= trip.toSlot) continue;
-          const supportPost = post.kind === 'support';
-          // With every followed student away, an absent support teacher leaves nobody to support.
-          if (supportPost && (await followedAway(cls.id, entry.slot))) continue;
-          if (
-            await this.coTeacherPresent(tx, cls.id, entry.teachingId, entry.slot, date, absentAt, {
-              supportPost,
-            })
-          )
-            continue;
-          const [subject] = await tx
-            .select({ name: subjects.name })
-            .from(subjects)
-            .where(eq(subjects.id, post.subjectId));
-          const hour = {
-            teachingId: entry.teachingId,
-            classGroupId: cls.id,
-            className: `${cls.level}ª ${cls.section}`,
-            subjectId: post.subjectId,
-            subjectName: subject?.name ?? '',
-            slot: entry.slot,
-            durationMinutes: entry.durationMinutes,
-            absentTeacherId: absentId,
-            absentTeacherName: teachers.find((t) => t.id === absentId)?.displayName ?? '',
-          };
-          // Solved without a substitute: the class enters later or leaves earlier (SUB-6).
-          const change = plan.changes.find(
-            (e) =>
-              e.classGroupId === cls.id &&
-              e.fromSlot !== null &&
-              entry.slot >= e.fromSlot &&
-              entry.slot <= (e.toSlot ?? e.fromSlot),
-          );
-          if (change && (change.kind === 'late_entry' || change.kind === 'early_exit')) {
-            resolved.push({
-              ...hour,
-              kind: change.kind,
-              classEventId: change.id,
-              noticeId: change.noticeId,
-            });
-            continue;
-          }
-          // An hour already given stays on the dashboard with its substitute, to take back.
-          const [given] = await tx
-            .select({
-              id: substitutions.id,
-              substituteId: substitutions.substituteId,
-              substituteName: users.displayName,
-              seenAt: substitutions.seenAt,
-              kind: substitutions.kind,
-              movedSlot: substitutions.movedSlot,
-            })
-            .from(substitutions)
-            .innerJoin(users, eq(users.id, substitutions.substituteId))
-            .where(
-              and(
-                eq(substitutions.teachingId, entry.teachingId),
-                eq(substitutions.date, date),
-                eq(substitutions.slot, entry.slot),
-                isNull(substitutions.cancelledAt),
-              ),
-            )
-            .limit(1);
-          if (given) {
-            covered.push({
-              ...hour,
-              substitutionId: given.id,
-              substituteId: given.substituteId,
-              substituteName: given.substituteName,
-              seenAt: given.seenAt?.toISOString() ?? null,
-              kind: given.kind,
-              movedSlot: given.movedSlot,
-              // Filled below for the whole list, under the school's choice (SUB-7).
-              ...withProgress(
-                { paperSignature: null, lessonSignedAt: null },
-                given.seenAt,
-                signaturePolicy,
-              ),
-            });
-            continue;
-          }
-          const candidates = [];
-          for (const t of teachers) {
-            if (t.id === absentId || absentAt(t.id, entry.slot)) continue;
-            const own = plan.lessons.get(t.id) ?? [];
-            const state = await this.hourState(plan, followedAway, t.id, entry.slot, cls.id);
-            if (state === 'busy') continue;
-            if (state === 'free' && (await teacherBusy(tx, t.id, date, entry.slot))) continue;
-            if (plan.substituting.has(`${t.id}:${entry.slot}`)) continue;
-            if (plan.anticipated.has(`${t.id}:${entry.slot}`)) continue;
-            const present = own.filter((l) => !l.away);
-            const slotAvailability = available.find(
-              (a) => a.teacherId === t.id && a.slot === entry.slot,
-            );
-            const type = slotAvailability?.typeId ? types.get(slotAvailability.typeId) : undefined;
-            const candidate = {
-              teacherId: t.id,
-              displayName: t.displayName,
-              available: Boolean(slotAvailability),
-              availableRank: type ? type.position : null,
-              availableType: type ? { id: type.id, name: type.name } : null,
-              owedMinutes: bank.get(t.id) ?? 0,
-              substitutionsThisMonth: monthly.filter((m) => m.substituteId === t.id).length,
-              teachesClass: await teachesClass(tx, t.id, cls.id, date),
-              // A teacher whose own class is away in that hour is free: the hour is «freed».
-              freed: state === 'freed',
-              sameSection: (plan.sections.get(t.id) ?? new Set()).has(
-                `${cls.schoolYearId}:${cls.section}`,
-              ),
-              // At school before the hour, or teaching right after it (they come in an hour early).
-              atSchool: present.some((l) => l.slot < entry.slot || l.slot === entry.slot + 1),
-              campusChange: present.some(
-                (l) =>
-                  Math.abs(l.slot - entry.slot) === 1 &&
-                  l.campusId !== null &&
-                  cls.campusId !== null &&
-                  l.campusId !== cls.campusId,
-              ),
-              // Teaches in more plessi and has no lesson next to the hour: they may be elsewhere.
-              checkCampus:
-                (campusesOf.get(t.id)?.size ?? 0) > 1 &&
-                !present.some((l) => Math.abs(l.slot - entry.slot) === 1),
-              supportTeacher: plan.supportTeachers.has(t.id),
-              supportInClass: state === 'in_class',
-              followedStudentAbsent: state === 'followed',
-            };
-            candidates.push({
-              ...candidate,
-              reasons: coverReasons(candidate, { absentIsSupport: supportPost }),
-            });
-          }
-          // Besides a substitute (SUB-6): who has the class's last hour and is free now can
-          // anticipate it; the first or last hour of the class can be solved by moving the class.
-          const lessonsOfClass = plan.classLessons.get(cls.id) ?? [];
-          const free = new Set(candidates.filter((c) => !c.supportInClass).map((c) => c.teacherId));
-          const offered = [];
-          for (const a of anticipations(entry.slot, lessonsOfClass, (id) => free.has(id), options))
-            offered.push({
-              ...a,
-              displayName: teachers.find((t) => t.id === a.teacherId)?.displayName ?? '',
-              subjectName: await this.subjectOfPost(tx, a.teachingId),
-            });
-          found.push({
-            ...hour,
+          ),
+        date,
+      );
+      for (const entry of entries) {
+        if (!absentAt(absentId, entry.slot)) continue;
+        const post = posts.find((p) => p.id === entry.teachingId);
+        if (!post) continue;
+        const [cls] = await tx
+          .select()
+          .from(classGroups)
+          .where(eq(classGroups.id, post.classGroupId));
+        if (!cls || !(await classDayStatus(tx, cls, date)).lessonDay) continue;
+        if (campusId && cls.campusId !== campusId) continue;
+        const trip = (await tripHoursOfClasses(tx, [cls.id], date)).get(cls.id);
+        if (trip && entry.slot >= trip.fromSlot && entry.slot <= trip.toSlot) continue;
+        const supportPost = post.kind === 'support';
+        // With every followed student away, an absent support teacher leaves nobody to support.
+        if (supportPost && (await followedAway(cls.id, entry.slot))) continue;
+        if (
+          await this.coTeacherPresent(tx, cls.id, entry.teachingId, entry.slot, date, absentAt, {
             supportPost,
-            candidates: rankCandidates(candidates, { absentIsSupport: supportPost }, criteria),
-            anticipations: offered,
-            ...classDayChanges(entry.slot, lessonsOfClass, options),
+          })
+        )
+          continue;
+        const [subject] = await tx
+          .select({ name: subjects.name })
+          .from(subjects)
+          .where(eq(subjects.id, post.subjectId));
+        const hour = {
+          teachingId: entry.teachingId,
+          classGroupId: cls.id,
+          className: `${cls.level}ª ${cls.section}`,
+          subjectId: post.subjectId,
+          subjectName: subject?.name ?? '',
+          slot: entry.slot,
+          durationMinutes: entry.durationMinutes,
+          absentTeacherId: absentId,
+          absentTeacherName: teachers.find((t) => t.id === absentId)?.displayName ?? '',
+        };
+        // Solved without a substitute: the class enters later or leaves earlier (SUB-6).
+        const change = plan.changes.find(
+          (e) =>
+            e.classGroupId === cls.id &&
+            e.fromSlot !== null &&
+            entry.slot >= e.fromSlot &&
+            entry.slot <= (e.toSlot ?? e.fromSlot),
+        );
+        if (change && (change.kind === 'late_entry' || change.kind === 'early_exit')) {
+          resolved.push({
+            ...hour,
+            kind: change.kind,
+            classEventId: change.id,
+            noticeId: change.noticeId,
+          });
+          continue;
+        }
+        // An hour already given stays on the dashboard with its substitute, to take back.
+        const [given] = await tx
+          .select({
+            id: substitutions.id,
+            substituteId: substitutions.substituteId,
+            substituteName: users.displayName,
+            seenAt: substitutions.seenAt,
+            kind: substitutions.kind,
+            movedSlot: substitutions.movedSlot,
+          })
+          .from(substitutions)
+          .innerJoin(users, eq(users.id, substitutions.substituteId))
+          .where(
+            and(
+              eq(substitutions.teachingId, entry.teachingId),
+              eq(substitutions.date, date),
+              eq(substitutions.slot, entry.slot),
+              isNull(substitutions.cancelledAt),
+            ),
+          )
+          .limit(1);
+        if (given) {
+          covered.push({
+            ...hour,
+            substitutionId: given.id,
+            substituteId: given.substituteId,
+            substituteName: given.substituteName,
+            seenAt: given.seenAt?.toISOString() ?? null,
+            kind: given.kind,
+            movedSlot: given.movedSlot,
+            // Filled below for the whole list, under the school's choice (SUB-7).
+            ...withProgress(
+              { paperSignature: null, lessonSignedAt: null },
+              given.seenAt,
+              signaturePolicy,
+            ),
+          });
+          continue;
+        }
+        const candidates = [];
+        for (const t of teachers) {
+          if (t.id === absentId || absentAt(t.id, entry.slot)) continue;
+          const own = plan.lessons.get(t.id) ?? [];
+          const state = await this.hourState(plan, followedAway, t.id, entry.slot, cls.id);
+          if (state === 'busy') continue;
+          if (state === 'free' && (await teacherBusy(tx, t.id, date, entry.slot))) continue;
+          if (plan.substituting.has(`${t.id}:${entry.slot}`)) continue;
+          if (plan.anticipated.has(`${t.id}:${entry.slot}`)) continue;
+          const present = own.filter((l) => !l.away);
+          const slotAvailability = available.find(
+            (a) => a.teacherId === t.id && a.slot === entry.slot,
+          );
+          const type = slotAvailability?.typeId ? types.get(slotAvailability.typeId) : undefined;
+          const candidate = {
+            teacherId: t.id,
+            displayName: t.displayName,
+            available: Boolean(slotAvailability),
+            availableRank: type ? type.position : null,
+            availableType: type ? { id: type.id, name: type.name } : null,
+            owedMinutes: bank.get(t.id) ?? 0,
+            substitutionsThisMonth: monthly.filter((m) => m.substituteId === t.id).length,
+            teachesClass: await teachesClass(tx, t.id, cls.id, date),
+            // A teacher whose own class is away in that hour is free: the hour is «freed».
+            freed: state === 'freed',
+            sameSection: (plan.sections.get(t.id) ?? new Set()).has(
+              `${cls.schoolYearId}:${cls.section}`,
+            ),
+            // At school before the hour, or teaching right after it (they come in an hour early).
+            atSchool: present.some((l) => l.slot < entry.slot || l.slot === entry.slot + 1),
+            campusChange: present.some(
+              (l) =>
+                Math.abs(l.slot - entry.slot) === 1 &&
+                l.campusId !== null &&
+                cls.campusId !== null &&
+                l.campusId !== cls.campusId,
+            ),
+            // Teaches in more plessi and has no lesson next to the hour: they may be elsewhere.
+            checkCampus:
+              (campusesOf.get(t.id)?.size ?? 0) > 1 &&
+              !present.some((l) => Math.abs(l.slot - entry.slot) === 1),
+            supportTeacher: plan.supportTeachers.has(t.id),
+            supportInClass: state === 'in_class',
+            followedStudentAbsent: state === 'followed',
+          };
+          candidates.push({
+            ...candidate,
+            reasons: coverReasons(candidate, { absentIsSupport: supportPost }),
           });
         }
+        // Besides a substitute (SUB-6): who has the class's last hour and is free now can
+        // anticipate it; the first or last hour of the class can be solved by moving the class.
+        const lessonsOfClass = plan.classLessons.get(cls.id) ?? [];
+        const free = new Set(candidates.filter((c) => !c.supportInClass).map((c) => c.teacherId));
+        const offered = [];
+        for (const a of anticipations(entry.slot, lessonsOfClass, (id) => free.has(id), options))
+          offered.push({
+            ...a,
+            displayName: teachers.find((t) => t.id === a.teacherId)?.displayName ?? '',
+            subjectName: await this.subjectOfPost(tx, a.teachingId),
+          });
+        found.push({
+          ...hour,
+          supportPost,
+          candidates: rankCandidates(candidates, { absentIsSupport: supportPost }, criteria),
+          anticipations: offered,
+          ...classDayChanges(entry.slot, lessonsOfClass, options),
+        });
       }
-      const byHour = (a: { slot: number; className: string }, b: typeof a) =>
-        a.slot - b.slot || a.className.localeCompare(b.className);
-      const contested = contestedHours(found);
-      const uncovered = found
-        .map((h, i) => ({ ...h, contested: contested[i] ?? false }))
-        // An hour nobody can take comes first: it needs a decision outside the list.
-        .sort(
-          (a, b) =>
-            Number(a.candidates.length > 0) - Number(b.candidates.length > 0) || byHour(a, b),
-        );
-      covered.sort(byHour);
-      resolved.sort(byHour);
-      const traceOf = await signatureTraces(
-        tx,
-        covered.map((c) => c.substitutionId),
+    }
+    const byHour = (a: { slot: number; className: string }, b: typeof a) =>
+      a.slot - b.slot || a.className.localeCompare(b.className);
+    const contested = contestedHours(found);
+    // «Classe vigilata da» (SUB-9): who of the ATA personnel watches the class meanwhile.
+    const watched = await supervisionsOn(tx, date);
+    const uncovered = found
+      .map((h, i) => ({
+        ...h,
+        contested: contested[i] ?? false,
+        supervision: watched.get(`${h.teachingId}:${h.slot}`) ?? null,
+      }))
+      // An hour nobody can take comes first: it needs a decision outside the list.
+      .sort(
+        (a, b) => Number(a.candidates.length > 0) - Number(b.candidates.length > 0) || byHour(a, b),
       );
-      return {
-        date,
-        covered: covered.map((c) => ({
-          ...c,
-          ...withProgress(
-            traceOf(c.substitutionId),
-            c.seenAt ? new Date(c.seenAt) : null,
-            signaturePolicy,
-          ),
-        })),
-        sheetSignatures: sheetHasSignatures(signaturePolicy),
-        uncovered,
-        resolved,
-        classChanges: this.classChanges(plan, campusId),
-      };
-    });
+    covered.sort(byHour);
+    resolved.sort(byHour);
+    const traceOf = await signatureTraces(
+      tx,
+      covered.map((c) => c.substitutionId),
+    );
+    return {
+      date,
+      covered: covered.map((c) => ({
+        ...c,
+        ...withProgress(
+          traceOf(c.substitutionId),
+          c.seenAt ? new Date(c.seenAt) : null,
+          signaturePolicy,
+        ),
+      })),
+      sheetSignatures: sheetHasSignatures(signaturePolicy),
+      uncovered,
+      resolved,
+      classChanges: this.classChanges(plan, campusId),
+    };
   }
 
   /**

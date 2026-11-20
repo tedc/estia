@@ -184,6 +184,8 @@ export const ID_PREFIXES = {
   lessonPaperSignature: 'lps',
   classDaySheet: 'cds',
   evacuationRollCall: 'evr',
+  coverSheetLink: 'csl',
+  coverSupervision: 'cvg',
 } as const;
 
 export type IdEntity = keyof typeof ID_PREFIXES;

@@ -18,6 +18,7 @@ export * from './compensation-reports';
 export * from './competences';
 export * from './consents';
 export * from './cover';
+export * from './cover-sheet';
 export * from './csv';
 export * from './delegations';
 export * from './deliberations';

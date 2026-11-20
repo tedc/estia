@@ -11,6 +11,7 @@ import type {
   ConvocationSettings,
   CoverOptionsSettings,
   CoverSettings,
+  CoverSheetSettings,
   DelegationSettings,
   DeliberationSettings,
   DisciplinePaperSettings,
@@ -83,9 +84,11 @@ import {
   type ConvocationNoticeRules,
   type CoverCriterion,
   type CoverOptions,
+  type CoverSheetPolicy,
   type CreditorSettings,
   checkCbillCode,
   checkCoverCriteria,
+  checkCoverSheetPolicy,
   checkCreditorTaxCode,
   checkJudgementScale,
   checkLoanCriteria,
@@ -97,6 +100,7 @@ import {
   checkStaffCertificatePolicy,
   clockRecordingOf,
   collegialSignaturePolicyOf,
+  coverSheetPolicyOf,
   DECLARATION_PLACEHOLDERS,
   DEFAULT_ASSESSMENT_PAPER_POLICY,
   DEFAULT_ATTENDANCE_OPTIONS,
@@ -111,6 +115,7 @@ import {
   DEFAULT_CONVOCATION_NOTICE_RULES,
   DEFAULT_COVER_CRITERIA,
   DEFAULT_COVER_OPTIONS,
+  DEFAULT_COVER_SHEET_POLICY,
   DEFAULT_CREDITOR_SETTINGS,
   DEFAULT_DELEGATION_POLICY,
   DEFAULT_DISABILITY_COMPANION_RATIO,
@@ -1147,6 +1152,43 @@ export async function paperRegisterPolicyOf(tx: TenantTransaction): Promise<Pape
 export async function topicCorrectionDaysOf(tx: TenantTransaction): Promise<number> {
   const school = await schoolOf(tx);
   return school ? school.topicCorrectionDays : DEFAULT_TOPIC_CORRECTION_DAYS;
+}
+
+/**
+ * The day's cover sheet of the ATA personnel (SUB-9): which ATA profiles see it, for their plesso
+ * or the whole school, whether they may mark «classe vigilata da me», whether the links per
+ * plesso without an account work. A profile the register no longer knows is skipped.
+ */
+export const COVER_SHEET: CriteriaGroup<CoverSheetSettings> = {
+  action: 'school.cover_sheet_settings',
+  read: (s) => {
+    const policy = coverSheetPolicyOf({
+      profiles: s.coverSheetProfiles,
+      scope: s.coverSheetScope,
+      supervision: s.coverSheetSupervision,
+      publicLinks: s.coverSheetPublicLinks,
+    });
+    return { ...policy, profiles: [...policy.profiles] };
+  },
+  write: (i) => ({
+    coverSheetProfiles: [...new Set(i.profiles)],
+    coverSheetScope: i.scope,
+    coverSheetSupervision: i.supervision,
+    coverSheetPublicLinks: i.publicLinks,
+  }),
+  check: (i) => {
+    if (!checkCoverSheetPolicy(i).ok)
+      throw badRequest(
+        'not_an_ata_profile',
+        'Il foglio delle supplenze si dà solo ai profili del personale ATA.',
+      );
+  },
+};
+
+/** The choice on the day's cover sheet of the school of the transaction (SUB-9). */
+export async function coverSheetPolicyOfSchool(tx: TenantTransaction): Promise<CoverSheetPolicy> {
+  const school = await schoolOf(tx);
+  return school ? COVER_SHEET.read(school) : { ...DEFAULT_COVER_SHEET_POLICY };
 }
 
 /** The cover options of the school of the transaction, for the dashboard. */

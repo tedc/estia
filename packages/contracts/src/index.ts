@@ -11,6 +11,7 @@ export * from './communications';
 export * from './compensation';
 export * from './competences';
 export * from './consents';
+export * from './cover-sheet';
 export * from './deliberations';
 export * from './discipline';
 export * from './documents';

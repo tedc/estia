@@ -280,6 +280,16 @@ export function Shell({ session, children }: { session: Session; children: React
   );
 }
 
+/** The ATA profiles a school may give the day's cover sheet to (SUB-9). */
+const ATA_SHEET_ROLES: readonly string[] = [
+  'school_assistant',
+  'dsga',
+  'technical_assistant',
+  'admin_assistant_students',
+  'admin_assistant_staff',
+  'secretary',
+];
+
 function navigation(session: Session, todo: number | null): NavGroup[] {
   const { can } = session;
   const groups: NavGroup[] = [];
@@ -414,6 +424,10 @@ function navigation(session: Session, todo: number | null): NavGroup[] {
           ? []
           : [{ href: '/comunicazioni', label: 'Comunicazioni', prefix: true }]),
         { href: '/personale', label: 'Sportello del personale' },
+        // The day's cover sheet (SUB-9): the API says whether the school gives it to this profile.
+        ...(can.roles.some((r) => ATA_SHEET_ROLES.includes(r))
+          ? [{ href: '/supplenze-oggi', label: 'Supplenze di oggi' }]
+          : []),
         ...(can.teacher
           ? [{ href: '/personale/desiderata', label: 'Desiderata per l’orario' }]
           : []),
