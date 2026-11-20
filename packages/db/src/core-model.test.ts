@@ -48,7 +48,14 @@ import {
 import { withTenant } from './tenant';
 
 // Tables that hold no school data and need no school_id policy.
-const GLOBAL_TABLES = ['auth_accounts', 'auth_sessions', 'auth_verifications', 'schools', 'users'];
+const GLOBAL_TABLES = [
+  'access_log',
+  'auth_accounts',
+  'auth_sessions',
+  'auth_verifications',
+  'schools',
+  'users',
+];
 
 describe.skipIf(!HAS_TEST_DATABASE)('core model', () => {
   let dbs: TestDatabases;

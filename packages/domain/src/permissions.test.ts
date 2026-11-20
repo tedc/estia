@@ -48,6 +48,12 @@ describe('permissions', () => {
       );
   });
 
+  it('leaves the register of actions to the presidenza', () => {
+    expect(rolesWith('audit.read')).toEqual(['principal', 'vice_principal', 'ds_collaborator']);
+    for (const role of ['secretary', 'dsga', 'teacher', 'guardian'] as const)
+      expect(can([role], 'audit.read')).toBe(false);
+  });
+
   it('lists every capability once', () => {
     expect(new Set(CAPABILITIES).size).toBe(CAPABILITIES.length);
     expect(capabilitiesOf([...ROLES])).toEqual([...CAPABILITIES]);

@@ -1,4 +1,5 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+import { CLIENT_IP_HEADER } from './access-log';
 import { AUTH_BASE_PATH, type Auth } from './auth';
 
 /**
@@ -47,6 +48,9 @@ export function withoutSessionToken(text: string, response: Response): string {
 
 export function toFetchRequest(request: FastifyRequest, publicUrl: string): Request {
   const headers = toFetchHeaders(request.headers);
+  // The address for access_log (SEC-11): Fastify's, never one the client claims.
+  headers.delete(CLIENT_IP_HEADER);
+  if (request.ip) headers.set(CLIENT_IP_HEADER, request.ip);
   const hasBody =
     request.method !== 'GET' && request.method !== 'HEAD' && request.body !== undefined;
   return new Request(new URL(request.url, publicUrl), {

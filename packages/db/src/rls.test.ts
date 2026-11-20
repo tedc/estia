@@ -10,6 +10,7 @@ import {
   type TestDatabases,
 } from '../test/database';
 import {
+  accessLog,
   auditLog,
   documentTemplates,
   documentTemplateVersions,
@@ -264,5 +265,63 @@ describe.skipIf(!HAS_TEST_DATABASE)('row-level security: cancellations are guard
             and f.proname = 'registro_guard_cancellation')
       order by 1`);
     expect(result.rows.map((r) => r.table_name)).toEqual([]);
+  });
+});
+
+// SEC-11: the sign-in events are written by sign-in only, never changed, and a school reads only
+// those of its own people.
+describe.skipIf(!HAS_TEST_DATABASE)('row-level security: access log', () => {
+  let dbs: TestDatabases;
+  let a: SeededSchool;
+  let b: SeededSchool;
+  const event = (userId: string | null) => ({
+    id: newId('accessEvent'),
+    userId,
+    event: userId ? 'sign_in' : 'sign_in_failed',
+    method: 'password',
+    emailHash: 'hash-di-prova',
+    ipAddress: '192.0.2.1',
+  });
+
+  beforeAll(async () => {
+    dbs = connectTestDatabases();
+    a = await seedSchool(dbs.owner, 'Istituto A');
+    b = await seedSchool(dbs.owner, 'Istituto B');
+  });
+
+  afterAll(async () => {
+    await dbs?.close();
+  });
+
+  it('is written by sign-in and only added', async () => {
+    expect(
+      await databaseErrorOf(
+        dbs.auth.db
+          .insert(accessLog)
+          .values([event(a.teacher.id), event(b.teacher.id), event(null)]),
+      ),
+    ).toBe('no error');
+    expect(await databaseErrorOf(dbs.auth.db.update(accessLog).set({ event: 'x' }))).toMatch(
+      /permission denied/,
+    );
+    expect(await databaseErrorOf(dbs.auth.db.delete(accessLog))).toMatch(/permission denied/);
+    expect(await databaseErrorOf(dbs.auth.db.select().from(accessLog))).toMatch(
+      /permission denied/,
+    );
+  });
+
+  it('shows a school only the events of its people, and never changes them', async () => {
+    const inA = await withTenant(dbs.app.db, a.school.id, (tx) => tx.select().from(accessLog));
+    expect(new Set(inA.map((r) => r.userId))).toEqual(new Set([a.teacher.id]));
+    expect(await dbs.app.db.select().from(accessLog)).toEqual([]);
+    const inAschool = (work: Parameters<typeof withTenant>[2]) =>
+      databaseErrorOf(withTenant(dbs.app.db, a.school.id, work));
+    expect(await inAschool((tx) => tx.insert(accessLog).values(event(a.teacher.id)))).toMatch(
+      /permission denied/,
+    );
+    expect(await inAschool((tx) => tx.update(accessLog).set({ event: 'x' }))).toMatch(
+      /permission denied/,
+    );
+    expect(await inAschool((tx) => tx.delete(accessLog))).toMatch(/permission denied/);
   });
 });

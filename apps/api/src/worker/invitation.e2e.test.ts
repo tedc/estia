@@ -1,4 +1,10 @@
-import { createDatabase, type DatabaseHandle, notificationOutbox } from '@registro/db';
+import {
+  accessLog,
+  createDatabase,
+  type DatabaseHandle,
+  notificationOutbox,
+  users,
+} from '@registro/db';
 import { and, eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
@@ -79,5 +85,13 @@ describe.skipIf(!HAS_TEST_DATABASE)('invitation of an imported teacher', () => {
       payload: { email, password: 'una-password-scelta-da-me' },
     });
     expect(signIn.statusCode).toBe(200);
+    // The password chosen and the first access are in access_log (SEC-11).
+    const [user] = await h.owner.db.select().from(users).where(eq(users.email, email));
+    const events = await h.owner.db
+      .select({ event: accessLog.event })
+      .from(accessLog)
+      .where(eq(accessLog.userId, user?.id ?? ''));
+    expect(events.map((e) => e.event)).toEqual(expect.arrayContaining(['password_set', 'sign_in']));
+    expect(events.filter((e) => e.event === 'password_set')).toHaveLength(1);
   });
 });

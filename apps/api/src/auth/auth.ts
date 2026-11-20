@@ -8,9 +8,11 @@ import {
 } from '@registro/domain';
 import { APIError, betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
+import { createAuthMiddleware, isAPIError } from 'better-auth/api';
 import { genericOAuth } from 'better-auth/plugins/generic-oauth';
 import type { JsonLogger } from '../common/logger';
 import type { AppConfig } from '../config';
+import { accessRecorder, clientIpOf } from './access-log';
 import { matchIdentity } from './identity';
 
 export const AUTH_BASE_PATH = '/api/auth';
@@ -51,6 +53,9 @@ export function createAuth(
   logger?: JsonLogger,
   hooks: AuthHooks = {},
 ) {
+  const access = accessRecorder(authDb, config.AUTH_SECRET, logger);
+  // The person whose reset link is being spent: the verification is gone after the reset.
+  const resetting = new Map<string, string>();
   return betterAuth({
     // The library's messages only, never its arguments (queries, users, tokens).
     logger: {
@@ -110,11 +115,101 @@ export function createAuth(
           before: async (session, context) => ({
             data: { ...session, signInMethod: signInMethodOf(context) },
           }),
+          // Every session opened is an access (SEC-11): password, SPID or CIE.
+          after: async (session, context) => {
+            await access.record({
+              event: 'sign_in',
+              userId: session.userId,
+              method: methodOf(session.signInMethod),
+              ipAddress: clientIpOf(context),
+            });
+          },
+        },
+        delete: {
+          // Closed by the person (sign-out, revoking a session); not the expiry of an old one.
+          after: async (session, context) => {
+            const path = context?.path ?? '';
+            if (path !== '/sign-out' && !path.startsWith('/revoke')) return;
+            await access.record({
+              event: 'sign_out',
+              userId: session.userId,
+              method: methodOf(session.signInMethod),
+              ipAddress: clientIpOf(context),
+            });
+          },
+        },
+      },
+      account: {
+        create: {
+          // A SPID or CIE identity tied to a person the school registered.
+          after: async (account, context) => {
+            if (account.providerId !== 'spid' && account.providerId !== 'cie') return;
+            await access.record({
+              event: 'identity_linked',
+              userId: account.userId,
+              method: account.providerId,
+              ipAddress: clientIpOf(context),
+            });
+          },
         },
       },
     },
+    hooks: {
+      before: createAuthMiddleware(async (ctx) => {
+        if (ctx.path !== '/reset-password') return;
+        const token = ctx.body?.token ?? ctx.query?.token;
+        if (typeof token !== 'string') return;
+        const found = await ctx.context.internalAdapter.findVerificationValue(
+          `reset-password:${token}`,
+        );
+        if (found?.value) resetting.set(token, found.value);
+      }),
+      // What the database hooks do not see: refusals, and the password chosen or asked.
+      after: createAuthMiddleware(async (ctx) => {
+        const failed = isAPIError(ctx.context.returned);
+        const ipAddress = clientIpOf(ctx);
+        if (ctx.path === '/sign-in/email' && failed) {
+          await access.record({
+            event: 'sign_in_failed',
+            userId: await access.userIdOf(ctx.body?.email),
+            method: 'password',
+            email: typeof ctx.body?.email === 'string' ? ctx.body.email : null,
+            ipAddress,
+          });
+        } else if (ctx.path.includes('/callback/') && !ctx.context.newSession) {
+          const provider = ctx.params?.id ?? ctx.params?.providerId;
+          await access.record({
+            event: 'sign_in_failed',
+            userId: null,
+            method: provider === 'spid' || provider === 'cie' ? provider : null,
+            ipAddress,
+          });
+        } else if (ctx.path === '/reset-password') {
+          const token = ctx.body?.token ?? ctx.query?.token;
+          const userId = typeof token === 'string' ? resetting.get(token) : undefined;
+          if (typeof token === 'string') resetting.delete(token);
+          if (!failed && userId)
+            await access.record({ event: 'password_set', userId, method: 'password', ipAddress });
+        } else if (ctx.path === '/change-password' && !failed) {
+          const userId = ctx.context.session?.user.id ?? null;
+          await access.record({ event: 'password_set', userId, method: 'password', ipAddress });
+        } else if (ctx.path === '/request-password-reset') {
+          await access.record({
+            event: 'password_link_requested',
+            userId: await access.userIdOf(ctx.body?.email),
+            method: 'password',
+            email: typeof ctx.body?.email === 'string' ? ctx.body.email : null,
+            ipAddress,
+          });
+        }
+      }),
+    },
     plugins: oidcProviders(config, authDb),
   });
+}
+
+function methodOf(value: unknown): SignInMethod | null {
+  return isSignInMethod(value) ? value : null;
 }
 
 /** Which method produced this session; anything unknown is refused rather than guessed. */

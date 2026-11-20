@@ -71,6 +71,7 @@ export const CAPABILITIES = [
   'pcto.overview',
   'compensation.manage',
   'appointments.issue',
+  'audit.read',
 ] as const;
 
 /** What this session may do in the school, from its effective roles. */

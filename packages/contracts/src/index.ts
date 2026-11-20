@@ -1,6 +1,7 @@
 export * from './agenda';
 export * from './albo';
 export * from './attachments';
+export * from './audit-log';
 export * from './bodies';
 export * from './calendar';
 export * from './class-events';

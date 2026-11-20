@@ -67,6 +67,12 @@ export const CAPABILITIES = [
   'compensation.manage',
   /** Issue and revoke the appointments (nomine) on the MOF budget: the principal, who signs them. */
   'appointments.issue',
+  /**
+   * Consult the register of actions (`audit_log`) and the sign-in events of the school's people
+   * (SEC-11): the presidenza, who answers for the school's data. Read only, and every
+   * consultation is itself recorded.
+   */
+  'audit.read',
 ] as const;
 export type Capability = (typeof CAPABILITIES)[number];
 
@@ -117,6 +123,7 @@ const GRANTS: Record<Capability, readonly Role[]> = {
   'pcto.overview': ['pcto_referent', ...PRESIDENZA],
   'compensation.manage': ['principal', 'dsga'],
   'appointments.issue': ['principal'],
+  'audit.read': PRESIDENZA,
 };
 
 /** The roles holding a capability. */

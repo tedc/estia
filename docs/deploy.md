@@ -62,6 +62,16 @@ In produzione `NODE_ENV=production` è già impostato nelle immagini.
 - Il proprietario dello schema deve avere `BYPASSRLS` (o essere superuser): le tabelle hanno
   `FORCE ROW LEVEL SECURITY` e la funzione `registro_memberships_of` gira con i suoi permessi.
 - `AUTH_SECRET` diverso per ogni ambiente, almeno 32 caratteri casuali, in un gestore di segreti.
+  Firma anche l'hash delle email dei tentativi di accesso in `access_log` (SEC-11): cambiarlo non
+  rompe nulla, ma le righe nuove non si legano più a quelle vecchie della stessa email.
+- `TRUST_PROXY` decide anche l'indirizzo scritto in `access_log`: dietro un proxy va a `true`,
+  altrimenti ogni accesso ha l'indirizzo del proxy.
+- La migrazione degli indici di `audit_log` (SEC-11, `sec_11_access_log`) costruisce tre indici
+  su una tabella che cresce a ogni azione: con un `audit_log` grande blocca le scritture finché
+  non finisce. Su un'installazione con molti dati si fa in un momento senza lezioni, oppure si
+  creano prima a mano, con lo stesso nome, `CREATE INDEX CONCURRENTLY` degli indici
+  `audit_log_school_target_idx`, `audit_log_school_student_idx` e `audit_log_school_actor_idx`
+  (SQL in `packages/db/drizzle/0290_sec_11_access_log.sql`): la migrazione usa `IF NOT EXISTS`.
 - Le migrazioni si applicano **prima** di avviare la nuova versione e sono solo additive, quindi
   la versione precedente continua a funzionare durante il rilascio.
 

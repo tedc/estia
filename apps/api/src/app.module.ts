@@ -10,6 +10,8 @@ import { PublicPagesService } from './albo/public.service';
 import { TransparencyService } from './albo/transparency.service';
 import { AttachmentsController } from './attachments/attachments.controller';
 import { AttachmentsService } from './attachments/attachments.service';
+import { AuditLogController } from './audit-log/audit-log.controller';
+import { AuditLogService } from './audit-log/audit-log.service';
 import { createAuth } from './auth/auth';
 import { BodiesController } from './bodies/bodies.controller';
 import { BodiesService } from './bodies/bodies.service';
@@ -311,6 +313,7 @@ export class AppModule implements OnApplicationShutdown {
         CompensationController,
         TimetablePlanningController,
         AppointmentsController,
+        AuditLogController,
         StaffHiringController,
         StaffRecordsController,
         StaffCertificatesController,
@@ -418,6 +421,7 @@ export class AppModule implements OnApplicationShutdown {
         TimetableDraftsService,
         TimetableWishesService,
         AppointmentsService,
+        AuditLogService,
         ReportsService,
         StaffHiringService,
         StaffRecordsService,

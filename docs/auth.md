@@ -38,6 +38,7 @@ le capacità della sessione nella scuola dell'header `X-School-Id`, calcolate da
 | `staff.member`    | membro del personale: può entrare anche con la password della scuola      |
 | `civics.overview` | monte ore di Educazione civica di tutte le classi (solo i totali)         |
 | `students.special` | dati particolari (PEI, PDP, PFI e GLO, salute, provvedimenti, religione, esoneri): presidenza, segreteria, ufficio alunni; mai il DSGA |
+| `audit.read`      | consultare il registro delle azioni (`GET /audit-log`) e gli accessi delle persone della scuola (`GET /access-log`): la presidenza; ogni consultazione resta in `audit_log` |
 
 | Ruolo                                  | Valore                     | Capacità                                                         |
 |----------------------------------------|----------------------------|------------------------------------------------------------------|
@@ -93,6 +94,18 @@ l'area didattica non gestisce le assenze del personale.
   solo SPID o CIE. Una scuola toglie metodi, non ne aggiunge (le famiglie non hanno mai una
   password), e non può chiudere fuori la sessione con cui la presidenza sta operando
   (`422 locks_yourself_out`). `GET /me` mostra ancora i ruoli secondo le regole di default.
+- **Registro degli accessi** (SEC-11, `apps/api/src/auth/access-log.ts`): gli hook di Better Auth
+  scrivono in `access_log`, con la connessione `registro_auth` e solo in aggiunta, gli accessi
+  riusciti (`sign_in`, con il metodo) e falliti (`sign_in_failed`, password o SPID/CIE), le
+  identità SPID o CIE collegate (`identity_linked`), le password scelte dal link o cambiate
+  (`password_set`), i link per la password chiesti (`password_link_requested`) e le uscite
+  (`sign_out`, anche la revoca di una sessione; non la scadenza). Mai l'email in chiaro: un
+  HMAC-SHA256 con `AUTH_SECRET` (cambiare il segreto rompe il legame tra righe vecchie e nuove).
+  L'indirizzo è quello che Fastify ricava (`request.ip`, secondo `TRUST_PROXY`), passato a Better
+  Auth nell'intestazione interna `x-registro-client-ip`; quella mandata dal client viene tolta.
+  Una scrittura fallita finisce nel log senza dati personali e non blocca l'accesso. La presidenza
+  vede, con `GET /access-log`, solo le righe delle persone con un'appartenenza alla propria scuola
+  (policy RLS come per `users`); i tentativi su un'email di nessuno restano fuori da ogni scuola.
 - **La sessione sta solo nel cookie** (`better-auth.session_token`, `HttpOnly`): l'API toglie il
   token dai corpi JSON di `/api/auth/*` (`token`, `session.token`; `withoutSessionToken` in
   `apps/api/src/auth/routes.ts`). Un client che non è un browser (script, app) legge il cookie
