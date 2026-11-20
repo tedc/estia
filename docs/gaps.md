@@ -36,6 +36,20 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | [ORD-9](tasks/ORD-9.md) | Scrutinio con giudizi e comportamento secondo l'ordine | difficile | — |
 | [ORD-10](tasks/ORD-10.md) | Esiti di fine anno per ordine: ammissione, non ammissione, sospensione | difficile | — |
 | [ORD-30](tasks/ORD-30.md) | Verificare le norme di ogni ordine con una scuola vera | umano | — |
+| [A11Y-1](tasks/A11Y-1.md) | Il menu sul telefono: fuori dal Tab quando è chiuso | media | — |
+| [A11Y-2](tasks/A11Y-2.md) | Un titolo per ogni pagina, h1 in ogni stato, 404 in italiano | media | — |
+| [A11Y-3](tasks/A11Y-3.md) | Focus visibile e contrasto dei controlli | facile | — |
+| [A11Y-4](tasks/A11Y-4.md) | Niente scorrimento orizzontale a 320 px | media | — |
+| [A11Y-5](tasks/A11Y-5.md) | Il focus entra e resta nelle finestre e nella ricerca comandi | media | — |
+| [A11Y-6](tasks/A11Y-6.md) | L'appello non cambia ora quando il focus passa | facile | — |
+| [A11Y-8](tasks/A11Y-8.md) | Errori sul campo, messaggi che restano, campi obbligatori segnati | media | — |
+| [A11Y-9](tasks/A11Y-9.md) | Il tabellone dello scrutinio da tastiera e con gli errori | media | — |
+| [A11Y-11](tasks/A11Y-11.md) | I dettagli dei voti e l'agenda leggibili da tutti | media | — |
+| [A11Y-15](tasks/A11Y-15.md) | PDF taggati e con un font Unicode | difficile | — |
+| [A11Y-16](tasks/A11Y-16.md) | Dichiarazione di accessibilità e segnalazioni | media | — |
+| [A11Y-19](tasks/A11Y-19.md) | Prova con lettori di schermo e persone con disabilità | umano | — |
+| [SEC-1](tasks/SEC-1.md) | SPID e CIE legati al codice fiscale, non all'email | difficile | — |
+| [SEC-2](tasks/SEC-2.md) | Nessuna password scelta da un amministratore | media | — |
 
 ## Punti aperti raccolti il 9/11
 
@@ -183,6 +197,25 @@ Dalle schede chiuse fra l'8 e il 9/11. Sui rami card/fup-* il lavoro va integrat
 | [ORD-29](tasks/ORD-29.md) | Istituto comprensivo: un registro, più ordini | media | — |
 | [ORD-31](tasks/ORD-31.md) | Esame del primo ciclo: voto finale, lode, alunni con PEI o PDP, verbali | difficile | — |
 | [ORD-33](tasks/ORD-33.md) | La schermata dei parametri per ordine di scuola | media | — |
+| [A11Y-7](tasks/A11Y-7.md) | Il focus non si perde dopo le azioni | media | — |
+| [A11Y-10](tasks/A11Y-10.md) | Conferma prima degli atti irreversibili e degli avvisi pagoPA | media | — |
+| [A11Y-12](tasks/A11Y-12.md) | Niente informazioni affidate al solo colore | facile | — |
+| [A11Y-13](tasks/A11Y-13.md) | Nomi accessibili ed etichette coerenti | facile | — |
+| [A11Y-14](tasks/A11Y-14.md) | Messaggi di stato annunciati e modulo MAD | facile | — |
+| [A11Y-17](tasks/A11Y-17.md) | Il controllo automatico copre tutto e fallisce davvero | media | — |
+| [SEC-3](tasks/SEC-3.md) | Limiti ai tentativi di accesso e fiducia nel proxy | difficile | — |
+| [SEC-4](tasks/SEC-4.md) | Secondo fattore per il personale | difficile | — |
+| [SEC-5](tasks/SEC-5.md) | Durata delle sessioni e uscita da tutti i dispositivi | media | — |
+| [SEC-6](tasks/SEC-6.md) | Solo gli endpoint di Better Auth che servono | media | — |
+| [SEC-7](tasks/SEC-7.md) | Gli atti dei docenti e del consiglio non sono della segreteria | difficile | — |
+| [SEC-8](tasks/SEC-8.md) | Nessun oracolo di identità tra scuole | difficile | — |
+| [SEC-9](tasks/SEC-9.md) | Anagrafe e assenze solo a chi serve | media | — |
+| [SEC-10](tasks/SEC-10.md) | Ogni lettura di dati particolari in `audit_log` | media | — |
+| [SEC-11](tasks/SEC-11.md) | Consultare `audit_log` e registrare gli accessi | media | — |
+| [SEC-12](tasks/SEC-12.md) | Il modulo MAD pubblico: file, duplicati, tetti | media | — |
+| [SEC-13](tasks/SEC-13.md) | Intestazioni di sicurezza su web e API | facile | — |
+| [SEC-17](tasks/SEC-17.md) | Configurazione di produzione che fallisce subito | facile | — |
+| [SEC-22](tasks/SEC-22.md) | Verifiche fuori dal repository: produzione, intrusione, ACN | umano | — |
 
 ## P2
 
@@ -206,6 +239,14 @@ Dalle schede chiuse fra l'8 e il 9/11. Sui rami card/fup-* il lavoro va integrat
 | [ORD-26](tasks/ORD-26.md) | Libri di testo per ordine: tetti di spesa e cedole librarie | media | — |
 | [ORD-27](tasks/ORD-27.md) | Disciplina e uscite secondo l'ordine | difficile | — |
 | [ORD-32](tasks/ORD-32.md) | Esame del primo ciclo: i candidati privatisti | media | — |
+| [A11Y-18](tasks/A11Y-18.md) | Stampa con il tema scuro e lingua delle email | facile | — |
+| [SEC-14](tasks/SEC-14.md) | Nessuno timbra né accredita ore per sé | facile | — |
+| [SEC-15](tasks/SEC-15.md) | Trigger di annullamento su `textbook_cap_motivations` | facile | — |
+| [SEC-16](tasks/SEC-16.md) | Strumenti esterni: ambiti, revoca, attribuzione | media | — |
+| [SEC-18](tasks/SEC-18.md) | File: archivi Office veri, storage fuori dal repository | media | — |
+| [SEC-19](tasks/SEC-19.md) | Dipendenze, CI e contenitori | facile | — |
+| [SEC-20](tasks/SEC-20.md) | Uscire revoca le notifiche push del dispositivo | facile | — |
+| [SEC-21](tasks/SEC-21.md) | Esportazione dei dati e tempi di conservazione | difficile | — |
 
 ## Chiuse
 
