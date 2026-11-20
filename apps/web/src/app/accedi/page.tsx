@@ -4,6 +4,7 @@ import { SignInMethodsResponseSchema } from '@registro/contracts';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { type FormEvent, useEffect, useState } from 'react';
+import { BrandMark } from '@/components/brand-mark';
 import { api, messageOf } from '@/lib/api';
 import { returnTo } from '@/lib/return-to';
 
@@ -64,11 +65,9 @@ export default function SignInPage() {
     <main className="signin">
       <div className="signin-card">
         <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
-          <span className="mark" aria-hidden="true" style={{ width: 34, height: 34, fontSize: 19 }}>
-            R
-          </span>
+          <BrandMark size={34} />
           <div>
-            <h1 className="title">Registro</h1>
+            <h1 className="title">Estia</h1>
             <p className="label">Il registro elettronico della scuola</p>
           </div>
         </div>

@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Estia: La scuola, insieme. Tre pittogrammi a confronto: soglia originale, testa e spalle, spazio comune.">
+    <title>Estia | Studio 03</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --white: #ffffff;
+        --blue: #496fa6;
+        --mist: #edf2fa;
+        --ink: #192630;
+        --muted: #566775;
+        --line: #d5dfe5;
+        --sage: #bcd1cb;
+        --font: "Helvetica Neue", Helvetica, Arial, sans-serif;
+      }
+      * { box-sizing: border-box; }
+      body { margin: 0; background: var(--white); color: var(--ink); font-family: var(--font); line-height: 1.5; -webkit-font-smoothing: antialiased; }
+      h1, h2, h3, p { margin: 0; }
+      a { color: var(--blue); text-underline-offset: 4px; }
+      a:focus-visible { outline: 2px solid var(--blue); outline-offset: 5px; }
+      img { display: block; max-width: 100%; }
+      .wrap { max-width: 1280px; margin: auto; padding: 0 64px; }
+      header { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 28px 0; border-bottom: 1px solid var(--line); }
+      .lockup { display: inline-flex; align-items: center; gap: 12px; font-size: 27px; font-weight: 500; letter-spacing: -.055em; line-height: 1; }
+      .meta { color: var(--muted); font-size: 12px; }
+      .meta span { display: inline-block; width: 7px; height: 7px; background: var(--sage); border-radius: 50%; margin-right: 7px; }
+      .hero { display: grid; grid-template-columns: 1.4fr 1fr; align-items: center; gap: 56px; padding: 76px 0 64px; }
+      .kicker { color: var(--muted); font-size: 12px; font-weight: 500; letter-spacing: .025em; }
+      h1 { font-size: clamp(56px, 6.8vw, 88px); font-weight: 500; line-height: 1.04; letter-spacing: -.065em; margin: 24px 0; }
+      h1 span { color: var(--blue); }
+      .intro { color: var(--muted); max-width: 410px; font-size: 17px; line-height: 1.65; }
+      .signature { display: flex; align-items: center; justify-content: center; aspect-ratio: 1; background: var(--mist); border-radius: 4px; position: relative; }
+      .signature::before, .signature::after { content: ""; position: absolute; width: 18px; height: 18px; border-color: #a9bbc8; border-style: solid; }
+      .signature::before { top: 24px; left: 24px; border-width: 1px 0 0 1px; }
+      .signature::after { right: 24px; bottom: 24px; border-width: 0 1px 1px 0; }
+      .signature img { width: 150px; height: 150px; }
+      .signature p { position: absolute; bottom: 30px; font-size: 11px; color: var(--muted); letter-spacing: .025em; }
+      .direction { border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 16px 40px; padding: 18px 0; font-size: 12px; color: var(--muted); }
+      .direction strong { color: var(--ink); font-weight: 500; }
+      section { padding: 48px 0; border-bottom: 1px solid var(--line); }
+      .section-head { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin-bottom: 32px; }
+      .number { color: var(--muted); font-size: 11px; margin-bottom: 10px; }
+      h2 { font-size: 27px; font-weight: 500; line-height: 1.2; letter-spacing: -.04em; }
+      .section-head > p { font-size: 15px; color: var(--muted); max-width: 470px; align-self: end; }
+      .specimens { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .specimen { min-height: 220px; padding: 32px; display: grid; place-items: center; background: var(--mist); }
+      .specimen.dark { background: var(--ink); color: var(--white); }
+      .specimen .lockup { font-size: clamp(32px, 3.5vw, 48px); gap: 14px; }
+      .specimen img { width: 56px; height: 56px; }
+      .comparison { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; margin-top: 24px; }
+      .option { border: 1px solid var(--line); padding: 24px; }
+      .option-heading { font-size: 16px; font-weight: 500; letter-spacing: -.02em; margin-bottom: 8px; }
+      .option p { font-size: 14px; color: var(--muted); }
+      .sizes { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; padding: 24px 0; }
+      .sizes img { flex: none; }
+      .payoff { font-size: 15px; font-weight: 400; letter-spacing: -.01em; margin-top: 12px; }
+      .payoffs { max-width: 720px; }
+      .payoffs article { padding: 32px; border: 1px solid var(--line); }
+      .payoffs article:first-child { background: var(--mist); }
+      .payoffs h3 { font-weight: 500; font-size: 27px; line-height: 1.2; letter-spacing: -.035em; margin: 16px 0; }
+      .payoffs article > p:last-child { color: var(--muted); font-size: 14px; }
+      .caption { color: var(--muted); font-size: 12px; margin-top: 12px; line-height: 1.6; }
+      .palette { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 12px; }
+      .swatch { height: 130px; margin-bottom: 12px; border: 1px solid var(--line); }
+      .slate { background: var(--blue); }
+      .mist { background: var(--mist); }
+      .white { background: var(--white); }
+      .sage { background: var(--sage); }
+      .palette p { font-size: 13px; font-weight: 500; }
+      code { font-family: ui-monospace, monospace; font-size: 11px; color: var(--muted); }
+      .type { display: grid; grid-template-columns: 1.4fr 1fr; gap: 40px; padding: 36px; background: var(--mist); align-items: center; }
+      .type-name { font-size: clamp(70px, 10vw, 138px); line-height: 1.1; font-weight: 500; letter-spacing: -.07em; }
+      .type-text { font-size: 24px; letter-spacing: -.035em; margin-bottom: 16px; }
+      .type-note { font-size: 13px; color: var(--muted); max-width: 320px; }
+      .applications { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+      .poster { background: var(--blue); color: var(--white); padding: 32px; min-height: 365px; display: flex; flex-direction: column; justify-content: space-between; position: relative; overflow: hidden; }
+      .poster::after { content: ""; width: 90px; height: 8px; background: var(--sage); position: absolute; bottom: 0; right: 32px; }
+      .poster .lockup { font-size: 22px; letter-spacing: -.04em; }
+      .poster h3 { font-size: clamp(34px, 3.5vw, 48px); line-height: 1.1; letter-spacing: -.05em; font-weight: 500; margin: 32px 0; }
+      .poster p { font-size: 12px; }
+      .product { padding: 32px; border: 1px solid var(--line); display: flex; flex-direction: column; align-items: flex-start; }
+      .product .lockup { font-size: 24px; }
+      .school { font-size: 12px; color: var(--muted); letter-spacing: 0; font-weight: 400; margin-top: 6px; }
+      .product h3 { font-size: 23px; font-weight: 600; margin: 36px 0 8px; letter-spacing: -.025em; }
+      .product p { font-size: 14px; color: var(--muted); }
+      .sample-action { display: inline-block; background: #003366; color: white; border-radius: 6px; padding: 9px 16px; margin-top: 24px; font-size: 14px; }
+      .sample-link { display: block; color: #0066cc; margin: 16px 0 24px; font-size: 14px; }
+      .product .caption { margin-top: auto; font-size: 12px; }
+      footer { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 16px 32px; padding: 24px 0 40px; font-size: 12px; color: var(--muted); }
+      @media (max-width: 760px) {
+        .wrap { padding: 0 24px; }
+        header { padding: 24px 0; align-items: flex-start; }
+        header .meta { max-width: 110px; text-align: right; }
+        .hero { grid-template-columns: 1fr; gap: 36px; padding: 48px 0 32px; }
+        .signature { aspect-ratio: auto; min-height: 300px; }
+        .signature img { width: 128px; height: 128px; }
+        .section-head, .applications, .type, .comparison, .payoffs { grid-template-columns: 1fr; gap: 24px; }
+        .specimens { grid-template-columns: 1fr; }
+        .specimen { min-height: 180px; }
+        .palette { grid-template-columns: 1fr 1fr; gap: 20px 12px; }
+        .type, .poster, .product { padding: 24px; }
+        .direction { gap: 10px 24px; }
+      }
+      @media print {
+        body { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+        .wrap { padding: 0; }
+        section, .hero { break-inside: avoid; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header>
+        <div class="lockup"><img src="estia-mark.svg" width="34" height="34" alt="">Estia</div>
+        <p class="meta"><span aria-hidden="true"></span>Studio 03 rivisto / Da valutare</p>
+      </header>
+      <main>
+        <div class="hero">
+          <div>
+            <p class="kicker">Il registro elettronico open source</p>
+            <h1>La scuola,<br><span>insieme.</span></h1>
+            <p class="intro">Uno spazio comune per insegnare, imparare e partecipare. Aperto alle persone, semplice nel lavoro di ogni giorno.</p>
+          </div>
+          <div class="signature" aria-hidden="true">
+            <img src="estia-mark.svg" width="150" height="150" alt="">
+            <p>Una soglia aperta. Una persona al centro.</p>
+          </div>
+        </div>
+        <div class="direction"><strong>Stessa calma, più carattere.</strong><span>Azzurro fiordaliso, non elettrico.</span><span>Helvetica Neue confermata.</span><span>Tre segni, un confronto.</span></div>
+        <section aria-labelledby="mark-title">
+          <div class="section-head">
+            <div><p class="number">01 / Marchio</p><h2 id="mark-title">Ripartire dalla soglia.</h2></div>
+            <p>Conserviamo il simbolo originale. La seconda versione cambia la figura interna; la terza abbandona del tutto la cupola: tre persone di pari dimensione attorno a uno spazio comune. Stesso azzurro e stesso carattere, tre idee da confrontare.</p>
+          </div>
+          <div class="specimens">
+            <div class="specimen"><div><div class="lockup"><img src="estia-mark.svg" width="72" height="72" alt="">Estia</div><p class="payoff">La scuola, insieme.</p><p class="caption">A / Originale, conservato</p></div></div>
+            <div class="specimen"><div><div class="lockup"><img src="estia-mark-person.svg" width="72" height="72" alt="">Estia</div><p class="payoff">La scuola, insieme.</p><p class="caption">B / Alternativa con testa e spalle</p></div></div>
+            <div class="specimen"><div><div class="lockup"><img src="estia-mark-community.svg" width="72" height="72" alt="">Estia</div><p class="payoff">La scuola, insieme.</p><p class="caption">C / Lo spazio comune</p></div></div>
+          </div>
+          <div class="comparison">
+            <article class="option">
+              <h3 class="option-heading">A / La soglia originale</h3>
+              <p>La versione attuale resta qui: testa e breve tratto verticale. Il limite da risolvere è la somiglianza con una «I» sotto l'arco.</p>
+              <div class="sizes"><img src="estia-mark.svg" width="80" height="80" alt="Proposta A: soglia originale con persona"><img src="estia-mark.svg" width="32" height="32" alt=""><img src="estia-mark.svg" width="24" height="24" alt=""><img src="estia-mark.svg" width="16" height="16" alt=""></div>
+              <p class="caption">80, 32, 24 e 16 px. Originale invariato: non lo scartiamo.</p>
+            </article>
+            <article class="option">
+              <h3 class="option-heading">B / Una persona, non una lettera</h3>
+              <p>La testa resta un punto, ma il corpo diventa una piccola sagoma di spalle. Niente asta verticale: una figura più riconoscibile anche senza spiegazioni.</p>
+              <div class="sizes"><img src="estia-mark-person.svg" width="80" height="80" alt="Proposta B: soglia con testa e spalle"><img src="estia-mark-person.svg" width="32" height="32" alt=""><img src="estia-mark-person.svg" width="24" height="24" alt=""><img src="estia-mark-person.svg" width="16" height="16" alt=""></div>
+              <p class="caption">Stesse dimensioni, arco e colore. Cambia soltanto la figura interna.</p>
+            </article>
+            <article class="option">
+              <h3 class="option-heading">C / Attorno a uno spazio comune</h3>
+              <p>Nessun edificio e nessuna lettera. Tre presenze uguali, rivolte verso il centro: l'idea di comunità sta nella relazione, non in un contenitore sopra la persona.</p>
+              <div class="sizes"><img src="estia-mark-community.svg" width="80" height="80" alt="Proposta C: tre persone attorno a uno spazio comune"><img src="estia-mark-community.svg" width="32" height="32" alt=""><img src="estia-mark-community.svg" width="24" height="24" alt=""><img src="estia-mark-community.svg" width="16" height="16" alt=""></div>
+              <p class="caption">Una direzione diversa, non una modifica della cupola. Da valutare anche a dimensioni piccole.</p>
+            </article>
+          </div>
+        </section>
+        <section aria-labelledby="color-title">
+          <div class="section-head">
+            <div><p class="number">02 / Colore</p><h2 id="color-title">Meno grigio.<br>Un azzurro con carattere.</h2></div>
+            <p>L'ardesia si sposta verso un azzurro fiordaliso, con una lieve nota pervinca. Più riconoscibile, ma sempre desaturato: niente neon e niente blu da pulsante. Bianco, nebbia e salvia restano.</p>
+          </div>
+          <div class="palette">
+            <div><div class="swatch slate"></div><p>Azzurro fiordaliso</p><code>#496FA6</code></div>
+            <div><div class="swatch white"></div><p>Bianco</p><code>#FFFFFF</code></div>
+            <div><div class="swatch mist"></div><p>Nebbia azzurra</p><code>#EDF2FA</code></div>
+            <div><div class="swatch sage"></div><p>Salvia</p><code>#BCD1CB</code></div>
+          </div>
+          <p class="caption">Salvia solo decorativa: non per testi chiari, pulsanti o stati del registro. Per il testo: inchiostro #192630 e grigio #566775.</p>
+        </section>
+        <section aria-labelledby="type-title">
+          <div class="section-head">
+            <div><p class="number">03 / Tipografia</p><h2 id="type-title">Niente serif.<br>Niente nostalgia.</h2></div>
+            <p>Il carattere dello studio precedente è confermato: Helvetica Neue, pulita e compatta nei titoli ma non pesante. Nessun cambio tipografico in questo giro.</p>
+          </div>
+          <div class="type">
+            <p class="type-name">Estia</p>
+            <div><p class="type-text">Ogni persona.<br>Ogni giorno.</p><p class="type-note">Helvetica Neue / pesi 400 e 500.<br>Non è ancora un logotipo definitivo. Se il font non è disponibile, la tavola usa Helvetica o Arial.</p></div>
+          </div>
+          <p class="caption">È una prova del carattere del marchio, non una proposta di cambiare i font di tabelle, moduli e registro.</p>
+        </section>
+        <section aria-labelledby="application-title">
+          <div class="section-head">
+            <div><p class="number">04 / Applicazioni</p><h2 id="application-title">Un'identità propria.<br>Un'interfaccia familiare.</h2></div>
+            <p>La comunicazione usa il fiordaliso. Nel prodotto il nuovo marchio può convivere con i blu istituzionali esistenti: i colori delle azioni non cambiano.</p>
+          </div>
+          <div class="applications">
+            <div class="poster">
+              <div class="lockup">Estia</div>
+              <h3>La scuola,<br>insieme.</h3>
+              <p>Il registro elettronico open source.</p>
+            </div>
+            <div class="product">
+              <div class="lockup"><img src="estia-mark.svg" width="34" height="34" alt=""><div>Estia<div class="school">Istituto di esempio</div></div></div>
+              <h3>La tua giornata</h3>
+              <p>Lezioni, comunicazioni e attività della scuola.</p>
+              <span class="sample-action">Apri il registro</span>
+              <span class="sample-link">Leggi le comunicazioni</span>
+              <p class="caption">Esempio non interattivo. Pulsanti e collegamenti mantengono i blu istituzionali dell'app.</p>
+            </div>
+          </div>
+        </section>
+        <section aria-labelledby="payoff-title">
+          <div class="section-head">
+            <div><p class="number">05 / Payoff</p><h2 id="payoff-title">Torniamo alle parole giuste.</h2></div>
+            <p>Ripristinato lo slogan precedente, preferito nella revisione. Nella comunicazione e accanto al marchio quando c'è spazio, non nelle tabelle o al posto del nome della scuola.</p>
+          </div>
+          <div class="payoffs">
+            <article><p class="number">Il payoff ripristinato</p><h3>La scuola, insieme.</h3><p>Una frase breve e relazionale. Studenti, docenti, famiglie e personale partecipano alla stessa comunità, senza dover essere tutti uguali.</p></article>
+          </div>
+          <p class="caption">«Il registro elettronico open source» resta il descrittore: spiega che cos'è Estia, non sostituisce il payoff. Il pittogramma resta da scegliere.</p>
+        </section>
+      </main>
+      <footer><span>Estia / Studio 03 · Novembre 2026</span><a href="../brand.md">Stato delle proposte</a><span>Solo anteprima: l'app non è stata ricolorata.</span></footer>
+    </div>
+  </body>
+</html>

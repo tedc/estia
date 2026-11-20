@@ -2,9 +2,37 @@
 
 > Stato vivo: si sovrascrive a fine sessione (`/handoff`). Solo lo stato attuale, la storia sta
 > in `docs/devlog.md`.
-> Aggiornato: 2026-11-18
+> Aggiornato: 2026-11-20
 
 ## Dove siamo
+
+**Identità Estia (19/11):** nome scelto dall'umano. Prima proposta terracotta/avorio
+**rifiutata per colori e tipografia**. Studio 02 «contemporanea ma non elettrica»: colori e
+Helvetica Neue piacciono; l'umano chiede azzurro meno neutro, pittogramma più spinto e payoff.
+Studio 03 in `docs/design/estia.html`: fiordaliso #496FA6, nebbia azzurra, font invariato;
+**«e» rifiutata perché ricorda l'euro**: l'umano preferiva il pittogramma precedente ma non ne era
+del tutto convinto. **20/11:** ripristinato il payoff preferito **«La scuola, insieme.»**;
+«La scuola è di tutti.» tolto dalla tavola. L'omino sembra una «I» nella cupola: originale
+`docs/design/estia-mark.svg` conservato, affiancato a `docs/design/estia-mark-person.svg` con
+testa e spalle al posto dell'asta verticale. Arco, colori e font invariati. Segno da scegliere;
+la precedente variante più spessa resta in `docs/design/estia-mark-threshold.svg`, fuori dal confronto.
+Su richiesta successiva aggiunta **C, comunità** in `docs/design/estia-mark-community.svg`:
+tre persone attorno a uno spazio comune, nessuna cupola. A/B/C affiancate nella tavola.
+Stato in `docs/brand.md`. **Solo anteprima:** login,
+shell e PWA contengono ancora il marchio terracotta, da non estendere; UI istituzionale invariata.
+Ultimo `pnpm check` verde il 20/11 (9 task dalla cache, script 48 test eseguiti), web 61 test.
+Prossima azione: scegliere fra le tre proposte prima di applicare il marchio al prodotto. INF-3 resta
+aperta per revisione, testi backend e verifica nome/marchio/dominio. Nessuna rinomina tecnica
+o sostituzione globale di «registro». Nessuna build (flusso dev).
+
+**Minisito (20/11):** `site/index.html`, progetto, funzioni, sviluppo e domande: cinque pagine
+statiche autonome, nessun account o tracker, contenuti prudenti su integrazioni e stato di
+sviluppo. Marchio originale provvisorio, Helvetica Neue, fiordaliso e payoff preferito.
+`pnpm site:check` nel check globale, 34 nuovi test; workflow `.github/workflows/pages.yml`
+pubblica solo `site/`, niente build/installazioni. Guida `docs/site.md`. Browser Chromium su
+5 pagine e tavola a 1440/900/390/320 px, tastiera e navigazione sotto `/registro/` verdi, axe
+0 violazioni e 0 incomplete. Nessun push/deploy: remote assente, serve repository e Pages
+abilitato dall'umano. Prossimo passo: revisione visiva/testi, scelta segno e prima pubblicazione.
 
 Registro core completo nell'API e nella webapp (registro di classe, voti, presenze, agenda,
 comunicazioni, colloqui, orario, scrutini, PEI/PDP/PFI, famiglie, moduli, uscite, segreteria alunni,
@@ -329,7 +357,7 @@ Solo lettura: non si modifica e non si copiano mai i suoi dati (orario vero, cif
   l'umano ha lanciato `docker image prune -a`. Se torna a riempirsi: `docker system df`.
 - Un DSGA che rilegga i flussi della segreteria digitale (ADM-1); credenziali e contatti per capire
   cosa offrono davvero SIDI, NoiPA e PDND (INT-1).
-- Via libera per iam-proxy-italia (disco + `/etc/hosts`) per SPID e CIE dal vivo; nome del progetto;
+- Via libera per iam-proxy-italia (disco + `/etc/hosts`) per SPID e CIE dal vivo;
   repository remoto; contatti per sicurezza e codice di condotta.
 - Repository remoto: GitHub privato (scelta del 30/10); l'umano crea la repo, poi `git remote add
   origin` e il primo push con la sua conferma. `gh` non è installato; la storia è pulita (controllata

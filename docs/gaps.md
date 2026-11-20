@@ -27,7 +27,7 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 |----|--------|---------|-----|
 | [INF-1](tasks/INF-1.md) | Repository remoto e prima esecuzione della CI | umano | — (serve l'umano: account e push) |
 | [INF-2](tasks/INF-2.md) | Contatti per sicurezza e codice di condotta | umano | — (serve l'umano: l'indirizzo) |
-| [INF-3](tasks/INF-3.md) | Nome del progetto | umano | — (serve l'umano: il nome) |
+| [INF-3](tasks/INF-3.md) | Estia: revisione identità, testi residui e verifica nome/marchio/dominio | umano | Nome scelto il 19/11; prima identità applicata |
 | [DOC-1](tasks/DOC-1.md) | Modelli di documento della scuola: tabella, versioni e RLS | difficile | — |
 | [DOC-2](tasks/DOC-2.md) | Campi precompilati: un catalogo solo delle fonti dei dati | media | — |
 | [DOC-3](tasks/DOC-3.md) | Documenti compilati da un modello, per ogni ambito | difficile | — |

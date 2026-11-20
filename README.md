@@ -1,6 +1,9 @@
-# Registro
+# Estia
 
-Registro elettronico **open source** per le scuole italiane. Licenza AGPL-3.0.
+**La scuola, insieme.** Registro elettronico **open source** per le scuole italiane. Licenza AGPL-3.0.
+
+Identità visiva e uso del marchio: `docs/brand.md`. Tavola di presentazione: `docs/design/estia.html`.
+Minisito informativo: `site/index.html`; anteprima e pubblicazione GitHub Pages in `docs/site.md`.
 
 > **Stato: fondamenta (ottobre 2026).** Non ancora utilizzabile da una scuola. Cosa c'è e cosa
 > manca: `ROADMAP.md`.

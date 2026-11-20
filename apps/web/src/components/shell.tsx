@@ -55,6 +55,7 @@ import { api } from '@/lib/api';
 import { ROLE_LABELS } from '@/lib/format';
 import type { Capability } from '@/lib/roles';
 import { clearSchoolId } from '@/lib/school';
+import { BrandMark } from './brand-mark';
 import { type Command, useCommands, useOpenPalette } from './palette';
 import type { Session } from './session';
 import { Icon } from './ui';
@@ -207,11 +208,9 @@ export function Shell({ session, children }: { session: Session; children: React
       ) : null}
       <aside className="side" id="menu" data-open={drawer}>
         <Link href={groups[0]?.items[0]?.href ?? '/'} className="brand">
-          <span className="mark" aria-hidden="true">
-            R
-          </span>
+          <BrandMark />
           <span>
-            Registro
+            Estia
             <small>{school.schoolName}</small>
           </span>
         </Link>

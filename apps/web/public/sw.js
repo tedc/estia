@@ -17,7 +17,7 @@ self.addEventListener('push', (event) => {
   } catch {
     message = {};
   }
-  const title = typeof message.title === 'string' ? message.title : 'Registro';
+  const title = typeof message.title === 'string' ? message.title : 'Estia';
   const body =
     typeof message.body === 'string' ? message.body : 'C’è una novità per te sul registro';
   let url = '/';

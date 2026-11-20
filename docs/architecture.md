@@ -5,6 +5,10 @@
 
 ## Il quadro
 
+Il minisito pubblico in `site/` è separato dalla webapp: HTML/CSS/SVG statici, senza accesso
+ai dati o dipendenze applicative, pubblicati con GitHub Pages. Non è un pacchetto del monorepo.
+Guida e perimetro: `docs/site.md`.
+
 ```text
  browser / PWA      app iOS·Android     integrazioni      agenti AI
  (apps/web)         (previsto,          (previsto:        (previsto:

@@ -14,8 +14,8 @@ const sans = Titillium_Web({
 });
 
 export const metadata: Metadata = {
-  title: 'Registro',
-  description: 'Registro elettronico open source',
+  title: 'Estia | Registro elettronico',
+  description: 'Il registro elettronico open source. La scuola, insieme.',
   icons: { icon: '/icon.svg' },
 };
 

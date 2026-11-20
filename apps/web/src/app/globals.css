@@ -188,15 +188,7 @@ textarea {
   color: var(--text);
 }
 .mark {
-  width: 24px;
-  height: 24px;
-  border-radius: 6px;
-  background: var(--ink);
-  color: var(--on-ink);
-  display: grid;
-  place-items: center;
-  font-family: var(--sans);
-  font-size: 15px;
+  display: block;
   flex: none;
 }
 .brand small {

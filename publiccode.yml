@@ -5,7 +5,7 @@
 # The values marked TODO need the human: repository URL, maintainer contacts, copyright owner.
 publiccodeYmlVersion: "0.4"
 
-name: Registro
+name: Estia
 url: "https://github.com/TODO/registro"
 logo: apps/web/public/icon.svg
 
@@ -29,10 +29,10 @@ intendedAudience:
 
 description:
   it:
-    localisedName: Registro elettronico
+    localisedName: Estia
     genericName: Registro elettronico
     shortDescription: >-
-      Registro elettronico open source per le scuole superiori italiane: voti, assenze,
+      Registro elettronico open source per le scuole italiane di ogni ordine: voti, assenze,
       argomenti delle lezioni, famiglie, scrutini.
     longDescription: >
       Registro elettronico open source (AGPL-3.0) per le scuole secondarie di secondo grado
@@ -81,7 +81,7 @@ description:
       - Applicazione web installabile (PWA) accessibile WCAG 2.1 AA
       - Parametri per scuola al posto di scelte fisse nel codice
   en:
-    localisedName: Electronic school register
+    localisedName: Estia
     genericName: School register
     shortDescription: >-
       Open source electronic register for Italian upper secondary schools: grades, absences,

@@ -9,7 +9,7 @@ const require = createRequire(import.meta.url);
 const sharp = require(require.resolve('sharp', { paths: [dirname(require.resolve('next'))] }));
 
 const svg = await readFile(new URL('../public/icon.svg', import.meta.url), 'utf8');
-// Square corners: the launcher cuts its own shape. The book already sits within the safe circle.
+// Square corners: the launcher cuts its own shape. The mark already sits within the safe circle.
 const maskable = svg.replace(/ rx="14"/, '');
 
 for (const size of [192, 512]) {

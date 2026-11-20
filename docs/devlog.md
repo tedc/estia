@@ -3,7 +3,6 @@
 Una voce per sessione, la più recente in alto: cosa è entrato, numeri, cosa resta aperto.
 Breve: i dettagli stanno nei commit e nei documenti.
 
-
 ## 2026-11-20: tutti gli ordini di scuola e documenti automatici: schede
 
 Decise dall'umano: copertura di ogni ordine e compilazione nel registro di ogni documento fatto a
@@ -12,6 +11,70 @@ della primaria, esame del primo ciclo, infanzia, CPIA, comprensivi) e DOC-1…DO
 modelli, consegne alla segreteria, programma svolto, piano di lavoro, relazioni, progetti, uscite).
 Due piani in `docs/plans/`. Aperto: le scelte di ORD-1 (serve l'umano: cambia l'unicità delle classi)
 e la verifica delle norme con scuole vere (ORD-30, DOC-22).
+
+## 2026-11-20: terzo segno Estia e minisito multipagina
+
+Aggiunta alla tavola la proposta C: tre persone attorno a uno spazio comune, senza cupola;
+originale e variante testa/spalle conservati, payoff «La scuola, insieme.». Creato il minisito
+statico `site/` con 5 pagine: introduzione, progetto, funzioni, sviluppo e domande. Font e
+fiordaliso invariati, segno originale provvisorio; contenuti distinguono codice presente,
+gateway simulati e condizioni ancora necessarie per l'uso reale. Nessun account, tracker o dato
+scolastico. Workflow Pages pubblica solo `site/`, senza build o nuove dipendenze; nessun push
+o deploy eseguito. Guida `docs/site.md`, nuovo `pnpm site:check` incluso in `pnpm check`, 34 test
+del controllore (48 test script totali). `pnpm check` verde: 9 task dalla cache, script e
+controlli eseguiti. Chromium: sito e tavola a 1440/900/390/320 px, tastiera, immagini e link
+sotto `/registro/` verdi, axe WCAG 2.1 A/AA senza violazioni o incomplete. Restano scelta del
+pittogramma, revisione testi e prima pubblicazione a cura dell'umano con repository/Pages attivi.
+
+## 2026-11-20: Estia, payoff precedente e alternativa all'omino a «I»
+
+Ripristinato nella tavola il payoff preferito dall'umano «La scuola, insieme.», tolto
+«La scuola è di tutti.». Conservato il pittogramma originale e affiancata una variante con
+testa e spalle (`docs/design/estia-mark-person.svg`) al posto dell'asta verticale che ricordava
+una «I» sotto la cupola. Confronto del marchio e campioni a 80/32/24/16 px; stesso arco,
+azzurro e font. Solo anteprima, nessuna modifica al prodotto. Pittogramma da scegliere.
+
+## 2026-11-19: Estia, scartata la «e»
+
+L'umano rifiuta il monogramma perché richiama l'euro; preferiva la soglia precedente, ma non
+ne era del tutto convinto. Ripristinata nella tavola e nell'SVG di prova la soglia originale,
+confrontata con quella più decisa. Font e azzurro invariati, payoff ancora non scelto.
+Solo anteprima, nessun asset dell'app cambiato. Segno da rifinire, non approvato.
+
+## 2026-11-19: Estia, studio 03 con segni e payoff a confronto
+
+Colori e Helvetica Neue dello studio 02 piacciono all'umano; richiesta di azzurro meno neutro,
+pittogramma più spinto e payoff. Tavola `docs/design/estia.html`: fiordaliso #496FA6, nebbia
+azzurra, «e» aperta come segno principale e soglia più decisa come alternativa; confronto a
+80/32/24/16 px. Payoff «La scuola è di tutti.» e alternativa «La scuola, insieme.».
+Solo anteprima, nessun asset dell'app cambiato. Chromium a 1440/390/320 px: 13/13 immagini,
+nessun overflow o riduzione dei campioni, axe WCAG 2.1 A/AA 0 violazioni e 0 incomplete.
+Contrasto fiordaliso/bianco 5,11:1, fiordaliso/nebbia 4,55:1; docs:check e diff:check verdi.
+Restano da approvare tono di azzurro, segno e payoff prima dell'applicazione al prodotto.
+
+## 2026-11-19: Estia, studio 02 dopo la revisione dell'umano
+
+Prima proposta rifiutata per colori e tipografia; pittogramma «quasi». Richiesta:
+«contemporanea ma non elettrica». Rifatta la tavola `docs/design/estia.html`: blu ardesia,
+bianco, nebbia, piccolo accento salvia, Helvetica Neue senza serif; asset di prova separato
+`docs/design/estia-mark.svg`. Solo anteprima: marchio nell'app non modificato, UI istituzionale
+invariata. Stato, decisioni e INF-3 allineati per non trattare la prima identità come approvata.
+Lint e percorsi documentali verdi; Chromium desktop 1440 × 1000 e telefono 390 × 844:
+nessun overflow, 5/5 immagini caricate, axe WCAG 2.1 A/AA senza violazioni o incomplete.
+Da rivedere lo studio con l'umano prima di applicare al prodotto. Nessuna build.
+
+## 2026-11-19: prima identità Estia
+
+Nome scelto dall'umano: **Estia**. Prima proposta visiva terracotta/avorio, soglia aperta con
+persona, payoff «La scuola, insieme.»; il prodotto mantiene Titillium e blu istituzionali.
+Guida `docs/brand.md`, tavola offline responsive `docs/design/estia.html`; marchio condiviso in
+login e shell, metadata, manifest e icone PWA rigenerate, fallback push, README e publiccode.
+Nessuna dipendenza o migrazione; identificatori tecnici invariati. Tre nuovi test, web **61 verdi**.
+`pnpm check` verde (9 task, 8 dalla cache; Postgres attivo); browser Chromium su tavola e login
+in dev, desktop 1440 × 1000 e telefono 390 × 844: immagini caricate, nessun overflow, axe senza
+violazioni WCAG 2.1 A/AA. Contrasto marchio 5,73:1. Nessuna build, come da flusso dev.
+INF-3 resta aperta per revisione visiva, testi backend e verifica nome/marchio/dominio prima del lancio.
+
 
 ## 2026-11-19: strumenti nuovi, non quelli che esistono
 

@@ -56,6 +56,7 @@ repository su GitHub; fino ad allora si segue dalla copia locale (`memory/curren
 | `pnpm lint` / `pnpm format`               | Biome: controlla / formatta                                       |
 | `pnpm layers`                             | verifica i livelli tra pacchetti                                  |
 | `pnpm docs:check`                         | verifica che i percorsi citati nei `.md` esistano                 |
+| `pnpm site:check`                         | controlla pagine, link e asset del minisito statico (`docs/site.md`) |
 | `pnpm docker:check`                       | controlla i Dockerfile di produzione, senza Docker                |
 | `pnpm publiccode:check`                   | controlli locali di `publiccode.yml` (`docs/releasing.md`)        |
 | `pnpm --filter @registro/db db:generate`  | genera la migrazione dallo schema Drizzle                         |

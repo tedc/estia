@@ -2,9 +2,9 @@ import type { MetadataRoute } from 'next';
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: 'Registro',
-    short_name: 'Registro',
-    description: 'Registro elettronico open source',
+    name: 'Estia - Registro elettronico',
+    short_name: 'Estia',
+    description: 'Il registro elettronico open source. La scuola, insieme.',
     lang: 'it',
     // A stable identity and scope: on iPhone and iPad push arrives only to the app added to the
     // Home screen, and the service worker (`public/sw.js`) covers the whole site (NOT-3).

@@ -21,6 +21,43 @@ DOC-1…DOC-26 (la gestione documentale prima riservata a DOC-* continua da DOC-
 **Scartato.** Un modulo per ogni documento (le scuole hanno modulistiche diverse); limitarsi alle
 superiori per la prima versione.
 
+## 2026-11-20: minisito Estia statico, separato dall'app
+
+**Decisione.** Per la presentazione pubblica chiesta dall'umano, cinque pagine HTML con un CSS
+e un SVG condivisi in `site/`, pubblicabili con GitHub Pages. Nessun framework, build o nuova
+dipendenza: non servono backend o accessi ai dati. Link relativi compatibili con il prefisso
+del repository. Il workflow carica solo il sito; controlli offline di link, ancore e struttura
+in `pnpm site:check`, incluso nel check globale. Guida `docs/site.md`.
+**Perché.** La webapp Next usa servizi autenticati e output standalone: non va trasformata in
+export statico per ospitare la presentazione. Non si pubblica tutta `docs/`, che include studi
+e documentazione interna. Funzioni di sviluppo e integrazioni reali restano distinte nei testi.
+**Da completare.** Revisione dell'umano, scelta del pittogramma e disponibilità nome/marchio;
+repository remoto, abilitazione Pages e primo push/deploy con autorizzazione. Nessun URL
+pubblico o contatto inventato, nessuna pubblicazione eseguita in questa sessione.
+
+## 2026-11-19: Estia, marchio distinto dai colori operativi
+
+**Aggiornamento, stesso giorno.** Prima palette e tipografia rifiutate dall'umano; pittogramma
+solo parzialmente convincente. Si prova una direzione «contemporanea ma non elettrica» nella
+tavola, blu ardesia e sans. Nessuna applicazione della seconda proposta all'app prima della
+revisione. La separazione dai colori operativi resta valida; terracotta non è una scelta approvata.
+
+**Seconda revisione, stesso giorno.** Colori e Helvetica Neue dello studio 02 piacciono all'umano;
+si chiede più personalità nell'azzurro, nel segno e un payoff. Studio 03 solo in anteprima:
+fiordaliso #496FA6, «e» aperta e soglia più decisa a confronto, «La scuola è di tutti.» oppure
+«La scuola, insieme.». Segno e payoff restano da approvare; nessun nuovo asset dell'app modificato.
+
+**Decisione.** L'umano sceglie il nome Estia, riferimento al focolare civico e allo spazio comune.
+Prima direzione visiva proposta: terracotta e avorio per il marchio, soglia aperta con una persona
+al centro; il prodotto conserva Titillium Web, blu istituzionali e colori semantici. Nessun nuovo
+font o dipendenza. Master SVG e PNG PWA condividono il segno; README e publiccode espongono Estia.
+Non si rinominano package, database, cookie, storage o identità dell'app installata e non si
+sostituisce il termine funzionale «registro». Guida `docs/brand.md`, tavola `docs/design/estia.html`.
+**Alternative.** Non estendere il terracotta ad azioni e stati: confonderebbe i significati
+esistenti; non limitare il marchio al blu istituzionale: deve distinguersi senza imitare il Ministero.
+**Da verificare.** Approvazione della proposta visiva, disponibilità di marchio e dominio prima
+del lancio; allineamento mirato dei testi backend rimasto in INF-3.
+
 ## 2026-10-21: notifiche per email con un client SMTP nostro
 
 **Decisione.** Il worker manda il canale email per SMTP (`NOTIFY_TRANSPORT=email`, variabili

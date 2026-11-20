@@ -2,13 +2,18 @@
 
 ## Direzione
 
+Il prodotto si chiama **Estia**. L'identità del marchio è in revisione: la prima proposta
+terracotta/avorio è stata rifiutata; la tavola `docs/design/estia.html` prova azzurro fiordaliso e sans,
+senza applicarli all'app. Stato e perimetro in `docs/brand.md`. Nel prodotto resta per ora il
+simbolo terracotta; azioni, stati e superfici conservano la palette istituzionale sotto.
+
 **Istituzionale e curata, sullo stile di Linear** (scelta dell'umano del 26/10): bianco, bordi
 sottili, controlli disegnati da noi, molta cura nei dettagli del registro. **Titillium Web**, il
 carattere della PA (Designers Italia, siti del Ministero), con le cifre già tabulari che servono ai
 voti; servito dalla nostra build (next/font), pesi 400, 600 e 700. Icone **Phosphor**
 (`@phosphor-icons/react`), regolari, duotone sulla voce attiva della barra laterale. Colori del
 Ministero e di Designers Italia: blu Italia `#0066CC` per le azioni, blu scuro `#003366` per i
-pulsanti principali e il marchio (lo stesso del sito del Ministero), rosso, ambra, verde e grigio
+pulsanti principali (lo stesso del sito del Ministero), rosso, ambra, verde e grigio
 attenuato appena più scuri dell'originale, perché restino AA anche sugli sfondi tenui (`.tag`,
 righe evidenziate; lo controlla axe negli e2e); niente stemma né logo del Ministero (il registro
 non deve sembrare un servizio ministeriale). Colore solo dove significa qualcosa: rosso per
@@ -50,9 +55,9 @@ Nei componenti si usano solo le variabili, mai colori scritti a mano.
 | `--bg`, `--surface`, `--hover`          | superfici: pagina, barra laterale e card, hover    |
 | `--line`, `--line-strong`               | righe delle tabelle e dei blocchi                  |
 | `--text`, `--muted`, `--faint`          | testo (tutti almeno 4,5:1 sul fondo)               |
-| `--ink`, `--on-ink`                     | grafite #1B1F27: pulsanti, ore firmate, scheda attiva |
+| `--ink`, `--on-ink`                     | blu scuro #003366: pulsanti, ore firmate, scheda attiva |
 | `--on-color`                            | testo sui fondi rosso, ambra e blu (chiaro o scuro) |
-| `--accent`, `--accent-soft`             | blu #3446D9: azioni, «adesso»                      |
+| `--accent`, `--accent-soft`             | blu Italia #0066CC: azioni, «adesso»                |
 | `--red`, `--red-soft`                   | assenza, voto insufficiente, nota disciplinare, linea «adesso» |
 | `--amber`, `--amber-soft`               | ritardo, da firmare, da giustificare               |
 | `--green`, `--green-soft`               | presente, firmata, letta                           |
