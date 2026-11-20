@@ -16,6 +16,7 @@
       "!**/playwright-report",
       "!docs/design/mockup",
       "!**/e2e/.demo-school.json",
+      "!**/e2e/.demo-tool.json",
       "!tools",
       "!packages/client/src/paths.ts",
       "!packages/client/openapi.json"

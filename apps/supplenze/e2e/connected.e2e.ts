@@ -45,7 +45,7 @@ test('reads the dashboard of the register with the access of the presidenza', as
   expect(new URL(page.url()).searchParams.get('scope')).toBe(
     'substitutions.read substitution_proposals.write',
   );
-  await page.getByRole('button', { name: 'Consenti' }).click();
+  await page.getByRole('button', { name: 'Consenti', exact: true }).click();
   await page.waitForURL(`${TOOL}/`);
   await expect(page.getByText('Collegato come')).toBeVisible();
 

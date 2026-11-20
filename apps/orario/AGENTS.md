@@ -55,3 +55,13 @@ il `client_id` avuto in `NEXT_PUBLIC_REGISTER_CLIENT_ID`.
   L'orario va al registro come bozza (`POST /client/timetable/drafts`): lo pubblica la presidenza.
 - Si importa da `@registro/domain/src/<file>` (mai l'indice: porta `node:crypto` nel browser).
 - Interfaccia in italiano, codice in inglese, WCAG 2.1 AA (axe negli e2e).
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+## This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->

@@ -52,7 +52,7 @@ test('connects to the register, comes back, and disconnects', async ({ page }) =
   expect(consent.searchParams.get('client_id')).toBe(demo().clientId);
   expect(consent.searchParams.get('code_challenge_method')).toBe('S256');
   expect(consent.searchParams.get('scope')).toBe('timetable.read timetable_proposals.write');
-  await page.getByRole('button', { name: 'Consenti' }).click();
+  await page.getByRole('button', { name: 'Consenti', exact: true }).click();
 
   // Back to the page it left, connected, the work still there, no code left in the address.
   await page.waitForURL(`${TOOL}/`);
