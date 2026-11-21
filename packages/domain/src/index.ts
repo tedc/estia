@@ -34,6 +34,7 @@ export * from './grades';
 export * from './guardianship';
 export * from './hybrid-consents';
 export * from './ids';
+export * from './judgements';
 export * from './justifications';
 export * from './lessons';
 export * from './mad';

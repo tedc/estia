@@ -39,6 +39,9 @@ const FIELD_LABELS: Record<(typeof SCHOOL_LEVEL_CHANGEABLE)[number], string> = {
   civicEducationHours: 'le ore di educazione civica',
   orientationHours: 'le ore di orientamento',
   studentsPerCompanion: 'gli studenti per accompagnatore',
+  dailyEvaluation: 'la valutazione delle prove di ogni giorno',
+  dailyJudgementScale: 'la scala dei giudizi delle prove di ogni giorno',
+  familyDailyJudgements: 'la scelta di cosa vede la famiglia dei giudizi',
 };
 
 /**
@@ -105,6 +108,11 @@ export class LevelRulesService {
     const checked = checkSchoolLevelOverrides(level, input);
     if (!checked.ok) {
       const what = FIELD_LABELS[checked.field];
+      if (checked.reason === 'not_for_this_level' && checked.field === 'dailyJudgementScale')
+        throw unprocessable(
+          'not_for_this_level',
+          'Una scala di giudizi per le prove serve solo se le prove si valutano con i giudizi.',
+        );
       if (checked.reason === 'not_for_this_level')
         throw unprocessable(
           'not_for_this_level',
@@ -127,6 +135,9 @@ export class LevelRulesService {
       civicEducationMinutes: minutes(o.civicEducationHours),
       orientationMinutes: minutes(o.orientationHours),
       studentsPerCompanion: o.studentsPerCompanion ?? null,
+      dailyEvaluation: o.dailyEvaluation ?? null,
+      dailyJudgementScale: o.dailyJudgementScale ? [...o.dailyJudgementScale] : null,
+      familyDailyJudgements: o.familyDailyJudgements ?? null,
     };
     return this.actions.write(ctx, async (tx) => {
       const id = await upsert(tx, ctx.schoolId, level, {

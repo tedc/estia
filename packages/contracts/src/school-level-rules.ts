@@ -24,7 +24,12 @@ export const SCHOOL_LEVEL_CHANGEABLE = [
   'civicEducationHours',
   'orientationHours',
   'studentsPerCompanion',
+  'dailyEvaluation',
+  'dailyJudgementScale',
+  'familyDailyJudgements',
 ] as const;
+/** What the family sees of everyday judgements between periods (ORD-8). */
+export const FAMILY_JUDGEMENT_VISIBILITIES = ['all', 'chosen', 'none'] as const;
 
 export const SchoolLevelParamSchema = z.enum(SCHOOL_LEVELS);
 
@@ -55,6 +60,12 @@ export const SchoolLevelRulesSchema = z.object({
   orientationCurricularYears: Years,
   competenceCertificationYears: Years,
   studentsPerCompanion: z.number().int(),
+  /** How everyday tests are evaluated (EVALUATION_FORMS, ORD-8). */
+  dailyEvaluation: z.string(),
+  /** Their judgements, best first: empty with marks. */
+  dailyJudgementScale: z.array(z.string()),
+  /** What the family sees of them between periods (FAMILY_JUDGEMENT_VISIBILITIES). */
+  familyDailyJudgements: z.string(),
 });
 
 const Scale = z.array(z.string().trim().min(1).max(60)).min(2).max(10);
@@ -68,6 +79,9 @@ const SchoolLevelOverridesShape = z.object({
   civicEducationHours: z.number().int().min(0).max(500).nullable().optional(),
   orientationHours: z.number().int().min(0).max(500).nullable().optional(),
   studentsPerCompanion: z.number().int().min(1).max(100).nullable().optional(),
+  dailyEvaluation: z.enum(['judgements', 'tenths']).nullable().optional(),
+  dailyJudgementScale: Scale.nullable().optional(),
+  familyDailyJudgements: z.enum(FAMILY_JUDGEMENT_VISIBILITIES).nullable().optional(),
 });
 
 /**

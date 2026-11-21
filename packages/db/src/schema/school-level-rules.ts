@@ -28,6 +28,11 @@ export const schoolLevelRules = pgTable(
     civicEducationMinutes: smallint('civic_education_minutes'),
     orientationMinutes: smallint('orientation_minutes'),
     studentsPerCompanion: smallint('students_per_companion'),
+    // Everyday tests (ORD-8): `judgements` or `tenths`, their judgements best first, and what the
+    // family sees of them between periods (`all`, `chosen`, `none`).
+    dailyEvaluation: text('daily_evaluation'),
+    dailyJudgementScale: text('daily_judgement_scale').array(),
+    familyDailyJudgements: text('family_daily_judgements'),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
     updatedBy: text('updated_by').references(() => users.id),
   },
@@ -43,6 +48,12 @@ export const schoolLevelRules = pgTable(
         and (${t.studentsPerCompanion} is null or ${t.studentsPerCompanion} > 0)
         and (${t.judgementScale} is null or cardinality(${t.judgementScale}) between 2 and 10)
         and (${t.behaviourScale} is null or cardinality(${t.behaviourScale}) between 2 and 10)`,
+    ),
+    check(
+      'school_level_rules_daily_check',
+      sql`(${t.dailyEvaluation} is null or ${t.dailyEvaluation} in ('judgements', 'tenths'))
+        and (${t.dailyJudgementScale} is null or cardinality(${t.dailyJudgementScale}) between 2 and 10)
+        and (${t.familyDailyJudgements} is null or ${t.familyDailyJudgements} in ('all', 'chosen', 'none'))`,
     ),
   ],
 );

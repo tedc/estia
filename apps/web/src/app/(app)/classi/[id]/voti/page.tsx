@@ -2,6 +2,7 @@
 
 import {
   ClassAveragesSchema,
+  ClassRulesSchema,
   ClassSubjectAbsencesSchema,
   EnrollmentSchema,
   type Grade,
@@ -14,6 +15,7 @@ import { useParams } from 'next/navigation';
 import { type KeyboardEvent, useMemo, useState } from 'react';
 import { z } from 'zod';
 import { DateField, SelectField } from '@/components/fields';
+import { JudgementBook } from '@/components/judgement-book';
 import { CancelDialog } from '@/components/register/hours-table';
 import { SubjectHours } from '@/components/register/subject-hours';
 import { useSession } from '@/components/session';
@@ -29,11 +31,30 @@ interface Column {
 }
 
 /**
+ * The grade book of the class: judgements where its level evaluates everyday tests with them
+ * (ORD-8, the primaria by default, `GET /classes/:id/rules`), marks otherwise.
+ */
+export default function ClassGradesPage() {
+  const { id: classId } = useParams<{ id: string }>();
+  const { call } = useSession();
+  const rules = useLoad(
+    () => call(`/classes/${classId}/rules`, { schema: ClassRulesSchema }),
+    [call, classId],
+  );
+  if (!rules.data && !rules.error) return <Loading />;
+  return rules.data?.rules.dailyEvaluation === 'judgements' ? (
+    <JudgementBook classId={classId} />
+  ) : (
+    <MarkBook />
+  );
+}
+
+/**
  * The grade book of one subject: one column per test, grades typed in the cell, Enter goes to
  * the next student. Averages, class average and the count under the pass mark come from the API
  * (`GET /classes/:id/averages`), for the period chosen.
  */
-export default function ClassGradesPage() {
+function MarkBook() {
   const { id: classId } = useParams<{ id: string }>();
   const { call, directory, me, can, subjectName, personName } = useSession();
   const toast = useToast();

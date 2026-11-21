@@ -189,6 +189,7 @@ export const ID_PREFIXES = {
   coverSheetLink: 'csl',
   coverSupervision: 'cvg',
   schoolLevelRules: 'slr',
+  gradeJudgement: 'gjd',
 } as const;
 
 export type IdEntity = keyof typeof ID_PREFIXES;

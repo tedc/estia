@@ -2221,6 +2221,55 @@ export interface Paths {
       response: unknown;
     };
   };
+  '/classes/{id}/judgements': {
+    get: {
+      operationId: 'GradeJudgementsController_ofClass';
+      path: {
+        id: string;
+      };
+      query: {
+        subjectId?: string;
+      };
+      body: never;
+      response: {
+        classGroupId: string;
+        dailyEvaluation: string;
+        scale: Array<{
+          judgement: string;
+          key: string;
+        }>;
+        familyDailyJudgements: string;
+        judgements: Array<{
+          id: string;
+          studentId: string;
+          subjectId: string;
+          teacherId: string;
+          date: string;
+          kind: 'written' | 'oral' | 'practical' | 'graphic' | (string & {});
+          judgement: string;
+          rank: number;
+          scaleSize: number;
+          comment: string | null;
+          visibleToFamily: boolean;
+          cancellation: {
+            cancelledAt: string;
+            cancelledBy: string;
+            reason: string;
+          } | null;
+        }>;
+        students: Array<{
+          studentId: string;
+          trend: {
+            count: number;
+            latest: string | null;
+            direction: string | null;
+            counts: Array<number>;
+            average: null;
+          };
+        }>;
+      };
+    };
+  };
   '/classes/{id}/lessons': {
     get: {
       operationId: 'RegisterController_listLessons';
@@ -2487,6 +2536,9 @@ export interface Paths {
           orientationCurricularYears: Array<number>;
           competenceCertificationYears: Array<number>;
           studentsPerCompanion: number;
+          dailyEvaluation: string;
+          dailyJudgementScale: Array<string>;
+          familyDailyJudgements: string;
         };
       };
     };
@@ -5678,6 +5730,36 @@ export interface Paths {
           messages: Array<string>;
         }>;
       };
+    };
+  };
+  '/judgements': {
+    post: {
+      operationId: 'GradeJudgementsController_create';
+      path: Record<string, never>;
+      query: Record<string, never>;
+      body: {
+        studentId: string;
+        subjectId: string;
+        date: string;
+        kind: 'written' | 'oral' | 'practical' | 'graphic';
+        judgement: string;
+        comment?: string;
+        visibleToFamily?: boolean;
+      };
+      response: unknown;
+    };
+  };
+  '/judgements/{id}/cancel': {
+    post: {
+      operationId: 'GradeJudgementsController_cancel';
+      path: {
+        id: string;
+      };
+      query: Record<string, never>;
+      body: {
+        reason: string;
+      };
+      response: unknown;
     };
   };
   '/justifications': {
@@ -9455,6 +9537,9 @@ export interface Paths {
             orientationCurricularYears: Array<number>;
             competenceCertificationYears: Array<number>;
             studentsPerCompanion: number;
+            dailyEvaluation: string;
+            dailyJudgementScale: Array<string>;
+            familyDailyJudgements: string;
           };
           law: {
             schoolLevel: string;
@@ -9478,6 +9563,9 @@ export interface Paths {
             orientationCurricularYears: Array<number>;
             competenceCertificationYears: Array<number>;
             studentsPerCompanion: number;
+            dailyEvaluation: string;
+            dailyJudgementScale: Array<string>;
+            familyDailyJudgements: string;
           };
           overrides: {
             judgementScale?: Array<string> | null;
@@ -9487,6 +9575,9 @@ export interface Paths {
             civicEducationHours?: number | null;
             orientationHours?: number | null;
             studentsPerCompanion?: number | null;
+            dailyEvaluation?: ('judgements' | 'tenths' | (string & {})) | null;
+            dailyJudgementScale?: Array<string> | null;
+            familyDailyJudgements?: ('all' | 'chosen' | 'none' | (string & {})) | null;
           };
           changeable: Array<string>;
           sources: Record<string, {
@@ -9530,6 +9621,9 @@ export interface Paths {
           orientationCurricularYears: Array<number>;
           competenceCertificationYears: Array<number>;
           studentsPerCompanion: number;
+          dailyEvaluation: string;
+          dailyJudgementScale: Array<string>;
+          familyDailyJudgements: string;
         };
         law: {
           schoolLevel: string;
@@ -9553,6 +9647,9 @@ export interface Paths {
           orientationCurricularYears: Array<number>;
           competenceCertificationYears: Array<number>;
           studentsPerCompanion: number;
+          dailyEvaluation: string;
+          dailyJudgementScale: Array<string>;
+          familyDailyJudgements: string;
         };
         overrides: {
           judgementScale?: Array<string> | null;
@@ -9562,6 +9659,9 @@ export interface Paths {
           civicEducationHours?: number | null;
           orientationHours?: number | null;
           studentsPerCompanion?: number | null;
+          dailyEvaluation?: ('judgements' | 'tenths' | (string & {})) | null;
+          dailyJudgementScale?: Array<string> | null;
+          familyDailyJudgements?: ('all' | 'chosen' | 'none' | (string & {})) | null;
         };
         changeable: Array<string>;
         sources: Record<string, {
@@ -9584,6 +9684,9 @@ export interface Paths {
         civicEducationHours?: number | null;
         orientationHours?: number | null;
         studentsPerCompanion?: number | null;
+        dailyEvaluation?: ('judgements' | 'tenths') | null;
+        dailyJudgementScale?: Array<string> | null;
+        familyDailyJudgements?: ('all' | 'chosen' | 'none') | null;
       };
       response: unknown;
     };
@@ -13438,6 +13541,54 @@ export interface Paths {
         text: string;
       };
       response: unknown;
+    };
+  };
+  '/students/{id}/judgements': {
+    get: {
+      operationId: 'GradeJudgementsController_ofStudent';
+      path: {
+        id: string;
+      };
+      query: Record<string, never>;
+      body: never;
+      response: {
+        studentId: string;
+        dailyEvaluation: string;
+        scale: Array<{
+          judgement: string;
+          key: string;
+        }>;
+        familyDailyJudgements: string;
+        subjects: Array<{
+          subjectId: string;
+          subjectName: string;
+          judgements: Array<{
+            id: string;
+            studentId: string;
+            subjectId: string;
+            teacherId: string;
+            date: string;
+            kind: 'written' | 'oral' | 'practical' | 'graphic' | (string & {});
+            judgement: string;
+            rank: number;
+            scaleSize: number;
+            comment: string | null;
+            visibleToFamily: boolean;
+            cancellation: {
+              cancelledAt: string;
+              cancelledBy: string;
+              reason: string;
+            } | null;
+          }>;
+          trend: {
+            count: number;
+            latest: string | null;
+            direction: string | null;
+            counts: Array<number>;
+            average: null;
+          };
+        }>;
+      };
     };
   };
   '/students/{id}/justification-motives': {

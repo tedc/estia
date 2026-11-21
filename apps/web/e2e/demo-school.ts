@@ -44,7 +44,7 @@ function isLocal(url: string): boolean {
 }
 
 /** A signed-in person acting in one school. */
-async function signIn(email: string, schoolId: string) {
+export async function signIn(email: string, schoolId: string) {
   const response = await fetch(`${API_URL}/api/auth/sign-in/email`, {
     method: 'POST',
     headers: { 'content-type': 'application/json', origin: WEB_URL },

@@ -25,6 +25,7 @@ import {
 } from '@registro/db';
 import {
   addDays,
+  averageOfMarks,
   dropoutRisk,
   entriesOn,
   gradeDistribution,
@@ -45,6 +46,7 @@ import {
 } from '../common/access';
 import { SchoolActions } from '../common/actions';
 import { badRequest, notFound } from '../common/api-errors';
+import { classRulesOf } from '../level-rules/level-rules';
 import { categoriesById, noteCountsAsDisciplinary } from '../notes/note-categories.service';
 import { paperSignedHours } from '../paper-register/paper-hours';
 import type { SchoolContext } from '../school-context/school-context';
@@ -412,6 +414,8 @@ export class StatisticsService {
         to: to ?? year?.endsOn ?? todayInItaly(),
       };
       const { passMark } = await gradeSettingsOf(tx);
+      // With judgements there is no mean (ORD-8): every average is null.
+      const form = (await classRulesOf(tx, classGroupId))?.rules.dailyEvaluation ?? 'tenths';
       const enrolled = await this.enrolled(tx, classGroupId, range.to);
       const rows = enrolled.length
         ? await tx
@@ -436,7 +440,8 @@ export class StatisticsService {
           studentId: e.id,
           givenName: e.givenName,
           familyName: e.familyName,
-          average: weightedAverage(
+          average: averageOfMarks(
+            form,
             own.map((r) => ({ value: Number(r.value), weight: Number(r.weight) })),
           ),
           grades: own.length,

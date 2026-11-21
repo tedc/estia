@@ -260,6 +260,9 @@ describe('what a school may change for a level', () => {
       'civicEducationHours',
       'orientationHours',
       'studentsPerCompanion',
+      'dailyEvaluation',
+      'dailyJudgementScale',
+      'familyDailyJudgements',
     ]);
   });
 });

@@ -12,6 +12,11 @@ describe('contracts repeat the domain vocabularies of the modules', () => {
     ['LEVEL_CLOSURES', contracts.LEVEL_CLOSURES, domain.LEVEL_CLOSURES],
     ['SCHOOL_LEVEL_CHANGEABLE', contracts.SCHOOL_LEVEL_CHANGEABLE, domain.SCHOOL_LEVEL_CHANGEABLE],
     [
+      'FAMILY_JUDGEMENT_VISIBILITIES',
+      contracts.FAMILY_JUDGEMENT_VISIBILITIES,
+      domain.FAMILY_JUDGEMENT_VISIBILITIES,
+    ],
+    [
       'ASSESSMENT_PAPER_RELEASES',
       contracts.ASSESSMENT_PAPER_RELEASES,
       domain.ASSESSMENT_PAPER_RELEASES,

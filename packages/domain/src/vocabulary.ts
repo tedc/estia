@@ -1064,3 +1064,10 @@ export const LEVEL_CLOSURES = [
   'level_certificate',
 ] as const;
 export type LevelClosure = (typeof LEVEL_CLOSURES)[number];
+
+/**
+ * What the family sees of the judgements of everyday tests between one period and the next
+ * (ORD-8): every judgement, only those the teacher made visible, none. Add at the end, never rename.
+ */
+export const FAMILY_JUDGEMENT_VISIBILITIES = ['all', 'chosen', 'none'] as const;
+export type FamilyJudgementVisibility = (typeof FAMILY_JUDGEMENT_VISIBILITIES)[number];

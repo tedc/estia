@@ -18,6 +18,7 @@ export * from './discipline';
 export * from './document-templates';
 export * from './documents';
 export * from './enums';
+export * from './grade-judgements';
 export * from './health';
 export * from './mad';
 export * from './meeting-connections';

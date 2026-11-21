@@ -49,6 +49,10 @@ export function overridesOf(row: OverrideRow | undefined): SchoolLevelOverrides 
     civicEducationHours: hours(row.civicEducationMinutes),
     orientationHours: hours(row.orientationMinutes),
     studentsPerCompanion: row.studentsPerCompanion,
+    dailyEvaluation: row.dailyEvaluation as SchoolLevelOverrides['dailyEvaluation'],
+    dailyJudgementScale: row.dailyJudgementScale,
+    familyDailyJudgements:
+      row.familyDailyJudgements as SchoolLevelOverrides['familyDailyJudgements'],
   };
 }
 

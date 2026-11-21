@@ -99,3 +99,114 @@ Not changed, for the integrator or later cards:
   (`Math.round(minutes / 60)`); a school-wide value below the law's minimum (for example 0 minutes
   of Educazione civica) still shows as is, only the per-level overrides are checked against it.
 - The values marked «da verificare» still wait for ORD-30.
+
+# Integration notes: lane/ord (ORD-8)
+
+## Migrations
+
+- `packages/db/drizzle/0322_ord_8_grade_judgements.sql`: new table `grade_judgements`, three
+  nullable columns and a CHECK on `school_level_rules` (additive only).
+- `packages/db/drizzle/0323_ord_8_grade_judgements_rls.sql`: RLS on `grade_judgements`, `SELECT,
+  INSERT` and `UPDATE` of the cancellation columns only, the `guard_cancellation` trigger; `UPDATE`
+  of the three new columns of `school_level_rules`.
+
+Snapshots `packages/db/drizzle/meta/0322_snapshot.json` and `packages/db/drizzle/meta/0323_snapshot.json`; `_journal.json` entries 322 and 323
+(the `prevId` of 0322 is the id of 0321). Renumber after main's last migration together with
+0320–0321.
+
+## Shared files touched (small, additive)
+
+- `apps/api/src/app.module.ts`: `GradeJudgementsController`, `GradeJudgementsService`.
+- `packages/db/src/schema/index.ts`: `export * from './grade-judgements'`.
+- `packages/domain/src/ids.ts`, `packages/contracts/src/common.ts`: prefix `gradeJudgement: 'gjd'`.
+- `packages/domain/src/vocabulary.ts`: `FAMILY_JUDGEMENT_VISIBILITIES` at the end.
+- `apps/api/src/register/register.service.ts`: `recordGrade` refuses marks where tests have
+  judgements (`grades_not_for_this_class`).
+- `apps/api/src/statistics/statistics.service.ts`: `averages` uses `averageOfMarks`.
+- `apps/web/e2e/demo-school.ts`: `signIn` exported for `apps/web/e2e/judgements.e2e.ts`.
+- `packages/client/src/paths.ts`: regenerated.
+- `apps/api/src/school-settings/criteria.ts`: **not touched**.
+
+## docs/decisions.md
+
+```md
+### 21/11/2026: i giudizi delle prove di ogni giorno in una tabella a parte (ORD-8)
+
+**Decisione.** Un giudizio di una prova («Distinto») è una riga di `grade_judgements` (`gjd_`),
+non un voto di `grades` con il numero vuoto. Ha il giudizio, il suo posto nella scala (`rank`, 1 il
+migliore) e la lunghezza della scala di quel giorno (`scale_size`). Come si valutano le prove lo
+dicono le regole dell'ordine (ORD-3): `dailyEvaluation` (giudizi o decimi), `dailyJudgementScale`
+(la scala dell'ordine o una lista della scuola; all'inizio i sei giudizi della primaria) e
+`familyDailyJudgements` (la famiglia vede tutti i giudizi, quelli che il docente rende visibili,
+nessuno). In una classe una sola forma: dove le prove hanno i giudizi `POST grades` risponde
+`grades_not_for_this_class`, dove hanno i decimi `POST judgements` risponde
+`judgements_not_for_this_class`. Con i giudizi non c'è media (`averageOfMarks` dà `null`): si
+mostrano l'ultimo giudizio e se è migliore o peggiore del precedente.
+
+**Perché.** `grades.value` è obbligatorio e lo leggono le medie della statistica, del rischio di
+abbandono, dello scrutinio e delle proposte di voto: togliere l'obbligo avrebbe cambiato il tipo di
+`value` nell'API pubblica (`number` → `number | null`) e chiesto un controllo in ogni media. Una
+tabella a parte lascia tutto com'è e rende impossibile, per costruzione, una media dei giudizi.
+Il posto nella scala tiene l'andamento leggibile anche se la scuola cambia la scala più tardi.
+
+**Da verificare (ORD-30).** Che cosa la famiglia deve o può vedere della valutazione in itinere
+secondo l'OM 3/2025 (il predefinito è `chosen`, come i voti di oggi).
+```
+
+## docs/devlog.md
+
+```md
+- ORD-8 (lane/ord): giudizi delle prove di ogni giorno: tabella `grade_judgements` (`gjd_`,
+  migrazioni 0322–0323, RLS), tre regole per ordine nuove (forma delle prove, scala, cosa vede la
+  famiglia), API `GET classes/:id/judgements`, `POST judgements`, `POST judgements/:id/cancel`,
+  `GET students/:id/judgements`, nessuna media con i giudizi; registro con un tasto per giudizio,
+  andamento nella scheda dello studente e nell'area della famiglia; test: dominio +8, RLS +4, e2e
+  API +7, e2e web +1 con `expectAccessible`. Restano: schermata delle regole (ORD-33), scrutinio
+  con i giudizi (ORD-9), verifica sull'OM 3/2025 (ORD-30).
+```
+
+## docs/gaps.md
+
+Close ORD-8 (21/11/2026). Nothing new: what remains is in ORD-9, ORD-30, ORD-33.
+
+## Review of ORD-8 (21/11/2026, adversarial reviewer)
+
+Checked against «Fatto quando» of `docs/tasks/ORD-8.md`:
+
+1. Separate table `grade_judgements` (`gjd_`): `school_id`, tenant RLS, `SELECT, INSERT` and
+   `UPDATE` of the cancellation columns only, no `DELETE`, the `guard_cancellation` trigger, four
+   tests in `packages/db/src/rls.test.ts`. Migrations 0322 and 0323 are additive and apply on a
+   fresh test database (the db suite rebuilds `registro_test_ord`). The choice is written for
+   `docs/decisions.md` above.
+2. Scale per level: primaria six judgements, tenths elsewhere, CPIA alfabetizzazione its two
+   levels; the school changes form, scale and family visibility per level (presidenza only, 403
+   for a teacher, tested). Not hardcoded: they are values of the level rules.
+3. No mean: `averageOfMarks` gives `null`; `GET classes/:id/averages` is null. **Fixed:** the
+   student overview (`GET students/:id/overview`, the student page and the family pages) still
+   averaged the marks of a class whose level evaluates with judgements (marks given before the
+   school switched); now it uses `averageOfMarks` with the class rules. e2e assertion added in
+   `apps/api/src/grade-judgements/grade-judgements.e2e.test.ts` (average 7, then null after the
+   switch); it fails on the old code.
+4. Family visibility `all` / `chosen` / `none`, cancelled never shown: tested end to end, a
+   stranger guardian gets 403.
+5. One key per judgement in `classi/[id]/voti`, web e2e with `expectAccessible`.
+6. Cancel with a reason, once (API 422 and database trigger), audited.
+
+Security: every route has `SchoolContextGuard`; writes check the teaching post with the subject
+(`requireClassRegisterAccess`); another school gets 404/403 (tested); inputs are zod schemas.
+All grade paths (manual, grade proposals of the tools) go through `recordGrade`, so the
+`grades_not_for_this_class` refusal covers them all.
+
+Not changed, for the integrator or later cards:
+
+- The risk of dropout (`statistics.service.ts` risk), the teacher's «today» warnings
+  (`today.service.ts`) and the scrutinio (`scrutiny.service.ts`) still average any marks present;
+  in a judgement class there are none unless the school switched mid-year. ORD-9 for the
+  scrutinio.
+- The family home (`famiglia/[sid]/page.tsx`, «Nuovi voti») shows only marks: new judgements do
+  not appear there, only in «Andamento». Small follow-up.
+- Proposed grades sent by a tool (TOOL-4) for a judgement class are refused when the teacher
+  confirms them (422 `grades_not_for_this_class`): tools do not propose judgements yet.
+- Pre-existing, not of this card: a substitute of the day may read every subject's grades (and
+  now judgements) of the class when no `subjectId` is given (`requireClassRegisterAccess`).
+- The highlighted lowest judgement (`rank === scaleSize`) is a display choice of the web.

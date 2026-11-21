@@ -13,6 +13,7 @@ import {
   auditLog,
   documentTemplates,
   documentTemplateVersions,
+  gradeJudgements,
   schoolLevelRules,
   schools,
 } from './schema';
@@ -291,5 +292,126 @@ describe.skipIf(!HAS_TEST_DATABASE)('row-level security: school level rules', ()
           .where(eq(schoolLevelRules.id, rowId)),
       ),
     ).toMatch(/school_level_rules_values_check/);
+  });
+});
+
+// ORD-8: the judgements of everyday tests are acts of the register like grades: invisible to
+// another school, only cancelled once with a reason, never rewritten nor deleted.
+describe.skipIf(!HAS_TEST_DATABASE)('row-level security: grade judgements', () => {
+  let dbs: TestDatabases;
+  let a: SeededSchool;
+  let b: SeededSchool;
+  const judgementId = newId('gradeJudgement');
+  const inA = (work: Parameters<typeof withTenant>[2]) =>
+    databaseErrorOf(withTenant(dbs.app.db, a.school.id, work));
+  const row = (over: Partial<typeof gradeJudgements.$inferInsert> = {}) => ({
+    id: newId('gradeJudgement'),
+    schoolId: a.school.id,
+    studentId: a.student.id,
+    subjectId: a.subject.id,
+    teacherId: a.teacher.id,
+    date: '2026-10-12',
+    kind: 'oral' as const,
+    judgement: 'Distinto',
+    rank: 2,
+    scaleSize: 6,
+    ...over,
+  });
+
+  beforeAll(async () => {
+    dbs = connectTestDatabases();
+    a = await seedSchool(dbs.owner, 'Istituto A');
+    b = await seedSchool(dbs.owner, 'Istituto B');
+  });
+
+  afterAll(async () => {
+    await dbs?.close();
+  });
+
+  it("hides a school's judgements from another and refuses writing for another", async () => {
+    expect(await inA((tx) => tx.insert(gradeJudgements).values(row({ id: judgementId })))).toBe(
+      'no error',
+    );
+    const seenByB = await withTenant(dbs.app.db, b.school.id, (tx) =>
+      tx.select().from(gradeJudgements),
+    );
+    expect(seenByB).toEqual([]);
+    expect(await dbs.app.db.select().from(gradeJudgements)).toEqual([]);
+    expect(
+      await inA((tx) => tx.insert(gradeJudgements).values(row({ schoolId: b.school.id }))),
+    ).toMatch(/row-level security|violates foreign key/);
+    // A student of B cannot get a judgement in A.
+    expect(
+      await inA((tx) => tx.insert(gradeJudgements).values(row({ studentId: b.student.id }))),
+    ).toMatch(/grade_judgements_student_fk/);
+  });
+
+  it('keeps the judgement: no rewrite, no delete, cancelled once with a reason', async () => {
+    expect(
+      await inA((tx) =>
+        tx
+          .update(gradeJudgements)
+          .set({ judgement: 'Ottimo', rank: 1 })
+          .where(eq(gradeJudgements.id, judgementId)),
+      ),
+    ).toMatch(/permission denied/);
+    expect(await inA((tx) => tx.delete(gradeJudgements))).toMatch(/permission denied/);
+    expect(
+      await inA((tx) =>
+        tx
+          .update(gradeJudgements)
+          .set({ cancelledAt: new Date(), cancelledBy: a.teacher.id })
+          .where(eq(gradeJudgements.id, judgementId)),
+      ),
+    ).toMatch(/requires author and reason/);
+    const cancel = () =>
+      inA((tx) =>
+        tx
+          .update(gradeJudgements)
+          .set({
+            cancelledAt: new Date(),
+            cancelledBy: a.teacher.id,
+            cancellationReason: 'Studente sbagliato',
+          })
+          .where(eq(gradeJudgements.id, judgementId)),
+      );
+    expect(await cancel()).toBe('no error');
+    expect(await cancel()).toMatch(/already cancelled/);
+  });
+
+  it('refuses a rank outside the scale', async () => {
+    expect(await inA((tx) => tx.insert(gradeJudgements).values(row({ rank: 7 })))).toMatch(
+      /grade_judgements_rank_check/,
+    );
+    expect(
+      await inA((tx) => tx.insert(gradeJudgements).values(row({ rank: 1, scaleSize: 1 }))),
+    ).toMatch(/grade_judgements_rank_check/);
+  });
+
+  it('lets the school store the daily scale of a level, within its check', async () => {
+    const write = (values: Partial<typeof schoolLevelRules.$inferInsert>) =>
+      inA((tx) =>
+        tx.insert(schoolLevelRules).values({
+          id: newId('schoolLevelRules'),
+          schoolId: a.school.id,
+          schoolLevel: 'secondaria_primo_grado',
+          ...values,
+        }),
+      );
+    expect(await write({ dailyEvaluation: 'none' })).toMatch(/school_level_rules_daily_check/);
+    expect(await write({ familyDailyJudgements: 'some' })).toMatch(
+      /school_level_rules_daily_check/,
+    );
+    expect(await write({ dailyEvaluation: 'judgements', familyDailyJudgements: 'none' })).toBe(
+      'no error',
+    );
+    expect(
+      await inA((tx) =>
+        tx
+          .update(schoolLevelRules)
+          .set({ dailyJudgementScale: ['Sì', 'No'], familyDailyJudgements: 'all' })
+          .where(eq(schoolLevelRules.schoolLevel, 'secondaria_primo_grado')),
+      ),
+    ).toBe('no error');
   });
 });

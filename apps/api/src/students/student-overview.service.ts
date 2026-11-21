@@ -16,11 +16,12 @@ import {
   studyGroupMembers,
   subjects,
 } from '@registro/db';
-import { weightedAverage } from '@registro/domain';
+import { averageOfMarks } from '@registro/domain';
 import { and, asc, eq, gte, inArray, isNull, lte, or } from 'drizzle-orm';
 import { classOfStudent, relationToStudent, todayInItaly } from '../common/access';
 import { SchoolActions } from '../common/actions';
 import { notFound } from '../common/api-errors';
+import { classRulesOf } from '../level-rules/level-rules';
 import { categoriesById, toNote } from '../notes/note-categories.service';
 import { standingJustifications } from '../register/justifications';
 import { toAttendanceEvent, toGrade } from '../register/register.service';
@@ -63,13 +64,20 @@ export class StudentOverviewService {
         .map(toGrade);
 
       const subjectRows = await tx.select({ id: subjects.id, name: subjects.name }).from(subjects);
+      // With judgements in everyday tests there is no mean (ORD-8), not even of older marks.
+      const form = classGroupId
+        ? ((await classRulesOf(tx, classGroupId))?.rules.dailyEvaluation ?? 'tenths')
+        : 'tenths';
       const averages = subjectRows
         .map((subject) => {
           const counted = gradeRows.filter((g) => g.subjectId === subject.id && !g.cancellation);
           return {
             subjectId: subject.id,
             subjectName: subject.name,
-            average: weightedAverage(counted.map((g) => ({ value: g.value, weight: g.weight }))),
+            average: averageOfMarks(
+              form,
+              counted.map((g) => ({ value: g.value, weight: g.weight })),
+            ),
             gradeCount: counted.length,
           };
         })

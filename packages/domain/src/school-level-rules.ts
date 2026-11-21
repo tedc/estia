@@ -1,6 +1,12 @@
 import { SCHOOL_LEVEL_YEARS } from './school-levels';
 import { checkJudgementScale } from './scrutiny';
-import type { BehaviourForm, EvaluationForm, LevelClosure, SchoolLevel } from './vocabulary';
+import type {
+  BehaviourForm,
+  EvaluationForm,
+  FamilyJudgementVisibility,
+  LevelClosure,
+  SchoolLevel,
+} from './vocabulary';
 
 /**
  * The rules of a school level (ORD-3): what the law fixes for every school of that level, and
@@ -47,6 +53,15 @@ export interface SchoolLevelRules {
   competenceCertificationYears: readonly number[];
   /** Students for each companion on a trip. */
   studentsPerCompanion: number;
+  /**
+   * How everyday tests are evaluated (ORD-8): judgements or marks in tenths, the school's choice
+   * wherever the level is evaluated; `none` only where it is not (infanzia).
+   */
+  dailyEvaluation: EvaluationForm;
+  /** The judgements of everyday tests, best first: empty unless `dailyEvaluation` is `judgements`. */
+  dailyJudgementScale: readonly string[];
+  /** What the family sees of those judgements between one period and the next (ORD-8). */
+  familyDailyJudgements: FamilyJudgementVisibility;
 }
 
 /** The values the school may change for a level; everything else is fixed by the law. */
@@ -58,6 +73,9 @@ export const SCHOOL_LEVEL_CHANGEABLE = [
   'civicEducationHours',
   'orientationHours',
   'studentsPerCompanion',
+  'dailyEvaluation',
+  'dailyJudgementScale',
+  'familyDailyJudgements',
 ] as const;
 export type SchoolLevelChangeable = (typeof SCHOOL_LEVEL_CHANGEABLE)[number];
 
@@ -73,6 +91,9 @@ export type SchoolLevelOverrides = {
   civicEducationHours?: number | null;
   orientationHours?: number | null;
   studentsPerCompanion?: number | null;
+  dailyEvaluation?: EvaluationForm | null;
+  dailyJudgementScale?: readonly string[] | null;
+  familyDailyJudgements?: FamilyJudgementVisibility | null;
 };
 
 /**
@@ -142,6 +163,9 @@ export const LEGAL_SCHOOL_LEVEL_RULES: Readonly<Record<SchoolLevel, SchoolLevelR
     orientationCurricularYears: NO_YEARS,
     competenceCertificationYears: NO_YEARS,
     studentsPerCompanion: 15,
+    dailyEvaluation: 'none',
+    dailyJudgementScale: [],
+    familyDailyJudgements: 'none',
   },
   primaria: {
     ...base('primaria'),
@@ -160,6 +184,9 @@ export const LEGAL_SCHOOL_LEVEL_RULES: Readonly<Record<SchoolLevel, SchoolLevelR
     orientationCurricularYears: NO_YEARS,
     competenceCertificationYears: [5],
     studentsPerCompanion: 15,
+    dailyEvaluation: 'judgements',
+    dailyJudgementScale: PRIMARY_JUDGEMENTS,
+    familyDailyJudgements: 'chosen',
   },
   secondaria_primo_grado: {
     ...base('secondaria_primo_grado'),
@@ -178,6 +205,9 @@ export const LEGAL_SCHOOL_LEVEL_RULES: Readonly<Record<SchoolLevel, SchoolLevelR
     orientationCurricularYears: NO_YEARS,
     competenceCertificationYears: [3],
     studentsPerCompanion: 15,
+    dailyEvaluation: 'tenths',
+    dailyJudgementScale: [],
+    familyDailyJudgements: 'chosen',
   },
   secondaria_secondo_grado: {
     ...base('secondaria_secondo_grado'),
@@ -196,6 +226,9 @@ export const LEGAL_SCHOOL_LEVEL_RULES: Readonly<Record<SchoolLevel, SchoolLevelR
     orientationCurricularYears: [3, 4, 5],
     competenceCertificationYears: [2],
     studentsPerCompanion: 15,
+    dailyEvaluation: 'tenths',
+    dailyJudgementScale: [],
+    familyDailyJudgements: 'chosen',
   },
   cpia_alfabetizzazione: {
     ...base('cpia_alfabetizzazione'),
@@ -214,6 +247,9 @@ export const LEGAL_SCHOOL_LEVEL_RULES: Readonly<Record<SchoolLevel, SchoolLevelR
     orientationCurricularYears: NO_YEARS,
     competenceCertificationYears: NO_YEARS,
     studentsPerCompanion: 15,
+    dailyEvaluation: 'judgements',
+    dailyJudgementScale: ['Livello raggiunto', 'Livello non raggiunto'],
+    familyDailyJudgements: 'chosen',
   },
   cpia_primo_livello: {
     ...base('cpia_primo_livello'),
@@ -232,6 +268,9 @@ export const LEGAL_SCHOOL_LEVEL_RULES: Readonly<Record<SchoolLevel, SchoolLevelR
     orientationCurricularYears: NO_YEARS,
     competenceCertificationYears: [1, 2],
     studentsPerCompanion: 15,
+    dailyEvaluation: 'tenths',
+    dailyJudgementScale: [],
+    familyDailyJudgements: 'chosen',
   },
   adulti_secondo_livello: {
     ...base('adulti_secondo_livello'),
@@ -250,6 +289,9 @@ export const LEGAL_SCHOOL_LEVEL_RULES: Readonly<Record<SchoolLevel, SchoolLevelR
     orientationCurricularYears: NO_YEARS,
     competenceCertificationYears: NO_YEARS,
     studentsPerCompanion: 15,
+    dailyEvaluation: 'tenths',
+    dailyJudgementScale: [],
+    familyDailyJudgements: 'chosen',
   },
 };
 
@@ -384,6 +426,28 @@ const COMPANION_SOURCE: Record<SchoolLevel, RuleSource> = {
   adulti_secondo_livello: VERIFY('CM 291/1992, § 8 (adulti)'),
 };
 
+/**
+ * Everyday tests (ORD-8): the law fixes the periodic and final evaluation, not the form of each
+ * test, which teachers and the collegio decide (D.Lgs. 62/2017, art. 1; OM 3/2025 for the
+ * primaria). What the family sees in between is the school's choice: to check with ORD-30.
+ */
+const DAILY_SOURCE: Record<SchoolLevel, RuleSource> = {
+  infanzia: LAW('Indicazioni nazionali, DM 254/2012 (nessuna valutazione delle prove)'),
+  primaria: VERIFY('OM 3/2025 (valutazione in itinere dei docenti); D.Lgs. 62/2017, art. 1'),
+  secondaria_primo_grado: VERIFY('D.Lgs. 62/2017, art. 1 (criteri del collegio dei docenti)'),
+  secondaria_secondo_grado: VERIFY('DPR 122/2009, art. 1 (criteri del collegio dei docenti)'),
+  cpia_alfabetizzazione: VERIFY('Linee guida CPIA, DI 12/3/2015, § 3.4'),
+  cpia_primo_livello: VERIFY('Linee guida CPIA, DI 12/3/2015, § 3.4'),
+  adulti_secondo_livello: VERIFY('Linee guida CPIA, DI 12/3/2015, § 3.4'),
+};
+
+const FAMILY_DAILY_SOURCE: Record<SchoolLevel, RuleSource> = {
+  ...DAILY_SOURCE,
+  primaria: VERIFY(
+    'OM 3/2025 (cosa vede la famiglia fra un periodo e l’altro: scelta della scuola)',
+  ),
+};
+
 /** The norm of each value of each level (ORD-3, point 2): the screen shows it beside the value. */
 export function schoolLevelRuleSources(
   schoolLevel: SchoolLevel,
@@ -407,6 +471,9 @@ export function schoolLevelRuleSources(
     orientationCurricularYears: ORIENTATION_SOURCE[l],
     competenceCertificationYears: COMPETENCES_SOURCE[l],
     studentsPerCompanion: COMPANION_SOURCE[l],
+    dailyEvaluation: DAILY_SOURCE[l],
+    dailyJudgementScale: DAILY_SOURCE[l],
+    familyDailyJudgements: FAMILY_DAILY_SOURCE[l],
   };
 }
 
@@ -427,6 +494,10 @@ export function appliesToLevel(rules: SchoolLevelRules, field: SchoolLevelChange
       return rules.orientationHours !== null;
     case 'studentsPerCompanion':
       return true;
+    case 'dailyEvaluation':
+    case 'dailyJudgementScale':
+    case 'familyDailyJudgements':
+      return rules.evaluation !== 'none';
   }
 }
 
@@ -456,6 +527,12 @@ export function schoolLevelRules(
     set('studentsPerCompanion', school.studentsPerCompanion);
   }
   if (overrides) for (const field of SCHOOL_LEVEL_CHANGEABLE) set(field, overrides[field]);
+  // The judgements of everyday tests: the school's own list, or the level's scale (so a primaria
+  // that renames its judgements uses them every day too), or the six of the primaria.
+  if (rules.dailyEvaluation !== 'judgements') rules.dailyJudgementScale = [];
+  else if (!overrides?.dailyJudgementScale)
+    rules.dailyJudgementScale =
+      rules.evaluation === 'judgements' ? rules.judgementScale : PRIMARY_JUDGEMENTS;
   return rules;
 }
 
@@ -487,7 +564,19 @@ export function checkSchoolLevelOverrides(
     const value = overrides[field];
     if (value === null || value === undefined) continue;
     if (!appliesToLevel(law, field)) return { ok: false, reason: 'not_for_this_level', field };
-    if (field === 'judgementScale' || field === 'behaviourScale') {
+    if (field === 'dailyEvaluation' && value === 'none')
+      return { ok: false, reason: 'not_for_this_level', field };
+    // A list of judgements for everyday tests only where they are evaluated with judgements.
+    if (
+      field === 'dailyJudgementScale' &&
+      (overrides.dailyEvaluation ?? law.dailyEvaluation) !== 'judgements'
+    )
+      return { ok: false, reason: 'not_for_this_level', field };
+    if (
+      field === 'judgementScale' ||
+      field === 'behaviourScale' ||
+      field === 'dailyJudgementScale'
+    ) {
       const scale = checkJudgementScale(value as readonly string[]);
       if (!scale.ok) return { ok: false, reason: 'invalid_scale', field };
       out[field] = scale.scale;
