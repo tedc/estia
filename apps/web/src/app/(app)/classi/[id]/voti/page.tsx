@@ -18,9 +18,26 @@ import { CancelDialog } from '@/components/register/hours-table';
 import { SubjectHours } from '@/components/register/subject-hours';
 import { useSession } from '@/components/session';
 import { useToast } from '@/components/toast';
-import { Block, Dots, Empty, ErrorNote, GradeChip, Loading, Scroll, Stat } from '@/components/ui';
+import {
+  Block,
+  Dialog,
+  Dots,
+  Empty,
+  ErrorNote,
+  GradeChip,
+  Loading,
+  Scroll,
+  Stat,
+} from '@/components/ui';
 import { useLoad } from '@/components/use-load';
-import { byName, formatAverage, formatDate, GRADE_KIND_LABELS, todayIso } from '@/lib/format';
+import {
+  byName,
+  formatAverage,
+  formatDate,
+  GRADE_KIND_LABELS,
+  gradeDetail,
+  todayIso,
+} from '@/lib/format';
 
 interface Column {
   key: string;
@@ -63,6 +80,7 @@ export default function ClassGradesPage() {
   // The cells the API refused, with its message: `studentId|column`.
   const [invalid, setInvalid] = useState<Record<string, string>>({});
   const invalidId = useId();
+  const [details, setDetails] = useState<{ grade: Grade; student: string } | null>(null);
 
   const { data, error, reload } = useLoad(async () => {
     if (!subjectId) return null;
@@ -316,14 +334,21 @@ export default function ClassGradesPage() {
                               style={{ justifyContent: 'center', flexWrap: 'nowrap' }}
                             >
                               {here.map((g) => (
+                                // Every grade stays reachable and says everything in its name;
+                                // «Annulla» is in its details only when it can be done (A11Y-11);
+                                // the name starts with the grade as seen (WCAG 2.5.3).
                                 <button
                                   key={g.id}
                                   type="button"
                                   className="cellbtn"
-                                  disabled={Boolean(g.cancellation) || g.teacherId !== me.user.id}
-                                  onClick={() => setCancelling(g)}
+                                  onClick={() =>
+                                    setDetails({
+                                      grade: g,
+                                      student: `${s.familyName} ${s.givenName}`,
+                                    })
+                                  }
                                   title={`${g.comment ?? ''} ${personName(g.teacherId)}`.trim()}
-                                  aria-label={`${g.written}${g.cancellation ? ', annullato' : ''}: annulla il voto`}
+                                  aria-label={`Voto ${g.written} di ${s.familyName} ${s.givenName}: ${gradeDetail(g, personName(g.teacherId))}`}
                                 >
                                   <GradeChip
                                     written={g.written}
@@ -395,11 +420,24 @@ export default function ClassGradesPage() {
             </Empty>
           ) : null}
           <p className="label" style={{ marginTop: 10 }}>
-            Un voto non si cancella: si annulla con un motivo, e resta visibile barrato. Clicca un
-            voto che hai dato tu per annullarlo.
+            Un voto non si cancella: si annulla con un motivo, e resta visibile barrato. Apri un
+            voto per leggerne tipo, data, docente e commento; se l’hai dato tu, da lì lo annulli.
           </p>
         </Block>
       )}
+      {details ? (
+        <GradeDetails
+          grade={details.grade}
+          student={details.student}
+          teacher={personName(details.grade.teacherId)}
+          mayCancel={!details.grade.cancellation && details.grade.teacherId === me.user.id}
+          onClose={() => setDetails(null)}
+          onCancel={() => {
+            setCancelling(details.grade);
+            setDetails(null);
+          }}
+        />
+      ) : null}
       {cancelling ? (
         <CancelDialog
           title={`Annulla il voto ${cancelling.written} del ${formatDate(cancelling.date)}`}
@@ -419,5 +457,67 @@ export default function ClassGradesPage() {
         />
       ) : null}
     </>
+  );
+}
+
+/**
+ * One grade in full: kind, date, teacher, comment, as text for everyone (A11Y-11). «Annulla il
+ * voto» is there only for who gave it, while it is still valid.
+ */
+function GradeDetails({
+  grade,
+  student,
+  teacher,
+  mayCancel,
+  onClose,
+  onCancel,
+}: {
+  grade: Grade;
+  student: string;
+  teacher: string;
+  mayCancel: boolean;
+  onClose: () => void;
+  onCancel: () => void;
+}) {
+  const rows: [string, string][] = [
+    [
+      'Voto',
+      `${grade.written}${grade.spoken && grade.spoken !== grade.written ? ` (${grade.spoken})` : ''}`,
+    ],
+    ['Tipo', GRADE_KIND_LABELS[grade.kind] ?? grade.kind],
+    ['Data', formatDate(grade.date)],
+    ['Docente', teacher],
+    ['Commento', grade.comment || 'Nessuno'],
+    ['Peso nella media', String(grade.weight).replace('.', ',')],
+    [
+      'Stato',
+      grade.cancellation
+        ? `Annullato: ${grade.cancellation.reason}`
+        : grade.visibleToFamily
+          ? 'Valido, visibile alla famiglia'
+          : 'Valido, non visibile alla famiglia',
+    ],
+  ];
+  return (
+    <Dialog title={`Voto di ${student}`} onClose={onClose}>
+      <dl className="grade-facts">
+        {rows.map(([k, v]) => (
+          <div key={k}>
+            <dt>{k}</dt>
+            <dd>{v}</dd>
+          </div>
+        ))}
+      </dl>
+      <div className="actions" style={{ marginTop: 14 }}>
+        {mayCancel ? (
+          <button type="button" className="btn danger" onClick={onCancel}>
+            Annulla il voto
+          </button>
+        ) : null}
+        <button type="button" className="btn ghost" onClick={onClose}>
+          Chiudi
+        </button>
+      </div>
+    </Dialog>
   );
 }

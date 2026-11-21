@@ -7,6 +7,7 @@ import {
   SignatureIcon,
 } from '@phosphor-icons/react';
 import { type Lesson, StudyGroupSchema } from '@registro/contracts';
+import { focusWhenReady } from '@registro/ui/focus';
 import Link from 'next/link';
 import { type FormEvent, useState } from 'react';
 import { z } from 'zod';
@@ -40,6 +41,7 @@ export function HoursTable({
   selected,
   onSelect,
   onChanged,
+  rollCallId,
 }: {
   classId: string;
   date: string;
@@ -47,6 +49,8 @@ export function HoursTable({
   selected: number;
   onSelect: (slot: number) => void;
   onChanged: () => void;
+  /** The id of the roll call's heading: the chosen hour links there («Vai all’appello»). */
+  rollCallId?: string;
 }) {
   const { me, can, directory, personName, subjectName, call } = useSession();
   const toast = useToast();
@@ -129,7 +133,19 @@ export function HoursTable({
         }),
       `${ordinal(slot)} ora firmata`,
     );
-    if (ok) onChanged();
+    if (!ok) return;
+    onChanged();
+    // The form of this hour goes away: focus moves to the next hour still to sign, or to the
+    // button of the hour just signed (A11Y-7).
+    focusWhenReady(() => {
+      const next = [...document.querySelectorAll<HTMLFormElement>('form[id^="sign-"]')].find(
+        (f) => Number(f.id.slice(5)) > slot,
+      );
+      return (
+        next?.querySelector<HTMLInputElement>('input[name="topic"]') ??
+        document.querySelector<HTMLButtonElement>(`button[data-hour="${slot}"]`)
+      );
+    });
   }
 
   async function cosign(lesson: Lesson) {
@@ -205,12 +221,14 @@ export function HoursTable({
                 ]
                   .filter(Boolean)
                   .join(' ')}
-                onFocusCapture={() => onSelect(slot)}
               >
+                {/* The hour changes only when its button is pressed: focus passing through a
+                    row never moves the roll call to another hour (A11Y-6). */}
                 <th scope="row" className="num" style={{ whiteSpace: 'nowrap' }}>
                   <button
                     type="button"
                     className="cellbtn"
+                    data-hour={slot}
                     onClick={() => onSelect(slot)}
                     aria-pressed={slot === selected}
                   >
@@ -218,6 +236,20 @@ export function HoursTable({
                     <span className="hour-t">{bell?.startsAt}</span>
                     <span className="sr-only">, apri l’appello</span>
                   </button>
+                  {slot === selected && rollCallId ? (
+                    <a
+                      href={`#${rollCallId}`}
+                      className="hour-go"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        const heading = document.getElementById(rollCallId);
+                        heading?.focus();
+                        heading?.scrollIntoView({ block: 'start' });
+                      }}
+                    >
+                      Vai all’appello
+                    </a>
+                  ) : null}
                 </th>
                 <td>
                   {lesson ? (

@@ -8,6 +8,7 @@ import {
   DeliberationSchema,
   RecordedDeliberationSchema,
 } from '@registro/contracts';
+import { focusWhenReady, useDisclosureFocus } from '@registro/ui/focus';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
@@ -16,7 +17,7 @@ import { CollegialSignaturesPanel } from '@/components/collegial-signatures';
 import { Checkbox, SelectField } from '@/components/fields';
 import { useSession } from '@/components/session';
 import { useToast } from '@/components/toast';
-import { Block, ErrorNote, Loading, PageHead, Scroll, Stat } from '@/components/ui';
+import { Block, ConfirmDialog, ErrorNote, Loading, PageHead, Scroll, Stat } from '@/components/ui';
 import { useLoad } from '@/components/use-load';
 import {
   BODY_KIND_LABELS,
@@ -41,6 +42,7 @@ export default function MeetingPage() {
   const toast = useToast();
   const [notes, setNotes] = useState<Record<string, string>>({});
   const [current, setCurrent] = useState<string | null>(null);
+  const [approving, setApproving] = useState(false);
   const { data, error, reload } = useLoad(async () => {
     const meeting = await call(`/body-meetings/${id}`, { schema: BodyMeetingSchema });
     const [bodies, deliberations, sheet, settings] = await Promise.all([
@@ -147,23 +149,7 @@ export default function MeetingPage() {
               <Stat label="Delibere" value={data.deliberations.length} />
             </div>
             {latest && !approved && approvable ? (
-              <button
-                type="button"
-                className="btn accent"
-                onClick={async () => {
-                  if (
-                    await toast.run(
-                      () =>
-                        call(`/body-meetings/${id}/minutes/${latest.version}/approve`, {
-                          method: 'POST',
-                          body: {},
-                        }),
-                      'Verbale approvato',
-                    )
-                  )
-                    void reload();
-                }}
-              >
+              <button type="button" className="btn accent" onClick={() => setApproving(true)}>
                 Approva il verbale (versione {latest.version})
               </button>
             ) : null}
@@ -186,7 +172,12 @@ export default function MeetingPage() {
         </div>
       ) : null}
       {approved ? (
-        <p className="callout accent" style={{ marginTop: 16 }}>
+        <p
+          id="verbale-approvato"
+          className="callout accent"
+          tabIndex={-1}
+          style={{ marginTop: 16 }}
+        >
           Verbale approvato il {formatInstant(approved)}: non si modifica più.
         </p>
       ) : null}
@@ -441,6 +432,35 @@ export default function MeetingPage() {
         </Block>
       </div>
       <ConnectionReportsPanel key={id} meeting={m} title={data.body?.name ?? 'Seduta'} />
+      {approving && latest ? (
+        <ConfirmDialog
+          title={`Approva il verbale, versione ${latest.version}`}
+          confirm="Approva il verbale"
+          onClose={() => setApproving(false)}
+          onConfirm={async () => {
+            if (
+              await toast.run(
+                () =>
+                  call(`/body-meetings/${id}/minutes/${latest.version}/approve`, {
+                    method: 'POST',
+                    body: {},
+                  }),
+                'Verbale approvato',
+              )
+            ) {
+              setApproving(false);
+              await reload();
+              // «Approva il verbale» is gone: focus goes to the note that says it is approved.
+              focusWhenReady(() => document.getElementById('verbale-approvato'));
+            }
+          }}
+        >
+          <p>
+            La versione {latest.version} diventa il verbale approvato della seduta: dopo non si
+            modifica più, né si scrivono altre versioni o delibere su questa seduta.
+          </p>
+        </ConfirmDialog>
+      ) : null}
     </>
   );
 }
@@ -461,9 +481,12 @@ function DeliberationForm({
   const [open, setOpen] = useState(false);
   const [voting, setVoting] = useState<'open' | 'secret'>('open');
   const secret = voting === 'secret';
+  // Opening moves focus to the first field, closing back to the button (A11Y-7).
+  const { opener, first } = useDisclosureFocus<HTMLButtonElement, HTMLInputElement>(open);
   if (!open)
     return (
       <button
+        ref={opener}
         type="button"
         className="btn small line"
         style={{ width: 'fit-content' }}
@@ -476,6 +499,9 @@ function DeliberationForm({
     <form
       className="form card"
       style={{ padding: 14 }}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape' && !e.defaultPrevented) setOpen(false);
+      }}
       onSubmit={async (e) => {
         e.preventDefault();
         const f = new FormData(e.currentTarget);
@@ -512,7 +538,7 @@ function DeliberationForm({
     >
       <label className="field">
         Oggetto della delibera
-        <input name="title" required minLength={3} maxLength={300} />
+        <input ref={first} name="title" required minLength={3} maxLength={300} />
       </label>
       <label className="field">
         Testo

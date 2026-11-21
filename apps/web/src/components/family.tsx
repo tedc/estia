@@ -7,7 +7,7 @@ import {
   SlotTimeSchema,
   StudentOverviewSchema,
 } from '@registro/contracts';
-import { type FormEvent, useState } from 'react';
+import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { z } from 'zod';
 import {
   ATTENDANCE_LABELS,
@@ -72,6 +72,11 @@ export function JustifyForm({
   const [reason, setReason] = useState(REASONS[0] ?? '');
   const labelOf = (m: string) => JUSTIFICATION_MOTIVE_LABELS[m] ?? m;
   const reasons = [...motives.map(labelOf), ...REASONS];
+  // «Giustifica» goes away when the form opens: focus moves to the first motive (A11Y-7).
+  const choices = useRef<HTMLFieldSetElement>(null);
+  useEffect(() => {
+    choices.current?.querySelector('button')?.focus();
+  }, []);
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const note = String(new FormData(e.currentTarget).get('note') ?? '').trim();
@@ -91,7 +96,7 @@ export function JustifyForm({
   }
   return (
     <form className="form" onSubmit={submit} style={{ marginTop: 10 }}>
-      <fieldset className="chooser" style={{ border: 0, padding: 0, margin: 0 }}>
+      <fieldset ref={choices} className="chooser" style={{ border: 0, padding: 0, margin: 0 }}>
         <legend className="sr-only">Motivo</legend>
         {reasons.map((r) => (
           <button
@@ -114,6 +119,22 @@ export function JustifyForm({
       </button>
       <p className="label">Firmi con il tuo accesso SPID o CIE: non serve il libretto.</p>
     </form>
+  );
+}
+
+/**
+ * What was just justified, where the form was: it takes focus when it appears, so whoever sent
+ * the justification by keyboard or with a screen reader hears it went through (A11Y-7).
+ */
+export function JustifiedNote({ text }: { text: string }) {
+  const note = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    note.current?.focus();
+  }, []);
+  return (
+    <p ref={note} className="callout green" tabIndex={-1} style={{ marginTop: 10 }}>
+      Giustificazione inviata: {text}. La scuola la vede subito.
+    </p>
   );
 }
 

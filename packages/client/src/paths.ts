@@ -10946,6 +10946,10 @@ export interface Paths {
         isFinal: boolean;
         closedAt: string | null;
         closedBy: string | null;
+        gradeScale?: {
+          min: number;
+          max: number;
+        };
         subjects: Array<{
           id: string;
           name: string;
@@ -13741,6 +13745,7 @@ export interface Paths {
           date: string;
           kind: 'written' | 'oral' | 'practical' | 'graphic' | (string & {});
           written: string;
+          spoken?: string;
           value: number;
           weight: number;
           comment: string | null;

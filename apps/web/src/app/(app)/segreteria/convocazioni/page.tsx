@@ -18,7 +18,16 @@ import { DateField, SelectField } from '@/components/fields';
 import { CancelDialog } from '@/components/register/hours-table';
 import { useSession } from '@/components/session';
 import { useToast } from '@/components/toast';
-import { Block, Dialog, Empty, ErrorNote, Loading, PageHead, Stat } from '@/components/ui';
+import {
+  Block,
+  ConfirmDialog,
+  Dialog,
+  Empty,
+  ErrorNote,
+  Loading,
+  PageHead,
+  Stat,
+} from '@/components/ui';
 import { useLoad } from '@/components/use-load';
 import {
   addDays,
@@ -74,6 +83,7 @@ export default function HiringPage() {
   const [answering, setAnswering] = useState<Answering | null>(null);
   const [cancelling, setCancelling] = useState<HiringPost | null>(null);
   const [withdrawing, setWithdrawing] = useState<HiringConvocation | null>(null);
+  const [convoking, setConvoking] = useState<HiringPost | null>(null);
 
   async function createPost(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -110,6 +120,7 @@ export default function HiringPage() {
       toast.ok(
         `${r.ids.length === 1 ? 'Convocato un aspirante' : `Convocati ${r.ids.length} aspiranti`}: rispondono entro ${formatInstant(r.respondBy)}`,
       );
+      setConvoking(null);
       void reload();
     } catch (e) {
       toast.error(e);
@@ -289,7 +300,7 @@ export default function HiringPage() {
                     <button
                       type="button"
                       className="btn accent small"
-                      onClick={() => void convoke(p)}
+                      onClick={() => setConvoking(p)}
                     >
                       <UserPlusIcon size={16} aria-hidden="true" />{' '}
                       {p.convocations.length ? 'Convoca i prossimi' : 'Convoca'}
@@ -490,6 +501,24 @@ export default function HiringPage() {
             }
           }}
         />
+      ) : null}
+      {convoking ? (
+        <ConfirmDialog
+          title={
+            convoking.convocations.length ? 'Convoca i prossimi aspiranti' : 'Convoca gli aspiranti'
+          }
+          confirm={convoking.convocations.length ? 'Convoca i prossimi' : 'Convoca gli aspiranti'}
+          onClose={() => setConvoking(null)}
+          onConfirm={() => convoke(convoking)}
+        >
+          <p>
+            Il registro scrive a ciascuno dei prossimi aspiranti della graduatoria un’email di
+            convocazione, che entra nel protocollo, con il termine per rispondere.
+          </p>
+          <p className="label">
+            Una convocazione mandata non si cancella: si può solo ritirare, con un motivo.
+          </p>
+        </ConfirmDialog>
       ) : null}
       {withdrawing ? (
         <CancelDialog

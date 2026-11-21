@@ -4,7 +4,7 @@ import { PrinterIcon } from '@phosphor-icons/react';
 import { JustificationMotivesOfferedSchema } from '@registro/contracts';
 import { useParams } from 'next/navigation';
 import { useState } from 'react';
-import { describeEvent, JustifyForm, useFamilyData } from '@/components/family';
+import { describeEvent, JustifiedNote, JustifyForm, useFamilyData } from '@/components/family';
 import { JustificationFormSheet, justificationOrigin } from '@/components/justifications';
 import { printSheet } from '@/components/print-sheet';
 import { useSession } from '@/components/session';
@@ -26,6 +26,7 @@ export default function FamilyAbsencesPage() {
   const bookletOnly = me?.justificationChannel === 'paper';
   const paperTaken = me?.justificationChannel !== 'register';
   const [open, setOpen] = useState<string | null>(null);
+  const [sent, setSent] = useState<string | null>(null);
   const { data, error, reload } = useFamilyData(sid, 1);
   // The API says which dedicated motives to offer (PLAN-8: sporting ones, as the school chose).
   const { data: offered } = useLoad(
@@ -76,6 +77,7 @@ export default function FamilyAbsencesPage() {
             non hai il libretto, stampa il modulo con le assenze già scritte.
           </p>
         ) : null}
+        {sent ? <JustifiedNote key={sent} text={sent} /> : null}
         {pending.length === 0 ? (
           <p className="empty">Niente da giustificare.</p>
         ) : (
@@ -88,6 +90,7 @@ export default function FamilyAbsencesPage() {
                   motives={motives}
                   onDone={() => {
                     setOpen(null);
+                    setSent(describeEvent(a).toLowerCase());
                     void reload();
                   }}
                 />

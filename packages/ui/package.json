@@ -8,6 +8,7 @@
   "exports": {
     "./blocks": "./src/blocks.tsx",
     "./fields": "./src/fields.tsx",
+    "./focus": "./src/focus.ts",
     "./toast": "./src/toast.tsx",
     "./tokens.css": "./src/styles/tokens.css",
     "./base.css": "./src/styles/base.css",

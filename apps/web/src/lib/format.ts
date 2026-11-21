@@ -315,6 +315,26 @@ export function formatDate(isoDate: string): string {
   return `${d}/${m}/${y}`;
 }
 
+/**
+ * A grade said in full, for the text hidden inside it and for the name of its button (A11Y-11):
+ * «sette meno, orale del 16/11/2026, Prof. Rossi: ottima esposizione». The words of the grade
+ * come from the API (`spoken`); an older server gives only `written`.
+ */
+export function gradeDetail(
+  g: {
+    written: string;
+    spoken?: string;
+    kind: string;
+    date: string;
+    comment: string | null;
+    cancellation?: unknown;
+  },
+  teacher?: string,
+): string {
+  const kind = (GRADE_KIND_LABELS[g.kind] ?? g.kind).toLowerCase();
+  return `${g.spoken ?? g.written}, ${kind} del ${formatDate(g.date)}${teacher ? `, ${teacher}` : ''}${g.comment ? `: ${g.comment}` : ''}${g.cancellation ? '; annullato' : ''}`;
+}
+
 /** «martedì 20 ottobre» */
 export function longDate(isoDate: string): string {
   return new Intl.DateTimeFormat('it-IT', {

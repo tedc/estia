@@ -142,6 +142,7 @@ export function Block({
   children,
   className,
   liveHint,
+  headingId,
 }: {
   title: string;
   hint?: ReactNode;
@@ -153,12 +154,20 @@ export function Block({
    * `role=status`, read out when it changes (WCAG 4.1.3).
    */
   liveHint?: boolean;
+  /**
+   * A fixed id for the heading, which then takes focus from code (`tabIndex=-1`): a link or a
+   * button elsewhere can bring the keyboard here, as «Vai all’appello» does.
+   */
+  headingId?: string;
 }) {
-  const id = useId();
+  const generated = useId();
+  const id = headingId ?? generated;
   return (
     <section className={`block${className ? ` ${className}` : ''}`} aria-labelledby={id}>
       <div className="block-head">
-        <h2 id={id}>{title}</h2>
+        <h2 id={id} tabIndex={headingId ? -1 : undefined}>
+          {title}
+        </h2>
         <div className="actions">
           {liveHint ? (
             <span className="hint" role="status">
@@ -376,6 +385,69 @@ export function Dialog({
         </div>
       </FocusScope>
     </div>
+  );
+}
+
+/**
+ * The confirmation of an act that cannot be undone (WCAG 3.3.4): it says what happens, that
+ * there is no going back, and offers «Lascia com’è». Focus starts on «Lascia com’è», so an Invio
+ * pressed by habit changes nothing; while the act runs the confirming button keeps the focus
+ * but does nothing (`aria-disabled`), so a second press never repeats it.
+ */
+export function ConfirmDialog({
+  title,
+  children,
+  confirm,
+  cancel = 'Lascia com’è',
+  danger = false,
+  onConfirm,
+  onClose,
+}: {
+  title: string;
+  /** What happens, in plain words. */
+  children: ReactNode;
+  /** The text of the confirming button: the act itself («Approva il verbale»). */
+  confirm: string;
+  cancel?: string;
+  danger?: boolean;
+  /** Runs the act; the dialog stays open (and the button inert) until it ends. */
+  onConfirm: () => Promise<unknown>;
+  onClose: () => void;
+}) {
+  const [busy, setBusy] = useState(false);
+  // A second press before the first re-renders still finds the act running.
+  const running = useRef(false);
+  return (
+    <Dialog title={title} onClose={onClose}>
+      <div className="form">
+        <div className="stack tight">{children}</div>
+        <p className="label">Non si torna indietro.</p>
+        <div className="actions">
+          <button type="button" className="btn ghost" data-confirm-cancel onClick={onClose}>
+            {cancel}
+          </button>
+          <button
+            type="button"
+            className={`btn ${danger ? 'danger' : 'accent'}`}
+            // Not `disabled`: a disabled button drops the focus to the page while the act runs.
+            aria-disabled={busy || undefined}
+            onClick={async () => {
+              if (running.current) return;
+              running.current = true;
+              setBusy(true);
+              try {
+                await onConfirm();
+              } finally {
+                running.current = false;
+                setBusy(false);
+              }
+            }}
+          >
+            {confirm}
+          </button>
+        </div>
+      </div>
+    </Dialog>
   );
 }
 

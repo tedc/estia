@@ -70,11 +70,19 @@ export function DayStrip({
         </button>
       </div>
       <div className="daystrip-jump">
-        {date !== today ? (
-          <button type="button" className="btn small line" onClick={() => onChange(today)}>
-            Oggi
-          </button>
-        ) : null}
+        {/* Always there: pressed on another day it brings the register to today, and focus
+            stays on it instead of falling to the page (A11Y-7). */}
+        <button
+          type="button"
+          className="btn small line"
+          aria-disabled={date === today || undefined}
+          onClick={() => {
+            if (date !== today) onChange(today);
+          }}
+        >
+          Oggi
+          {date === today ? <span className="sr-only">, già mostrato</span> : null}
+        </button>
         <DateField
           label="Giorno"
           hideLabel

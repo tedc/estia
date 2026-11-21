@@ -68,6 +68,41 @@
   text-decoration: line-through;
   font-weight: 400;
 }
+/* The details of one grade in the grade book (A11Y-11). */
+.grade-facts {
+  display: grid;
+  gap: 6px;
+  margin: 12px 0 0;
+}
+.grade-facts > div {
+  display: grid;
+  /* At 320 px or 200% zoom the label column shrinks instead of pushing the value out. */
+  grid-template-columns: minmax(5.5rem, 140px) minmax(0, 1fr);
+  gap: 10px;
+}
+.grade-facts dt {
+  color: var(--muted);
+  font-size: 13.5px;
+}
+.grade-facts dd {
+  margin: 0;
+}
+/* Date, kind and comment of each grade as text, under the grades of a subject (A11Y-11). */
+.grade-details {
+  margin-top: 6px;
+  font-size: 13.5px;
+}
+.grade-details summary {
+  cursor: pointer;
+  color: var(--accent);
+  width: fit-content;
+}
+.grade-details ul {
+  margin: 4px 0 0;
+  display: grid;
+  gap: 2px;
+  white-space: normal;
+}
 .big {
   font-size: 26px;
   font-weight: 600;
@@ -197,6 +232,20 @@
 .cell.text {
   text-align: left;
   font-weight: 400;
+}
+/* A value that was not saved: red border and the message under the cell (A11Y-9). */
+.cell[aria-invalid="true"] {
+  border-color: var(--red);
+}
+.cell-error {
+  display: block;
+  max-width: 120px;
+  margin: 2px auto 0;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--red);
+  white-space: normal;
 }
 .cell::placeholder {
   color: var(--faint);
@@ -638,6 +687,50 @@
 .week .slot-label {
   color: var(--muted);
   font-size: 13px;
+}
+/* The agenda week: one section per day, its heading on top, its events below (A11Y-11). */
+.agenda-week {
+  display: grid;
+  border-top: 1px solid var(--line);
+  border-left: 1px solid var(--line);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.agenda-week > section {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+.agenda-week > section.today {
+  background: color-mix(in srgb, var(--accent-soft) 55%, transparent);
+}
+.agenda-week .wh {
+  margin: 0;
+  padding: 6px;
+  border-bottom: 1px solid var(--line);
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--muted);
+  background: var(--surface);
+}
+.agenda-week .today .wh {
+  color: var(--accent);
+}
+.agenda-week ul {
+  list-style: none;
+  margin: 0;
+  padding: 6px;
+  min-height: 120px;
+  font-size: 14px;
+}
+.agenda-week .agenda-none {
+  margin: 0;
+  padding: 6px;
+  min-height: 120px;
+  font-size: 13px;
+  color: var(--muted);
 }
 .evt {
   display: block;
@@ -1172,6 +1265,14 @@
   font-size: 13px;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
+}
+/* «Vai all’appello» under the chosen hour: the keyboard jumps past the rest of the table. */
+.hour-go {
+  display: inline-block;
+  margin-top: 2px;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--accent);
 }
 
 /* Text that looks written in the register until you touch it (Linear's inline edit). */

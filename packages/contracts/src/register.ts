@@ -187,6 +187,11 @@ export const GradeSchema = z.object({
   date: z.string(),
   kind: z.enum(GRADE_KINDS),
   written: z.string(),
+  /**
+   * The grade as said aloud, for screen readers: «7-» is «sette meno» (`spokenGrade` in
+   * packages/domain). Older servers leave it out: a client then reads `written`.
+   */
+  spoken: z.string().optional(),
   value: z.number(),
   weight: z.number(),
   comment: z.string().nullable(),

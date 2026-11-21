@@ -12,7 +12,13 @@ export const FINAL_OUTCOMES = [
 ] as const;
 export const DEFERRED_OUTCOMES = ['admitted', 'not_admitted'] as const;
 
-const FinalGradeSchema = z.number().int().min(1).max(10);
+/**
+ * The scale of the grades of a scrutinio (proposals and behaviour): whole numbers in it. The
+ * board carries it (`Scrutiny.gradeScale`), so a client checks a value before sending it.
+ */
+export const FINAL_GRADE_SCALE = { min: 1, max: 10 } as const;
+
+const FinalGradeSchema = z.number().int().min(FINAL_GRADE_SCALE.min).max(FINAL_GRADE_SCALE.max);
 
 export const OpenScrutinySchema = z.object({
   periodId: idOf('period'),
@@ -58,6 +64,8 @@ export const ScrutinySummarySchema = z.object({
 
 export const ScrutinySchema = ScrutinySummarySchema.extend({
   closedBy: z.string().nullable(),
+  /** The whole grades the API accepts for proposals and behaviour. Older servers leave it out. */
+  gradeScale: z.object({ min: z.number(), max: z.number() }).optional(),
   subjects: z.array(z.object({ id: z.string(), name: z.string() })),
   students: z.array(
     z.object({

@@ -1,13 +1,13 @@
 'use client';
 
-import { ClassTimetableSchema, SlotTimeSchema } from '@registro/contracts';
+import { ClassTimetableSchema, type SlotTime, SlotTimeSchema } from '@registro/contracts';
 import Link from 'next/link';
-import type { FormEvent } from 'react';
+import { type FormEvent, useState } from 'react';
 import { z } from 'zod';
 import { DateField, TimeField } from '@/components/fields';
 import { useSession } from '@/components/session';
 import { useToast } from '@/components/toast';
-import { Block, ErrorNote, Loading, PageHead, Scroll } from '@/components/ui';
+import { Block, ConfirmDialog, ErrorNote, Loading, PageHead, Scroll } from '@/components/ui';
 import { useLoad } from '@/components/use-load';
 import { formatDate, formatMinutes, ordinal, todayIso } from '@/lib/format';
 
@@ -16,6 +16,7 @@ export default function OfficeTimetablePage() {
   const { call, directory } = useSession();
   const toast = useToast();
   const today = todayIso();
+  const [ending, setEnding] = useState<SlotTime | null>(null);
   const { data, error, reload } = useLoad(async () => {
     const [slots, timetables] = await Promise.all([
       call(`/slot-times?on=${today}`, { schema: z.array(SlotTimeSchema) }),
@@ -54,8 +55,10 @@ export default function OfficeTimetablePage() {
         () => call(`/slot-times/${id}/end`, { method: 'POST', body: { validTo: today } }),
         'Orario chiuso da oggi',
       )
-    )
+    ) {
+      setEnding(null);
       void reload();
+    }
   }
 
   if (error) return <ErrorNote error={error} retry={reload} />;
@@ -103,7 +106,8 @@ export default function OfficeTimetablePage() {
                         <button
                           type="button"
                           className="btn small ghost"
-                          onClick={() => void endSlot(s.id)}
+                          aria-label={`Chiudi da oggi la ${ordinal(s.slot)} ora`}
+                          onClick={() => setEnding(s)}
                         >
                           Chiudi da oggi
                         </button>
@@ -176,6 +180,21 @@ export default function OfficeTimetablePage() {
           </Scroll>
         </Block>
       </div>
+      {ending ? (
+        <ConfirmDialog
+          title={`Chiudi da oggi la ${ordinal(ending.slot)} ora`}
+          confirm="Chiudi da oggi"
+          danger
+          onClose={() => setEnding(null)}
+          onConfirm={() => endSlot(ending.id)}
+        >
+          <p>
+            La campanella della {ordinal(ending.slot)} ora ({ending.startsAt}–{ending.endsAt}) non
+            vale più da oggi, il {formatDate(today)}, per tutta la scuola: registro, orari delle
+            classi e supplenze non la mostrano più. Le ore già passate restano come erano.
+          </p>
+        </ConfirmDialog>
+      ) : null}
     </>
   );
 }
