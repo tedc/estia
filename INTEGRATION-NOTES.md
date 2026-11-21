@@ -89,3 +89,28 @@ the form controls and the toast live there, so `apps/verifica`, `apps/supplenze`
   out of scale marks the cell and the message is still there after 10 s; command palette focus,
   status and restore; names start with the visible text on colloqui, pagelle and public albo
   (`label-content-name-mismatch` with `wcag22aa`).
+
+## Runs and what is left
+
+- `TURBO_FORCE=true pnpm check` with this worktree's database: lint, typecheck, layers, docs,
+  site, Dockerfile and publiccode checks green; unit tests green in every package except
+  `@registro/api`, whose DB suites timed out (`Timeout starting forks runner`, closed pools)
+  while the machine was at load 100-250 with the other worktrees. The pre-commit `pnpm check`
+  was green, partly from turbo's cache. **Rerun `TURBO_FORCE=true pnpm check` on a quiet machine
+  before merging.** The only API change is the message of `already_exists` and its unit test.
+- Web e2e (`apps/web`, desktop, API 3441, web 3440): `a11y-components.e2e.ts` 9/9 green. On the
+  full suite 89 passed and 8 failed. Two of those were real and are fixed: the albo download name
+  (`admin.e2e.ts`, there is a space before «:» after the visually hidden text) and «Supplenze»,
+  which also matched «Supplenze di oggi», a link already on main (`exact: true`). The other six
+  (both `a11y.e2e.ts` tests, `parametri` ×2, `statistiche…`, `generatore dell’orario…`) failed
+  with timeouts, `ERR_NETWORK_IO_SUSPENDED`, or a form submitted before hydration under that
+  load. They were not rerun green: rerun them.
+- Not run: the tools' own e2e (`apps/verifica`, `apps/supplenze`, `apps/orario`); their unit
+  tests are green. They use `Dialog`, `Scroll` and the toast of `packages/ui`, so run them.
+- Open points: no `inert` background (FocusScope is enough for Tab); other segreteria forms can
+  adopt `useFieldErrors()`; hidden context text after a visible label adds a space to the name
+  («Scarica (1 kB) : atto …»). Voice control still matches, because the name starts with the
+  visible words.
+- Caution for the integrator: an earlier e2e run of this worktree, through a shared scratch env
+  file that another agent had overwritten, created one invented demo school in the test database
+  `registro_test_a11y_register`. That is test data only, but that agent's database has an extra school.
