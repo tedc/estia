@@ -1,5 +1,7 @@
 # TOOL-34 — «Verifica»: platform, linea del tempo ed escape room
 
+Messa da parte dall'umano il 21/11/2026: non è una priorità (decisione 2026-11-21 «Il cassetto del docente»).
+
 - Priorità: P2
 - Area: Strumenti separati › Verifica › Giochi
 - Modo: entrambi

@@ -4228,6 +4228,7 @@ ogni client che la scuola ha registrato. Lo strumento di un client si riconosce 
 (`toolKindOf`: tutti dentro `TOOL_SCOPES` di un tipo), senza una colonna nuova; dove si apre viene
 dal primo indirizzo di ritorno senza `/collegato/` (`toolHomeOf`). Gli accessi mostrati sono solo
 quelli attivi della persona; la presidenza vede quelli di tutti in Parametri.
+
 ## 2026-11-20 — PDF taggati con PDFKit e Noto Sans incorporato (A11Y-15)
 
 **Decisione.** I PDF dell'API (pagella, avviso e ricevuta pagoPA, certificati e dichiarazioni del
@@ -4430,3 +4431,79 @@ segna sul campo il codice fiscale rifiutato (A11Y-8).
 **Migrazioni.** Dopo quelle di sicurezza (0290-0301): accessibilità 0302-0304, documenti 0305-0308 (la 0305
 apre ancora con `ALTER TYPE document_kind ADD VALUE`), ordini 0309-0312. Le istantanee sono rifatte sopra
 lo schema unito, con la catena dei `prevId`; `drizzle-kit generate` non trova differenze.
+
+## 2026-11-21 — «Lezioni»: uno strumento per creare le lezioni a slide come in arthistory
+
+**Decisione dell'umano (21/11): uno strumento per creare le lezioni a slide come in arthistory.** arthistory è
+il progetto personale di un docente di storia dell'arte: lezioni a slide con il gobbo (il testo di studio e le
+note private del docente), il passo dichiarato slide per slide, la Regia e la proiezione in due finestre, un
+validatore che fa da cancello agli agenti. Piano: `docs/plans/2026-11-21-lezioni.md`, schede LEZ-1 … LEZ-41.
+
+**Come, dopo una revisione del primo disegno.**
+
+- **Dentro il registro prima** (decisione 2026-11-21 sugli strumenti): l'importazione da arthistory e il Drive
+  sono del modo da solo, o un caricamento una volta sola nell'archivio; non sono la base della prima fase.
+- **Un archivio solo**: una presentazione è un genere (`lesson_deck`) dell'archivio del docente di TOOL-48, non
+  una seconda serie di tabelle (confermato: voce «Il cassetto del docente» del 21/11). Niente prefissi nuovi degli id finché non c'è una tabella
+  nuova.
+- **Il registro è l'atto**: niente tabella delle sessioni né diario (finirebbe per tenere nomi di studenti);
+  argomento e compiti li scrivono le rotte di sempre dopo la conferma del docente, e si salva la versione usata.
+  Il programma svolto resta DOC-8, il piano di lavoro DOC-9.
+- **Un pacchetto puro** packages/lesson-deck (L0, come `packages/test-paper`): modello, proiezione che toglie le
+  note, controlli come dati in tre strati (preset, scuola, docente: consigli, mai blocchi del salvataggio),
+  forma canonica senza hash (l'impronta la calcola l'API), unione per id di slide che non toglie mai
+  un'immagine scelta dal docente.
+- **Un solo percorso nei due modi**: la Regia manda alla proiezione slide già proiettate.
+- **Diritto d'autore**: licenza e base legale separate; le immagini art. 70-bis l. 633/1941 solo dentro il
+  registro, mai in un sito statico, alle famiglie un segnaposto; i crediti in una pagina in fondo, non sul muro.
+- **Accessibilità**: carattere minimo proiettato, scorciatoie solo con il fuoco nella Regia e spegnibili
+  (2.1.4), lo sforamento del tempo anche a parole.
+
+**Perché.** arthistory funziona in classe per un docente; il registro deve servire ogni scuola e ogni materia
+senza scelte fisse nel codice (AGENTS.md §7) e senza un secondo registro accanto al primo.
+
+**Alternative scartate.** Tabelle proprie per presentazioni, posti nel programma e sessioni (doppioni di
+TOOL-48, DOC-8 e DOC-9); l'impronta calcolata dal client; un tipo unico per licenza e origine; cinque preset per
+ogni ordine inventati senza i loro docenti; l'AI nella prima fase. Restano aperte le domande LEZ-20 … LEZ-32.
+
+## 2026-11-21 — Il cassetto del docente: prove, lezioni, appunti e mappe in un archivio solo; i giochi messi da parte
+
+**Decisione dell'umano (21/11), rispondendo a LEZ-21.** «sì, nello stesso cassetto, ma possono fare anche
+appunti, mappe etc». L'archivio delle prove di TOOL-48 diventa **il cassetto del docente**: un archivio solo per
+docente e per scuola, con più generi. Conferma la voce precedente («Lezioni», «Un archivio solo»).
+
+**Perché.** Prove, presentazioni, appunti e mappe chiedono le stesse cose: versioni solo in aggiunta, ritiro
+con motivo, conflitto di versione senza sovrascrittura, lettura solo dell'autore. Una serie di tabelle per genere
+copierebbe tutto, con il rischio che una copia resti indietro (un genere senza ritiro, un altro senza conflitto).
+Il docente cerca il suo lavoro in un posto solo.
+
+**Come.**
+
+- **Un cassetto per docente e per scuola**: `school_id` e RLS come ogni tabella con dati di scuola; per iniziale lo
+  legge solo l'autore (la condivisione con i colleghi è LEZ-29); studenti e famiglie mai.
+- **Generi**, un enumerato solo in aggiunta (regola 5: si aggiungono in fondo, non si rinominano; i client
+  tollerano valori sconosciuti): `test_paper` («Verifica», TOOL-48), `lesson_deck` («Lezioni», LEZ-6), `note`
+  (gli appunti del docente per preparare una lezione o dopo, TOOL-56), `concept_map` (la mappa dei concetti, da
+  sola o dentro una lezione, LEZ-40). Altri generi più avanti, sempre in fondo (anche i giochi, se un giorno si
+  decide di farli).
+- **Le stesse regole per ogni genere**: versioni solo in aggiunta con autore e data, ritiro con motivo (mai
+  cancellazione), codice di errore stabile per il conflitto di versione, `audit_log` per ogni scrittura. Il
+  contenuto di una versione si valida con lo zod del suo genere.
+
+**Confine: niente appunti sugli studenti.** Gli appunti del cassetto sono appunti di didattica (che cosa spiegare,
+che cosa è andato, che cosa cambiare), non appunti su uno studente. Un appunto che nomina uno studente (com'è
+andato, che cosa ha detto, che cosa gli serve) è un dato personale di un minore, a volte particolare (salute,
+BES/DSA: `docs/rules/privacy-ai.md`, «Dati particolari» in tabelle separate, con accesso ristretto e audit), con
+una sua conservazione (`docs/data-model.md`). Il «taccuino» di arthistory è proprio questo, e resta fuori dal
+cassetto. Il genere `note` non ha un campo per uno studente e mostra un avviso; dove vanno gli appunti sugli
+studenti e con quali regole lo propone TOOL-57 (umano).
+
+**I giochi di ripasso messi da parte.** Decisione dell'umano (21/11): «i giochi di ripasso mettiamo a parte, non
+credo sia così interessante». I giochi non sono un genere del cassetto; le schede TOOL-33, TOOL-34, LEZ-34 e LEZ-37
+restano, con la riga «Messa da parte dall'umano il 21/11/2026», in fondo all'indice di `docs/gaps.md`.
+
+**Conseguenze sulle schede.** TOOL-48 diventa «il cassetto del docente» con i generi; LEZ-21 è chiusa; LEZ-6, LEZ-7,
+LEZ-12 e il piano `docs/plans/2026-11-21-lezioni.md` dicono che le presentazioni si salvano nel cassetto; LEZ-40
+fa della mappa un genere suo (`concept_map`), da sola e dentro una lezione; schede nuove TOOL-56 (gli appunti del
+docente, media) e TOOL-57 (appunti sugli studenti: dove e con quali regole, umano); TOOL-33, TOOL-34, LEZ-34 e
+LEZ-37 messe da parte.
