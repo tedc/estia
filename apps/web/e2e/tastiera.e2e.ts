@@ -1,10 +1,35 @@
 import { expect, type Page, test } from '@playwright/test';
+import {
+  BodyMeetingSchema,
+  CollegialSignatureSettingsSchema,
+  CreatedResponseSchema,
+  SchoolYearSchema,
+} from '@registro/contracts';
+import { z } from 'zod';
+import { API_URL, WEB_URL } from './demo-school';
 import { demo, expectAccessible, fillDate, signInWithPassword, signInWithSpid } from './fixtures';
 
 // Keyboard only, screen reader in mind (audit of 20/11: A11Y-6, 7, 9, 10, 11). Each check would
 // fail on the code before the fix: the hour followed the focus, focus fell on the body, a wrong
 // grade on the board did nothing, an act or a payment went out in one click, the details of a
 // grade lived only in a tooltip and the events of the agenda were away from their day.
+
+/** A call to the API with the session of `page`, as the page itself would make it. */
+async function api<T>(
+  page: Page,
+  method: 'GET' | 'POST',
+  path: string,
+  schema: z.ZodType<T>,
+  data?: unknown,
+): Promise<T> {
+  const response = await page.request.fetch(`${API_URL}${path}`, {
+    method,
+    headers: { origin: WEB_URL, 'x-school-id': demo().schoolId },
+    ...(data === undefined ? {} : { data }),
+  });
+  expect(response.ok(), `${method} ${path}: ${await response.text()}`).toBe(true);
+  return schema.parse(await response.json());
+}
 
 /** Whether focus is on something of the page, not lost on `body` (WCAG 2.4.3). */
 const focusKept = (page: Page) =>
@@ -186,6 +211,17 @@ test.describe('registro di classe, solo tastiera', () => {
     );
     await page.unroute(/\/scrutinies\/[^/]+\/grades$/);
     await expectAccessible(page);
+    // At 320 px the board scrolls inside its frame: the hidden «media» and «voto» never widen
+    // the page (WCAG 1.4.10).
+    await page.setViewportSize({ width: 320, height: 800 });
+    await expect
+      .poll(() =>
+        page.evaluate(
+          () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
+        ),
+      )
+      .toBe(true);
+    await page.setViewportSize({ width: 1360, height: 900 });
     // Back as it was: nothing is saved when the value does not change.
     await cell.fill(before);
     await cell.press('Enter');
@@ -357,4 +393,77 @@ test.describe('segreteria: conferme e importi (A11Y-10)', () => {
       count,
     );
   });
+});
+
+test('«Approva il verbale» chiede conferma, «Lascia com’è» non cambia niente (A11Y-10)', async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(120_000);
+  const school = demo();
+  await signInWithPassword(page, school.secretaryEmail);
+  await expect(page).toHaveURL(/\/segreteria$/);
+  // The button is there when the school approves the minutes on paper (HYB-7): the principal
+  // chooses it for this test and puts the school's choice back at the end.
+  const principalContext = await browser.newContext({ baseURL: WEB_URL });
+  const principal = await principalContext.newPage();
+  await signInWithPassword(principal, school.principalEmail);
+  await principal.waitForURL(/\/(oggi|segreteria)$/);
+  const before = await api(
+    principal,
+    'GET',
+    '/school/collegial-signature-settings',
+    CollegialSignatureSettingsSchema,
+  );
+  try {
+    await api(principal, 'POST', '/school/collegial-signature-settings', z.unknown(), {
+      ...before,
+      minutes: 'paper',
+    });
+    const [year] = await api(page, 'GET', '/school-years', z.array(SchoolYearSchema));
+    if (!year) throw new Error('No demo school year');
+    const body = await api(page, 'POST', '/bodies', CreatedResponseSchema, {
+      schoolYearId: year.id,
+      kind: 'committee',
+      name: `Commissione di prova ${Date.now()}`,
+    });
+    const meeting = await api(page, 'POST', `/bodies/${body.id}/meetings`, CreatedResponseSchema, {
+      scheduledAt: new Date(Date.now() + 9 * 86_400_000).toISOString(),
+      place: 'Aula di prova',
+      agenda: ['Prova della conferma'],
+      notify: false,
+    });
+    const meetingPath = `/body-meetings/${meeting.id}`;
+    await api(page, 'POST', `${meetingPath}/minutes`, CreatedResponseSchema, {
+      body: 'Verbale inventato per la prova della conferma.',
+    });
+
+    await page.goto(`/organi/sedute/${meeting.id}`);
+    const approve = page.getByRole('button', { name: /^Approva il verbale \(versione 1\)$/ });
+    await approve.focus();
+    await page.keyboard.press('Enter');
+    const dialog = page.getByRole('dialog', { name: /^Approva il verbale/ });
+    await expect(dialog.getByText('Non si torna indietro.')).toBeVisible();
+    await expect(dialog.getByRole('button', { name: 'Lascia com’è' })).toBeFocused();
+    await expectAccessible(page);
+    // «Lascia com’è», chosen by an Invio pressed by habit: nothing changes.
+    await page.keyboard.press('Enter');
+    await expect(dialog).toHaveCount(0);
+    await expect(approve).toBeFocused();
+    expect(
+      (await api(page, 'GET', meetingPath, BodyMeetingSchema)).minutes.every((v) => !v.approvedAt),
+    ).toBe(true);
+
+    // Now for real: once approved, focus goes to the note that says so, not to the page.
+    await page.keyboard.press('Enter');
+    await dialog.getByRole('button', { name: 'Approva il verbale', exact: true }).click();
+    await expect(page.getByRole('status').filter({ hasText: 'Verbale approvato' })).toBeVisible();
+    await expect(page.locator('#verbale-approvato')).toBeFocused();
+    expect(
+      (await api(page, 'GET', meetingPath, BodyMeetingSchema)).minutes.some((v) => v.approvedAt),
+    ).toBe(true);
+  } finally {
+    await api(principal, 'POST', '/school/collegial-signature-settings', z.unknown(), before);
+    await principalContext.close();
+  }
 });

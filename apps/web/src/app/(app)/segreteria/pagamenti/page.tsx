@@ -566,10 +566,12 @@ function NewNotice({
             vedono subito: un avviso sbagliato si annulla, uno per uno, con un motivo.
           </p>
           <div className="actions">
+            {/* `aria-disabled`, not `disabled`: while the notices go out the button keeps the
+                focus instead of dropping it to the page, and `sending` ignores a second press. */}
             <button
               type="button"
               className="btn accent"
-              disabled={busy}
+              aria-disabled={busy || undefined}
               onClick={() => void create()}
             >
               {busy ? 'Creo gli avvisi…' : 'Conferma'}
@@ -577,8 +579,9 @@ function NewNotice({
             <button
               type="button"
               className="btn ghost"
-              disabled={busy}
+              aria-disabled={busy || undefined}
               onClick={() => {
+                if (sending.current) return;
                 setDraft(null);
                 setTimeout(
                   () =>

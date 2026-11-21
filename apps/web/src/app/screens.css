@@ -76,7 +76,8 @@
 }
 .grade-facts > div {
   display: grid;
-  grid-template-columns: 140px minmax(0, 1fr);
+  /* At 320 px or 200% zoom the label column shrinks instead of pushing the value out. */
+  grid-template-columns: minmax(5.5rem, 140px) minmax(0, 1fr);
   gap: 10px;
 }
 .grade-facts dt {
@@ -141,6 +142,9 @@
 
 /* ── Tables ────────────────────────────────────────────────────── */
 .wrap {
+  /* The containing block of the hidden texts (`.sr-only`, absolute) inside a wide table: without
+     it they escape the scroll and widen the whole page at 320 px (WCAG 1.4.10). */
+  position: relative;
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
 }

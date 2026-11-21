@@ -8,7 +8,7 @@ import {
   DeliberationSchema,
   RecordedDeliberationSchema,
 } from '@registro/contracts';
-import { useDisclosureFocus } from '@registro/ui/focus';
+import { focusWhenReady, useDisclosureFocus } from '@registro/ui/focus';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
@@ -172,7 +172,12 @@ export default function MeetingPage() {
         </div>
       ) : null}
       {approved ? (
-        <p className="callout accent" style={{ marginTop: 16 }}>
+        <p
+          id="verbale-approvato"
+          className="callout accent"
+          tabIndex={-1}
+          style={{ marginTop: 16 }}
+        >
           Verbale approvato il {formatInstant(approved)}: non si modifica più.
         </p>
       ) : null}
@@ -444,7 +449,9 @@ export default function MeetingPage() {
               )
             ) {
               setApproving(false);
-              void reload();
+              await reload();
+              // «Approva il verbale» is gone: focus goes to the note that says it is approved.
+              focusWhenReady(() => document.getElementById('verbale-approvato'));
             }
           }}
         >

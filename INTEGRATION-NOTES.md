@@ -120,3 +120,71 @@ Componenti comuni nuovi in `packages/ui` (servono anche agli strumenti):
   giro del Tab; il nome dei voti nel registro comincia dal voto come si vede («Voto 7- di …», WCAG
   2.5.3, segnalato da axe); test e2e resi robusti (menu dello studente invece del redirect, attesa
   dello scrutinio, materia «Storia dell’arte», spazio non separabile prima di «€»).
+
+## Review
+
+Revisione avversaria del gruppo «register», sullo stesso ramo, dopo 291d569b. Riletti i «Fatto
+quando» delle cinque schede contro il codice, le regole d'oro di `AGENTS.md`, i test e i
+componenti comuni in `packages/ui` usati anche dagli strumenti.
+
+Regole d'oro: nessuna migrazione e nessuna tabella nuova sul ramo (290 migrazioni, come `main`);
+nessun atto cancellato o riscritto (le conferme stanno davanti agli stessi endpoint di prima);
+le API cambiano solo in aggiunta (`Grade.spoken`, `Scrutiny.gradeScale`, facoltativi); la
+logica nuova sta in `packages/domain` (`spokenGrade`) e nell'API (la scala del tabellone), la web
+la legge. Nessun cambiamento ad autorizzazioni o tenant.
+
+Corretto in questa revisione:
+
+- `ConfirmDialog` (`packages/ui/src/blocks.tsx`): il pulsante di conferma era `disabled` durante
+  l'atto, quindi il focus cadeva sul `body` proprio mentre l'atto partiva (A11Y-7) e restava lì
+  se l'API rifiutava. Ora è solo `aria-disabled` e un `useRef` ignora la seconda pressione anche
+  prima del nuovo render. Test in `packages/ui/src/focus.test.tsx` (mai `disabled`).
+- Avvisi pagoPA (`apps/web/src/app/(app)/segreteria/pagamenti/page.tsx`): stesso difetto su
+  «Conferma» e «Modifica»; ora `aria-disabled`, e «Modifica» non torna al modulo mentre gli avvisi
+  partono.
+- «Approva il verbale» (`apps/web/src/app/(app)/organi/sedute/[id]/page.tsx`): dopo l'approvazione
+  il pulsante spariva e il focus cadeva sul `body` (era nelle cose rimaste aperte). Ora il focus va
+  alla nota «Verbale approvato il …» (`#verbale-approvato`, `tabIndex=-1`).
+- Tabellone (`apps/web/src/app/(app)/classi/[id]/scrutinio/page.tsx`): l'errore della cella è
+  `role="alert"`. Con Invio il focus resta sulla cella e un lettore di schermo non rilegge la
+  descrizione da solo: prima l'errore restava muto.
+- Dettagli del voto (`.grade-facts` in `apps/web/src/app/screens.css`): la colonna delle
+  etichette a 140 px fissi spingeva fuori il valore a 320 px; ora si restringe.
+- Tabellone a 320 px: i testi nascosti nuovi («media », «voto », `.sr-only`, posizione assoluta)
+  uscivano dalla cornice che scorre e allargavano la pagina a 484 px (WCAG 1.4.10). Ora `.wrap`
+  (`Scroll`) in `apps/web/src/app/screens.css` ha `position: relative` e li tiene dentro. Vale
+  per ogni tabella larga della web. L'e2e A11Y-9 ora controlla anche la pagina a 320 px.
+- e2e nuovo in `apps/web/e2e/tastiera.e2e.ts`, «Approva il verbale» chiede conferma: era il
+  controllo della scheda A11Y-10 che mancava. Apre la conferma da tastiera con il focus su
+  «Lascia com’è», verifica con l'API che non cambia niente, poi approva e trova il focus sulla
+  nota. La presidenza sceglie il verbale su carta per la prova e alla fine rimette la scelta della
+  scuola.
+
+Verificato e lasciato com'era:
+
+- A11Y-6, 7, 9, 10, 11: ogni punto dei «Fatto quando» ha il codice e, dove la scheda lo chiede, un
+  e2e che fallirebbe senza la correzione.
+- Il conteggio del riepilogo degli avvisi corrisponde a quello che crea l'API: iscritti alla data
+  per la classe, partecipanti non ritirati per l'uscita.
+- Una prova in più, non salvata nel ramo: a 320 px, in tema chiaro e scuro, axe senza errori su
+  registro, tabellone con l'errore sulla cella, dettagli del voto (il dialogo sta nei 320 px),
+  agenda e andamento della famiglia.
+- e2e girati qui (web su 3450, API su 3451, `registro_test_a11y_register`): `tastiera.e2e.ts`
+  10 su 10, `phone.e2e.ts` e `meeting-connections.e2e.ts` 6 su 6.
+
+Resta aperto o non verificato:
+
+- A11Y-9 punto 1 dice «la scala viene dai parametri della scuola». Oggi la scala la manda l'API
+  (`FINAL_GRADE_SCALE`, da 1 a 10 interi): la web non la scrive, ma la scuola non la sceglie.
+  I voti finali in decimi li fissa la norma; se il collegio vuole restringerli (per esempio da 3
+  a 10), serve un gruppo in `apps/api/src/school-settings/criteria.ts`. È una decisione per l'umano.
+- A 320 px la pagina del registro scorre di lato per `.daystrip-week` (sei giorni da 50 px). Non
+  viene da questo ramo ed è già nella scheda A11Y-4.
+- Colloqui, supplenze, delibere e PEI: lo spostamento del focus non ha un e2e proprio.
+- `admin.e2e.ts`, girato tutto (52 prove): 49 passate. «supplenze: … firmato sul foglio (SUB-7)»
+  fallisce per un problema che c'è già su `main`: `getByRole('link', { name: 'Supplenze' })` trova
+  anche «Supplenze di oggi» del menu (`apps/web/src/components/shell.tsx`, che questo ramo non
+  tocca). Serve `exact: true`. «organi: …» e «calendario e parametri: …» erano scaduti per il
+  carico e sono passati al secondo giro.
+- Avviso di Next 16.4.2 all'avvio di `next dev` (vulnerabilità nota, consiglia l'aggiornamento):
+  come da compito non è aggiornato, da decidere all'integrazione.

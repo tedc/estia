@@ -75,5 +75,7 @@ describe('ConfirmDialog', () => {
     expect(html).toContain('La versione 2 diventa il verbale approvato.');
     expect(html).toContain('Non si torna indietro.');
     expect(html.indexOf('Lascia com’è')).toBeLessThan(html.lastIndexOf('Approva il verbale'));
+    // Never `disabled`: a disabled button would drop the focus to the page while the act runs.
+    expect(html).not.toContain('disabled=""');
   });
 });

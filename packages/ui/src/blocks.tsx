@@ -247,7 +247,8 @@ export function Dialog({
 /**
  * The confirmation of an act that cannot be undone (WCAG 3.3.4): it says what happens, that
  * there is no going back, and offers «Lascia com’è». Focus starts on «Lascia com’è», so an Invio
- * pressed by habit changes nothing; the confirming button is disabled while the act runs.
+ * pressed by habit changes nothing; while the act runs the confirming button keeps the focus
+ * but does nothing (`aria-disabled`), so a second press never repeats it.
  */
 export function ConfirmDialog({
   title,
@@ -265,11 +266,13 @@ export function ConfirmDialog({
   confirm: string;
   cancel?: string;
   danger?: boolean;
-  /** Runs the act; the dialog stays open (and the button disabled) until it ends. */
+  /** Runs the act; the dialog stays open (and the button inert) until it ends. */
   onConfirm: () => Promise<unknown>;
   onClose: () => void;
 }) {
   const [busy, setBusy] = useState(false);
+  // A second press before the first re-renders still finds the act running.
+  const running = useRef(false);
   return (
     <Dialog title={title} onClose={onClose}>
       <div className="form">
@@ -282,14 +285,16 @@ export function ConfirmDialog({
           <button
             type="button"
             className={`btn ${danger ? 'danger' : 'accent'}`}
-            disabled={busy}
+            // Not `disabled`: a disabled button drops the focus to the page while the act runs.
             aria-disabled={busy || undefined}
             onClick={async () => {
-              if (busy) return;
+              if (running.current) return;
+              running.current = true;
               setBusy(true);
               try {
                 await onConfirm();
               } finally {
+                running.current = false;
                 setBusy(false);
               }
             }}

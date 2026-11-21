@@ -662,7 +662,9 @@ function BoardCell({
         onBlur={(e) => void commit(e.currentTarget)}
       />
       {error ? (
-        <span id={errorId} className="cell-error">
+        // `role="alert"`: Invio leaves the focus on the cell, so the reader says the error now
+        // instead of waiting for the description to be read again.
+        <span id={errorId} className="cell-error" role="alert">
           {error}
         </span>
       ) : null}
