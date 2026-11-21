@@ -1,4 +1,4 @@
--- RLS, grants and guard of the accessibility reports (A11Y-16, 0290). A report is never deleted
+-- RLS, grants and guard of the accessibility reports (A11Y-16, 0302). A report is never deleted
 -- nor rewritten: the app inserts it and writes the answer once (who, when, what); a second answer
 -- is refused by the trigger. The school's statement and contact are two columns of schools.
 SELECT registro_enable_tenant_rls('accessibility_reports'::regclass);--> statement-breakpoint

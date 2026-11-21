@@ -37,7 +37,7 @@ Fatto quando:
 
 Fatta sul ramo lane/ord:
 
-1. **Tabella a parte** `grade_judgements` (`gjd_…`, migrazioni `0322` e `0323`, test RLS in
+1. **Tabella a parte** `grade_judgements` (`gjd_…`, migrazioni `0311` e `0312`, test RLS in
    `packages/db/src/rls.test.ts`): `grades` tiene il numero obbligatorio, i giudizi non entrano in
    nessuna media.
 2. **Scala per ordine**: tre valori nuovi delle regole di ORD-3 (`dailyEvaluation`,

@@ -1,5 +1,5 @@
 -- RLS, grants and act protection for the delivery campaigns and their paper deliveries (DOC-4,
--- 0302). A campaign changes only its deadline while open, and is closed or cancelled once (with
+-- 0307). A campaign changes only its deadline while open, and is closed or cancelled once (with
 -- author, time and reason), never deleted; once closed or cancelled it takes no change at all. A
 -- paper delivery is only added, and cancelled once with a reason.
 SELECT registro_enable_tenant_rls(t::regclass)

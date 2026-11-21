@@ -37,7 +37,7 @@ Fatto quando:
 
 ## Fatto (21/11/2026)
 
-1. Migrazioni `0300_doc_3_filled_documents` (generata, rivista) e `0301_doc_3_filled_documents_rls`: `custom` in
+1. Migrazioni `0305_doc_3_filled_documents` (generata, rivista) e `0306_doc_3_filled_documents_rls`: `custom` in
    fondo a `DOCUMENT_KINDS`; su `school_documents` il modello, la versione e l'ambito (chiavi esterne composte: la
    versione è del modello, l'ambito è quello del modello), l'oggetto (`person_id`, `trip_id`, `body_id`,
    `campus_id`, oltre a `teaching_id` e `class_group_id`, ora nullo per gli oggetti che non sono una classe) e le

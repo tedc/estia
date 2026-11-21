@@ -32,7 +32,7 @@ Fatto quando:
 
 ## Fatto (21/11/2026)
 
-1. **Campagna**: `delivery_campaigns` (`dlc`, migrazioni 0302-0303 da rinumerare) con un modello, chi consegna
+1. **Campagna**: `delivery_campaigns` (`dlc`, migrazioni 0307-0308) con un modello, chi consegna
    (`audience`: `teaching_teachers` con le classi scelte, vuoto = tutte quelle del modello, e se si vuole solo
    alcuni docenti; `class_coordinators`; `people`; `project_referents` risponde `scope_not_available` fino a
    DOC-12), una scadenza e l'anno. La crea l'amministrazione (`register.admin`: segreteria e presidenza);

@@ -1,4 +1,4 @@
--- Grants and act protection for the documents filled from a template (DOC-3, 0300). The table
+-- Grants and act protection for the documents filled from a template (DOC-3, 0305). The table
 -- already has RLS (0060). A document is cancelled once, with author, time and reason, while it is
 -- not approved (the trigger of 0060 refuses any change of an approved one); a cancelled document
 -- takes no change of state and no new version; a document is never born from a retired template.

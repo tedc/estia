@@ -288,7 +288,8 @@ export async function relationsTo(
   if (author === ctx.userId) relations.add('author');
   if (hasAnyRole(ctx, PRESIDENZA_ROLES)) relations.add('presidenza');
   if (hasAnyRole(ctx, OFFICE_FILLER_ROLES)) relations.add('office');
-  if (isRecipient(settings.recipients, ctx.roles)) relations.add('recipient');
+  // The roles this session may act in (sign-in method, second factor: SEC-1, SEC-4), not all of them.
+  if (isRecipient(settings.recipients, ctx.effectiveRoles)) relations.add('recipient');
   if (object.teachingId) {
     const [post] = await tx
       .select({ teacherId: teachings.teacherId })

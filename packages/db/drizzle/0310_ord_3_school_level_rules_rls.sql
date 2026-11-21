@@ -1,4 +1,4 @@
--- RLS and grants for what a school changes of the rules of its levels (ORD-3, 0320). A parameter
+-- RLS and grants for what a school changes of the rules of its levels (ORD-3, 0309). A parameter
 -- of the school, not an act: the presidenza writes the row again (UPDATE of the values only),
 -- every change is in audit_log, the row is never deleted (null columns go back to the default).
 SELECT registro_enable_tenant_rls('school_level_rules'::regclass);--> statement-breakpoint
