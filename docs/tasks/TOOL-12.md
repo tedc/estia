@@ -1,7 +1,8 @@
 # TOOL-12 — Un solo giro del cruscotto delle supplenze: l'API chiama `coverDay()`
 
-- Priorità: P2
+- Priorità: P1 (un solo motore per il cruscotto del registro e lo strumento: decisione 2026-11-21)
 - Area: Strumenti separati › Supplenze
+- Modo: entrambi (il cruscotto del registro e lo strumento da solo con lo stesso motore)
 - Livello: difficile
 - Chi: —
 - File: `packages/domain/src/cover-day.ts`, `CoverService.dashboardIn` in `apps/api/src/cover/cover.service.ts`
