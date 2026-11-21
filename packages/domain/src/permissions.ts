@@ -73,6 +73,12 @@ export const CAPABILITIES = [
    * (SEC-7). Running the records (`register.admin`) reads every class but does not write in it.
    */
   'register.override',
+  /**
+   * Consult the register of actions (`audit_log`) and the sign-in events of the school's people
+   * (SEC-11): the presidenza, who answers for the school's data. Read only, and every
+   * consultation is itself recorded.
+   */
+  'audit.read',
 ] as const;
 export type Capability = (typeof CAPABILITIES)[number];
 
@@ -124,6 +130,7 @@ const GRANTS: Record<Capability, readonly Role[]> = {
   'compensation.manage': ['principal', 'dsga'],
   'appointments.issue': ['principal'],
   'register.override': PRESIDENZA,
+  'audit.read': PRESIDENZA,
 };
 
 /**

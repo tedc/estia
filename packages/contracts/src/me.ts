@@ -101,6 +101,7 @@ export const CAPABILITIES = [
   'compensation.manage',
   'appointments.issue',
   'register.override',
+  'audit.read',
 ] as const;
 
 /** What this session may do in the school, from its effective roles. */

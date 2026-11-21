@@ -18,7 +18,8 @@
     "site:check": "node scripts/check-site.mjs",
     "docker:check": "node scripts/check-dockerfiles.mjs",
     "publiccode:check": "node scripts/check-publiccode.mjs",
-    "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm layers && pnpm docs:check && pnpm site:check && pnpm docker:check && pnpm publiccode:check",
+    "special-reads:check": "node scripts/check-special-reads.mjs",
+    "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm layers && pnpm docs:check && pnpm site:check && pnpm docker:check && pnpm publiccode:check && pnpm special-reads:check",
     "prepare": "git config core.hooksPath .githooks || true"
   },
   "devDependencies": {

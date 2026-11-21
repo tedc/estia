@@ -136,8 +136,14 @@ export class DisciplineService {
     });
   }
 
+  /** Disciplinary measures are special-category data: every read is traced (SEC-10). */
   forStudent(ctx: SchoolContext, studentId: string): Promise<DisciplinaryMeasure[]> {
-    return this.actions.read(ctx, async (tx) => {
+    const refusal = {
+      action: 'disciplinary_measure.read_refused',
+      targetId: studentId,
+      details: { studentId },
+    };
+    return this.actions.recordedRead(ctx, refusal, async (tx) => {
       await specialRelation(tx, ctx, studentId, todayInItaly());
       const rows = await tx
         .select()
@@ -155,7 +161,7 @@ export class DisciplineService {
               ),
             )
         : [];
-      return rows.map((r) => ({
+      const result = rows.map((r) => ({
         id: r.id,
         studentId: r.studentId,
         body: r.body,
@@ -169,6 +175,14 @@ export class DisciplineService {
         recordedBy: r.recordedBy,
         cancellation: cancellationOf(r),
       }));
+      return {
+        result,
+        record: {
+          action: 'disciplinary_measure.read',
+          targetId: studentId,
+          details: { studentId, count: result.length },
+        },
+      };
     });
   }
 
@@ -321,7 +335,8 @@ export class DisciplineService {
 
   /** The appeals of a measure: who may see the measure. */
   appeals(ctx: SchoolContext, measureId: string): Promise<Appeal[]> {
-    return this.actions.read(ctx, async (tx) => {
+    const refusal = { action: 'disciplinary_appeal.read_refused', targetId: measureId };
+    return this.actions.recordedRead(ctx, refusal, async (tx) => {
       const measure = await this.measure(tx, measureId);
       await specialRelation(tx, ctx, measure.studentId, todayInItaly());
       const rows = await tx
@@ -329,7 +344,7 @@ export class DisciplineService {
         .from(disciplinaryAppeals)
         .where(eq(disciplinaryAppeals.measureId, measureId))
         .orderBy(asc(disciplinaryAppeals.filedOn));
-      return rows.map((r) => ({
+      const result = rows.map((r) => ({
         id: r.id,
         measureId: r.measureId,
         filedOn: r.filedOn,
@@ -342,6 +357,14 @@ export class DisciplineService {
         decisionReason: r.decisionReason,
         cancellation: cancellationOf(r),
       }));
+      return {
+        result,
+        record: {
+          action: 'disciplinary_appeal.read',
+          targetId: measureId,
+          details: { studentId: measure.studentId, count: result.length },
+        },
+      };
     });
   }
 

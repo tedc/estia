@@ -78,6 +78,20 @@ export class SchoolActions {
   }
 
   /**
+   * A read of special-category data (GDPR art. 9: plans, health, discipline, religion and
+   * exemptions): the read leaves a row in `audit_log` in its own transaction, without the
+   * content (ids, counts, `studentId`), and a refusal leaves `refusal` (SEC-10). Never
+   * `read` around `specialRelation()`: `scripts/check-special-reads.mjs` fails the check.
+   */
+  recordedRead<T>(
+    context: SchoolContext,
+    refusal: ActionRecord,
+    work: (tx: TenantTransaction) => Promise<{ result: T; record: ActionRecord }>,
+  ): Promise<T> {
+    return this.recordingRefusal(context, refusal, () => this.write(context, work));
+  }
+
+  /**
    * A write done by the system for a school, not by a person (a signed callback of the payment
    * partner): audited with `actorKind: 'system'` and no actor.
    */

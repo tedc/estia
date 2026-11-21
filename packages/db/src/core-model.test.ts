@@ -53,6 +53,7 @@ import { withTenant } from './tenant';
 
 // Tables that hold no school data and need no school_id policy.
 const GLOBAL_TABLES = [
+  'access_log',
   'auth_accounts',
   'auth_rate_limits',
   'auth_sessions',

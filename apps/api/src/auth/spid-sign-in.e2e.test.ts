@@ -1,7 +1,7 @@
 import { randomInt } from 'node:crypto';
-import { auditLog, authAccounts, authSessions, memberships, users } from '@registro/db';
+import { accessLog, auditLog, authAccounts, authSessions, memberships, users } from '@registro/db';
 import { newId } from '@registro/domain';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, isNull } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { startFakeOidc } from '../../test/fake-oidc';
 import {
@@ -231,6 +231,24 @@ describe.skipIf(!HAS_TEST_DATABASE)('signing in with SPID through OIDC', () => {
         ),
       );
     expect(unlinked?.details).toMatchObject({ reason: 'tax_code_of_another_person' });
+  });
+
+  it('leaves the identity linked, the access and the refusal in access_log (SEC-11)', async () => {
+    const mine = await h.owner.db
+      .select({ event: accessLog.event, method: accessLog.method })
+      .from(accessLog)
+      .where(eq(accessLog.userId, mother.id));
+    expect(mine).toEqual(
+      expect.arrayContaining([
+        { event: 'identity_linked', method: 'spid' },
+        { event: 'sign_in', method: 'spid' },
+      ]),
+    );
+    const refused = await h.owner.db
+      .select({ method: accessLog.method })
+      .from(accessLog)
+      .where(and(eq(accessLog.event, 'sign_in_failed'), isNull(accessLog.userId)));
+    expect(refused.map((r) => r.method)).toContain('spid');
   });
 
   it('refuses a code replayed after the provider spent it', async () => {

@@ -508,10 +508,14 @@ export class TextbooksService {
       if (!row) throw notFound('motivation_not_found', 'Delibera motivata inesistente.');
       if (row.cancelledAt)
         throw unprocessable('already_cancelled', 'La delibera motivata è già annullata.');
-      await tx
+      // Two annulments at once both pass the check above: the second changes no row (SEC-15).
+      const done = await tx
         .update(textbookCapMotivations)
         .set(cancellationBy(ctx, input.reason))
-        .where(eq(textbookCapMotivations.id, id));
+        .where(and(eq(textbookCapMotivations.id, id), isNull(textbookCapMotivations.cancelledAt)))
+        .returning({ id: textbookCapMotivations.id });
+      if (done.length === 0)
+        throw unprocessable('already_cancelled', 'La delibera motivata è già annullata.');
       return {
         result: { id },
         record: { action: 'textbook.cap_motivation_cancel', targetId: id, details: input },

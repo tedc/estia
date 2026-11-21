@@ -3,6 +3,33 @@
 // Registro API 0.0.0-dev
 
 export interface Paths {
+  '/access-log': {
+    get: {
+      operationId: 'AuditLogController_access';
+      path: Record<string, never>;
+      query: {
+        limit?: number;
+        cursor?: string;
+        from?: string;
+        to?: string;
+        userId?: string;
+        event?: 'sign_in' | 'sign_in_failed' | 'identity_linked' | 'password_set' | 'password_link_requested' | 'sign_out';
+      };
+      body: never;
+      response: {
+        items: Array<{
+          id: string;
+          occurredAt: string;
+          userId: string | null;
+          userName: string | null;
+          event: string;
+          method: string | null;
+          ipAddress: string | null;
+        }>;
+        nextCursor: string | null;
+      };
+    };
+  };
   '/albo/deliberations/{id}': {
     post: {
       operationId: 'AlboController_publishDeliberation';
@@ -715,6 +742,36 @@ export interface Paths {
         reason: string;
       };
       response: unknown;
+    };
+  };
+  '/audit-log': {
+    get: {
+      operationId: 'AuditLogController_list';
+      path: Record<string, never>;
+      query: {
+        limit?: number;
+        cursor?: string;
+        from?: string;
+        to?: string;
+        studentId?: string;
+        actorId?: string;
+        action?: string;
+      };
+      body: never;
+      response: {
+        items: Array<{
+          id: string;
+          occurredAt: string;
+          actorKind: string;
+          actorId: string | null;
+          actorName: string | null;
+          action: string;
+          targetId: string | null;
+          studentId: string | null;
+          details: Record<string, unknown>;
+        }>;
+        nextCursor: string | null;
+      };
     };
   };
   '/availability-types': {
@@ -6267,7 +6324,7 @@ export interface Paths {
       response: {
         schoolId: string;
         effectiveRoles: Array<'principal' | 'vice_principal' | 'teacher' | 'class_coordinator' | 'secretary' | 'guardian' | 'student' | 'ds_collaborator' | 'dsga' | 'admin_assistant_students' | 'admin_assistant_staff' | 'technical_assistant' | 'school_assistant' | 'digital_animator' | 'civics_referent' | 'inclusion_referent' | 'pcto_referent' | (string & {})>;
-        capabilities: Array<'register.admin' | 'register.read' | 'staff.admin' | 'presidenza' | 'teaching' | 'staff.member' | 'civics.overview' | 'circulars.draft' | 'circulars.sign' | 'plans.deadlines' | 'protocol.register' | 'protocol.cancel' | 'albo.publish' | 'albo.cancel' | 'staff_requests.decide_teachers' | 'staff_requests.decide_ata' | 'payments.manage' | 'students.special' | 'pcto.overview' | 'compensation.manage' | 'appointments.issue' | 'register.override' | (string & {})>;
+        capabilities: Array<'register.admin' | 'register.read' | 'staff.admin' | 'presidenza' | 'teaching' | 'staff.member' | 'civics.overview' | 'circulars.draft' | 'circulars.sign' | 'plans.deadlines' | 'protocol.register' | 'protocol.cancel' | 'albo.publish' | 'albo.cancel' | 'staff_requests.decide_teachers' | 'staff_requests.decide_ata' | 'payments.manage' | 'students.special' | 'pcto.overview' | 'compensation.manage' | 'appointments.issue' | 'register.override' | 'audit.read' | (string & {})>;
       };
     };
   };

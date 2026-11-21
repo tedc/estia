@@ -415,6 +415,9 @@ function navigation(session: Session, todo: number | null): NavGroup[] {
       ? [{ href: '/segreteria/convocazioni', label: 'Graduatorie e convocazioni' }]
       : []),
     ...(any('staff.admin') ? [{ href: '/segreteria/mad', label: 'Messe a disposizione' }] : []),
+    ...(any('audit.read')
+      ? [{ href: '/segreteria/registro-azioni', label: 'Registro delle azioni' }]
+      : []),
   ];
   if (admin.length > 0) groups.push({ title: 'Amministrazione', items: admin });
   if (can.member) {

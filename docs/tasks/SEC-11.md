@@ -28,3 +28,30 @@ Fatto quando:
 4. Gli hook di Better Auth registrano: accesso riuscito e fallito (hash dell'email, indirizzo, metodo),
    collegamento di un'identità, password impostata, sessione chiusa.
 5. Una schermata della segreteria, accessibile, per consultarlo.
+
+Fatto il 20/11:
+
+1. `GET /audit-log` (`apps/api/src/audit-log/`), capacità nuova `audit.read` (presidenza), filtri
+   `studentId`, `action` (prefisso, con `starts_with`), `actorId`, `from`/`to` (giorni italiani),
+   pagine con `limit` e `cursor`. Anche `GET /access-log` per gli accessi.
+2. Ogni consultazione lascia `audit_log.read` o `access_log.read` con i filtri; un rifiuto lascia
+   `…_refused`.
+3. «Chi ha letto i dati di questo studente»: `studentId` cerca `target_id` e
+   `details->>'studentId'`, con indici nuovi su `audit_log` (scuola + destinatario, scuola +
+   studente, scuola + autore), migrazione `0297_sec_11_access_log`.
+4. Tabella `access_log` (`0297`, RLS e permessi in `0298_sec_11_access_log_rls`): gli hook di
+   Better Auth scrivono accesso riuscito e fallito (HMAC dell'email, indirizzo di Fastify, metodo),
+   identità SPID/CIE collegata, password impostata o cambiata, link per la password chiesto,
+   sessione chiusa (`apps/api/src/auth/access-log.ts`).
+5. Schermata `/segreteria/registro-azioni` (voce «Registro delle azioni» per `audit.read`), con
+   e2e e `expectAccessible` (`apps/web/e2e/audit-log.e2e.ts`).
+
+Revisione del 20/11: la policy di `access_log` mostra a una scuola le righe di una persona solo
+nei giorni (italiani) in cui la sua appartenenza era valida (prima la scuola vedeva anche gli
+accessi di un supplente dopo il suo passaggio a un'altra scuola); test in `packages/db/src/rls.test.ts`.
+Chi ha appartenenze in due scuole nello stesso periodo resta visto da entrambe: l'accesso non sa
+ancora per quale scuola si entra.
+
+Resta all'umano: il DPO non ha un ruolo nel registro (oggi lo vede solo la presidenza): aggiungere
+un ruolo `dpo` è una scelta di architettura (valore nuovo dell'enum `role`, con le sue capacità);
+i tempi di conservazione di `access_log` e `audit_log` vanno decisi con il DPO (SEC-21).

@@ -24,3 +24,9 @@ Fatto quando:
 2. `rls.test.ts` prova che togliere o riscrivere l'annullamento è rifiutato.
 3. Un test generico: ogni tabella con `cancelled_at` e permesso di aggiornarlo ha il trigger.
 4. L'`UPDATE` di annullamento ha anche `cancelled_at IS NULL` nella condizione.
+
+Fatto il 20/11: migrazione `0296_sec_15_textbook_cap_motivations_guard` (solo il trigger
+`guard_cancellation`); in `packages/db/src/rls.test.ts` togliere o riscrivere l'annullamento è
+rifiutato, e un test generico fa fallire ogni tabella con il permesso di aggiornare `cancelled_at`
+e senza `registro_guard_cancellation`; `cancelCapMotivation` aggiorna solo con
+`cancelled_at IS NULL` e il secondo di due annullamenti insieme riceve `422 already_cancelled`.

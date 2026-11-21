@@ -67,7 +67,8 @@ su carta (solo dove la scuola usa la carta) o non ancora.
 | `notes`             | `nte`    | nota disciplinare o didattica (`kind`), con la categoria della scuola (`category_id`, vuota per le note dell'8/11 e prima); senza studenti collegati vale per la classe |
 | `note_categories`   | `nct`    | categoria di nota decisa dalla scuola (merito, compiti o materiale mancanti, solo informativa, …): tipo di base, se conta come disciplinare, se è visibile alle famiglie in partenza, posto nell'ordine; si cambia, si riordina, si mette fuori uso, non si cancella |
 | `note_students`     | —        | studenti a cui si riferisce una nota                                 |
-| `audit_log`         | `aud`    | chi ha fatto cosa, persona, agente o sistema; solo in aggiunta      |
+| `audit_log`         | `aud`    | chi ha fatto cosa, persona, agente o sistema; solo in aggiunta. Anche ogni lettura di dati particolari, senza contenuto e con `details.studentId` (SEC-10); la presidenza lo consulta con `GET /audit-log`, per studente, prefisso dell'azione, autore e giorni (SEC-11) |
+| `access_log`        | `ace`    | accessi al registro (SEC-11): riusciti e falliti, identità SPID/CIE collegate, password impostate, link chiesti, uscite; metodo, indirizzo, HMAC dell'email, mai l'email; globale come `users`, scritto solo da `registro_auth` e solo in aggiunta; una scuola vede le righe delle sue persone, solo nei giorni della loro appartenenza. Conservazione da decidere con il DPO (SEC-21) |
 
 ## Moduli del 20/10/2026
 

@@ -328,7 +328,12 @@ export class PlanCycleService {
 
   /** The tutors of a student, annulled ones included: whoever may see the student. */
   tutors(ctx: SchoolContext, studentId: string): Promise<PfiTutor[]> {
-    return this.actions.read(ctx, async (tx) => {
+    const refusal = {
+      action: 'pfi_tutor.list_refused',
+      targetId: studentId,
+      details: { studentId },
+    };
+    return this.actions.recordedRead(ctx, refusal, async (tx) => {
       await specialRelation(tx, ctx, studentId, todayInItaly());
       const teacher = alias(users, 'teacher');
       const rows = await tx
@@ -337,7 +342,7 @@ export class PlanCycleService {
         .innerJoin(teacher, eq(teacher.id, pfiTutors.teacherId))
         .where(eq(pfiTutors.studentId, studentId))
         .orderBy(asc(pfiTutors.createdAt));
-      return rows.map(({ t, teacherName }) => ({
+      const result = rows.map(({ t, teacherName }) => ({
         id: t.id,
         studentId: t.studentId,
         schoolYearId: t.schoolYearId,
@@ -347,6 +352,14 @@ export class PlanCycleService {
         appointedAt: t.createdAt.toISOString(),
         cancellation: cancellationOf(t),
       }));
+      return {
+        result,
+        record: {
+          action: 'pfi_tutor.list',
+          targetId: studentId,
+          details: { studentId, count: result.length },
+        },
+      };
     });
   }
 
@@ -425,8 +438,14 @@ export class PlanCycleService {
     });
   }
 
+  /** Read through `recordedRead`: the basis is health data (L.104, DSA), every read is traced. */
   needs(ctx: SchoolContext, studentId: string): Promise<PlanNeed[]> {
-    return this.actions.read(ctx, async (tx) => {
+    const refusal = {
+      action: 'plan_need.read_refused',
+      targetId: studentId,
+      details: { studentId },
+    };
+    return this.actions.recordedRead(ctx, refusal, async (tx) => {
       const relation = await specialRelation(tx, ctx, studentId, todayInItaly());
       if (relation !== 'admin' && relation !== 'teacher')
         throw forbidden('plan_access_denied', 'Questo dato è riservato.');
@@ -435,7 +454,7 @@ export class PlanCycleService {
         .from(studentPlanNeeds)
         .where(eq(studentPlanNeeds.studentId, studentId))
         .orderBy(asc(studentPlanNeeds.recordedOn));
-      return rows.map((r) => ({
+      const result = rows.map((r) => ({
         id: r.id,
         studentId: r.studentId,
         kind: r.kind as 'pei' | 'pdp',
@@ -443,6 +462,15 @@ export class PlanCycleService {
         recordedOn: r.recordedOn,
         cancellation: cancellationOf(r),
       }));
+      // Without the basis: the row says who read, not what.
+      return {
+        result,
+        record: {
+          action: 'plan_need.read',
+          targetId: studentId,
+          details: { studentId, count: result.length },
+        },
+      };
     });
   }
 

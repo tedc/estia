@@ -27,3 +27,22 @@ Fatto quando:
    con `studentId` nei dettagli.
 2. I rifiuti sono registrati come per le note sanitarie (`recordingRefusal`).
 3. Un controllo in `scripts/` fa fallire `pnpm check` se `specialRelation()` sta dentro `actions.read`.
+
+Fatto il 20/11: `actions.recordedRead()` (`apps/api/src/common/actions.ts`) è la lettura
+registrata, con i rifiuti (`recordingRefusal`). Passano da lì i bisogni dei piani
+(`plan_need.read`), i provvedimenti (`disciplinary_measure.read`), i ricorsi
+(`disciplinary_appeal.read`), le prese visione e le consegne dei provvedimenti
+(`discipline_acknowledgement.read`), gli esoneri (`exemption.read`), i tutor del PFI
+(`pfi_tutor.list`), l'elenco degli allegati di piani, consegne e ricorsi (`attachment.list`), con i
+rifiuti `…_refused`; anche lo scaricamento di un allegato rifiutato lascia
+`attachment.download_refused`. Ogni riga ha `details.studentId` e mai il contenuto (base, testo,
+tipo di esonero); `health_note.read` e `student_plan.list` hanno ora anche `studentId`. Controllo
+`scripts/check-special-reads.mjs` (`pnpm special-reads:check`, dentro `pnpm check`, con i suoi
+test); e2e `apps/api/src/student-plans/special-reads.e2e.test.ts`.
+
+Revisione del 20/11: anche le misure in vigore dei piani (`GET /students/:id/plan-measures`,
+`student_plan.measures_read`) registrano il rifiuto (`student_plan.measures_read_refused`) e
+`studentId`; il controllo segnala anche le funzioni dello stesso file che arrivano a
+`specialRelation()` (`private relation(…)`, e i loro involucri) e `actions\n.read(`. Non vede un
+involucro importato da un altro file (`requireOwnerAccess` degli allegati, coperto a mano con
+`SPECIAL_OWNER_KINDS`).

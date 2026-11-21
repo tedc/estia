@@ -9,7 +9,10 @@ qui sono vincoli di codice, non buone intenzioni. Riferimenti: `docs/compliance/
 - **Minimizzazione**: ogni endpoint restituisce solo i campi che servono a quel ruolo.
 - **Mai dati personali nei log**: id sì, nomi, email, voti e testi liberi no.
 - **Dati particolari** (PEI, PDP, certificazioni) in tabelle separate, con accesso ristretto e
-  audit di ogni lettura.
+  audit di ogni lettura. In pratica: chi legge passa da `actions.recordedRead()`
+  (`apps/api/src/common/actions.ts`), che scrive una riga senza contenuto (`studentId`, conteggi)
+  e registra anche i rifiuti; `specialRelation()` dentro `actions.read()` fa fallire `pnpm check`
+  (`scripts/check-special-reads.mjs`). La presidenza consulta le righe con `GET /audit-log`.
 - **Conservazione**: ogni tabella ha una durata di conservazione documentata in `docs/data-model.md`.
 
 ## Modelli AI (quando arriveranno)

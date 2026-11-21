@@ -61,6 +61,50 @@ import { decisionGroundOf } from '../staff-requests/decider';
 
 export type OwnerAccess = 'read' | 'write';
 
+/**
+ * The owners whose files are special-category data (GDPR art. 9): plans, the receipts and the
+ * appeals of disciplinary measures. Listing their files leaves a row in audit_log (SEC-10).
+ */
+export const SPECIAL_OWNER_KINDS: ReadonlySet<AttachmentOwnerKind> = new Set([
+  'student_plan',
+  'disciplinary_measure_delivery',
+  'disciplinary_appeal',
+]);
+
+/** The student a special owner is about, for the audit row; null for any other owner. */
+export async function specialOwnerStudent(
+  tx: TenantTransaction,
+  kind: AttachmentOwnerKind,
+  ownerId: string,
+): Promise<string | null> {
+  const rows =
+    kind === 'student_plan'
+      ? await tx
+          .select({ studentId: studentPlans.studentId })
+          .from(studentPlans)
+          .where(eq(studentPlans.id, ownerId))
+      : kind === 'disciplinary_measure_delivery'
+        ? await tx
+            .select({ studentId: disciplinaryMeasures.studentId })
+            .from(disciplinaryMeasureDeliveries)
+            .innerJoin(
+              disciplinaryMeasures,
+              eq(disciplinaryMeasures.id, disciplinaryMeasureDeliveries.measureId),
+            )
+            .where(eq(disciplinaryMeasureDeliveries.id, ownerId))
+        : kind === 'disciplinary_appeal'
+          ? await tx
+              .select({ studentId: disciplinaryMeasures.studentId })
+              .from(disciplinaryAppeals)
+              .innerJoin(
+                disciplinaryMeasures,
+                eq(disciplinaryMeasures.id, disciplinaryAppeals.measureId),
+              )
+              .where(eq(disciplinaryAppeals.id, ownerId))
+          : [];
+  return rows[0]?.studentId ?? null;
+}
+
 const missing = () => notFound('attachment_owner_not_found', 'L’atto a cui allegare non esiste.');
 const denied = () =>
   forbidden('attachment_access_denied', 'Non puoi vedere o allegare a questo atto.');

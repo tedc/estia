@@ -39,6 +39,7 @@ le capacità della sessione nella scuola dell'header `X-School-Id`, calcolate da
 | `civics.overview` | monte ore di Educazione civica di tutte le classi (solo i totali)         |
 | `students.special` | dati particolari (PEI, PDP, PFI e GLO, salute, provvedimenti, religione, esoneri): presidenza, segreteria, ufficio alunni; mai il DSGA |
 | `register.override` | scrivere nel registro di ogni classe (voti, note, verifiche, lezioni), annullare gli atti degli altri, deroghe, presiedere ogni consiglio: solo la presidenza (SEC-7) |
+| `audit.read`      | consultare il registro delle azioni (`GET /audit-log`) e gli accessi delle persone della scuola (`GET /access-log`): la presidenza; ogni consultazione resta in `audit_log` |
 
 | Ruolo                                  | Valore                     | Capacità                                                         |
 |----------------------------------------|----------------------------|------------------------------------------------------------------|
@@ -135,6 +136,22 @@ Nell'importazione del rilevatore le righe di chi importa restano fuori, fra gli 
   password), e non può chiudere fuori la sessione con cui la presidenza sta operando
   (`422 locks_yourself_out`). `GET /me` mostra i ruoli effettivi con le regole di ogni scuola
   (metodo e secondo fattore), come li applica `SchoolContextGuard`.
+- **Registro degli accessi** (SEC-11, `apps/api/src/auth/access-log.ts`): gli hook di Better Auth
+  scrivono in `access_log`, con la connessione `registro_auth` e solo in aggiunta, gli accessi
+  riusciti (`sign_in`, con il metodo; con il secondo fattore quando entra il codice) e falliti
+  (`sign_in_failed`: password, codice del secondo fattore, SPID/CIE), le
+  identità SPID o CIE collegate (`identity_linked`), le password scelte dal link o cambiate
+  (`password_set`), i link per la password chiesti (`password_link_requested`) e le uscite
+  (`sign_out`, anche la revoca di una sessione; non la scadenza). Mai l'email in chiaro: un
+  HMAC-SHA256 con `AUTH_SECRET` (cambiare il segreto rompe il legame tra righe vecchie e nuove).
+  L'indirizzo è quello che Fastify ricava (`request.ip`, secondo `TRUST_PROXY`), passato a Better
+  Auth nell'intestazione interna `x-registro-client-ip`; quella mandata dal client viene tolta.
+  Una scrittura fallita finisce nel log senza dati personali e non blocca l'accesso. La presidenza
+  vede, con `GET /access-log`, solo le righe delle persone con un'appartenenza alla propria scuola
+  valida nel giorno (italiano) dell'evento (policy RLS): mai gli accessi di chi è arrivato dopo o se
+  n'è andato, per esempio un supplente passato a un'altra scuola. Chi ha appartenenze in due scuole
+  nello stesso periodo è visto da entrambe, perché l'accesso avviene prima di scegliere la scuola.
+  I tentativi su un'email di nessuno restano fuori da ogni scuola.
 - **La sessione sta solo nel cookie** (`better-auth.session_token`, `HttpOnly`, `Secure` in
   produzione): l'API toglie ogni `token` dai corpi JSON di `/api/auth/*`, a qualsiasi profondità,
   anche dentro gli elenchi (`withoutSessionToken` in `apps/api/src/auth/routes.ts`). Un client che

@@ -190,6 +190,7 @@ export const ID_PREFIXES = {
   coverSupervision: 'cvg',
   // The authenticator app of a person (SEC-4): Better Auth's two-factor plugin.
   authTwoFactor: 'tfa',
+  accessEvent: 'ace',
 } as const;
 
 export type IdEntity = keyof typeof ID_PREFIXES;

@@ -20,13 +20,14 @@ import {
 } from '@registro/domain';
 import { APIError, betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
-import { createAuthMiddleware, getSessionFromCtx } from 'better-auth/api';
+import { createAuthMiddleware, getSessionFromCtx, isAPIError } from 'better-auth/api';
 import { verifyPassword } from 'better-auth/crypto';
 import { genericOAuth } from 'better-auth/plugins/generic-oauth';
 import { twoFactor } from 'better-auth/plugins/two-factor';
 import { and, eq, gt, isNotNull } from 'drizzle-orm';
 import type { JsonLogger } from '../common/logger';
 import type { AppConfig } from '../config';
+import { accessRecorder, clientIpOf } from './access-log';
 import { matchIdentity } from './identity';
 import { databaseRateLimitStorage } from './rate-limit-storage';
 
@@ -134,6 +135,9 @@ export function createAuth(
       });
     }
   };
+  const access = accessRecorder(authDb, config.AUTH_SECRET, logger);
+  // The person whose reset link is being spent: the verification is gone after the reset.
+  const resetting = new Map<string, string>();
   return betterAuth({
     appName: TOTP_ISSUER,
     // The library's messages only, never its arguments (queries, users, tokens).
@@ -241,6 +245,14 @@ export function createAuth(
     },
     hooks: {
       before: createAuthMiddleware(async (ctx) => {
+        // The person whose reset link is being spent, for access_log (SEC-11).
+        const token = ctx.body?.token ?? ctx.query?.token;
+        if (ctx.path === '/reset-password' && typeof token === 'string') {
+          const found = await ctx.context.internalAdapter.findVerificationValue(
+            `reset-password:${token}`,
+          );
+          if (found?.value) resetting.set(token, found.value);
+        }
         if (ctx.path === '/sign-in/email') await refuseInvalidatedPassword(authDb, ctx.body);
         const change = SECOND_FACTOR_CHANGES[ctx.path];
         if (change)
@@ -250,6 +262,43 @@ export function createAuth(
           return { context: { body: { ...ctx.body, trustDevice: false } } };
       }),
       after: createAuthMiddleware(async (ctx) => {
+        // What the database hooks do not see (SEC-11): refusals, the password chosen or asked.
+        const failed = isAPIError(ctx.context.returned);
+        const ipAddress = clientIpOf(ctx);
+        if ((ctx.path === '/sign-in/email' || SECOND_FACTOR_PATHS.has(ctx.path)) && failed) {
+          await access.record({
+            event: 'sign_in_failed',
+            userId: await access.userIdOf(ctx.body?.email),
+            method: 'password',
+            email: typeof ctx.body?.email === 'string' ? ctx.body.email : null,
+            ipAddress,
+          });
+        } else if (ctx.path.includes('/callback/') && !ctx.context.newSession) {
+          const provider = ctx.params?.id ?? ctx.params?.providerId;
+          await access.record({
+            event: 'sign_in_failed',
+            userId: null,
+            method: provider === 'spid' || provider === 'cie' ? provider : null,
+            ipAddress,
+          });
+        } else if (ctx.path === '/reset-password') {
+          const token = ctx.body?.token ?? ctx.query?.token;
+          const userId = typeof token === 'string' ? resetting.get(token) : undefined;
+          if (typeof token === 'string') resetting.delete(token);
+          if (!failed && userId)
+            await access.record({ event: 'password_set', userId, method: 'password', ipAddress });
+        } else if (ctx.path === '/change-password' && !failed) {
+          const userId = ctx.context.session?.user.id ?? null;
+          await access.record({ event: 'password_set', userId, method: 'password', ipAddress });
+        } else if (ctx.path === '/request-password-reset') {
+          await access.record({
+            event: 'password_link_requested',
+            userId: await access.userIdOf(ctx.body?.email),
+            method: 'password',
+            email: typeof ctx.body?.email === 'string' ? ctx.body.email : null,
+            ipAddress,
+          });
+        }
         if (ctx.context.returned instanceof Error) return;
         // A password changed by the person (from a SPID or CIE session, typing the old one): a
         // password an office had chosen is theirs no more, so its mark goes (SEC-2).
@@ -277,6 +326,30 @@ export function createAuth(
           after: async (session, context) => {
             if (context?.path === '/two-factor/verify-backup-code')
               await record({ userId: session.userId, action: 'second_factor.backup_code_use' });
+            // Every session opened is an access (SEC-11): password, SPID or CIE. A password sign-in
+            // of a person with the app opens no session yet (the plugin drops it): the access is
+            // the session the code opens.
+            if (context?.path === '/sign-in/email' && (await hasTwoFactor(authDb, session.userId)))
+              return;
+            await access.record({
+              event: 'sign_in',
+              userId: session.userId,
+              method: methodOf(session.signInMethod),
+              ipAddress: clientIpOf(context),
+            });
+          },
+        },
+        delete: {
+          // Closed by the person (sign-out, revoking a session); not the expiry of an old one.
+          after: async (session, context) => {
+            const path = context?.path ?? '';
+            if (path !== '/sign-out' && !path.startsWith('/revoke')) return;
+            await access.record({
+              event: 'sign_out',
+              userId: session.userId,
+              method: methodOf(session.signInMethod),
+              ipAddress: clientIpOf(context),
+            });
           },
         },
       },
@@ -318,13 +391,20 @@ export function createAuth(
                 details: { provider: account.providerId, reason: 'replaced' },
               });
           },
-          after: async (account) => {
-            if (IDENTITY_PROVIDERS.includes(account.providerId))
-              await record({
-                userId: account.userId,
-                action: 'identity.link',
-                details: { provider: account.providerId },
-              });
+          after: async (account, context) => {
+            if (!IDENTITY_PROVIDERS.includes(account.providerId)) return;
+            await record({
+              userId: account.userId,
+              action: 'identity.link',
+              details: { provider: account.providerId },
+            });
+            // A SPID or CIE identity tied to a person the school registered (SEC-11).
+            await access.record({
+              event: 'identity_linked',
+              userId: account.userId,
+              method: account.providerId === 'cie' ? 'cie' : 'spid',
+              ipAddress: clientIpOf(context),
+            });
           },
         },
       },
@@ -346,6 +426,10 @@ const SECOND_FACTOR_BY_PATH: Record<string, SecondFactor> = {
   '/two-factor/verify-totp': 'totp',
   '/two-factor/verify-backup-code': 'backup_code',
 };
+
+function methodOf(value: unknown): SignInMethod | null {
+  return isSignInMethod(value) ? value : null;
+}
 
 /**
  * How this session proved who the person is: the method, and the second factor after a
@@ -415,6 +499,15 @@ async function refuseWeakSecondFactorChange(
         ? 'Per attivare l’app con la sola password serve prima un collegamento che arriva alla tua email: chiedilo da questa pagina (o alla segreteria), oppure entra con SPID o CIE.'
         : 'Questa sessione è entrata senza il codice dell’app: esci e rientra con il codice, oppure entra con SPID o CIE.',
   });
+}
+
+/** Whether the person has an authenticator app on: their password sign-in waits for the code. */
+async function hasTwoFactor(authDb: Database, userId: string): Promise<boolean> {
+  const [row] = await authDb
+    .select({ on: users.twoFactorEnabled })
+    .from(users)
+    .where(eq(users.id, userId));
+  return row?.on === true;
 }
 
 async function hasEnrollmentLink(authDb: Database, userId: string): Promise<boolean> {
