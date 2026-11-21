@@ -13,12 +13,13 @@ import { z } from 'zod';
 import { Loading } from '@/components/ui';
 import { ApiRequestError, api, messageOf } from '@/lib/api';
 import { ROLE_LABELS } from '@/lib/format';
+import { returnTo } from '@/lib/return-to';
 import { abilitiesOf, homeOf } from '@/lib/roles';
 import { saveSchoolId } from '@/lib/school';
 
 /**
  * School picker. With exactly one usable school and no invitation it goes straight to the
- * person's home. A school that added a person with an account elsewhere waits for their answer
+ * person's home, or to the page that sent here (`?dopo=`). A school that added a person with an account elsewhere waits for their answer
  * (SEC-8): the invitations come first.
  */
 export default function HomePage() {
@@ -27,6 +28,13 @@ export default function HomePage() {
   const [invitations, setInvitations] = useState<Invitation[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+
+  /** Where to go once a school is chosen: the page that asked (`?dopo=`), else the home. */
+  const next = useCallback((home: string) => {
+    const dopo = new URLSearchParams(window.location.search).get('dopo');
+    const target = returnTo(dopo, window.location.origin);
+    return dopo && target !== '/' ? target : home;
+  }, []);
 
   const load = useCallback(
     (redirect: boolean) =>
@@ -39,7 +47,7 @@ export default function HomePage() {
           const only = usable[0];
           if (redirect && only && loaded.schools.length === 1 && waiting.length === 0) {
             saveSchoolId(only.schoolId);
-            router.replace(homeOf(abilitiesOf(only.effectiveRoles)));
+            router.replace(next(homeOf(abilitiesOf(only.effectiveRoles))));
             return;
           }
           setInvitations(waiting);
@@ -49,7 +57,7 @@ export default function HomePage() {
           if (e instanceof ApiRequestError && e.status === 401) router.replace('/accedi');
           else setError(messageOf(e));
         }),
-    [router],
+    [router, next],
   );
 
   useEffect(() => {
@@ -73,7 +81,7 @@ export default function HomePage() {
 
   function choose(school: MeResponse['schools'][number]) {
     saveSchoolId(school.schoolId);
-    router.push(homeOf(abilitiesOf(school.effectiveRoles)));
+    router.push(next(homeOf(abilitiesOf(school.effectiveRoles))));
   }
 
   if (error)

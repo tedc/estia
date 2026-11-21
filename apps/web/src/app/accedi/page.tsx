@@ -55,7 +55,10 @@ export default function SignInPage() {
       setError(
         e instanceof ApiRequestError && e.status === 403
           ? 'Questa password l’aveva scelta la segreteria e non vale più: chiedi alla scuola un nuovo invito e scegline una tua.'
-          : 'Email o password non corretti. Controlla e riprova.',
+          : e instanceof ApiRequestError && e.status === 429
+            ? // Too many attempts (SEC-3): the API says how long to wait.
+              messageOf(e)
+            : 'Email o password non corretti. Controlla e riprova.',
       );
       setBusy(false);
     }

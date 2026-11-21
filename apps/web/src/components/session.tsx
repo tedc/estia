@@ -27,7 +27,7 @@ import {
 } from 'react';
 import { z } from 'zod';
 import { ApiRequestError, api, download, messageOf, type RequestOptions } from '@/lib/api';
-import { signInPath } from '@/lib/return-to';
+import { pickerPath, signInPath } from '@/lib/return-to';
 import { type Abilities, abilitiesOf, type Capability } from '@/lib/roles';
 import { savedSchoolId } from '@/lib/school';
 import { Loading } from './ui';
@@ -93,7 +93,8 @@ export function SessionProvider({ children }: { children: (s: Session) => ReactN
           (s) => s.schoolId === saved && s.effectiveRoles.length > 0,
         );
         if (!usable) {
-          router.replace('/');
+          // The school picker first, then back here (after signing in, `?dopo=` of /accedi).
+          router.replace(pickerPath(window.location.pathname + window.location.search));
           return;
         }
         setMe(loaded);

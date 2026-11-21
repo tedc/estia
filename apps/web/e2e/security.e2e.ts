@@ -58,3 +58,54 @@ test('nel profilo il docente vede dove è entrato ed esce dagli altri dispositiv
   await expect(block.getByRole('button', { name: 'Esci da tutti i dispositivi' })).toBeVisible();
   await expectAccessible(page);
 });
+
+test('dopo troppe password sbagliate l’accesso aspetta e lo dice (SEC-3)', async ({ page }) => {
+  // An invented address of nobody: the counter is per email written, whether it exists or not.
+  const email = `nessuno-${Date.now()}@example.test`;
+  await page.goto('/accedi');
+  await page.getByLabel('Email').fill(email);
+  const alert = page.getByRole('alert').filter({ hasText: /\S/ });
+  let locked = false;
+  for (let attempt = 0; attempt < 8 && !locked; attempt++) {
+    await page.getByLabel('Password').fill(`sbagliata-${attempt}-per-la-prova`);
+    await page.getByRole('button', { name: 'Accedi' }).click();
+    await expect(alert.first()).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Accedi' })).toBeEnabled();
+    locked = /Troppi tentativi/.test((await alert.first().textContent()) ?? '');
+  }
+  expect(locked).toBe(true);
+  await expect(alert.first()).toContainText('riprova tra');
+  await expectAccessible(page);
+});
+
+test('uscire spegne le notifiche push di questo dispositivo (SEC-20)', async ({ page }) => {
+  // A browser with a push subscription, simulated: the register is told, then the browser.
+  const endpoint = `https://push.example.test/e2e-${Date.now()}`;
+  let unsubscribed = false;
+  await page.exposeFunction('registroE2eUnsubscribed', () => {
+    unsubscribed = true;
+  });
+  await page.addInitScript((pushEndpoint) => {
+    const subscription = {
+      endpoint: pushEndpoint,
+      unsubscribe: async () => {
+        await (
+          window as unknown as { registroE2eUnsubscribed: () => Promise<void> }
+        ).registroE2eUnsubscribed();
+        return true;
+      },
+    };
+    Object.defineProperty(ServiceWorkerContainer.prototype, 'getRegistration', {
+      value: async () => ({ pushManager: { getSubscription: async () => subscription } }),
+    });
+  }, endpoint);
+  await signInWithPassword(page, demo().teacherEmail);
+  await page.waitForURL(/\/oggi$/);
+  const told = page.waitForRequest(
+    (r) => r.url().endsWith('/me/push-subscriptions/remove') && r.method() === 'POST',
+  );
+  await page.getByRole('button', { name: 'Esci' }).first().click();
+  expect((await told).postDataJSON()).toEqual({ endpoint });
+  await page.waitForURL(/\/accedi$/);
+  expect(unsubscribed).toBe(true);
+});

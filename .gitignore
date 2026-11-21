@@ -16,6 +16,8 @@ next-env.d.ts
 # never the storage module in apps/api/src/storage/.
 /storage/
 /apps/api/storage/
+# The e2e of the web app and of the tools start the API from their own folder.
+/apps/*/storage/
 
 # Web end-to-end
 apps/web/e2e/.demo-school.json

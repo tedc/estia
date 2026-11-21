@@ -21,3 +21,10 @@ export function signInPath(current: string): string {
     ? '/accedi'
     : `/accedi?dopo=${encodeURIComponent(current)}`;
 }
+
+/** The school picker that brings back here once a school is chosen. */
+export function pickerPath(current: string): string {
+  return current === '/' || current.startsWith('/accedi')
+    ? '/'
+    : `/?dopo=${encodeURIComponent(current)}`;
+}
