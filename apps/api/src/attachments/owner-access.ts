@@ -153,6 +153,9 @@ export async function requireOwnerAccess(
       await requireDocumentAccess(tx, ctx, doc, mode);
       // An approved document is an act: its files are neither added nor withdrawn.
       if (mode === 'write' && doc.status === 'approved') throw approvedAct();
+      // A cancelled document takes nothing more (DOC-3).
+      if (mode === 'write' && doc.cancelledAt)
+        throw unprocessable('document_cancelled', 'Il documento è annullato: non si modifica più.');
       return;
     }
     case 'meeting_minutes': {

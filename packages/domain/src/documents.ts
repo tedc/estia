@@ -4,18 +4,25 @@ import type { DocumentKind, DocumentStatus } from './vocabulary';
 /**
  * Teacher and class-council documents, in versions: written as a draft, submitted, approved. A
  * submitted document goes back to draft if the approver returns it; an approved one is final.
+ * A draft or a submitted document handed in by mistake is cancelled with a reason (DOC-3): it
+ * stays, marked cancelled, and takes nothing more. An approved one is never cancelled.
  */
 
-export type DocumentAction = 'edit' | 'submit' | 'approve' | 'return';
+export type DocumentAction = 'edit' | 'submit' | 'approve' | 'return' | 'cancel';
 
 export type TransitionResult =
   | { ok: true; status: DocumentStatus }
-  | { ok: false; reason: 'document_approved' | 'not_submitted' | 'not_a_draft' };
+  | {
+      ok: false;
+      reason: 'document_approved' | 'document_cancelled' | 'not_submitted' | 'not_a_draft';
+    };
 
 export function documentTransition(
   status: DocumentStatus,
   action: DocumentAction,
+  cancelled = false,
 ): TransitionResult {
+  if (cancelled) return { ok: false, reason: 'document_cancelled' };
   if (status === 'approved') return { ok: false, reason: 'document_approved' };
   switch (action) {
     case 'edit':
@@ -32,11 +39,17 @@ export function documentTransition(
       return status === 'submitted'
         ? { ok: true, status: 'draft' }
         : { ok: false, reason: 'not_submitted' };
+    case 'cancel':
+      return { ok: true, status };
   }
 }
 
-/** The kind is for one teaching post (class × subject) or for a whole class. */
-export function documentScope(kind: DocumentKind): 'teaching' | 'class' {
+/**
+ * The kind is for one teaching post (class × subject), for a whole class, or, for `custom`, for
+ * the object of the scope of its template (DOC-3).
+ */
+export function documentScope(kind: DocumentKind): 'teaching' | 'class' | 'template' {
+  if (kind === 'custom') return 'template';
   return kind === 'may_15_document' ? 'class' : 'teaching';
 }
 

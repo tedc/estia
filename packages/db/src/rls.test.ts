@@ -9,7 +9,14 @@ import {
   seedSchool,
   type TestDatabases,
 } from '../test/database';
-import { auditLog, documentTemplates, documentTemplateVersions, schools } from './schema';
+import {
+  auditLog,
+  documentTemplates,
+  documentTemplateVersions,
+  documentVersions,
+  schoolDocuments,
+  schools,
+} from './schema';
 import { withTenant } from './tenant';
 
 const SCHOOL_A = newId('school');
@@ -191,5 +198,167 @@ describe.skipIf(!HAS_TEST_DATABASE)('row-level security: document templates', ()
     expect(
       await inA((tx) => tx.insert(documentTemplateVersions).values({ ...version(), version: 3 })),
     ).toMatch(/document template retired/);
+  });
+});
+
+// DOC-3: a document filled from a template stays in its school, points at a version of its own
+// template with the template's scope and the object of that scope, is one per template, object
+// and year, is cancelled once with a reason and then takes nothing more; approved, it is final.
+describe.skipIf(!HAS_TEST_DATABASE)('row-level security: documents filled from a template', () => {
+  let dbs: TestDatabases;
+  let a: SeededSchool;
+  let b: SeededSchool;
+  const templateId = newId('documentTemplate');
+  const versionId = newId('documentTemplateVersion');
+  const inA = (work: Parameters<typeof withTenant>[2]) =>
+    databaseErrorOf(withTenant(dbs.app.db, a.school.id, work));
+  const doc = (over: Partial<typeof schoolDocuments.$inferInsert> = {}) => ({
+    id: newId('schoolDocument'),
+    schoolId: a.school.id,
+    schoolYearId: a.year.id,
+    kind: 'custom' as const,
+    templateId,
+    templateVersionId: versionId,
+    scope: 'class' as const,
+    classGroupId: a.classGroup.id,
+    createdBy: a.teacher.id,
+    ...over,
+  });
+  const version = (documentId: string, n: number) => ({
+    id: newId('documentVersion'),
+    schoolId: a.school.id,
+    documentId,
+    version: n,
+    body: `Relazione ${n}`,
+    values: { profilo: `Testo ${n}` },
+    createdBy: a.teacher.id,
+  });
+  const cancel = (id: string, reason: string | null = 'Consegnato per errore') =>
+    inA((tx) =>
+      tx
+        .update(schoolDocuments)
+        .set({ cancelledAt: new Date(), cancelledBy: a.teacher.id, cancellationReason: reason })
+        .where(eq(schoolDocuments.id, id)),
+    );
+
+  beforeAll(async () => {
+    dbs = connectTestDatabases();
+    a = await seedSchool(dbs.owner, 'Istituto A');
+    b = await seedSchool(dbs.owner, 'Istituto B');
+    await dbs.owner.insert(documentTemplates).values({
+      id: templateId,
+      schoolId: a.school.id,
+      name: 'Relazione del coordinatore',
+      scope: 'class',
+      createdBy: a.teacher.id,
+    });
+    await dbs.owner.insert(documentTemplateVersions).values({
+      id: versionId,
+      schoolId: a.school.id,
+      templateId,
+      version: 1,
+      definition: { sections: [] },
+      filledBy: ['class_coordinator'],
+      recipients: [{ kind: 'office', office: 'students_office' }],
+      createdBy: a.teacher.id,
+    });
+  });
+
+  afterAll(async () => {
+    await dbs?.close();
+  });
+
+  it('keeps the document in its school, with the scope and the object of its template', async () => {
+    const first = doc();
+    expect(await inA((tx) => tx.insert(schoolDocuments).values(first))).toBe('no error');
+    expect(await inA((tx) => tx.insert(documentVersions).values(version(first.id, 1)))).toBe(
+      'no error',
+    );
+    const seenByB = await withTenant(dbs.app.db, b.school.id, (tx) =>
+      tx.select().from(schoolDocuments),
+    );
+    expect(seenByB).toEqual([]);
+    // Another school cannot point at this school's template.
+    expect(
+      await databaseErrorOf(
+        withTenant(dbs.app.db, b.school.id, (tx) =>
+          tx.insert(schoolDocuments).values(
+            doc({
+              schoolId: b.school.id,
+              schoolYearId: b.year.id,
+              classGroupId: b.classGroup.id,
+              createdBy: b.teacher.id,
+            }),
+          ),
+        ),
+      ),
+    ).toMatch(/school_documents_template_fk/);
+    // The scope is the template's, and the object is the one of the scope.
+    expect(
+      await inA((tx) =>
+        tx.insert(schoolDocuments).values(doc({ scope: 'school', classGroupId: null })),
+      ),
+    ).toMatch(/school_documents_template_fk/);
+    expect(
+      await inA((tx) => tx.insert(schoolDocuments).values(doc({ classGroupId: null }))),
+    ).toMatch(/school_documents_template_check/);
+    expect(
+      await inA((tx) => tx.insert(schoolDocuments).values(doc({ templateVersionId: null }))),
+    ).toMatch(/school_documents_template_check/);
+    expect(
+      await inA((tx) =>
+        tx
+          .insert(schoolDocuments)
+          .values(doc({ kind: 'may_15_document', templateId: null, templateVersionId: null })),
+      ),
+    ).toMatch(/school_documents_template_check/);
+    // One per template, object and year.
+    expect(await inA((tx) => tx.insert(schoolDocuments).values(doc()))).toMatch(
+      /school_documents_template_unique/,
+    );
+    expect(await inA((tx) => tx.delete(schoolDocuments))).toMatch(/permission denied/);
+  });
+
+  it('cancels once with a reason, then takes no version and no change; a new one may be made', async () => {
+    const [first] = await withTenant(dbs.app.db, a.school.id, (tx) =>
+      tx.select().from(schoolDocuments).where(eq(schoolDocuments.templateId, templateId)),
+    );
+    const id = first?.id as string;
+    expect(await cancel(id, null)).toMatch(/school_documents_cancelled_check|requires author/);
+    expect(await cancel(id)).toBe('no error');
+    expect(await cancel(id)).toMatch(/already cancelled|document cancelled/);
+    expect(await inA((tx) => tx.insert(documentVersions).values(version(id, 2)))).toMatch(
+      /document cancelled/,
+    );
+    expect(
+      await inA((tx) =>
+        tx.update(schoolDocuments).set({ status: 'submitted' }).where(eq(schoolDocuments.id, id)),
+      ),
+    ).toMatch(/document cancelled/);
+    expect(await inA((tx) => tx.insert(schoolDocuments).values(doc()))).toBe('no error');
+  });
+
+  it('never cancels an approved document, and refuses a document of a retired template', async () => {
+    const live = (
+      await withTenant(dbs.app.db, a.school.id, (tx) =>
+        tx.select().from(schoolDocuments).where(eq(schoolDocuments.templateId, templateId)),
+      )
+    ).find((d) => d.cancelledAt === null);
+    expect(live).toBeDefined();
+    const id = live?.id as string;
+    await inA((tx) =>
+      tx
+        .update(schoolDocuments)
+        .set({ status: 'approved', approvedAt: new Date(), approvedBy: a.teacher.id })
+        .where(eq(schoolDocuments.id, id)),
+    );
+    expect(await cancel(id)).toMatch(/document approved/);
+    await dbs.owner
+      .update(documentTemplates)
+      .set({ cancelledAt: new Date(), cancelledBy: a.teacher.id, cancellationReason: 'Vecchio' })
+      .where(eq(documentTemplates.id, templateId));
+    expect(await inA((tx) => tx.insert(schoolDocuments).values(doc()))).toMatch(
+      /document template retired/,
+    );
   });
 });

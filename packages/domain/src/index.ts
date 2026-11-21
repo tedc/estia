@@ -31,6 +31,7 @@ export * from './documents';
 export * from './extra-hours';
 export * from './family-requests';
 export * from './files';
+export * from './filled-documents';
 export * from './grades';
 export * from './guardianship';
 export * from './hybrid-consents';

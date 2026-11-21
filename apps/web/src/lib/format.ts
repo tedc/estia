@@ -582,6 +582,7 @@ export const DOCUMENT_KIND_LABELS: Record<string, string> = {
   taught_programme: 'Programma svolto',
   final_report: 'Relazione finale',
   may_15_document: 'Documento del 15 maggio',
+  custom: 'Da un modello della scuola',
 };
 
 export const DOCUMENT_STATUS_LABELS: Record<string, string> = {

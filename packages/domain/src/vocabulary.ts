@@ -510,13 +510,15 @@ export type AttachmentOwnerKind = (typeof ATTACHMENT_OWNER_KINDS)[number];
 /**
  * Documents a teacher or a class council writes: the annual work plan (piano di lavoro), the
  * programme actually taught (programma svolto), the final report (relazione finale), the
- * document of 15 May of a fifth class (documento del consiglio di classe).
+ * document of 15 May of a fifth class (documento del consiglio di classe); `custom` is filled
+ * from a template of the school (DOC-3), on the object of the template's scope. Add at the end.
  */
 export const DOCUMENT_KINDS = [
   'work_plan',
   'taught_programme',
   'final_report',
   'may_15_document',
+  'custom',
 ] as const;
 export type DocumentKind = (typeof DOCUMENT_KINDS)[number];
 

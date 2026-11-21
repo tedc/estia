@@ -38,6 +38,8 @@ export const documentTemplates = pgTable(
   },
   (t) => [
     tenantKey('document_templates', t),
+    // A filled document carries the scope of its template (DOC-3).
+    unique('document_templates_scope_unique').on(t.schoolId, t.id, t.scope),
     check('document_templates_name_check', sql`length(btrim(${t.name})) between 1 and 200`),
     check(
       'document_templates_retired_check',
@@ -82,6 +84,8 @@ export const documentTemplateVersions = pgTable(
   (t) => [
     tenantKey('document_template_versions', t),
     unique('document_template_versions_unique').on(t.schoolId, t.templateId, t.version),
+    // A filled document points at a version of its own template (DOC-3).
+    unique('document_template_versions_template_id_unique').on(t.schoolId, t.templateId, t.id),
     index('document_template_versions_template_idx').on(t.templateId),
     check('document_template_versions_version_check', sql`${t.version} > 0`),
     check(

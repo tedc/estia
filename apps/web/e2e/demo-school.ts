@@ -410,6 +410,44 @@ export async function createDemoSchool(): Promise<DemoSchool> {
     audience: { scope: 'school', roles: ['teacher', 'guardian', 'student'] },
   });
 
+  // A template of the school (DOC-3): the teacher fills it in «Documenti», prefilled.
+  await presidenza.post('/document-templates', {
+    name: 'Relazione finale disciplinare',
+    description: 'Una per cattedra, prima dello scrutinio finale.',
+    scope: 'teaching',
+    definition: {
+      sections: [
+        {
+          key: 'quadro',
+          title: 'Quadro della cattedra',
+          fields: [
+            { key: 'materia', label: 'Materia', type: 'text', source: 'teaching.subject' },
+            { key: 'classe', label: 'Classe', type: 'text', source: 'class.name' },
+            {
+              key: 'argomenti',
+              label: 'Argomenti svolti',
+              type: 'long_text',
+              source: 'teaching.topics',
+            },
+          ],
+        },
+        {
+          key: 'giudizio',
+          title: 'Giudizio',
+          fields: [
+            { key: 'profilo', label: 'Profilo della classe', type: 'long_text', required: true },
+            {
+              key: 'livello',
+              label: 'Livello raggiunto',
+              type: 'choice',
+              options: ['Avanzato', 'Intermedio', 'Base'],
+            },
+          ],
+        },
+      ],
+    },
+  });
+
   const rossi = await signIn(teacherEmail, schoolId);
   const past = schoolDaysBefore(today, 8);
   const topics = [

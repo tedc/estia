@@ -2017,15 +2017,24 @@ export interface Paths {
       body: never;
       response: Array<{
         id: string;
-        kind: 'work_plan' | 'taught_programme' | 'final_report' | 'may_15_document' | (string & {});
+        kind: 'work_plan' | 'taught_programme' | 'final_report' | 'may_15_document' | 'custom' | (string & {});
         schoolYearId: string;
         teachingId: string | null;
-        classGroupId: string;
+        classGroupId: string | null;
         status: 'draft' | 'submitted' | 'approved' | (string & {});
         createdBy: string;
         submittedAt: string | null;
         approvedAt: string | null;
         returnReason: string | null;
+        templateId: string | null;
+        templateVersion: number | null;
+        scope: string | null;
+        objectId: string | null;
+        cancellation: {
+          cancelledAt: string;
+          cancelledBy: string;
+          reason: string;
+        } | null;
       }>;
     };
   };
@@ -4687,15 +4696,48 @@ export interface Paths {
     };
   };
   '/documents': {
+    get: {
+      operationId: 'DocumentsController_list';
+      path: Record<string, never>;
+      query: {
+        templateId?: string;
+      };
+      body: never;
+      response: Array<{
+        id: string;
+        kind: 'work_plan' | 'taught_programme' | 'final_report' | 'may_15_document' | 'custom' | (string & {});
+        schoolYearId: string;
+        teachingId: string | null;
+        classGroupId: string | null;
+        status: 'draft' | 'submitted' | 'approved' | (string & {});
+        createdBy: string;
+        submittedAt: string | null;
+        approvedAt: string | null;
+        returnReason: string | null;
+        templateId: string | null;
+        templateVersion: number | null;
+        scope: string | null;
+        objectId: string | null;
+        cancellation: {
+          cancelledAt: string;
+          cancelledBy: string;
+          reason: string;
+        } | null;
+      }>;
+    };
     post: {
       operationId: 'DocumentsController_create';
       path: Record<string, never>;
       query: Record<string, never>;
       body: {
-        kind: 'work_plan' | 'taught_programme' | 'final_report' | 'may_15_document';
+        kind: 'work_plan' | 'taught_programme' | 'final_report' | 'may_15_document' | 'custom';
         teachingId?: string;
         classGroupId?: string;
         body?: string;
+        templateId?: string;
+        objectId?: string;
+        schoolYearId?: string;
+        values?: Record<string, string | number | Array<string> | Array<Record<string, string>> | null>;
       };
       response: unknown;
     };
@@ -4710,18 +4752,28 @@ export interface Paths {
       body: never;
       response: {
         id: string;
-        kind: 'work_plan' | 'taught_programme' | 'final_report' | 'may_15_document' | (string & {});
+        kind: 'work_plan' | 'taught_programme' | 'final_report' | 'may_15_document' | 'custom' | (string & {});
         schoolYearId: string;
         teachingId: string | null;
-        classGroupId: string;
+        classGroupId: string | null;
         status: 'draft' | 'submitted' | 'approved' | (string & {});
         createdBy: string;
         submittedAt: string | null;
         approvedAt: string | null;
         returnReason: string | null;
+        templateId: string | null;
+        templateVersion: number | null;
+        scope: string | null;
+        objectId: string | null;
+        cancellation: {
+          cancelledAt: string;
+          cancelledBy: string;
+          reason: string;
+        } | null;
         versions: Array<{
           version: number;
           body: string;
+          values: Record<string, string | number | Array<string> | Array<Record<string, string>> | null> | null;
           createdBy: string;
           createdAt: string;
         }>;
@@ -4736,6 +4788,19 @@ export interface Paths {
       };
       query: Record<string, never>;
       body: never;
+      response: unknown;
+    };
+  };
+  '/documents/{id}/cancel': {
+    post: {
+      operationId: 'DocumentsController_cancel';
+      path: {
+        id: string;
+      };
+      query: Record<string, never>;
+      body: {
+        reason: string;
+      };
       response: unknown;
     };
   };
@@ -4771,7 +4836,8 @@ export interface Paths {
       };
       query: Record<string, never>;
       body: {
-        body: string;
+        body?: string;
+        values?: Record<string, string | number | Array<string> | Array<Record<string, string>> | null>;
       };
       response: unknown;
     };

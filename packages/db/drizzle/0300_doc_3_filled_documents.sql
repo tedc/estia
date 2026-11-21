@@ -1,0 +1,36 @@
+ALTER TYPE "public"."document_kind" ADD VALUE 'custom';--> statement-breakpoint
+-- DOC-3: documents filled from a template of the school, on the object of its scope, and the
+-- cancellation of a document with a reason. The four kinds of before keep their rules: the scope
+-- check and the two unique indexes are recreated so that they apply to them only (and leave out
+-- a cancelled document); class_group_id becomes nullable for the objects that are not a class.
+ALTER TABLE "school_documents" DROP CONSTRAINT "school_documents_scope_check";--> statement-breakpoint
+DROP INDEX "school_documents_teaching_unique";--> statement-breakpoint
+DROP INDEX "school_documents_class_unique";--> statement-breakpoint
+ALTER TABLE "school_documents" ALTER COLUMN "class_group_id" DROP NOT NULL;--> statement-breakpoint
+ALTER TABLE "document_versions" ADD COLUMN "values" jsonb;--> statement-breakpoint
+ALTER TABLE "school_documents" ADD COLUMN "template_id" text;--> statement-breakpoint
+ALTER TABLE "school_documents" ADD COLUMN "template_version_id" text;--> statement-breakpoint
+ALTER TABLE "school_documents" ADD COLUMN "scope" "document_template_scope";--> statement-breakpoint
+ALTER TABLE "school_documents" ADD COLUMN "person_id" text;--> statement-breakpoint
+ALTER TABLE "school_documents" ADD COLUMN "trip_id" text;--> statement-breakpoint
+ALTER TABLE "school_documents" ADD COLUMN "body_id" text;--> statement-breakpoint
+ALTER TABLE "school_documents" ADD COLUMN "campus_id" text;--> statement-breakpoint
+ALTER TABLE "school_documents" ADD COLUMN "cancelled_at" timestamp with time zone;--> statement-breakpoint
+ALTER TABLE "school_documents" ADD COLUMN "cancelled_by" text;--> statement-breakpoint
+ALTER TABLE "school_documents" ADD COLUMN "cancellation_reason" text;--> statement-breakpoint
+ALTER TABLE "document_template_versions" ADD CONSTRAINT "document_template_versions_template_id_unique" UNIQUE("school_id","template_id","id");--> statement-breakpoint
+ALTER TABLE "document_templates" ADD CONSTRAINT "document_templates_scope_unique" UNIQUE("school_id","id","scope");--> statement-breakpoint
+ALTER TABLE "school_documents" ADD CONSTRAINT "school_documents_person_id_users_id_fk" FOREIGN KEY ("person_id") REFERENCES "public"."users"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "school_documents" ADD CONSTRAINT "school_documents_template_fk" FOREIGN KEY ("school_id","template_id","scope") REFERENCES "public"."document_templates"("school_id","id","scope") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "school_documents" ADD CONSTRAINT "school_documents_template_version_fk" FOREIGN KEY ("school_id","template_id","template_version_id") REFERENCES "public"."document_template_versions"("school_id","template_id","id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "school_documents" ADD CONSTRAINT "school_documents_trip_fk" FOREIGN KEY ("school_id","trip_id") REFERENCES "public"."field_trips"("school_id","id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "school_documents" ADD CONSTRAINT "school_documents_body_fk" FOREIGN KEY ("school_id","body_id") REFERENCES "public"."collegial_bodies"("school_id","id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "school_documents" ADD CONSTRAINT "school_documents_campus_fk" FOREIGN KEY ("school_id","campus_id") REFERENCES "public"."campuses"("school_id","id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+CREATE UNIQUE INDEX "school_documents_template_unique" ON "school_documents" USING btree ("school_id","template_id","school_year_id",coalesce("teaching_id", "class_group_id", "person_id", "trip_id", "body_id", "campus_id", '')) WHERE "school_documents"."kind" = 'custom' and "school_documents"."cancelled_at" is null;--> statement-breakpoint
+CREATE INDEX "school_documents_template_idx" ON "school_documents" USING btree ("template_id");--> statement-breakpoint
+CREATE UNIQUE INDEX "school_documents_teaching_unique" ON "school_documents" USING btree ("kind","teaching_id") WHERE "school_documents"."teaching_id" is not null and "school_documents"."kind" <> 'custom' and "school_documents"."cancelled_at" is null;--> statement-breakpoint
+CREATE UNIQUE INDEX "school_documents_class_unique" ON "school_documents" USING btree ("kind","class_group_id") WHERE "school_documents"."teaching_id" is null and "school_documents"."kind" <> 'custom' and "school_documents"."cancelled_at" is null;--> statement-breakpoint
+ALTER TABLE "document_versions" ADD CONSTRAINT "document_versions_values_check" CHECK ("document_versions"."values" is null or jsonb_typeof("document_versions"."values") = 'object');--> statement-breakpoint
+ALTER TABLE "school_documents" ADD CONSTRAINT "school_documents_template_check" CHECK (("kind"::text <> 'custom' and "template_id" is null and "template_version_id" is null and "scope" is null and "person_id" is null and "trip_id" is null and "body_id" is null and "campus_id" is null) or ("kind"::text = 'custom' and "template_id" is not null and "template_version_id" is not null and "scope" is not null and (("scope" = 'teaching' and "teaching_id" is not null and "class_group_id" is not null and "person_id" is null and "trip_id" is null and "body_id" is null and "campus_id" is null) or ("scope" = 'class' and "teaching_id" is null and "class_group_id" is not null and "person_id" is null and "trip_id" is null and "body_id" is null and "campus_id" is null) or ("scope" = 'person' and "teaching_id" is null and "class_group_id" is null and "person_id" is not null and "trip_id" is null and "body_id" is null and "campus_id" is null) or ("scope" = 'trip' and "teaching_id" is null and "class_group_id" is null and "person_id" is null and "trip_id" is not null and "body_id" is null and "campus_id" is null) or ("scope" = 'department' and "teaching_id" is null and "class_group_id" is null and "person_id" is null and "trip_id" is null and "body_id" is not null and "campus_id" is null) or ("scope" = 'campus' and "teaching_id" is null and "class_group_id" is null and "person_id" is null and "trip_id" is null and "body_id" is null and "campus_id" is not null) or ("scope" = 'school' and "teaching_id" is null and "class_group_id" is null and "person_id" is null and "trip_id" is null and "body_id" is null and "campus_id" is null))));--> statement-breakpoint
+ALTER TABLE "school_documents" ADD CONSTRAINT "school_documents_cancelled_check" CHECK (("school_documents"."cancelled_at" is null and "school_documents"."cancelled_by" is null and "school_documents"."cancellation_reason" is null) or ("school_documents"."cancelled_at" is not null and "school_documents"."cancelled_by" is not null and "school_documents"."cancellation_reason" is not null));--> statement-breakpoint
+ALTER TABLE "school_documents" ADD CONSTRAINT "school_documents_scope_check" CHECK (("kind"::text = 'may_15_document' and "teaching_id" is null and "class_group_id" is not null) or ("kind"::text in ('work_plan', 'taught_programme', 'final_report') and "teaching_id" is not null and "class_group_id" is not null) or "kind"::text = 'custom');
