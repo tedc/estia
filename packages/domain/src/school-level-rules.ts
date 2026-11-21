@@ -320,6 +320,17 @@ const SUSPENSION_SOURCE: Record<SchoolLevel, RuleSource> = {
   adulti_secondo_livello: VERIFY('DPR 263/2012 (nessuna sospensione del giudizio)'),
 };
 
+/**
+ * The most debt subjects is not in the law: OM 92/2007 leaves it to the collegio. The 3 of the
+ * superiori is the usual choice (and the default of `schools`), to be checked with ORD-30.
+ */
+const DEBT_SUBJECTS_SOURCE: Record<SchoolLevel, RuleSource> = {
+  ...SUSPENSION_SOURCE,
+  secondaria_secondo_grado: VERIFY(
+    'OM 92/2007 (il numero lo decide il collegio dei docenti; 3 è la scelta consueta)',
+  ),
+};
+
 const ATTENDANCE_SOURCE: Record<SchoolLevel, RuleSource> = {
   infanzia: LAW('Nessuna quota di frequenza'),
   primaria: LAW('D.Lgs. 62/2017, art. 3 (nessuna quota di frequenza)'),
@@ -389,7 +400,7 @@ export function schoolLevelRuleSources(
     finalOutcome: OUTCOME_SOURCE[l],
     creditYears: CREDIT_SOURCE[l],
     suspendedJudgement: SUSPENSION_SOURCE[l],
-    maxDebtSubjects: SUSPENSION_SOURCE[l],
+    maxDebtSubjects: DEBT_SUBJECTS_SOURCE[l],
     attendanceShare: ATTENDANCE_SOURCE[l],
     civicEducationHours: CIVIC_SOURCE[l],
     orientationHours: ORIENTATION_SOURCE[l],

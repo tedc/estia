@@ -51,7 +51,9 @@ perché i valori sono per ordine; i gruppi di `criteria.ts` restano come sono.
 **Da verificare (ORD-30).** Tutti i valori di CPIA e adulti (anni, valutazione, nessun voto di
 comportamento, quota del 70% dalle Linee guida del DI 12/3/2015, credito degli adulti, ore di
 educazione civica, certificazione nel primo livello); gli accompagnatori dell'infanzia (CM 291/1992,
-più bassi per i piccoli); la scala «Livello raggiunto / non raggiunto» dell'alfabetizzazione.
+più bassi per i piccoli); la scala «Livello raggiunto / non raggiunto» dell'alfabetizzazione; il
+massimo di 3 materie con debito delle superiori (l'OM 92/2007 lo lascia al collegio: è la scelta
+consueta e il predefinito di `schools`, non un numero di legge).
 ```
 
 ## docs/devlog.md
@@ -68,3 +70,32 @@ più bassi per i piccoli); la scala «Livello raggiunto / non raggiunto» dell'a
 
 Close ORD-3 (20/11/2026). Nothing new: what remains is already in ORD-5 … ORD-10, ORD-26, ORD-30,
 ORD-33.
+
+## Review (21/11/2026, adversarial reviewer)
+
+Checked against «Fatto quando» of `docs/tasks/ORD-3.md`: points 1 to 5 are really done (domain
+profile for the seven levels, a norm or «da verificare» for every value, `school_level_rules` with
+`school_id`, RLS and two tests in `packages/db/src/rls.test.ts`, `classRulesOf()` as the one
+function, the API with stable codes and `audit_log`). Migrations 0320 and 0321 apply on a fresh
+test database (the db suite rebuilds `registro_test_ord`: 301/301). Tenant isolation, role checks
+(staff read, presidenza writes), additive migrations and the no-DELETE grants hold.
+
+Fixed:
+
+- `POST school/level-rules/:schoolLevel` silently dropped unknown fields: a body with a value the
+  law fixes (`{ "attendanceShare": 0.5 }`) or a misspelt field answered 201 and, because writing
+  replaces, put every other change of the level back to the default. The input schema is now
+  strict (400 `validation_failed`), the response keeps the plain shape; e2e test added.
+- The source of `maxDebtSubjects` of the superiori said «legge» (DPR 122/2009, OM 92/2007), but no
+  norm fixes the number: the OM leaves it to the collegio. Now its own source, marked «da
+  verificare» for ORD-30; domain test added. The decision text above lists it.
+
+Not changed, for the integrator or later cards:
+
+- «Ore obbligatorie» of the card is read as the hours of Educazione civica and orientation; the
+  annual monte ore of each level (the base of the attendance share) is not in the profile, it comes
+  from the timetable today. If the human meant that, it is a small follow-up card.
+- The school-wide hours of `schools` are minutes and the profile reads whole hours
+  (`Math.round(minutes / 60)`); a school-wide value below the law's minimum (for example 0 minutes
+  of Educazione civica) still shows as is, only the per-level overrides are checked against it.
+- The values marked «da verificare» still wait for ORD-30.

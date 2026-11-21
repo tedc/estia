@@ -156,6 +156,13 @@ describe.skipIf(!HAS_TEST_DATABASE)('school level rules, end to end', () => {
       'validation_failed',
     ]);
     expect(error(await post('scuola_inventata', {}))).toEqual([400, 'validation_failed']);
+    // A value the law fixes is refused, and what the school changed stays as it was.
+    expect(error(await post('primaria', { attendanceShare: 0.5 }))).toEqual([
+      400,
+      'validation_failed',
+    ]);
+    const kept = (await principal.client.get('/school/level-rules/primaria')).json();
+    expect(kept.overrides).toEqual({ studentsPerCompanion: 12 });
   });
 
   it('lets only the presidenza change, only the staff read', async () => {

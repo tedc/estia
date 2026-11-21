@@ -59,11 +59,8 @@ export const SchoolLevelRulesSchema = z.object({
 
 const Scale = z.array(z.string().trim().min(1).max(60)).min(2).max(10);
 
-/**
- * What the school changes for a level. A field left out or null keeps the school's own value
- * (or the law's where the school has none): writing replaces what the school had changed.
- */
-export const SchoolLevelOverridesSchema = z.object({
+/** What the school changed for a level, as the responses carry it. */
+const SchoolLevelOverridesShape = z.object({
   judgementScale: Scale.nullable().optional(),
   behaviourScale: Scale.nullable().optional(),
   passMark: z.number().min(1).max(10).multipleOf(0.25).nullable().optional(),
@@ -72,6 +69,14 @@ export const SchoolLevelOverridesSchema = z.object({
   orientationHours: z.number().int().min(0).max(500).nullable().optional(),
   studentsPerCompanion: z.number().int().min(1).max(100).nullable().optional(),
 });
+
+/**
+ * What the school changes for a level. A field left out or null keeps the school's own value
+ * (or the law's where the school has none): writing replaces what the school had changed.
+ * Strict: a value the law fixes (`attendanceShare`, `creditYears`, …) or a misspelt field is
+ * refused, instead of being dropped while the rest of the level goes back to the default.
+ */
+export const SchoolLevelOverridesSchema = SchoolLevelOverridesShape.strict();
 
 export const RuleSourceSchema = z.object({
   /** The norm the value follows («D.Lgs. 62/2017, art. 5, c. 1»). */
@@ -87,7 +92,7 @@ export const SchoolLevelRulesViewSchema = z.object({
   inUse: z.boolean(),
   rules: SchoolLevelRulesSchema,
   law: SchoolLevelRulesSchema,
-  overrides: SchoolLevelOverridesSchema,
+  overrides: SchoolLevelOverridesShape,
   /** The values the school may change for this level (of SCHOOL_LEVEL_CHANGEABLE). */
   changeable: z.array(z.string()),
   sources: z.record(z.string(), RuleSourceSchema),

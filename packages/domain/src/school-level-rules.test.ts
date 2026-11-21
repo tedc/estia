@@ -144,6 +144,11 @@ describe('the legal rules of each school level', () => {
       toVerify: false,
     });
     expect(schoolLevelRuleSources('cpia_primo_livello').attendanceShare.toVerify).toBe(true);
+    // The most debt subjects is the collegio's choice, not a number of the law.
+    const upper = schoolLevelRuleSources('secondaria_secondo_grado');
+    expect(upper.suspendedJudgement.toVerify).toBe(false);
+    expect(upper.maxDebtSubjects).toMatchObject({ toVerify: true });
+    expect(upper.maxDebtSubjects.norm).toMatch(/collegio/);
   });
 });
 
