@@ -221,7 +221,8 @@ function KindEditor({
             checked={e.lettersOnly}
             onChange={(lettersOnly) => onChange({ ...e, lettersOnly })}
           >
-            Solo le lettere sul foglio (le opzioni le leggi o le mostri alla LIM)
+            Solo le lettere sul foglio (le opzioni le leggi o le mostri alla LIM). La fila B e la
+            semplificata non cambiano questo esercizio: stesse lettere, stessa chiave.
           </Checkbox>
         </>
       );

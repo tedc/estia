@@ -101,6 +101,16 @@ function versionChoice(
   simplified: boolean,
   seed: number,
 ): VersionChoice {
+  // «Solo le lettere»: the options are on a picture, on the board or read aloud, lettered in the
+  // teacher's order. Row B and the simplified version must not move or drop them (an empty text
+  // is still a letter), or the key would point at another letter than the one on the board.
+  if (e.lettersOnly) {
+    const options = e.options.map((text, source) => ({ text, source }));
+    return {
+      options,
+      correct: options.flatMap((o) => (e.correct.includes(o.source) ? [o.source] : [])),
+    };
+  }
   let indexes = e.options.map((_, i) => i).filter((i) => e.options[i]?.trim());
   if (row === 'B') indexes = shuffledApart(indexes, seed, indexes);
   if (simplified && indexes.length > SIMPLIFIED_OPTIONS) {

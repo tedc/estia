@@ -173,6 +173,43 @@ describe('versions', () => {
     expect(all[0]?.hint).toBe('Porta il nome di uno scienziato inglese.');
     expect([...(all[2]?.wordBank ?? [])].sort()).toEqual(['metri al secondo', 'spazio', 'tempo']);
   });
+
+  describe('with «Solo le lettere»', () => {
+    // The options are on a picture or on the board: A, B, C, D in the teacher's order.
+    const lettersPaper = () => {
+      const paper = samplePaper();
+      const e1 = paper.sections[0]?.exercises[0];
+      if (e1?.kind !== 'choice') throw new Error('e1 is a choice');
+      e1.options = ['', '', '', ''];
+      e1.correct = [2];
+      e1.lettersOnly = true;
+      return paper;
+    };
+    const versions = [
+      { row: 'A', simplified: false },
+      { row: 'B', simplified: false },
+      { row: 'A', simplified: true },
+      { row: 'B', simplified: true },
+    ] as const;
+
+    it.each(versions)(
+      'keeps every letter and the key in row $row (simplified: $simplified)',
+      (v) => {
+        const choice = versionExercises(buildVersion(lettersPaper(), v))[0]?.choice;
+        expect(choice?.options.map((o) => o.source)).toEqual([0, 1, 2, 3]);
+        expect(choice?.correct).toEqual([2]);
+      },
+    );
+
+    it('gives the points for the answer on the board in row B and in the simplified one', () => {
+      const paper = lettersPaper();
+      for (const v of versions) {
+        const p = newCorrectedPaper([], v);
+        p.answers.e1 = { kind: 'choice', chosen: [2] };
+        expect(scorePaper(buildVersion(paper, v), p).exercises[0]?.points).toBe(2);
+      }
+    });
+  });
 });
 
 describe('correction', () => {
