@@ -282,9 +282,13 @@ test('la famiglia legge data, tipo e commento dei voti come testo (A11Y-11)', as
     page.getByText(/^sette meno, orale del \d{2}\/\d{2}\/\d{4}: Esposizione chiara/),
   ).toHaveCount(1);
   // And as visible text, for the phone and the keyboard.
-  await page.getByText('Date e commenti').first().click();
+  // Every subject's details: other tests may have given grades in other subjects first.
+  for (const summary of await page.getByText('Date e commenti').all()) await summary.click();
   await expect(
-    page.getByText(/orale del \d{2}\/\d{2}\/\d{4}: Esposizione chiara del fregio/).last(),
+    page
+      .locator('details.grade-details li')
+      .filter({ hasText: /orale del \d{2}\/\d{2}\/\d{4}: Esposizione chiara del fregio/ })
+      .first(),
   ).toBeVisible();
   await expectAccessible(page);
 });

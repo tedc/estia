@@ -27,7 +27,16 @@ export default defineConfig({
     {
       name: 'desktop',
       use: { ...devices['Desktop Chrome'], viewport: { width: 1360, height: 900 } },
-      testIgnore: 'phone.e2e.ts',
+      testIgnore: ['phone.e2e.ts', 'judgements.e2e.ts'],
+      // Runs after the whole desktop project, whatever its results.
+      teardown: 'desktop-last',
+    },
+    {
+      // Files that add data the others would see (judgements.e2e.ts adds a primaria class to the
+      // demo teacher, listed first by every class list): they run once the rest is done.
+      name: 'desktop-last',
+      use: { ...devices['Desktop Chrome'], viewport: { width: 1360, height: 900 } },
+      testMatch: 'judgements.e2e.ts',
     },
     {
       name: 'phone',
@@ -46,6 +55,9 @@ export default defineConfig({
         PORT: String(API_PORT),
         PUBLIC_API_URL: process.env.E2E_API_URL,
         WEB_ORIGIN: process.env.E2E_WEB_URL,
+        // Every test signs in from the same address, more than 30 times a minute: the limit per
+        // address (SEC-3) is not what these tests try; the counter per account stays as it is.
+        SIGN_IN_RATE_LIMIT: process.env.SIGN_IN_RATE_LIMIT ?? '1000',
       },
     },
     {

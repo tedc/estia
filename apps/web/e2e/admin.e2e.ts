@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
 import { expect, type Page, test } from '@playwright/test';
-import { API_URL, WEB_URL } from './demo-school';
+import { API_URL, signIn, WEB_URL } from './demo-school';
 import {
   demo,
   expectAccessible,
@@ -723,8 +723,25 @@ test('pagamenti: avviso per la classe, un pagamento, la famiglia vede il suo', a
   await expect(page.getByRole('dialog').getByText(/^7 avvisi da 25,50/)).toBeVisible();
   await page.getByRole('dialog').getByRole('button', { name: 'Conferma' }).click();
   await expect(page.getByRole('status').filter({ hasText: '7 avvisi creati' })).toBeVisible();
-  await page.getByRole('button', { name: /^Simula il pagamento di .*Bruni/ }).click();
-  await expect(page.getByRole('status').filter({ hasText: 'Pagamento simulato' })).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: /^Aggiorna lo stato dell’avviso di .*Bruni/ }),
+  ).toBeVisible();
+  const simulate = page.getByRole('button', { name: /^Simula il pagamento di .*Bruni/ });
+  if (await simulate.count()) {
+    await simulate.click();
+    await expect(page.getByRole('status').filter({ hasText: 'Pagamento simulato' })).toBeVisible();
+  } else {
+    // A production build (`next start`) hides «Simula»: the fake driver is asked through the API,
+    // the same call the button makes.
+    const office = await signIn(demo().secretaryEmail, demo().schoolId);
+    const { notices } = await office.get<{ notices: { id: string; studentName: string }[] }>(
+      `/classes/${demo().classId}/payment-notices`,
+    );
+    const bruni = notices.find((n) => /Bruni/.test(n.studentName));
+    expect(bruni).toBeTruthy();
+    await office.post(`/payment-notices/${bruni?.id}/simulate-payment`, {});
+    await page.reload();
+  }
   await expect(
     page.getByRole('row', { name: /Bruni/ }).getByText('Pagato', { exact: true }),
   ).toBeVisible();
