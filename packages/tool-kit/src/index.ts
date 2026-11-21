@@ -18,8 +18,11 @@ export {
 } from './document';
 export {
   DRIVE_SCOPE,
+  DriveConflictError,
+  type DriveConflictReason,
   type DriveFile,
   type DriveToken,
+  driveFileMetadata,
   listDriveFiles,
   openDriveFile,
   saveToDrive,

@@ -14,14 +14,18 @@ import { useToast } from '@registro/ui/toast';
 import { type ChangeEvent, useRef, useState } from 'react';
 import { fileNameOf, serializeDocument } from '../document';
 import {
+  DriveConflictError,
+  type DriveConflictReason,
   type DriveFile,
   type DriveToken,
+  driveFileMetadata,
   listDriveFiles,
   openDriveFile,
   saveToDrive,
   signInToDrive,
   signOutOfDrive,
 } from '../google-drive';
+import { DriveConflictDialog } from './drive-conflict';
 import { useTool } from './tool';
 import type { ToolDocumentState } from './use-tool-document';
 
@@ -53,6 +57,10 @@ export function SavePanel<T>({ doc, title }: { doc: ToolDocumentState<T>; title:
   const [drive, setDrive] = useState<DriveToken | null>(null);
   const [driveFiles, setDriveFiles] = useState<DriveFile[] | null | 'closed'>('closed');
   const [busy, setBusy] = useState(false);
+  /** A save to Drive refused because the file changed elsewhere or is gone (TOOL-17). */
+  const [conflict, setConflict] = useState<{ reason: DriveConflictReason; id: string } | null>(
+    null,
+  );
   const googleClientId = tool.config.googleClientId;
 
   function saveFile() {
@@ -101,18 +109,35 @@ export function SavePanel<T>({ doc, title }: { doc: ToolDocumentState<T>; title:
     }
   }
 
-  async function saveDrive() {
-    const saved = await withDrive((token) =>
-      saveToDrive(token, {
-        tool: tool.kind,
-        name: fileNameOf(tool.kind, title),
-        content: serializeDocument(doc.snapshot()),
-        fileId: doc.driveFileId,
-      }),
-    );
+  /**
+   * Saves to the same Drive file, or to a new one (`asNew`, or when this work is in no Drive file).
+   * A file changed elsewhere or gone is never written over: the conflict dialog says so.
+   */
+  async function saveDrive(asNew = false) {
+    const fileId = asNew ? null : doc.driveFileId;
+    const saved = await withDrive(async (token) => {
+      try {
+        return await saveToDrive(token, {
+          tool: tool.kind,
+          name: fileNameOf(tool.kind, title),
+          content: serializeDocument(doc.snapshot()),
+          fileId,
+          version: asNew ? null : doc.driveVersion,
+        });
+      } catch (e) {
+        if (!(e instanceof DriveConflictError) || !fileId) throw e;
+        setConflict({ reason: e.reason, id: fileId });
+        return null;
+      }
+    });
     if (!saved) return;
-    doc.markSaved('drive', saved.id);
-    toast.ok(`Salvato su Google Drive: ${saved.name}`);
+    setConflict(null);
+    doc.markSaved('drive', { id: saved.id, version: saved.version });
+    toast.ok(
+      asNew
+        ? `Salvato come file nuovo su Google Drive: ${saved.name}`
+        : `Salvato su Google Drive: ${saved.name}`,
+    );
   }
 
   async function browseDrive() {
@@ -121,15 +146,40 @@ export function SavePanel<T>({ doc, title }: { doc: ToolDocumentState<T>; title:
     setDriveFiles(files ?? 'closed');
   }
 
+  /**
+   * Reads a Drive file with its version now, so the next save knows what it worked on: true when
+   * the work is replaced, 'gone' when the file is no longer in the Drive.
+   */
+  async function loadFromDrive(fileId: string): Promise<boolean | 'gone'> {
+    const loaded = await withDrive(async (token) => {
+      const file = await driveFileMetadata(token, fileId);
+      if (!file) return { file: null, text: '' };
+      return { file, text: await openDriveFile(token, fileId) };
+    });
+    if (!loaded) return false;
+    if (!loaded.file) return 'gone';
+    const result = doc.open(loaded.text, {
+      target: 'drive',
+      drive: { id: loaded.file.id, version: loaded.file.version },
+    });
+    if (result.ok) toast.ok(`Aperto da Google Drive: ${loaded.file.name}`);
+    else toast.error(new Error(result.message));
+    return result.ok;
+  }
+
   async function openFromDrive(file: DriveFile) {
     if (doc.unsaved && !window.confirm('Le modifiche non salvate su file andranno perse. Apro?'))
       return;
-    const text = await withDrive((token) => openDriveFile(token, file.id));
-    if (text === null) return;
-    const result = doc.open(text, { target: 'drive', driveFileId: file.id });
+    const opened = await loadFromDrive(file.id);
+    if (opened === 'gone') toast.error(new Error(`«${file.name}» non c’è più nel Drive.`));
     setDriveFiles('closed');
-    if (result.ok) toast.ok(`Aperto da Google Drive: ${file.name}`);
-    else toast.error(new Error(result.message));
+  }
+
+  /** From the conflict dialog: the Drive's file wins, the changes of this page are dropped. */
+  async function reopenFromDrive(fileId: string) {
+    const opened = await loadFromDrive(fileId);
+    if (opened === 'gone') setConflict({ reason: 'gone', id: fileId });
+    else if (opened) setConflict(null);
   }
 
   async function leaveDrive() {
@@ -209,6 +259,16 @@ export function SavePanel<T>({ doc, title }: { doc: ToolDocumentState<T>; title:
             </button>
           )}
         </div>
+      ) : null}
+      {conflict ? (
+        <DriveConflictDialog
+          reason={conflict.reason}
+          name={fileNameOf(tool.kind, title)}
+          busy={busy}
+          onReopen={() => void reopenFromDrive(conflict.id)}
+          onSaveAsNew={() => void saveDrive(true)}
+          onClose={() => setConflict(null)}
+        />
       ) : null}
       {driveFiles !== 'closed' ? (
         <Dialog title="Apri da Google Drive" onClose={() => setDriveFiles('closed')}>
