@@ -13,8 +13,8 @@ export const reportCardTitle = (card: ReportCard) =>
   `Pagella di ${card.student.givenName} ${card.student.familyName}`;
 
 /**
- * The pagella as a tagged PDF of one A4 page (A11Y-15): the school, the student, the grades of
- * the period as a table, the behaviour, the absences and, in the final scrutinio, the outcome,
+ * The pagella as a tagged PDF (A11Y-15), one A4 page for a usual number of subjects: the school,
+ * the student, the grades of the period as a table (continued on the next page when long), the behaviour, the absences and, in the final scrutinio, the outcome,
  * the credit and the debts. Built from the same data as `GET /scrutinies/:id/report-cards/:studentId`,
  * which the register shows also as a page.
  */

@@ -43,3 +43,24 @@ describe('the PDF of the pagella (A11Y-15)', () => {
     expect(report.structTypes).toEqual(expect.arrayContaining(['H2', 'L', 'LI', 'LBody']));
   });
 });
+
+describe('the pagella with many subjects', () => {
+  it('continues the table on the next page with its header row, read once', async () => {
+    const subjects = Array.from({ length: 40 }, (_, i) => ({
+      subjectId: `sub_${i}`,
+      name: `Disciplina di prova numero ${i + 1}`,
+      grade: 7,
+      absentMinutes: 60,
+    }));
+    const report = expectAccessiblePdf(
+      await reportCardPdf({ ...card, subjects }),
+      'Pagella di Ștefan Łukasz Đặng',
+    );
+    // Not one page per cell: the rows that do not fit go together to the second page.
+    expect(report.pageCount).toBe(2);
+    expect(report.headerScopes.filter((s) => s === 'Column')).toHaveLength(3);
+    expect(report.headerScopes.filter((s) => s === 'Row')).toHaveLength(41);
+    expect(report.text).toContain('Disciplina di prova numero 40');
+    expect(report.text).toContain('Carenze da recuperare');
+  });
+});

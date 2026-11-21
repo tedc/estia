@@ -51,6 +51,12 @@ interface StructOptions {
   bbox?: [number, number, number, number];
 }
 
+const PDFUA_ID = `
+        <rdf:Description xmlns:pdfuaid="http://www.aiim.org/pdfua/ns/id/" rdf:about="">
+            <pdfuaid:part>1</pdfuaid:part>
+        </rdf:Description>
+        `;
+
 const INK = '#000000';
 const MUTED = '#4d4d4d';
 const RULE = '#999999';
@@ -79,8 +85,9 @@ export class TaggedPdf {
       margins: options.margins ?? { top: 48, bottom: 40, left: 56, right: 56 },
       pdfVersion: '1.7',
       tagged: true,
-      // PDF/UA-1: the identification in the XMP metadata. The types know only PDF/A.
-      subset: 'PDF/UA' as PDFKit.Mixins.PDFSubsets,
+      // No `subset: 'PDF/UA'`: PDFKit then writes a CIDSet for each font that does not list the
+      // composite glyphs of the subset (veraPDF, PDF/UA-1 rule 7.21.4.2), and a CIDSet is optional.
+      // The PDF/UA identification goes in the XMP metadata in `finish()`.
       lang: 'it-IT',
       displayTitle: true,
       info: {
@@ -165,8 +172,8 @@ export class TaggedPdf {
   }
 
   /** Decoration, not content: a reader skips it. */
-  artifact(draw: () => void) {
-    this.doc.markContent('Artifact', { type: 'Layout' });
+  artifact(draw: () => void, type: 'Layout' | 'Pagination' = 'Layout') {
+    this.doc.markContent('Artifact', { type });
     draw();
     this.doc.endMarkedContent();
   }
@@ -205,8 +212,35 @@ export class TaggedPdf {
     const size = spec.size ?? 11;
     const gap = spec.rowGap ?? 2;
     let y = spec.y;
+    const headers = spec.columns.map((c) => c.header);
+    const heightOf = (cells: string[], header: boolean) =>
+      Math.max(
+        ...cells.map((cell, i) => {
+          const col = spec.columns[i];
+          return col
+            ? this.heightOf(cell, col.width, { font: header ? 'bold' : 'regular', size })
+            : 0;
+        }),
+      );
     this.group(parent, 'Table', (table) => {
       const row = (cells: string[], header: boolean) => {
+        // A row that does not fit goes whole to a new page, under the header row painted again
+        // as a pagination artifact: the tree keeps one header row, a reader reads it once.
+        if (!header && y + heightOf(cells, false) > this.bottom) {
+          this.doc.addPage();
+          y = this.doc.page.margins.top;
+          this.artifact(() => {
+            for (const [i, col] of spec.columns.entries())
+              this.paint(
+                headers[i] ?? '',
+                { x: col.x, y, width: col.width },
+                { font: 'bold', size },
+              );
+          }, 'Pagination');
+          y += heightOf(headers, true) + gap;
+          this.rule(y);
+          y += 4;
+        }
         let bottom = y;
         this.group(table, 'TR', (tr) => {
           cells.forEach((cell, i) => {
@@ -226,10 +260,16 @@ export class TaggedPdf {
         });
         y = bottom + gap;
       };
-      row(
-        spec.columns.map((c) => c.header),
-        true,
-      );
+      // The header row and at least the first row on the same page.
+      const first = spec.rows[0];
+      if (
+        y + heightOf(headers, true) + gap + 4 + (first ? heightOf(first, false) : 0) >
+        this.bottom
+      ) {
+        this.doc.addPage();
+        y = this.doc.page.margins.top;
+      }
+      row(headers, true);
       this.rule(y);
       y += 4;
       for (const cells of spec.rows) row(cells, false);
@@ -239,6 +279,8 @@ export class TaggedPdf {
 
   /** The finished file. */
   finish(): Promise<Uint8Array> {
+    // PDF/UA-1 identification (ISO 14289-1, 5): `pdfuaid:part` in the XMP metadata.
+    this.doc.appendXML(PDFUA_ID);
     this.doc.end();
     return this.bytes;
   }

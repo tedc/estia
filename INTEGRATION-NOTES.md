@@ -98,3 +98,50 @@ src/staff-requests/decree-pdf.test.ts`, and the e2e above on a test database (he
   card, level media.
 - The audit `docs/compliance/audit-accessibilita-2026-11-20.md` still lists G14, M22, L15 as open:
   the integrator can mark them closed with A11Y-15.
+
+## Review (adversarial, 20/11)
+
+Checked every point of «Fatto quando» against the code and the output, not the report.
+
+**Found and fixed** (commit `fix(api): PDFs pass veraPDF PDF/UA-1, long tables continue on the next page (A11Y-15)`):
+
+- **No PDF passed veraPDF.** veraPDF 1.30.4 (Docker image verapdf/cli, profile `ua1`) failed all
+  five documents on rule 7.21.4.2: with `subset: 'PDF/UA'` PDFKit writes a `CIDSet` for every font,
+  and it misses the composite glyphs of the subset (the accented letters built from parts). The
+  `CIDSet` is optional: `TaggedPdf` no longer passes `subset`, and `finish()` writes
+  `pdfuaid:part 1` in the XMP itself. The test reader now reports `cidSet` and
+  `expectAccessiblePdf` requires it false, so the unit tests and the four e2e catch it again.
+- **A long table made one page per cell.** A pagella with 40 subjects came out as 17 pages: each
+  cell past the bottom of the page opened a new page by itself, and the next cell, at the old y,
+  another one. `table()` now moves a row that does not fit, whole, to a new page, under the header
+  row painted again as a `Pagination` artifact (one header row in the tree); the header row never
+  stays alone at the bottom. New test in `report-card-pdf.test.ts` (40 subjects: 2 pages, 3 column
+  headers, 41 row headers, the debts after the table). The reader skips artifact text, as a screen
+  reader does.
+- After the fix veraPDF PDF/UA-1 passes on: pagella (short and 40 subjects, 2 pages), avviso,
+  ricevuta, certificato (short and 60 periods, 4 pages), dichiarazione over 4 pages, decreto over
+  2 pages. The command is in the decision entry of `docs/decisions.md` (updated).
+
+**Verified as claimed:** structure tree, `Marked true`, `/Lang (it-IT)`, `DisplayDocTitle`, title,
+Noto Sans embedded as CID TrueType subsets with ToUnicode (`pdffonts`), «Ștefan Łukasz Đặng»
+extracted as written, TH with `/A << /O /Table /Scope /Row|Column >>`, the QR `Figure` with `Alt`
+and `BBox`, `/Tabs /S` and `/StructParents` on pages. No PDF producer left outside `TaggedPdf`
+(grep for application/pdf, `pdf-lib`, `encodable`). Stored acts (digital certificates, decrees)
+are still served from the storage (`staff-certificates.service.ts` `pdf()`,
+`staff-requests.service.ts`), so point 5 holds; a paper certificate reprinted gets the new layout
+with the same words. No controller, service, schema or migration changed: tenant isolation, roles
+and RLS are as before. No change in `apps/web`, `packages/ui` or the tools: no page to run axe,
+keyboard, zoom or theme checks on, and no Playwright run needed.
+
+**Still not done or not verified:**
+
+- **Point 4 is open for certificates and decrees** (as the builder said): no HTML page with their
+  text. Certificates need a JSON read over `staff_certificates.content` and a page; decrees need
+  their text stored with the decree (additive column), because rebuilding it later from the
+  request and today's rules could say something else than the act. The integrator should keep
+  A11Y-15 open for point 4 or split it into a new card (level media).
+- veraPDF is not part of `pnpm check` (Java/Docker); it was run by hand once. The machine checks do
+  not cover the human Matterhorn checks (meaningful alternative text, logical heading levels as
+  read aloud); a pass with NVDA or VoiceOver on the five documents is still to do.
+- The HTML pages of the pagella and the pagoPA documents (point 4, already existing) were not
+  re-audited here.

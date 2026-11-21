@@ -3924,7 +3924,7 @@ contemporanee nella stessa classe (oggi «Manda come bozza»).
 
 **Decisione.** I PDF dell'API (pagella, avviso e ricevuta pagoPA, certificati e dichiarazioni del
 personale, decreti di assenza) si scrivono con PDFKit 0.21 (MIT, JavaScript puro come `pdf-lib`,
-nessun binario né servizio esterno) con `tagged: true` e `subset: 'PDF/UA'`, al posto di `pdf-lib`
+nessun binario né servizio esterno) con `tagged: true`, al posto di `pdf-lib`
 (tolto dalle dipendenze). La base è `TaggedPdf` in `apps/api/src/common/pdf.ts`: l'elemento
 `Document` come radice, `text()` per titoli e paragrafi, `table()` con `TH` (Scope Column o Row) e
 `TD`, `group()` per sezioni ed elenchi, `block()` per una figura con testo alternativo, `rule()` e
@@ -3949,5 +3949,12 @@ impaginazione. Le date del file sono quelle dell'atto, quindi lo stesso contenut
 albero dei tag) e verifica albero dei tag, `Marked true`, lingua, titolo, `DisplayDocTitle`, font
 incorporati, nessun contenuto fuori da tag o artefatti, e che tutto il testo della pagina sia in un
 elemento dell'albero; i test di ogni generatore e gli e2e degli endpoint lo usano. veraPDF non è nei
-controlli (Java): resta da passare a mano con il profilo PDF/UA-1.
+controlli (Java): il 20/11 è stato passato a mano (immagine Docker verapdf/cli, 1.30.4, profilo
+`ua1`) sui cinque documenti, anche lunghi su più pagine, e passano tutti. Da quel controllo: niente
+`subset: 'PDF/UA'` di PDFKit, che scrive per ogni font un `CIDSet` senza i glifi composti del
+sottoinsieme (regola 7.21.4.2, il `CIDSet` è facoltativo); `pdfuaid:part 1` lo aggiunge `finish()`.
+Una tabella che non sta nella pagina continua nella successiva con la riga d'intestazione ripetuta
+come artefatto `Pagination`: nell'albero l'intestazione è una sola.
+
+Per ripetere il controllo: `docker run --rm -v "$PWD":/data verapdf/cli -f ua1 --format text /data/<file>.pdf`.
 

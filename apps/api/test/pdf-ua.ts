@@ -40,6 +40,11 @@ export interface PdfReport {
   /** Every font is embedded (a font program in its descriptor), and none is a standard Type 1. */
   fontsEmbedded: boolean;
   fontNames: string[];
+  /**
+   * A font descriptor has a CIDSet: optional, and the one PDFKit writes misses the composite
+   * glyphs of the subset, which veraPDF rejects (PDF/UA-1, 7.21.4.2). Must be false.
+   */
+  cidSet: boolean;
   pageCount: number;
   /** The text of every page in content order, one line per text run. */
   text: string;
@@ -186,12 +191,19 @@ export function inspectPdf(bytes: Uint8Array): PdfReport {
     const content = contentRef ? (objects.get(contentRef)?.stream?.toString('latin1') ?? '') : '';
     let current = new Map<number, string>();
     const stack: (number | null)[] = [];
+    // Artifacts open on the stack: their text is decoration (a header row repeated on a new page),
+    // skipped by a screen reader, so it is not part of `text`.
+    const artifacts: boolean[] = [];
     for (const token of content.match(TOKENS) ?? []) {
       if (/B[DM]C$/.test(token)) {
         const mcid = /\/MCID\s+(\d+)/.exec(token)?.[1];
         stack.push(mcid === undefined ? null : Number(mcid));
-      } else if (token === 'EMC') stack.pop();
-      else if (/Tf$/.test(token)) current = maps.get(/\/(\w+)/.exec(token)?.[1] ?? '') ?? new Map();
+        artifacts.push(token.startsWith('/Artifact'));
+      } else if (token === 'EMC') {
+        stack.pop();
+        artifacts.pop();
+      } else if (/Tf$/.test(token))
+        current = maps.get(/\/(\w+)/.exec(token)?.[1] ?? '') ?? new Map();
       else if (/T[jJ]$/.test(token)) {
         if (stack.length === 0) untaggedOperators++;
         let line = '';
@@ -200,7 +212,7 @@ export function inspectPdf(bytes: Uint8Array): PdfReport {
           for (let i = 0; i + 3 < h.length; i += 4)
             line += current.get(parseInt(h.slice(i, i + 4), 16)) ?? '�';
         }
-        lines.push(line);
+        if (!artifacts.includes(true)) lines.push(line);
         const mcid = [...stack].reverse().find((v) => v !== null);
         if (mcid !== undefined && mcid !== null) {
           const key = `${pageNumber}:${mcid}`;
@@ -257,6 +269,7 @@ export function inspectPdf(bytes: Uint8Array): PdfReport {
     figureAlts,
     fontsEmbedded,
     fontNames,
+    cidSet: descriptors.some((o) => /\/CIDSet\b/.test(o.dict)),
     pageCount: pageNumbers.length,
     text: lines.join('\n'),
     untaggedOperators,
@@ -276,6 +289,7 @@ export function expectAccessiblePdf(bytes: Uint8Array, title: string): PdfReport
   expect(report.title, 'title').toBe(title);
   expect(report.pdfUaPart, 'pdfuaid:part').toBe('1');
   expect(report.fontsEmbedded, `embedded fonts: ${report.fontNames.join(', ')}`).toBe(true);
+  expect(report.cidSet, 'CIDSet in a font descriptor').toBe(false);
   expect(report.untaggedOperators, 'content neither tagged nor artifact').toBe(0);
   expect(report.text, 'glyphs without text').not.toContain('�');
   expect(report.structTypes[0], 'root element').toBe('Document');
