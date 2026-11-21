@@ -259,6 +259,7 @@ function DocumentEditor({
   const toast = useToast();
   const [text, setText] = useState('');
   const [returning, setReturning] = useState(false);
+  const [cancelling, setCancelling] = useState(false);
   const { data, error, reload } = useLoad(
     () => call(`/documents/${id}`, { schema: DocumentSchema }),
     [call, id],
@@ -290,14 +291,20 @@ function DocumentEditor({
   return (
     <Block
       title={`${DOCUMENT_KIND_LABELS[data.kind]}, ${className(data.classGroupId ?? '')}`}
-      hint={`${DOCUMENT_STATUS_LABELS[data.status]}${latest ? `, versione ${latest.version} di ${personName(latest.createdBy)} (${formatInstant(latest.createdAt)})` : ''}`}
+      hint={`${data.cancellation ? 'Annullato' : DOCUMENT_STATUS_LABELS[data.status]}${latest ? `, versione ${latest.version} di ${personName(latest.createdBy)} (${formatInstant(latest.createdAt)})` : ''}`}
       action={
         <button type="button" className="btn small ghost" onClick={onClose}>
           Chiudi
         </button>
       }
     >
-      {data.returnReason && data.status === 'draft' ? (
+      {data.cancellation ? (
+        <p className="callout" style={{ marginTop: 12 }}>
+          Annullato da {personName(data.cancellation.cancelledBy)} il{' '}
+          {formatInstant(data.cancellation.cancelledAt)}: {data.cancellation.reason}
+        </p>
+      ) : null}
+      {data.returnReason && data.status === 'draft' && !data.cancellation ? (
         <p className="callout" style={{ marginTop: 12 }}>
           Restituito da correggere: {data.returnReason}
         </p>
@@ -337,7 +344,9 @@ function DocumentEditor({
             </button>
           </>
         ) : null}
-        {data.status === 'submitted' && (can.presidenza || can.coordinator) ? (
+        {data.status === 'submitted' &&
+        !data.cancellation &&
+        (can.presidenza || can.coordinator) ? (
           <>
             <button
               type="button"
@@ -351,7 +360,24 @@ function DocumentEditor({
             </button>
           </>
         ) : null}
+        {data.status !== 'approved' && !data.cancellation ? (
+          <button type="button" className="btn line" onClick={() => setCancelling(true)}>
+            Annulla il documento
+          </button>
+        ) : null}
       </div>
+      {cancelling ? (
+        <CancelDialog
+          title="Annulla il documento"
+          hint="Il documento resta visibile come annullato, con il motivo; se ne può cominciare uno nuovo."
+          confirm="Annulla il documento"
+          onClose={() => setCancelling(false)}
+          onConfirm={async (reason) => {
+            setCancelling(false);
+            await act(`/documents/${id}/cancel`, 'Documento annullato', { reason });
+          }}
+        />
+      ) : null}
       {data.versions.length > 1 ? (
         <p className="label" style={{ marginTop: 10 }}>
           {data.versions.length} versioni: le precedenti restano nello storico.

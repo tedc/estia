@@ -13,9 +13,9 @@ test('documenti: il docente compila un modello della scuola, lo consegna e lo an
   await expect(block).toBeVisible();
   await page
     .getByRole('button', {
-      name: new RegExp(`^Compila: Relazione finale disciplinare, ${demo().className}`),
+      // The art post: the teacher also teaches Italian here, without signed lessons.
+      name: `Compila: Relazione finale disciplinare, ${demo().className}, Storia dell’arte`,
     })
-    .first()
     .click();
   await expect(page.getByRole('status').filter({ hasText: 'Bozza preparata' })).toBeVisible();
   // The register filled the class and the topics of the signed lessons.
@@ -41,5 +41,30 @@ test('documenti: il docente compila un modello della scuola, lo consegna e lo an
   await expect(
     page.getByText('Annullato: Consegnata la relazione della classe sbagliata'),
   ).toBeVisible();
+  await expectAccessible(page);
+});
+
+// DOC-3, point 3 for the four kinds of before: a work plan drafted by mistake is cancelled with
+// a reason, stays readable as cancelled, and a new one can be started on the same post.
+test('documenti: il docente annulla con motivo un piano di lavoro e ne comincia un altro', async ({
+  page,
+}) => {
+  await signInWithPassword(page, demo().teacherEmail);
+  await page.waitForURL(/\/oggi$/);
+  await page.goto('/documenti');
+  const start = page.getByRole('button', { name: /^Comincia: Piano di lavoro, / }).first();
+  const label = ((await start.getAttribute('aria-label')) ?? '').replace(/^Comincia: /, '');
+  await start.click();
+  await expect(page.getByRole('status').filter({ hasText: 'Bozza creata' })).toBeVisible();
+  await page.getByRole('button', { name: 'Annulla il documento' }).click();
+  await page.getByLabel('Motivo').fill('Cominciato sulla cattedra sbagliata');
+  await expectAccessible(page);
+  await page.getByRole('dialog').getByRole('button', { name: 'Annulla il documento' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Documento annullato' })).toBeVisible();
+  await expect(
+    page.getByText(/Annullato da .*: Cominciato sulla cattedra sbagliata/),
+  ).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Salva una nuova versione' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: `Comincia: ${label}` })).toBeVisible();
   await expectAccessible(page);
 });
