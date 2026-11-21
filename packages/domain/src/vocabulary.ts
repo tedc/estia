@@ -1039,3 +1039,28 @@ export const SCHOOL_LEVELS = [
   'adulti_secondo_livello',
 ] as const;
 export type SchoolLevel = (typeof SCHOOL_LEVELS)[number];
+
+/**
+ * How the learning of a school level is evaluated (ORD-3): none (infanzia), descriptive judgements
+ * on a scale (primaria), marks in tenths (secondaria). Add at the end, never rename.
+ */
+export const EVALUATION_FORMS = ['none', 'judgements', 'tenths'] as const;
+export type EvaluationForm = (typeof EVALUATION_FORMS)[number];
+
+/** How the behaviour of a school level is evaluated (ORD-3). Add at the end, never rename. */
+export const BEHAVIOUR_FORMS = ['none', 'judgement', 'tenths'] as const;
+export type BehaviourForm = (typeof BEHAVIOUR_FORMS)[number];
+
+/**
+ * What closes the last year of a school level (ORD-3): nothing (infanzia), the admission to the
+ * next level (primaria), the exam of the first cycle (media), the esame di Stato (superiori), a
+ * certificate of the level reached (CPIA). Add at the end, never rename.
+ */
+export const LEVEL_CLOSURES = [
+  'none',
+  'next_level',
+  'first_cycle_exam',
+  'state_exam',
+  'level_certificate',
+] as const;
+export type LevelClosure = (typeof LEVEL_CLOSURES)[number];

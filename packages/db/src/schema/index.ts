@@ -33,6 +33,7 @@ export * from './presence';
 export * from './protocol';
 export * from './register';
 export * from './resources';
+export * from './school-level-rules';
 export * from './schools';
 export * from './scrutiny';
 export * from './staff';

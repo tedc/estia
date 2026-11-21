@@ -89,6 +89,8 @@ import { FamilyRequestsService } from './family-requests/family-requests.service
 import { GradeProposalsController } from './grade-proposals/grade-proposals.controller';
 import { GradeProposalsService } from './grade-proposals/grade-proposals.service';
 import { HealthController } from './health/health.controller';
+import { LevelRulesController } from './level-rules/level-rules.controller';
+import { LevelRulesService } from './level-rules/level-rules.service';
 import { MandatoryHoursController } from './mandatory-hours/mandatory-hours.controller';
 import { MandatoryHoursService } from './mandatory-hours/mandatory-hours.service';
 import { MeController } from './me/me.controller';
@@ -310,6 +312,7 @@ export class AppModule implements OnApplicationShutdown {
         PrincipalDelegationsController,
         PaymentsController,
         SchoolSettingsController,
+        LevelRulesController,
         OfficeController,
         OrganizationController,
         CompensationController,
@@ -417,6 +420,7 @@ export class AppModule implements OnApplicationShutdown {
         PrincipalDelegationsService,
         PaymentsService,
         SchoolSettingsService,
+        LevelRulesService,
         OfficeService,
         OrganizationService,
         CompensationService,

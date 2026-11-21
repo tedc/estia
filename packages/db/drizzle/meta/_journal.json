@@ -2031,6 +2031,20 @@
       "when": 1795172000000,
       "tag": "0289_tool_0_client_scopes",
       "breakpoints": true
+    },
+    {
+      "idx": 320,
+      "version": "7",
+      "when": 1795200101481,
+      "tag": "0320_ord_3_school_level_rules",
+      "breakpoints": true
+    },
+    {
+      "idx": 321,
+      "version": "7",
+      "when": 1795200130471,
+      "tag": "0321_ord_3_school_level_rules_rls",
+      "breakpoints": true
     }
   ]
 }

@@ -9,7 +9,13 @@ import {
   seedSchool,
   type TestDatabases,
 } from '../test/database';
-import { auditLog, documentTemplates, documentTemplateVersions, schools } from './schema';
+import {
+  auditLog,
+  documentTemplates,
+  documentTemplateVersions,
+  schoolLevelRules,
+  schools,
+} from './schema';
 import { withTenant } from './tenant';
 
 const SCHOOL_A = newId('school');
@@ -191,5 +197,99 @@ describe.skipIf(!HAS_TEST_DATABASE)('row-level security: document templates', ()
     expect(
       await inA((tx) => tx.insert(documentTemplateVersions).values({ ...version(), version: 3 })),
     ).toMatch(/document template retired/);
+  });
+});
+
+// ORD-3: what a school changes of the rules of a level is its own; one row per level, values
+// updated by the presidenza, never deleted, and the level of a row never moves.
+describe.skipIf(!HAS_TEST_DATABASE)('row-level security: school level rules', () => {
+  let dbs: TestDatabases;
+  let a: SeededSchool;
+  let b: SeededSchool;
+  const rowId = newId('schoolLevelRules');
+  const inA = (work: Parameters<typeof withTenant>[2]) =>
+    databaseErrorOf(withTenant(dbs.app.db, a.school.id, work));
+
+  beforeAll(async () => {
+    dbs = connectTestDatabases();
+    a = await seedSchool(dbs.owner, 'Istituto A');
+    b = await seedSchool(dbs.owner, 'Istituto B');
+  });
+
+  afterAll(async () => {
+    await dbs?.close();
+  });
+
+  it("hides a school's level rules from another and refuses writing for another", async () => {
+    expect(
+      await inA((tx) =>
+        tx.insert(schoolLevelRules).values({
+          id: rowId,
+          schoolId: a.school.id,
+          schoolLevel: 'primaria',
+          studentsPerCompanion: 10,
+          updatedBy: a.teacher.id,
+        }),
+      ),
+    ).toBe('no error');
+    const seenByB = await withTenant(dbs.app.db, b.school.id, (tx) =>
+      tx.select().from(schoolLevelRules),
+    );
+    expect(seenByB).toEqual([]);
+    expect(await dbs.app.db.select().from(schoolLevelRules)).toEqual([]);
+    expect(
+      await inA((tx) =>
+        tx.insert(schoolLevelRules).values({
+          id: newId('schoolLevelRules'),
+          schoolId: b.school.id,
+          schoolLevel: 'primaria',
+        }),
+      ),
+    ).toMatch(/row-level security/);
+    // B's update reaches no row of A.
+    await withTenant(dbs.app.db, b.school.id, (tx) =>
+      tx.update(schoolLevelRules).set({ studentsPerCompanion: 99 }),
+    );
+    const [row] = await withTenant(dbs.app.db, a.school.id, (tx) =>
+      tx.select().from(schoolLevelRules),
+    );
+    expect(row?.studentsPerCompanion).toBe(10);
+  });
+
+  it('keeps one row per level, changes only the values and never deletes', async () => {
+    expect(
+      await inA((tx) =>
+        tx.insert(schoolLevelRules).values({
+          id: newId('schoolLevelRules'),
+          schoolId: a.school.id,
+          schoolLevel: 'primaria',
+        }),
+      ),
+    ).toMatch(/school_level_rules_level_unique/);
+    expect(
+      await inA((tx) =>
+        tx
+          .update(schoolLevelRules)
+          .set({ studentsPerCompanion: 12, judgementScale: ['Ottimo', 'Buono'] })
+          .where(eq(schoolLevelRules.id, rowId)),
+      ),
+    ).toBe('no error');
+    expect(
+      await inA((tx) =>
+        tx
+          .update(schoolLevelRules)
+          .set({ schoolLevel: 'infanzia' })
+          .where(eq(schoolLevelRules.id, rowId)),
+      ),
+    ).toMatch(/permission denied/);
+    expect(await inA((tx) => tx.delete(schoolLevelRules))).toMatch(/permission denied/);
+    expect(
+      await inA((tx) =>
+        tx
+          .update(schoolLevelRules)
+          .set({ judgementScale: ['Solo uno'] })
+          .where(eq(schoolLevelRules.id, rowId)),
+      ),
+    ).toMatch(/school_level_rules_values_check/);
   });
 });

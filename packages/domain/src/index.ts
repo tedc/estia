@@ -58,6 +58,7 @@ export * from './protocol';
 export * from './published-outcomes';
 export * from './qr-code';
 export * from './report-suggestions';
+export * from './school-level-rules';
 export * from './school-levels';
 export * from './scrutiny';
 export * from './secretariat';

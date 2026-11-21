@@ -2452,6 +2452,45 @@ export interface Paths {
       };
     };
   };
+  '/classes/{id}/rules': {
+    get: {
+      operationId: 'LevelRulesController_classRules';
+      path: {
+        id: string;
+      };
+      query: Record<string, never>;
+      body: never;
+      response: {
+        classGroupId: string;
+        schoolLevel: string;
+        year: number | null;
+        isFinalYear: boolean;
+        rules: {
+          schoolLevel: string;
+          years: {
+            min: number;
+            max: number;
+          } | null;
+          finalYear: number | null;
+          evaluation: string;
+          judgementScale: Array<string>;
+          passMark: number | null;
+          behaviour: string;
+          behaviourScale: Array<string>;
+          finalOutcome: string;
+          creditYears: Array<number>;
+          suspendedJudgement: boolean;
+          maxDebtSubjects: number | null;
+          attendanceShare: number | null;
+          civicEducationHours: number | null;
+          orientationHours: number | null;
+          orientationCurricularYears: Array<number>;
+          competenceCertificationYears: Array<number>;
+          studentsPerCompanion: number;
+        };
+      };
+    };
+  };
   '/classes/{id}/school-level': {
     post: {
       operationId: 'StructureController_setClassSchoolLevel';
@@ -9380,6 +9419,171 @@ export interface Paths {
       body: {
         civicEducationHours: number;
         orientationHours: number;
+      };
+      response: unknown;
+    };
+  };
+  '/school/level-rules': {
+    get: {
+      operationId: 'LevelRulesController_list';
+      path: Record<string, never>;
+      query: Record<string, never>;
+      body: never;
+      response: {
+        levels: Array<{
+          schoolLevel: string;
+          inUse: boolean;
+          rules: {
+            schoolLevel: string;
+            years: {
+              min: number;
+              max: number;
+            } | null;
+            finalYear: number | null;
+            evaluation: string;
+            judgementScale: Array<string>;
+            passMark: number | null;
+            behaviour: string;
+            behaviourScale: Array<string>;
+            finalOutcome: string;
+            creditYears: Array<number>;
+            suspendedJudgement: boolean;
+            maxDebtSubjects: number | null;
+            attendanceShare: number | null;
+            civicEducationHours: number | null;
+            orientationHours: number | null;
+            orientationCurricularYears: Array<number>;
+            competenceCertificationYears: Array<number>;
+            studentsPerCompanion: number;
+          };
+          law: {
+            schoolLevel: string;
+            years: {
+              min: number;
+              max: number;
+            } | null;
+            finalYear: number | null;
+            evaluation: string;
+            judgementScale: Array<string>;
+            passMark: number | null;
+            behaviour: string;
+            behaviourScale: Array<string>;
+            finalOutcome: string;
+            creditYears: Array<number>;
+            suspendedJudgement: boolean;
+            maxDebtSubjects: number | null;
+            attendanceShare: number | null;
+            civicEducationHours: number | null;
+            orientationHours: number | null;
+            orientationCurricularYears: Array<number>;
+            competenceCertificationYears: Array<number>;
+            studentsPerCompanion: number;
+          };
+          overrides: {
+            judgementScale?: Array<string> | null;
+            behaviourScale?: Array<string> | null;
+            passMark?: number | null;
+            maxDebtSubjects?: number | null;
+            civicEducationHours?: number | null;
+            orientationHours?: number | null;
+            studentsPerCompanion?: number | null;
+          };
+          changeable: Array<string>;
+          sources: Record<string, {
+              norm: string;
+              toVerify: boolean;
+            }>;
+        }>;
+      };
+    };
+  };
+  '/school/level-rules/{schoolLevel}': {
+    get: {
+      operationId: 'LevelRulesController_one';
+      path: {
+        schoolLevel: string;
+      };
+      query: Record<string, never>;
+      body: never;
+      response: {
+        schoolLevel: string;
+        inUse: boolean;
+        rules: {
+          schoolLevel: string;
+          years: {
+            min: number;
+            max: number;
+          } | null;
+          finalYear: number | null;
+          evaluation: string;
+          judgementScale: Array<string>;
+          passMark: number | null;
+          behaviour: string;
+          behaviourScale: Array<string>;
+          finalOutcome: string;
+          creditYears: Array<number>;
+          suspendedJudgement: boolean;
+          maxDebtSubjects: number | null;
+          attendanceShare: number | null;
+          civicEducationHours: number | null;
+          orientationHours: number | null;
+          orientationCurricularYears: Array<number>;
+          competenceCertificationYears: Array<number>;
+          studentsPerCompanion: number;
+        };
+        law: {
+          schoolLevel: string;
+          years: {
+            min: number;
+            max: number;
+          } | null;
+          finalYear: number | null;
+          evaluation: string;
+          judgementScale: Array<string>;
+          passMark: number | null;
+          behaviour: string;
+          behaviourScale: Array<string>;
+          finalOutcome: string;
+          creditYears: Array<number>;
+          suspendedJudgement: boolean;
+          maxDebtSubjects: number | null;
+          attendanceShare: number | null;
+          civicEducationHours: number | null;
+          orientationHours: number | null;
+          orientationCurricularYears: Array<number>;
+          competenceCertificationYears: Array<number>;
+          studentsPerCompanion: number;
+        };
+        overrides: {
+          judgementScale?: Array<string> | null;
+          behaviourScale?: Array<string> | null;
+          passMark?: number | null;
+          maxDebtSubjects?: number | null;
+          civicEducationHours?: number | null;
+          orientationHours?: number | null;
+          studentsPerCompanion?: number | null;
+        };
+        changeable: Array<string>;
+        sources: Record<string, {
+            norm: string;
+            toVerify: boolean;
+          }>;
+      };
+    };
+    post: {
+      operationId: 'LevelRulesController_update';
+      path: {
+        schoolLevel: string;
+      };
+      query: Record<string, never>;
+      body: {
+        judgementScale?: Array<string> | null;
+        behaviourScale?: Array<string> | null;
+        passMark?: number | null;
+        maxDebtSubjects?: number | null;
+        civicEducationHours?: number | null;
+        orientationHours?: number | null;
+        studentsPerCompanion?: number | null;
       };
       response: unknown;
     };

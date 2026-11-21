@@ -32,3 +32,19 @@ Fatto quando:
    errore stabili; ogni cambio finisce in `audit_log`.
 
 La schermata dei parametri per ordine è una scheda a parte: ORD-33.
+
+## Stato (20/11/2026)
+
+Fatta sul ramo lane/ord:
+
+- dominio: `packages/domain/src/school-level-rules.ts` (`LEGAL_SCHOOL_LEVEL_RULES`, la norma di ogni
+  valore in `schoolLevelRuleSources` con `toVerify` per ciò che aspetta ORD-30, `schoolLevelRules`
+  che unisce legge, scuola e ordine, `checkSchoolLevelOverrides`, `isFinalYear`);
+- tabella `school_level_rules` (`slr_…`, migrazioni `0320` e `0321`), test RLS in
+  `packages/db/src/rls.test.ts`;
+- API: `apps/api/src/level-rules/` con `classRulesOf()` (la funzione sola delle schede seguenti),
+  `GET school/level-rules`, `GET`/`POST school/level-rules/:schoolLevel`, `GET classes/:id/rules`.
+
+Resta alle schede seguenti: usare `classRulesOf()` al posto di `level === 5` (ORD-5 … ORD-10), i
+tetti dei libri per ordine (ORD-26), la schermata (ORD-33), la verifica dei valori «da verificare»
+(ORD-30).

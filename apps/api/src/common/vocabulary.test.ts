@@ -7,6 +7,10 @@ describe('contracts repeat the domain vocabularies of the modules', () => {
   it.each([
     ['ASSESSMENT_KINDS', contracts.ASSESSMENT_KINDS, domain.ASSESSMENT_KINDS],
     ['SCHOOL_LEVELS', contracts.SCHOOL_LEVELS, domain.SCHOOL_LEVELS],
+    ['EVALUATION_FORMS', contracts.EVALUATION_FORMS, domain.EVALUATION_FORMS],
+    ['BEHAVIOUR_FORMS', contracts.BEHAVIOUR_FORMS, domain.BEHAVIOUR_FORMS],
+    ['LEVEL_CLOSURES', contracts.LEVEL_CLOSURES, domain.LEVEL_CLOSURES],
+    ['SCHOOL_LEVEL_CHANGEABLE', contracts.SCHOOL_LEVEL_CHANGEABLE, domain.SCHOOL_LEVEL_CHANGEABLE],
     [
       'ASSESSMENT_PAPER_RELEASES',
       contracts.ASSESSMENT_PAPER_RELEASES,
