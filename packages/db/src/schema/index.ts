@@ -1,4 +1,5 @@
 export * from './access-log';
+export * from './accessibility';
 export * from './agenda';
 export * from './albo';
 export * from './attachments';

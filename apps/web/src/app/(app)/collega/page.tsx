@@ -113,7 +113,7 @@ export default function ConnectToolPage() {
       ) : (
         <Block
           title={data.name}
-          hint="Registrato dalla scuola. Puoi revocare l’accesso quando vuoi da «Strumenti collegati»."
+          hint="Registrato dalla scuola. Puoi revocare l’accesso quando vuoi da «Strumenti»."
         >
           <p className="label" style={{ marginTop: 12 }}>
             Potrà

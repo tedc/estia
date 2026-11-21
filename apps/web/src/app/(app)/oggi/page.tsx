@@ -227,6 +227,7 @@ export default function TodayPage() {
     <PageHead
       crumbs={capitalize(longDate(today))}
       title={`${greeting(now)}, ${firstName}.`}
+      docTitle="Oggi"
       aside={
         data && view ? (
           <div className="stats">

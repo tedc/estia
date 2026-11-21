@@ -69,6 +69,8 @@ export async function api<T = unknown>(path: string, options: RequestOptions<T> 
   }
   if (!response.ok) {
     const parsed = ApiErrorSchema.safeParse(json);
+    if (parsed.success && FINAL_STATUSES.includes(response.status))
+      finalMessages.add(parsed.data.error.message);
     throw parsed.success
       ? new ApiRequestError(response.status, parsed.data.error.code, parsed.data.error.message)
       : new ApiRequestError(
@@ -82,6 +84,23 @@ export async function api<T = unknown>(path: string, options: RequestOptions<T> 
   if (!parsed.success)
     throw new ApiRequestError(500, 'unexpected_response', 'Risposta del registro non valida.');
   return parsed.data;
+}
+
+/** No permission, nothing there, signed out: trying again would not change the answer. */
+const FINAL_STATUSES: readonly number[] = [401, 403, 404];
+const finalMessages = new Set<string>();
+
+/**
+ * Whether this message came from a failure that trying again cannot change (a 403, a 404): the
+ * pages keep only the message of an error, so «Riprova» is left out by it (A11Y-2).
+ */
+export function isFinalErrorMessage(message: string): boolean {
+  return finalMessages.has(message);
+}
+
+/** The HTTP status of a failure, when the API gave one. */
+export function statusOf(error: unknown): number | null {
+  return error instanceof ApiRequestError && error.status > 0 ? error.status : null;
 }
 
 /** The message to show for any failure: the API's own, or a generic one. */

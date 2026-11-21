@@ -87,14 +87,18 @@ export default function HomePage() {
   if (error)
     return (
       <main className="signin">
-        <p className="callout red" role="alert">
-          {error}
-        </p>
+        <div className="signin-card">
+          <h1 className="title">Scegli la scuola</h1>
+          <p className="callout red" role="alert">
+            {error}
+          </p>
+        </div>
       </main>
     );
   if (!me)
     return (
       <main className="signin">
+        <h1 className="sr-only">Scegli la scuola</h1>
         <Loading text="Apro il registro…" rows={3} />
       </main>
     );

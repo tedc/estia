@@ -3,6 +3,7 @@ import { Titillium_Web } from 'next/font/google';
 import { connection } from 'next/server';
 import type { ReactNode } from 'react';
 import { ToastProvider } from '@/components/toast';
+import { TitleFromHeading } from '@/components/ui';
 // The register's theme and frame, then the controls and blocks shared with the tools
 // (packages/ui), then the screens: the order is the cascade.
 import './globals.css';
@@ -19,8 +20,10 @@ const sans = Titillium_Web({
   display: 'swap',
 });
 
+// The first title, until the page's h1 names the tab (TitleFromHeading: «Voti · 4ª B | Estia»).
+// A server page may still export its own title: the template adds the name of the register.
 export const metadata: Metadata = {
-  title: 'Estia | Registro elettronico',
+  title: { default: 'Estia | Registro elettronico', template: '%s | Estia' },
   description: 'Il registro elettronico open source. La scuola, insieme.',
   icons: { icon: '/icon.svg' },
 };
@@ -38,6 +41,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   return (
     <html lang="it" className={sans.variable}>
       <body>
+        <TitleFromHeading app="Estia" />
         <ToastProvider>{children}</ToastProvider>
       </body>
     </html>

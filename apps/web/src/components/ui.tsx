@@ -1,5 +1,8 @@
 'use client';
 
+import { ErrorNote as BaseErrorNote, PageState as BasePageState } from '@registro/ui/blocks';
+import type { ComponentProps } from 'react';
+import { isFinalErrorMessage } from '@/lib/api';
 import { initials } from '@/lib/format';
 
 // The accessible blocks shared with the tools live in packages/ui (src/blocks.tsx); the register
@@ -8,7 +11,6 @@ export {
   Block,
   Dialog,
   Empty,
-  ErrorNote,
   Icon,
   Loading,
   Meter,
@@ -17,7 +19,23 @@ export {
   Segmented,
   Stat,
   Stepper,
+  TitleFromHeading,
 } from '@registro/ui/blocks';
+
+/**
+ * The shared `ErrorNote`, knowing which messages of the API came from a 403 or a 404: those get
+ * no «Riprova» even where the page passes only the message (A11Y-2).
+ */
+export function ErrorNote(props: ComponentProps<typeof BaseErrorNote>) {
+  const final = isFinalErrorMessage(props.error);
+  return <BaseErrorNote {...props} status={props.status ?? (final ? 403 : null)} />;
+}
+
+/** The shared `PageState`, with the same rule on «Riprova». */
+export function PageState(props: ComponentProps<typeof BasePageState>) {
+  const final = props.error ? isFinalErrorMessage(props.error) : false;
+  return <BasePageState {...props} status={props.status ?? (final ? 403 : null)} />;
+}
 
 export function Avatar({ givenName, familyName }: { givenName: string; familyName: string }) {
   return (

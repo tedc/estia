@@ -6,7 +6,7 @@ import { useParams, usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { ClassSwitcher } from '@/components/class-switcher';
 import { useSession } from '@/components/session';
-import { Empty } from '@/components/ui';
+import { Empty, PageHead } from '@/components/ui';
 
 const TABS = [
   { path: '', label: 'Giornata' },
@@ -28,18 +28,25 @@ export default function ClassLayout({ children }: { children: ReactNode }) {
   const cls = directory?.classes.find((c) => c.id === id);
   if (!cls)
     return (
-      <Empty title="Classe non trovata.">
-        Forse non è più tra le tue classi: scegline una dalla barra a sinistra.
-      </Empty>
+      <>
+        <PageHead title="Classe non trovata" />
+        <Empty title="Questa classe non è tra le tue.">
+          Forse non è più tra le tue classi: scegline una dalla barra a sinistra.
+        </Empty>
+      </>
     );
   const base = `/classi/${id}`;
   const teachers = (directory?.teachings ?? []).filter((t) => t.classGroupId === id);
   const mine = teachers.filter((t) => t.teacherId === me.user.id);
   const printable = pathname.endsWith('/evacuazione');
+  // The tab names the section, then the class: «Voti · 4ª B | Estia» (A11Y-2).
+  const section = printable
+    ? 'Elenco di evacuazione'
+    : (TABS.find((t) => pathname === `${base}${t.path}`)?.label ?? 'Registro di classe');
 
   return (
     <>
-      <header className="no-print">
+      <header className="no-print" data-title-context={cls.name}>
         <div className="crumbs">
           <Link href="/oggi">Oggi</Link>
           <span aria-hidden="true">/</span>
@@ -48,7 +55,9 @@ export default function ClassLayout({ children }: { children: ReactNode }) {
         <div className="head">
           <div style={{ minWidth: 0 }}>
             <div className="title-row">
-              <h1 className="title">{cls.name}</h1>
+              <h1 className="title" data-title={section}>
+                {cls.name}
+              </h1>
               <ClassSwitcher classId={id} section={pathname.slice(base.length)} />
             </div>
             <p className="subtitle">

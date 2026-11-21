@@ -24,15 +24,72 @@ import {
   useRef,
 } from 'react';
 
+/**
+ * The title of the browser tab: «‹h1› · ‹class or student› | ‹app›». Parts left empty, or equal
+ * to the one before, are left out; the name of the app always closes it.
+ */
+export function documentTitle(parts: readonly (string | null | undefined)[], app: string): string {
+  const kept: string[] = [];
+  for (const raw of parts) {
+    const part = raw?.replace(/\s+/g, ' ').trim();
+    if (part && part !== kept[kept.length - 1]) kept.push(part);
+  }
+  return kept.length > 0 ? `${kept.join(' · ')} | ${app}` : app;
+}
+
+/** The text a heading gives the tab: its `data-title` if it has one, else what it says. */
+function headingText(h1: Element): string {
+  return (h1.getAttribute('data-title') ?? h1.textContent ?? '').replace(/\s+/g, ' ').trim();
+}
+
+/**
+ * Keeps `document.title` in step with the h1 of the page (WCAG 2.4.2): Next announces the title
+ * after a change of page, so every page gets its own without writing it twice. A heading may carry
+ * `data-title` (a shorter name) and sit inside `[data-title-context]` (the class, the student).
+ * A heading marked `data-fallback` counts only while the page has none of its own.
+ */
+export function TitleFromHeading({ app }: { app: string }) {
+  useEffect(() => {
+    let frame = 0;
+    const update = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const h1 =
+          document.querySelector('main h1:not([data-fallback])') ??
+          document.querySelector('main h1') ??
+          document.querySelector('h1');
+        if (!h1) return;
+        const context = h1.closest('[data-title-context]')?.getAttribute('data-title-context');
+        const next = documentTitle([headingText(h1), context], app);
+        if (document.title !== next) document.title = next;
+      });
+    };
+    update();
+    const observer = new MutationObserver(update);
+    const watch = { childList: true, subtree: true, characterData: true };
+    observer.observe(document.body, watch);
+    // Next may write the title of its metadata after the page: the heading's name wins again.
+    observer.observe(document.head, watch);
+    return () => {
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+    };
+  }, [app]);
+  return null;
+}
+
 /** The head of every page: breadcrumbs, a sober title, the key numbers on the right. */
 export function PageHead({
   crumbs,
   title,
+  docTitle,
   subtitle,
   aside,
 }: {
   crumbs?: ReactNode;
   title: ReactNode;
+  /** The name in the browser tab when the title is not plain text (or should be shorter). */
+  docTitle?: string;
   subtitle?: ReactNode;
   aside?: ReactNode;
 }) {
@@ -41,7 +98,9 @@ export function PageHead({
       {crumbs ? <div className="crumbs">{crumbs}</div> : null}
       <div className="head">
         <div style={{ minWidth: 0 }}>
-          <h1 className="title">{title}</h1>
+          <h1 className="title" data-title={docTitle}>
+            {title}
+          </h1>
           {subtitle ? <p className="subtitle">{subtitle}</p> : null}
         </div>
         {aside}
@@ -111,11 +170,25 @@ export function Empty({ title, children }: { title: string; children?: ReactNode
   );
 }
 
-export function ErrorNote({ error, retry }: { error: string; retry?: () => void }) {
+/** HTTP statuses trying again cannot change: no permission, nothing there, signed out. */
+const FINAL_STATUSES: readonly number[] = [401, 403, 404];
+
+/** An error and, when trying again may help, «Riprova» (never for a missing permission). */
+export function ErrorNote({
+  error,
+  retry,
+  status,
+}: {
+  error: string;
+  retry?: () => void;
+  /** The HTTP status of the failure, when known: 401, 403 and 404 get no «Riprova». */
+  status?: number | null;
+}) {
+  const retryable = retry && !(status && FINAL_STATUSES.includes(status));
   return (
     <div className="callout red" role="alert" style={{ marginTop: 16 }}>
       <div style={{ flex: 1 }}>{error}</div>
-      {retry ? (
+      {retryable ? (
         <button type="button" className="btn small line" onClick={retry}>
           Riprova
         </button>
@@ -135,6 +208,51 @@ export function Loading({ text = 'Carico…', rows = 5 }: { text?: string; rows?
         <div key={i} className="bone row" aria-hidden="true" style={{ opacity: 1 - i * 0.14 }} />
       ))}
     </div>
+  );
+}
+
+/**
+ * A page that is loading, failed, has nothing or may not be seen: always with its h1 (WCAG
+ * 1.3.1), so the reader knows where they are whatever the state. With none of the states it shows
+ * the children under the head.
+ */
+export function PageState({
+  title,
+  crumbs,
+  subtitle,
+  docTitle,
+  loading,
+  error,
+  status,
+  retry,
+  empty,
+  children,
+}: {
+  title: ReactNode;
+  crumbs?: ReactNode;
+  subtitle?: ReactNode;
+  docTitle?: string;
+  loading?: boolean;
+  error?: string | null;
+  status?: number | null;
+  retry?: () => void;
+  /** What is missing and what to do: shown instead of the children. */
+  empty?: { title: string; children?: ReactNode } | null;
+  children?: ReactNode;
+}) {
+  return (
+    <>
+      <PageHead crumbs={crumbs} title={title} docTitle={docTitle} subtitle={subtitle} />
+      {error ? (
+        <ErrorNote error={error} status={status} retry={retry} />
+      ) : loading ? (
+        <Loading />
+      ) : empty ? (
+        <Empty title={empty.title}>{empty.children}</Empty>
+      ) : (
+        children
+      )}
+    </>
   );
 }
 

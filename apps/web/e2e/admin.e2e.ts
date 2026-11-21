@@ -431,7 +431,7 @@ test('supplenze: la segreteria segna «firmato sul foglio» e toglie il segno (S
 }) => {
   await signInWithPassword(page, demo().secretaryEmail);
   await expect(page).toHaveURL(/\/segreteria$/);
-  await page.getByRole('link', { name: 'Supplenze' }).click();
+  await page.getByRole('link', { name: 'Supplenze', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Supplenze del giorno' })).toBeVisible();
   // The cover dashboard is the presidenza's: the office does not see it.
   await expect(page.getByRole('heading', { name: 'Ore scoperte' })).toHaveCount(0);
@@ -535,6 +535,16 @@ test('strumenti: la presidenza registra il compositore, il docente lo collega (P
   await page.waitForURL(/verifiche\.example\.it\/registro\?code=.+&state=xyz/);
   await page.goto('/strumenti');
   await expect(page.getByText('Nessun voto da confermare.')).toBeVisible();
+  // The tool the school registered is in the list, with where it opens (TOOL-3).
+  const tool = page
+    .getByRole('list', { name: 'Strumenti' })
+    .getByRole('listitem')
+    .filter({
+      has: page.getByRole('heading', { name: 'Verifiche' }),
+    });
+  await expect(
+    tool.getByRole('link', { name: 'Apri Verifiche (in una nuova scheda)' }),
+  ).toHaveAttribute('href', 'https://verifiche.example.it/');
   await expectAccessible(page);
 });
 
