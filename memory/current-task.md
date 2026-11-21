@@ -10,7 +10,8 @@
 SEC-17, SEC-20 (migrazioni 0290-0301), accessibilità A11Y-1..16 e A11Y-18 con TOOL-3 (0302-0304),
 TOOL-16 e TOOL-17, documenti DOC-2, DOC-3, DOC-4 (0305-0308), ordini ORD-3 e ORD-8 (0309-0312). Check
 con `TURBO_FORCE=true` verde su `registro_test_integrate`, `pnpm build` verde, e2e della web e degli
-strumenti nel diario. Prossima azione: l'umano rivede il ramo e lo porta in `main` (con le migrazioni
+strumenti nel diario; revisione avversaria fatta il 21/11 sera (due correzioni, `main` riunito: il ramo
+va in `main` con un fast-forward). Prossima azione: l'umano rivede il ramo e lo porta in `main` (con le migrazioni
 da applicare al database di sviluppo); poi SEC-16, SEC-18, SEC-19, A11Y-17, A11Y-20..22, TOOL-48..52.
 Da decidere all'umano: la scala del tabellone come parametro della scuola (A11Y-9), l'indirizzo della
 procedura AgID (A11Y-21), SEC-24 e SEC-25.

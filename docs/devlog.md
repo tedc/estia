@@ -3,6 +3,19 @@
 Una voce per sessione, la più recente in alto: cosa è entrato, numeri, cosa resta aperto.
 Breve: i dettagli stanno nei commit e nei documenti.
 
+## 2026-11-21: revisione avversaria di `integrate-security`
+
+Ogni unione rivista contro i due genitori: nessuna riga persa se non le scelte dichiarate (`Dialog` con
+il `FocusScope`, un fieldset per lo scrutinio, `NavItem` in `family-nav.ts`). Migrazioni 0290-0312
+contigue, `_journal` crescente, catena dei `prevId` intatta, SQL rinumerato uguale a quello dei rami;
+313 migrazioni su un database nuovo e anche da 0289 in su, `drizzle-kit generate` senza differenze; enum
+e notifiche solo in aggiunta. Corretti: DOC-3 dava la relazione «destinatario» con `ctx.roles` invece
+dei ruoli effettivi della sessione (aggirava metodo di accesso e secondo fattore, SEC-1 e SEC-4);
+`/accedi` dice «troppi accessi da questa rete» al 429 di Better Auth; i numeri vecchi nei commenti delle
+migrazioni e nelle schede DOC-3, DOC-4, ORD-3, ORD-8; unito di nuovo `main` (LEZ-21, TOOL-56/57).
+`TURBO_FORCE=true pnpm check` verde, `pnpm build` verde, e2e della web con `next start` 137 su 137 in
+6,2 minuti (con `caffeinate`: senza, il Mac va in stop e due test durano 13-16 minuti).
+
 ## 2026-11-21: integrazione di sicurezza, accessibilità, strumenti P0, documenti e ordini (`integrate-security`)
 
 Sul ramo `integrate-security` (sicurezza SEC-1..15, SEC-17, SEC-20, migrazioni 0290-0301) sono entrati,
