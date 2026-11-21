@@ -289,3 +289,39 @@ Chiudere DOC-4. Nessuna scheda nuova: promemoria in DOC-26, progetti in DOC-12, 
   prima delle correzioni (i due selettori sopra e `teacher.e2e.ts` «senza accesso … torna alla pagina», già
   segnalato con DOC-3); dopo, deliveries, documents, admin e office: 60/60. Il progetto `phone` non è stato
   rilanciato.
+
+## Review (DOC-4, 21/11)
+
+Rivista la scheda punto per punto contro il codice, le migrazioni e i test. I sei punti di «Fatto quando» ci
+sono davvero: la campagna con RLS e il test in `rls.test.ts`, la consegna con il `submit` del documento, il
+cruscotto con i filtri e il CSV (con la protezione dalle formule di `toCsv`), la riga in «Oggi», la scadenza
+proposta dal modello e cambiabile con audit, la carta che conta. Le migrazioni 0300-0303 si applicano su un
+database di prova appena creato, e `drizzle-kit generate` non trova differenze tra lo schema e gli snapshot.
+
+Corretto (commit `fix(api): delivery campaigns review …`):
+
+- **La carta di una campagna chiusa non cambia più, anche nel database.** L'API rifiutava già di annullare
+  una consegna su carta di una campagna chiusa o annullata, ma il database lo permetteva. Il trigger
+  `guard_delivery_paper_record` di 0303 ora scatta anche in UPDATE (0303 è modificata, non ancora integrata).
+  C'è un test nuovo in `rls.test.ts`.
+- **Niente consegna su carta prima dell'inizio dell'anno della campagna.** Il nuovo codice
+  `delivered_on_before_year` (400) è in `docs/api.md` e ha un test e2e dell'API.
+- **`GET /delivery-campaigns/mine` risponde subito con un elenco vuoto a studenti e famiglie.** Prima
+  ricalcolava ogni campagna aperta. Ha un test e2e con uno studente.
+
+Controlli dopo le correzioni:
+
+- `TURBO_FORCE=true pnpm check` su registro_test_doc dà verde, con le suite del database eseguite e non
+  saltate.
+- Playwright desktop (deliveries, documents, admin, office) dà 60/60.
+- Il progetto `phone` dà 4/4.
+
+Resta, senza correzione:
+
+- I test e2e dell'API dipendono dall'orologio: la scadenza «lontana» 2027-08-31 smette di esserlo dopo agosto
+  2027, come per gli altri test sull'anno 2026/27 della scuola di prova.
+- Lo stato si calcola a ogni lettura: un documento consegnato dopo la chiusura cambia la riga anche nel
+  cruscotto di una campagna chiusa (da «in ritardo» a «consegnato in ritardo»).
+- La scadenza di una campagna non deve per forza cadere dentro l'anno scolastico.
+- La chiusura non chiede un motivo; l'annullamento sì.
+- Il cruscotto mostra `documentId` anche a chi non è tra i destinatari del modello, che però non può aprirlo.
