@@ -44,10 +44,36 @@ function CriteriaBlock({ onChanged }: { onChanged: () => void }) {
     [call],
   );
   const [criteria, setCriteria] = useState<Criterion[] | null>(null);
+  const [moved, setMoved] = useState('');
   useEffect(() => setCriteria(data ? [...data.criteria] : null), [data]);
   const edit = can.presidenza;
   const unused = COVER_CRITERIA.filter((c) => !criteria?.includes(c));
   const changed = Boolean(data) && criteria !== null && criteria.join() !== data?.criteria.join();
+
+  /**
+   * Moves a criterion and says where it went («Stesso plesso spostato al 3° posto»): the new
+   * place is not only seen (WCAG 4.1.3). Focus follows the criterion when its button is gone.
+   */
+  function shift(button: HTMLButtonElement, index: number, by: -1 | 1) {
+    if (!criteria) return;
+    const c = criteria[index];
+    if (c === undefined) return;
+    setCriteria(move(criteria, index, by));
+    setMoved(`${COVER_CRITERION_LABELS[c]?.label ?? c} spostato al ${index + by + 1}° posto`);
+    const label = button.getAttribute('aria-label');
+    requestAnimationFrame(() => {
+      const same = label
+        ? document.querySelector<HTMLButtonElement>(`button[aria-label="${CSS.escape(label)}"]`)
+        : null;
+      if (same && !same.disabled) same.focus();
+      else
+        document
+          .querySelector<HTMLButtonElement>(
+            `button[aria-label="${CSS.escape(`Sposta ${by < 0 ? 'giù' : 'su'}: ${COVER_CRITERION_LABELS[c]?.label ?? c}`)}"]`,
+          )
+          ?.focus();
+    });
+  }
 
   async function save() {
     if (!criteria) return;
@@ -74,6 +100,9 @@ function CriteriaBlock({ onChanged }: { onChanged: () => void }) {
       }
     >
       {error ? <ErrorNote error={error} retry={reload} /> : null}
+      <p role="status" className="sr-only">
+        {moved}
+      </p>
       {!criteria ? (
         <Loading rows={3} />
       ) : (
@@ -98,7 +127,7 @@ function CriteriaBlock({ onChanged }: { onChanged: () => void }) {
                         className="btn small ghost"
                         aria-label={`Sposta su: ${COVER_CRITERION_LABELS[c]?.label ?? c}`}
                         disabled={i === 0}
-                        onClick={() => setCriteria(move(criteria, i, -1))}
+                        onClick={(e) => shift(e.currentTarget, i, -1)}
                       >
                         <ArrowUpIcon size={14} aria-hidden="true" />
                       </button>
@@ -107,7 +136,7 @@ function CriteriaBlock({ onChanged }: { onChanged: () => void }) {
                         className="btn small ghost"
                         aria-label={`Sposta giù: ${COVER_CRITERION_LABELS[c]?.label ?? c}`}
                         disabled={i === criteria.length - 1}
-                        onClick={() => setCriteria(move(criteria, i, 1))}
+                        onClick={(e) => shift(e.currentTarget, i, 1)}
                       >
                         <ArrowDownIcon size={14} aria-hidden="true" />
                       </button>
@@ -200,7 +229,8 @@ function TypesBlock({ onChanged }: { onChanged: () => void }) {
           method: 'POST',
           body: { ids: move(inUse, index, by).map((t) => t.id) },
         }),
-      'Ordine salvato',
+      // The new place, said: the order is not only seen (WCAG 4.1.3).
+      `${inUse[index]?.name ?? 'Tipo'} spostato al ${index + by + 1}° posto`,
     );
 
   return (

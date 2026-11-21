@@ -23,4 +23,15 @@ Il pacchetto è sorgente (TSX e CSS), compilato da chi lo usa (`transpilePackage
 - Un componente nuovo qui solo se serve a più app; uno del registro (voti, nomi) resta nella web
   (`apps/web/src/components/ui.tsx` aggiunge `Avatar`, `GradeChip`, `Dots`).
 - WCAG 2.1 AA: etichetta su ogni campo, gruppi in `<fieldset>` con `<legend>`, focus visibile.
+- **Finestre**: `Dialog` mette il focus sul primo campo raggiungibile e lo tiene dentro con
+  `FocusScope` di React Aria (esportato anche per la ricerca comandi della web).
+- **Errori sul campo**: `required` mostra «(obbligatorio)» (`RequiredMark`; per le etichette
+  `.field` native lo fa `controls.css`); un errore dell'API va sul campo con `error=` dei nostri
+  controlli o con `useFieldErrors()` (`fail(errore, form)`, `control(nome)`, `message(nome)`),
+  che segna `aria-invalid`, collega il messaggio e rimette il focus sul campo.
+- **Messaggi**: `run(azione, 'Fatto', { what, explain, onError })`: `what` dice di che cosa si
+  parla («Voto di Verdi Giulia, orale del 12/11»); gli errori restano finché si chiudono
+  («Chiudi», Esc), i messaggi riusciti si fermano sotto il puntatore o il focus.
+- **Stato che cambia**: `Block liveHint` mette il conteggio in un `role=status`; `Scroll` è una
+  `region` con il nome della didascalia o di `label`.
 - Test: `pnpm --filter @registro/ui test` (markup e variabili del tema dichiarate).

@@ -22,7 +22,13 @@ const DATABASE_ERRORS: Record<string, { status: HttpStatus; code: string; messag
     code: 'invalid_reference',
     message: 'Riferimento a un elemento inesistente o di un’altra scuola.',
   },
-  '23505': { status: HttpStatus.CONFLICT, code: 'already_exists', message: 'Esiste già.' },
+  // Says what to fix, not only that it failed (WCAG 3.3.3): clients that know the form say
+  // which one («Esiste già una classe 3ª Z in questo anno»).
+  '23505': {
+    status: HttpStatus.CONFLICT,
+    code: 'already_exists',
+    message: 'Esiste già un elemento con gli stessi dati: cambia quello che lo distingue.',
+  },
   // Exclusion constraints: two bookings of the same thing at the same time.
   '23P01': {
     status: HttpStatus.CONFLICT,

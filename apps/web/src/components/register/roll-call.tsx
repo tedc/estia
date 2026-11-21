@@ -6,7 +6,7 @@ import {
   type RollCallEntry,
 } from '@registro/contracts';
 import Link from 'next/link';
-import { type FormEvent, type KeyboardEvent, useState } from 'react';
+import { type FormEvent, type KeyboardEvent, useId, useState } from 'react';
 import { SelectField, TimeField } from '@/components/fields';
 import { useSession } from '@/components/session';
 import { useToast } from '@/components/toast';
@@ -60,6 +60,9 @@ export function RollCall({
   const [gradeKind, setGradeKind] = useState<'oral' | 'written' | 'practical' | 'graphic'>('oral');
   const [outOfClass, setOutOfClass] = useState<RollCallEntry | null>(null);
   const [cancelOut, setCancelOut] = useState<string | null>(null);
+  // The grade cells the API refused, by student, with its message.
+  const [refused, setRefused] = useState<Record<string, string>>({});
+  const refusedId = useId();
   const presidenza = (directory?.members ?? []).filter((m) =>
     ['principal', 'vice_principal'].includes(m.role),
   );
@@ -80,10 +83,24 @@ export function RollCall({
   const days: string[] = [];
   for (let d = date; days.length < HEAT; d = addDays(d, -1)) if (weekdayOf(d) <= 5) days.unshift(d);
 
-  async function run(calls: [string, unknown][], done: string) {
-    const ok = await toast.run(async () => {
-      for (const [path, body] of calls) await call(path, { method: 'POST', body });
-    }, done);
+  /** «Rossi Mario»: errors say which student they concern (WCAG 3.3.1). */
+  const nameOf = (studentId: string) => {
+    const s = data.rollCall.students.find((x) => x.studentId === studentId);
+    return s ? `${s.familyName} ${s.givenName}` : 'lo studente';
+  };
+  async function run(
+    calls: [string, unknown][],
+    done: string,
+    what?: string,
+    onError?: (message: string) => void,
+  ) {
+    const ok = await toast.run(
+      async () => {
+        for (const [path, body] of calls) await call(path, { method: 'POST', body });
+      },
+      done,
+      { ...(what ? { what } : {}), onError: (_e, message) => onError?.(message) },
+    );
     if (ok) onChanged();
     return ok;
   }
@@ -94,13 +111,14 @@ export function RollCall({
 
   function present(studentId: string) {
     const calls = cancelAll(studentId);
-    if (calls.length > 0) void run(calls, 'Presente');
+    if (calls.length > 0) void run(calls, 'Presente', `Presenza di ${nameOf(studentId)}`);
   }
   function absent(studentId: string) {
     if (dayEvents(studentId).some((a) => a.kind === 'absence')) return;
     void run(
       [...cancelAll(studentId), ['/attendance-events', { studentId, date, kind: 'absence' }]],
       'Assenza registrata',
+      `Assenza di ${nameOf(studentId)}`,
     );
   }
   async function saveTimed(e: FormEvent<HTMLFormElement>, studentId: string, kind: string) {
@@ -124,6 +142,7 @@ export function RollCall({
         ],
       ],
       kind === 'late_entry' ? 'Entrata registrata' : 'Uscita registrata',
+      `${kind === 'late_entry' ? 'Entrata' : 'Uscita'} di ${nameOf(studentId)}`,
     );
     if (ok) setEditing(null);
   }
@@ -137,6 +156,7 @@ export function RollCall({
         ],
       ],
       'Permesso applicato',
+      `Permesso di uscita di ${nameOf(studentId)}`,
     );
   }
   async function grade(e: FormEvent<HTMLFormElement>, studentId: string) {
@@ -147,8 +167,21 @@ export function RollCall({
     const ok = await run(
       [['/grades', { studentId, subjectId: gradeSubjectId, date, kind: gradeKind, written }]],
       `Voto ${written} registrato`,
+      `Voto di ${nameOf(studentId)}, ${(GRADE_KIND_LABELS[gradeKind] ?? gradeKind).toLowerCase()}`,
+      (message) => setRefused((prev) => ({ ...prev, [studentId]: message })),
     );
-    if (ok && input) input.value = '';
+    if (ok && input) {
+      input.value = '';
+      clearRefused(studentId);
+    }
+  }
+  function clearRefused(studentId: string) {
+    setRefused((prev) => {
+      if (!(studentId in prev)) return prev;
+      const next = { ...prev };
+      delete next[studentId];
+      return next;
+    });
   }
   function onRowKey(e: KeyboardEvent, entry: RollCallEntry) {
     if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return;
@@ -397,9 +430,19 @@ export function RollCall({
                           style={{ width: 56 }}
                           placeholder="voto"
                           aria-label={`Voto di ${name}, Invio per salvare`}
+                          aria-invalid={refused[entry.studentId] ? true : undefined}
+                          aria-describedby={
+                            refused[entry.studentId] ? `${refusedId}-${entry.studentId}` : undefined
+                          }
+                          onInput={() => clearRefused(entry.studentId)}
                           maxLength={10}
                           autoComplete="off"
                         />
+                        {refused[entry.studentId] ? (
+                          <span id={`${refusedId}-${entry.studentId}`} className="sr-only">
+                            {refused[entry.studentId]}
+                          </span>
+                        ) : null}
                       </form>
                     </td>
                   ) : null}

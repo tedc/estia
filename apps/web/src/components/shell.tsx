@@ -61,6 +61,7 @@ import {
   useState,
 } from 'react';
 import { api } from '@/lib/api';
+import { familyTabbar, familyTabs, isCurrent, type NavItem } from '@/lib/family-nav';
 import { navCountText, ROLE_LABELS } from '@/lib/format';
 import { forgetPushOnThisDevice } from '@/lib/push-device';
 import type { Capability } from '@/lib/roles';
@@ -93,16 +94,6 @@ function useMediaQuery(query: string): boolean {
   return matches;
 }
 
-interface NavItem {
-  href: string;
-  label: string;
-  count?: number | string;
-  /** What the count counts, singular and plural, read after it («, 3 cose da fare»). */
-  countOf?: readonly [string, string];
-  alert?: boolean;
-  /** Also current on deeper paths. */
-  prefix?: boolean;
-}
 interface NavGroup {
   title?: string;
   items: NavItem[];
@@ -265,8 +256,7 @@ export function Shell({ session, children }: { session: Session; children: React
   }, [groups, session.myClasses, can.staff, router, signOut]);
   useCommands(commands);
 
-  const current = (item: NavItem) =>
-    pathname === item.href || (item.prefix && pathname.startsWith(`${item.href}/`));
+  const current = (item: NavItem) => isCurrent(item, pathname);
   const roles = school.effectiveRoles.map((r) => ROLE_LABELS[r] ?? r).join(', ');
 
   // The drawer open on the phone is modal: the page behind leaves the Tab order meanwhile.
@@ -651,10 +641,8 @@ function navigation(session: Session, todo: number | null): NavGroup[] {
       groups.push({
         title: s.relation === 'self' ? 'Il mio registro' : s.givenName,
         items: [
-          { href: base, label: 'Oggi' },
-          { href: `${base}/andamento`, label: s.relation === 'self' ? 'Voti' : 'Andamento' },
-          { href: `${base}/assenze`, label: 'Assenze' },
-          { href: `${base}/agenda`, label: 'Agenda e compiti' },
+          // The pages of the tab bar, with the same names (WCAG 3.2.4).
+          ...familyTabs(base),
           { href: `${base}/orario`, label: 'Orario' },
           ...(s.relation === 'guardian' ? [{ href: `${base}/colloqui`, label: 'Colloqui' }] : []),
           // The API narrows what each one reads: the guardians every plan, the student their PFI
@@ -707,18 +695,11 @@ function FamilyTabbar({
   const match = /^\/famiglia\/([^/]+)/.exec(pathname);
   const sid = match?.[1] ?? session.myStudents[0]?.id;
   if (!sid) return null;
-  const base = `/famiglia/${sid}`;
-  const items = [
-    { href: base, label: 'Oggi' },
-    { href: `${base}/andamento`, label: 'Andamento' },
-    { href: `${base}/agenda`, label: 'Agenda' },
-    { href: `${base}/assenze`, label: 'Assenze' },
-    { href: '/comunicazioni', label: 'Avvisi' },
-  ];
+  const items = familyTabbar(`/famiglia/${sid}`);
   return (
     <nav className="tabbar" aria-label="Sezioni" inert={inert}>
       {items.map((i) => (
-        <Link key={i.href} href={i.href} aria-current={pathname === i.href ? 'page' : undefined}>
+        <Link key={i.href} href={i.href} aria-current={isCurrent(i, pathname) ? 'page' : undefined}>
           {i.label}
         </Link>
       ))}

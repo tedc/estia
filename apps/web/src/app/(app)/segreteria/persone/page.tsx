@@ -3,7 +3,7 @@
 import { AddMemberResponseSchema, InviteMembersResponseSchema } from '@registro/contracts';
 import Link from 'next/link';
 import { type FormEvent, useState } from 'react';
-import { SelectField } from '@/components/fields';
+import { SelectField, useFieldErrors } from '@/components/fields';
 import { useSession } from '@/components/session';
 import { useToast } from '@/components/toast';
 import { Block, Dialog, PageHead, Scroll, Segmented } from '@/components/ui';
@@ -19,6 +19,7 @@ export default function PeoplePage() {
   const [adding, setAdding] = useState(false);
   const [role, setRole] = useState('teacher');
   const [query, setQuery] = useState('');
+  const fields = useFieldErrors();
   const members = directory?.members ?? [];
   const byUser = new Map<string, { name: string; email: string; roles: string[] }>();
   for (const m of members) {
@@ -38,7 +39,9 @@ export default function PeoplePage() {
 
   async function add(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const f = new FormData(e.currentTarget);
+    const form = e.currentTarget;
+    const f = new FormData(form);
+    fields.clear();
     const taxCode = String(f.get('taxCode') ?? '').trim();
     // Nobody chooses another person's password (SEC-2): the personnel get an invitation.
     try {
@@ -61,6 +64,10 @@ export default function PeoplePage() {
       reload();
     } catch (error) {
       toast.error(error);
+      // The field the API refuses is marked, with its message under it (WCAG 3.3.1).
+      fields.fail(error, form, {
+        byCode: { invalid_tax_code: 'taxCode', tax_code_mismatch: 'taxCode' },
+      });
     }
   }
 
@@ -112,7 +119,14 @@ export default function PeoplePage() {
             <button type="button" className="btn line" onClick={inviteAgain}>
               Invita chi non ha la password
             </button>
-            <button type="button" className="btn" onClick={() => setAdding(true)}>
+            <button
+              type="button"
+              className="btn"
+              onClick={() => {
+                fields.clear();
+                setAdding(true);
+              }}
+            >
               Aggiungi una persona
             </button>
           </div>
@@ -186,15 +200,30 @@ export default function PeoplePage() {
             />
             <label className="field">
               Nome e cognome
-              <input name="displayName" required maxLength={200} />
+              <input
+                name="displayName"
+                required
+                maxLength={200}
+                autoComplete="off"
+                {...fields.control('displayName')}
+              />
+              {fields.message('displayName')}
             </label>
             <label className="field">
               Email
-              <input name="email" type="email" required />
+              <input
+                name="email"
+                type="email"
+                required
+                autoComplete="off"
+                {...fields.control('email')}
+              />
+              {fields.message('email')}
             </label>
             <label className="field">
               Codice fiscale
-              <input name="taxCode" maxLength={16} />
+              <input name="taxCode" maxLength={16} {...fields.control('taxCode')} />
+              {fields.message('taxCode')}
             </label>
             {STAFF.includes(role) ? (
               <p className="label">

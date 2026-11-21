@@ -10,11 +10,12 @@ import {
 import Link from 'next/link';
 import { type FormEvent, useState } from 'react';
 import { z } from 'zod';
-import { Checkbox, SelectField } from '@/components/fields';
+import { Checkbox, SelectField, useFieldErrors } from '@/components/fields';
 import { useSession } from '@/components/session';
-import { useToast } from '@/components/toast';
+import { type RunOptions, useToast } from '@/components/toast';
 import { Block, Dialog, Empty, ErrorNote, Loading, PageHead, Scroll } from '@/components/ui';
 import { useLoad } from '@/components/use-load';
+import { ApiRequestError } from '@/lib/api';
 import {
   SCHOOL_LEVEL_LABELS,
   schoolLevelLabel,
@@ -49,8 +50,8 @@ export default function ClassesPage() {
     return { years, courses, campuses, groups };
   }, [call]);
 
-  async function post(path: string, body: unknown, done: string) {
-    const ok = await toast.run(() => call(path, { method: 'POST', body }), done);
+  async function post(path: string, body: unknown, done: string, options?: RunOptions) {
+    const ok = await toast.run(() => call(path, { method: 'POST', body }), done, options);
     if (ok) {
       setDialog(null);
       setTeachingFor(null);
@@ -276,8 +277,8 @@ export default function ClassesPage() {
           courses={data.courses}
           campuses={data.campuses}
           onClose={() => setDialog(null)}
-          onSave={(body) =>
-            void post('/classes', { schoolYearId: year.id, ...body }, 'Classe creata')
+          onSave={(body, options) =>
+            void post('/classes', { schoolYearId: year.id, ...body }, 'Classe creata', options)
           }
         />
       ) : null}
@@ -491,6 +492,10 @@ function PlacementDialog({
   );
 }
 
+/** The API refused a class because one with the same name is already in the year. */
+const isTaken = (error: unknown) =>
+  error instanceof ApiRequestError && error.code === 'already_exists';
+
 type ClassBody = {
   schoolLevel?: string;
   level: number | null;
@@ -519,25 +524,43 @@ function NewClassDialog({
   courses: { id: string; name: string }[];
   campuses: { id: string; name: string; schoolLevel: string | null }[];
   onClose: () => void;
-  onSave: (body: ClassBody) => void;
+  onSave: (body: ClassBody, options: RunOptions) => void;
 }) {
   const [schoolLevel, setSchoolLevel] = useState(levels?.[0] ?? '');
   const noYear = (levels ? schoolLevel : onlyLevel) === 'infanzia';
+  const fields = useFieldErrors();
   return (
     <Dialog title={`Nuova classe, ${yearLabel}`} onClose={onClose}>
       <form
         className="form"
         onSubmit={(e) => {
           e.preventDefault();
-          const f = new FormData(e.currentTarget);
+          const form = e.currentTarget;
+          const f = new FormData(form);
           const opt = (k: string) => (String(f.get(k) ?? '') ? { [k]: String(f.get(k)) } : {});
-          onSave({
-            ...(levels ? { schoolLevel } : {}),
-            level: noYear ? null : Number(f.get('level')),
-            section: String(f.get('section')).trim(),
-            ...opt('courseId'),
-            ...opt('campusId'),
-          });
+          const level = noYear ? null : Number(f.get('level'));
+          const section = String(f.get('section')).trim();
+          const name = `${level ? `${level}ª ` : ''}${section}`;
+          const taken = `Esiste già una classe ${name} in questo anno: scegli un’altra sezione.`;
+          fields.clear();
+          onSave(
+            {
+              ...(levels ? { schoolLevel } : {}),
+              level,
+              section,
+              ...opt('courseId'),
+              ...opt('campusId'),
+            },
+            {
+              // A class with the same name in the year: the section is what to change.
+              explain: (error) => (isTaken(error) ? taken : undefined),
+              onError: (error) =>
+                fields.fail(error, form, {
+                  byCode: { already_exists: 'section' },
+                  message: () => (isTaken(error) ? taken : undefined),
+                }),
+            },
+          );
         }}
       >
         {levels ? (
@@ -558,7 +581,14 @@ function NewClassDialog({
           )}
           <label className="field">
             Sezione
-            <input name="section" required maxLength={10} placeholder="B" />
+            <input
+              name="section"
+              required
+              maxLength={10}
+              placeholder="B"
+              {...fields.control('section')}
+            />
+            {fields.message('section')}
           </label>
         </div>
         <div className="form-row">

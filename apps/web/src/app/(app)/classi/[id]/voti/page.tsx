@@ -11,7 +11,7 @@ import {
 } from '@registro/contracts';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { type KeyboardEvent, useMemo, useState } from 'react';
+import { type KeyboardEvent, useId, useMemo, useState } from 'react';
 import { z } from 'zod';
 import { DateField, SelectField } from '@/components/fields';
 import { CancelDialog } from '@/components/register/hours-table';
@@ -27,6 +27,16 @@ interface Column {
   date: string;
   kind: string;
 }
+
+interface Student {
+  id: string;
+  familyName: string;
+  givenName: string;
+}
+
+/** «orale del 12/11/2026»: a column as the teacher reads it. */
+const columnName = (c: Column) =>
+  `${(GRADE_KIND_LABELS[c.kind] ?? c.kind).toLowerCase()} del ${formatDate(c.date)}`;
 
 /**
  * The grade book of one subject: one column per test, grades typed in the cell, Enter goes to
@@ -50,6 +60,9 @@ export default function ClassGradesPage() {
   const [newDate, setNewDate] = useState(today);
   const [newKind, setNewKind] = useState('oral');
   const [cancelling, setCancelling] = useState<Grade | null>(null);
+  // The cells the API refused, with its message: `studentId|column`.
+  const [invalid, setInvalid] = useState<Record<string, string>>({});
+  const invalidId = useId();
 
   const { data, error, reload } = useLoad(async () => {
     if (!subjectId) return null;
@@ -101,26 +114,47 @@ export default function ClassGradesPage() {
     return { columns, students, grades, averageOf };
   }, [data, periodId, extra, averages.data]);
 
-  async function save(studentId: string, column: Column, input: HTMLInputElement) {
+  async function save(student: Student, column: Column, input: HTMLInputElement) {
     const written = input.value.trim();
     if (!written) return true;
+    const cell = `${student.id}|${column.key}`;
     const ok = await toast.run(
       () =>
         call('/grades', {
           method: 'POST',
-          body: { studentId, subjectId, date: column.date, kind: column.kind, written },
+          body: {
+            studentId: student.id,
+            subjectId,
+            date: column.date,
+            kind: column.kind,
+            written,
+          },
         }),
       `Voto ${written} registrato`,
+      {
+        // The message names the student and the column; the cell is marked (WCAG 3.3.1).
+        what: `Voto di ${student.familyName} ${student.givenName}, ${columnName(column)}`,
+        onError: (_e, message) => setInvalid((prev) => ({ ...prev, [cell]: message })),
+      },
     );
     if (ok) {
       input.value = '';
+      clearInvalid(cell);
       void reload();
     }
     return ok;
   }
+  function clearInvalid(cell: string) {
+    setInvalid((prev) => {
+      if (!(cell in prev)) return prev;
+      const next = { ...prev };
+      delete next[cell];
+      return next;
+    });
+  }
 
   /** Enter saves and goes down; arrows move between cells like a spreadsheet. */
-  async function onCellKey(e: KeyboardEvent<HTMLInputElement>, studentId: string, column: Column) {
+  async function onCellKey(e: KeyboardEvent<HTMLInputElement>, student: Student, column: Column) {
     const cell = e.currentTarget;
     const move = (dr: number, dc: number) => {
       const r = Number(cell.dataset.r) + dr;
@@ -129,7 +163,7 @@ export default function ClassGradesPage() {
     };
     if (e.key === 'Enter') {
       e.preventDefault();
-      if (await save(studentId, column, cell)) move(1, 0);
+      if (await save(student, column, cell)) move(1, 0);
     } else if (e.key === 'ArrowDown') {
       e.preventDefault();
       move(1, 0);
@@ -250,7 +284,9 @@ export default function ClassGradesPage() {
                     </th>
                   ))}
                   <th scope="col" className="r">
-                    Media dell’anno
+                    {period
+                      ? `Media del ${period.name.charAt(0).toLowerCase()}${period.name.slice(1)}`
+                      : 'Media dell’anno'}
                   </th>
                   <th scope="col">Andamento</th>
                 </tr>
@@ -296,22 +332,41 @@ export default function ClassGradesPage() {
                                   />
                                 </button>
                               ))}
-                              {editable && here.filter((g) => !g.cancellation).length === 0 ? (
-                                <input
-                                  className="cell"
-                                  style={{ width: 52 }}
-                                  data-r={r}
-                                  data-c={ci}
-                                  maxLength={10}
-                                  autoComplete="off"
-                                  aria-label={`Voto di ${s.familyName} ${s.givenName}, ${GRADE_KIND_LABELS[c.kind]} del ${formatDate(c.date)}`}
-                                  onKeyDown={(e) => void onCellKey(e, s.id, c)}
-                                  onBlur={(e) => {
-                                    if (e.currentTarget.value.trim())
-                                      void save(s.id, c, e.currentTarget);
-                                  }}
-                                />
-                              ) : null}
+                              {editable && here.filter((g) => !g.cancellation).length === 0
+                                ? (() => {
+                                    const refused = invalid[`${s.id}|${c.key}`];
+                                    const errorId = `${invalidId}-${r}-${ci}`;
+                                    return (
+                                      <>
+                                        <input
+                                          className="cell"
+                                          style={{ width: 52 }}
+                                          data-r={r}
+                                          data-c={ci}
+                                          maxLength={10}
+                                          autoComplete="off"
+                                          aria-label={`Voto di ${s.familyName} ${s.givenName}, ${GRADE_KIND_LABELS[c.kind]} del ${formatDate(c.date)}`}
+                                          aria-invalid={refused ? true : undefined}
+                                          aria-describedby={refused ? errorId : undefined}
+                                          onInput={() => clearInvalid(`${s.id}|${c.key}`)}
+                                          onKeyDown={(e) => void onCellKey(e, s, c)}
+                                          onBlur={(e) => {
+                                            // A value already refused is not sent again on its
+                                            // way out (to «Chiudi il messaggio», say): only
+                                            // once the teacher changes it.
+                                            if (e.currentTarget.value.trim() && !refused)
+                                              void save(s, c, e.currentTarget);
+                                          }}
+                                        />
+                                        {refused ? (
+                                          <span id={errorId} className="sr-only">
+                                            {refused}
+                                          </span>
+                                        ) : null}
+                                      </>
+                                    );
+                                  })()
+                                : null}
                             </div>
                           </td>
                         );

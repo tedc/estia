@@ -4,10 +4,11 @@ import { EnvelopeSimpleIcon, PaperPlaneTiltIcon } from '@phosphor-icons/react';
 import { type PublicMadForm, PublicMadFormSchema, SubmittedMadSchema } from '@registro/contracts';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { type FormEvent, useEffect, useState } from 'react';
-import { Checkbox, DateField } from '@/components/fields';
+import { type FormEvent, useEffect, useRef, useState } from 'react';
+import { Checkbox } from '@/components/fields';
 import { ErrorNote, Loading } from '@/components/ui';
 import { api, messageOf } from '@/lib/api';
+import { parseTypedDate } from '@/lib/date-input';
 import { formatInstant, plural } from '@/lib/format';
 
 /**
@@ -24,6 +25,11 @@ export default function PublicMadPage() {
   const [sending, setSending] = useState(false);
   const [declaration, setDeclaration] = useState(false);
   const [privacy, setPrivacy] = useState(false);
+  // What is missing, said next to the box or the field (WCAG 3.3.1, 3.3.2).
+  const [unchecked, setUnchecked] = useState({ declaration: false, privacy: false });
+  const [birthError, setBirthError] = useState<string | null>(null);
+  const declarationRef = useRef<HTMLInputElement>(null);
+  const privacyRef = useRef<HTMLInputElement>(null);
   const [sent, setSent] = useState<{ email: string; confirmBy: string } | null>(null);
   // The offer is sent but its curriculum is not attached yet: only the upload is tried again,
   // with the same key, so a failed upload never makes a second offer.
@@ -76,8 +82,20 @@ export default function PublicMadPage() {
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!form) return;
-    const f = new FormData(e.currentTarget);
+    const formEl = e.currentTarget;
+    const f = new FormData(formEl);
     const text = (k: string) => String(f.get(k) ?? '').trim();
+    const birthDate = text('birthDate') ? parseTypedDate(text('birthDate')) : null;
+    if (text('birthDate') && !birthDate) {
+      setBirthError('Scrivi la data come giorno/mese/anno, per esempio 14/03/1990.');
+      formEl.querySelector<HTMLInputElement>('[name="birthDate"]')?.focus();
+      return;
+    }
+    if (!declaration || !privacy) {
+      setUnchecked({ declaration: !declaration, privacy: !privacy });
+      (declaration ? privacyRef : declarationRef).current?.focus();
+      return;
+    }
     const file = f.get('curriculum');
     const cv = file instanceof File && file.size > 0 ? file : null;
     if (form.curriculumRequired && !cv) {
@@ -102,7 +120,7 @@ export default function PublicMadPage() {
           familyName: text('familyName'),
           givenName: text('givenName'),
           taxCode: text('taxCode'),
-          birthDate: text('birthDate') || null,
+          birthDate,
           email: text('email'),
           phone: text('phone') || null,
           posts: text('posts')
@@ -210,11 +228,30 @@ export default function PublicMadPage() {
                   spellCheck={false}
                 />
               </label>
-              <DateField
-                label={form.birthDateRequired ? 'Data di nascita' : 'Data di nascita (facoltativa)'}
-                name="birthDate"
-                required={form.birthDateRequired}
-              />
+              {/* A text field, so that the browser can fill it in (`bday`, WCAG 1.3.5). */}
+              <label className="field">
+                {form.birthDateRequired ? 'Data di nascita' : 'Data di nascita (facoltativa)'}
+                <input
+                  name="birthDate"
+                  required={form.birthDateRequired}
+                  autoComplete="bday"
+                  inputMode="numeric"
+                  placeholder="gg/mm/aaaa"
+                  maxLength={10}
+                  aria-invalid={birthError ? true : undefined}
+                  aria-describedby={birthError ? 'mad-birth-error' : 'mad-birth-hint'}
+                  onInput={() => setBirthError(null)}
+                />
+                {birthError ? (
+                  <span id="mad-birth-error" className="f-error" aria-hidden="true">
+                    {birthError}
+                  </span>
+                ) : (
+                  <span id="mad-birth-hint" className="f-hint" aria-hidden="true">
+                    Per esempio 14/03/1990
+                  </span>
+                )}
+              </label>
             </div>
             <div className="form-row">
               <label className="field">
@@ -237,9 +274,15 @@ export default function PublicMadPage() {
             <legend>Per che cosa</legend>
             <label className="field">
               Classi di concorso o profili, separati da virgole
-              <input name="posts" required placeholder="A-12, ADSS, CS" spellCheck={false} />
+              <input
+                name="posts"
+                required
+                placeholder="A-12, ADSS, CS"
+                spellCheck={false}
+                aria-describedby="mad-posts-example"
+              />
             </label>
-            <p className="label">
+            <p className="label" id="mad-posts-example">
               Per esempio A-12 (lettere), ADSS (sostegno), AA (assistente amministrativo), CS
               (collaboratore scolastico).
             </p>
@@ -272,7 +315,19 @@ export default function PublicMadPage() {
           <fieldset className="field">
             <legend>Dichiarazione e privacy</legend>
             <p className="doc">{form.declaration}</p>
-            <Checkbox checked={declaration} onChange={setDeclaration}>
+            <Checkbox
+              checked={declaration}
+              onChange={(v) => {
+                setDeclaration(v);
+                if (v) setUnchecked((u) => ({ ...u, declaration: false }));
+              }}
+              inputRef={declarationRef}
+              error={
+                unchecked.declaration
+                  ? 'Spunta «Lo dichiaro»: senza la dichiarazione la scuola non può riceverla.'
+                  : null
+              }
+            >
               Lo dichiaro
             </Checkbox>
             <details>
@@ -284,7 +339,19 @@ export default function PublicMadPage() {
               {plural(form.retentionMonths, 'mese', 'mesi')} dalla conferma, poi cancella i dati.
               Una nuova messa a disposizione sostituisce la precedente.
             </p>
-            <Checkbox checked={privacy} onChange={setPrivacy}>
+            <Checkbox
+              checked={privacy}
+              onChange={(v) => {
+                setPrivacy(v);
+                if (v) setUnchecked((u) => ({ ...u, privacy: false }));
+              }}
+              inputRef={privacyRef}
+              error={
+                unchecked.privacy
+                  ? 'Spunta «Ho letto l’informativa sulla privacy» dopo averla letta.'
+                  : null
+              }
+            >
               Ho letto l’informativa sulla privacy
             </Checkbox>
           </fieldset>
@@ -297,7 +364,8 @@ export default function PublicMadPage() {
             type="submit"
             className="btn accent"
             style={{ width: 'fit-content' }}
-            disabled={sending || !declaration || !privacy}
+            // Always active: what is missing is said next to it, not by a dead button.
+            disabled={sending}
           >
             <PaperPlaneTiltIcon size={16} aria-hidden="true" />{' '}
             {sending ? 'Invio in corso…' : 'Invia la messa a disposizione'}

@@ -88,7 +88,8 @@ export default function AlboPage() {
       <PublicLink page="albo" />
       <Block
         title="Atti"
-        hint={`${shown.length} di ${data.length}`}
+        hint={`${shown.length} di ${data.length} atti`}
+        liveHint
         action={
           <SelectField
             label="Anno"

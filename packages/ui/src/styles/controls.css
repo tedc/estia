@@ -199,8 +199,37 @@ select:not([multiple]):not([size]):disabled,
   font-weight: 600;
   color: var(--red);
 }
-.f-field[data-invalid] .f-control {
+.f-field[data-invalid] .f-control,
+.field [aria-invalid="true"],
+.cell[aria-invalid="true"] {
   border-color: var(--red);
+  box-shadow: 0 0 0 1px var(--red);
+}
+
+/* Required fields say so before a wrong submit (WCAG 3.3.2): «(obbligatorio)» after the label.
+   Our controls write it (RequiredMark of fields.tsx); a native `.field` label gets it here, on
+   the label's first row, when its own control is required. The alternative text after «/» is
+   empty: the control already tells screen readers it is required. */
+.f-required {
+  font-weight: 400;
+  color: var(--muted);
+}
+.field:has(> :is(input, select, textarea)[required]) {
+  grid-template-columns: auto 1fr;
+  column-gap: 0.3em;
+}
+.field:has(> :is(input, select, textarea)[required]) > * {
+  grid-column: 1 / -1;
+}
+.field:has(> :is(input, select, textarea)[required])::after {
+  content: "(obbligatorio)";
+  /* biome-ignore lint/suspicious/noDuplicateProperties: the first is for browsers without alternative text. */
+  content: "(obbligatorio)" / "";
+  grid-row: 1;
+  grid-column: 2;
+  justify-self: start;
+  font-weight: 400;
+  color: var(--muted);
 }
 
 .f-select {

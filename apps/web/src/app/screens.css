@@ -708,6 +708,9 @@
   color: var(--accent-ink);
   outline: 2px solid var(--accent);
   outline-offset: -2px;
+  /* Not the tint alone: a bar on the left marks the option Invio runs (WCAG 2.4.7, 1.4.11). */
+  box-shadow: inset 3px 0 0 var(--accent);
+  font-weight: 600;
 }
 .cmdk .grp {
   margin-left: auto;

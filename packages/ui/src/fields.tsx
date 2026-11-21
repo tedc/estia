@@ -8,7 +8,7 @@ import {
   CaretUpDownIcon,
   CheckIcon,
 } from '@phosphor-icons/react';
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, type RefObject, useCallback, useId, useMemo, useState } from 'react';
 import {
   Checkbox as AriaCheckbox,
   TimeField as AriaTimeField,
@@ -53,10 +53,42 @@ type Common = {
   hideLabel?: boolean;
   hint?: ReactNode;
   name?: string;
+  /** Marked «(obbligatorio)» next to the label; React Aria tells screen readers too. */
   required?: boolean;
   disabled?: boolean;
   className?: string;
+  /**
+   * What is wrong with the value, from the API: the field is marked invalid and the message is
+   * shown under it, linked with `aria-describedby`.
+   */
+  error?: string | null;
 };
+
+/**
+ * «(obbligatorio)» next to a label: seen, not read out twice (the field says it is required).
+ * Native `.field` labels get the same from `controls.css`.
+ */
+export function RequiredMark() {
+  return (
+    <span className="f-required" aria-hidden="true">
+      {' '}
+      (obbligatorio)
+    </span>
+  );
+}
+
+function FieldLabel({
+  label,
+  hideLabel,
+  required,
+}: Pick<Common, 'label' | 'hideLabel' | 'required'>) {
+  return (
+    <Label className={hideLabel ? 'sr-only' : 'f-label'}>
+      {label}
+      {required && !hideLabel ? <RequiredMark /> : null}
+    </Label>
+  );
+}
 
 function optionOf<T extends string>(o: Option<T>) {
   return Array.isArray(o)
@@ -72,6 +104,7 @@ export function SelectField<T extends string>({
   required,
   disabled,
   className,
+  error,
   options,
   value,
   defaultValue,
@@ -93,6 +126,7 @@ export function SelectField<T extends string>({
       className={`f-field${className ? ` ${className}` : ''}`}
       name={name}
       isRequired={required}
+      isInvalid={error ? true : undefined}
       isDisabled={disabled}
       placeholder={placeholder}
       value={value === undefined ? undefined : value}
@@ -101,7 +135,7 @@ export function SelectField<T extends string>({
       onChange={(key) => key !== null && onChange?.(String(key) as T)}
       disabledKeys={items.filter((i) => i.disabled).map((i) => i.value)}
     >
-      <Label className={hideLabel ? 'sr-only' : 'f-label'}>{label}</Label>
+      <FieldLabel label={label} hideLabel={hideLabel} required={required} />
       <Button className="f-control f-select">
         {/* Only the label of the choice: its hint would widen the field (no scroll at 320 px). */}
         <SelectValue className="f-value">
@@ -116,7 +150,7 @@ export function SelectField<T extends string>({
           {hint}
         </Text>
       ) : null}
-      <FieldError className="f-error" />
+      <FieldError className="f-error">{error || undefined}</FieldError>
       <Popover className="f-popover" offset={4}>
         <ListBox className="f-list" items={items}>
           {(item) => (
@@ -156,6 +190,7 @@ export function DateField({
   required,
   disabled,
   className,
+  error,
   value,
   defaultValue,
   onChange,
@@ -178,6 +213,7 @@ export function DateField({
         name={name}
         form={form}
         isRequired={required}
+        isInvalid={error ? true : undefined}
         isDisabled={disabled}
         value={value === undefined ? undefined : toDate(value)}
         defaultValue={toDate(defaultValue)}
@@ -185,7 +221,7 @@ export function DateField({
         minValue={toDate(min) ?? undefined}
         maxValue={toDate(max) ?? undefined}
       >
-        <Label className={hideLabel ? 'sr-only' : 'f-label'}>{label}</Label>
+        <FieldLabel label={label} hideLabel={hideLabel} required={required} />
         <Group className="f-control f-date">
           <DateInput className="f-segments">
             {(segment) => <DateSegment segment={segment} className="f-segment" />}
@@ -199,7 +235,7 @@ export function DateField({
             {hint}
           </Text>
         ) : null}
-        <FieldError className="f-error" />
+        <FieldError className="f-error">{error || undefined}</FieldError>
         <Popover className="f-popover" offset={4} placement="bottom start">
           <Dialog className="f-calendar-dialog">
             <Calendar className="f-calendar">
@@ -248,6 +284,7 @@ export function TimeField({
   required,
   disabled,
   className,
+  error,
   value,
   defaultValue,
   onChange,
@@ -266,6 +303,7 @@ export function TimeField({
       <AriaTimeField
         className={`f-field${className ? ` ${className}` : ''}`}
         isRequired={required}
+        isInvalid={error ? true : undefined}
         isDisabled={disabled}
         hourCycle={24}
         autoFocus={autoFocus}
@@ -278,7 +316,7 @@ export function TimeField({
         }}
       >
         {name ? <input type="hidden" name={name} value={posted ?? ''} /> : null}
-        <Label className={hideLabel ? 'sr-only' : 'f-label'}>{label}</Label>
+        <FieldLabel label={label} hideLabel={hideLabel} required={required} />
         <DateInput className="f-control f-segments">
           {(segment) => <DateSegment segment={segment} className="f-segment" />}
         </DateInput>
@@ -287,7 +325,7 @@ export function TimeField({
             {hint}
           </Text>
         ) : null}
-        <FieldError className="f-error" />
+        <FieldError className="f-error">{error || undefined}</FieldError>
       </AriaTimeField>
     </I18nProvider>
   );
@@ -303,6 +341,8 @@ export function Checkbox({
   onChange,
   disabled,
   className,
+  error,
+  inputRef,
 }: {
   children: ReactNode;
   name?: string;
@@ -312,25 +352,154 @@ export function Checkbox({
   onChange?: (checked: boolean) => void;
   disabled?: boolean;
   className?: string;
+  /** What is missing («Spunta la dichiarazione per inviare»), shown under it and linked to it. */
+  error?: string | null;
+  /** The real (hidden) input, to put focus back on it. */
+  inputRef?: RefObject<HTMLInputElement | null>;
 }) {
+  const errorId = useId();
   return (
-    <AriaCheckbox
-      className={`f-check${className ? ` ${className}` : ''}`}
-      name={name}
-      value={value}
-      isSelected={checked}
-      defaultSelected={defaultChecked}
-      onChange={onChange}
-      isDisabled={disabled}
-    >
-      {({ isSelected }) => (
-        <>
-          <span className="f-box" aria-hidden="true">
-            {isSelected ? <CheckIcon size={11} weight="bold" /> : null}
+    <>
+      <AriaCheckbox
+        className={`f-check${className ? ` ${className}` : ''}`}
+        name={name}
+        value={value}
+        isSelected={checked}
+        defaultSelected={defaultChecked}
+        onChange={onChange}
+        isDisabled={disabled}
+        isInvalid={error ? true : undefined}
+        aria-describedby={error ? errorId : undefined}
+        inputRef={inputRef}
+      >
+        {({ isSelected }) => (
+          <>
+            <span className="f-box" aria-hidden="true">
+              {isSelected ? <CheckIcon size={11} weight="bold" /> : null}
+            </span>
+            <span>{children}</span>
+          </>
+        )}
+      </AriaCheckbox>
+      {error ? (
+        <span id={errorId} className="f-error">
+          {error}
+        </span>
+      ) : null}
+    </>
+  );
+}
+
+/**
+ * The field of a form an API error concerns: by its stable code (`{ already_exists: 'section' }`),
+ * or by the first step of the path of a validation error («taxCode: …»). `null` when it concerns
+ * the whole form.
+ */
+export function fieldOfError(
+  error: unknown,
+  byCode: Readonly<Record<string, string>> = {},
+): string | null {
+  const code = (error as { code?: unknown } | null)?.code;
+  if (typeof code === 'string' && byCode[code]) return byCode[code];
+  if (code === 'validation_failed' && error instanceof Error)
+    return /^([A-Za-z_]\w*)[.:]/.exec(error.message)?.[1] ?? null;
+  return null;
+}
+
+/** The control a person types in for a field `name` of a form: ours keep a hidden input. */
+function controlOf(form: HTMLFormElement, name: string): HTMLElement | null {
+  const named = form.elements.namedItem(name);
+  const el = named instanceof RadioNodeList ? (named[0] as HTMLElement | undefined) : named;
+  if (!(el instanceof HTMLElement)) return null;
+  if (!(el instanceof HTMLInputElement) || (el.type !== 'hidden' && el.getClientRects().length))
+    return el;
+  return (
+    el
+      .closest('.f-field')
+      ?.querySelector<HTMLElement>('[role="spinbutton"], button, input:not([type="hidden"])') ??
+    null
+  );
+}
+
+export interface FieldErrors {
+  /** The message of each field in error. */
+  errors: Readonly<Record<string, string>>;
+  /**
+   * Marks the field an API error concerns and puts focus back on it; returns its name, or
+   * `null` when the error concerns no field of the form (the toast says it all).
+   */
+  fail: (
+    error: unknown,
+    form: HTMLFormElement | null,
+    options?: {
+      byCode?: Readonly<Record<string, string>>;
+      /** A message that says what to fix, in place of the API's. */
+      message?: (field: string) => string | undefined;
+    },
+  ) => string | null;
+  /** Clears one field (when the person changes it) or all of them. */
+  clear: (name?: string) => void;
+  /** For a native control: `aria-invalid`, `aria-describedby` to its message, cleared on input. */
+  control: (name: string) => {
+    'aria-invalid'?: true;
+    'aria-describedby'?: string;
+    onInput: () => void;
+  };
+  /** The message under a native control, linked by `control(name)`. */
+  message: (name: string) => ReactNode;
+}
+
+/**
+ * Errors of the API on the fields of a form (WCAG 3.3.1, 3.3.3): the field is marked, the
+ * message stays under it, focus goes back to it. Our controls take `error={errors.name}`.
+ */
+export function useFieldErrors(): FieldErrors {
+  const id = useId();
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const clear = useCallback(
+    (name?: string) =>
+      setErrors((prev) => {
+        if (name === undefined) return Object.keys(prev).length ? {} : prev;
+        if (!(name in prev)) return prev;
+        const next = { ...prev };
+        delete next[name];
+        return next;
+      }),
+    [],
+  );
+  const fail = useCallback<FieldErrors['fail']>((error, form, options) => {
+    const name = fieldOfError(error, options?.byCode);
+    if (!name || !form) return null;
+    const own = error instanceof Error ? error.message : 'Valore non valido.';
+    const text =
+      options?.message?.(name) ??
+      ((error as { code?: unknown }).code === 'validation_failed'
+        ? (own.split(';')[0] ?? own).replace(/^[\w.]+:\s*/, '')
+        : own);
+    setErrors((prev) => ({ ...prev, [name]: text }));
+    controlOf(form, name)?.focus();
+    return name;
+  }, []);
+  return useMemo(
+    () => ({
+      errors,
+      fail,
+      clear,
+      control: (name: string) => ({
+        ...(errors[name]
+          ? { 'aria-invalid': true as const, 'aria-describedby': `${id}-${name}` }
+          : {}),
+        onInput: () => clear(name),
+      }),
+      message: (name: string) =>
+        errors[name] ? (
+          // Hidden from the label's name (it sits inside a `.field` label), read as the
+          // description of the control that points to it.
+          <span id={`${id}-${name}`} className="f-error" aria-hidden="true">
+            {errors[name]}
           </span>
-          <span>{children}</span>
-        </>
-      )}
-    </AriaCheckbox>
+        ) : null,
+    }),
+    [errors, fail, clear, id],
   );
 }

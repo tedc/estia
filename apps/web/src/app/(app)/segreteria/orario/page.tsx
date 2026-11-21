@@ -166,7 +166,7 @@ export default function OfficeTimetablePage() {
                     </td>
                     <td className="r">
                       <Link className="btn small line" href={`/classi/${cls.id}/orario`}>
-                        Modifica
+                        Modifica<span className="sr-only"> l’orario della {cls.name}</span>
                       </Link>
                     </td>
                   </tr>

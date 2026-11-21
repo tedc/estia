@@ -62,23 +62,23 @@ export default function FamilyReportCardsPage() {
               </div>
               {c.isFinal ? <span className="tag accent">Finale</span> : null}
               <div className="actions">
+                {/* Each name starts with the visible words, then says which pagella
+                    (WCAG 2.5.3: voice control says what it sees). */}
                 <button type="button" className="btn line small" onClick={() => setOpen(c)}>
-                  Leggi
+                  Leggi<span className="sr-only">: {name(c).toLowerCase()}</span>
                 </button>
                 {c.receipt.mayAcknowledge && c.receipt.progress.askInRegister ? (
                   <button
                     type="button"
                     className="btn accent small"
-                    aria-label={`Conferma di aver visto la ${name(c).toLowerCase()}`}
                     onClick={() => void acknowledge(c)}
                   >
-                    Ho preso visione
+                    Ho preso visione<span className="sr-only">: {name(c).toLowerCase()}</span>
                   </button>
                 ) : null}
                 <button
                   type="button"
                   className="btn ghost small"
-                  aria-label={`Scarica in PDF la ${name(c).toLowerCase()}`}
                   onClick={() =>
                     void toast.run(
                       () =>
@@ -90,7 +90,7 @@ export default function FamilyReportCardsPage() {
                     )
                   }
                 >
-                  Scarica PDF
+                  Scarica PDF<span className="sr-only">: {name(c).toLowerCase()}</span>
                 </button>
               </div>
             </li>

@@ -252,7 +252,7 @@ export default function HiringPage() {
                                         setAnswering({ convocation: c, answer: 'accepted' })
                                       }
                                     >
-                                      Accetta
+                                      Accetta<span className="sr-only"> per {c.displayName}</span>
                                     </button>
                                   ) : null}
                                   <button
@@ -262,7 +262,7 @@ export default function HiringPage() {
                                       setAnswering({ convocation: c, answer: 'refused' })
                                     }
                                   >
-                                    Rinuncia
+                                    Rinuncia<span className="sr-only"> per {c.displayName}</span>
                                   </button>
                                   <button
                                     type="button"
@@ -270,6 +270,10 @@ export default function HiringPage() {
                                     onClick={() => setWithdrawing(c)}
                                   >
                                     Ritira
+                                    <span className="sr-only">
+                                      {' '}
+                                      la convocazione di {c.displayName}
+                                    </span>
                                   </button>
                                 </div>
                               ) : null}
@@ -376,6 +380,10 @@ export default function HiringPage() {
                               onClick={() => setClasses(classes.filter((x) => x !== c))}
                             >
                               Togli
+                              <span className="sr-only">
+                                {' '}
+                                {className(c.classGroupId)}, {subjectName(c.subjectId)}
+                              </span>
                             </button>
                           </li>
                         ))}

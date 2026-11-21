@@ -65,12 +65,15 @@ export default function ScrutinyPage() {
   return (
     <>
       <div className="actions" style={{ marginTop: 18, justifyContent: 'space-between' }}>
-        <div className="actions">
+        {/* The scrutiny on screen is pressed: said, not only drawn (WCAG 1.3.1, 4.1.2). */}
+        <fieldset className="actions" style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
+          <legend className="sr-only">Periodo dello scrutinio</legend>
           {data.list.map((s) => (
             <button
               key={s.id}
               type="button"
               className={`btn small ${s.id === data.board?.id ? '' : 'line'}`}
+              aria-pressed={s.id === data.board?.id}
               onClick={() => setChosen(s.id)}
             >
               {periodName(s.periodId)}
@@ -78,7 +81,7 @@ export default function ScrutinyPage() {
               {s.closedAt ? ' (chiuso)' : ''}
             </button>
           ))}
-        </div>
+        </fieldset>
         {(can.office || can.coordinator) && openable.length > 0 ? (
           <div className="actions">
             {openable.map((p) => (
