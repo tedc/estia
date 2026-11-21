@@ -28,7 +28,7 @@ test('documenti: il docente compila un modello della scuola, lo consegna e lo an
     page.getByRole('status').filter({ hasText: 'Nuova versione salvata' }),
   ).toBeVisible();
   await expect(page.getByText(/versione 2 di/)).toBeVisible();
-  await page.getByRole('button', { name: 'Consegna' }).click();
+  await page.getByRole('button', { name: 'Consegna', exact: true }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Documento consegnato' })).toBeVisible();
   await page.getByRole('button', { name: 'Annulla il documento' }).click();
   await page.getByLabel('Motivo').fill('Consegnata la relazione della classe sbagliata');

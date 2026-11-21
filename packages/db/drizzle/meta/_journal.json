@@ -2045,6 +2045,20 @@
       "when": 1795300001000,
       "tag": "0301_doc_3_filled_documents_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 302,
+      "version": "7",
+      "when": 1795300002000,
+      "tag": "0302_doc_4_delivery_campaigns",
+      "breakpoints": true
+    },
+    {
+      "idx": 303,
+      "version": "7",
+      "when": 1795300003000,
+      "tag": "0303_doc_4_delivery_campaigns_rls",
+      "breakpoints": true
     }
   ]
 }

@@ -1047,3 +1047,26 @@ export const MAD_ORDER_LABELS: Record<string, { label: string; hint: string }> =
   received: { label: 'In ordine di arrivo', hint: 'Prima chi ha confermato prima (protocollo).' },
   family_name: { label: 'Per cognome', hint: 'In ordine alfabetico.' },
 };
+
+/** Where an expected document of a delivery campaign stands (DOC-4), with the tone of its tag. */
+export const DELIVERY_STATE_LABELS: Record<string, { label: string; tone: string }> = {
+  pending: { label: 'Da consegnare', tone: 'amber' },
+  overdue: { label: 'In ritardo', tone: 'red' },
+  returned: { label: 'Restituito', tone: 'amber' },
+  delivered: { label: 'Consegnato', tone: 'green' },
+  delivered_late: { label: 'Consegnato in ritardo', tone: 'accent' },
+};
+
+export const DELIVERY_CAMPAIGN_STATUS_LABELS: Record<string, { label: string; tone: string }> = {
+  open: { label: 'Aperta', tone: 'accent' },
+  closed: { label: 'Chiusa', tone: '' },
+  cancelled: { label: 'Annullata', tone: 'red' },
+};
+
+/** Who hands in the documents of a campaign, by the scope of its template. */
+export const DELIVERY_AUDIENCE_LABELS: Record<string, string> = {
+  teaching_teachers: 'Il docente di ogni cattedra',
+  class_coordinators: 'Il coordinatore di ogni classe',
+  people: 'Le persone scelte',
+  project_referents: 'Il referente di ogni progetto',
+};

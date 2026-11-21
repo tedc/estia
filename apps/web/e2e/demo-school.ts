@@ -448,6 +448,25 @@ export async function createDemoSchool(): Promise<DemoSchool> {
     },
   });
 
+  // A template the office asks of every teaching post by 31 October, on paper too (DOC-4).
+  await presidenza.post('/document-templates', {
+    name: 'Piano di lavoro annuale',
+    scope: 'teaching',
+    definition: {
+      sections: [
+        {
+          key: 'piano',
+          title: 'Piano di lavoro',
+          fields: [
+            { key: 'classe', label: 'Classe', type: 'text', source: 'class.name' },
+            { key: 'obiettivi', label: 'Obiettivi', type: 'long_text' },
+          ],
+        },
+      ],
+    },
+    settings: { channel: 'both', deadline: { kind: 'yearly', month: 10, day: 31 } },
+  });
+
   const rossi = await signIn(teacherEmail, schoolId);
   const past = schoolDaysBefore(today, 8);
   const topics = [

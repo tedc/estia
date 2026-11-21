@@ -74,6 +74,8 @@ import {
 import { CoverSheetService } from './cover-sheet/cover-sheet.service';
 import { DeliberationsController } from './deliberations/deliberations.controller';
 import { DeliberationsService } from './deliberations/deliberations.service';
+import { DeliveryCampaignsController } from './delivery-campaigns/delivery-campaigns.controller';
+import { DeliveryCampaignsService } from './delivery-campaigns/delivery-campaigns.service';
 import { DisciplineController } from './discipline/discipline.controller';
 import { DisciplineService } from './discipline/discipline.service';
 import { DisciplinePaperController } from './discipline/discipline-paper.controller';
@@ -280,6 +282,7 @@ export class AppModule implements OnApplicationShutdown {
         PushSubscriptionsController,
         SchoolNotificationDefaultsController,
         AttachmentsController,
+        DeliveryCampaignsController,
         DocumentsController,
         DocumentTemplatesController,
         DocumentSourcesController,
@@ -391,6 +394,7 @@ export class AppModule implements OnApplicationShutdown {
         PushSubscriptionsService,
         SchoolNotificationDefaultsService,
         AttachmentsService,
+        DeliveryCampaignsService,
         DocumentsService,
         DocumentTemplatesService,
         DocumentSourcesService,

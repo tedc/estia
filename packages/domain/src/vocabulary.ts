@@ -1061,3 +1061,33 @@ export type SourceValueType = (typeof SOURCE_VALUE_TYPES)[number];
  */
 export const SOURCE_PERSONAL_DATA = ['none', 'staff_names', 'student_names'] as const;
 export type SourcePersonalData = (typeof SOURCE_PERSONAL_DATA)[number];
+
+/**
+ * Who must hand in the documents of a delivery campaign (DOC-4): every teaching post of some
+ * classes (the teacher of each), the coordinators of some classes, people chosen by name, the
+ * referents of the projects (DOC-12). Add values at the end; clients tolerate unknown ones.
+ */
+export const DELIVERY_AUDIENCES = [
+  'teaching_teachers',
+  'class_coordinators',
+  'people',
+  'project_referents',
+] as const;
+export type DeliveryAudience = (typeof DELIVERY_AUDIENCES)[number];
+
+/** A campaign is open until it is closed, or cancelled with a reason (never deleted). */
+export const DELIVERY_CAMPAIGN_STATUSES = ['open', 'closed', 'cancelled'] as const;
+export type DeliveryCampaignStatus = (typeof DELIVERY_CAMPAIGN_STATUSES)[number];
+
+/**
+ * Where one expected document of a campaign stands: not handed in yet and still in time, past the
+ * deadline without it, sent back to be changed, handed in by the deadline, handed in late.
+ */
+export const DELIVERY_STATES = [
+  'pending',
+  'overdue',
+  'returned',
+  'delivered',
+  'delivered_late',
+] as const;
+export type DeliveryState = (typeof DELIVERY_STATES)[number];

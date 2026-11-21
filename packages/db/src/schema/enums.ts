@@ -24,6 +24,7 @@ import {
   DEFERRED_OUTCOMES,
   DELIBERATION_LINK_KINDS,
   DELIBERATION_OUTCOMES,
+  DELIVERY_AUDIENCES,
   DISCIPLINARY_BODIES,
   DISCIPLINARY_MEASURE_KINDS,
   DOCUMENT_KINDS,
@@ -189,3 +190,4 @@ export const documentTemplateScopeEnum = pgEnum(
   DOCUMENT_TEMPLATE_SCOPES,
 );
 export const schoolLevelEnum = pgEnum('school_level', SCHOOL_LEVELS);
+export const deliveryAudienceEnum = pgEnum('delivery_audience', DELIVERY_AUDIENCES);

@@ -23,6 +23,7 @@ export * from './cover-sheet';
 export * from './csv';
 export * from './delegations';
 export * from './deliberations';
+export * from './delivery-campaigns';
 export * from './discipline';
 export * from './discipline-paper';
 export * from './document-sources';

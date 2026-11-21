@@ -40,6 +40,22 @@ export const OfficeTodaySchema = z.object({
   ),
   /** Classes of the current year without a designated coordinator. */
   classesWithoutCoordinator: z.array(z.object({ classGroupId: z.string(), className: z.string() })),
+  /**
+   * Documents in waiting (DOC-4): the open delivery campaigns with documents still missing or
+   * sent back, how many and how many past the deadline. Absent from older servers.
+   */
+  awaitedDocuments: z
+    .array(
+      z.object({
+        campaignId: z.string(),
+        title: z.string(),
+        deadline: z.string(),
+        awaited: z.number(),
+        overdue: z.number(),
+        returned: z.number(),
+      }),
+    )
+    .default([]),
 });
 
 export type OfficeTodayQuery = z.infer<typeof OfficeTodayQuerySchema>;

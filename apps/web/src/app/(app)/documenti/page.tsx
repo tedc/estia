@@ -14,6 +14,7 @@ import { useToast } from '@/components/toast';
 import { Block, Empty, ErrorNote, Loading, PageHead, Scroll } from '@/components/ui';
 import { useLoad } from '@/components/use-load';
 import { DOCUMENT_KIND_LABELS, DOCUMENT_STATUS_LABELS, formatInstant } from '@/lib/format';
+import { MyDeliveries } from './my-deliveries';
 import { FilledDocumentEditor, TemplateDocuments } from './template-documents';
 
 const POST_KINDS = ['work_plan', 'taught_programme', 'final_report'] as const;
@@ -71,6 +72,7 @@ export default function DocumentsPage() {
         title={can.teacher ? 'I miei documenti' : 'Documenti dei docenti'}
         subtitle="Piano di lavoro, programma svolto, relazione finale, documento del 15 maggio e i modelli della scuola, in versioni"
       />
+      {can.member ? <MyDeliveries onOpen={setOpen} changes={changes} /> : null}
       {toApprove.length > 0 ? (
         <Block title="Consegnati, da approvare" hint={`${toApprove.length}`}>
           <ul className="plain todo-list">

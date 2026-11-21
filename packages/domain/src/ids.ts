@@ -188,6 +188,8 @@ export const ID_PREFIXES = {
   documentTemplateVersion: 'dtv',
   coverSheetLink: 'csl',
   coverSupervision: 'cvg',
+  deliveryCampaign: 'dlc',
+  deliveryPaperRecord: 'dlp',
 } as const;
 
 export type IdEntity = keyof typeof ID_PREFIXES;

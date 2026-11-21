@@ -12,6 +12,8 @@ import {
 import {
   attachments,
   auditLog,
+  deliveryCampaigns,
+  deliveryPaperRecords,
   documentTemplates,
   documentTemplateVersions,
   documentVersions,
@@ -378,5 +380,150 @@ describe.skipIf(!HAS_TEST_DATABASE)('row-level security: documents filled from a
     expect(await inA((tx) => tx.insert(schoolDocuments).values(doc()))).toMatch(
       /document template retired/,
     );
+  });
+});
+
+// DOC-4: a delivery campaign stays in its school, on a template of its school; it changes only
+// its deadline while open, is closed or cancelled once and then is final; a paper delivery is one
+// standing per object, only to an open campaign, cancelled with a reason and never deleted.
+describe.skipIf(!HAS_TEST_DATABASE)('row-level security: delivery campaigns', () => {
+  let dbs: TestDatabases;
+  let a: SeededSchool;
+  let b: SeededSchool;
+  const templateId = newId('documentTemplate');
+  const inA = (work: Parameters<typeof withTenant>[2]) =>
+    databaseErrorOf(withTenant(dbs.app.db, a.school.id, work));
+  const campaign = (over: Partial<typeof deliveryCampaigns.$inferInsert> = {}) => ({
+    id: newId('deliveryCampaign'),
+    schoolId: a.school.id,
+    schoolYearId: a.year.id,
+    templateId,
+    title: 'Piani di lavoro',
+    audience: 'teaching_teachers' as const,
+    deadline: '2026-10-31',
+    createdBy: a.teacher.id,
+    ...over,
+  });
+  const paper = (
+    campaignId: string,
+    over: Partial<typeof deliveryPaperRecords.$inferInsert> = {},
+  ) => ({
+    id: newId('deliveryPaperRecord'),
+    schoolId: a.school.id,
+    campaignId,
+    objectId: newId('teaching'),
+    deliveredOn: '2026-10-30',
+    recordedBy: a.teacher.id,
+    ...over,
+  });
+  const set = (id: string, values: Partial<typeof deliveryCampaigns.$inferInsert>) =>
+    inA((tx) => tx.update(deliveryCampaigns).set(values).where(eq(deliveryCampaigns.id, id)));
+  const cancelled = { cancelledAt: new Date(), cancellationReason: 'Errore' };
+
+  beforeAll(async () => {
+    dbs = connectTestDatabases();
+    a = await seedSchool(dbs.owner, 'Istituto A');
+    b = await seedSchool(dbs.owner, 'Istituto B');
+    await dbs.owner.insert(documentTemplates).values({
+      id: templateId,
+      schoolId: a.school.id,
+      name: 'Piano di lavoro',
+      scope: 'teaching',
+      createdBy: a.teacher.id,
+    });
+  });
+
+  afterAll(async () => {
+    await dbs?.close();
+  });
+
+  it("hides a school's campaigns from another and refuses a template of another school", async () => {
+    const own = campaign();
+    expect(await inA((tx) => tx.insert(deliveryCampaigns).values(own))).toBe('no error');
+    const seenByB = await withTenant(dbs.app.db, b.school.id, (tx) =>
+      tx.select().from(deliveryCampaigns),
+    );
+    expect(seenByB).toEqual([]);
+    expect(
+      await databaseErrorOf(
+        withTenant(dbs.app.db, b.school.id, (tx) =>
+          tx
+            .insert(deliveryCampaigns)
+            .values(campaign({ schoolId: b.school.id, schoolYearId: b.year.id })),
+        ),
+      ),
+    ).toMatch(/foreign key|violates/);
+    expect(
+      await inA((tx) => tx.insert(deliveryCampaigns).values(campaign({ title: '  ' }))),
+    ).toMatch(/delivery_campaigns_title_check/);
+  });
+
+  it('changes the deadline while open, never the template, never deletes', async () => {
+    const c = campaign();
+    await inA((tx) => tx.insert(deliveryCampaigns).values(c));
+    expect(await set(c.id, { deadline: '2026-11-15' })).toBe('no error');
+    expect(await set(c.id, { title: 'Altro' })).toMatch(/permission denied/);
+    expect(await inA((tx) => tx.delete(deliveryCampaigns))).toMatch(/permission denied/);
+    expect(await set(c.id, { closedAt: new Date(), closedBy: a.teacher.id })).toBe('no error');
+    expect(await set(c.id, { deadline: '2026-12-01' })).toMatch(/delivery campaign closed/);
+    expect(await set(c.id, { closedAt: null, closedBy: null })).toMatch(/delivery campaign closed/);
+    expect(await set(c.id, { ...cancelled, cancelledBy: a.teacher.id })).toMatch(
+      /delivery campaign closed|delivery_campaigns_final_check/,
+    );
+  });
+
+  it('cancels once with a reason, then takes nothing more', async () => {
+    const c = campaign();
+    await inA((tx) => tx.insert(deliveryCampaigns).values(c));
+    expect(
+      await set(c.id, {
+        cancelledAt: new Date(),
+        cancelledBy: a.teacher.id,
+        cancellationReason: null,
+      }),
+    ).toMatch(/cancellation requires author and reason/);
+    expect(await set(c.id, { ...cancelled, cancelledBy: a.teacher.id })).toBe('no error');
+    expect(await set(c.id, { deadline: '2026-12-01' })).toMatch(/delivery campaign closed/);
+    expect(await inA((tx) => tx.insert(deliveryPaperRecords).values(paper(c.id)))).toMatch(
+      /delivery campaign closed/,
+    );
+  });
+
+  it('keeps one standing paper delivery per object, cancelled and never deleted', async () => {
+    const c = campaign();
+    await inA((tx) => tx.insert(deliveryCampaigns).values(c));
+    const first = paper(c.id);
+    expect(await inA((tx) => tx.insert(deliveryPaperRecords).values(first))).toBe('no error');
+    expect(
+      await inA((tx) =>
+        tx.insert(deliveryPaperRecords).values(paper(c.id, { objectId: first.objectId })),
+      ),
+    ).toMatch(/delivery_paper_records_standing_unique/);
+    expect(await inA((tx) => tx.delete(deliveryPaperRecords))).toMatch(/permission denied/);
+    expect(
+      await inA((tx) =>
+        tx
+          .update(deliveryPaperRecords)
+          .set({ deliveredOn: '2026-10-01' })
+          .where(eq(deliveryPaperRecords.id, first.id)),
+      ),
+    ).toMatch(/permission denied/);
+    expect(
+      await inA((tx) =>
+        tx
+          .update(deliveryPaperRecords)
+          .set({ ...cancelled, cancelledBy: a.teacher.id })
+          .where(eq(deliveryPaperRecords.id, first.id)),
+      ),
+    ).toBe('no error');
+    expect(
+      await inA((tx) =>
+        tx.insert(deliveryPaperRecords).values(paper(c.id, { objectId: first.objectId })),
+      ),
+    ).toBe('no error');
+    const seenByB = await withTenant(dbs.app.db, b.school.id, (tx) =>
+      tx.select().from(deliveryPaperRecords),
+    );
+    expect(seenByB).toEqual([]);
   });
 });
