@@ -2,9 +2,18 @@
 
 > Stato vivo: si sovrascrive a fine sessione (`/handoff`). Solo lo stato attuale, la storia sta
 > in `docs/devlog.md`.
-> Aggiornato: 2026-11-20 (integrazione degli strumenti TOOL-0, TOOL-4, TOOL-2, TOOL-1)
+> Aggiornato: 2026-11-21 (integrazione di sicurezza, accessibilità, strumenti P0, documenti e ordini sul ramo `integrate-security`)
 
 ## Dove siamo
+
+**Integrazione del 21/11 (ramo `integrate-security`, non ancora in `main`):** sicurezza SEC-1..15,
+SEC-17, SEC-20 (migrazioni 0290-0301), accessibilità A11Y-1..16 e A11Y-18 con TOOL-3 (0302-0304),
+TOOL-16 e TOOL-17, documenti DOC-2, DOC-3, DOC-4 (0305-0308), ordini ORD-3 e ORD-8 (0309-0312). Check
+con `TURBO_FORCE=true` verde su `registro_test_integrate`, `pnpm build` verde, e2e della web e degli
+strumenti nel diario. Prossima azione: l'umano rivede il ramo e lo porta in `main` (con le migrazioni
+da applicare al database di sviluppo); poi SEC-16, SEC-18, SEC-19, A11Y-17, A11Y-20..22, TOOL-48..52.
+Da decidere all'umano: la scala del tabellone come parametro della scuola (A11Y-9), l'indirizzo della
+procedura AgID (A11Y-21), SEC-24 e SEC-25.
 
 **Strumenti separati (20/11):** TOOL-0, TOOL-4, TOOL-2 e TOOL-1 sono in `main` (migrazione 0289,
 applicata su sviluppo). Una regola per chi collega uno strumento: `SCOPE_CAPABILITY`. Check completo

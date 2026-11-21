@@ -3,6 +3,29 @@
 Una voce per sessione, la più recente in alto: cosa è entrato, numeri, cosa resta aperto.
 Breve: i dettagli stanno nei commit e nei documenti.
 
+## 2026-11-21: integrazione di sicurezza, accessibilità, strumenti P0, documenti e ordini (`integrate-security`)
+
+Sul ramo `integrate-security` (sicurezza SEC-1..15, SEC-17, SEC-20, migrazioni 0290-0301) sono entrati,
+uno per volta: `main` (schede TOOL-16..55 e la decisione sugli strumenti dentro il registro), i cinque
+gruppi di accessibilità (A11Y-1/2/16 con TOOL-3; A11Y-3/4/12/18; A11Y-5/8/13/14; A11Y-6/7/9/10/11;
+A11Y-15), lane/tool-p0 (TOOL-16, TOOL-17), lane/doc (DOC-2, DOC-3, DOC-4) e lane/ord (ORD-3, ORD-8).
+Migrazioni rinumerate dopo quelle di sicurezza: a11y_16 0302-0304, documenti 0305-0308 (la 0305 apre
+ancora con `ALTER TYPE document_kind ADD VALUE`), ordini 0309-0312; istantanee rifatte sopra lo schema
+unito con la catena dei `prevId`, `drizzle-kit generate` senza differenze, 313 migrazioni su un database
+nuovo. Unioni non banali: `NavItem` in `apps/web/src/lib/family-nav.ts` con `countOf`; il modulo delle persone tiene
+l'invito di SEC-2 e segna il codice fiscale sul campo; `Dialog` tiene il `FocusScope`; i giudizi di
+ORD-8 seguono SEC-7 (scrive chi ha la cattedra, annulla chi l'ha dato o `mayAnnulOthersActs`). Corretti
+gli e2e: SUB-7 con `exact: true` (già nei rami), «Simula il pagamento» che con `next start` non c'è (il
+test chiede il pagamento all'API), `judgements.e2e.ts` in un progetto che gira per ultimo (aggiunge una
+classe della primaria al docente di prova, prima in ogni elenco). Check con `TURBO_FORCE=true` sul
+database nuovo `registro_test_integrate`: domain 1157, db 329, api 1206 (3 saltati), web 94, ui 23,
+tool-kit 33, test-paper 29, client 15, verifica 15, supplenze 16, orario 9, script 53. `pnpm build`
+verde. Playwright headless con `next start` (web 3500, API 3501): 137 su 137 in 6,4 minuti; strumenti
+da soli verifica 2, supplenze 2, orario 2, collegati a API e web veri supplenze 1, orario 2. Next 16.4.2 ferma la prima `next build` con l'avviso di sicurezza: rilanciata, non
+aggiornata. Schede nuove A11Y-20 (certificati e decreti come pagina), A11Y-21 (strumenti), A11Y-22
+(errori sul campo negli altri moduli); SEC-23..26 nell'indice. Restano SEC-16, SEC-18, SEC-19, A11Y-17,
+A11Y-19, la conferma dell'indirizzo AgID e la scala del tabellone come parametro (A11Y-9, all'umano).
+
 ## 2026-11-20: integrazione degli strumenti separati (TOOL-0, TOOL-4, TOOL-2, TOOL-1) in main
 
 Entrati in `main`, dal ramo `integrate-tools`, i tre rami degli strumenti, ognuno con la sua fusione di
