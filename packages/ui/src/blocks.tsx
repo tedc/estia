@@ -19,10 +19,13 @@ import {
   type CSSProperties,
   type KeyboardEvent,
   type ReactNode,
+  type RefObject,
   useEffect,
   useId,
   useRef,
+  useState,
 } from 'react';
+import { FocusScope, useFocusManager } from 'react-aria';
 
 /** The head of every page: breadcrumbs, a sober title, the key numbers on the right. */
 export function PageHead({
@@ -79,12 +82,18 @@ export function Block({
   action,
   children,
   className,
+  liveHint,
 }: {
   title: string;
   hint?: ReactNode;
   action?: ReactNode;
   children: ReactNode;
   className?: string;
+  /**
+   * The hint is a count that a search or a filter changes («3 di 12 documenti»): it goes in a
+   * `role=status`, read out when it changes (WCAG 4.1.3).
+   */
+  liveHint?: boolean;
 }) {
   const id = useId();
   return (
@@ -92,7 +101,13 @@ export function Block({
       <div className="block-head">
         <h2 id={id}>{title}</h2>
         <div className="actions">
-          {hint ? <span className="hint">{hint}</span> : null}
+          {liveHint ? (
+            <span className="hint" role="status">
+              {hint}
+            </span>
+          ) : hint ? (
+            <span className="hint">{hint}</span>
+          ) : null}
           {action}
         </div>
       </div>
@@ -148,8 +163,44 @@ export function Meter({ ratio, tone }: { ratio: number; tone?: 'amber' | 'red' }
 }
 
 /**
- * A modal dialog: focus moves in, Esc and the scrim close it, Tab stays inside, focus returns
- * to where it was.
+ * Whether a person can reach an element with Tab: shown, sized, enabled, not hidden from
+ * assistive technologies, not taken out of the tab order. A date or a choice of React Aria keeps
+ * a hidden `input` first: it does not count.
+ */
+export function isReachable(el: Element): boolean {
+  if (!(el instanceof HTMLElement)) return false;
+  if (el.closest('[hidden], [inert], [aria-hidden="true"]')) return false;
+  if (el instanceof HTMLInputElement && el.type === 'hidden') return false;
+  if (el.getAttribute('tabindex') === '-1') return false;
+  if (el.matches(':disabled')) return false;
+  if (el.getClientRects().length === 0) return false;
+  const style = getComputedStyle(el);
+  return style.visibility !== 'hidden' && style.display !== 'none';
+}
+
+/** Keeps Tab inside a modal piece that is not a `Dialog` (the command palette of the web). */
+export { FocusScope };
+
+/** Puts focus on the first reachable field of a dialog, past the «Chiudi» of its head. */
+function FirstField({ box }: { box: RefObject<HTMLDivElement | null> }) {
+  const focus = useFocusManager();
+  useEffect(() => {
+    const reachable = (el: Element) => !el.hasAttribute('data-close') && isReachable(el);
+    // A field first, as before; a table that scrolls (`Scroll`) only when there is nothing else.
+    const first =
+      focus?.focusFirst({
+        tabbable: true,
+        accept: (el) => reachable(el) && !el.matches('div, section, table, p'),
+      }) ?? focus?.focusFirst({ tabbable: true, accept: reachable });
+    if (!first) box.current?.focus();
+  }, [focus, box]);
+  return null;
+}
+
+/**
+ * A modal dialog: focus moves to its first reachable field, Tab and Maiusc+Tab stay inside
+ * (React Aria's `FocusScope`, which also brings back focus that tries to leave), Esc and the
+ * scrim close it, focus returns to where it was.
  */
 export function Dialog({
   title,
@@ -164,34 +215,10 @@ export function Dialog({
 }) {
   const box = useRef<HTMLDivElement>(null);
   const id = useId();
-  useEffect(() => {
-    const previous = document.activeElement as HTMLElement | null;
-    const first = box.current?.querySelector<HTMLElement>(
-      'input, select, textarea, button:not([data-close]), [href]',
-    );
-    (first ?? box.current)?.focus();
-    return () => previous?.focus();
-  }, []);
   function onKeyDown(e: KeyboardEvent) {
     if (e.key === 'Escape') {
       e.stopPropagation();
       onClose();
-    }
-    if (e.key !== 'Tab' || !box.current) return;
-    const items = [
-      ...box.current.querySelectorAll<HTMLElement>(
-        'input, select, textarea, button, [href], [tabindex]:not([tabindex="-1"])',
-      ),
-    ].filter((el) => !el.hasAttribute('disabled'));
-    const firstItem = items[0];
-    const lastItem = items[items.length - 1];
-    if (!firstItem || !lastItem) return;
-    if (e.shiftKey && document.activeElement === firstItem) {
-      e.preventDefault();
-      lastItem.focus();
-    } else if (!e.shiftKey && document.activeElement === lastItem) {
-      e.preventDefault();
-      firstItem.focus();
     }
   }
   return (
@@ -203,29 +230,33 @@ export function Dialog({
       }}
       onKeyDown={onKeyDown}
     >
-      <div
-        ref={box}
-        className="dialog"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={id}
-        tabIndex={-1}
-        style={wide ? { width: 'min(760px, 100%)' } : undefined}
-      >
-        <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>
-          <h2 id={id}>{title}</h2>
-          <button
-            type="button"
-            className="btn ghost small icon"
-            aria-label="Chiudi"
-            data-close
-            onClick={onClose}
-          >
-            <XIcon size={16} aria-hidden="true" />
-          </button>
+      {/* `restoreFocus`: focus goes back to the opener once the scope has let it go. */}
+      <FocusScope contain restoreFocus>
+        <div
+          ref={box}
+          className="dialog"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby={id}
+          tabIndex={-1}
+          style={wide ? { width: 'min(760px, 100%)' } : undefined}
+        >
+          <FirstField box={box} />
+          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>
+            <h2 id={id}>{title}</h2>
+            <button
+              type="button"
+              className="btn ghost small icon"
+              aria-label="Chiudi"
+              data-close
+              onClick={onClose}
+            >
+              <XIcon size={16} aria-hidden="true" />
+            </button>
+          </div>
+          {children}
         </div>
-        {children}
-      </div>
+      </FocusScope>
     </div>
   );
 }
@@ -272,11 +303,45 @@ export function Segmented<T extends string>({
   );
 }
 
-/** A table that may scroll sideways: reachable and scrollable from the keyboard (WCAG 2.1.1). */
-export function Scroll({ children, style }: { children: ReactNode; style?: CSSProperties }) {
+/**
+ * A table that may scroll sideways, or a list that scrolls down: reachable and scrollable from
+ * the keyboard (WCAG 2.1.1), a `region` named by `label` or by the caption of its table, so that
+ * the focus stop says what it is.
+ */
+export function Scroll({
+  children,
+  style,
+  label,
+  className,
+}: {
+  children: ReactNode;
+  style?: CSSProperties;
+  /** The name of the region when there is no `<caption>` inside («Righe con errori»). */
+  label?: string;
+  className?: string;
+}) {
+  const box = useRef<HTMLDivElement>(null);
+  const own = useId();
+  const [captionId, setCaptionId] = useState<string | null>(null);
+  // After every render: the table inside may come, go or change its caption.
+  useEffect(() => {
+    if (label) return;
+    const caption = box.current?.querySelector('caption');
+    if (caption && !caption.id) caption.id = `${own}-caption`;
+    setCaptionId(caption?.id ?? null);
+  });
+  const named = Boolean(label || captionId);
   return (
-    // biome-ignore lint/a11y/noNoninteractiveTabindex: a scrolling region must take focus to scroll by keyboard.
-    <div className="wrap" tabIndex={0} style={style}>
+    // biome-ignore lint/a11y/useAriaPropsSupportedByRole: the name comes with role=region, never without.
+    <div
+      ref={box}
+      className={`wrap${className ? ` ${className}` : ''}`}
+      tabIndex={0}
+      style={style}
+      role={named ? 'region' : undefined}
+      aria-label={label}
+      aria-labelledby={label ? undefined : (captionId ?? undefined)}
+    >
       {children}
     </div>
   );

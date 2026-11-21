@@ -141,7 +141,8 @@ export default function PaymentsPage() {
           </div>
           <Block
             title="Avvisi della classe"
-            hint={`${notices.length} di ${data.notices.length}`}
+            hint={`${notices.length} di ${data.notices.length} avvisi`}
+            liveHint
             action={
               <Segmented
                 label="Quali avvisi"

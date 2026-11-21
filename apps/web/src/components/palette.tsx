@@ -1,5 +1,6 @@
 'use client';
 
+import { FocusScope } from '@registro/ui/blocks';
 import {
   createContext,
   type KeyboardEvent,
@@ -158,59 +159,75 @@ function Palette({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="cmdk" role="dialog" aria-modal="true" aria-label="Comandi">
-        <div className="q">
-          <Icon name="search" />
-          <input
-            ref={input}
-            value={query}
-            onChange={(e) => {
-              setQuery(e.target.value);
-              setActive(0);
-            }}
-            onKeyDown={onKeyDown}
-            placeholder="Cerca o scrivi «Neri assente», «Verdi 7 orale»…"
-            role="combobox"
-            aria-expanded="true"
-            aria-controls={listId}
-            aria-activedescendant={activeId}
-            aria-autocomplete="list"
-            aria-label="Cerca un comando"
-          />
-          <span className="kbd">Esc</span>
+      <FocusScope contain>
+        <div className="cmdk" role="dialog" aria-modal="true" aria-label="Comandi">
+          <div className="q">
+            <Icon name="search" />
+            <input
+              ref={input}
+              value={query}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                setActive(0);
+              }}
+              onKeyDown={onKeyDown}
+              placeholder="Cerca o scrivi «Neri assente», «Verdi 7 orale»…"
+              role="combobox"
+              aria-expanded={results.length > 0}
+              aria-controls={listId}
+              aria-activedescendant={activeId}
+              aria-autocomplete="list"
+              aria-label="Cerca un comando"
+            />
+            <span className="kbd">Esc</span>
+          </div>
+          {/* Outside the listbox, so that it is read out as the results change. */}
+          <p
+            role="status"
+            className={results.length === 0 ? 'muted' : 'sr-only'}
+            style={results.length === 0 ? { padding: '9px 18px', margin: 0 } : undefined}
+          >
+            {results.length === 0
+              ? `Nessun comando per «${query}». Prova con il nome di una classe o di uno studente.`
+              : results.length === 1
+                ? '1 risultato'
+                : `${results.length} risultati`}
+          </p>
+          <div
+            id={listId}
+            role="listbox"
+            aria-label="Risultati"
+            tabIndex={-1}
+            className="options"
+            hidden={results.length === 0}
+          >
+            {results.map((c, i) => (
+              // biome-ignore lint/a11y/useKeyWithClickEvents: the keyboard path is the input above.
+              <div
+                key={`${c.group}-${c.id}`}
+                id={`${listId}-${i}`}
+                role="option"
+                tabIndex={-1}
+                aria-selected={i === active}
+                onMouseEnter={() => setActive(i)}
+                onClick={() => run(c)}
+              >
+                <span>{c.label}</span>
+                <span className="grp">{c.group}</span>
+              </div>
+            ))}
+          </div>
+          <div className="foot">
+            <span>
+              <span className="kbd">↑</span> <span className="kbd">↓</span> per scegliere,{' '}
+              <span className="kbd">Invio</span> per eseguire
+            </span>
+            <span>
+              <span className="kbd">⌘</span> <span className="kbd">K</span> apre e chiude
+            </span>
+          </div>
         </div>
-        <div id={listId} role="listbox" aria-label="Risultati" tabIndex={-1} className="options">
-          {results.length === 0 ? (
-            <p className="muted" style={{ padding: '9px 12px' }}>
-              Nessun comando per «{query}». Prova con il nome di una classe o di uno studente.
-            </p>
-          ) : null}
-          {results.map((c, i) => (
-            // biome-ignore lint/a11y/useKeyWithClickEvents: the keyboard path is the input above.
-            <div
-              key={`${c.group}-${c.id}`}
-              id={`${listId}-${i}`}
-              role="option"
-              tabIndex={-1}
-              aria-selected={i === active}
-              onMouseEnter={() => setActive(i)}
-              onClick={() => run(c)}
-            >
-              <span>{c.label}</span>
-              <span className="grp">{c.group}</span>
-            </div>
-          ))}
-        </div>
-        <div className="foot">
-          <span>
-            <span className="kbd">↑</span> <span className="kbd">↓</span> per scegliere,{' '}
-            <span className="kbd">Invio</span> per eseguire
-          </span>
-          <span>
-            <span className="kbd">⌘</span> <span className="kbd">K</span> apre e chiude
-          </span>
-        </div>
-      </div>
+      </FocusScope>
     </div>
   );
 }

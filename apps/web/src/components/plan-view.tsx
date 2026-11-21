@@ -92,12 +92,12 @@ function PlanSigners({
                 <div className="actions">
                   {x.signOnPaper && x.expected ? (
                     <button type="button" className="btn small line" onClick={() => onPaper(x)}>
-                      Firmato su carta
+                      Firmato su carta<span className="sr-only">: {signerName(x)}</span>
                     </button>
                   ) : null}
                   {x.paper || x.registerSignatureId ? (
                     <button type="button" className="btn small ghost" onClick={() => onCancel(x)}>
-                      Annulla la firma
+                      Annulla la firma<span className="sr-only"> di {signerName(x)}</span>
                     </button>
                   ) : null}
                 </div>
@@ -290,18 +290,21 @@ export function PlanView({
   return (
     <>
       <div className="actions" style={{ marginTop: 16, justifyContent: 'space-between' }}>
-        <div className="actions">
+        {/* The version on screen is pressed: said, not only drawn (WCAG 1.3.1, 4.1.2). */}
+        <fieldset className="actions" style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
+          <legend className="sr-only">Versione del piano</legend>
           {versions.map((v) => (
             <button
               key={v.id}
               type="button"
               className={`btn small ${v.id === plan?.id ? '' : 'line'}`}
+              aria-pressed={v.id === plan?.id}
               onClick={() => setChosen(v.id)}
             >
               {PLAN_LABELS[v.kind]} v{v.version}
             </button>
           ))}
-        </div>
+        </fieldset>
         {canWrite ? (
           <div className="actions">
             {[...kinds].reverse().map((k) => (
@@ -650,7 +653,7 @@ function PlanEditor({
               <div key={i} className="form-row">
                 <SelectField
                   className="compact"
-                  label="Tipo di misura"
+                  label={`Misura ${i + 1}: tipo`}
                   hideLabel
                   value={m.kind}
                   onChange={(v) =>
@@ -666,7 +669,7 @@ function PlanEditor({
                 <input
                   className="input small"
                   style={{ flex: '3 1 240px' }}
-                  aria-label="Misura"
+                  aria-label={`Misura ${i + 1}: testo`}
                   value={m.text}
                   maxLength={500}
                   onChange={(e) =>
@@ -677,7 +680,7 @@ function PlanEditor({
                 />
                 <SelectField
                   className="compact"
-                  label="Materia"
+                  label={`Misura ${i + 1}: materia`}
                   hideLabel
                   value={m.subjectId ?? ''}
                   onChange={(v) =>
@@ -695,7 +698,7 @@ function PlanEditor({
                   className="btn small ghost"
                   onClick={() => setMeasures((x) => x.filter((_, j) => j !== i))}
                 >
-                  Togli
+                  Togli<span className="sr-only"> la misura {i + 1}</span>
                 </button>
               </div>
             ))}

@@ -225,7 +225,9 @@ test('albo: la segreteria pubblica, il pubblico legge senza accesso, il DS annul
   await page.goto(`/scuole/${ministryCode()}/albo`);
   await expect(page.getByRole('heading', { name: 'Albo online', level: 1 })).toBeVisible();
   const publicRow = page.getByRole('row', { name: /progetto teatro/ });
-  await expect(publicRow.getByRole('link', { name: /^Scarica l’atto/ })).toBeVisible();
+  await expect(
+    publicRow.getByRole('link', { name: /^Scarica \(\d+ kB\)\s?: atto / }),
+  ).toBeVisible();
   await expectAccessible(page);
 
   await signInWithPassword(page, school.principalEmail);
@@ -375,7 +377,10 @@ test('supplenze: la presidenza sceglie i criteri e i tipi di ora a disposizione'
     page.getByRole('status').filter({ hasText: 'Tipi suggeriti aggiunti' }),
   ).toBeVisible();
   await page.getByRole('button', { name: 'Sposta giù: Ora «D» del sostegno' }).click();
-  await expect(page.getByRole('status').filter({ hasText: 'Ordine salvato' })).toBeVisible();
+  // The new place is said, not only seen (A11Y-14).
+  await expect(
+    page.getByRole('status').filter({ hasText: /^Ora «D» del sostegno spostato al \d+° posto$/ }),
+  ).toBeVisible();
   await expect(page.getByRole('button', { name: 'Sposta su: Ora «D» del sostegno' })).toBeEnabled();
   await page.getByRole('button', { name: 'Non usare: Meno supplenze nel mese' }).click();
   await page.getByRole('button', { name: 'Salva i criteri' }).click();
@@ -431,7 +436,7 @@ test('supplenze: la segreteria segna «firmato sul foglio» e toglie il segno (S
 }) => {
   await signInWithPassword(page, demo().secretaryEmail);
   await expect(page).toHaveURL(/\/segreteria$/);
-  await page.getByRole('link', { name: 'Supplenze' }).click();
+  await page.getByRole('link', { name: 'Supplenze', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Supplenze del giorno' })).toBeVisible();
   // The cover dashboard is the presidenza's: the office does not see it.
   await expect(page.getByRole('heading', { name: 'Ore scoperte' })).toHaveCount(0);

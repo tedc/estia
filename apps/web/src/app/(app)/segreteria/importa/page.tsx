@@ -11,7 +11,7 @@ import { useState } from 'react';
 import { DateField } from '@/components/fields';
 import { useSession } from '@/components/session';
 import { useToast } from '@/components/toast';
-import { Block, PageHead, Segmented, Stat } from '@/components/ui';
+import { Block, PageHead, Scroll, Segmented, Stat } from '@/components/ui';
 import { useCurrentYear } from '@/components/use-year';
 import { todayIso } from '@/lib/format';
 import { importText } from '@/lib/spreadsheet';
@@ -32,6 +32,18 @@ const EXAMPLES: Record<Kind, string> = {
     'codice_fiscale_studente;email;nome;parentela\nRSSNNA10C54D612X;mario.rossi@example.test;Mario Rossi;padre',
   teachers: 'email;nome\nlaura.bianchi@example.test;Laura Bianchi',
 };
+
+/** What the preview found, in one sentence for screen readers: rows, errors, what to do. */
+function previewSummary(p: ImportPreview, ready: boolean): string {
+  const parts = [`Anteprima: ${p.rows} righe, ${p.valid} valide, ${p.errors.length} con errori.`];
+  if (p.missingColumns.length) parts.push(`Mancano le colonne: ${p.missingColumns.join(', ')}.`);
+  parts.push(
+    ready
+      ? 'Tutto in ordine: puoi importare.'
+      : '«Importa» resta disattivato finché ci sono errori: correggili e ripeti l’anteprima.',
+  );
+  return parts.join(' ');
+}
 
 /**
  * Imports from a CSV or an Excel file exported by another register or a spreadsheet, or cells pasted: first a preview with the
@@ -194,6 +206,10 @@ export default function ImportPage() {
           title="Anteprima"
           hint={preview ? `${preview.rows} righe` : 'Prima l’anteprima, poi l’importazione'}
         >
+          {/* Always on the page, so that the outcome of «Anteprima» is read out (WCAG 4.1.3). */}
+          <p role="status" className="sr-only">
+            {preview ? previewSummary(preview, Boolean(ready)) : ''}
+          </p>
           {!preview ? (
             <p className="empty">
               Carica o incolla il file e premi «Anteprima»: niente viene scritto finché non importi.
@@ -214,19 +230,21 @@ export default function ImportPage() {
                 />
               </div>
               {preview.missingColumns.length > 0 ? (
-                <p className="callout red">
+                <p className="callout red" role="alert">
                   Mancano le colonne: {preview.missingColumns.join(', ')}. La prima riga deve avere
                   i nomi delle colonne.
                 </p>
               ) : null}
               {preview.errors.length > 0 ? (
-                <ul className="plain stack tight" style={{ maxHeight: 320, overflowY: 'auto' }}>
-                  {preview.errors.map((e) => (
-                    <li key={e.line}>
-                      <strong className="num">Riga {e.line}</strong>: {e.messages.join('; ')}
-                    </li>
-                  ))}
-                </ul>
+                <Scroll label="Righe con errori" style={{ maxHeight: 320, overflowY: 'auto' }}>
+                  <ul className="plain stack tight">
+                    {preview.errors.map((e) => (
+                      <li key={e.line}>
+                        <strong className="num">Riga {e.line}</strong>: {e.messages.join('; ')}
+                      </li>
+                    ))}
+                  </ul>
+                </Scroll>
               ) : null}
               {ready ? (
                 <p className="label">

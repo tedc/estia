@@ -107,9 +107,12 @@ export default function PublicAlboPage() {
                         href={apiUrl(
                           `/public/schools/${encodeURIComponent(codice)}/files/${n.document.id}`,
                         )}
-                        aria-label={`Scarica l’atto ${n.signature}, ${n.document.filename}`}
                       >
+                        {/* Visible words first, then which act (WCAG 2.5.3). */}
                         Scarica ({Math.max(1, Math.round(n.document.sizeBytes / 1024))} kB)
+                        <span className="sr-only">
+                          : atto {n.signature}, {n.document.filename}
+                        </span>
                       </a>
                     ) : (
                       <span className="label">Non disponibile</span>

@@ -151,7 +151,8 @@ export default function ProtocolPage() {
 
       <Block
         title="Documenti"
-        hint={`${shown.length} di ${data.entries.length}`}
+        hint={`${shown.length} di ${data.entries.length} documenti`}
+        liveHint
         action={
           <SelectField
             label="Anno"

@@ -285,7 +285,7 @@ function FundBlock({
                         })
                       }
                     >
-                      Annulla
+                      Annulla<span className="sr-only"> la voce «{l.title}»</span>
                     </button>
                   </td>
                 </tr>
@@ -323,6 +323,11 @@ function FundBlock({
                   }
                 >
                   Annulla
+                  <span className="sr-only">
+                    {' '}
+                    la variazione di {v.deltaCents > 0 ? '+' : '−'}
+                    {euro(Math.abs(v.deltaCents))} del {formatDate(v.createdAt.slice(0, 10))}
+                  </span>
                 </button>
               </li>
             ))}

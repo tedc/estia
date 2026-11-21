@@ -537,11 +537,13 @@ function ReceiptsDialog({
               {paper && !withdrawn ? (
                 <PaperReadsForm id={id} missing={data.missing} onRecorded={() => void reload()} />
               ) : (
-                <ul className="plain stack tight" style={{ maxHeight: 280, overflowY: 'auto' }}>
-                  {data.missing.map((m) => (
-                    <li key={m.userId}>{m.displayName}</li>
-                  ))}
-                </ul>
+                <Scroll label="Chi manca" style={{ maxHeight: 280, overflowY: 'auto' }}>
+                  <ul className="plain stack tight">
+                    {data.missing.map((m) => (
+                      <li key={m.userId}>{m.displayName}</li>
+                    ))}
+                  </ul>
+                </Scroll>
               )}
               <button
                 type="button"

@@ -628,6 +628,10 @@ export default function SubstitutionsPage() {
                           />
                           <button type="submit" className="btn small">
                             Assegna
+                            <span className="sr-only">
+                              {' '}
+                              la {ordinal(h.slot)} ora in {className(h.classGroupId)}
+                            </span>
                           </button>
                         </form>
                       )}
@@ -667,6 +671,10 @@ export default function SubstitutionsPage() {
                       onClick={() => setCancelling(s.id)}
                     >
                       Annulla
+                      <span className="sr-only">
+                        {' '}
+                        la supplenza della {ordinal(s.slot)} ora in {className(s.classGroupId)}
+                      </span>
                     </button>
                   ) : null}
                 </li>

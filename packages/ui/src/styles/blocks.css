@@ -90,13 +90,46 @@
   background: var(--ink);
   color: var(--on-ink);
   border-radius: 9px;
-  padding: 9px 16px;
+  padding: 7px 8px 7px 16px;
   font-size: 15px;
   box-shadow: var(--shadow);
+  display: flex;
+  align-items: center;
+  gap: 10px;
 }
 .toast.error {
   background: var(--red);
   color: var(--on-color);
+}
+/* The two live regions stay on the page with nothing to say: no box, no pointer. */
+.toast-idle {
+  pointer-events: none;
+}
+.toast-text {
+  margin: 0;
+}
+/* The region with nothing to say takes no room in the box (and no gap). */
+.toast-text:empty {
+  position: absolute;
+}
+.toast-close {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  flex: none;
+}
+.toast-close:hover {
+  background: color-mix(in srgb, currentColor 16%, transparent);
+}
+.toast-close:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 1px;
 }
 
 /* Skeleton while a page loads: the shape of what is coming, not a spinner. */

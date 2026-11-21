@@ -1235,7 +1235,7 @@ function HourActions({
         moving ? (
           picked ? (
             <button type="button" className="btn small ghost" onClick={() => onMove(null)}>
-              Annulla
+              Annulla<span className="sr-only"> lo spostamento di {name}</span>
             </button>
           ) : (
             <button
@@ -1262,16 +1262,17 @@ function HourActions({
         <button
           type="button"
           className="btn small ghost"
+          // One name, the state in `aria-pressed`: pressed means locked (WCAG 4.1.2).
           aria-pressed={p.locked}
-          aria-label={p.locked ? `Sblocca ${name}` : `Blocca ${name}`}
+          aria-label={`Blocca ${name}`}
           onClick={() => onLock(p)}
         >
           {p.locked ? (
-            <LockSimpleOpenIcon aria-hidden="true" />
-          ) : (
             <LockSimpleIcon aria-hidden="true" />
+          ) : (
+            <LockSimpleOpenIcon aria-hidden="true" />
           )}
-          {p.locked ? 'Sblocca' : 'Blocca'}
+          Blocca
         </button>
       ) : null}
     </span>

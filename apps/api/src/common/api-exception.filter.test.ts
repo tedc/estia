@@ -56,5 +56,7 @@ describe('ApiExceptionFilter', () => {
     const sent = respond(new Error('Failed query', { cause }));
     expect(sent.status).toBe(409);
     expect(ApiErrorSchema.parse(sent.body).error.code).toBe('already_exists');
+    // Not a bare «Esiste già.»: the message says what to change (WCAG 3.3.3, A11Y-8).
+    expect(ApiErrorSchema.parse(sent.body).error.message).toMatch(/^Esiste già .+: cambia /);
   });
 });

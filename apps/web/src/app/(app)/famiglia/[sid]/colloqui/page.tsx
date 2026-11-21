@@ -108,14 +108,18 @@ export default function FamilyMeetingsPage() {
                       className={`btn small ${s.myBookingId ? 'accent' : 'line'}`}
                       disabled={full || Boolean(s.myBookingId) || !bookHere}
                       onClick={() => void book(s)}
-                      aria-label={`${longDate(dateOfInstant(s.startsAt))} alle ${clockOf(s.startsAt)}${s.online ? ', online' : ''}${full ? ', pieno' : s.myBookingId ? ', prenotato' : ', prenota'}`}
                     >
+                      {/* The name starts with what is seen («Lunedì 23 12:20»), for voice
+                          control (WCAG 2.5.3); the rest is said after it. */}
                       {capitalize(
                         longDate(dateOfInstant(s.startsAt)).split(' ').slice(0, 2).join(' '),
                       )}{' '}
                       {clockOf(s.startsAt)}
                       {s.online ? ' online' : ''}
-                      {s.myBookingId ? ' ✓' : full ? ' (pieno)' : ''}
+                      {s.myBookingId ? <span aria-hidden="true"> ✓</span> : full ? ' (pieno)' : ''}
+                      <span className="sr-only">
+                        {`, ${longDate(dateOfInstant(s.startsAt))}${full ? '' : s.myBookingId ? ', prenotato' : ', prenota'}`}
+                      </span>
                     </button>
                   );
                 })}

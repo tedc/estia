@@ -91,6 +91,8 @@ export default function ClassTimetablePage() {
                 <strong>{e.subjectName}</strong>
                 <br />
                 {e.teacherName}
+                {/* What the button does, after what it shows (WCAG 2.4.6). */}
+                <span className="sr-only">, togli dall’orario da oggi</span>
               </button>
             ) : (
               <>
