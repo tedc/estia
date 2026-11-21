@@ -31,3 +31,18 @@ Fatto quando:
    chiaro e la visibilità lo permette (`docs/rules/privacy-ai.md`). Per i BES solo il numero o il rimando al PDP.
 5. Chi legge i dati lo fa l'API, dentro `withTenant()`, con i permessi di chi compila: il dominio riceve i dati
    già letti.
+
+## Fatto (20/11/2026)
+
+- Catalogo: `packages/domain/src/document-sources.ts` (`DOCUMENT_SOURCES`, `SOURCE_SCOPES_OF_TEMPLATE`,
+  `sourcesOfScope`); vocabolario `SOURCE_SCOPES`, `SOURCE_VALUE_TYPES`, `SOURCE_PERSONAL_DATA`.
+- Un riempimento solo: `fillText` (testi con `{segnaposto}`, con alias per i nomi vecchi) e
+  `prefillDefinition` (modello + dati → bozza); `checkTemplateSources` nel salvataggio dei modelli
+  (codici nuovi in fondo a `TEMPLATE_PROBLEMS`: `source_not_in_scope`, `source_type_mismatch`,
+  `source_personal_data`). Verbale di scrutinio, dichiarazioni e programma svolto passano da qui,
+  con un test che li confronta con i motori di prima.
+- API: `GET /document-sources`, `POST /document-sources/prefill`
+  (`apps/api/src/document-sources/`), lettura in `source-reader.ts` dentro `withTenant()` con i
+  permessi di chi compila.
+- Resta: `class.projects` vuoto finché non ci sono i progetti (DOC-12); i livelli della primaria nella
+  distribuzione dei voti (con gli ordini di scuola); le assenze per materia (DOC-10).

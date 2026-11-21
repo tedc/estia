@@ -19,6 +19,7 @@ import { and, asc, eq, gte, inArray, isNull, lt, lte, or, sql } from 'drizzle-or
 import { classDayStatus } from '../calendar/school-calendar';
 import { ADMIN_ROLES, requireAnyRole, todayInItaly } from '../common/access';
 import { SchoolActions } from '../common/actions';
+import { awaitedDocuments } from '../delivery-campaigns/delivery-campaigns.service';
 import { paperSignedHours } from '../paper-register/paper-hours';
 import type { SchoolContext } from '../school-context/school-context';
 
@@ -26,7 +27,8 @@ const className = classLabel;
 
 /**
  * The office's day, school-wide, in one answer: unsigned hours of the day before by class,
- * justifications waiting too long, guardians who never signed in, classes without a coordinator.
+ * justifications waiting too long, guardians who never signed in, classes without a coordinator,
+ * documents awaited by the open delivery campaigns (DOC-4).
  * For who runs the register (`register.admin`).
  */
 @Injectable()
@@ -41,6 +43,7 @@ export class OfficeService {
       lateJustifications: await lateJustifications(tx, date, olderThanDays),
       guardiansWithoutFirstAccess: await withoutFirstAccess(tx),
       classesWithoutCoordinator: await withoutCoordinator(tx, date),
+      awaitedDocuments: await awaitedDocuments(tx),
     }));
   }
 }

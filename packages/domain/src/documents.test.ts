@@ -19,6 +19,7 @@ describe('documentTransition', () => {
   it('knows the scope of each kind', () => {
     expect(documentScope('work_plan')).toBe('teaching');
     expect(documentScope('may_15_document')).toBe('class');
+    expect(documentScope('custom')).toBe('template');
   });
 });
 

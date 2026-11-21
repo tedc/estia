@@ -1,3 +1,10 @@
+import {
+  checkPlaceholders,
+  fillText,
+  listValue,
+  type SourceValue,
+  textValue,
+} from './document-sources';
 import type { DeferredOutcome, FinalOutcome } from './vocabulary';
 
 /**
@@ -236,10 +243,14 @@ export const DEFAULT_MINUTES_TEMPLATE = [
   '{students}',
 ].join('\n');
 
-const PLACEHOLDER = /\{([A-Za-z]+)\}/g;
-
-const isPlaceholder = (name: string): name is MinutesPlaceholder =>
-  (MINUTES_PLACEHOLDERS as readonly string[]).includes(name);
+/** The codes of the catalog (DOC-2) the placeholders of the minutes stand for. */
+export const MINUTES_SOURCES: Record<MinutesPlaceholder, string> = {
+  className: 'class.name',
+  schoolYear: 'school.year',
+  periodName: 'class.scrutiny_period',
+  date: 'class.scrutiny_date',
+  students: 'class.scrutiny_outcomes',
+};
 
 export type MinutesTemplateCheck =
   | { ok: true }
@@ -251,11 +262,9 @@ export type MinutesTemplateCheck =
  * list of the outcomes somewhere, since the minutes of a scrutinio are first of all its outcomes.
  */
 export function checkMinutesTemplate(template: string): MinutesTemplateCheck {
-  for (const match of template.matchAll(PLACEHOLDER)) {
-    const name = match[1] ?? '';
-    if (!isPlaceholder(name))
-      return { ok: false, reason: 'unknown_placeholder', placeholder: name };
-  }
+  const placeholders = checkPlaceholders(template, MINUTES_PLACEHOLDERS);
+  if (!placeholders.ok)
+    return { ok: false, reason: 'unknown_placeholder', placeholder: placeholders.placeholder };
   if (!template.includes('{students}')) return { ok: false, reason: 'students_required' };
   return { ok: true };
 }
@@ -270,21 +279,30 @@ export function scrutinyMinutesDraft(
   template: string,
   labels: MinutesLabels,
 ): string {
-  const students = facts.students
-    .map((s) => {
+  return fillText(
+    template,
+    {
+      'class.name': textValue(facts.className),
+      'school.year': textValue(facts.schoolYear),
+      'class.scrutiny_period': textValue(facts.periodName),
+      // Already written the way the minutes print it.
+      'class.scrutiny_date': textValue(facts.date),
+      'class.scrutiny_outcomes': scrutinyOutcomes(facts.students, labels),
+    },
+    { aliases: MINUTES_SOURCES },
+  );
+}
+
+/** The outcomes of a scrutiny as a list, in the school's words: `class.scrutiny_outcomes`. */
+export function scrutinyOutcomes(
+  students: MinutesFacts['students'],
+  labels: MinutesLabels,
+): SourceValue {
+  return listValue(
+    students.map((s) => {
       const outcome = s.outcome ? labels[s.outcome] : labels.undecided;
       const debts = s.debts.length ? ` (${labels.debts}: ${s.debts.join(', ')})` : '';
-      return `- ${s.name}: ${outcome}${debts}`;
-    })
-    .join('\n');
-  const values: Record<MinutesPlaceholder, string> = {
-    className: facts.className,
-    schoolYear: facts.schoolYear,
-    periodName: facts.periodName,
-    date: facts.date,
-    students,
-  };
-  return template.replace(PLACEHOLDER, (whole, name: string) =>
-    isPlaceholder(name) ? values[name] : whole,
+      return `${s.name}: ${outcome}${debts}`;
+    }),
   );
 }

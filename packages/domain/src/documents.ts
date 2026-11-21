@@ -1,20 +1,28 @@
+import { fillText, textValue, topicsByMonth } from './document-sources';
 import type { DocumentKind, DocumentStatus } from './vocabulary';
 
 /**
  * Teacher and class-council documents, in versions: written as a draft, submitted, approved. A
  * submitted document goes back to draft if the approver returns it; an approved one is final.
+ * A draft or a submitted document handed in by mistake is cancelled with a reason (DOC-3): it
+ * stays, marked cancelled, and takes nothing more. An approved one is never cancelled.
  */
 
-export type DocumentAction = 'edit' | 'submit' | 'approve' | 'return';
+export type DocumentAction = 'edit' | 'submit' | 'approve' | 'return' | 'cancel';
 
 export type TransitionResult =
   | { ok: true; status: DocumentStatus }
-  | { ok: false; reason: 'document_approved' | 'not_submitted' | 'not_a_draft' };
+  | {
+      ok: false;
+      reason: 'document_approved' | 'document_cancelled' | 'not_submitted' | 'not_a_draft';
+    };
 
 export function documentTransition(
   status: DocumentStatus,
   action: DocumentAction,
+  cancelled = false,
 ): TransitionResult {
+  if (cancelled) return { ok: false, reason: 'document_cancelled' };
   if (status === 'approved') return { ok: false, reason: 'document_approved' };
   switch (action) {
     case 'edit':
@@ -31,28 +39,23 @@ export function documentTransition(
       return status === 'submitted'
         ? { ok: true, status: 'draft' }
         : { ok: false, reason: 'not_submitted' };
+    case 'cancel':
+      return { ok: true, status };
   }
 }
 
-/** The kind is for one teaching post (class × subject) or for a whole class. */
-export function documentScope(kind: DocumentKind): 'teaching' | 'class' {
+/**
+ * The kind is for one teaching post (class × subject), for a whole class, or, for `custom`, for
+ * the object of the scope of its template (DOC-3).
+ */
+export function documentScope(kind: DocumentKind): 'teaching' | 'class' | 'template' {
+  if (kind === 'custom') return 'template';
   return kind === 'may_15_document' ? 'class' : 'teaching';
 }
 
-const MONTHS = [
-  'gennaio',
-  'febbraio',
-  'marzo',
-  'aprile',
-  'maggio',
-  'giugno',
-  'luglio',
-  'agosto',
-  'settembre',
-  'ottobre',
-  'novembre',
-  'dicembre',
-];
+/** The text of the draft of the programme taught: the topics of the signed lessons by month. */
+export const TAUGHT_PROGRAMME_TEXT =
+  'Programma svolto di {teaching.subject}, classe {class.name}, anno scolastico {school.year}.\n\n{teaching.topics}';
 
 /**
  * A first draft of the programme taught, from the topics of the signed lessons, month by month,
@@ -64,24 +67,12 @@ export function taughtProgrammeDraft(input: {
   schoolYear: string;
   lessons: readonly { date: string; topic: string }[];
 }): string {
-  const lines = [
-    `Programma svolto di ${input.subjectName}, classe ${input.className}, anno scolastico ${input.schoolYear}.`,
-  ];
-  const sorted = [...input.lessons].sort((a, b) => a.date.localeCompare(b.date));
-  let month = '';
-  const seen = new Set<string>();
-  for (const lesson of sorted) {
-    const topic = lesson.topic.trim();
-    if (topic === '' || seen.has(topic.toLowerCase())) continue;
-    seen.add(topic.toLowerCase());
-    const label = `${MONTHS[Number(lesson.date.slice(5, 7)) - 1]} ${lesson.date.slice(0, 4)}`;
-    if (label !== month) {
-      month = label;
-      lines.push('', `${label[0]?.toUpperCase()}${label.slice(1)}`);
-    }
-    lines.push(`- ${topic}`);
-  }
-  return lines.join('\n');
+  return fillText(TAUGHT_PROGRAMME_TEXT, {
+    'teaching.subject': textValue(input.subjectName),
+    'class.name': textValue(input.className),
+    'school.year': textValue(input.schoolYear),
+    'teaching.topics': topicsByMonth(input.lessons),
+  }).trimEnd();
 }
 
 /**

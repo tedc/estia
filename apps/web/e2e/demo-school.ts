@@ -440,6 +440,63 @@ export async function createDemoSchool(): Promise<DemoSchool> {
     audience: { scope: 'school', roles: ['teacher', 'guardian', 'student'] },
   });
 
+  // A template of the school (DOC-3): the teacher fills it in «Documenti», prefilled.
+  await presidenza.post('/document-templates', {
+    name: 'Relazione finale disciplinare',
+    description: 'Una per cattedra, prima dello scrutinio finale.',
+    scope: 'teaching',
+    definition: {
+      sections: [
+        {
+          key: 'quadro',
+          title: 'Quadro della cattedra',
+          fields: [
+            { key: 'materia', label: 'Materia', type: 'text', source: 'teaching.subject' },
+            { key: 'classe', label: 'Classe', type: 'text', source: 'class.name' },
+            {
+              key: 'argomenti',
+              label: 'Argomenti svolti',
+              type: 'long_text',
+              source: 'teaching.topics',
+            },
+          ],
+        },
+        {
+          key: 'giudizio',
+          title: 'Giudizio',
+          fields: [
+            { key: 'profilo', label: 'Profilo della classe', type: 'long_text', required: true },
+            {
+              key: 'livello',
+              label: 'Livello raggiunto',
+              type: 'choice',
+              options: ['Avanzato', 'Intermedio', 'Base'],
+            },
+          ],
+        },
+      ],
+    },
+  });
+
+  // A template the office asks of every teaching post by 31 October, on paper too (DOC-4).
+  await presidenza.post('/document-templates', {
+    name: 'Piano di lavoro annuale',
+    scope: 'teaching',
+    definition: {
+      sections: [
+        {
+          key: 'piano',
+          title: 'Piano di lavoro',
+          fields: [
+            { key: 'classe', label: 'Classe', type: 'text', source: 'class.name' },
+            { key: 'obiettivi', label: 'Obiettivi', type: 'long_text' },
+          ],
+        },
+      ],
+    },
+    settings: { channel: 'both', deadline: { kind: 'yearly', month: 10, day: 31 } },
+  });
+
   const rossi = await signIn(teacherEmail, schoolId);
   const past = schoolDaysBefore(today, 8);
   const topics = [

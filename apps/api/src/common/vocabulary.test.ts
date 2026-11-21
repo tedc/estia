@@ -7,6 +7,13 @@ describe('contracts repeat the domain vocabularies of the modules', () => {
   it.each([
     ['ASSESSMENT_KINDS', contracts.ASSESSMENT_KINDS, domain.ASSESSMENT_KINDS],
     ['SCHOOL_LEVELS', contracts.SCHOOL_LEVELS, domain.SCHOOL_LEVELS],
+    ['DELIVERY_AUDIENCES', contracts.DELIVERY_AUDIENCES, domain.DELIVERY_AUDIENCES],
+    [
+      'DELIVERY_CAMPAIGN_STATUSES',
+      contracts.DELIVERY_CAMPAIGN_STATUSES,
+      domain.DELIVERY_CAMPAIGN_STATUSES,
+    ],
+    ['DELIVERY_STATES', contracts.DELIVERY_STATES, domain.DELIVERY_STATES],
     [
       'ASSESSMENT_PAPER_RELEASES',
       contracts.ASSESSMENT_PAPER_RELEASES,
@@ -256,6 +263,9 @@ describe('contracts repeat the domain vocabularies of the modules', () => {
     ],
     ['TEMPLATE_SIGNERS', contracts.TEMPLATE_SIGNERS, domain.TEMPLATE_SIGNERS],
     ['TEMPLATE_VISIBILITIES', contracts.TEMPLATE_VISIBILITIES, domain.TEMPLATE_VISIBILITIES],
+    ['SOURCE_SCOPES', contracts.SOURCE_SCOPES, domain.SOURCE_SCOPES],
+    ['SOURCE_VALUE_TYPES', contracts.SOURCE_VALUE_TYPES, domain.SOURCE_VALUE_TYPES],
+    ['SOURCE_PERSONAL_DATA', contracts.SOURCE_PERSONAL_DATA, domain.SOURCE_PERSONAL_DATA],
   ] as const)('has the same %s', (_name, inContracts, inDomain) => {
     expect([...inContracts]).toEqual([...inDomain]);
   });

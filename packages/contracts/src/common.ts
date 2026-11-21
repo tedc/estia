@@ -175,6 +175,8 @@ export const ID_PREFIX = {
   coverSheetLink: 'csl',
   coverSupervision: 'cvg',
   accessibilityReport: 'acr',
+  deliveryCampaign: 'dlc',
+  deliveryPaperRecord: 'dlp',
 } as const;
 
 /** A public id of one entity, e.g. `idOf('student')` accepts `stu_…` only. */

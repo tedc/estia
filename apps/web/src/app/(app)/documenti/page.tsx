@@ -14,6 +14,8 @@ import { useToast } from '@/components/toast';
 import { Block, Empty, ErrorNote, Loading, PageHead, Scroll } from '@/components/ui';
 import { useLoad } from '@/components/use-load';
 import { DOCUMENT_KIND_LABELS, DOCUMENT_STATUS_LABELS, formatInstant } from '@/lib/format';
+import { MyDeliveries } from './my-deliveries';
+import { FilledDocumentEditor, TemplateDocuments } from './template-documents';
 
 const POST_KINDS = ['work_plan', 'taught_programme', 'final_report'] as const;
 const TONE: Record<string, string> = { draft: 'amber', submitted: 'accent', approved: 'green' };
@@ -28,6 +30,8 @@ type Target = { kind: DocumentSummary['kind']; teachingId?: string; classGroupId
 export default function DocumentsPage() {
   const { call, me, can, directory, subjectName, className, myClasses } = useSession();
   const [open, setOpen] = useState<string | null>(null);
+  // Bumped when the open document changes, so the list of the templates' documents reloads too.
+  const [changes, setChanges] = useState(0);
   const myPosts = (directory?.teachings ?? []).filter((t) => t.teacherId === me.user.id);
   const classIds = can.office
     ? myClasses.map((c) => c.id)
@@ -49,6 +53,7 @@ export default function DocumentsPage() {
     data.find(
       (d) =>
         d.kind === t.kind &&
+        !d.cancellation &&
         (t.teachingId ? d.teachingId === t.teachingId : d.classGroupId === t.classGroupId),
     ) ?? null;
   const posts = myPosts.sort(
@@ -57,21 +62,24 @@ export default function DocumentsPage() {
       subjectName(a.subjectId).localeCompare(subjectName(b.subjectId), 'it'),
   );
   // The office and the presidenza see every document of the year handed in.
-  const toApprove = can.office ? data.filter((d) => d.status === 'submitted') : [];
+  const toApprove = can.office
+    ? data.filter((d) => d.status === 'submitted' && !d.cancellation)
+    : [];
 
   return (
     <>
       <PageHead
         title={can.teacher ? 'I miei documenti' : 'Documenti dei docenti'}
-        subtitle="Piano di lavoro, programma svolto, relazione finale e documento del 15 maggio, in versioni"
+        subtitle="Piano di lavoro, programma svolto, relazione finale, documento del 15 maggio e i modelli della scuola, in versioni"
       />
+      {can.member ? <MyDeliveries onOpen={setOpen} changes={changes} /> : null}
       {toApprove.length > 0 ? (
         <Block title="Consegnati, da approvare" hint={`${toApprove.length}`}>
           <ul className="plain todo-list">
             {toApprove.map((d) => (
               <li key={d.id} className="todo">
                 <div className="what">
-                  {DOCUMENT_KIND_LABELS[d.kind]}, {className(d.classGroupId)}
+                  {DOCUMENT_KIND_LABELS[d.kind]}, {className(d.classGroupId ?? '')}
                   {d.teachingId ? (
                     <small>
                       {subjectName(
@@ -163,12 +171,16 @@ export default function DocumentsPage() {
           ) : null}
         </Block>
       ) : null}
+      {can.member ? <TemplateDocuments onOpen={setOpen} changes={changes} /> : null}
       {open ? (
         <DocumentEditor
           key={open}
           id={open}
           onClose={() => setOpen(null)}
-          onChanged={() => void reload()}
+          onChanged={() => {
+            void reload();
+            setChanges((n) => n + 1);
+          }}
         />
       ) : null}
     </>
@@ -249,6 +261,7 @@ function DocumentEditor({
   const toast = useToast();
   const [text, setText] = useState('');
   const [returning, setReturning] = useState(false);
+  const [cancelling, setCancelling] = useState(false);
   const { data, error, reload } = useLoad(
     () => call(`/documents/${id}`, { schema: DocumentSchema }),
     [call, id],
@@ -265,20 +278,35 @@ function DocumentEditor({
 
   if (error) return <ErrorNote error={error} retry={reload} />;
   if (!data) return <Loading />;
-  const editable = data.status === 'draft';
+  if (data.kind === 'custom')
+    return (
+      <FilledDocumentEditor
+        doc={data}
+        reload={() => void reload()}
+        onClose={onClose}
+        onChanged={onChanged}
+      />
+    );
+  const editable = data.status === 'draft' && !data.cancellation;
   const changed = text.trim() !== (latest?.body ?? '').trim();
 
   return (
     <Block
-      title={`${DOCUMENT_KIND_LABELS[data.kind]}, ${className(data.classGroupId)}`}
-      hint={`${DOCUMENT_STATUS_LABELS[data.status]}${latest ? `, versione ${latest.version} di ${personName(latest.createdBy)} (${formatInstant(latest.createdAt)})` : ''}`}
+      title={`${DOCUMENT_KIND_LABELS[data.kind]}, ${className(data.classGroupId ?? '')}`}
+      hint={`${data.cancellation ? 'Annullato' : DOCUMENT_STATUS_LABELS[data.status]}${latest ? `, versione ${latest.version} di ${personName(latest.createdBy)} (${formatInstant(latest.createdAt)})` : ''}`}
       action={
         <button type="button" className="btn small ghost" onClick={onClose}>
           Chiudi
         </button>
       }
     >
-      {data.returnReason && data.status === 'draft' ? (
+      {data.cancellation ? (
+        <p className="callout" style={{ marginTop: 12 }}>
+          Annullato da {personName(data.cancellation.cancelledBy)} il{' '}
+          {formatInstant(data.cancellation.cancelledAt)}: {data.cancellation.reason}
+        </p>
+      ) : null}
+      {data.returnReason && data.status === 'draft' && !data.cancellation ? (
         <p className="callout" style={{ marginTop: 12 }}>
           Restituito da correggere: {data.returnReason}
         </p>
@@ -318,7 +346,9 @@ function DocumentEditor({
             </button>
           </>
         ) : null}
-        {data.status === 'submitted' && (can.presidenza || can.coordinator) ? (
+        {data.status === 'submitted' &&
+        !data.cancellation &&
+        (can.presidenza || can.coordinator) ? (
           <>
             <button
               type="button"
@@ -332,7 +362,24 @@ function DocumentEditor({
             </button>
           </>
         ) : null}
+        {data.status !== 'approved' && !data.cancellation ? (
+          <button type="button" className="btn line" onClick={() => setCancelling(true)}>
+            Annulla il documento
+          </button>
+        ) : null}
       </div>
+      {cancelling ? (
+        <CancelDialog
+          title="Annulla il documento"
+          hint="Il documento resta visibile come annullato, con il motivo; se ne può cominciare uno nuovo."
+          confirm="Annulla il documento"
+          onClose={() => setCancelling(false)}
+          onConfirm={async (reason) => {
+            setCancelling(false);
+            await act(`/documents/${id}/cancel`, 'Documento annullato', { reason });
+          }}
+        />
+      ) : null}
       {data.versions.length > 1 ? (
         <p className="label" style={{ marginTop: 10 }}>
           {data.versions.length} versioni: le precedenti restano nello storico.

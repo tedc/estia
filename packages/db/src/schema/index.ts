@@ -16,6 +16,7 @@ export * from './competences';
 export * from './consents';
 export * from './cover-sheet';
 export * from './deliberations';
+export * from './delivery-campaigns';
 export * from './discipline';
 export * from './document-templates';
 export * from './documents';

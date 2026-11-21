@@ -2141,15 +2141,24 @@ export interface Paths {
       body: never;
       response: Array<{
         id: string;
-        kind: 'work_plan' | 'taught_programme' | 'final_report' | 'may_15_document' | (string & {});
+        kind: 'work_plan' | 'taught_programme' | 'final_report' | 'may_15_document' | 'custom' | (string & {});
         schoolYearId: string;
         teachingId: string | null;
-        classGroupId: string;
+        classGroupId: string | null;
         status: 'draft' | 'submitted' | 'approved' | (string & {});
         createdBy: string;
         submittedAt: string | null;
         approvedAt: string | null;
         returnReason: string | null;
+        templateId: string | null;
+        templateVersion: number | null;
+        scope: string | null;
+        objectId: string | null;
+        cancellation: {
+          cancelledAt: string;
+          cancelledBy: string;
+          reason: string;
+        } | null;
       }>;
     };
   };
@@ -4412,6 +4421,256 @@ export interface Paths {
       response: unknown;
     };
   };
+  '/delivery-campaigns': {
+    get: {
+      operationId: 'DeliveryCampaignsController_list';
+      path: Record<string, never>;
+      query: {
+        schoolYearId?: string;
+      };
+      body: never;
+      response: Array<{
+        id: string;
+        schoolYearId: string;
+        templateId: string;
+        templateName: string;
+        scope: 'teaching' | 'class' | 'person' | 'project' | 'trip' | 'department' | 'campus' | 'school' | (string & {});
+        title: string;
+        note: string | null;
+        audience: 'teaching_teachers' | 'class_coordinators' | 'people' | 'project_referents' | (string & {});
+        classGroupIds: Array<string>;
+        personIds: Array<string>;
+        deadline: string;
+        proposedDeadline: string | null;
+        status: 'open' | 'closed' | 'cancelled' | (string & {});
+        channel: 'register' | 'paper' | 'both' | (string & {});
+        createdBy: string;
+        createdAt: string;
+        closedAt: string | null;
+        cancellation: {
+          cancelledAt: string;
+          cancelledBy: string;
+          reason: string;
+        } | null;
+        counts: {
+          pending: number;
+          overdue: number;
+          returned: number;
+          delivered: number;
+          delivered_late: number;
+          total: number;
+        };
+      }>;
+    };
+    post: {
+      operationId: 'DeliveryCampaignsController_create';
+      path: Record<string, never>;
+      query: Record<string, never>;
+      body: {
+        templateId: string;
+        schoolYearId?: string;
+        title: string;
+        note?: string;
+        audience: 'teaching_teachers' | 'class_coordinators' | 'people' | 'project_referents';
+        classGroupIds?: Array<string>;
+        personIds?: Array<string>;
+        deadline?: string;
+      };
+      response: unknown;
+    };
+  };
+  '/delivery-campaigns/mine': {
+    get: {
+      operationId: 'DeliveryCampaignsController_mine';
+      path: Record<string, never>;
+      query: Record<string, never>;
+      body: never;
+      response: Array<{
+        objectId: string;
+        teachingId: string | null;
+        classGroupId: string | null;
+        className: string | null;
+        campusId: string | null;
+        campusName: string | null;
+        schoolOrder: ('infanzia' | 'primaria' | 'secondaria_primo_grado' | 'secondaria_secondo_grado' | 'cpia_alfabetizzazione' | 'cpia_primo_livello' | 'adulti_secondo_livello' | (string & {})) | null;
+        subjectName: string | null;
+        personId: string | null;
+        personName: string | null;
+        documentId: string | null;
+        documentStatus: ('draft' | 'submitted' | 'approved' | (string & {})) | null;
+        returnReason: string | null;
+        state: 'pending' | 'overdue' | 'returned' | 'delivered' | 'delivered_late' | (string & {});
+        channel: ('register' | 'paper' | (string & {})) | null;
+        deliveredOn: string | null;
+        paper: {
+          id: string;
+          deliveredOn: string;
+          recordedAt: string;
+          recordedBy: string;
+          note: string | null;
+        } | null;
+        campaignId: string;
+        title: string;
+        templateId: string;
+        templateName: string;
+        deadline: string;
+      }>;
+    };
+  };
+  '/delivery-campaigns/{id}': {
+    get: {
+      operationId: 'DeliveryCampaignsController_dashboard';
+      path: {
+        id: string;
+      };
+      query: {
+        campusId?: string;
+        schoolOrder?: 'infanzia' | 'primaria' | 'secondaria_primo_grado' | 'secondaria_secondo_grado' | 'cpia_alfabetizzazione' | 'cpia_primo_livello' | 'adulti_secondo_livello';
+        classGroupId?: string;
+      };
+      body: never;
+      response: {
+        campaign: {
+          id: string;
+          schoolYearId: string;
+          templateId: string;
+          templateName: string;
+          scope: 'teaching' | 'class' | 'person' | 'project' | 'trip' | 'department' | 'campus' | 'school' | (string & {});
+          title: string;
+          note: string | null;
+          audience: 'teaching_teachers' | 'class_coordinators' | 'people' | 'project_referents' | (string & {});
+          classGroupIds: Array<string>;
+          personIds: Array<string>;
+          deadline: string;
+          proposedDeadline: string | null;
+          status: 'open' | 'closed' | 'cancelled' | (string & {});
+          channel: 'register' | 'paper' | 'both' | (string & {});
+          createdBy: string;
+          createdAt: string;
+          closedAt: string | null;
+          cancellation: {
+            cancelledAt: string;
+            cancelledBy: string;
+            reason: string;
+          } | null;
+          counts: {
+            pending: number;
+            overdue: number;
+            returned: number;
+            delivered: number;
+            delivered_late: number;
+            total: number;
+          };
+        };
+        rows: Array<{
+          objectId: string;
+          teachingId: string | null;
+          classGroupId: string | null;
+          className: string | null;
+          campusId: string | null;
+          campusName: string | null;
+          schoolOrder: ('infanzia' | 'primaria' | 'secondaria_primo_grado' | 'secondaria_secondo_grado' | 'cpia_alfabetizzazione' | 'cpia_primo_livello' | 'adulti_secondo_livello' | (string & {})) | null;
+          subjectName: string | null;
+          personId: string | null;
+          personName: string | null;
+          documentId: string | null;
+          documentStatus: ('draft' | 'submitted' | 'approved' | (string & {})) | null;
+          returnReason: string | null;
+          state: 'pending' | 'overdue' | 'returned' | 'delivered' | 'delivered_late' | (string & {});
+          channel: ('register' | 'paper' | (string & {})) | null;
+          deliveredOn: string | null;
+          paper: {
+            id: string;
+            deliveredOn: string;
+            recordedAt: string;
+            recordedBy: string;
+            note: string | null;
+          } | null;
+        }>;
+      };
+    };
+  };
+  '/delivery-campaigns/{id}/cancel': {
+    post: {
+      operationId: 'DeliveryCampaignsController_cancel';
+      path: {
+        id: string;
+      };
+      query: Record<string, never>;
+      body: {
+        reason: string;
+      };
+      response: unknown;
+    };
+  };
+  '/delivery-campaigns/{id}/close': {
+    post: {
+      operationId: 'DeliveryCampaignsController_close';
+      path: {
+        id: string;
+      };
+      query: Record<string, never>;
+      body: never;
+      response: unknown;
+    };
+  };
+  '/delivery-campaigns/{id}/deadline': {
+    post: {
+      operationId: 'DeliveryCampaignsController_changeDeadline';
+      path: {
+        id: string;
+      };
+      query: Record<string, never>;
+      body: {
+        deadline: string;
+      };
+      response: unknown;
+    };
+  };
+  '/delivery-campaigns/{id}/export': {
+    get: {
+      operationId: 'DeliveryCampaignsController_export';
+      path: {
+        id: string;
+      };
+      query: {
+        campusId?: string;
+        schoolOrder?: 'infanzia' | 'primaria' | 'secondaria_primo_grado' | 'secondaria_secondo_grado' | 'cpia_alfabetizzazione' | 'cpia_primo_livello' | 'adulti_secondo_livello';
+        classGroupId?: string;
+      };
+      body: never;
+      response: unknown;
+    };
+  };
+  '/delivery-campaigns/{id}/paper-deliveries': {
+    post: {
+      operationId: 'DeliveryCampaignsController_recordPaper';
+      path: {
+        id: string;
+      };
+      query: Record<string, never>;
+      body: {
+        objectId: string;
+        deliveredOn: string;
+        note?: string;
+      };
+      response: unknown;
+    };
+  };
+  '/delivery-campaigns/{id}/paper-deliveries/cancel': {
+    post: {
+      operationId: 'DeliveryCampaignsController_cancelPaper';
+      path: {
+        id: string;
+      };
+      query: Record<string, never>;
+      body: {
+        objectId: string;
+        reason: string;
+      };
+      response: unknown;
+    };
+  };
   '/disciplinary-appeals/{id}/decision': {
     post: {
       operationId: 'DisciplineController_decideAppeal';
@@ -4550,6 +4809,50 @@ export interface Paths {
         grounds: string;
       };
       response: unknown;
+    };
+  };
+  '/document-sources': {
+    get: {
+      operationId: 'DocumentSourcesController_list';
+      path: Record<string, never>;
+      query: {
+        scope?: 'teaching' | 'class' | 'person' | 'project' | 'trip' | 'department' | 'campus' | 'school';
+      };
+      body: never;
+      response: Array<{
+        code: string;
+        scope: string;
+        type: string;
+        label: string;
+        columns?: Array<{
+          key: string;
+          label: string;
+        }>;
+        personal: string;
+        inTemplates: boolean;
+      }>;
+    };
+  };
+  '/document-sources/prefill': {
+    post: {
+      operationId: 'DocumentSourcesController_prefill';
+      path: Record<string, never>;
+      query: Record<string, never>;
+      body: {
+        templateId: string;
+        version?: number;
+        objectId?: string;
+      };
+      response: {
+        templateId: string;
+        versionId: string;
+        version: number;
+        scope: string;
+        objectId: string | null;
+        values: Record<string, string | number | Array<string> | Array<Record<string, string>> | null>;
+        prefilled: Array<string>;
+        empty: Array<string>;
+      };
     };
   };
   '/document-templates': {
@@ -4767,15 +5070,48 @@ export interface Paths {
     };
   };
   '/documents': {
+    get: {
+      operationId: 'DocumentsController_list';
+      path: Record<string, never>;
+      query: {
+        templateId?: string;
+      };
+      body: never;
+      response: Array<{
+        id: string;
+        kind: 'work_plan' | 'taught_programme' | 'final_report' | 'may_15_document' | 'custom' | (string & {});
+        schoolYearId: string;
+        teachingId: string | null;
+        classGroupId: string | null;
+        status: 'draft' | 'submitted' | 'approved' | (string & {});
+        createdBy: string;
+        submittedAt: string | null;
+        approvedAt: string | null;
+        returnReason: string | null;
+        templateId: string | null;
+        templateVersion: number | null;
+        scope: string | null;
+        objectId: string | null;
+        cancellation: {
+          cancelledAt: string;
+          cancelledBy: string;
+          reason: string;
+        } | null;
+      }>;
+    };
     post: {
       operationId: 'DocumentsController_create';
       path: Record<string, never>;
       query: Record<string, never>;
       body: {
-        kind: 'work_plan' | 'taught_programme' | 'final_report' | 'may_15_document';
+        kind: 'work_plan' | 'taught_programme' | 'final_report' | 'may_15_document' | 'custom';
         teachingId?: string;
         classGroupId?: string;
         body?: string;
+        templateId?: string;
+        objectId?: string;
+        schoolYearId?: string;
+        values?: Record<string, string | number | Array<string> | Array<Record<string, string>> | null>;
       };
       response: unknown;
     };
@@ -4790,18 +5126,28 @@ export interface Paths {
       body: never;
       response: {
         id: string;
-        kind: 'work_plan' | 'taught_programme' | 'final_report' | 'may_15_document' | (string & {});
+        kind: 'work_plan' | 'taught_programme' | 'final_report' | 'may_15_document' | 'custom' | (string & {});
         schoolYearId: string;
         teachingId: string | null;
-        classGroupId: string;
+        classGroupId: string | null;
         status: 'draft' | 'submitted' | 'approved' | (string & {});
         createdBy: string;
         submittedAt: string | null;
         approvedAt: string | null;
         returnReason: string | null;
+        templateId: string | null;
+        templateVersion: number | null;
+        scope: string | null;
+        objectId: string | null;
+        cancellation: {
+          cancelledAt: string;
+          cancelledBy: string;
+          reason: string;
+        } | null;
         versions: Array<{
           version: number;
           body: string;
+          values: Record<string, string | number | Array<string> | Array<Record<string, string>> | null> | null;
           createdBy: string;
           createdAt: string;
         }>;
@@ -4816,6 +5162,19 @@ export interface Paths {
       };
       query: Record<string, never>;
       body: never;
+      response: unknown;
+    };
+  };
+  '/documents/{id}/cancel': {
+    post: {
+      operationId: 'DocumentsController_cancel';
+      path: {
+        id: string;
+      };
+      query: Record<string, never>;
+      body: {
+        reason: string;
+      };
       response: unknown;
     };
   };
@@ -4851,7 +5210,8 @@ export interface Paths {
       };
       query: Record<string, never>;
       body: {
-        body: string;
+        body?: string;
+        values?: Record<string, string | number | Array<string> | Array<Record<string, string>> | null>;
       };
       response: unknown;
     };
@@ -7229,6 +7589,14 @@ export interface Paths {
         classesWithoutCoordinator: Array<{
           classGroupId: string;
           className: string;
+        }>;
+        awaitedDocuments: Array<{
+          campaignId: string;
+          title: string;
+          deadline: string;
+          awaited: number;
+          overdue: number;
+          returned: number;
         }>;
       };
     };

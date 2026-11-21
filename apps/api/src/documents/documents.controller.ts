@@ -1,10 +1,14 @@
-import { Body, Controller, Get, Param, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, Query, UseGuards } from '@nestjs/common';
 import { ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import {
   type AddDocumentVersion,
   AddDocumentVersionSchema,
+  type CancelDocument,
+  CancelDocumentSchema,
   type CreateDocument,
   CreateDocumentSchema,
+  type DocumentListQuery,
+  DocumentListQuerySchema,
   DocumentSchema,
   DocumentSummarySchema,
   idOf,
@@ -26,13 +30,26 @@ const documentId = new ZodValidationPipe(idOf('schoolDocument'));
 export class DocumentsController {
   constructor(private readonly documents: DocumentsService) {}
 
-  /** Work plan, programme taught (drafted from the signed lessons), final report, 15 May. */
+  /**
+   * Work plan, programme taught (drafted from the signed lessons), final report, 15 May; or
+   * `custom`, from a template of the school on the object of its scope, prefilled (DOC-3).
+   */
   @Post('documents')
   create(
     @CurrentSchool() ctx: SchoolContext,
     @Body(new ZodValidationPipe(CreateDocumentSchema)) body: CreateDocument,
   ) {
     return this.documents.create(ctx, body);
+  }
+
+  /** The documents filled from templates the person may read, newest first. */
+  @Get('documents')
+  @ApiOkResponse({ schema: openApiSchema(z.array(DocumentSummarySchema)) })
+  list(
+    @CurrentSchool() ctx: SchoolContext,
+    @Query(new ZodValidationPipe(DocumentListQuerySchema)) query: DocumentListQuery,
+  ) {
+    return this.documents.list(ctx, query);
   }
 
   @Get('documents/:id')
@@ -77,5 +94,15 @@ export class DocumentsController {
     @Body(new ZodValidationPipe(ReturnDocumentSchema)) body: ReturnDocument,
   ) {
     return this.documents.giveBack(ctx, id, body);
+  }
+
+  /** Cancelled with a reason while not approved: it stays, marked cancelled (DOC-3). */
+  @Post('documents/:id/cancel')
+  cancel(
+    @CurrentSchool() ctx: SchoolContext,
+    @Param('id', documentId) id: string,
+    @Body(new ZodValidationPipe(CancelDocumentSchema)) body: CancelDocument,
+  ) {
+    return this.documents.cancel(ctx, id, body);
   }
 }

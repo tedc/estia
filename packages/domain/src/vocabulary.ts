@@ -526,13 +526,15 @@ export type AttachmentOwnerKind = (typeof ATTACHMENT_OWNER_KINDS)[number];
 /**
  * Documents a teacher or a class council writes: the annual work plan (piano di lavoro), the
  * programme actually taught (programma svolto), the final report (relazione finale), the
- * document of 15 May of a fifth class (documento del consiglio di classe).
+ * document of 15 May of a fifth class (documento del consiglio di classe); `custom` is filled
+ * from a template of the school (DOC-3), on the object of the template's scope. Add at the end.
  */
 export const DOCUMENT_KINDS = [
   'work_plan',
   'taught_programme',
   'final_report',
   'may_15_document',
+  'custom',
 ] as const;
 export type DocumentKind = (typeof DOCUMENT_KINDS)[number];
 
@@ -1055,3 +1057,53 @@ export const SCHOOL_LEVELS = [
   'adulti_secondo_livello',
 ] as const;
 export type SchoolLevel = (typeof SCHOOL_LEVELS)[number];
+
+/**
+ * What the data of a source of a document hangs on (DOC-2): the school, a teaching post, a class,
+ * a person of the staff, a project, a trip. A template of a scope reads the sources of the objects
+ * it reaches (`SOURCE_SCOPES_OF_TEMPLATE` in packages/domain/src/document-sources.ts).
+ */
+export const SOURCE_SCOPES = ['school', 'teaching', 'class', 'person', 'project', 'trip'] as const;
+export type SourceScope = (typeof SOURCE_SCOPES)[number];
+
+/** What a source returns: a text, a number, a date, a list, a table. */
+export const SOURCE_VALUE_TYPES = ['text', 'number', 'date', 'list', 'table'] as const;
+export type SourceValueType = (typeof SOURCE_VALUE_TYPES)[number];
+
+/**
+ * The personal data a source carries: none, names of the staff (who teaches, who accompanies), or
+ * names of students (only where a template asks for them in clear and its visibility allows it).
+ * No source carries health data: of the special needs, only the number.
+ */
+export const SOURCE_PERSONAL_DATA = ['none', 'staff_names', 'student_names'] as const;
+export type SourcePersonalData = (typeof SOURCE_PERSONAL_DATA)[number];
+
+/**
+ * Who must hand in the documents of a delivery campaign (DOC-4): every teaching post of some
+ * classes (the teacher of each), the coordinators of some classes, people chosen by name, the
+ * referents of the projects (DOC-12). Add values at the end; clients tolerate unknown ones.
+ */
+export const DELIVERY_AUDIENCES = [
+  'teaching_teachers',
+  'class_coordinators',
+  'people',
+  'project_referents',
+] as const;
+export type DeliveryAudience = (typeof DELIVERY_AUDIENCES)[number];
+
+/** A campaign is open until it is closed, or cancelled with a reason (never deleted). */
+export const DELIVERY_CAMPAIGN_STATUSES = ['open', 'closed', 'cancelled'] as const;
+export type DeliveryCampaignStatus = (typeof DELIVERY_CAMPAIGN_STATUSES)[number];
+
+/**
+ * Where one expected document of a campaign stands: not handed in yet and still in time, past the
+ * deadline without it, sent back to be changed, handed in by the deadline, handed in late.
+ */
+export const DELIVERY_STATES = [
+  'pending',
+  'overdue',
+  'returned',
+  'delivered',
+  'delivered_late',
+] as const;
+export type DeliveryState = (typeof DELIVERY_STATES)[number];

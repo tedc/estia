@@ -14,7 +14,7 @@ import { z } from 'zod';
 import { useSession } from '@/components/session';
 import { Block, Empty, ErrorNote, Icon, Loading, PageHead, Scroll, Stat } from '@/components/ui';
 import { useLoad } from '@/components/use-load';
-import { capitalize, formatMinutes, longDate, todayIso } from '@/lib/format';
+import { capitalize, formatDate, formatMinutes, longDate, todayIso } from '@/lib/format';
 
 interface Todo {
   key: string;
@@ -196,6 +196,29 @@ export default function OfficeTodayPage() {
       action: 'Nomina',
       tone: 'accent',
     });
+  // DOC-4: the documents still awaited by the open delivery campaigns.
+  const awaited = office.awaitedDocuments ?? [];
+  if (awaited.length > 0) {
+    const total = awaited.reduce((n, c) => n + c.awaited, 0);
+    const overdue = awaited.reduce((n, c) => n + c.overdue, 0);
+    todos.push({
+      key: 'dc',
+      text: total === 1 ? '1 documento in attesa' : `${total} documenti in attesa`,
+      detail: awaited
+        .slice(0, 4)
+        .map(
+          (c) =>
+            `${c.title}: ${c.awaited} entro il ${formatDate(c.deadline)}${c.overdue > 0 ? `, ${c.overdue} in ritardo` : ''}`,
+        )
+        .join('; '),
+      href:
+        awaited.length === 1
+          ? `/segreteria/consegne/${awaited[0]?.campaignId}`
+          : '/segreteria/consegne',
+      action: 'Vedi chi manca',
+      tone: overdue > 0 ? 'red' : 'amber',
+    });
+  }
 
   return (
     <>

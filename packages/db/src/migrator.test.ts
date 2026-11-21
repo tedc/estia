@@ -11,12 +11,16 @@ describe.skipIf(!HAS_TEST_DATABASE)('runMigrations on an existing database', () 
     const ownerUrl = OWNER_URL as string;
     assertTestDatabase(ownerUrl);
     const upgradeUrl = new URL(ownerUrl);
-    upgradeUrl.pathname = '/registro_upgrade_test';
+    // Named after the test database, so runs in parallel (one test database each) never drop
+    // each other's upgrade database.
+    const name = `${upgradeUrl.pathname.slice(1)}_upgrade`;
+    if (!/^[a-z0-9_]+$/.test(name)) throw new Error(`unexpected test database name: ${name}`);
+    upgradeUrl.pathname = `/${name}`;
     assertTestDatabase(upgradeUrl.toString());
 
     const admin = new Pool({ connectionString: ownerUrl });
-    await admin.query('drop database if exists registro_upgrade_test with (force)');
-    await admin.query('create database registro_upgrade_test');
+    await admin.query(`drop database if exists ${name} with (force)`);
+    await admin.query(`create database ${name}`);
     const pool = new Pool({ connectionString: upgradeUrl.toString() });
     try {
       expect(await runMigrations(pool, { upTo: '0037_plan_measures' })).toBe(38);
@@ -28,7 +32,7 @@ describe.skipIf(!HAS_TEST_DATABASE)('runMigrations on an existing database', () 
       expect(roles.rows.map((row) => row.value)).toContain('dsga');
     } finally {
       await pool.end();
-      await admin.query('drop database if exists registro_upgrade_test with (force)');
+      await admin.query(`drop database if exists ${name} with (force)`);
       await admin.end();
     }
   }, 120_000);
