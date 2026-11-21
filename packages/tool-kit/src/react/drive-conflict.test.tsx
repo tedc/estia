@@ -26,6 +26,10 @@ describe('a save to Drive refused (TOOL-17)', () => {
     expect(html).toContain('Salva come file nuovo nel Drive');
     // Reopening loses the work of this page: the button says so.
     expect(html).toContain('le modifiche di qui si perdono');
+    // The dialog focuses its first button: the safe one, so Enter never drops the work here.
+    expect(html.indexOf('Salva come file nuovo nel Drive')).toBeLessThan(
+      html.indexOf('Riapri dal Drive'),
+    );
   });
 
   it('when the file is gone, offers only a new file', () => {

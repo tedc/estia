@@ -115,21 +115,25 @@ export function SavePanel<T>({ doc, title }: { doc: ToolDocumentState<T>; title:
    */
   async function saveDrive(asNew = false) {
     const fileId = asNew ? null : doc.driveFileId;
-    const saved = await withDrive(async (token) => {
+    const result = await withDrive(async (token) => {
       try {
-        return await saveToDrive(token, {
+        const file = await saveToDrive(token, {
           tool: tool.kind,
           name: fileNameOf(tool.kind, title),
           content: serializeDocument(doc.snapshot()),
           fileId,
           version: asNew ? null : doc.driveVersion,
         });
+        return { file, refused: null };
       } catch (e) {
         if (!(e instanceof DriveConflictError) || !fileId) throw e;
-        setConflict({ reason: e.reason, id: fileId });
-        return null;
+        return { file: null, refused: e.reason };
       }
     });
+    // The dialog opens only now that the panel is no longer busy: its buttons are enabled when it
+    // mounts, so the focus lands inside it and the message is read out.
+    if (result?.refused && fileId) setConflict({ reason: result.refused, id: fileId });
+    const saved = result?.file;
     if (!saved) return;
     setConflict(null);
     doc.markSaved('drive', { id: saved.id, version: saved.version });
@@ -262,6 +266,9 @@ export function SavePanel<T>({ doc, title }: { doc: ToolDocumentState<T>; title:
       ) : null}
       {conflict ? (
         <DriveConflictDialog
+          // From «changed» to «gone» (reopened a file deleted meanwhile): a new dialog, so the
+          // focus moves to its first button and the new message is read out.
+          key={conflict.reason}
           reason={conflict.reason}
           name={fileNameOf(tool.kind, title)}
           busy={busy}

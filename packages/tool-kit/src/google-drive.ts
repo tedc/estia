@@ -123,13 +123,25 @@ export async function signOutOfDrive(token: DriveToken): Promise<void> {
   oauth2?.revoke(token.accessToken);
 }
 
+const OFFLINE =
+  'Google Drive non si raggiunge: controlla la rete. Il lavoro resta qui, niente è stato scritto.';
+
+/** A request to Google; without the network the browser's own error (in English) becomes ours. */
+async function reach(fetcher: typeof fetch, url: string, init: RequestInit): Promise<Response> {
+  try {
+    return await fetcher(url, init);
+  } catch {
+    throw new Error(OFFLINE);
+  }
+}
+
 async function drive<T>(
   token: DriveToken,
   url: string,
   init: RequestInit,
   fetcher: typeof fetch,
 ): Promise<T> {
-  const response = await fetcher(url, {
+  const response = await reach(fetcher, url, {
     ...init,
     headers: { authorization: `Bearer ${token.accessToken}`, ...init.headers },
   });
@@ -145,7 +157,8 @@ export async function driveFileMetadata(
   fileId: string,
   fetcher: typeof fetch = fetch,
 ): Promise<DriveFile | null> {
-  const response = await fetcher(
+  const response = await reach(
+    fetcher,
     `${FILES}/${encodeURIComponent(fileId)}?fields=${FIELDS},trashed`,
     { method: 'GET', headers: { authorization: `Bearer ${token.accessToken}` } },
   );
@@ -230,7 +243,7 @@ export async function openDriveFile(
   fileId: string,
   fetcher: typeof fetch = fetch,
 ): Promise<string> {
-  const response = await fetcher(`${FILES}/${encodeURIComponent(fileId)}?alt=media`, {
+  const response = await reach(fetcher, `${FILES}/${encodeURIComponent(fileId)}?alt=media`, {
     headers: { authorization: `Bearer ${token.accessToken}` },
   });
   if (response.status === 401)

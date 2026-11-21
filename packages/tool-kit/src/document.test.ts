@@ -214,6 +214,34 @@ describe('Google Drive (drive.file)', () => {
     }
   });
 
+  it('refuses the second of two tabs that opened the same version', async () => {
+    const { calls, fetcher } = fakeDrive({ version: '2' });
+    const save = (version: string) =>
+      saveToDrive(
+        token,
+        { tool: 'timetable', name: 'a.json', content: '{}', fileId: 'f1', version },
+        fetcher,
+      );
+    expect((await save('2')).version).toBe('3');
+    await expect(save('2')).rejects.toMatchObject({ reason: 'changed' });
+    expect(calls.map((c) => c.method)).toEqual(['GET', 'PATCH', 'GET']);
+  });
+
+  it('without the network says so in Italian and writes nothing', async () => {
+    const methods: string[] = [];
+    const offline = (async (_url: string, init: RequestInit = {}) => {
+      methods.push(String(init.method ?? 'GET'));
+      throw new TypeError('Failed to fetch');
+    }) as unknown as typeof fetch;
+    const saving = saveToDrive(
+      token,
+      { tool: 'timetable', name: 'a.json', content: '{}', fileId: 'f1', version: '2' },
+      offline,
+    );
+    await expect(saving).rejects.toThrow(/non si raggiunge.*niente è stato scritto/);
+    expect(methods).toEqual(['GET']);
+  });
+
   it('reads the version of a file to open, null when it is gone', async () => {
     const { fetcher } = fakeDrive({ version: '9' });
     expect(await driveFileMetadata(token, 'f1', fetcher)).toMatchObject({ id: 'f1', version: '9' });

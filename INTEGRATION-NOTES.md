@@ -60,3 +60,53 @@ Delete it after the merge.
 - TOOL-16 «Verifica»: con «Solo le lettere» la fila B e la semplificata spostano le lettere: fatto.
 - TOOL-17 Drive: non salvare sopra un file cambiato da un'altra parte: fatto (the real-client check
   remains in TOOL-15).
+
+## Review (adversarial, after the build)
+
+Tried to break both cards. What held, what was fixed, what stays open.
+
+Held:
+
+- `versionChoice`: a probe over 300 seeds, 2 to 6 options, `lettersOnly` on and off, rows A and B,
+  normal and simplified: the key is always one printed option whose source is the teacher's right
+  one, the correction with that letter takes all the points, and with `lettersOnly` every letter
+  stays. Without `lettersOnly` the simplified cut always keeps the right option. True/false, match,
+  order and fill do not read `lettersOnly` and are unchanged.
+- Corrections saved before the fix: `chosen` holds printed indexes, i.e. the letter circled on the
+  sheet, which with `lettersOnly` is the board's letter; they are now scored against the board's key,
+  which is the intended fix (they were scored wrong before).
+- Drive: the link (`driveFileId` + `driveVersion`) lives only in the page, never in the browser's
+  copy, so no stored work carries an id without a version. Opening reads the metadata before the
+  content (a change in between gives a refusal, never an overwrite). Two tabs on the same version:
+  the second is refused. A rename elsewhere raises the Drive's version, so it is refused as «changed»
+  (safe side). On a refusal the work in the page, `unsaved` and the browser copy stay as they were.
+
+Fixed (commits on this branch):
+
+- `fix(test-paper)`: `problemsOf` warned «servono almeno due opzioni» and «la risposta giusta è
+  vuota» on a «Solo le lettere» exercise with empty texts, against point 2 of TOOL-16. With
+  `lettersOnly` it counts the letters, not the texts. Test: `does not ask for the texts of the letters`.
+- `fix(tool-kit)`:
+  - the conflict dialog mounted while the panel was still `busy`: all its buttons were disabled, so
+    the `Dialog`'s first-focus landed nowhere (focus lost, Esc and Tab not in the dialog). The
+    dialog now opens after `withDrive` has finished.
+  - the first focused button was «Riapri dal Drive (le modifiche di qui si perdono)»: Enter dropped
+    the work. «Salva come file nuovo nel Drive» is now first (test on the order).
+  - from «changed» to «gone» (reopened a file deleted meanwhile) the same dialog stayed mounted and
+    the focused button vanished: `key={reason}` remounts it, so focus and `role="alert"` restart.
+  - without the network `fetch` rejects with the browser's English «Failed to fetch»: every Drive
+    request now says «Google Drive non si raggiunge… niente è stato scritto». Tests: offline save
+    (only the metadata GET is tried), two tabs on the same version.
+
+Still open (not bugs of these cards):
+
+- Drive v3 has no conditional write: between the metadata read and the `PATCH` another save can slip
+  in (a window of one round trip). The old tool had the same window.
+- While reopening, the dialog's buttons are disabled (`busy`): if the focused one is disabled the
+  browser may move focus to the body until the request ends. `aria-disabled` would keep it; left for
+  TOOL-13 with the other dialogs.
+- No browser test of the dialog (click-through), as the builder noted.
+
+Extra rows for the devlog line: «revisione: `problemsOf` accetta le lettere vuote; dialogo del
+conflitto con il fuoco sul pulsante sicuro e aperto a pannello libero; errore di rete in italiano;
+3 test nuovi».

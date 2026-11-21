@@ -43,15 +43,16 @@ export function DriveConflictDialog({
           : 'Puoi tenere questo lavoro salvandolo come file nuovo nel Drive.'}
       </p>
       <div className="tool-actions">
+        {/* The safe way first: the dialog focuses its first button, and Enter must not drop work. */}
+        <button type="button" className="btn accent" disabled={busy} onClick={onSaveAsNew}>
+          <CloudArrowUpIcon size={16} aria-hidden="true" /> Salva come file nuovo nel Drive
+        </button>
         {changed ? (
           <button type="button" className="btn line" disabled={busy} onClick={onReopen}>
             <ArrowClockwiseIcon size={16} aria-hidden="true" /> Riapri dal Drive (le modifiche di
             qui si perdono)
           </button>
         ) : null}
-        <button type="button" className="btn accent" disabled={busy} onClick={onSaveAsNew}>
-          <CloudArrowUpIcon size={16} aria-hidden="true" /> Salva come file nuovo nel Drive
-        </button>
         <button type="button" className="btn ghost" onClick={onClose}>
           Annulla
         </button>
