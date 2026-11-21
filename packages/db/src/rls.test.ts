@@ -12,6 +12,10 @@ import {
 import {
   accessLog,
   auditLog,
+  authRateLimits,
+  authSessions,
+  authSignInFailures,
+  authTwoFactors,
   documentTemplates,
   documentTemplateVersions,
   memberships,
@@ -388,5 +392,104 @@ describe.skipIf(!HAS_TEST_DATABASE)('row-level security: access log', () => {
       .set({ acceptedAt: new Date('2027-01-12T08:00:00Z') })
       .where(eq(memberships.id, membershipId));
     expect(await seen()).toEqual([accepted.id]);
+  });
+});
+
+// SEC-3, SEC-4, SEC-5 and SEC-8 together: the sign-in tables are out of reach of the application,
+// and an invitation not yet accepted gives the inviting school no power over the account.
+describe.skipIf(!HAS_TEST_DATABASE)('row-level security: sign-in data and invitations', () => {
+  let dbs: TestDatabases;
+  let a: SeededSchool;
+
+  beforeAll(async () => {
+    dbs = connectTestDatabases();
+    a = await seedSchool(dbs.owner, 'Istituto A');
+  });
+
+  afterAll(async () => {
+    await dbs?.close();
+  });
+
+  it('gives the application no access to second factors, limits and failures', async () => {
+    for (const table of [authTwoFactors, authRateLimits, authSignInFailures]) {
+      expect(
+        await databaseErrorOf(withTenant(dbs.app.db, a.school.id, (tx) => tx.select().from(table))),
+      ).toMatch(/permission denied/);
+    }
+    for (const table of [authTwoFactors, authRateLimits, authSignInFailures])
+      expect(await databaseErrorOf(dbs.auth.db.select().from(table))).toBe('no error');
+  });
+
+  it('closes no session and changes no name of an account only invited', async () => {
+    const invited = { id: newId('user'), email: `invitata-${newId('user')}@example.test` };
+    await dbs.owner.insert(users).values({ ...invited, displayName: 'Nome suo' });
+    const membershipId = newId('membership');
+    await dbs.owner.insert(memberships).values({
+      id: membershipId,
+      schoolId: a.school.id,
+      userId: invited.id,
+      role: 'teacher',
+      invitedAt: new Date(),
+    });
+    const sessionId = newId('authSession');
+    await dbs.owner.insert(authSessions).values({
+      id: sessionId,
+      userId: invited.id,
+      token: `${sessionId}-token`,
+      expiresAt: new Date(Date.now() + 3600_000),
+      signInMethod: 'password',
+    });
+    const revoke = () =>
+      withTenant(dbs.app.db, a.school.id, (tx) =>
+        tx.execute<{ closed: number }>(
+          sql`select registro_revoke_member_sessions(${invited.id}) as closed`,
+        ),
+      ).then((r) => Number(r.rows[0]?.closed));
+    const rename = () =>
+      withTenant(dbs.app.db, a.school.id, (tx) =>
+        tx
+          .update(users)
+          .set({ displayName: 'Nome scelto dalla scuola' })
+          .where(eq(users.id, invited.id))
+          .returning({ id: users.id }),
+      );
+    expect(await revoke()).toBe(0);
+    expect(await rename()).toEqual([]);
+    const [still] = await dbs.owner.select().from(users).where(eq(users.id, invited.id));
+    expect(still?.displayName).toBe('Nome suo');
+
+    // Accepted, the person is a member: the presidenza may close the sessions, the office the name.
+    await dbs.owner
+      .update(memberships)
+      .set({ acceptedAt: new Date() })
+      .where(eq(memberships.id, membershipId));
+    expect(await rename()).toEqual([{ id: invited.id }]);
+    expect(await revoke()).toBe(1);
+  });
+
+  it('closes no session of a person whose role here has ended', async () => {
+    const former = { id: newId('user'), email: `uscita-${newId('user')}@example.test` };
+    await dbs.owner.insert(users).values({ ...former, displayName: 'Ex docente' });
+    await dbs.owner.insert(memberships).values({
+      id: newId('membership'),
+      schoolId: a.school.id,
+      userId: former.id,
+      role: 'teacher',
+      endsOn: '2020-06-30',
+    });
+    const sessionId = newId('authSession');
+    await dbs.owner.insert(authSessions).values({
+      id: sessionId,
+      userId: former.id,
+      token: `${sessionId}-token`,
+      expiresAt: new Date(Date.now() + 3600_000),
+      signInMethod: 'password',
+    });
+    const result = await withTenant(dbs.app.db, a.school.id, (tx) =>
+      tx.execute<{ closed: number }>(
+        sql`select registro_revoke_member_sessions(${former.id}) as closed`,
+      ),
+    );
+    expect(Number(result.rows[0]?.closed)).toBe(0);
   });
 });

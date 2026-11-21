@@ -46,7 +46,7 @@ Stato (20/11, gruppo «mad»):
    senza conferma. Il caricamento blocca la riga (`FOR UPDATE`) prima di scrivere il file; un file
    la cui riga non è stata scritta si cancella subito.
 3. Fatto: `limits` in `POST /school/mad-settings` (`dailySubmissions`, `dailyUploadKb`,
-   `dailyProtocolEntries`, `curriculumMaxKb`, colonne `schools.mad_*`, migrazione 0289), contati
+   `dailyProtocolEntries`, `curriculumMaxKb`, colonne `schools.mad_*`, migrazione 0299), contati
    da `audit_log` del giorno italiano sotto un lock per scuola; oltre il tetto 429
    `mad_daily_limit` e una notifica `mad_limit` a chi ha `staff.admin`, una per limite e giorno
    (`mad.daily_limit` in `audit_log`). Il curriculum ha il suo limite (5 MB all'inizio, mai oltre

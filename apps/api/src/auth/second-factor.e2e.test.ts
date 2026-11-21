@@ -1,4 +1,5 @@
 import {
+  accessLog,
   auditLog,
   authSessions,
   createDatabase,
@@ -217,6 +218,12 @@ describe.skipIf(!HAS_TEST_DATABASE)('second factor for the personnel', () => {
 
     const wrong = await post('/two-factor/verify-totp', { code: '000000' }, pending);
     expect(wrong.statusCode).toBe(401);
+    // The wrong code is a refused sign-in of this person (SEC-11), not of nobody.
+    const refused = await h.owner.db
+      .select({ userId: accessLog.userId })
+      .from(accessLog)
+      .where(and(eq(accessLog.event, 'sign_in_failed'), eq(accessLog.userId, office.userId)));
+    expect(refused.length).toBe(1);
     const verified = await post(
       '/two-factor/verify-totp',
       { code: totpNow(totpUri), trustDevice: true },

@@ -349,5 +349,47 @@ describe.skipIf(!HAS_TEST_DATABASE)('sessions and names', () => {
       ).toEqual([404, 'member_not_found']);
       expect((await stranger.client.get('/me/school')).statusCode).toBe(200);
     });
+
+    it('neither closes the sessions nor changes the name of a person only invited here', async () => {
+      // An account of another school, invited here and not yet accepted (SEC-8): typing its
+      // email gives the school no power over it.
+      const otherSchool = newId('school');
+      await h.owner.db
+        .insert(schools)
+        .values({ id: otherSchool, name: 'Altra', ministryCode: `TEST${otherSchool.slice(-8)}` });
+      const invited = await addMember(
+        { h, schoolId: otherSchool, secretary: s.secretary },
+        // A role the fixture writes straight in the other school, not through this school's office.
+        'principal',
+        'Prof. Invitata',
+      );
+      await h.owner.db.insert(memberships).values({
+        id: newId('membership'),
+        schoolId: s.schoolId,
+        userId: invited.userId,
+        role: 'teacher',
+        invitedAt: new Date(),
+      });
+      const open = await sessionOf(invited.userId);
+      expect(
+        error(
+          await principal.client.post(`/members/${invited.userId}/sessions/close`, {
+            reason: 'Prova',
+          }),
+        ),
+      ).toEqual([404, 'member_not_found']);
+      expect(await exists(open.id)).toBe(true);
+      expect(
+        error(
+          await s.secretary.post(`/members/${invited.userId}/display-name`, {
+            displayName: 'Nome scelto da un’altra scuola',
+            reason: 'Prova',
+          }),
+        ),
+      ).toEqual([404, 'member_not_found']);
+      expect((await invited.client.get('/me')).json()).toMatchObject({
+        user: { displayName: 'Prof. Invitata' },
+      });
+    });
   });
 });

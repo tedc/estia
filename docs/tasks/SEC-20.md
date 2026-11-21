@@ -33,7 +33,7 @@ Stato (20/11, gruppo «mad»):
    `apps/web/src/lib/push-device.test.ts`.
 2. Fatto nel worker: `tenantPushStore().live` controlla che la persona abbia un'iscrizione in
    vigore nella scuola (le date di `SchoolContextGuard`); se non ce l'ha revoca i suoi browser con
-   `revoked_reason = 'access_ended'` (migrazione 0289) e non manda nulla. Copre anche le
+   `revoked_reason = 'access_ended'` (migrazione 0299) e non manda nulla. Copre anche le
    iscrizioni che finiscono da sole per data, senza un evento. Il registro non ha ancora la
    chiusura di un account (né ban né cancellazione in Better Auth): quando arriverà, finisce con
    le iscrizioni e la stessa regola la copre. Test: `apps/api/src/push/push.e2e.test.ts`.

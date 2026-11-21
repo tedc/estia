@@ -2108,6 +2108,13 @@
       "when": 1795253050109,
       "tag": "0300_sec_12_mad_limits_grants",
       "breakpoints": true
+    },
+    {
+      "idx": 301,
+      "version": "7",
+      "when": 1795259744978,
+      "tag": "0301_sec_review_invited_members",
+      "breakpoints": true
     }
   ]
 }

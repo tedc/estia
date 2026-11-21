@@ -6,13 +6,20 @@ import type {
   SessionsClosed,
   SetDisplayName,
 } from '@registro/contracts';
-import { authSessions, type Database, users } from '@registro/db';
+import {
+  authSessions,
+  type Database,
+  memberships,
+  type TenantTransaction,
+  users,
+} from '@registro/db';
 import { isId } from '@registro/domain';
 import { and, desc, eq, gt, ne, sql } from 'drizzle-orm';
 import { ADMIN_ROLES, PRESIDENZA_ROLES, requireAnyRole } from '../common/access';
 import { SchoolActions } from '../common/actions';
 import { notFound, unprocessable } from '../common/api-errors';
 import { AUTH_DATABASE } from '../common/tokens';
+import { membershipInForce } from '../invitations/invitations';
 import type { SchoolContext, SessionInfo } from '../school-context/school-context';
 
 /**
@@ -74,8 +81,10 @@ export class SessionsService {
     requireAnyRole(ctx, PRESIDENZA_ROLES);
     if (!isId('user', userId)) throw notFound('member_not_found', 'Persona inesistente.');
     return this.actions.write(ctx, async (tx) => {
-      const [member] = await tx.select({ id: users.id }).from(users).where(eq(users.id, userId));
-      if (!member) throw notFound('member_not_found', 'Persona inesistente in questa scuola.');
+      // A person only invited here, not yet accepted, is not a member (SEC-8): their sessions
+      // are of their other schools.
+      if (!(await inForceHere(tx, userId)))
+        throw notFound('member_not_found', 'Persona inesistente in questa scuola.');
       const result = await tx.execute<{ closed: number }>(
         sql`select registro_revoke_member_sessions(${userId}) as closed`,
       );
@@ -107,7 +116,9 @@ export class SessionsService {
         .select({ displayName: users.displayName })
         .from(users)
         .where(eq(users.id, userId));
-      if (!member) throw notFound('member_not_found', 'Persona inesistente in questa scuola.');
+      // The name is the person's in every school: never changed by a school that only invited them.
+      if (!member || !(await inForceHere(tx, userId)))
+        throw notFound('member_not_found', 'Persona inesistente in questa scuola.');
       if (member.displayName === input.displayName)
         throw unprocessable('display_name_unchanged', 'Il nome è già questo.');
       await tx.update(users).set({ displayName: input.displayName }).where(eq(users.id, userId));
@@ -125,4 +136,14 @@ export class SessionsService {
       };
     });
   }
+}
+
+/** Whether the person holds a role in force in the current school (not only invited, SEC-8). */
+async function inForceHere(tx: TenantTransaction, userId: string): Promise<boolean> {
+  const rows = await tx
+    .select({ id: memberships.id })
+    .from(memberships)
+    .where(and(eq(memberships.userId, userId), membershipInForce))
+    .limit(1);
+  return rows.length > 0;
 }

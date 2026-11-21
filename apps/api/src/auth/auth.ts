@@ -265,7 +265,7 @@ export function createAuth(
         // What the database hooks do not see (SEC-11): refusals, the password chosen or asked.
         const failed = isAPIError(ctx.context.returned);
         const ipAddress = clientIpOf(ctx);
-        if ((ctx.path === '/sign-in/email' || SECOND_FACTOR_PATHS.has(ctx.path)) && failed) {
+        if (ctx.path === '/sign-in/email' && failed) {
           await access.record({
             event: 'sign_in_failed',
             userId: await access.userIdOf(ctx.body?.email),
@@ -273,6 +273,16 @@ export function createAuth(
             email: typeof ctx.body?.email === 'string' ? ctx.body.email : null,
             ipAddress,
           });
+        } else if (SECOND_FACTOR_PATHS.has(ctx.path) && failed) {
+          // A wrong code after the right password: the body has no email, the person is the one
+          // the challenge cookie names. A wrong code while turning the app on is no sign-in.
+          if (!(await getSessionFromCtx(ctx)))
+            await access.record({
+              event: 'sign_in_failed',
+              userId: await pendingSecondFactorUser(ctx),
+              method: 'password',
+              ipAddress,
+            });
         } else if (ctx.path.includes('/callback/') && !ctx.context.newSession) {
           const provider = ctx.params?.id ?? ctx.params?.providerId;
           await access.record({
@@ -421,6 +431,30 @@ export function createAuth(
 }
 
 const SECOND_FACTOR_PATHS = new Set(['/two-factor/verify-totp', '/two-factor/verify-backup-code']);
+
+/** The cookie of the second-factor challenge, named by the plugin (`TWO_FACTOR_COOKIE_NAME`). */
+const TWO_FACTOR_CHALLENGE_COOKIE = 'two_factor';
+
+/**
+ * The person a second-factor challenge belongs to: the plugin keeps it in a signed cookie that
+ * names a verification row whose value is the user id. Null when the challenge is gone.
+ */
+async function pendingSecondFactorUser(ctx: {
+  context: {
+    secret: string;
+    createAuthCookie: (name: string) => { name: string };
+    internalAdapter: {
+      findVerificationValue: (identifier: string) => Promise<{ value: string } | null | undefined>;
+    };
+  };
+  getSignedCookie: (name: string, secret: string) => Promise<string | null | false | undefined>;
+}): Promise<string | null> {
+  const cookie = ctx.context.createAuthCookie(TWO_FACTOR_CHALLENGE_COOKIE);
+  const identifier = await ctx.getSignedCookie(cookie.name, ctx.context.secret);
+  if (!identifier) return null;
+  const found = await ctx.context.internalAdapter.findVerificationValue(identifier);
+  return found?.value ?? null;
+}
 
 const SECOND_FACTOR_BY_PATH: Record<string, SecondFactor> = {
   '/two-factor/verify-totp': 'totp',

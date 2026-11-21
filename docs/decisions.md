@@ -4136,3 +4136,23 @@ senza un evento.
 azzerabile); spostare il file da una cartella di quarantena a quella definitiva (lo storage scrive
 una volta sola); revocare le push solo a un evento di fine iscrizione (non esiste: le date passano
 da sole).
+
+## 2026-11-21 — Un invito non dà potere sull'account (revisione dell'integrazione SEC-5, SEC-6, SEC-8)
+
+**Contesto.** Con SEC-8 una scuola che aggiunge un'email già registrata altrove crea solo un invito
+(`memberships.invited_at`). Due punti contavano però qualsiasi riga di `memberships`: la funzione
+`registro_revoke_member_sessions` (SEC-5) e la policy di aggiornamento di `users` (SEC-6). Bastava
+scrivere l'email di una persona di un'altra scuola per chiuderle tutte le sessioni, quante volte si
+voleva (e il numero chiuso diceva se l'account esisteva ed era in uso), o per cambiarle il nome
+mostrato in tutte le scuole.
+
+**Decisione.** Chiudere le sessioni e cambiare il nome valgono solo per un ruolo in vigore nella
+scuola: mai invitato, o invito accettato; per le sessioni anche non terminato. Lo dicono la
+migrazione `0301_sec_review_invited_members` (funzione e policy) e l'API (`404 member_not_found`,
+la stessa risposta di una persona sconosciuta). Un codice sbagliato del secondo fattore dopo la password
+(`/two-factor/verify-*`) è registrato in `access_log` come accesso rifiutato della persona del
+tentativo, letta dal cookie della sfida, non di nessuno.
+
+**Scartato.** Nascondere a chi invita anche la riga di `users` finché l'invito non è accettato:
+gli elenchi della segreteria mostrano l'invito in attesa, e il nome scritto dalla scuola è già in
+`memberships.display_name`; resta tra le cose aperte di SEC-8 (l'oracolo di `users.display_name`).
