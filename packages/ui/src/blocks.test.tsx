@@ -71,6 +71,16 @@ describe('fields', () => {
     );
     expect(select).toContain('Formato');
     expect(select).toContain('name="format"');
+    // Only the label of the choice in the button: its hint would widen the field at 320 px.
+    const hinted = renderToStaticMarkup(
+      <SelectField
+        label="Ordine"
+        options={[{ value: 'a', label: 'Per arrivo', hint: 'Prima chi ha confermato prima.' }]}
+        defaultValue="a"
+      />,
+    );
+    const value = /<span[^>]*class="f-value"[^>]*>(.*?)<\/span>/.exec(hinted)?.[1];
+    expect(value).toBe('Per arrivo');
     const check = renderToStaticMarkup(<Checkbox name="remember">Ricorda</Checkbox>);
     expect(check).toContain('Ricorda');
     expect(check).toContain('name="remember"');
@@ -99,4 +109,51 @@ describe('styles', () => {
       ).toEqual([]);
     }
   });
+
+  it('give every control a border of at least 3:1 and a visible focus (A11Y-3, A11Y-4)', () => {
+    const tokens = readFileSync(new URL('./styles/tokens.css', import.meta.url), 'utf8');
+    const [light, dark] = tokens.split('@media screen and (prefers-color-scheme: dark)');
+    for (const theme of [light, dark]) {
+      const value = (name: string) =>
+        new RegExp(`${name}: (#[0-9a-f]{6})`).exec(theme ?? '')?.[1] ?? '';
+      for (const ground of ['--bg', '--surface'])
+        expect(contrast(value('--control-border'), value(ground))).toBeGreaterThanOrEqual(3);
+    }
+    const controls = readFileSync(new URL('./styles/controls.css', import.meta.url), 'utf8');
+    // The base rule of `.field input` must weigh less than its focus rule.
+    expect(controls).toContain('.field input:where(:not([type="checkbox"])');
+    expect(controls).not.toMatch(/\.field input:not\(/);
+    expect(controls).toMatch(
+      /\.f-field \{\n {2}display: grid;\n {2}grid-template-columns: minmax\(0, 1fr\)/,
+    );
+    for (const rule of [
+      '.f-option[data-focused]',
+      '.f-cal-day[data-focus-visible]',
+      '.f-check[data-focus-visible] .f-box',
+      'label.btn:has(> input:focus-visible)',
+    ])
+      expect(
+        new RegExp(
+          `${rule.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} \\{[^}]*outline: 2px solid var\\(--accent\\)`,
+        ).test(controls),
+        rule,
+      ).toBe(true);
+  });
+
+  it('keep the light colours on paper: the dark theme is only for the screen (A11Y-18)', () => {
+    const tokens = readFileSync(new URL('./styles/tokens.css', import.meta.url), 'utf8');
+    expect(tokens).not.toMatch(/@media \(prefers-color-scheme: dark\)/);
+    expect(tokens).toContain('@media screen and (prefers-color-scheme: dark)');
+  });
 });
+
+/** WCAG contrast of two #rrggbb colours. */
+function contrast(a: string, b: string): number {
+  const lum = (hex: string) =>
+    [1, 3, 5]
+      .map((i) => Number.parseInt(hex.slice(i, i + 2), 16) / 255)
+      .map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
+      .reduce((sum, v, i) => sum + v * ([0.2126, 0.7152, 0.0722][i] ?? 0), 0);
+  const [x, y] = [lum(a), lum(b)];
+  return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+}

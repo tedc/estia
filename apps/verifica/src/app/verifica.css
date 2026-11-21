@@ -84,7 +84,7 @@
   color: #a32020;
   font-weight: 600;
 }
-@media (prefers-color-scheme: dark) {
+@media screen and (prefers-color-scheme: dark) {
   .error-text,
   .fx-error {
     color: #ff9b9b;
@@ -130,7 +130,7 @@
   padding: clamp(8px, 2vw, 24px);
   overflow-x: auto;
 }
-@media (prefers-color-scheme: dark) {
+@media screen and (prefers-color-scheme: dark) {
   .canvas {
     background: #0c100d;
   }
@@ -224,7 +224,7 @@
   color: #8a4a12;
   font-size: 14px;
 }
-@media (prefers-color-scheme: dark) {
+@media screen and (prefers-color-scheme: dark) {
   .problems {
     color: #f0b07a;
   }

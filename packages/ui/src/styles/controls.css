@@ -61,6 +61,11 @@
   font-size: 13.5px;
   gap: 6px;
 }
+/* A file chosen through a button: the input is hidden in the label, the label shows its focus. */
+label.btn:has(> input:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
 .btn.icon {
   padding: 0;
   width: 32px;
@@ -72,9 +77,12 @@
    One look for native inputs (`.field input`) and our own controls (`.f-*`, components/fields.tsx):
    hairline border, 6px corners, a soft accent halo on focus, a raised panel for lists and the
    calendar. */
+/* One column that may shrink below its content: a long choice ends in an ellipsis instead of
+   widening the page (no horizontal scroll at 320 px, WCAG 1.4.10). */
 .field,
 .f-field {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 6px;
   align-content: start;
   min-width: 0;
@@ -87,15 +95,18 @@
   font-weight: 600;
   color: var(--muted);
 }
+/* The type filter sits in :where() so the rule weighs as `.field input` (0,1,1): the focus rule
+   below (0,2,1) wins, and the focused field shows its accent border and outline. */
 .input,
-.field input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+.field input:where(:not([type="checkbox"]):not([type="radio"]):not([type="file"])),
 .field select,
 .field textarea,
 .f-control {
   font-size: 14.5px;
   font-weight: 400;
   color: var(--text);
-  border: 1px solid var(--line-strong);
+  /* --control-border: at least 3:1 on the background (WCAG 1.4.11); --line-strong is for rules. */
+  border: 1px solid var(--control-border);
   border-radius: 6px;
   padding: 5px 10px;
   min-height: 32px;
@@ -111,7 +122,7 @@
 .field select:hover,
 .field textarea:hover,
 .f-control:hover {
-  border-color: var(--line-hover);
+  border-color: var(--muted);
 }
 .input:focus,
 .field input:focus,
@@ -120,9 +131,10 @@
 .f-control:focus-visible,
 .f-control[data-focus-within],
 .f-control[data-focus-visible] {
-  outline: none;
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
   border-color: var(--accent);
-  box-shadow: 0 0 0 3px var(--ring);
+  box-shadow: 0 0 0 4px var(--ring);
 }
 .field input::placeholder,
 .field textarea::placeholder {
@@ -137,11 +149,15 @@
   font-weight: 600;
   margin-right: 10px;
   padding: 4px 10px;
-  border: 1px solid var(--line-strong);
+  border: 1px solid var(--control-border);
   border-radius: 6px;
   background: var(--bg);
   color: var(--text);
   cursor: pointer;
+}
+.field input[type="file"]:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 .field textarea {
   min-height: 96px;
@@ -252,6 +268,8 @@ select:not([multiple]):not([size]):disabled,
 }
 .f-option[data-focused] {
   background: var(--hover);
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
 }
 .f-option[data-selected] {
   font-weight: 600;
@@ -285,14 +303,21 @@ select:not([multiple]):not([size]):disabled,
 .f-date .f-segments {
   flex: 1;
 }
+/* Each segment a target of at least 24×24 px (WCAG 2.5.8); the separators stay narrow. */
 .f-segment {
-  padding: 0 1px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  min-height: 24px;
+  padding: 0 2px;
   border-radius: 3px;
   font-variant-numeric: tabular-nums;
   outline: none;
 }
 .f-segment[data-type="literal"] {
   color: var(--faint);
+  min-width: 0;
   padding: 0;
 }
 .f-segment[data-placeholder] {
@@ -366,7 +391,7 @@ select:not([multiple]):not([size]):disabled,
   background: var(--hover);
 }
 .f-cal-day[data-today] {
-  box-shadow: inset 0 0 0 1px var(--line-strong);
+  box-shadow: inset 0 0 0 1px var(--control-border);
   font-weight: 600;
 }
 .f-cal-day[data-selected] {
@@ -375,7 +400,8 @@ select:not([multiple]):not([size]):disabled,
   font-weight: 600;
 }
 .f-cal-day[data-focus-visible] {
-  box-shadow: 0 0 0 2px var(--ring-strong);
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
 }
 .f-cal-day[data-disabled],
 .f-cal-day[data-unavailable] {
@@ -404,7 +430,7 @@ select:not([multiple]):not([size]):disabled,
   flex: none;
   width: 16px;
   height: 16px;
-  border: 1px solid var(--line-hover);
+  border: 1px solid var(--control-border);
   border-radius: 4px;
   background: var(--bg);
   color: var(--on-color);
@@ -417,7 +443,8 @@ select:not([multiple]):not([size]):disabled,
   border-color: var(--accent);
 }
 .f-check[data-focus-visible] .f-box {
-  box-shadow: 0 0 0 3px var(--ring);
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 .f-check[data-disabled] {
   opacity: 0.55;
@@ -432,8 +459,10 @@ select:not([multiple]):not([size]):disabled,
   gap: 12px;
   align-items: flex-end;
 }
-.form-row > .field {
+.form-row > .field,
+.form-row > .f-field {
   flex: 1 1 160px;
+  min-width: 0;
 }
 .actions {
   display: flex;

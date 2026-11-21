@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { startFakeSmtp, testCertificate } from '../../test/fake-smtp';
 import { notificationMail } from './email';
-import { SmtpError, sendMail } from './smtp';
+import { formatMessage, mailHtmlDocument, SmtpError, sendMail } from './smtp';
 
 describe('the SMTP client of the worker', () => {
   let smtp: Awaited<ReturnType<typeof startFakeSmtp>>;
@@ -30,6 +30,8 @@ describe('the SMTP client of the worker', () => {
       to: 'mamma.verdi@example.test',
     });
     expect(received?.data).toMatch(/^Subject: =\?UTF-8\?B\?/m);
+    // Its language, for a screen reader set to another one (A11Y-18).
+    expect(received?.data).toMatch(/^Content-Language: it\r?$/m);
     expect(received?.text).toContain('https://registro.scuola.example');
     expect(received?.text).not.toMatch(/\d/);
   });
@@ -88,5 +90,18 @@ describe('the SMTP client of the worker', () => {
     } finally {
       await secure.close();
     }
+  });
+
+  it('declares the language in the headers and in an HTML part', () => {
+    const raw = formatMessage('Registro <registro@scuola.example>', {
+      to: 'mamma.verdi@example.test',
+      subject: 'Avviso',
+      text: 'Testo',
+    });
+    const headers = raw.split('\r\n\r\n')[0]?.split('\r\n') ?? [];
+    expect(headers).toContain('Content-Language: it');
+    const html = mailHtmlDocument('Avviso <prova>', '<p>Testo</p>');
+    expect(html).toMatch(/^<!DOCTYPE html><html lang="it">/);
+    expect(html).toContain('<title>Avviso &lt;prova&gt;</title>');
   });
 });

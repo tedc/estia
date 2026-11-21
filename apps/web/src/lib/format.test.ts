@@ -10,11 +10,14 @@ import {
 import { describe, expect, it } from 'vitest';
 import {
   CAP_VERDICT_LABELS,
+  navCountText,
   noteLabel,
   PUBLISH_RULE_LABELS,
   PUSH_DETAIL_LABELS,
   parseEuro,
+  recentAttendanceText,
   TEXTBOOK_FORMAT_LABELS,
+  validityStatusText,
 } from './format';
 
 describe('PUSH_DETAIL_LABELS', () => {
@@ -65,5 +68,33 @@ describe('textbook labels (TXT-1)', () => {
   it('names every format of a book and every verdict against the cap', () => {
     for (const f of TEXTBOOK_FORMATS) expect(TEXTBOOK_FORMAT_LABELS[f]).toBeTruthy();
     for (const v of CAP_VERDICTS) expect(CAP_VERDICT_LABELS[v]?.[0]).toBeTruthy();
+  });
+});
+
+describe('information not only in colour (A11Y-12)', () => {
+  it('writes the state of the absence limit', () => {
+    expect(validityStatusText({ status: 'at_risk', remainingMinutes: 720 })).toBe(
+      'A rischio: restano 12 h',
+    );
+    expect(validityStatusText({ status: 'over_limit', remainingMinutes: 0 })).toBe(
+      'Limite superato: serve una deroga del consiglio',
+    );
+    expect(validityStatusText({ status: 'ok', remainingMinutes: 3000 })).toBeNull();
+    expect(validityStatusText({ status: 'unknown', remainingMinutes: null })).toBeNull();
+  });
+
+  it('says the strip of the last days in words, absences and timed entries apart', () => {
+    expect(recentAttendanceText(3, 2, 30)).toBe(
+      '3 assenze, 2 entrate o uscite fuori orario negli ultimi 30 giorni',
+    );
+    expect(recentAttendanceText(1, 1, 30)).toBe(
+      '1 assenza, 1 entrata o uscita fuori orario negli ultimi 30 giorni',
+    );
+  });
+
+  it('says what the number in the menu counts', () => {
+    expect(navCountText(3, ['cosa da fare', 'cose da fare'])).toBe(', 3 cose da fare');
+    expect(navCountText(1, ['classe', 'classi'])).toBe(', 1 classe');
+    expect(navCountText(12, ['classe', 'classi'])).toBe(', 12 classi');
   });
 });

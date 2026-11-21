@@ -22,6 +22,7 @@ import {
   PERMISSION_LABELS,
   PRESENCE_LABELS,
   RELIGION_LABELS,
+  recentAttendanceText,
   todayIso,
   weekdayOf,
 } from '@/lib/format';
@@ -213,6 +214,7 @@ export function RollCall({
               const history = data.attendance.filter(
                 (a) => a.studentId === entry.studentId && !a.cancellation,
               );
+              const recent = history.filter((a) => days.includes(a.date));
               const name = `${entry.familyName} ${entry.givenName}`;
               const grades = todaysGrades.filter((g) => g.studentId === entry.studentId);
               const permissionExit = entry.permissions.find((p) => p.kind === 'early_exit');
@@ -238,6 +240,7 @@ export function RollCall({
                     </div>
                   </th>
                   <td>
+                    {/* Absence a full red bar, late or early a short amber one: by height too. */}
                     <span className="heat" aria-hidden="true">
                       {days.map((d) => {
                         const ev = history.filter((a) => a.date === d);
@@ -250,7 +253,12 @@ export function RollCall({
                       })}
                     </span>
                     <span className="sr-only">
-                      {history.filter((a) => a.kind === 'absence').length} assenze recenti
+                      {recentAttendanceText(
+                        recent.filter((a) => a.kind === 'absence').length,
+                        recent.filter((a) => a.kind === 'late_entry' || a.kind === 'early_exit')
+                          .length,
+                        HEAT,
+                      )}
                     </span>
                   </td>
                   <td>
@@ -450,6 +458,17 @@ export function RollCall({
           </tbody>
         </table>
       </Scroll>
+      <p className="hint heat-legend">
+        Ultimi {HEAT} giorni:{' '}
+        <span className="heat" aria-hidden="true">
+          <i className="a" />
+        </span>{' '}
+        assenza,{' '}
+        <span className="heat" aria-hidden="true">
+          <i className="l" />
+        </span>{' '}
+        entrata o uscita fuori orario.
+      </p>
       {students.length === 0 ? (
         <p className="empty">
           Nessuno studente iscritto in questa data. La segreteria iscrive gli studenti.

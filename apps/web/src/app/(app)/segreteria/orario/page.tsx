@@ -7,7 +7,7 @@ import { z } from 'zod';
 import { DateField, TimeField } from '@/components/fields';
 import { useSession } from '@/components/session';
 import { useToast } from '@/components/toast';
-import { Block, ErrorNote, Loading, PageHead } from '@/components/ui';
+import { Block, ErrorNote, Loading, PageHead, Scroll } from '@/components/ui';
 import { useLoad } from '@/components/use-load';
 import { formatDate, formatMinutes, ordinal, todayIso } from '@/lib/format';
 
@@ -80,36 +80,39 @@ export default function OfficeTimetablePage() {
               Nessuna campanella: senza, ritardi e uscite non si collocano nell’ora giusta.
             </p>
           ) : (
-            <table className="table" style={{ marginTop: 8 }}>
-              <thead>
-                <tr>
-                  <th scope="col">Ora</th>
-                  <th scope="col">Inizio</th>
-                  <th scope="col">Fine</th>
-                  <th scope="col" className="r">
-                    <span className="sr-only">Azioni</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.slots.map((s) => (
-                  <tr key={s.id}>
-                    <th scope="row">{ordinal(s.slot)}</th>
-                    <td className="num">{s.startsAt}</td>
-                    <td className="num">{s.endsAt}</td>
-                    <td className="r">
-                      <button
-                        type="button"
-                        className="btn small ghost"
-                        onClick={() => void endSlot(s.id)}
-                      >
-                        Chiudi da oggi
-                      </button>
-                    </td>
+            <Scroll style={{ marginTop: 8 }}>
+              <table className="table">
+                <caption className="sr-only">Campanelle valide oggi</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Ora</th>
+                    <th scope="col">Inizio</th>
+                    <th scope="col">Fine</th>
+                    <th scope="col" className="r">
+                      <span className="sr-only">Azioni</span>
+                    </th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {data.slots.map((s) => (
+                    <tr key={s.id}>
+                      <th scope="row">{ordinal(s.slot)}</th>
+                      <td className="num">{s.startsAt}</td>
+                      <td className="num">{s.endsAt}</td>
+                      <td className="r">
+                        <button
+                          type="button"
+                          className="btn small ghost"
+                          onClick={() => void endSlot(s.id)}
+                        >
+                          Chiudi da oggi
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </Scroll>
           )}
           <form className="form-row" style={{ marginTop: 12 }} onSubmit={addSlot}>
             <label className="field">
@@ -130,44 +133,47 @@ export default function OfficeTimetablePage() {
           </form>
         </Block>
         <Block title="Orari delle classi" className="wide">
-          <table className="table" style={{ marginTop: 8 }}>
-            <thead>
-              <tr>
-                <th scope="col">Classe</th>
-                <th scope="col" className="r">
-                  Ore a settimana
-                </th>
-                <th scope="col" className="r">
-                  Monte ore annuo
-                </th>
-                <th scope="col" className="r">
-                  <span className="sr-only">Apri</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {data.timetables.map(({ cls, t }) => (
-                <tr key={cls.id}>
-                  <th scope="row">{cls.name}</th>
-                  <td className="r num">
-                    {t.entries.length ? (
-                      formatMinutes(t.weeklyMinutes)
-                    ) : (
-                      <span className="tag amber">Da caricare</span>
-                    )}
-                  </td>
-                  <td className="r num">
-                    {t.annualMinutes ? formatMinutes(t.annualMinutes) : '–'}
-                  </td>
-                  <td className="r">
-                    <Link className="btn small line" href={`/classi/${cls.id}/orario`}>
-                      Modifica
-                    </Link>
-                  </td>
+          <Scroll style={{ marginTop: 8 }}>
+            <table className="table">
+              <caption className="sr-only">Orari delle classi</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Classe</th>
+                  <th scope="col" className="r">
+                    Ore a settimana
+                  </th>
+                  <th scope="col" className="r">
+                    Monte ore annuo
+                  </th>
+                  <th scope="col" className="r">
+                    <span className="sr-only">Apri</span>
+                  </th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {data.timetables.map(({ cls, t }) => (
+                  <tr key={cls.id}>
+                    <th scope="row">{cls.name}</th>
+                    <td className="r num">
+                      {t.entries.length ? (
+                        formatMinutes(t.weeklyMinutes)
+                      ) : (
+                        <span className="tag amber">Da caricare</span>
+                      )}
+                    </td>
+                    <td className="r num">
+                      {t.annualMinutes ? formatMinutes(t.annualMinutes) : '–'}
+                    </td>
+                    <td className="r">
+                      <Link className="btn small line" href={`/classi/${cls.id}/orario`}>
+                        Modifica
+                      </Link>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </Scroll>
         </Block>
       </div>
     </>

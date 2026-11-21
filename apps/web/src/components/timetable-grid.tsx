@@ -41,8 +41,15 @@ export function TimetableGrid({
           <tr>
             <th scope="col">Ora</th>
             {Array.from({ length: usedDays }, (_, i) => i + 1).map((d) => (
-              <th key={d} scope="col" style={d === today ? { color: 'var(--accent)' } : undefined}>
+              // Today said in words too, not only in the accent colour (WCAG 1.4.1).
+              <th
+                key={d}
+                scope="col"
+                aria-current={d === today ? 'date' : undefined}
+                style={d === today ? { color: 'var(--accent)' } : undefined}
+              >
                 {WEEKDAYS[d]}
+                {d === today ? ' (oggi)' : null}
               </th>
             ))}
           </tr>

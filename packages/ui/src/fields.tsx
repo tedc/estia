@@ -103,7 +103,12 @@ export function SelectField<T extends string>({
     >
       <Label className={hideLabel ? 'sr-only' : 'f-label'}>{label}</Label>
       <Button className="f-control f-select">
-        <SelectValue className="f-value" />
+        {/* Only the label of the choice: its hint would widen the field (no scroll at 320 px). */}
+        <SelectValue className="f-value">
+          {({ isPlaceholder, selectedText, defaultChildren }) =>
+            isPlaceholder || !selectedText ? defaultChildren : selectedText
+          }
+        </SelectValue>
         <CaretUpDownIcon size={14} aria-hidden="true" className="f-icon" />
       </Button>
       {hint ? (

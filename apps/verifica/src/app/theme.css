@@ -15,11 +15,12 @@
   --faint: #5a655d;
   --line: #dde5dd;
   --line-strong: #c9d4ca;
+  --control-border: #6f7f72;
 }
 body {
   background: var(--surface);
 }
-@media (prefers-color-scheme: dark) {
+@media screen and (prefers-color-scheme: dark) {
   :root {
     --bg: #1a211c;
     --surface: #111613;
@@ -35,5 +36,6 @@ body {
     --faint: #9aa79e;
     --line: #2c372f;
     --line-strong: #3b483f;
+    --control-border: #738276;
   }
 }
