@@ -10,7 +10,7 @@ import { printSheet } from '@/components/print-sheet';
 import { useSession } from '@/components/session';
 import { Block, ErrorNote, Loading, Meter } from '@/components/ui';
 import { useLoad } from '@/components/use-load';
-import { formatMinutes } from '@/lib/format';
+import { formatMinutes, validityStatusText } from '@/lib/format';
 
 /**
  * Absences, late entries and exits; those to justify first, with the form one tap away. Where the
@@ -50,6 +50,7 @@ export default function FamilyAbsencesPage() {
           <p>
             <strong className="num">{formatMinutes(v.countedAbsentMinutes)}</strong> su{' '}
             {formatMinutes(v.allowedAbsentMinutes)} consentite per la validità dell’anno.
+            {validityStatusText(v) ? <strong> {validityStatusText(v)}.</strong> : null}
           </p>
           <Meter
             ratio={v.countedAbsentMinutes / v.allowedAbsentMinutes}

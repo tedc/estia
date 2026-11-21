@@ -28,6 +28,7 @@ import {
   longDate,
   shortDate,
   todayIso,
+  validityStatusText,
   weekdayOf,
 } from '@/lib/format';
 import { DisciplineNotices } from './discipline-notices';
@@ -159,6 +160,11 @@ export default function FamilyTodayPage() {
               <small> su {formatMinutes(v.allowedAbsentMinutes)}</small>
             ) : null}
           </div>
+          {validityStatusText(v) ? (
+            <div className={`label ${v.status === 'over_limit' ? 'red-text' : 'amber-text'}`}>
+              {validityStatusText(v)}
+            </div>
+          ) : null}
         </div>
       </div>
 
@@ -473,6 +479,7 @@ export default function FamilyTodayPage() {
           <p className="label" style={{ marginTop: 6 }}>
             {formatMinutes(v.countedAbsentMinutes)} su {formatMinutes(v.allowedAbsentMinutes)}{' '}
             consentite per la validità dell’anno.
+            {validityStatusText(v) ? <strong> {validityStatusText(v)}.</strong> : null}
           </p>
         </Block>
       ) : null}

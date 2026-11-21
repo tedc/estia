@@ -9,10 +9,11 @@
   --ink: #191919;
   --line: #e3dadc;
   --line-strong: #d3c6c9;
+  --control-border: #7a6c70;
   --muted: #5c5457;
   --faint: #5c5457;
 }
-@media (prefers-color-scheme: dark) {
+@media screen and (prefers-color-scheme: dark) {
   :root {
     --accent: #f08aa0;
     --accent-ink: #ffc8d4;
@@ -22,6 +23,7 @@
     --ink: #e8e8e6;
     --line: #322a2c;
     --line-strong: #463b3e;
+    --control-border: #857a7d;
     --muted: #b8aeb1;
     --faint: #a3999c;
   }
@@ -33,7 +35,7 @@
 :root {
   --on-accent: #ffffff;
 }
-@media (prefers-color-scheme: dark) {
+@media screen and (prefers-color-scheme: dark) {
   :root {
     --on-accent: #161616;
   }

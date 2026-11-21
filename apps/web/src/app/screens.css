@@ -106,7 +106,10 @@
 }
 
 /* ── Tables ────────────────────────────────────────────────────── */
+/* `Scroll`: the table scrolls inside, the page does not. Positioned, so that hidden texts
+   (`.sr-only`, absolute) stay inside it too and do not widen the page at 320 px. */
 .wrap {
+  position: relative;
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
 }
@@ -183,13 +186,13 @@
   font-variant-numeric: tabular-nums;
 }
 .cell:hover {
-  border-color: var(--line-strong);
+  border-color: var(--control-border);
 }
 .cell:focus {
   border-color: var(--accent);
   background: var(--bg);
-  outline: none;
-  box-shadow: 0 0 0 3px var(--accent-soft);
+  outline: 2px solid var(--accent);
+  outline-offset: 0;
 }
 .cell.text {
   text-align: left;
@@ -460,23 +463,35 @@
 }
 
 /* Attendance heat strip */
+/* Not by tint alone (WCAG 1.4.1): a day with nothing is a low grey tick, an absence a full red
+   bar, a late entry or early exit an amber bar half as tall (the legend under the roll call). */
 .heat {
   display: inline-grid;
   grid-auto-flow: column;
   grid-auto-columns: 3px;
   gap: 1px;
+  align-items: end;
+  height: 16px;
 }
 .heat i {
   width: 3px;
-  height: 16px;
+  height: 4px;
   border-radius: 2px;
-  background: var(--line);
+  background: var(--line-strong);
 }
 .heat i.a {
+  height: 16px;
   background: var(--red);
 }
 .heat i.l {
+  height: 9px;
   background: var(--amber);
+}
+.heat-legend {
+  margin-top: 6px;
+}
+.heat-legend .heat {
+  vertical-align: middle;
 }
 
 /* Grades as dots on a 1-10 scale, threshold at 6 */
@@ -546,7 +561,14 @@
 .presence button[aria-pressed="true"].p {
   background: var(--bg);
   color: var(--green);
-  box-shadow: 0 0 0 1px var(--line);
+  /* Not by tint alone (WCAG 1.4.1): a tick and a green bar, at least 3:1 in both themes. */
+  box-shadow:
+    inset 0 -2px 0 var(--green),
+    0 0 0 1px var(--line);
+}
+.presence button[aria-pressed="true"].p::before {
+  content: "✓" / "";
+  margin-right: 4px;
 }
 .presence button[aria-pressed="true"].a {
   background: var(--red);
@@ -663,7 +685,6 @@
 .cmdk .q input {
   flex: 1;
   border: 0;
-  outline: none;
   font-size: 17px;
   background: transparent;
   min-height: 32px;
@@ -685,6 +706,8 @@
 .cmdk [role="option"][aria-selected="true"] {
   background: var(--accent-soft);
   color: var(--accent-ink);
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
 }
 .cmdk .grp {
   margin-left: auto;
@@ -933,7 +956,7 @@
   white-space: normal;
 }
 .cell:placeholder-shown {
-  border: 1px dashed var(--line-strong);
+  border: 1px dashed var(--control-border);
 }
 
 /* Steps of a procedure (circular, request): done in green, current in blue, a line between. */
@@ -1010,7 +1033,7 @@
 }
 .daystrip-month {
   display: grid;
-  min-width: 150px;
+  min-width: min(150px, 100%);
 }
 .daystrip-month strong {
   font-size: 19px;
@@ -1018,13 +1041,23 @@
   letter-spacing: -0.01em;
   line-height: 1.15;
 }
+/* The week shrinks with the screen (no horizontal scroll at 320 px or 400% zoom, WCAG 1.4.10):
+   each day up to 50 px, narrower when there is no room. */
 .daystrip-week {
   display: flex;
   align-items: center;
   gap: 4px;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+}
+.daystrip-step {
+  flex: none;
 }
 .daystrip-days {
   display: flex;
+  flex: 0 1 auto;
+  min-width: 0;
   gap: 2px;
   margin: 0;
   padding: 3px;
@@ -1033,11 +1066,15 @@
   border: 1px solid var(--line);
   border-radius: 10px;
 }
+.daystrip-days > li {
+  flex: 0 1 50px;
+  min-width: 0;
+}
 .daystrip-day {
   position: relative;
   display: grid;
   justify-items: center;
-  width: 50px;
+  width: 100%;
   padding: 4px 0 7px;
   border: 0;
   border-radius: 7px;
@@ -1099,6 +1136,8 @@
   display: flex;
   align-items: center;
   gap: 8px;
+  flex-wrap: wrap;
+  min-width: 0;
   margin-left: auto;
 }
 .daystrip-picker {
@@ -1155,7 +1194,8 @@
   background: var(--surface);
 }
 .inline-input:focus {
-  outline: none;
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
   background: var(--bg);
   border-color: var(--accent);
   box-shadow: 0 0 0 3px var(--ring);

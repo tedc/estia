@@ -1049,3 +1049,42 @@ export const MAD_ORDER_LABELS: Record<string, { label: string; hint: string }> =
   received: { label: 'In ordine di arrivo', hint: 'Prima chi ha confermato prima (protocollo).' },
   family_name: { label: 'Per cognome', hint: 'In ordine alfabetico.' },
 };
+
+/**
+ * The attendance strip of the roll call in words, for screen readers (the strip is only drawn):
+ * «3 assenze, 2 entrate o uscite fuori orario negli ultimi 30 giorni».
+ */
+export function recentAttendanceText(absences: number, timed: number, days: number): string {
+  const a = absences === 1 ? '1 assenza' : `${absences} assenze`;
+  const t =
+    timed === 1 ? '1 entrata o uscita fuori orario' : `${timed} entrate o uscite fuori orario`;
+  return `${a}, ${t} negli ultimi ${days} giorni`;
+}
+
+/**
+ * The state of the absence limit in words, not only in amber or red (WCAG 1.4.1). The status and
+ * the remaining minutes come from the API, with the thresholds the school chose.
+ */
+export function validityStatusText(v: {
+  status: 'ok' | 'at_risk' | 'over_limit' | 'unknown';
+  remainingMinutes: number | null;
+}): string | null {
+  if (v.status === 'over_limit') return 'Limite superato: serve una deroga del consiglio';
+  if (v.status === 'at_risk')
+    return v.remainingMinutes !== null
+      ? `A rischio: restano ${formatMinutes(Math.max(0, v.remainingMinutes))}`
+      : 'A rischio';
+  return null;
+}
+
+/**
+ * The count next to a menu item in words, for screen readers: «, 3 cose da fare» (the number
+ * alone, «Oggi 3», says nothing; its amber says it only by colour).
+ */
+export function navCountText(
+  count: number | string,
+  what?: readonly [singular: string, plural: string],
+): string {
+  if (!what) return `, ${count}`;
+  return `, ${count} ${Number(count) === 1 ? what[0] : what[1]}`;
+}

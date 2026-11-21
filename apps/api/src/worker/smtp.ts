@@ -98,6 +98,21 @@ export async function sendMail(options: SmtpOptions, message: MailMessage): Prom
   }
 }
 
+/**
+ * The language of every message of the register: a screen reader reads it with the Italian voice
+ * (EN 301 549 10.3.1). The push notifications say the same (`lang: 'it'` in push.ts).
+ */
+export const MAIL_LANGUAGE = 'it';
+
+/**
+ * An HTML part, if a message ever has one: a whole document that declares its language. The
+ * messages are plain text today; this is what an HTML part must be wrapped in.
+ */
+export function mailHtmlDocument(title: string, bodyHtml: string): string {
+  const escaped = title.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  return `<!DOCTYPE html><html lang="${MAIL_LANGUAGE}"><head><meta charset="utf-8"><title>${escaped}</title></head><body>${bodyHtml}</body></html>`;
+}
+
 /** Headers and a base64 body, UTF-8; lines starting with a dot are not possible in base64. */
 export function formatMessage(from: string, message: MailMessage): string {
   const domain = /@([^>\s]+)/.exec(from)?.[1] ?? 'registro.invalid';
@@ -116,6 +131,7 @@ export function formatMessage(from: string, message: MailMessage): string {
     `Date: ${new Date().toUTCString()}`,
     `Message-ID: <${randomUUID()}@${domain}>`,
     'MIME-Version: 1.0',
+    `Content-Language: ${MAIL_LANGUAGE}`,
     'Content-Type: text/plain; charset=utf-8',
     'Content-Transfer-Encoding: base64',
     'Auto-Submitted: auto-generated',

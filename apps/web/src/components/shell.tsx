@@ -61,7 +61,7 @@ import {
   useState,
 } from 'react';
 import { api } from '@/lib/api';
-import { ROLE_LABELS } from '@/lib/format';
+import { navCountText, ROLE_LABELS } from '@/lib/format';
 import { forgetPushOnThisDevice } from '@/lib/push-device';
 import type { Capability } from '@/lib/roles';
 import { clearSchoolId } from '@/lib/school';
@@ -97,6 +97,8 @@ interface NavItem {
   href: string;
   label: string;
   count?: number | string;
+  /** What the count counts, singular and plural, read after it («, 3 cose da fare»). */
+  countOf?: readonly [string, string];
   alert?: boolean;
   /** Also current on deeper paths. */
   prefix?: boolean;
@@ -352,7 +354,10 @@ export function Shell({ session, children }: { session: Session; children: React
                   <span>{item.label}</span>
                 </span>
                 {item.count !== undefined ? (
-                  <span className={`count${item.alert ? ' alert' : ''}`}>{item.count}</span>
+                  <span className={`count${item.alert ? ' alert' : ''}`}>
+                    <span aria-hidden="true">{item.count}</span>
+                    <span className="sr-only">{navCountText(item.count, item.countOf)}</span>
+                  </span>
                 ) : null}
               </Link>
             ))}
@@ -477,7 +482,13 @@ function navigation(session: Session, todo: number | null): NavGroup[] {
   if (can.teacher) {
     groups.push({
       items: [
-        { href: '/oggi', label: 'Oggi', ...(todo ? { count: todo, alert: true } : {}) },
+        {
+          href: '/oggi',
+          label: 'Oggi',
+          ...(todo
+            ? { count: todo, countOf: ['cosa da fare', 'cose da fare'] as const, alert: true }
+            : {}),
+        },
         { href: '/agenda', label: 'Agenda' },
         { href: '/comunicazioni', label: 'Comunicazioni', prefix: true },
         { href: '/messaggi', label: 'Messaggi' },
@@ -529,6 +540,7 @@ function navigation(session: Session, todo: number | null): NavGroup[] {
           href: '/segreteria/classi',
           label: 'Classi e cattedre',
           count: session.directory?.classes.length,
+          countOf: ['classe', 'classi'],
         },
         { href: '/segreteria/gruppi', label: 'Gruppi di classe' },
         { href: '/segreteria/orario', label: 'Orario e campanelle' },
