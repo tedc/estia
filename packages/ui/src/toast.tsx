@@ -8,6 +8,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from 'react';
 
@@ -129,14 +130,48 @@ export function ToastArea({
   onClose: () => void;
   onHold: (held: boolean) => void;
 }) {
+  const area = useRef<HTMLDivElement>(null);
+  // Held while the pointer or the focus is on it: two reasons, either keeps the message.
+  const hover = useRef(false);
+  const focus = useRef(false);
+  // Where focus was before it came to «Chiudi il messaggio»: it goes back there when the
+  // message goes, not to the top of the page (WCAG 2.4.3).
+  const from = useRef<HTMLElement | null>(null);
+  const hold = () => onHold(hover.current || focus.current);
+  useEffect(() => {
+    if (toast) return;
+    // The button is gone without a blur event: nothing holds an empty area.
+    if (focus.current && from.current?.isConnected) from.current.focus();
+    hover.current = false;
+    focus.current = false;
+    from.current = null;
+    onHold(false);
+  }, [toast, onHold]);
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: hovering only holds the message.
     <div
+      ref={area}
       className="toast-area"
-      onMouseEnter={() => onHold(true)}
-      onMouseLeave={() => onHold(false)}
-      onFocus={() => onHold(true)}
-      onBlur={() => onHold(false)}
+      onMouseEnter={() => {
+        hover.current = true;
+        hold();
+      }}
+      onMouseLeave={() => {
+        hover.current = false;
+        hold();
+      }}
+      onFocus={(e) => {
+        if (!focus.current && e.relatedTarget instanceof HTMLElement)
+          from.current = area.current?.contains(e.relatedTarget) ? null : e.relatedTarget;
+        focus.current = true;
+        hold();
+      }}
+      onBlur={(e) => {
+        if (e.relatedTarget instanceof Node && area.current?.contains(e.relatedTarget)) return;
+        focus.current = false;
+        from.current = null;
+        hold();
+      }}
     >
       <div className={toast ? `toast${toast.kind === 'error' ? ' error' : ''}` : 'toast-idle'}>
         <p role="status" className="toast-text">

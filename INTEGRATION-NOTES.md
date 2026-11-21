@@ -114,3 +114,48 @@ the form controls and the toast live there, so `apps/verifica`, `apps/supplenze`
 - Caution for the integrator: an earlier e2e run of this worktree, through a shared scratch env
   file that another agent had overwritten, created one invented demo school in the test database
   `registro_test_a11y_register`. That is test data only, but that agent's database has an extra school.
+
+## Review (adversarial, 21/11)
+
+Every «Fatto quando» point of A11Y-5, A11Y-8, A11Y-13 and A11Y-14 was read against the code
+and the e2e. The golden rules are untouched. No table, no migration, no act is deleted or
+overwritten. The one API change is the text of `already_exists`, and its stable code stays.
+The logic stays in the API (the web only maps an error code to a field).
+
+Fixed on this branch:
+
+- **Toast stuck after closing from the keyboard** (`packages/ui/src/toast.tsx`). «Chiudi il
+  messaggio» is removed while it has focus, so no `blur` arrives. The «held» flag stayed on,
+  and the next message that went well never went away. On top of that, focus fell to the top
+  of the page. Now hover and focus are tracked apart, and an empty area holds nothing. Focus
+  goes back to where it came from (the grade cell, say) when the message goes (WCAG 2.4.3).
+- **A refused grade was sent again on blur** (`classi/[id]/voti`). Leaving the cell to reach
+  «Chiudi il messaggio» sent the same refused value again and brought the error back. Now a
+  cell marked `aria-invalid` is not sent on blur until the teacher changes it. Enter still
+  sends it on purpose.
+- e2e `a11y-components.e2e.ts`: the grade test now closes the message from the keyboard. It
+  checks that focus goes back to the cell, that no new alert appears, and that the next
+  success message goes away by itself. Without the toast fix this test fails (checked, both
+  ways). A new test opens the people dialog in its error state at 320 px in the dark theme:
+  no sideways scroll, the close button on screen, axe clean.
+
+Verified by running, not only read:
+
+- `a11y-components.e2e.ts` 10/10 passed. Full web e2e: 94 passed and 4 failed in one run.
+  Rerun alone: `office.e2e.ts` import and `register.e2e.ts` passed, and both `a11y.e2e.ts`
+  tests passed (56.9 s and 9.4 s, close to the 60 s limit under a load of about 80). The
+  failures were timeouts while `next dev` compiled under load (one page was stuck on «Apro il
+  registro…»), not assertions.
+- Tools that share `packages/ui`: verifica 2/2, supplenze alone 2/2, supplenze connected 1/1,
+  orario connected 2/2, orario alone 2/2.
+
+Still open (not blockers, for the cards that follow):
+
+- The dialog background is not `inert`, and `Modal` of React Aria is not used. FocusScope
+  keeps Tab inside, but a screen reader's virtual cursor can still read the page behind.
+  The card lists `inert` as «meglio», not as required.
+- Other segreteria forms still show API errors only in the toast (it now stays until closed).
+- Hidden context text adds a space in Chrome («Scarica (1 kB) : atto …»). It is cosmetic,
+  because the name still starts with the visible words.
+- A new message that arrives while the pointer is already on the toast area is not held
+  until the pointer moves.

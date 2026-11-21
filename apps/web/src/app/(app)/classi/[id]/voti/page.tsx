@@ -351,7 +351,10 @@ export default function ClassGradesPage() {
                                           onInput={() => clearInvalid(`${s.id}|${c.key}`)}
                                           onKeyDown={(e) => void onCellKey(e, s, c)}
                                           onBlur={(e) => {
-                                            if (e.currentTarget.value.trim())
+                                            // A value already refused is not sent again on its
+                                            // way out (to «Chiudi il messaggio», say): only
+                                            // once the teacher changes it.
+                                            if (e.currentTarget.value.trim() && !refused)
                                               void save(s, c, e.currentTarget);
                                           }}
                                         />

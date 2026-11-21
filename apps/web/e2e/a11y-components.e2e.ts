@@ -102,6 +102,33 @@ test.describe('segreteria', () => {
     await expect(taxCode).not.toHaveAttribute('aria-invalid', 'true');
   });
 
+  test('A11Y-8: a 320 px e col tema scuro il campo in errore e il messaggio restano leggibili', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 720 });
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await signInWithPassword(page, demo().secretaryEmail);
+    await expect(page).toHaveURL(/\/segreteria$/);
+    await page.goto('/segreteria/persone');
+    await page.getByRole('button', { name: 'Aggiungi una persona' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Aggiungi una persona' });
+    await dialog.getByLabel('Nome e cognome').fill('Anna Prova');
+    await dialog.getByLabel('Email').fill('anna.prova@example.test');
+    await dialog.getByLabel('Codice fiscale').fill('XXXXXXXXXXXXXXXX');
+    await dialog.getByRole('button', { name: 'Aggiungi', exact: true }).click();
+    await expect(dialog.getByLabel('Codice fiscale')).toHaveAttribute('aria-invalid', 'true');
+    const close = page.getByRole('button', { name: 'Chiudi il messaggio' });
+    await expect(close).toBeVisible();
+    // Nothing wider than the screen: no sideways scrolling at 320 px (WCAG 1.4.10).
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(overflow).toBeLessThanOrEqual(0);
+    const box = await close.boundingBox();
+    expect(box && box.x >= 0 && box.x + box.width <= 320).toBe(true);
+    await expectAccessible(page);
+  });
+
   test('A11Y-8: una classe che esiste già dice quale e segna la sezione', async ({ page }) => {
     await signInWithPassword(page, demo().secretaryEmail);
     await expect(page).toHaveURL(/\/segreteria$/);
@@ -205,8 +232,20 @@ test.describe('docente', () => {
     await page.waitForTimeout(10_000);
     await expect(message).toBeVisible();
     await expectAccessible(page);
-    await page.getByRole('button', { name: 'Chiudi il messaggio' }).click();
+    // From the keyboard: Tab to «Chiudi il messaggio», Invio; focus goes back to the cell.
+    await page.getByRole('button', { name: 'Chiudi il messaggio' }).focus();
+    await page.keyboard.press('Enter');
     await expect(message).toHaveCount(0);
+    await expect(cell).toBeFocused();
+    // Leaving the cell for «Chiudi» did not send the refused grade again.
+    await page.waitForTimeout(1_500);
+    await expect(page.getByRole('alert').filter({ hasText: /.+/ })).toHaveCount(0);
+    // Nothing holds the next message that went well: it goes away by itself.
+    await cell.fill('7');
+    await cell.press('Enter');
+    const done = page.getByRole('status').filter({ hasText: 'Voto 7 registrato' });
+    await expect(done).toBeVisible();
+    await expect(done).toHaveCount(0, { timeout: 8_000 });
   });
 
   test('A11Y-5: la ricerca comandi tiene il focus, dice i risultati e lo restituisce', async ({
