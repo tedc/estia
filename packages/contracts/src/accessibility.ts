@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { DateSchema } from './common';
 
 // Accessibility obligations of the school (A11Y-16, Legge 4/2004 and Linee guida AgID): the
 // statement on form.agid.gov.it, the contact for reports, the reports and their answers.
@@ -52,6 +53,15 @@ export const AccessibilityReportSchema = z.object({
   answeredAt: z.string().nullable(),
   answeredBy: z.string().nullable(),
   answerBy: z.string(),
+  /**
+   * How it came: `register` (the form), `email`, `paper`, `phone` (recorded by the presidenza).
+   * A plain string: clients show a value they do not know as it is.
+   */
+  receivedVia: z.string(),
+  /** When it came (the day, for one recorded afterwards): the 30 days run from it. */
+  receivedAt: z.string(),
+  /** Who recorded it, for one that came outside the register. */
+  recordedBy: z.string().nullable(),
   /** Whole days left to answer; 0 or less once the time is up. Null when answered. */
   daysLeft: z.number().int().nullable(),
 });
@@ -62,3 +72,19 @@ export const AnswerAccessibilityReportSchema = z.object({
   answer: z.string().trim().min(1).max(4000),
 });
 export type AnswerAccessibilityReport = z.infer<typeof AnswerAccessibilityReportSchema>;
+
+/** The ways a report arrives outside the register, recorded afterwards by the presidenza. */
+export const RECORDED_REPORT_CHANNELS = ['email', 'paper', 'phone'] as const;
+
+/**
+ * A report that reached the school by email, letter or phone, recorded by the presidenza (the
+ * hybrid rule): the 30 days run from `receivedOn`, the day it came.
+ */
+export const RecordAccessibilityReportSchema = z.object({
+  body: z.string().max(4000),
+  contactEmail: z.string().max(200).nullish(),
+  page: z.string().max(300).nullish(),
+  receivedVia: z.enum(RECORDED_REPORT_CHANNELS),
+  receivedOn: DateSchema,
+});
+export type RecordAccessibilityReport = z.infer<typeof RecordAccessibilityReportSchema>;

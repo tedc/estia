@@ -431,7 +431,7 @@ test('supplenze: la segreteria segna «firmato sul foglio» e toglie il segno (S
 }) => {
   await signInWithPassword(page, demo().secretaryEmail);
   await expect(page).toHaveURL(/\/segreteria$/);
-  await page.getByRole('link', { name: 'Supplenze' }).click();
+  await page.getByRole('link', { name: 'Supplenze', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Supplenze del giorno' })).toBeVisible();
   // The cover dashboard is the presidenza's: the office does not see it.
   await expect(page.getByRole('heading', { name: 'Ore scoperte' })).toHaveCount(0);

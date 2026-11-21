@@ -154,4 +154,42 @@ describe.skipIf(!HAS_TEST_DATABASE)('accessibility statement and reports', () =>
       answer: 'Grazie: corretto, ora i documenti si aprono con Invio.',
     });
   });
+
+  it('records a report that came by email, with its own 30 days (hybrid)', async () => {
+    const day = new Date(Date.now() - 10 * 86_400_000).toISOString().slice(0, 10);
+    const payload = {
+      body: 'Per email: il PDF della circolare non ha testo leggibile.',
+      contactEmail: 'nonno@example.it',
+      receivedVia: 'email',
+      receivedOn: day,
+    };
+    // The teacher does not record it; the presidenza does, never with a day to come.
+    expect((await s.teacher.client.post('/accessibility-reports', payload)).statusCode).toBe(403);
+    expect(
+      error(
+        await principal.client.post('/accessibility-reports', {
+          ...payload,
+          receivedOn: '2999-01-01',
+        }),
+      ),
+    ).toEqual([400, 'received_on_future']);
+    const recorded = await principal.client.post('/accessibility-reports', payload);
+    expect(recorded.statusCode, recorded.body).toBe(201);
+    const { id } = recorded.json();
+    const row = (await principal.client.get('/accessibility-reports'))
+      .json()
+      .find((r: { id: string }) => r.id === id);
+    expect(row).toMatchObject({
+      receivedVia: 'email',
+      recordedBy: principal.userId,
+      contactEmail: 'nonno@example.it',
+    });
+    expect(row.daysLeft).toBeGreaterThanOrEqual(20);
+    expect(row.daysLeft).toBeLessThanOrEqual(21);
+    const [trace] = await h.owner.db
+      .select()
+      .from(auditLog)
+      .where(and(eq(auditLog.targetId, id), eq(auditLog.action, 'accessibility_report.record')));
+    expect(trace).toMatchObject({ actorKind: 'human', actorId: principal.userId });
+  });
 });

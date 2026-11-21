@@ -9,6 +9,8 @@ import {
   AnswerAccessibilityReportSchema,
   idOf,
   MinistryCodeSchema,
+  type RecordAccessibilityReport,
+  RecordAccessibilityReportSchema,
   type SubmitAccessibilityReport,
   SubmitAccessibilityReportSchema,
   SubmittedAccessibilityReportSchema,
@@ -83,6 +85,15 @@ export class AccessibilityController {
   @ApiOkResponse({ schema: openApiSchema(AccessibilityReportListSchema) })
   reports(@CurrentSchool() ctx: SchoolContext) {
     return this.accessibility.reports(ctx);
+  }
+
+  /** A report that came by email, letter or phone, recorded by the presidenza. */
+  @Post('accessibility-reports')
+  record(
+    @CurrentSchool() ctx: SchoolContext,
+    @Body(new ZodValidationPipe(RecordAccessibilityReportSchema)) body: RecordAccessibilityReport,
+  ) {
+    return this.accessibility.record(ctx, body);
   }
 
   @Post('accessibility-reports/:id/answer')

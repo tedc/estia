@@ -96,6 +96,35 @@ describe.skipIf(!HAS_TEST_DATABASE)('accessibility reports', () => {
     ).toMatch(/row-level security/);
   });
 
+  it('keeps who recorded a report that came by email, and never rewrites how it came', async () => {
+    const recorded = {
+      ...report(),
+      receivedVia: 'email',
+      receivedAt: new Date('2026-11-10T12:00:00Z'),
+      recordedBy: a.teacher.id,
+    };
+    expect(await run((tx) => tx.insert(accessibilityReports).values(recorded))).toBe('no error');
+    // Outside the register without who recorded it, or from the form with a recorder: refused.
+    expect(
+      await run((tx) =>
+        tx.insert(accessibilityReports).values({ ...report(), receivedVia: 'paper' }),
+      ),
+    ).toMatch(/accessibility_reports_received_check/);
+    expect(
+      await run((tx) =>
+        tx.insert(accessibilityReports).values({ ...report(), recordedBy: a.teacher.id }),
+      ),
+    ).toMatch(/accessibility_reports_received_check/);
+    expect(
+      await run((tx) =>
+        tx
+          .update(accessibilityReports)
+          .set({ receivedAt: new Date() })
+          .where(eq(accessibilityReports.id, recorded.id)),
+      ),
+    ).toMatch(/permission denied/);
+  });
+
   it("lets the app set the school's statement and contact", async () => {
     expect(
       await run((tx) =>

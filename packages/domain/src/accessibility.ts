@@ -1,3 +1,5 @@
+import { italianDateOf } from './bookings';
+
 /**
  * Accessibility obligations of a school as a public administration (Legge 4/2004, Linee guida
  * AgID; A11Y-16): every page links the school's accessibility statement, published on
@@ -81,4 +83,83 @@ export function checkAccessibilityReport(input: {
   if (email && !isContactEmail(email)) return { ok: false, reason: 'email_invalid' };
   const page = input.page?.trim() ? input.page.trim().slice(0, 300) : null;
   return { ok: true, value: { body, contactEmail: email, page } };
+}
+
+/**
+ * How a report reached the school (A11Y-16, the hybrid rule): through the register's form, or by
+ * email to the contact, by letter, by phone, and then recorded in the register by the presidenza,
+ * so that every report has its 30 days counted. Values are added, never renamed.
+ */
+export const ACCESSIBILITY_REPORT_CHANNELS = ['register', 'email', 'paper', 'phone'] as const;
+export type AccessibilityReportChannel = (typeof ACCESSIBILITY_REPORT_CHANNELS)[number];
+/** The ways a report arrives outside the register, recorded afterwards by the presidenza. */
+export const RECORDED_REPORT_CHANNELS = ['email', 'paper', 'phone'] as const;
+export type RecordedReportChannel = (typeof RECORDED_REPORT_CHANNELS)[number];
+
+/** How far back a report received elsewhere may be dated: the school year and some. */
+export const RECORDED_REPORT_MAX_AGE_DAYS = 400;
+
+export type RecordedReportCheck =
+  | {
+      ok: true;
+      value: {
+        body: string;
+        contactEmail: string | null;
+        page: string | null;
+        receivedVia: RecordedReportChannel;
+        receivedAt: Date;
+      };
+    }
+  | {
+      ok: false;
+      reason:
+        | 'body_missing'
+        | 'body_too_long'
+        | 'email_invalid'
+        | 'channel_invalid'
+        | 'received_on_invalid'
+        | 'received_on_future'
+        | 'received_on_too_old';
+    };
+
+/**
+ * A report that reached the school by email, letter or phone, as the presidenza records it: the
+ * same text and contact as the form, how it came and the day it came (`YYYY-MM-DD`, Italy). The
+ * 30 days run from that day: its instant is midday UTC of the day, never later than now.
+ */
+export function checkRecordedReport(
+  input: {
+    body: string;
+    contactEmail?: string | null;
+    page?: string | null;
+    receivedVia: string;
+    receivedOn: string;
+  },
+  now: Date,
+): RecordedReportCheck {
+  const report = checkAccessibilityReport(input);
+  if (!report.ok)
+    return {
+      ok: false,
+      reason: report.reason === 'looks_automated' ? 'body_missing' : report.reason,
+    };
+  if (!(RECORDED_REPORT_CHANNELS as readonly string[]).includes(input.receivedVia))
+    return { ok: false, reason: 'channel_invalid' };
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(input.receivedOn))
+    return { ok: false, reason: 'received_on_invalid' };
+  const day = new Date(`${input.receivedOn}T12:00:00Z`);
+  if (Number.isNaN(day.getTime()) || day.toISOString().slice(0, 10) !== input.receivedOn)
+    return { ok: false, reason: 'received_on_invalid' };
+  const today = italianDateOf(now);
+  if (input.receivedOn > today) return { ok: false, reason: 'received_on_future' };
+  if (now.getTime() - day.getTime() > RECORDED_REPORT_MAX_AGE_DAYS * 86_400_000)
+    return { ok: false, reason: 'received_on_too_old' };
+  return {
+    ok: true,
+    value: {
+      ...report.value,
+      receivedVia: input.receivedVia as RecordedReportChannel,
+      receivedAt: day.getTime() > now.getTime() ? now : day,
+    },
+  };
 }

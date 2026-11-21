@@ -4,6 +4,7 @@ import type {
   AccessibilityReport,
   AnswerAccessibilityReport,
   CreatedResponse,
+  RecordAccessibilityReport,
   SubmitAccessibilityReport,
   SubmittedAccessibilityReport,
 } from '@registro/contracts';
@@ -14,9 +15,10 @@ import {
   accessibilityAnswerDue,
   accessibilityDaysLeft,
   checkAccessibilityReport,
+  checkRecordedReport,
   newId,
 } from '@registro/domain';
-import { asc, desc, eq, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, isNull, sql } from 'drizzle-orm';
 import { publicSchool } from '../albo/public.service';
 import { PRESIDENZA_ROLES, requireAnyRole } from '../common/access';
 import { SchoolActions } from '../common/actions';
@@ -31,6 +33,20 @@ const REPORT_PROBLEMS = {
   body_too_long: 'La segnalazione supera i 4000 caratteri: accorciala.',
   email_invalid: 'L’indirizzo email non è valido: correggilo o lascialo vuoto.',
 } as const;
+
+const RECORD_PROBLEMS = {
+  body_missing: REPORT_PROBLEMS.body_missing,
+  body_too_long: REPORT_PROBLEMS.body_too_long,
+  email_invalid: REPORT_PROBLEMS.email_invalid,
+  channel_invalid: 'Scegli come è arrivata la segnalazione: email, lettera o telefono.',
+  received_on_invalid: 'La data di arrivo non è una data valida.',
+  received_on_future: 'La data di arrivo non può essere nel futuro.',
+  received_on_too_old: 'La data di arrivo è di più di un anno fa: controllala.',
+} as const;
+
+/** When a report came: the day recorded for one from outside, else when the form sent it. */
+const receivedAtOf = (r: { receivedAt: Date | null; createdAt: Date }) =>
+  r.receivedAt ?? r.createdAt;
 
 /**
  * The accessibility obligations of the school (A11Y-16, Legge 4/2004): the links every page shows
@@ -89,6 +105,33 @@ export class AccessibilityService {
     });
   }
 
+  /**
+   * A report that reached the school by email, letter or phone (the hybrid rule): the presidenza
+   * records it, with the day it came, so its 30 days are counted like those of the form.
+   */
+  record(ctx: SchoolContext, input: RecordAccessibilityReport): Promise<CreatedResponse> {
+    requireAnyRole(ctx, PRESIDENZA_ROLES);
+    const check = checkRecordedReport(input, new Date());
+    if (!check.ok) throw badRequest(check.reason, RECORD_PROBLEMS[check.reason]);
+    const id = newId('accessibilityReport');
+    return this.actions.write(ctx, async (tx) => {
+      await tx.insert(accessibilityReports).values({
+        id,
+        schoolId: ctx.schoolId,
+        ...check.value,
+        recordedBy: ctx.userId,
+      });
+      return {
+        result: { id },
+        record: {
+          action: 'accessibility_report.record',
+          targetId: id,
+          details: { receivedVia: check.value.receivedVia },
+        },
+      };
+    });
+  }
+
   /** Open reports first, the oldest on top (it has the fewest days left); then the answered. */
   reports(ctx: SchoolContext): Promise<AccessibilityReport[]> {
     requireAnyRole(ctx, PRESIDENZA_ROLES);
@@ -98,7 +141,7 @@ export class AccessibilityService {
         .from(accessibilityReports)
         .orderBy(
           sql`${accessibilityReports.answeredAt} is not null`,
-          asc(accessibilityReports.createdAt),
+          asc(sql`coalesce(${accessibilityReports.receivedAt}, ${accessibilityReports.createdAt})`),
           desc(accessibilityReports.id),
         );
       const now = new Date();
@@ -111,8 +154,11 @@ export class AccessibilityService {
         answer: r.answer,
         answeredAt: r.answeredAt?.toISOString() ?? null,
         answeredBy: r.answeredBy,
-        answerBy: accessibilityAnswerDue(r.createdAt).toISOString(),
-        daysLeft: r.answeredAt ? null : accessibilityDaysLeft(r.createdAt, now),
+        receivedVia: r.receivedVia,
+        receivedAt: receivedAtOf(r).toISOString(),
+        recordedBy: r.recordedBy,
+        answerBy: accessibilityAnswerDue(receivedAtOf(r)).toISOString(),
+        daysLeft: r.answeredAt ? null : accessibilityDaysLeft(receivedAtOf(r), now),
       }));
     });
   }
@@ -135,16 +181,23 @@ export class AccessibilityService {
           'accessibility_report_answered',
           'La segnalazione ha già una risposta: non si riscrive.',
         );
-      await tx
+      // Only while unanswered: of two answers sent together, the second finds no row.
+      const written = await tx
         .update(accessibilityReports)
         .set({ answer: input.answer, answeredAt: new Date(), answeredBy: ctx.userId })
-        .where(eq(accessibilityReports.id, id));
+        .where(and(eq(accessibilityReports.id, id), isNull(accessibilityReports.answeredAt)))
+        .returning({ id: accessibilityReports.id });
+      if (written.length === 0)
+        throw unprocessable(
+          'accessibility_report_answered',
+          'La segnalazione ha già una risposta: non si riscrive.',
+        );
       return {
         result: { id },
         record: {
           action: 'accessibility_report.answer',
           targetId: id,
-          details: { late: accessibilityDaysLeft(report.createdAt, new Date()) < 0 },
+          details: { late: accessibilityDaysLeft(receivedAtOf(report), new Date()) < 0 },
         },
       };
     });

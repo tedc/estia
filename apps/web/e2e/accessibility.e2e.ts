@@ -29,6 +29,18 @@ test('i collegamenti di accessibilità sono su accesso, registro e pagine pubbli
   await expect(page).toHaveURL(/\/accessibilita$/);
   await expect(page.getByRole('heading', { level: 1, name: 'Accessibilità' })).toBeVisible();
   await expectAccessible(page);
+  // The links and the page read as well in the dark theme, and at 320 px (zoom at 400%).
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await expectAccessible(page);
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto('/accedi');
+  await expectLinks(page);
+  await expectAccessible(page);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
+    true,
+  );
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.setViewportSize({ width: 1360, height: 900 });
 
   await page.goto(`/scuole/${ministryCode()}/albo`);
   await expect(page.getByRole('heading', { level: 1, name: 'Albo online' })).toBeVisible();
@@ -96,5 +108,26 @@ test('la presidenza collega la dichiarazione e risponde a una segnalazione (A11Y
   await dialog.getByRole('button', { name: 'Registra la risposta' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Risposta registrata' })).toBeVisible();
   await expect(page.getByText('Risposta data').first()).toBeVisible();
+  await expectAccessible(page);
+
+  // A report that came by email is recorded here, its 30 days counted (the hybrid rule).
+  await page
+    .getByRole('button', {
+      name: 'Registra una segnalazione arrivata per email, lettera o telefono',
+    })
+    .click();
+  const record = page.getByRole('dialog', { name: 'Registra una segnalazione' });
+  await record
+    .getByLabel('Che cosa non ha potuto fare')
+    .fill('Per email: la pagella in PDF non si legge con la sintesi vocale.');
+  await expectAccessible(page);
+  await record.getByRole('button', { name: 'Registra la segnalazione' }).click();
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Segnalazione registrata' }),
+  ).toBeVisible();
+  const row = page.getByRole('listitem').filter({ hasText: 'la pagella in PDF' });
+  await expect(row).toContainText('Ricevuta per email');
+  await expect(row.getByRole('button', { name: /^Rispondi/ })).toBeVisible();
+  await page.emulateMedia({ colorScheme: 'dark' });
   await expectAccessible(page);
 });

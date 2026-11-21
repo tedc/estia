@@ -110,3 +110,74 @@ Fatto.
   `useLoad` (il riconoscimento del messaggio copre il caso).
 - TOOL-3: i link «Apri» degli strumenti non registrati non esistono (la scuola non ha ancora un
   indirizzo); `/segreteria/orario/generatore` con lo strumento resta rinviato.
+
+## Review (revisore avversario, 21/11)
+
+Ho ripreso i quattro «Fatto quando» punto per punto, le regole d'oro, la sicurezza e i test.
+Database `registro_test_a11y_shell` sulla 5433, **ricreato da zero**: le 292 migrazioni (fino a
+0291) si applicano pulite, poi la 0292 nuova. API sulla 3420, web sulla 3421.
+
+### Verificato e a posto
+
+- **A11Y-1**: menu chiuso `inert` + `visibility:hidden` dopo la transizione; aperto prende il focus
+  sulla prima voce, Tab resta dentro (40 Tab e Shift+Tab nell'e2e), Esc e velo lo chiudono e
+  riportano il focus su «Apri il menu»; barra, contenuto e barra delle famiglie `inert` intanto;
+  `scroll-padding` 64 px; `<header>` e `aria-label="Menu del registro"`; sopra 860 px invariato
+  (shell.e2e). Al cambio di pagina il focus va all'h1 nuovo invece che al pulsante: scelta voluta
+  per rispettare A11Y-2 punto 2, la tengo.
+- **A11Y-2**: titolo «‹h1› · ‹classe› | Estia» da `TitleFromHeading`, h1 della cornice in ogni
+  stato (nascosto da `:has()` quando la pagina ha il suo, quindi niente doppio h1 per il lettore),
+  focus all'h1 dopo la navigazione, niente «Riprova» per 401/403/404, 404 ed errore in italiano
+  dentro e fuori `(app)`. Le props `retry` di `error.tsx` esistono davvero in Next 16.4.2
+  (`error-boundary.d.ts`).
+- **A11Y-16**: RLS + test (scuola A/B, fuori da `withTenant`), niente DELETE, UPDATE solo delle
+  colonne della risposta e trigger contro la seconda risposta; parametro della scuola con avviso;
+  scrittura solo presidenza (403 alla segreteria); il POST pubblico passa il CORS perché POST è un
+  metodo «safelisted» (preflight verificato con curl) ed è sotto il limitatore di `/public/`.
+- **TOOL-3**: elenco come dato del registro (`GET /tools`), solo personale, accessi della persona
+  con «Revoca»; gli accessi di uno strumento archiviato non compaiono e i suoi token non valgono più.
+
+### Corretto (commit di revisione)
+
+1. **Regola ibrida mancante in A11Y-16** (AGENTS.md › Convenzioni). La pagina diceva «Le
+   segnalazioni arrivano comunque qui», ma una segnalazione mandata all'email di contatto, per
+   lettera o per telefono non entrava mai nel registro né nel conto dei 30 giorni. Ora la presidenza
+   la registra da `/segreteria/accessibilita` («Registra una segnalazione arrivata per email, lettera
+   o telefono»), `POST accessibility-reports`, con il giorno di arrivo da cui partono i 30 giorni:
+   - dominio `checkRecordedReport` (niente date future, non più di 400 giorni fa, canale noto);
+   - migrazione additiva **0292_a11y_16_received_elsewhere.sql** (`received_via` default
+     `register`, `received_at`, `recorded_by`, con un vincolo: fuori dal registro solo con chi l'ha
+     registrata); le colonne non si aggiornano (permesso negato, testato);
+   - `accessibility_report.record` in `audit_log`; l'elenco ordina e conta dal giorno di arrivo;
+   - test: dominio, db, API e2e (403 al docente, data futura 400, giorni, traccia), web e2e.
+2. **Risposta concorrente**: due «Rispondi» insieme davano un 500 dal trigger; l'UPDATE ora vale
+   solo se `answered_at is null` e il secondo riceve 422 `accessibility_report_answered`.
+3. **e2e fragile per data e ora** (`phone.e2e.ts`): aspettava un link «1ª…» che c'è solo in certi
+   giorni e orari (oggi, sabato, il docente aveva solo la 3ª): ora aspetta la fine del caricamento.
+4. **SUB-7 in `admin.e2e.ts`**: il link «Supplenze» trovava anche «Supplenze di oggi» (già su main);
+   ora `exact: true`.
+5. **`scroll-padding-bottom` di A11Y-1 bloccava un controllo in fondo alla pagina**: sotto 860 px,
+   senza una barra in basso (tutto il personale), «Importa il resoconto» della seduta non si
+   cliccava più (`meeting-connections.e2e.ts`, provato: passa togliendo solo quel valore). Ora il
+   margine in basso vale solo con la barra delle famiglie (`html:has(.tabbar)`), quello in alto
+   resta; `phone.e2e.ts` controlla 64 px con la barra e nessun margine senza.
+6. **e2e di A11Y-16 più larghi**: tema scuro e 320 px (zoom 400%, niente scorrimento orizzontale)
+   su `/accessibilita` e `/accedi`, axe sul dialogo nuovo e sulla pagina della presidenza al buio.
+7. Client generato rigenerato; `docs/api.md` e `docs/compliance/agid-accessibilita.md` aggiornati.
+
+### Ancora aperto o non verificato
+
+- L'indirizzo `https://difensore.agid.gov.it/` della procedura AgID: da qui non c'è rete, non l'ho
+  potuto aprire. Va confermato da una persona.
+- `isFinalErrorMessage` in `apps/web/src/lib/api.ts` riconosce i 403/404 dal **testo** del
+  messaggio (un insieme globale): funziona, ma se un 500 avesse lo stesso testo di un 404 visto
+  prima perderebbe «Riprova». Meglio, col tempo, passare `status` da `useLoad` in tutte le pagine.
+- Gli strumenti (`apps/verifica`, `apps/supplenze`, `apps/orario`) non montano ancora
+  `TitleFromHeading` né i tre collegamenti di accessibilità.
+- Sul telefono i tre collegamenti stanno in fondo al menu a scomparsa: si raggiungono aprendo il menu.
+- Suite e2e intera della web (`next dev`, carico della macchina 70-215): 93 passati, 3 falliti per
+  tempo (famiglia, seduta, studente al telefono); rilanciati da soli passano tutti, la seduta dopo
+  la correzione 5. Non l'ho rilanciata intera dopo la correzione 5.
+- `a11y.e2e.ts` col `next dev` sotto carico supera i 60 s del timeout la prima volta (compila ogni
+  pagina): passa a server caldo (1,3 min con `--timeout`); con `next start` non dovrebbe servire.
+- Numeri delle migrazioni 0290-0292: da rinumerare se un altro ramo li ha già usati.

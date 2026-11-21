@@ -44,6 +44,11 @@ alla norma EN 301 549 e quindi alle WCAG 2.1 livello AA).
   restano dei 30 e scrive la risposta una volta sola (`accessibility_report.answer`); la risposta
   non si riscrive e la segnalazione non si cancella. La risposta va mandata anche a chi ha
   segnalato: oggi la presidenza la scrive a mano all'email indicata (l'invio dal registro è da fare).
+- **Segnalazioni arrivate fuori dal registro** (regola ibrida): una segnalazione arrivata per email
+  all'indirizzo di contatto, per lettera o per telefono la presidenza la registra da
+  `/segreteria/accessibilita` («Registra una segnalazione…», `POST accessibility-reports`) con il
+  giorno di arrivo, da cui partono i 30 giorni; resta con chi l'ha registrata
+  (`received_via`, `received_at`, `recorded_by`; `accessibility_report.record` in `audit_log`).
 
 ## Per le scuole
 

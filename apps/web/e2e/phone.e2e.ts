@@ -16,6 +16,10 @@ test('lo studente vede la sua giornata sul telefono', async ({ page, context }) 
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Ciao Luca');
   await expect(page.getByRole('navigation', { name: 'Sezioni' })).toBeVisible();
   await expectNoSideScroll(page);
+  // The tab bar below never covers the focus (A11Y-1).
+  expect(
+    await page.evaluate(() => getComputedStyle(document.documentElement).scrollPaddingBottom),
+  ).toBe('64px');
   await page
     .getByRole('navigation', { name: 'Sezioni' })
     .getByRole('link', { name: 'Agenda' })
@@ -79,7 +83,9 @@ test('il menu del telefono: chiuso è fuori dal Tab, aperto tiene il focus, Esc 
   await expect(page).toHaveURL(/\/oggi$/);
   // The page's own heading, not the one of the frame while it loads.
   await expect(page.locator('main h1:not([data-fallback])')).toBeVisible();
-  await expect(page.getByRole('link', { name: /^1ª/ })).toBeVisible();
+  // The day's content in full (its hours depend on the weekday and the time: not named here).
+  await expect(page.getByRole('region', { name: 'Da sistemare' })).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: /^Carico/ })).toHaveCount(0);
   // The bar on top is a landmark; the fixed bars never cover the focus.
   await expect(
     page.getByRole('banner').getByRole('button', { name: 'Apri il menu' }),
@@ -88,6 +94,10 @@ test('il menu del telefono: chiuso è fuori dal Tab, aperto tiene il focus, Esc 
     () => getComputedStyle(document.documentElement).scrollPaddingTop,
   );
   expect(padding).toBe('64px');
+  // No bar below for the staff: no padding there (it would push the last controls out of reach).
+  expect(
+    await page.evaluate(() => getComputedStyle(document.documentElement).scrollPaddingBottom),
+  ).toBe('auto');
 
   // From the top of the page: the skip link, the two buttons of the bar, then the content.
   await page.getByRole('link', { name: 'Vai al contenuto' }).focus();

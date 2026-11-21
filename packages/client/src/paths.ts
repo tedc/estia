@@ -37,8 +37,24 @@ export interface Paths {
         answeredAt: string | null;
         answeredBy: string | null;
         answerBy: string;
+        receivedVia: string;
+        receivedAt: string;
+        recordedBy: string | null;
         daysLeft: number | null;
       }>;
+    };
+    post: {
+      operationId: 'AccessibilityController_record';
+      path: Record<string, never>;
+      query: Record<string, never>;
+      body: {
+        body: string;
+        contactEmail?: string | null;
+        page?: string | null;
+        receivedVia: 'email' | 'paper' | 'phone';
+        receivedOn: string;
+      };
+      response: unknown;
     };
   };
   '/accessibility-reports/{id}/answer': {

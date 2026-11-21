@@ -3,6 +3,7 @@ import {
   accessibilityAnswerDue,
   accessibilityDaysLeft,
   checkAccessibilityReport,
+  checkRecordedReport,
   checkStatementUrl,
   isContactEmail,
 } from './accessibility';
@@ -66,6 +67,44 @@ describe('accessibility statement and reports (A11Y-16)', () => {
     expect(checkAccessibilityReport({ body: 'Testo', honeypot: 'http://spam' })).toEqual({
       ok: false,
       reason: 'looks_automated',
+    });
+  });
+});
+
+describe('reports received by email, letter or phone (A11Y-16, hybrid)', () => {
+  const now = new Date('2026-11-21T09:00:00Z');
+  const base = { body: 'Il modulo delle uscite non si legge col lettore.', receivedVia: 'email' };
+
+  it('dates the 30 days from the day the report came, never after now', () => {
+    const past = checkRecordedReport({ ...base, receivedOn: '2026-11-10' }, now);
+    expect(past).toMatchObject({ ok: true, value: { receivedVia: 'email' } });
+    if (past.ok) {
+      expect(past.value.receivedAt.toISOString()).toBe('2026-11-10T12:00:00.000Z');
+      expect(accessibilityDaysLeft(past.value.receivedAt, now)).toBe(20);
+    }
+    const today = checkRecordedReport({ ...base, receivedOn: '2026-11-21' }, now);
+    expect(today.ok && today.value.receivedAt).toEqual(now);
+  });
+
+  it('refuses a day to come, too old, not a day, or an unknown channel', () => {
+    expect(checkRecordedReport({ ...base, receivedOn: '2026-11-22' }, now)).toEqual({
+      ok: false,
+      reason: 'received_on_future',
+    });
+    expect(checkRecordedReport({ ...base, receivedOn: '2025-01-01' }, now)).toEqual({
+      ok: false,
+      reason: 'received_on_too_old',
+    });
+    expect(checkRecordedReport({ ...base, receivedOn: '2026-02-30' }, now)).toEqual({
+      ok: false,
+      reason: 'received_on_invalid',
+    });
+    expect(
+      checkRecordedReport({ ...base, receivedVia: 'register', receivedOn: '2026-11-20' }, now),
+    ).toEqual({ ok: false, reason: 'channel_invalid' });
+    expect(checkRecordedReport({ ...base, body: ' ', receivedOn: '2026-11-20' }, now)).toEqual({
+      ok: false,
+      reason: 'body_missing',
     });
   });
 });

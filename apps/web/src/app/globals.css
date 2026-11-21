@@ -300,6 +300,10 @@ textarea {
   /* The fixed bars never cover what has the focus or a target of a link (A11Y-1, 2.4.11). */
   html {
     scroll-padding-top: 64px;
+  }
+  /* Only under the families' tab bar: elsewhere there is no bar below, and the padding would only
+     push a control near the end of the page out of reach. */
+  html:has(.tabbar) {
     scroll-padding-bottom: 64px;
   }
   .app {

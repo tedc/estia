@@ -20,6 +20,15 @@ export const accessibilityReports = pgTable(
     answer: text('answer'),
     answeredAt: timestamp('answered_at', { withTimezone: true }),
     answeredBy: text('answered_by').references(() => users.id),
+    /**
+     * How it reached the school: `register` (the form) or, recorded afterwards by the presidenza,
+     * `email`, `paper`, `phone` (the hybrid rule). Values are added, never renamed.
+     */
+    receivedVia: text('received_via').notNull().default('register'),
+    /** The day it came, when it came outside the register; the 30 days run from it. */
+    receivedAt: timestamp('received_at', { withTimezone: true }),
+    /** Who recorded a report that came outside the register. */
+    recordedBy: text('recorded_by').references(() => users.id),
   },
   (t) => [
     tenantKey('accessibility_reports', t),
@@ -27,6 +36,10 @@ export const accessibilityReports = pgTable(
     check(
       'accessibility_reports_answer_check',
       sql`(${t.answer} is null and ${t.answeredAt} is null and ${t.answeredBy} is null) or (${t.answer} is not null and length(${t.answer}) between 1 and 4000 and ${t.answeredAt} is not null and ${t.answeredBy} is not null)`,
+    ),
+    check(
+      'accessibility_reports_received_check',
+      sql`(${t.receivedVia} = 'register' and ${t.receivedAt} is null and ${t.recordedBy} is null) or (${t.receivedVia} <> 'register' and ${t.receivedAt} is not null and ${t.recordedBy} is not null)`,
     ),
   ],
 );

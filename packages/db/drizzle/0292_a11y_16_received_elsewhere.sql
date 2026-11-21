@@ -1,0 +1,5 @@
+ALTER TABLE "accessibility_reports" ADD COLUMN "received_via" text DEFAULT 'register' NOT NULL;--> statement-breakpoint
+ALTER TABLE "accessibility_reports" ADD COLUMN "received_at" timestamp with time zone;--> statement-breakpoint
+ALTER TABLE "accessibility_reports" ADD COLUMN "recorded_by" text;--> statement-breakpoint
+ALTER TABLE "accessibility_reports" ADD CONSTRAINT "accessibility_reports_recorded_by_users_id_fk" FOREIGN KEY ("recorded_by") REFERENCES "public"."users"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "accessibility_reports" ADD CONSTRAINT "accessibility_reports_received_check" CHECK (("accessibility_reports"."received_via" = 'register' and "accessibility_reports"."received_at" is null and "accessibility_reports"."recorded_by" is null) or ("accessibility_reports"."received_via" <> 'register' and "accessibility_reports"."received_at" is not null and "accessibility_reports"."recorded_by" is not null));
