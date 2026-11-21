@@ -4266,3 +4266,167 @@ come artefatto `Pagination`: nell'albero l'intestazione è una sola.
 
 Per ripetere il controllo: `docker run --rm -v "$PWD":/data verapdf/cli -f ua1 --format text /data/<file>.pdf`.
 
+
+## 2026-11-20 — Un catalogo solo delle fonti dei documenti, un riempimento solo (DOC-2)
+
+**Decisione.** Le fonti dei campi precompilati sono un catalogo in codice
+(`packages/domain/src/document-sources.ts`, `DOCUMENT_SOURCES`), non una tabella: ogni fonte ha un
+codice stabile `<ambito>.<nome>` (si aggiungono, non si rinominano), l'oggetto a cui appartiene
+(`school`, `teaching`, `class`, `person`, `project`, `trip`), il tipo che restituisce (`text`,
+`number`, `date`, `list`, `table`) e i dati personali che porta (`none`, `staff_names`,
+`student_names`). Un modello di un ambito usa le fonti degli oggetti che raggiunge
+(`SOURCE_SCOPES_OF_TEMPLATE`: una cattedra raggiunge la sua classe e la scuola). Il riempimento è uno
+solo e puro: `fillText` per i testi con `{segnaposto}` e `prefillDefinition` per i modelli di DOC-1;
+il verbale di scrutinio, le dichiarazioni del personale e il programma svolto ci passano senza
+cambiare risultato (i loro segnaposto di oggi, `{className}`, `{name}`, restano come alias dei codici,
+perché le scuole li hanno salvati). L'API legge i dati in `apps/api/src/document-sources/source-reader.ts`
+dentro `withTenant()`, solo sull'oggetto che chi compila può vedere; il dominio riceve i dati già letti.
+
+**Perché.** Due motori di segnaposto diversi e una funzione per documento sarebbero diventati venti.
+Un catalogo in codice si controlla con i test (ogni fonte ha un lettore, ogni codice è valido per un
+modello) e il salvataggio di un modello rifiuta una fonte sconosciuta, di un altro ambito, di un tipo
+che il campo non prende, o con nomi di studenti in un documento che leggono le famiglie.
+
+**Privacy.** Nessuna fonte porta dati sanitari; dei BES solo il numero (`class.plans_count`, che conta e
+non legge i piani); le uniche fonti con nomi di studenti (gli esiti dello scrutinio) non sono offerte
+ai modelli (`inTemplates: false`) e servono solo al verbale.
+
+**Differenza minima.** Il controllo dei segnaposto ora riconosce anche nomi con cifre, `_` e punti:
+un testo di dichiarazione o di verbale con `{a_b}` o `{class.name}`, prima accettato e lasciato com'era,
+ora è rifiutato come segnaposto sconosciuto al salvataggio. Il testo riempito non cambia.
+
+**Da fare.** `class.projects` resta vuoto finché non ci sono i progetti (DOC-12); la distribuzione dei
+livelli della primaria arriva con gli ordini di scuola; le assenze per materia con DOC-10; il rendiconto
+precompilato degli incarichi (COMP-4) può passare dal catalogo con `person.*`.
+
+## 2026-11-21 — I documenti da un modello sono documenti del registro come gli altri (DOC-3)
+
+**Decisione.** Un documento compilato da un modello della scuola è una riga di `school_documents`
+con `kind = 'custom'` (in fondo a `DOCUMENT_KINDS`), non una tabella nuova: ha gli stessi stati
+(bozza, consegnato, restituito, approvato), le stesse versioni solo in aggiunta
+(`document_versions`, con i valori dei campi in `values` e il loro testo in `body`), gli stessi
+allegati (`school_document`) e lo stesso trigger che rende definitivo l'approvato. Porta la
+versione del modello con cui è nato e l'ambito del modello (chiavi esterne composte, quindi non si
+può legare a un'altra versione né a un altro ambito) e l'oggetto dell'ambito in colonne tipate con
+la scuola (`teaching_id` e `class_group_id`, `person_id`, `trip_id`, `body_id` del dipartimento,
+`campus_id`; nessuno per la scuola); uno per modello, oggetto e anno. Ogni documento, anche dei
+quattro tipi di prima, si annulla con motivo, autore e data finché non è approvato: resta visibile
+come annullato, non prende più versioni né cambi di stato, e se ne può aprire uno nuovo.
+
+Chi scrive, chi legge e chi decide viene dalla versione del modello, mai dal codice:
+`filledDocumentRights` (`packages/domain/src/filled-documents.ts`) prende `filledBy`, `visibility`
+e `recipients` e le relazioni che l'API trova nel tenant (`apps/api/src/documents/filled-documents.ts`).
+Scrive chi compila; leggono sempre la presidenza, i destinatari e l'autore; il consiglio di classe
+se la visibilità è `class_council` o `families`; le famiglie della classe solo da approvato e solo
+con `families`. Approva e restituisce la presidenza finché DOC-5 non fa scegliere il percorso alla
+scuola. Il controllo di chi compila sta alla creazione del documento (la precompilazione di DOC-2
+resta un'anteprima sui dati che la persona vede già).
+
+**Perché.** «Si allarga quello che c'è, non si fa un secondo sistema»: un secondo insieme di stati,
+versioni e allegati per i modelli si sarebbe allontanato da quello dei documenti di oggi. Le
+colonne tipate dell'oggetto, invece di un `object_id` generico, tengono le chiavi esterne con la
+scuola (rls e `sameSchool`) e fanno dire al database quale oggetto vuole ogni ambito.
+
+**Compatibilità.** I quattro tipi di prima rispondono come prima: i campi nuovi della risposta
+(`templateId`, `templateVersion`, `scope`, `objectId`, `cancellation`, `values` delle versioni) per
+loro sono nulli. `classGroupId` diventa nullable nel contratto (è nullo solo per un documento
+`custom` di una persona, un'uscita, un dipartimento, un plesso o della scuola); `body` di una versione
+nuova diventa facoltativo nella richiesta, con `values` per `custom`.
+
+**Da fare.** I progetti (`scope_not_available` fino a DOC-12, che aggiunge la sua colonna e allarga
+il vincolo); chi approva scelto dalla scuola (DOC-5); stampa e consegna su carta (DOC-6); le
+famiglie leggono solo documenti con una classe; la schermata sceglie gli oggetti solo per cattedra,
+classe, persona e scuola.
+
+## 2026-11-21 — Consegne dei documenti: una campagna per modello, lo stato si legge dai documenti (DOC-4)
+
+**Decisione.** La segreteria didattica (o la presidenza) chiede un documento con una **campagna di consegna**
+(`delivery_campaigns`): un modello della scuola, chi consegna (`teaching_teachers`: il docente di ogni
+cattedra delle classi scelte, nessuna = tutte quelle a cui il modello si applica; `class_coordinators`;
+`people`: persone scelte; `project_referents` con DOC-12), una scadenza e l'anno. Chi deve consegnare non è
+copiato in una tabella: l'API lo ricava a ogni lettura dalle cattedre (quelle in corso alla scadenza, più quelle
+che hanno già il documento), dai coordinatori e dalle persone, e lo stato di ognuno dal documento del modello
+(uno per modello, oggetto e anno, DOC-3) e dalle consegne su carta (`delivery_paper_records`). La regola è pura
+(`deliveryState` in `packages/domain/src/delivery-campaigns.ts`): consegnato entro la scadenza o in ritardo
+(giorno della consegna in Italia, nel registro prima della carta), restituito, da consegnare, in ritardo; un
+documento annullato è come mai scritto. «Consegna» è quello del documento (`POST /documents/:id/submit`): il
+documento arriva ai destinatari del modello dentro il registro, nessuna email. La scadenza iniziale è quella
+del modello (`yearly`) nel calendario dell'anno (`proposedDeadline`); la scuola la scrive o la cambia per ogni
+campagna, e il cambio va in `audit_log` con prima e dopo. Una campagna cambia solo la scadenza mentre è aperta,
+poi si chiude o si annulla con motivo e resta; la carta registrata conta come consegna, si annulla con motivo.
+
+**Perché.** Una copia di «chi deve» invecchia appena la segreteria cambia una cattedra o un coordinatore, e due
+fonti di verità sullo stato (campagna e documento) si contraddirebbero. Il documento esiste già, con stati e
+versioni: la campagna aggiunge solo la domanda (chi, entro quando), non un secondo flusso. Le scelte della scuola
+(scadenza, classi, persone) sono dati della campagna, non costanti.
+
+**Da fare.** Promemoria e avvisi (DOC-26); referenti dei progetti (DOC-12); stampa e scansione della consegna su
+carta (DOC-6); una fotografia del cruscotto alla chiusura, se la scuola la chiede come atto.
+
+## 2026-11-20 — Le regole di ogni ordine sono un profilo per ordine con la norma accanto (ORD-3)
+
+**Decisione.** `packages/domain/src/school-level-rules.ts` tiene un profilo per ognuno dei sette
+ordini (`LEGAL_SCHOOL_LEVEL_RULES`): anni e anno finale, valutazione (nessuna, giudizi, decimi) con
+la scala, comportamento, esito dell'ultimo anno, anni del credito, sospensione del giudizio, quota di
+frequenza, ore di educazione civica e di orientamento, anni della certificazione delle competenze,
+studenti per accompagnatore. Ogni valore ha la sua norma (`schoolLevelRuleSources`) e `toVerify`
+dove viene da fonti secondarie (ORD-30). La scuola cambia solo sette valori
+(`SCHOOL_LEVEL_CHANGEABLE`: scale dei giudizi e del comportamento, sufficienza, debiti, ore,
+accompagnatori), e solo dove l'ordine li ha, mai sotto il minimo di legge delle ore. Le regole di
+una classe si leggono in tre strati: legge, poi i valori di oggi della riga `schools` (restano il
+predefinito della scuola, solo dove l'ordine ha quel valore), poi la riga di `school_level_rules`
+di quell'ordine. Nell'API la funzione sola è `classRulesOf()` (`apps/api/src/level-rules/level-rules.ts`).
+
+**Perché.** Un comprensivo ha bisogno di valori diversi per la primaria e per la media senza rompere
+le scuole che ci sono già: con i valori di `schools` come strato di mezzo una superiore che non
+cambia nulla legge esattamente le regole di oggi. La tabella è un parametro, non un atto: una riga
+per scuola e ordine riscritta dalla presidenza, ogni cambio in `audit_log`, nessuna cancellazione
+(le colonne vuote tornano al predefinito). Una tabella a parte invece di colonne nuove in `schools`
+perché i valori sono per ordine; i gruppi di `criteria.ts` restano come sono.
+
+**Da verificare (ORD-30).** Tutti i valori di CPIA e adulti (anni, valutazione, nessun voto di
+comportamento, quota del 70% dalle Linee guida del DI 12/3/2015, credito degli adulti, ore di
+educazione civica, certificazione nel primo livello); gli accompagnatori dell'infanzia (CM 291/1992,
+più bassi per i piccoli); la scala «Livello raggiunto / non raggiunto» dell'alfabetizzazione; il
+massimo di 3 materie con debito delle superiori (l'OM 92/2007 lo lascia al collegio: è la scelta
+consueta e il predefinito di `schools`, non un numero di legge).
+
+## 2026-11-21 — I giudizi delle prove di ogni giorno in una tabella a parte (ORD-8)
+
+**Decisione.** Un giudizio di una prova («Distinto») è una riga di `grade_judgements` (`gjd_`),
+non un voto di `grades` con il numero vuoto. Ha il giudizio, il suo posto nella scala (`rank`, 1 il
+migliore) e la lunghezza della scala di quel giorno (`scale_size`). Come si valutano le prove lo
+dicono le regole dell'ordine (ORD-3): `dailyEvaluation` (giudizi o decimi), `dailyJudgementScale`
+(la scala dell'ordine o una lista della scuola; all'inizio i sei giudizi della primaria) e
+`familyDailyJudgements` (la famiglia vede tutti i giudizi, quelli che il docente rende visibili,
+nessuno). In una classe una sola forma: dove le prove hanno i giudizi `POST grades` risponde
+`grades_not_for_this_class`, dove hanno i decimi `POST judgements` risponde
+`judgements_not_for_this_class`. Con i giudizi non c'è media (`averageOfMarks` dà `null`): si
+mostrano l'ultimo giudizio e se è migliore o peggiore del precedente.
+
+**Perché.** `grades.value` è obbligatorio e lo leggono le medie della statistica, del rischio di
+abbandono, dello scrutinio e delle proposte di voto: togliere l'obbligo avrebbe cambiato il tipo di
+`value` nell'API pubblica (`number` → `number | null`) e chiesto un controllo in ogni media. Una
+tabella a parte lascia tutto com'è e rende impossibile, per costruzione, una media dei giudizi.
+Il posto nella scala tiene l'andamento leggibile anche se la scuola cambia la scala più tardi.
+
+**Da verificare (ORD-30).** Che cosa la famiglia deve o può vedere della valutazione in itinere
+secondo l'OM 3/2025 (il predefinito è `chosen`, come i voti di oggi).
+
+## 2026-11-21 — Integrazione: i giudizi seguono le regole dei voti, il dialogo tiene il FocusScope
+
+Dall'integrazione in `integrate-security` dei rami di accessibilità, documenti e ordini.
+
+**Giudizi (ORD-8 con SEC-7).** Un giudizio di una prova è un atto del docente come un voto: si scrive con
+`requireClassRegisterWrite` (chi ha la cattedra o la supplenza del giorno, o la presidenza) e lo annulla chi
+l'ha dato o chi `mayAnnulOthersActs` ammette (la presidenza, l'ufficio a cui la scuola lo permette). Il ramo
+ORD-8, nato prima di SEC-7, lasciava scrivere e annullare anche alla segreteria.
+
+**Dialoghi (A11Y-5 con A11Y-10).** `Dialog` di `packages/ui` tiene `FocusScope contain` di React Aria, che
+già tiene il Tab nel dialogo più interno e salta le parti nascoste; il giro del Tab fatto a mano del ramo
+A11Y-10 non è stato ripreso. Il modulo delle persone tiene l'invito di SEC-2 (nessun campo password) e
+segna sul campo il codice fiscale rifiutato (A11Y-8).
+
+**Migrazioni.** Dopo quelle di sicurezza (0290-0301): accessibilità 0302-0304, documenti 0305-0308 (la 0305
+apre ancora con `ALTER TYPE document_kind ADD VALUE`), ordini 0309-0312. Le istantanee sono rifatte sopra
+lo schema unito, con la catena dei `prevId`; `drizzle-kit generate` non trova differenze.

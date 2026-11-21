@@ -28,30 +28,10 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | [INF-1](tasks/INF-1.md) | Repository remoto e prima esecuzione della CI | umano | — (serve l'umano: account e push) |
 | [INF-2](tasks/INF-2.md) | Contatti per sicurezza e codice di condotta | umano | — (serve l'umano: l'indirizzo) |
 | [INF-3](tasks/INF-3.md) | Estia: revisione identità, testi residui e verifica nome/marchio/dominio | umano | Nome scelto il 19/11; prima identità applicata |
-| [DOC-2](tasks/DOC-2.md) | Campi precompilati: un catalogo solo delle fonti dei dati | media | — |
-| [DOC-3](tasks/DOC-3.md) | Documenti compilati da un modello, per ogni ambito | difficile | — |
-| [DOC-4](tasks/DOC-4.md) | Consegne con scadenza e cruscotto della segreteria didattica | difficile | — |
-| [ORD-3](tasks/ORD-3.md) | Le regole di ogni ordine: profilo per ordine con i valori di legge | difficile | — |
-| [ORD-8](tasks/ORD-8.md) | Giudizi al posto dei voti nelle prove di tutti i giorni | difficile | — |
 | [ORD-9](tasks/ORD-9.md) | Scrutinio con giudizi e comportamento secondo l'ordine | difficile | — |
 | [ORD-10](tasks/ORD-10.md) | Esiti di fine anno per ordine: ammissione, non ammissione, sospensione | difficile | — |
 | [ORD-30](tasks/ORD-30.md) | Verificare le norme di ogni ordine con una scuola vera | umano | — |
-| [A11Y-1](tasks/A11Y-1.md) | Il menu sul telefono: fuori dal Tab quando è chiuso | media | — |
-| [A11Y-2](tasks/A11Y-2.md) | Un titolo per ogni pagina, h1 in ogni stato, 404 in italiano | media | — |
-| [A11Y-3](tasks/A11Y-3.md) | Focus visibile e contrasto dei controlli | facile | — |
-| [A11Y-4](tasks/A11Y-4.md) | Niente scorrimento orizzontale a 320 px | media | — |
-| [A11Y-5](tasks/A11Y-5.md) | Il focus entra e resta nelle finestre e nella ricerca comandi | media | — |
-| [A11Y-6](tasks/A11Y-6.md) | L'appello non cambia ora quando il focus passa | facile | — |
-| [A11Y-8](tasks/A11Y-8.md) | Errori sul campo, messaggi che restano, campi obbligatori segnati | media | — |
-| [A11Y-9](tasks/A11Y-9.md) | Il tabellone dello scrutinio da tastiera e con gli errori | media | — |
-| [A11Y-11](tasks/A11Y-11.md) | I dettagli dei voti e l'agenda leggibili da tutti | media | — |
-| [A11Y-15](tasks/A11Y-15.md) | PDF taggati e con un font Unicode | difficile | — |
-| [A11Y-16](tasks/A11Y-16.md) | Dichiarazione di accessibilità e segnalazioni | media | — |
 | [A11Y-19](tasks/A11Y-19.md) | Prova con lettori di schermo e persone con disabilità | umano | — |
-| [SEC-1](tasks/SEC-1.md) | SPID e CIE legati al codice fiscale, non all'email | difficile | — |
-| [SEC-2](tasks/SEC-2.md) | Nessuna password scelta da un amministratore | media | — |
-| [TOOL-16](tasks/TOOL-16.md) | «Verifica»: con «Solo le lettere» la fila B e la semplificata spostano le lettere (entrambi) | media | — |
-| [TOOL-17](tasks/TOOL-17.md) | Drive: non salvare sopra un file cambiato da un'altra parte (da solo) | media | — |
 
 ## Punti aperti raccolti il 9/11
 
@@ -103,7 +83,6 @@ Dalle schede chiuse fra l'8 e il 9/11. Sui rami card/fup-* il lavoro va integrat
 | [FUP-42](tasks/FUP-42.md) | Monte ore personale: classe mancante, uscite fisse, lettura registrata | media | — |
 | [FUP-43](tasks/FUP-43.md) | La rinuncia ritira dal corso di recupero chi è già iscritto | media | — |
 | [FUP-44](tasks/FUP-44.md) | MAD e convocazioni: un solo flusso con PERS-9 | difficile | — |
-| [FUP-45](tasks/FUP-45.md) | Cancellare i byte dei file quando si cancellano i dati | difficile | — |
 | [FUP-46](tasks/FUP-46.md) | Certificati del personale: annullamento completo | media | — |
 | [FUP-47](tasks/FUP-47.md) | Decreti di assenza: numero di protocollo, rettifica, conteggi | difficile | — |
 | [FUP-48](tasks/FUP-48.md) | Allegati delle domande del personale: dopo la decisione, ufficio, delega scaduta | media | — |
@@ -143,7 +122,6 @@ Dalle schede chiuse fra l'8 e il 9/11. Sui rami card/fup-* il lavoro va integrat
 | ID | Scheda | Livello | Chi |
 |----|--------|---------|-----|
 | [DOC-27](tasks/DOC-27.md) | Cambiare nome, descrizione e dove si applica un modello in uso | difficile | — |
-| [TOOL-3](tasks/TOOL-3.md) | La pagina «Strumenti» del registro | media | — |
 | [TOOL-5](tasks/TOOL-5.md) | «Supplenze» manda proposte di supplenza al registro | difficile | — |
 | [TOOL-6](tasks/TOOL-6.md) | Chi può collegare uno strumento: decidere ruolo per ruolo | umano | — (serve una decisione dell'umano) |
 | [TOOL-7](tasks/TOOL-7.md) | «Verifica» dentro il registro: voti scritti o proposte? | umano | — (serve una decisione dell'umano) |
@@ -223,24 +201,12 @@ Dalle schede chiuse fra l'8 e il 9/11. Sui rami card/fup-* il lavoro va integrat
 | [ORD-29](tasks/ORD-29.md) | Istituto comprensivo: un registro, più ordini | media | — |
 | [ORD-31](tasks/ORD-31.md) | Esame del primo ciclo: voto finale, lode, alunni con PEI o PDP, verbali | difficile | — |
 | [ORD-33](tasks/ORD-33.md) | La schermata dei parametri per ordine di scuola | media | — |
-| [A11Y-7](tasks/A11Y-7.md) | Il focus non si perde dopo le azioni | media | — |
-| [A11Y-10](tasks/A11Y-10.md) | Conferma prima degli atti irreversibili e degli avvisi pagoPA | media | — |
-| [A11Y-12](tasks/A11Y-12.md) | Niente informazioni affidate al solo colore | facile | — |
-| [A11Y-13](tasks/A11Y-13.md) | Nomi accessibili ed etichette coerenti | facile | — |
-| [A11Y-14](tasks/A11Y-14.md) | Messaggi di stato annunciati e modulo MAD | facile | — |
 | [A11Y-17](tasks/A11Y-17.md) | Il controllo automatico copre tutto e fallisce davvero | media | — |
-| [SEC-3](tasks/SEC-3.md) | Limiti ai tentativi di accesso e fiducia nel proxy | difficile | — |
-| [SEC-4](tasks/SEC-4.md) | Secondo fattore per il personale | difficile | — |
-| [SEC-5](tasks/SEC-5.md) | Durata delle sessioni e uscita da tutti i dispositivi | media | — |
-| [SEC-6](tasks/SEC-6.md) | Solo gli endpoint di Better Auth che servono | media | — |
-| [SEC-7](tasks/SEC-7.md) | Gli atti dei docenti e del consiglio non sono della segreteria | difficile | — |
-| [SEC-8](tasks/SEC-8.md) | Nessun oracolo di identità tra scuole | difficile | — |
-| [SEC-9](tasks/SEC-9.md) | Anagrafe e assenze solo a chi serve | media | — |
-| [SEC-10](tasks/SEC-10.md) | Ogni lettura di dati particolari in `audit_log` | media | — |
-| [SEC-11](tasks/SEC-11.md) | Consultare `audit_log` e registrare gli accessi | media | — |
-| [SEC-12](tasks/SEC-12.md) | Il modulo MAD pubblico: file, duplicati, tetti | media | — |
-| [SEC-13](tasks/SEC-13.md) | Intestazioni di sicurezza su web e API | facile | — |
-| [SEC-17](tasks/SEC-17.md) | Configurazione di produzione che fallisce subito | facile | — |
+| [A11Y-20](tasks/A11Y-20.md) | Certificati e decreti anche come pagina del registro | media | — |
+| [A11Y-21](tasks/A11Y-21.md) | Gli strumenti: titolo della pagina e collegamenti di accessibilità | facile | — |
+| [SEC-23](tasks/SEC-23.md) | Avviso per email quando cambia il secondo fattore | media | — |
+| [SEC-24](tasks/SEC-24.md) | Telefono e codici di riserva persi | umano | — |
+| [SEC-25](tasks/SEC-25.md) | Il codice fiscale scritto da una scuola vale nelle altre | umano | — |
 | [SEC-22](tasks/SEC-22.md) | Verifiche fuori dal repository: produzione, intrusione, ACN | umano | — |
 
 ## P2
@@ -286,19 +252,23 @@ Dalle schede chiuse fra l'8 e il 9/11. Sui rami card/fup-* il lavoro va integrat
 | [ORD-26](tasks/ORD-26.md) | Libri di testo per ordine: tetti di spesa e cedole librarie | media | — |
 | [ORD-27](tasks/ORD-27.md) | Disciplina e uscite secondo l'ordine | difficile | — |
 | [ORD-32](tasks/ORD-32.md) | Esame del primo ciclo: i candidati privatisti | media | — |
-| [A11Y-18](tasks/A11Y-18.md) | Stampa con il tema scuro e lingua delle email | facile | — |
-| [SEC-14](tasks/SEC-14.md) | Nessuno timbra né accredita ore per sé | facile | — |
-| [SEC-15](tasks/SEC-15.md) | Trigger di annullamento su `textbook_cap_motivations` | facile | — |
 | [SEC-16](tasks/SEC-16.md) | Strumenti esterni: ambiti, revoca, attribuzione | media | — |
 | [SEC-18](tasks/SEC-18.md) | File: archivi Office veri, storage fuori dal repository | media | — |
 | [SEC-19](tasks/SEC-19.md) | Dipendenze, CI e contenitori | facile | — |
-| [SEC-20](tasks/SEC-20.md) | Uscire revoca le notifiche push del dispositivo | facile | — |
 | [SEC-21](tasks/SEC-21.md) | Esportazione dei dati e tempi di conservazione | difficile | — |
+| [A11Y-22](tasks/A11Y-22.md) | Gli errori sul campo in tutti i moduli della segreteria | facile | — |
+| [SEC-26](tasks/SEC-26.md) | Limite per account sui codici del secondo fattore | media | — |
 
 ## Chiuse
 
 | Voce                                                                                                                                                                                              | Data       |
 |---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|------------|
+| SEC-1..15, SEC-17, SEC-20: identità SPID/CIE per codice fiscale, nessuna password scelta da altri, limiti e blocco degli accessi, secondo fattore per ruolo, sessioni e uscita da tutto, endpoint di Better Auth ridotti, atti dei docenti non della segreteria, nessun oracolo tra scuole, letture e accessi in `audit_log` e `access_log`, MAD con tetti, intestazioni, configurazione di produzione, push revocate all'uscita (migrazioni 0290-0301); restano SEC-16, SEC-18, SEC-19, SEC-21..26 | 2026-11-21 |
+| FUP-45: i file del MAD rimasti senza domanda si cancellano dallo storage (`sweepOrphanMadCurricula`, SEC-12)                                                                                                     | 2026-11-21 |
+| A11Y-1..16, A11Y-18: menu del telefono, titoli e h1, focus e contrasto, 320 px, dialoghi, errori sul campo, registro e tabellone da tastiera, conferme, colore, nomi, stati, PDF/UA con Noto Sans, dichiarazione e segnalazioni (migrazioni 0302-0304), stampa chiara; restano A11Y-17, A11Y-19..22 | 2026-11-21 |
+| TOOL-3: la pagina «Strumenti» del registro (`GET /tools`); TOOL-16: «Solo le lettere» sulla fila B e nella semplificata; TOOL-17: il Drive non scrive sopra un file cambiato altrove; resta la prova con un client Google vero (TOOL-15) | 2026-11-21 |
+| DOC-2: catalogo delle fonti e un riempimento solo; DOC-3: documenti da un modello in `school_documents` (`custom`, 0305-0306); DOC-4: campagne di consegna e cruscotto (0307-0308); restano DOC-5, DOC-6, DOC-12, DOC-26 | 2026-11-21 |
+| ORD-3: regole di ogni ordine con la norma (`school_level_rules`, 0309-0310); ORD-8: giudizi nelle prove di ogni giorno (`grade_judgements`, 0311-0312); restano ORD-9, ORD-30, ORD-33                            | 2026-11-21 |
 | PWA-1: Icone PNG 192/512 per l'installazione                                                                                                                                                      | 2026-10-21 |
 | Monorepo, livelli, RLS, audit, health, PWA                                                                                                                                                        | 2026-10-17 |
 | Modello dati completo del registro core con RLS, atti immutabili, validità dell'anno                                                                                                              | 2026-10-19 |

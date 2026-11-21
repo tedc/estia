@@ -8,6 +8,11 @@ ma 14 gravi, 24 moderati e 17 lievi. 23 criteri su 50 hanno almeno un difetto. L
 raccolte in 19 schede, da `A11Y-1` ad `A11Y-19`. La conformità piena si può dichiarare solo dopo
 quelle schede e dopo la prova con le persone (`A11Y-19`).
 
+**Aggiornamento del 21/11.** Chiuse A11Y-1..16 e A11Y-18 (integrazione del ramo `integrate-security`):
+i difetti G14, M22 e L15 dei PDF sono corretti da A11Y-15 (PDF/UA-1, Noto Sans incorporato, titolo e
+lingua). Restano A11Y-17, A11Y-19 e le schede nuove A11Y-20 (testo di certificati e decreti come
+pagina), A11Y-21 (strumenti) e A11Y-22 (errori sul campo negli altri moduli).
+
 ## 1. Ambito e metodo
 
 Cosa è stato esaminato:
