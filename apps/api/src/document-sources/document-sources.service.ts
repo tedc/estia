@@ -26,7 +26,7 @@ import {
   sourcesUsed,
   type TemplateDefinition,
 } from '@registro/domain';
-import { and, desc, eq, gte, isNull, lte } from 'drizzle-orm';
+import { and, desc, eq, gte, inArray, isNull, lte } from 'drizzle-orm';
 import {
   hasAnyRole,
   isAdmin,
@@ -196,10 +196,11 @@ async function targetOf(
       return { year, on, cls };
     }
     case 'person': {
+      // A member of the personnel: a student or a guardian is not the person of a document.
       const [member] = await tx
         .select({ userId: memberships.userId })
         .from(memberships)
-        .where(eq(memberships.userId, objectId))
+        .where(and(eq(memberships.userId, objectId), inArray(memberships.role, READER_ROLES)))
         .limit(1);
       if (!member) throw notFound('document_object_not_found', 'Persona inesistente.');
       if (objectId !== ctx.userId && !isAdmin(ctx) && !hasAnyRole(ctx, STAFF_ADMIN_ROLES))

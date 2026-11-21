@@ -284,7 +284,7 @@ aggiungono e non si rinominano). L'API le legge dentro `withTenant()` con i perm
 (`apps/api/src/document-sources/source-reader.ts`) e il dominio le mette nei campi in un passo solo
 (`prefillDefinition`, `fillText`); da qui passano anche il verbale di scrutinio, le dichiarazioni del
 personale e il programma svolto. Niente dati sanitari né nomi di studenti nelle fonti offerte ai
-modelli; dei BES solo il numero (`class.plans_count`).
+modelli; dei BES solo il numero (`class.plans_count`: studenti con PEI o PDP, non PFI né PFP).
 
 ### Evidenza di connessione e appello sono distinti
 

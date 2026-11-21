@@ -47,6 +47,9 @@ import { and, asc, eq, gte, inArray, isNull, lte, ne, or } from 'drizzle-orm';
 import { EMPLOYMENT_LABELS, QUALIFICATION_LABELS } from '../staff-records/certificate-pdf';
 import { yearValidity } from '../students/validity';
 
+/** The plans of special needs (BES) whose number `class.plans_count` gives. */
+const SPECIAL_NEEDS_PLANS = ['pei', 'pdp'] as const;
+
 type Teaching = typeof teachings.$inferSelect;
 type ClassRow = typeof classGroups.$inferSelect;
 type YearRow = typeof schoolYears.$inferSelect;
@@ -199,12 +202,17 @@ const READERS: Record<string, Reader> = {
     if (!cls) return null;
     const ids = (await enrolledOn(tx, cls.id, t.on)).map((s) => s.id);
     if (ids.length === 0) return numberValue(0);
-    // Only how many: never who, nor what the plan says.
+    // Only how many: never who, nor what the plan says. Only the special needs (PEI, PDP): a PFI
+    // (every student of a vocational course) or a PFP (a student-athlete) is not one.
     const rows = await tx
       .selectDistinct({ studentId: studentPlans.studentId })
       .from(studentPlans)
       .where(
-        and(inArray(studentPlans.studentId, ids), eq(studentPlans.schoolYearId, cls.schoolYearId)),
+        and(
+          inArray(studentPlans.studentId, ids),
+          eq(studentPlans.schoolYearId, cls.schoolYearId),
+          inArray(studentPlans.kind, SPECIAL_NEEDS_PLANS),
+        ),
       );
     return numberValue(rows.length);
   },

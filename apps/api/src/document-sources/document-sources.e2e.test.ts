@@ -1,4 +1,5 @@
-import { DOCUMENT_SOURCES } from '@registro/domain';
+import { studentPlans } from '@registro/db';
+import { DOCUMENT_SOURCES, newId } from '@registro/domain';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { HAS_TEST_DATABASE, type Harness, startHarness } from '../../test/harness';
 import {
@@ -280,6 +281,57 @@ describe.skipIf(!HAS_TEST_DATABASE)('document sources (DOC-2), end to end', () =
       (await s.otherTeacher.client.post('/document-sources/prefill', { templateId: school })).json()
         .values,
     ).toEqual({ scuola: 'Istituto di prova' });
+  });
+
+  it('counts only the plans of special needs, and a person is only of the personnel', async () => {
+    const body = { templateId: ids.template, objectId: ids.teaching };
+    const count = async () =>
+      (await s.teacher.client.post('/document-sources/prefill', body)).json().values.pdp;
+    // A PFI (every student of a vocational course has one) is not a special need.
+    await h.owner.db.insert(studentPlans).values({
+      id: newId('studentPlan'),
+      schoolId: s.schoolId,
+      studentId: s.studentId,
+      schoolYearId: s.yearId,
+      kind: 'pfi',
+      version: 1,
+      sections: {},
+      authorId: s.teacher.userId,
+    });
+    expect(await count()).toBe(0);
+    await created(
+      s.teacher.client.post(`/students/${s.studentId}/plans`, {
+        kind: 'pdp',
+        schoolYearId: s.yearId,
+        sections: { misure_dispensative: { text: 'Misure inventate' } },
+      }),
+    );
+    expect(await count()).toBe(1);
+
+    const person = await created(
+      s.secretary.post('/document-templates', {
+        name: 'Modello della persona',
+        scope: 'person',
+        definition: {
+          sections: [
+            {
+              key: 'a',
+              title: 'A',
+              fields: [{ key: 'nome', label: 'Nome', type: 'text', source: 'person.name' }],
+            },
+          ],
+        },
+      }),
+    );
+    // The guardian is a member of the school, not of its personnel: no name of the family.
+    expect(
+      error(
+        await principal.client.post('/document-sources/prefill', {
+          templateId: person,
+          objectId: s.parent.userId,
+        }),
+      ),
+    ).toEqual([404, 'document_object_not_found']);
   });
 
   it('another school sees neither the template nor the objects', async () => {
