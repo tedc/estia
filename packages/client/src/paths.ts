@@ -3,6 +3,57 @@
 // Registro API 0.0.0-dev
 
 export interface Paths {
+  '/accessibility': {
+    get: {
+      operationId: 'AccessibilityController_links';
+      path: Record<string, never>;
+      query: Record<string, never>;
+      body: never;
+      response: {
+        school: {
+          name: string;
+          ministryCode: string;
+        };
+        statementUrl: string | null;
+        contactEmail: string | null;
+        responseDays: number;
+        agidProcedureUrl: string;
+      };
+    };
+  };
+  '/accessibility-reports': {
+    get: {
+      operationId: 'AccessibilityController_reports';
+      path: Record<string, never>;
+      query: Record<string, never>;
+      body: never;
+      response: Array<{
+        id: string;
+        createdAt: string;
+        body: string;
+        contactEmail: string | null;
+        page: string | null;
+        answer: string | null;
+        answeredAt: string | null;
+        answeredBy: string | null;
+        answerBy: string;
+        daysLeft: number | null;
+      }>;
+    };
+  };
+  '/accessibility-reports/{id}/answer': {
+    post: {
+      operationId: 'AccessibilityController_answer';
+      path: {
+        id: string;
+      };
+      query: Record<string, never>;
+      body: {
+        answer: string;
+      };
+      response: unknown;
+    };
+  };
   '/albo/deliberations/{id}': {
     post: {
       operationId: 'AlboController_publishDeliberation';
@@ -8068,6 +8119,45 @@ export interface Paths {
       };
     };
   };
+  '/public/schools/{ministryCode}/accessibility': {
+    get: {
+      operationId: 'AccessibilityPublicController_links';
+      path: {
+        ministryCode: string;
+      };
+      query: Record<string, never>;
+      body: never;
+      response: {
+        school: {
+          name: string;
+          ministryCode: string;
+        };
+        statementUrl: string | null;
+        contactEmail: string | null;
+        responseDays: number;
+        agidProcedureUrl: string;
+      };
+    };
+  };
+  '/public/schools/{ministryCode}/accessibility/reports': {
+    post: {
+      operationId: 'AccessibilityPublicController_submit';
+      path: {
+        ministryCode: string;
+      };
+      query: Record<string, never>;
+      body: {
+        body: string;
+        contactEmail?: string | null;
+        page?: string | null;
+        website?: string | null;
+      };
+      response: {
+        id: string;
+        answerBy: string;
+      };
+    };
+  };
   '/public/schools/{ministryCode}/cover-sheet/{code}': {
     get: {
       operationId: 'CoverSheetPublicController_sheet';
@@ -8778,6 +8868,28 @@ export interface Paths {
           fromClass: string;
         }>;
       };
+    };
+  };
+  '/school/accessibility-settings': {
+    get: {
+      operationId: 'AccessibilityController_readSettings';
+      path: Record<string, never>;
+      query: Record<string, never>;
+      body: never;
+      response: {
+        statementUrl: string | null;
+        contactEmail: string | null;
+      };
+    };
+    post: {
+      operationId: 'AccessibilityController_updateSettings';
+      path: Record<string, never>;
+      query: Record<string, never>;
+      body: {
+        statementUrl: string | null;
+        contactEmail: string | null;
+      };
+      response: unknown;
     };
   };
   '/school/albo-settings': {
@@ -15524,6 +15636,30 @@ export interface Paths {
           messages: Array<string>;
         }>;
       };
+    };
+  };
+  '/tools': {
+    get: {
+      operationId: 'ToolsController_list';
+      path: Record<string, never>;
+      query: Record<string, never>;
+      body: never;
+      response: Array<{
+        kind: ('assessment' | 'substitutions' | 'timetable' | (string & {})) | ('other' | (string & {}));
+        name: string;
+        purpose: string;
+        clientId: string | null;
+        openUrl: string | null;
+        scopes: Array<'assessments.read' | 'grade_proposals.write' | 'substitutions.read' | 'substitution_proposals.write' | 'timetable.read' | 'timetable_proposals.write' | (string & {})>;
+        mayConnect: boolean;
+        accesses: Array<{
+          grantId: string;
+          scopes: Array<'assessments.read' | 'grade_proposals.write' | 'substitutions.read' | 'substitution_proposals.write' | 'timetable.read' | 'timetable_proposals.write' | (string & {})>;
+          state: 'live' | 'used' | 'expired' | 'revoked' | (string & {});
+          expiresAt: string | null;
+          lastUsedAt: string | null;
+        }>;
+      }>;
     };
   };
   '/transparency/items': {

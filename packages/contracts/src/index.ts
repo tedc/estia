@@ -1,3 +1,4 @@
+export * from './accessibility';
 export * from './agenda';
 export * from './albo';
 export * from './attachments';
@@ -61,4 +62,5 @@ export * from './textbooks';
 export * from './timetable';
 export * from './timetable-planning';
 export * from './today';
+export * from './tools';
 export * from './trips';

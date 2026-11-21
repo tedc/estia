@@ -3919,3 +3919,22 @@ nell'audit); l'XML di aSc Orari (ORA-7); `/segreteria/orario/generatore` dentro 
 strumento (TOOL-3); un'esportazione che il registro importi anche per compresenze e lezioni
 contemporanee nella stessa classe (oggi «Manda come bozza»).
 
+
+## 20/11/2026 — Collegamenti di accessibilità, segnalazioni e pagina «Strumenti» (A11Y-16, TOOL-3)
+
+**Accessibilità.** I tre collegamenti (dichiarazione, segnalazione, procedura presso AgID) sono un
+solo componente, `apps/web/src/components/accessibility-footer.tsx`, in fondo al menu del registro,
+in fondo a `/accedi` (con un `layout.tsx`, senza toccare la pagina) e in fondo a ogni pagina
+`/scuole/[codice]/*` (un `layout.tsx` della cartella). Su `/accedi` la scuola non è nota: si passa
+da `/accessibilita`, che la trova dal codice meccanografico. La dichiarazione si accetta solo su
+`form.agid.gov.it`; la procedura è il Difensore civico per il digitale (`AGID_PROCEDURE_URL` del
+dominio). Una segnalazione arriva anche senza accesso e senza contatto, come atto di sistema; la
+risposta si scrive una volta (un trigger rifiuta la seconda) e la segnalazione non si cancella.
+I 30 giorni sono della legge, non una scelta della scuola. L'invio della risposta per email è
+rinviato.
+
+**Strumenti.** `GET /tools` dà l'elenco: gli strumenti del repository (nome e scopo nell'API) e
+ogni client che la scuola ha registrato. Lo strumento di un client si riconosce dai permessi
+(`toolKindOf`: tutti dentro `TOOL_SCOPES` di un tipo), senza una colonna nuova; dove si apre viene
+dal primo indirizzo di ritorno senza `/collegato/` (`toolHomeOf`). Gli accessi mostrati sono solo
+quelli attivi della persona; la presidenza vede quelli di tutti in Parametri.

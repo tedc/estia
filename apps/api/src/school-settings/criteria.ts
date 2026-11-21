@@ -1,4 +1,5 @@
 import type {
+  AccessibilitySettings,
   AlboSettings,
   AssessmentPaperSettings,
   AssessmentSettings,
@@ -98,6 +99,7 @@ import {
   checkSportLevels,
   checkStaffAbsenceRules,
   checkStaffCertificatePolicy,
+  checkStatementUrl,
   clockRecordingOf,
   collegialSignaturePolicyOf,
   coverSheetPolicyOf,
@@ -181,6 +183,7 @@ import {
   type FamilyActPolicy,
   type HiringRules,
   type HoursRequirement,
+  isContactEmail,
   isEmergencyPrefix,
   isReturnByDay,
   JUSTIFICATION_MOTIVES,
@@ -2088,5 +2091,40 @@ export async function madPolicyOf(tx: TenantTransaction): Promise<MadPolicy> {
   const school = await schoolOf(tx);
   return school ? MAD.read(school) : { ...DEFAULT_MAD_POLICY };
 }
+
+/**
+ * Accessibility (A11Y-16, Legge 4/2004): the school's statement, published on form.agid.gov.it,
+ * and the address that receives the reports of barriers. Both empty until the presidenza sets
+ * them; every page of the register links them.
+ */
+export const ACCESSIBILITY: CriteriaGroup<AccessibilitySettings> = {
+  action: 'school.accessibility_settings',
+  read: (s) => ({
+    statementUrl: s.accessibilityStatementUrl,
+    contactEmail: s.accessibilityContactEmail,
+  }),
+  write: (i) => {
+    const url = blankToNull(i.statementUrl);
+    const statement = url ? checkStatementUrl(url) : null;
+    return {
+      accessibilityStatementUrl: statement?.ok ? statement.url : null,
+      accessibilityContactEmail: blankToNull(i.contactEmail),
+    };
+  },
+  check: (i) => {
+    const url = blankToNull(i.statementUrl);
+    if (url && !checkStatementUrl(url).ok)
+      throw badRequest(
+        'statement_url_invalid',
+        'La dichiarazione si pubblica su form.agid.gov.it: copia qui il suo indirizzo, con https://.',
+      );
+    const email = blankToNull(i.contactEmail);
+    if (email && !isContactEmail(email))
+      throw badRequest(
+        'contact_email_invalid',
+        'L’indirizzo per le segnalazioni non è un’email valida.',
+      );
+  },
+};
 
 export { schoolOf };

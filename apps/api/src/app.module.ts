@@ -1,6 +1,11 @@
 import { type DynamicModule, Module, type OnApplicationShutdown } from '@nestjs/common';
 import { APP_FILTER } from '@nestjs/core';
 import { createDatabase, type DatabaseHandle } from '@registro/db';
+import {
+  AccessibilityController,
+  AccessibilityPublicController,
+} from './accessibility/accessibility.controller';
+import { AccessibilityService } from './accessibility/accessibility.service';
 import { AgendaController } from './agenda/agenda.controller';
 import { AgendaService } from './agenda/agenda.service';
 import { AlboController } from './albo/albo.controller';
@@ -208,6 +213,8 @@ import { TimetablePlanningService } from './timetable-planning/timetable-plannin
 import { TimetableWishesService } from './timetable-planning/wishes.service';
 import { TodayController } from './today/today.controller';
 import { TodayService } from './today/today.service';
+import { ToolsController } from './tools/tools.controller';
+import { ToolsService } from './tools/tools.service';
 import { TripCommitmentsController } from './trips/trip-commitments.controller';
 import { TripCommitmentsService } from './trips/trip-commitments.service';
 import { TripsController } from './trips/trips.controller';
@@ -303,6 +310,9 @@ export class AppModule implements OnApplicationShutdown {
         AlboController,
         PublicPagesController,
         CoverSheetPublicController,
+        AccessibilityPublicController,
+        AccessibilityController,
+        ToolsController,
         MadPublicController,
         MadController,
         StaffRequestsController,
@@ -381,6 +391,8 @@ export class AppModule implements OnApplicationShutdown {
         TripCommitmentsService,
         CoverService,
         CoverSheetService,
+        AccessibilityService,
+        ToolsService,
         AvailabilityTypesService,
         NoteCategoriesService,
         MessagesService,

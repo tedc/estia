@@ -257,6 +257,28 @@ textarea {
   flex-wrap: wrap;
   align-items: center;
 }
+/* The accessibility links of every page (A11Y-16): the same three, in the same order. */
+.a11y-links ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 0;
+}
+.a11y-links a {
+  color: var(--muted);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.a11y-links a:hover {
+  color: var(--ink);
+}
+.public-foot {
+  padding: 16px 24px 24px;
+  border-top: 1px solid var(--line);
+  font-size: 13.5px;
+  display: flex;
+  justify-content: center;
+}
 .topbar {
   display: none;
 }
@@ -268,22 +290,38 @@ textarea {
 .main:focus {
   outline: none;
 }
+/* The heading the frame gives a page still loading or failed (shell.tsx): gone, also for screen
+   readers, once the page shows its own. */
+.main:has(h1:not([data-fallback])) > h1[data-fallback] {
+  display: none;
+}
 
 @media (max-width: 860px) {
+  /* The fixed bars never cover what has the focus or a target of a link (A11Y-1, 2.4.11). */
+  html {
+    scroll-padding-top: 64px;
+    scroll-padding-bottom: 64px;
+  }
   .app {
     display: block;
   }
+  /* Closed, the drawer is hidden after its transition too (inert in shell.tsx does the same). */
   .side {
     position: fixed;
     inset: 0 auto 0 0;
     width: min(300px, 86vw);
     z-index: 40;
     transform: translateX(-105%);
-    transition: transform 0.18s ease;
+    visibility: hidden;
+    transition:
+      transform 0.18s ease,
+      visibility 0s linear 0.18s;
     box-shadow: var(--shadow);
   }
   .side[data-open="true"] {
     transform: none;
+    visibility: visible;
+    transition: transform 0.18s ease;
   }
   .topbar {
     display: flex;

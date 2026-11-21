@@ -47,20 +47,50 @@ import {
   UsersIcon,
   UsersThreeIcon,
 } from '@phosphor-icons/react';
-import { TodayResponseSchema } from '@registro/contracts';
+import { AccessibilityLinksSchema, TodayResponseSchema } from '@registro/contracts';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  type KeyboardEvent,
+  type ReactNode,
+  type RefObject,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { api } from '@/lib/api';
 import { ROLE_LABELS } from '@/lib/format';
 import type { Capability } from '@/lib/roles';
 import { clearSchoolId } from '@/lib/school';
+import { type AccessibilityLinks, AccessibilityLinksNav } from './accessibility-footer';
 import { BrandMark } from './brand-mark';
+import { pageNameOf } from './page-name';
 import { type Command, useCommands, useOpenPalette } from './palette';
 import type { Session } from './session';
 import { Icon } from './ui';
 
 const METHOD = { password: 'password', spid: 'SPID', cie: 'CIE' } as const;
+
+/** Where the sidebar becomes a drawer: the same width as in globals.css. */
+const PHONE_QUERY = '(max-width: 860px)';
+const FOCUSABLE = 'a[href], button:not([disabled]), input, [tabindex]:not([tabindex="-1"])';
+
+/** Whether the media query matches now, following it as the window changes (zoom included). */
+function useMediaQuery(query: string): boolean {
+  const [matches, setMatches] = useState(
+    () => typeof window !== 'undefined' && window.matchMedia(query).matches,
+  );
+  useEffect(() => {
+    const list = window.matchMedia(query);
+    const update = () => setMatches(list.matches);
+    update();
+    list.addEventListener('change', update);
+    return () => list.removeEventListener('change', update);
+  }, [query]);
+  return matches;
+}
 
 interface NavItem {
   href: string;
@@ -81,8 +111,20 @@ export function Shell({ session, children }: { session: Session; children: React
   const pathname = usePathname();
   const openPalette = useOpenPalette();
   const [drawer, setDrawer] = useState(false);
+  // Below 860 px the menu is a drawer: closed, it leaves the Tab order and the screen reader.
+  const phone = useMediaQuery(PHONE_QUERY);
+  const menuButton = useRef<HTMLButtonElement>(null);
+  const side = useRef<HTMLElement>(null);
   const [todo, setTodo] = useState<number | null>(null);
   const { can, me, school } = session;
+  // The school's accessibility links, at the foot of the menu on every page (A11Y-16).
+  const [accessibility, setAccessibility] = useState<AccessibilityLinks | null>(null);
+  useEffect(() => {
+    session
+      .call('/accessibility', { schema: AccessibilityLinksSchema })
+      .then(setAccessibility)
+      .catch(() => setAccessibility(null));
+  }, [session]);
 
   // The cockpit count in the sidebar: hours to sign and justifications to accept.
   useEffect(() => {
@@ -93,11 +135,56 @@ export function Shell({ session, children }: { session: Session; children: React
       .catch(() => setTodo(null));
   }, [can.teacher, session]);
 
-  // Close the phone menu after moving to another page.
+  // Close the phone menu after moving to another page: the focus then goes to the new page's
+  // heading (A11Y-2), not back to the button.
   // biome-ignore lint/correctness/useExhaustiveDependencies: pathname is the trigger.
   useEffect(() => {
     setDrawer(false);
   }, [pathname]);
+
+  // Opened, the focus goes to the first item of the menu.
+  useEffect(() => {
+    if (!drawer || !phone) return;
+    const first =
+      side.current?.querySelector<HTMLElement>('.nav-item') ??
+      side.current?.querySelector<HTMLElement>(FOCUSABLE);
+    first?.focus();
+  }, [drawer, phone]);
+
+  /** Esc and the scrim close the menu and give the focus back to «Apri il menu». */
+  const restoreFocus = useRef(false);
+  const closeDrawer = useCallback(() => {
+    restoreFocus.current = true;
+    setDrawer(false);
+  }, []);
+  // After the render that lifts `inert` from the bar: an inert button takes no focus.
+  useEffect(() => {
+    if (drawer || !restoreFocus.current) return;
+    restoreFocus.current = false;
+    menuButton.current?.focus();
+  }, [drawer]);
+
+  /** While the phone menu is open, Esc closes it and Tab stays inside. */
+  function onMenuKeyDown(e: KeyboardEvent<HTMLElement>) {
+    if (!drawer || !phone) return;
+    if (e.key === 'Escape') {
+      e.stopPropagation();
+      closeDrawer();
+      return;
+    }
+    if (e.key !== 'Tab' || !side.current) return;
+    const items = [...side.current.querySelectorAll<HTMLElement>(FOCUSABLE)];
+    const first = items[0];
+    const last = items[items.length - 1];
+    if (!first || !last) return;
+    if (e.shiftKey && document.activeElement === first) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && document.activeElement === last) {
+      e.preventDefault();
+      first.focus();
+    }
+  }
 
   const signOut = useCallback(async () => {
     await api('/api/auth/sign-out', { method: 'POST', body: {} }).catch(() => undefined);
@@ -106,6 +193,9 @@ export function Shell({ session, children }: { session: Session; children: React
   }, [router]);
 
   const groups = useMemo(() => navigation(session, todo), [session, todo]);
+  const main = useRef<HTMLElement>(null);
+  const pageName = useMemo(() => pageNameOf(groups, pathname), [groups, pathname]);
+  useFocusAfterNavigation(main, pathname);
   const commands = useMemo<Command[]>(() => {
     const go = (href: string) => () => router.push(href);
     const list: Command[] = groups.flatMap((g) =>
@@ -172,13 +262,16 @@ export function Shell({ session, children }: { session: Session; children: React
     pathname === item.href || (item.prefix && pathname.startsWith(`${item.href}/`));
   const roles = school.effectiveRoles.map((r) => ROLE_LABELS[r] ?? r).join(', ');
 
+  // The drawer open on the phone is modal: the page behind leaves the Tab order meanwhile.
+  const behind = phone && drawer;
   return (
     <div className="app">
       <a className="skip" href="#contenuto">
         Vai al contenuto
       </a>
-      <div className="topbar">
+      <header className="topbar" inert={behind}>
         <button
+          ref={menuButton}
           type="button"
           className="btn ghost icon"
           aria-label="Apri il menu"
@@ -197,16 +290,25 @@ export function Shell({ session, children }: { session: Session; children: React
         >
           <Icon name="search" />
         </button>
-      </div>
-      {drawer ? (
+      </header>
+      {behind ? (
         <button
           type="button"
           className="drawer-scrim"
           aria-label="Chiudi il menu"
-          onClick={() => setDrawer(false)}
+          tabIndex={-1}
+          onClick={closeDrawer}
         />
       ) : null}
-      <aside className="side" id="menu" data-open={drawer}>
+      <aside
+        ref={side}
+        className="side"
+        id="menu"
+        aria-label="Menu del registro"
+        data-open={drawer}
+        inert={phone && !drawer}
+        onKeyDown={onMenuKeyDown}
+      >
         <Link href={groups[0]?.items[0]?.href ?? '/'} className="brand">
           <BrandMark />
           <span>
@@ -270,14 +372,83 @@ export function Shell({ session, children }: { session: Session; children: React
               Esci
             </button>
           </div>
+          <AccessibilityLinksNav links={accessibility} />
+          {can.presidenza && accessibility && !accessibility.statementUrl ? (
+            <Link href="/segreteria/accessibilita" className="callout accent">
+              Manca la dichiarazione di accessibilità: collegala
+            </Link>
+          ) : null}
         </div>
       </aside>
-      <main className="main" id="contenuto" tabIndex={-1}>
+      <main ref={main} className="main" id="contenuto" tabIndex={-1} inert={behind}>
+        {/* Loading, failed or not allowed, every page still says where the reader is (A11Y-2):
+            hidden by globals.css as soon as the page shows an h1 of its own. */}
+        <h1 className="title" data-fallback="">
+          {pageName}
+        </h1>
         {children}
       </main>
-      {can.family && !can.staff ? <FamilyTabbar session={session} pathname={pathname} /> : null}
+      {can.family && !can.staff ? (
+        <FamilyTabbar session={session} pathname={pathname} inert={behind} />
+      ) : null}
     </div>
   );
+}
+
+const realHeading = (main: HTMLElement | null) =>
+  main?.querySelector<HTMLElement>('h1:not([data-fallback])') ?? null;
+
+/**
+ * After a change of page, the focus on the page's own h1 (or on `main` until it comes), as a
+ * screen reader expects (A11Y-2). A field the new page focuses by itself keeps the focus.
+ */
+function useFocusAfterNavigation(main: RefObject<HTMLElement | null>, pathname: string): void {
+  const first = useRef(true);
+  const pending = useRef<{ before: Element | null; until: number } | null>(null);
+
+  const settle = useCallback(() => {
+    const box = main.current;
+    const heading = realHeading(box);
+    const wait = pending.current;
+    if (!box || !wait) return;
+    if (Date.now() > wait.until) {
+      pending.current = null;
+      return;
+    }
+    const active = document.activeElement;
+    // The page moved the focus to one of its own fields: leave it there.
+    if (active && active !== wait.before && active !== box && box.contains(active)) {
+      pending.current = null;
+      return;
+    }
+    if (heading) {
+      if (!heading.hasAttribute('tabindex')) heading.setAttribute('tabindex', '-1');
+      heading.focus();
+      pending.current = null;
+    } else if (active !== box) {
+      box.focus();
+      pending.current = { before: box, until: wait.until };
+    }
+  }, [main]);
+
+  useEffect(() => {
+    const box = main.current;
+    if (!box) return;
+    const observer = new MutationObserver(settle);
+    observer.observe(box, { childList: true, subtree: true });
+    return () => observer.disconnect();
+  }, [main, settle]);
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: pathname is the trigger.
+  useEffect(() => {
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    pending.current = { before: document.activeElement, until: Date.now() + 5000 };
+    const frame = requestAnimationFrame(settle);
+    return () => cancelAnimationFrame(frame);
+  }, [pathname]);
 }
 
 /** The ATA profiles a school may give the day's cover sheet to (SUB-9). */
@@ -328,7 +499,7 @@ function navigation(session: Session, todo: number | null): NavGroup[] {
         { href: '/pfi', label: 'PFI dei tutorati' },
         { href: '/studenti-atleti', label: 'Studenti-atleti' },
         { href: '/documenti', label: 'I miei documenti' },
-        { href: '/strumenti', label: 'Strumenti collegati' },
+        { href: '/strumenti', label: 'Strumenti' },
         { href: '/prenotazioni', label: 'Prenotazioni' },
         { href: '/libri', label: 'Libri di testo' },
         { href: '/competenze', label: 'Competenze' },
@@ -354,7 +525,10 @@ function navigation(session: Session, todo: number | null): NavGroup[] {
         { href: '/segreteria/anno', label: 'Anno e periodi' },
         { href: '/segreteria/calendario', label: 'Calendario' },
         ...(can.presidenza
-          ? [{ href: '/segreteria/parametri', label: 'Parametri della scuola' }]
+          ? [
+              { href: '/segreteria/parametri', label: 'Parametri della scuola' },
+              { href: '/segreteria/accessibilita', label: 'Accessibilità' },
+            ]
           : []),
         // The office marks «firmato sul foglio» there (SUB-7); can.office is register.admin.
         { href: '/segreteria/supplenze', label: 'Supplenze' },
@@ -369,6 +543,8 @@ function navigation(session: Session, todo: number | null): NavGroup[] {
         ...(can.teacher ? [] : [{ href: '/studenti-atleti', label: 'Studenti-atleti' }]),
         ...(can.teacher ? [] : [{ href: '/documenti', label: 'Documenti dei docenti' }]),
         ...(can.teacher ? [] : [{ href: '/uscite', label: 'Uscite e viaggi' }]),
+        // «Orario» and «Supplenze» are of the office and the presidenza too (TOOL-3).
+        ...(can.teacher ? [] : [{ href: '/strumenti', label: 'Strumenti' }]),
         ...(can.teacher
           ? []
           : [
@@ -494,7 +670,15 @@ function navigation(session: Session, todo: number | null): NavGroup[] {
 }
 
 /** On the phone the family area has the five things they open most, at the thumb. */
-function FamilyTabbar({ session, pathname }: { session: Session; pathname: string }) {
+function FamilyTabbar({
+  session,
+  pathname,
+  inert,
+}: {
+  session: Session;
+  pathname: string;
+  inert: boolean;
+}) {
   const match = /^\/famiglia\/([^/]+)/.exec(pathname);
   const sid = match?.[1] ?? session.myStudents[0]?.id;
   if (!sid) return null;
@@ -507,7 +691,7 @@ function FamilyTabbar({ session, pathname }: { session: Session; pathname: strin
     { href: '/comunicazioni', label: 'Avvisi' },
   ];
   return (
-    <nav className="tabbar" aria-label="Sezioni">
+    <nav className="tabbar" aria-label="Sezioni" inert={inert}>
       {items.map((i) => (
         <Link key={i.href} href={i.href} aria-current={pathname === i.href ? 'page' : undefined}>
           {i.label}

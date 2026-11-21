@@ -239,7 +239,7 @@ export default function StudentPage() {
           </Block>
         </div>
 
-        <aside>
+        <aside aria-label="Piani, salute e provvedimenti">
           <Block
             title="PEI e PDP"
             action={

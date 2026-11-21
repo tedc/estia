@@ -130,7 +130,7 @@ export default function FamilyTodayPage() {
         {capitalize(longDate(today))}
         {me.className ? ` · ${me.className}` : ''}
       </p>
-      <h1 className="title" style={{ marginTop: 4 }}>
+      <h1 className="title" style={{ marginTop: 4 }} data-title="Oggi">
         {isSelf ? `Ciao ${me.givenName}` : me.givenName}
         {todayEvents.length > 0 ? (
           <span className="tag amber" style={{ marginLeft: 10, verticalAlign: 'middle' }}>

@@ -192,9 +192,13 @@ export function SessionProvider({ children }: { children: (s: Session) => ReactN
 
   if (error)
     return (
-      <main className="main">
+      <main className="main" id="contenuto">
+        <h1 className="title">Il registro non si apre</h1>
         <p className="callout red" role="alert">
           {error}
+        </p>
+        <p>
+          <a href="/">Torna alla pagina iniziale</a>
         </p>
       </main>
     );
@@ -209,7 +213,8 @@ export function SessionProvider({ children }: { children: (s: Session) => ReactN
             <div key={i} className="bone" style={{ width: `${80 - (i % 3) * 12}%` }} />
           ))}
         </aside>
-        <main className="main">
+        <main className="main" id="contenuto">
+          <h1 className="sr-only">Apro il registro</h1>
           <Loading text="Apro il registro…" />
         </main>
       </div>

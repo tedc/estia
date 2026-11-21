@@ -3,11 +3,11 @@
 import { CheckIcon } from '@phosphor-icons/react';
 import { type GradeProposal, GradeProposalListSchema } from '@registro/contracts';
 import { useState } from 'react';
-import { GrantsBlock } from '@/components/client-grants';
 import { Checkbox } from '@/components/fields';
 import { CancelDialog } from '@/components/register/hours-table';
 import { useSession } from '@/components/session';
 import { useToast } from '@/components/toast';
+import { ToolsBlock } from '@/components/tools-list';
 import { Block, Empty, ErrorNote, GradeChip, Loading, PageHead } from '@/components/ui';
 import { useLoad } from '@/components/use-load';
 import { formatDate } from '@/lib/format';
@@ -15,19 +15,21 @@ import { formatDate } from '@/lib/format';
 const number = (n: number) => n.toLocaleString('it-IT', { maximumFractionDigits: 2 });
 
 /**
- * External tools of the teacher (PRV-2): the grades a tool proposed, to confirm one by one or all
- * together (only then they are grades), and the tools connected with the teacher's access, to
- * revoke. The points are seen here only, by the teacher.
+ * The tools of the school (TOOL-3, PRV-2): every tool with what it is for, where it opens, whether
+ * the school registered it and the person's own access to revoke; below, the grades a tool
+ * proposed, to confirm one by one or all together (only then they are grades). The points are
+ * seen here only, by the teacher.
  */
 export default function ToolsPage() {
+  const { can } = useSession();
   return (
     <>
       <PageHead
-        title="Strumenti collegati"
-        subtitle="Voti proposti dagli strumenti della scuola e accessi che hai dato"
+        title="Strumenti"
+        subtitle="Gli strumenti della scuola, gli accessi che hai dato e le proposte da confermare"
       />
-      <ProposalsBlock />
-      <GrantsBlock />
+      <ToolsBlock />
+      {can.teacher ? <ProposalsBlock /> : null}
     </>
   );
 }

@@ -1,11 +1,13 @@
 'use client';
 
 import { type DependencyList, useCallback, useEffect, useRef, useState } from 'react';
-import { messageOf } from '@/lib/api';
+import { messageOf, statusOf } from '@/lib/api';
 
 export interface Loaded<T> {
   data: T | null;
   error: string | null;
+  /** The HTTP status of the error: a 403 or 404 gets no «Riprova» (`ErrorNote`). */
+  status: number | null;
   loading: boolean;
   /** Loads again, keeping the current data on screen meanwhile. */
   reload: () => Promise<void>;
@@ -15,6 +17,7 @@ export interface Loaded<T> {
 export function useLoad<T>(load: () => Promise<T>, deps: DependencyList): Loaded<T> {
   const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [status, setStatus] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const generation = useRef(0);
   const run = useCallback(
@@ -26,9 +29,11 @@ export function useLoad<T>(load: () => Promise<T>, deps: DependencyList): Loaded
         if (mine !== generation.current) return;
         setData(result);
         setError(null);
+        setStatus(null);
       } catch (e) {
         if (mine !== generation.current) return;
         setError(messageOf(e));
+        setStatus(statusOf(e));
       } finally {
         if (mine === generation.current) setLoading(false);
       }
@@ -39,5 +44,5 @@ export function useLoad<T>(load: () => Promise<T>, deps: DependencyList): Loaded
   useEffect(() => {
     void run();
   }, [run]);
-  return { data, error, loading, reload: run };
+  return { data, error, status, loading, reload: run };
 }

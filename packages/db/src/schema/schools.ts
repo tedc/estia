@@ -506,6 +506,10 @@ export const schools = pgTable(
     coverSheetScope: text('cover_sheet_scope').notNull().default('campus'),
     coverSheetSupervision: boolean('cover_sheet_supervision').notNull().default(false),
     coverSheetPublicLinks: boolean('cover_sheet_public_links').notNull().default(false),
+    // Accessibility (A11Y-16, Legge 4/2004): the school's statement on form.agid.gov.it and the
+    // address that receives the reports of barriers; null until the presidenza sets them.
+    accessibilityStatementUrl: text('accessibility_statement_url'),
+    accessibilityContactEmail: text('accessibility_contact_email'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [

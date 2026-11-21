@@ -535,6 +535,16 @@ test('strumenti: la presidenza registra il compositore, il docente lo collega (P
   await page.waitForURL(/verifiche\.example\.it\/registro\?code=.+&state=xyz/);
   await page.goto('/strumenti');
   await expect(page.getByText('Nessun voto da confermare.')).toBeVisible();
+  // The tool the school registered is in the list, with where it opens (TOOL-3).
+  const tool = page
+    .getByRole('list', { name: 'Strumenti' })
+    .getByRole('listitem')
+    .filter({
+      has: page.getByRole('heading', { name: 'Verifiche' }),
+    });
+  await expect(
+    tool.getByRole('link', { name: 'Apri Verifiche (in una nuova scheda)' }),
+  ).toHaveAttribute('href', 'https://verifiche.example.it/');
   await expectAccessible(page);
 });
 

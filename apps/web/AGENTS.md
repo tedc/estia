@@ -19,7 +19,11 @@ browser con il cookie di sessione. Leggi questo file, poi solo i file della sche
   Negli e2e: `pick(scope, etichetta, valore)`, `fillDate`, `fillTime` di `e2e/fixtures.ts`; una
   `Checkbox` si spunta con `.check({ force: true })` (l'input vero è nascosto sotto il disegno).
 - Testi in italiano semplice; ogni stato vuoto o errore dice cosa fare.
-- Titoli di pagina (`.title`, 26 px, Titillium Web bold); prima la densità d'informazione. Caricamenti
+- Titoli di pagina (`.title`, 26 px, Titillium Web bold); prima la densità d'informazione. L'h1 dà
+  il nome alla scheda del browser (`TitleFromHeading`: «‹h1› · ‹classe o studente› | Estia», con
+  `docTitle` di `PageHead` se il titolo non è testo semplice); in caricamento, errore o senza
+  permesso la cornice mostra l'h1 della voce del menu finché la pagina non ha il suo (`PageState`
+  per farlo nella pagina). Caricamenti
   con `Loading` (skeleton), mai un testo «Carico…» a mano; icone da `@phosphor-icons/react` (nomi
   con `Icon` in fondo, per esempio `CalendarDotsIcon`).
 - Riferimento visivo di ogni schermata: `docs/design/mockup/` (elenco nel README).
@@ -28,27 +32,29 @@ browser con il cookie di sessione. Leggi questo file, poi solo i file della sche
 
 ## Struttura
 
-| Percorso                                                                        | Che cosa                                                                                                                                                                              |
-|---------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `src/app/(app)/layout.tsx`                                                      | sessione, barra laterale per ruolo, palette ⌘K                                                                                                                                        |
-| `src/app/(app)/oggi`                                                            | cruscotto del docente                                                                                                                                                                 |
-| `src/app/(app)/classi/[id]/*`                                                   | registro di classe, una cartella per scheda                                                                                                                                           |
-| `src/app/(app)/studenti/[id]`                                                   | scheda dello studente (personale); `piano` = PEI e PDP                                                                                                                                |
-| `src/app/(app)/comunicazioni`                                                   | elenco, `[id]` con presa visione, `nuova`                                                                                                                                             |
-| `src/app/(app)/agenda` (e `colloqui`, …)                                        | viste del docente su tutte le sue classi                                                                                                                                              |
-| `src/app/(app)/segreteria/*`                                                    | area della segreteria, con circolari, moduli, protocollo, albo, trasparenza, pagamenti, calendario, parametri, gruppi, importa                                                        |
-| `src/app/(app)/organi`, `organi/sedute/[id]`                                    | organi collegiali; la seduta con presenze, verbale e delibere                                                                                                                         |
-| `src/app/(app)/personale`                                                       | sportello del personale (le mie domande, `desiderata` per l'orario); si decide in `/segreteria/personale`                                                                             |
-| `src/app/(app)/supplenze-oggi`                                                  | supplenze del giorno per i collaboratori scolastici (SUB-9), prima il telefono, con «vigilo io» e stampa                                                                              |
-| `src/app/(app)/messaggi`, `uscite`, `recupero`, `pfi`, `documenti`              | messaggi, uscite e viaggi, recupero, PFI, documenti del docente                                                                                                                       |
-| `src/app/(app)/studenti-atleti`                                                 | studenti-atleti con tutor e PFP (riconoscimento della presidenza)                                                                                                                     |
-| `src/app/(app)/statistiche`, `prenotazioni`, `libri`, `competenze`, `notifiche` | statistiche, aule, libri di testo, certificazione, preferenze                                                                                                                         |
-| `src/app/(app)/famiglia/[sid]/*`                                                | area di genitori e studenti, prima il telefono                                                                                                                                        |
-| `src/app/(app)/collega`, `strumenti`                                            | consenso OAuth a uno strumento della scuola; voti proposti da confermare e accessi (PRV-2)                                                                                            |
-| `src/app/scuole/[codice]/albo`, `trasparenza`, `libri`, `mad`, `supplenze`      | pagine pubbliche, senza accesso; `mad` = messe a disposizione, con la conferma dal link dell’email; `supplenze` = foglio del giorno della portineria, dal link con il codice dopo `#` |
-| `src/app/accedi`                                                                | accesso; `sviluppo` = SPID simulato, solo in `next dev`                                                                                                                               |
-| `src/app/scegli-password`                                                       | scelta della password dal link dell’invito (`?token=`)                                                                                                                                |
-| `e2e/`                                                                          | Playwright, scuola di prova (`demo-school.ts`), un file per area                                                                                                                      |
+| Percorso                                                                        | Che cosa                                                                                                                                                                               |
+|---------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `src/app/(app)/layout.tsx`                                                      | sessione, barra laterale per ruolo, palette ⌘K                                                                                                                                         |
+| `src/app/(app)/oggi`                                                            | cruscotto del docente                                                                                                                                                                  |
+| `src/app/(app)/classi/[id]/*`                                                   | registro di classe, una cartella per scheda                                                                                                                                            |
+| `src/app/(app)/studenti/[id]`                                                   | scheda dello studente (personale); `piano` = PEI e PDP                                                                                                                                 |
+| `src/app/(app)/comunicazioni`                                                   | elenco, `[id]` con presa visione, `nuova`                                                                                                                                              |
+| `src/app/(app)/agenda` (e `colloqui`, …)                                        | viste del docente su tutte le sue classi                                                                                                                                               |
+| `src/app/(app)/segreteria/*`                                                    | area della segreteria, con circolari, moduli, protocollo, albo, trasparenza, pagamenti, calendario, parametri, gruppi, importa                                                         |
+| `src/app/(app)/organi`, `organi/sedute/[id]`                                    | organi collegiali; la seduta con presenze, verbale e delibere                                                                                                                          |
+| `src/app/(app)/personale`                                                       | sportello del personale (le mie domande, `desiderata` per l'orario); si decide in `/segreteria/personale`                                                                              |
+| `src/app/(app)/supplenze-oggi`                                                  | supplenze del giorno per i collaboratori scolastici (SUB-9), prima il telefono, con «vigilo io» e stampa                                                                               |
+| `src/app/(app)/messaggi`, `uscite`, `recupero`, `pfi`, `documenti`              | messaggi, uscite e viaggi, recupero, PFI, documenti del docente                                                                                                                        |
+| `src/app/(app)/studenti-atleti`                                                 | studenti-atleti con tutor e PFP (riconoscimento della presidenza)                                                                                                                      |
+| `src/app/(app)/statistiche`, `prenotazioni`, `libri`, `competenze`, `notifiche` | statistiche, aule, libri di testo, certificazione, preferenze                                                                                                                          |
+| `src/app/(app)/famiglia/[sid]/*`                                                | area di genitori e studenti, prima il telefono                                                                                                                                         |
+| `src/app/(app)/collega`, `strumenti`                                            | consenso OAuth a uno strumento della scuola; gli strumenti della scuola da `GET /tools` (TOOL-3), poi i voti proposti da confermare (PRV-2)                                            |
+| `src/app/scuole/[codice]/albo`, `trasparenza`, `libri`, `mad`, `supplenze`      | pagine pubbliche, senza accesso; `mad` = messe a disposizione, con la conferma dal link dell’email; `supplenze` = foglio del giorno della portineria, dal link con il codice dopo `#`  |
+| `src/app/scuole/[codice]/accessibilita`, `src/app/accessibilita`                | dichiarazione e segnalazioni di accessibilità (A11Y-16); il piede con i tre collegamenti è `src/components/accessibility-footer.tsx`, in ogni pagina pubblica, su `/accedi` e nel menu |
+| `src/app/(app)/segreteria/accessibilita`                                        | la presidenza imposta la dichiarazione e risponde alle segnalazioni entro 30 giorni                                                                                                    |
+| `src/app/accedi`                                                                | accesso; `sviluppo` = SPID simulato, solo in `next dev`                                                                                                                                |
+| `src/app/scegli-password`                                                       | scelta della password dal link dell’invito (`?token=`)                                                                                                                                 |
+| `e2e/`                                                                          | Playwright, scuola di prova (`demo-school.ts`), un file per area                                                                                                                       |
 
 ## Come si chiama l'API
 
@@ -71,7 +77,7 @@ volta; dopo una modifica di questi elenchi chiama `reload()` della sessione.
 
 | File                                      | Componenti                                                                                                               |
 |-------------------------------------------|--------------------------------------------------------------------------------------------------------------------------|
-| `src/components/ui.tsx`                   | `PageHead`, `Block`, `Empty`, `ErrorNote`, `Dialog` (da `packages/ui`), `GradeChip`, …                                   |
+| `src/components/ui.tsx`                   | `PageHead`, `PageState`, `Block`, `Empty`, `ErrorNote`, `Dialog` (da `packages/ui`), …                                   |
 | `src/components/fields.tsx`               | `SelectField`, `DateField`, `TimeField`, `Checkbox` (da `packages/ui`)                                                   |
 | `src/components/register/*`               | ore del giorno, appello, annotazioni, `NoteDialog`, `CancelDialog`                                                       |
 | `src/components/agenda-week.tsx`          | settimana con verifiche e compiti                                                                                        |

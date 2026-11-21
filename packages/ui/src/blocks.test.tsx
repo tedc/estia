@@ -1,7 +1,17 @@
 import { readFileSync } from 'node:fs';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { Block, Empty, ErrorNote, Loading, Segmented, Stepper } from './blocks';
+import {
+  Block,
+  documentTitle,
+  Empty,
+  ErrorNote,
+  Loading,
+  PageHead,
+  PageState,
+  Segmented,
+  Stepper,
+} from './blocks';
 import { Checkbox, SelectField } from './fields';
 import { messageOf } from './toast';
 
@@ -25,6 +35,56 @@ describe('blocks', () => {
     const loading = renderToStaticMarkup(<Loading text="Apro il file…" />);
     expect(loading).toContain('role="status"');
     expect(loading).toContain('Apro il file…');
+  });
+
+  it('names the browser tab after the heading and its context (A11Y-2)', () => {
+    expect(documentTitle(['Voti', '4ª B'], 'Estia')).toBe('Voti · 4ª B | Estia');
+    expect(documentTitle(['  Albo\n online ', null, undefined], 'Estia')).toBe(
+      'Albo online | Estia',
+    );
+    expect(documentTitle(['4ª B', '4ª B'], 'Estia')).toBe('4ª B | Estia');
+    expect(documentTitle([], 'Orario')).toBe('Orario');
+    expect(renderToStaticMarkup(<PageHead title={<b>Voti</b>} docTitle="Voti" />)).toContain(
+      '<h1 class="title" data-title="Voti"><b>Voti</b></h1>',
+    );
+  });
+
+  it('offers «Riprova» only when trying again may help (A11Y-2)', () => {
+    const retry = () => {};
+    expect(renderToStaticMarkup(<ErrorNote error="Rete assente" retry={retry} />)).toContain(
+      'Riprova',
+    );
+    for (const status of [401, 403, 404])
+      expect(
+        renderToStaticMarkup(<ErrorNote error="Non puoi" status={status} retry={retry} />),
+      ).not.toContain('Riprova');
+    expect(renderToStaticMarkup(<ErrorNote error="Errore" status={500} retry={retry} />)).toContain(
+      'Riprova',
+    );
+  });
+
+  it('keeps the h1 of the page in every state (A11Y-2)', () => {
+    const h1 = '<h1 class="title">Strumenti</h1>';
+    const loading = renderToStaticMarkup(<PageState title="Strumenti" loading />);
+    expect(loading).toContain(h1);
+    expect(loading).toContain('role="status"');
+    const failed = renderToStaticMarkup(
+      <PageState title="Strumenti" error="Non hai il permesso." status={403} retry={() => {}} />,
+    );
+    expect(failed).toContain(h1);
+    expect(failed).toContain('role="alert"');
+    expect(failed).not.toContain('Riprova');
+    const empty = renderToStaticMarkup(
+      <PageState title="Strumenti" empty={{ title: 'Nessuno strumento.' }}>
+        <p>elenco</p>
+      </PageState>,
+    );
+    expect(empty).toContain(h1);
+    expect(empty).toContain('Nessuno strumento.');
+    expect(empty).not.toContain('elenco');
+    expect(renderToStaticMarkup(<PageState title="Strumenti">elenco</PageState>)).toContain(
+      'elenco',
+    );
   });
 
   it('groups pressed buttons under a legend', () => {

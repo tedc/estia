@@ -60,3 +60,75 @@ test('senza codice la pagina della portineria spiega cosa fare (SUB-9)', async (
   await expectNoSideScroll(page);
   await expectAccessible(page);
 });
+
+/** Where the focus is: inside the menu, the content or elsewhere. */
+async function focusPlace(page: Page) {
+  return page.evaluate(() => {
+    const el = document.activeElement;
+    if (!el || el === document.body) return 'body';
+    if (el.closest('#menu')) return 'menu';
+    if (el.closest('#contenuto')) return 'content';
+    return 'other';
+  });
+}
+
+test('il menu del telefono: chiuso è fuori dal Tab, aperto tiene il focus, Esc lo chiude (A11Y-1)', async ({
+  page,
+}) => {
+  await signInWithPassword(page, demo().teacherEmail);
+  await expect(page).toHaveURL(/\/oggi$/);
+  // The page's own heading, not the one of the frame while it loads.
+  await expect(page.locator('main h1:not([data-fallback])')).toBeVisible();
+  await expect(page.getByRole('link', { name: /^1ª/ })).toBeVisible();
+  // The bar on top is a landmark; the fixed bars never cover the focus.
+  await expect(
+    page.getByRole('banner').getByRole('button', { name: 'Apri il menu' }),
+  ).toBeVisible();
+  const padding = await page.evaluate(
+    () => getComputedStyle(document.documentElement).scrollPaddingTop,
+  );
+  expect(padding).toBe('64px');
+
+  // From the top of the page: the skip link, the two buttons of the bar, then the content.
+  await page.getByRole('link', { name: 'Vai al contenuto' }).focus();
+  const places: string[] = [];
+  for (let i = 0; i < 4; i++) {
+    await page.keyboard.press('Tab');
+    places.push(await focusPlace(page));
+  }
+  expect(places).not.toContain('menu');
+  expect(places).toContain('content');
+
+  // Opened, the menu takes the focus on its first item and keeps it.
+  const open = page.getByRole('button', { name: 'Apri il menu' });
+  await open.click();
+  const menu = page.getByRole('complementary', { name: 'Menu del registro' });
+  await expect(menu).toBeVisible();
+  await expect(menu.getByRole('link', { name: 'Oggi' })).toBeFocused();
+  for (let i = 0; i < 40; i++) {
+    await page.keyboard.press('Tab');
+    expect(await focusPlace(page)).toBe('menu');
+  }
+  await page.keyboard.press('Shift+Tab');
+  expect(await focusPlace(page)).toBe('menu');
+  await expectAccessible(page);
+
+  // Esc closes it and gives the focus back to the button.
+  await page.keyboard.press('Escape');
+  await expect(open).toBeFocused();
+  await expect(open).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.getByRole('complementary', { name: 'Menu del registro' })).toHaveCount(0);
+
+  // The scrim closes it too; a page change closes it and the focus goes to the new h1 (A11Y-2).
+  await open.click();
+  await page
+    .getByRole('button', { name: 'Chiudi il menu' })
+    .click({ position: { x: 370, y: 400 } });
+  await expect(open).toBeFocused();
+  await open.click();
+  await menu.getByRole('link', { name: 'Agenda', exact: true }).click();
+  await expect(page).toHaveURL(/\/agenda$/);
+  await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
+  await expect(open).toHaveAttribute('aria-expanded', 'false');
+  await expectAccessible(page);
+});
