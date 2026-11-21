@@ -46,3 +46,21 @@ END;
 $$;--> statement-breakpoint
 CREATE TRIGGER guard_document_template BEFORE INSERT ON school_documents
 FOR EACH ROW EXECUTE FUNCTION registro_guard_document_template();
+--> statement-breakpoint
+
+-- A cancelled document takes no new file and no file is withdrawn from it: the API refuses it
+-- too, this is the same rule for any other client of the database.
+CREATE FUNCTION registro_guard_cancelled_document_files() RETURNS trigger
+LANGUAGE plpgsql AS $$
+BEGIN
+  IF NEW.owner_kind::text = 'school_document' AND EXISTS (
+       SELECT 1 FROM school_documents d
+       WHERE d.id = NEW.owner_id AND d.school_id = NEW.school_id AND d.cancelled_at IS NOT NULL)
+  THEN
+    RAISE EXCEPTION 'document cancelled' USING ERRCODE = 'check_violation';
+  END IF;
+  RETURN NEW;
+END;
+$$;--> statement-breakpoint
+CREATE TRIGGER guard_cancelled_document_files BEFORE INSERT OR UPDATE ON attachments
+FOR EACH ROW EXECUTE FUNCTION registro_guard_cancelled_document_files();

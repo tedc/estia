@@ -10,6 +10,7 @@ import {
   type TestDatabases,
 } from '../test/database';
 import {
+  attachments,
   auditLog,
   documentTemplates,
   documentTemplateVersions,
@@ -333,6 +334,23 @@ describe.skipIf(!HAS_TEST_DATABASE)('row-level security: documents filled from a
     expect(
       await inA((tx) =>
         tx.update(schoolDocuments).set({ status: 'submitted' }).where(eq(schoolDocuments.id, id)),
+      ),
+    ).toMatch(/document cancelled/);
+    // Nor a new file: the same rule as the API, for any client of the database.
+    expect(
+      await inA((tx) =>
+        tx.insert(attachments).values({
+          id: newId('attachment'),
+          schoolId: a.school.id,
+          ownerKind: 'school_document',
+          ownerId: id,
+          filename: 'relazione.pdf',
+          contentType: 'application/pdf',
+          sizeBytes: 10,
+          sha256: 'a'.repeat(64),
+          storageKey: `doc3/${id.toLowerCase()}`,
+          uploadedBy: a.teacher.id,
+        }),
       ),
     ).toMatch(/document cancelled/);
     expect(await inA((tx) => tx.insert(schoolDocuments).values(doc()))).toBe('no error');
