@@ -129,3 +129,51 @@ Most of the code now lives in `packages/ui/src/styles/controls.css`, so the tool
 - `apps/web/src/app/(app)/oggi/page.tsx` also draws a `.heat` strip (per class, decorative, `aria-hidden`). It now gets
   the new heights too: any event is a full bar.
 - The audit's other A11Y cards are not part of this group.
+
+## Review
+
+Adversarial review of the «style» group. I read the four cards' «Fatto quando», then the whole staged diff.
+
+The cards, point by point:
+
+- **A11Y-3.** All five points are in `packages/ui/src/styles/controls.css`, so the tools get them too.
+  1. The `:where()` filter on `.field input`.
+  2. `--control-border` in the ui tokens, in the web, and in the supplenze and verifica themes. In each one it is at least 3:1 on `--bg` and `--surface`, light and dark. Unit tests and e2e both check this.
+  3. The focus outlines on option, palette option, box and calendar day; the palette input has its outline back.
+  4. `label.btn:has(> input:focus-visible)`. `ScanUpload` in `collegial-signatures.tsx` is a `label.btn` with the input as a direct child, so the rule matches.
+  5. Date segments of at least 24×24 px.
+- **A11Y-4.**
+  1. The column is `minmax(0,1fr)`, and the `.form-row` children shrink.
+  2. `SelectValue` shows only `selectedText`. The `ListBoxItem` sets `textValue={item.label}`, so the hint is left out.
+  3. The orario tables are inside `Scroll`; the scrutinio table already was.
+  4. The day strip shrinks.
+  5. The e2e covers the five pages × 2 themes.
+- **A11Y-12.** Done:
+  1. The limit state in words. The status and minutes still come from the API.
+  2. The strip by height, with a legend and a text that counts only the 30 days shown.
+  3. The tick and bar on «Presente», and the accent bar on `.tabs`.
+  4. «(oggi)» with `aria-current`.
+  5. The menu counts in words.
+- **A11Y-18.** Done:
+  1. `@media print` re-declares the light `:root` with `color-scheme: light`; a test keeps it equal to the light block.
+  2. The dark-print e2e.
+  3. The `Content-Language: it` header and `mailHtmlDocument()`.
+
+Golden rules: no tables, migrations, enums, endpoints or authorization changes. RLS, acts, tenancy and the migration rules are not affected. No school choice is hardcoded: the absence thresholds stay on the API side.
+
+What I fixed (commit `fix(tool-kit,web): …`):
+
+- `packages/tool-kit/src/frame.css`: the current page in the menu of every tool (`.tool-nav a[aria-current="page"]`) was shown only by tint (accent-soft background, accent-ink text). It now also has an inset accent bar, as `.tabs` has in the web and orario. The guard is the new `packages/tool-kit/src/frame.test.ts`.
+- `apps/web/src/app/screens.css`: the two `.heat` rules are now one.
+
+Checked and left as they are:
+
+- Verifica's pressed `.tabs` already change their border from transparent to accent, which is a cue besides colour. Supplenze fills the pressed tab with the accent colour, a strong luminance change. The web's mobile `.tabbar` current item is also bold.
+- The `.heat` strip on `/oggi` is decorative (`aria-hidden`). It now draws a 4 px grey tick or a full red bar.
+
+Still open or unverified:
+
+- `admin.e2e.ts:429` (SUB-7, `exact: true`) also fails on main and is outside this group.
+- The «Presente» assertion runs only if the demo has a pressed «Presente».
+- 200% zoom was not tested on its own. It is a 640 px viewport, and the 320 px test (400%) covers the worse case.
+- `mailHtmlDocument()` is not used yet, because there is no HTML part today.

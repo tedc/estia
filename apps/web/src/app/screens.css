@@ -463,15 +463,13 @@
 }
 
 /* Attendance heat strip */
+/* Not by tint alone (WCAG 1.4.1): a day with nothing is a low grey tick, an absence a full red
+   bar, a late entry or early exit an amber bar half as tall (the legend under the roll call). */
 .heat {
   display: inline-grid;
   grid-auto-flow: column;
   grid-auto-columns: 3px;
   gap: 1px;
-}
-/* Not by tint alone (WCAG 1.4.1): a day with nothing is a low grey tick, an absence a full red
-   bar, a late entry or early exit an amber bar half as tall (the legend under the roll call). */
-.heat {
   align-items: end;
   height: 16px;
 }
