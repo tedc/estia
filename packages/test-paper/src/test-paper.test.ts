@@ -201,6 +201,10 @@ describe('versions', () => {
       },
     );
 
+    it('does not ask for the texts of the letters', () => {
+      expect(problemsOf(lettersPaper())).toEqual([]);
+    });
+
     it('gives the points for the answer on the board in row B and in the simplified one', () => {
       const paper = lettersPaper();
       for (const v of versions) {
