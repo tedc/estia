@@ -398,6 +398,13 @@ export const schools = pgTable(
     madDeclaration: text('mad_declaration'),
     madProtocolClassCode: text('mad_protocol_class_code').notNull().default('VII.1'),
     madRegistrarId: text('mad_registrar_id'),
+    // Daily caps of the public MAD form (SEC-12), Italian day: offers submitted, kilobytes of
+    // curricula uploaded, automatic protocol entries; the size of one curriculum in kilobytes
+    // (never above ATTACHMENT_MAX_BYTES). Beyond a cap the form refuses and the office is told.
+    madDailySubmissions: integer('mad_daily_submissions').notNull().default(100),
+    madDailyUploadKb: integer('mad_daily_upload_kb').notNull().default(204800),
+    madDailyProtocolEntries: integer('mad_daily_protocol_entries').notNull().default(100),
+    madCurriculumMaxKb: integer('mad_curriculum_max_kb').notNull().default(5120),
     // External tools of the school (PRV-2): minutes an access token lasts, and whether the points
     // of a grade proposal are kept for the teacher and the presidenza (never for families).
     clientTokenMinutes: smallint('client_token_minutes').notNull().default(480),
@@ -662,6 +669,10 @@ export const schools = pgTable(
     check(
       'schools_mad_check',
       sql`${t.madRetentionMonths} between 1 and 120 and ${t.madConfirmHours} between 1 and 720 and ${t.madResponseHours} between 1 and 720 and ${t.madOrder} in ('received', 'family_name')`,
+    ),
+    check(
+      'schools_mad_limits_check',
+      sql`${t.madDailySubmissions} between 1 and 10000 and ${t.madDailyUploadKb} between 16 and 10000000 and ${t.madDailyProtocolEntries} between 1 and 10000 and ${t.madCurriculumMaxKb} between 16 and 51200`,
     ),
     check(
       'schools_risk_check',

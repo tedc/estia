@@ -436,6 +436,11 @@ export const NOTIFICATION_KINDS = [
    * school chose (the secretary at first); the user id only, never the address of the attempts.
    */
   'sign_in_lockout',
+  /**
+   * The public MAD form reached one of the school's daily caps (SEC-12): to the office of the
+   * personnel, once a day per cap. Never who wrote.
+   */
+  'mad_limit',
 ] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 

@@ -223,9 +223,19 @@ export default function MadPage() {
                     </>
                   }
                   action={
-                    <span className={`tag ${STATE_TONE[a.state] ?? ''}`}>
-                      {MAD_STATE_LABELS[a.state] ?? a.state}
-                    </span>
+                    <>
+                      {a.duplicateTaxCode ? (
+                        <span
+                          className="tag red"
+                          title="Un’altra messa a disposizione valida ha lo stesso codice fiscale con un’altra email: verifica chi è chi."
+                        >
+                          Codice fiscale doppio
+                        </span>
+                      ) : null}{' '}
+                      <span className={`tag ${STATE_TONE[a.state] ?? ''}`}>
+                        {MAD_STATE_LABELS[a.state] ?? a.state}
+                      </span>
+                    </>
                   }
                 >
                   {a.state !== 'erased' ? (
@@ -331,7 +341,9 @@ export default function MadPage() {
                         Da convocare
                       </Checkbox>
                     ) : null}
-                    {a.curriculum ? (
+                    {a.curriculum && !a.confirmedAt ? (
+                      <span className="tag amber">Curriculum in quarantina fino alla conferma</span>
+                    ) : a.curriculum ? (
                       <button
                         type="button"
                         className="btn small line"

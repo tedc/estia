@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { APP_URL, HAS_TEST_DATABASE, type Harness, startHarness } from '../../test/harness';
 import { addMember, type Client, error, type SchoolFixture, setUpSchool } from '../../test/school';
 import { todayInItaly } from '../common/access';
+import { STORAGE } from '../common/tokens';
 import { deliverMadMails, eraseDueMad } from '../worker/mad';
 import type { MailMessage } from '../worker/smtp';
 
@@ -207,7 +208,8 @@ describe.skipIf(!HAS_TEST_DATABASE)('messe a disposizione, end to end', () => {
 
     const later = new Date(Date.now() + 400 * 86_400_000);
     expect(
-      (await eraseDueMad(app.db, { now: later, onlySchools: [s.schoolId] })).erased,
+      (await eraseDueMad(app.db, h.app.get(STORAGE), { now: later, onlySchools: [s.schoolId] }))
+        .erased,
     ).toBeGreaterThanOrEqual(2);
     const erased = (await s.secretary.get('/mad/applications?state=all')).json();
     for (const a of erased)

@@ -10,10 +10,11 @@ import {
   withTenant,
 } from '@registro/db';
 import { type Id, madDueForErasure, newId, protocolSignature } from '@registro/domain';
-import { and, asc, eq, isNull, lt, or, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNull, lt, or, sql } from 'drizzle-orm';
 import { clockInItaly, todayInItaly } from '../common/access';
 import type { AppConfig } from '../config';
 import { secretHash } from '../staff-hiring/mad-public.service';
+import type { FileStorage } from '../storage/storage';
 import { MAX_ATTEMPTS } from './deliver';
 import { type MailMessage, sendMail } from './smtp';
 
@@ -67,6 +68,23 @@ export function madReceiptMail(c: {
       `Resta valida fino al ${italianDate(c.retainUntil)}; dopo i dati sono cancellati.`,
       '',
       'Una nuova messa a disposizione inviata alla stessa scuola sostituisce questa.',
+    ].join('\n'),
+  };
+}
+
+/**
+ * To the address of a valid offer, when an offer from another address with the same codice
+ * fiscale was confirmed (SEC-12): neither replaced the other. Never the other address or name.
+ */
+export function madTaxCodeReusedMail(c: { schoolName: string }): Omit<MailMessage, 'to'> {
+  return {
+    subject: `Messa a disposizione: il tuo codice fiscale è stato usato di nuovo (${c.schoolName})`,
+    text: [
+      `La scuola ${c.schoolName} ha ricevuto e protocollato una messa a disposizione con il tuo codice fiscale, inviata da un altro indirizzo email.`,
+      '',
+      'La tua messa a disposizione resta valida e non è stata sostituita: la segreteria vede le due offerte segnalate.',
+      '',
+      'Se l’hai inviata tu, non devi fare nulla. Se non sei stato tu, scrivi alla segreteria della scuola.',
     ].join('\n'),
   };
 }
@@ -151,6 +169,8 @@ export async function deliverMadMails(
             posts: a.posts,
             retainUntil: a.retainUntil,
           });
+        else if (m.kind === 'tax_code_reused' && a.confirmedAt)
+          message = madTaxCodeReusedMail({ schoolName });
         else if (m.kind === 'convocation' && c && !c.cancelledAt)
           message = madConvocationMail({
             schoolName,
@@ -197,16 +217,20 @@ export async function deliverMadMails(
 
 /**
  * Erases the personal data of the offers due (PERS-10): not confirmed in time, or past the
- * months the school keeps them. The row stays with its posts and protocol entry; the curriculum is
- * no longer reachable. Each erasure is in audit_log as the system's, without the person.
+ * months the school keeps them. The row stays with its posts and protocol entry; the curriculum
+ * is deleted from the storage first (FUP-45, SEC-12), and if the storage fails the offer waits for
+ * the next round, so a key is never forgotten while its bytes remain. Each erasure is in
+ * audit_log as the system's, without the person, with the file it deleted.
  */
 export async function eraseDueMad(
   db: Database,
+  storage: FileStorage,
   options: { now?: Date; onlySchools?: readonly string[] } = {},
-): Promise<{ erased: number }> {
+): Promise<{ erased: number; failed: number }> {
   const now = options.now ?? new Date();
   const today = todayInItaly(now);
   let erased = 0;
+  let failed = 0;
   const ids = (
     await db.execute<{ id: string }>(
       sql`select registro_schools_with_mad_due(${now.toISOString()}::timestamptz, ${today}::date) as id`,
@@ -232,6 +256,15 @@ export async function eraseDueMad(
         .for('update', { skipLocked: true });
       for (const a of rows) {
         if (!madDueForErasure(a, now, today)) continue;
+        if (a.cvStorageKey) {
+          try {
+            await storage.delete(a.cvStorageKey);
+          } catch {
+            // The storage did not answer: the offer stays as it is, tried again next round.
+            failed++;
+            continue;
+          }
+        }
         await tx
           .update(madApplications)
           .set({
@@ -260,12 +293,80 @@ export async function eraseDueMad(
           actorKind: 'system',
           action: 'mad.erase',
           targetId: a.id,
-          details: { confirmed: a.confirmedAt !== null, retainUntil: a.retainUntil },
+          details: {
+            confirmed: a.confirmedAt !== null,
+            retainUntil: a.retainUntil,
+            // The file deleted: the key is random, the fingerprint is in the protocol entry.
+            curriculum: a.cvStorageKey
+              ? { storageKey: a.cvStorageKey, sha256: a.cvSha256, deleted: true }
+              : null,
+          },
         });
         erased++;
       }
     });
-  return { erased };
+  return { erased, failed };
+}
+
+/** A file younger than this may belong to an upload still being written: never touched. */
+export const ORPHAN_GRACE_MS = 3_600_000;
+
+/**
+ * Deletes the curricula in the storage that no offer points to (SEC-12): the ones left by the
+ * erasures before FUP-45, or by an upload whose row was never written. Only keys of curricula
+ * (`<school>/mad_…`) older than an hour, school by school; each school's sweep is audited.
+ */
+export async function sweepOrphanMadCurricula(
+  db: Database,
+  storage: FileStorage,
+  options: { now?: Date; onlySchools?: readonly string[] } = {},
+): Promise<{ deleted: number }> {
+  const now = options.now ?? new Date();
+  let deleted = 0;
+  const ids = (await db.execute<{ id: string }>(sql`select registro_schools_with_mad() as id`)).rows
+    .map((r) => r.id)
+    .filter((id) => !options.onlySchools || options.onlySchools.includes(id));
+  for (const schoolId of ids) {
+    const old = (await storage.list(`${schoolId}/mad_`)).filter(
+      (o) => now.getTime() - o.modifiedAt.getTime() > ORPHAN_GRACE_MS,
+    );
+    if (old.length === 0) continue;
+    await withTenant(db, schoolId as Id<'school'>, async (tx) => {
+      const orphans: string[] = [];
+      for (let i = 0; i < old.length; i += 500) {
+        const keys = old.slice(i, i + 500).map((o) => o.key);
+        const kept = new Set(
+          (
+            await tx
+              .select({ key: madApplications.cvStorageKey })
+              .from(madApplications)
+              .where(inArray(madApplications.cvStorageKey, keys))
+          ).map((r) => r.key),
+        );
+        orphans.push(...keys.filter((k) => !kept.has(k)));
+      }
+      // A storage that stops answering midway must not lose the audit of what it did delete:
+      // the keys it refused stay for the next sweep.
+      const gone: string[] = [];
+      for (const key of orphans)
+        await storage.delete(key).then(
+          () => gone.push(key),
+          () => undefined,
+        );
+      if (gone.length === 0) return;
+      await tx.insert(auditLog).values({
+        id: newId('audit'),
+        schoolId: schoolId as Id<'school'>,
+        actorId: null,
+        actorKind: 'system',
+        action: 'mad.curriculum_orphans_delete',
+        targetId: schoolId,
+        details: { deleted: gone.length, storageKeys: gone },
+      });
+      deleted += gone.length;
+    });
+  }
+  return { deleted };
 }
 
 /** By SMTP with `NOTIFY_TRANSPORT=email`; in development one line per message, no address. */

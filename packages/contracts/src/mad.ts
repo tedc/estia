@@ -14,7 +14,12 @@ export const MAD_STATES = [
   'cancelled',
 ] as const;
 export const MAD_ANSWERS = ['accepted', 'refused'] as const;
-export const MAD_MAIL_KINDS = ['confirmation', 'receipt', 'convocation'] as const;
+export const MAD_MAIL_KINDS = [
+  'confirmation',
+  'receipt',
+  'convocation',
+  'tax_code_reused',
+] as const;
 export const MAD_CONVOCATION_STATES = [
   'pending',
   'expired',
@@ -23,6 +28,18 @@ export const MAD_CONVOCATION_STATES = [
   'withdrawn',
 ] as const;
 export const MAD_MAIL_STATUSES = ['pending', 'sent', 'failed'] as const;
+
+/**
+ * How much the public form takes in a day (SEC-12): offers, kilobytes of curricula, automatic
+ * protocol entries, and the kilobytes of one curriculum (never above the register's cap).
+ */
+export const MadLimitsSchema = z.object({
+  dailySubmissions: z.number().int().min(1).max(10_000),
+  dailyUploadKb: z.number().int().min(16).max(10_000_000),
+  dailyProtocolEntries: z.number().int().min(1).max(10_000),
+  curriculumMaxKb: z.number().int().min(16).max(51_200),
+});
+export type MadLimits = z.infer<typeof MadLimitsSchema>;
 
 /**
  * What the school decides about the messe a disposizione (PERS-10): whether the public form
@@ -47,12 +64,19 @@ export const MadSettingsSchema = z.object({
     .regex(/^[IVX]{1,5}(\.\d{1,2}){0,2}$/, 'expected a titolario code'),
   /** Who the automatic protocol entries are registered for; null = the principal in office. */
   registrarId: idOf('user').nullable(),
+  /** The daily caps of the public form (SEC-12): always in the answer; left out, they stay. */
+  limits: MadLimitsSchema.optional(),
 });
 export type MadSettings = z.infer<typeof MadSettingsSchema>;
 
 /** As read: the school's choice and the register's suggested texts, to go back to them. */
 export const MadSettingsViewSchema = MadSettingsSchema.extend({
-  defaults: z.object({ privacyNotice: z.string(), declaration: z.string() }),
+  limits: MadLimitsSchema,
+  defaults: z.object({
+    privacyNotice: z.string(),
+    declaration: z.string(),
+    limits: MadLimitsSchema,
+  }),
 });
 export type MadSettingsView = z.infer<typeof MadSettingsViewSchema>;
 
@@ -162,6 +186,11 @@ export const MadApplicationSchema = z.object({
     .nullable(),
   cancellationReason: z.string().nullable(),
   convocations: z.array(MadConvocationSchema),
+  /**
+   * Another valid offer has the same codice fiscale with another e-mail (SEC-12): neither
+   * replaced the other, the office checks who is who.
+   */
+  duplicateTaxCode: z.boolean(),
 });
 export type MadApplication = z.infer<typeof MadApplicationSchema>;
 

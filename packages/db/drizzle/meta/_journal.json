@@ -2094,6 +2094,20 @@
       "when": 1795250798463,
       "tag": "0298_sec_11_access_log_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 299,
+      "version": "7",
+      "when": 1795253044415,
+      "tag": "0299_sec_12_mad_limits",
+      "breakpoints": true
+    },
+    {
+      "idx": 300,
+      "version": "7",
+      "when": 1795253050109,
+      "tag": "0300_sec_12_mad_limits_grants",
+      "breakpoints": true
     }
   ]
 }

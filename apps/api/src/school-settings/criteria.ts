@@ -94,6 +94,7 @@ import {
   checkCreditorTaxCode,
   checkJudgementScale,
   checkLoanCriteria,
+  checkMadLimits,
   checkMadPolicy,
   checkMinutesTemplate,
   checkSegnaturaCodes,
@@ -131,6 +132,7 @@ import {
   DEFAULT_HOURS_REQUIREMENTS,
   DEFAULT_JUSTIFICATION_CHANNEL,
   DEFAULT_MAD_DECLARATION,
+  DEFAULT_MAD_LIMITS,
   DEFAULT_MAD_POLICY,
   DEFAULT_MAD_PRIVACY_NOTICE,
   DEFAULT_MEETING_DAY_BLOCKS_PER_TEACHER,
@@ -193,6 +195,7 @@ import {
   knownNoticeByKind,
   knownPlanKinds,
   MAD_ORDERS,
+  type MadLimits,
   type MadOrder,
   type MadPolicy,
   type MeetingReminderRule,
@@ -2105,6 +2108,7 @@ export const MAD: CriteriaGroup<MadSettings> = {
     declaration: s.madDeclaration ?? DEFAULT_MAD_DECLARATION,
     protocolClassCode: s.madProtocolClassCode,
     registrarId: s.madRegistrarId as MadSettings['registrarId'],
+    limits: madLimitsOfSchool(s),
   }),
   write: (i) => ({
     madOpen: i.open,
@@ -2119,8 +2123,19 @@ export const MAD: CriteriaGroup<MadSettings> = {
     madDeclaration: i.declaration === DEFAULT_MAD_DECLARATION ? null : i.declaration,
     madProtocolClassCode: i.protocolClassCode,
     madRegistrarId: i.registrarId,
+    // Left out, the caps stay as they are (clients written before SEC-12).
+    ...(i.limits
+      ? {
+          madDailySubmissions: i.limits.dailySubmissions,
+          madDailyUploadKb: i.limits.dailyUploadKb,
+          madDailyProtocolEntries: i.limits.dailyProtocolEntries,
+          madCurriculumMaxKb: i.limits.curriculumMaxKb,
+        }
+      : {}),
   }),
   check: (i) => {
+    if (i.limits && !checkMadLimits(i.limits).ok)
+      throw badRequest('limit_out_of_range', 'Un limite del modulo è fuori dai valori ammessi.');
     const check = checkMadPolicy(i);
     if (check.ok) return;
     throw badRequest(
@@ -2179,7 +2194,24 @@ export async function isCurrentProtocolRegistrar(
 /** The school's choices about offers, for the public form and the office. */
 export async function madPolicyOf(tx: TenantTransaction): Promise<MadPolicy> {
   const school = await schoolOf(tx);
-  return school ? MAD.read(school) : { ...DEFAULT_MAD_POLICY };
+  if (!school) return { ...DEFAULT_MAD_POLICY };
+  const { limits: _limits, ...policy } = MAD.read(school);
+  return policy;
+}
+
+function madLimitsOfSchool(s: School): MadLimits {
+  return {
+    dailySubmissions: s.madDailySubmissions,
+    dailyUploadKb: s.madDailyUploadKb,
+    dailyProtocolEntries: s.madDailyProtocolEntries,
+    curriculumMaxKb: s.madCurriculumMaxKb,
+  };
+}
+
+/** The daily caps of the public MAD form (SEC-12), as the school chose them. */
+export async function madLimitsOf(tx: TenantTransaction): Promise<MadLimits> {
+  const school = await schoolOf(tx);
+  return school ? madLimitsOfSchool(school) : { ...DEFAULT_MAD_LIMITS };
 }
 
 export { schoolOf };

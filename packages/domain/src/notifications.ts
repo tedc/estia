@@ -117,6 +117,7 @@ export const NOTIFICATION_HEADLINES: Record<NotificationKind, string> = {
   plan_deadline: 'Una scadenza di un piano in arrivo',
   account_notice: 'Un avviso sul tuo account del registro',
   sign_in_lockout: 'Troppi tentativi di accesso con la password',
+  mad_limit: 'Il modulo delle messe a disposizione ha raggiunto un limite',
 };
 
 /** The line when the school wants nothing but «there is news» on the lock screen. */

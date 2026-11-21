@@ -62,7 +62,9 @@ In produzione `NODE_ENV=production` è già impostato nelle immagini.
   pagine HTML nel proxy; i file di `/_next/static` si possono tenere in cache.
 - Allegati: in produzione `STORAGE_DRIVER=s3` con un bucket in UE. Con `local` l'unica cartella
   scrivibile dell'immagine è `/app/apps/api/storage`: montaci un volume, altrimenti i file si
-  perdono a ogni aggiornamento.
+  perdono a ogni aggiornamento. La chiave S3 di API e worker deve poter fare `PutObject`,
+  `GetObject`, `DeleteObject` e `ListBucket` (con prefisso): il worker cancella i curricula delle
+  MAD cancellate e, una volta al giorno, quelli rimasti senza offerta (SEC-12, FUP-45).
 - Antivirus: `VIRUS_SCANNER=clamd`, `CLAMD_HOST` e `CLAMD_PORT` verso il container ufficiale di
   ClamAV (`clamav/clamav:1.4`), che aggiorna le firme da solo con freshclam (`docs/decisions.md`).
 - Pagamenti: in produzione resta `PAYMENTS_DRIVER=none` finché non c'è un partner pagoPA vero.

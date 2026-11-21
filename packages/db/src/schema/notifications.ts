@@ -94,7 +94,8 @@ export const pushSubscriptions = pgTable(
     p256dh: text('p256dh').notNull(),
     auth: text('auth').notNull(),
     revokedAt: timestamp('revoked_at', { withTimezone: true }),
-    // `user` (turned off), `expired` (the service said 404/410), `replaced` (another person).
+    // `user` (turned off), `expired` (the service said 404/410), `replaced` (another person),
+    // `access_ended` (the person has no membership in force in the school any more, SEC-20).
     revokedReason: text('revoked_reason'),
   },
   (t) => [
@@ -109,7 +110,7 @@ export const pushSubscriptions = pgTable(
     ),
     check(
       'push_subscriptions_revoked_check',
-      sql`(${t.revokedAt} is null and ${t.revokedReason} is null) or (${t.revokedAt} is not null and ${t.revokedReason} is not null and ${t.revokedReason} in ('user', 'expired', 'replaced'))`,
+      sql`(${t.revokedAt} is null and ${t.revokedReason} is null) or (${t.revokedAt} is not null and ${t.revokedReason} is not null and ${t.revokedReason} in ('user', 'expired', 'replaced', 'access_ended'))`,
     ),
   ],
 );

@@ -270,6 +270,15 @@ cifrati con `AUTH_SECRET` in `auth_two_factors`, che solo `registro_auth` vede.
 - **Telefono perso e niente codici di riserva**: la persona entra con SPID o CIE, oppure chi
   gestisce gli account spegne il fattore dal database (non c'è ancora un'azione della segreteria:
   scheda SEC-4).
+- **Uscire spegne le notifiche push del dispositivo** (SEC-20): prima di chiudere la sessione la
+  webapp legge l'iscrizione push del browser, chiama `POST /me/push-subscriptions/remove` con il
+  suo endpoint e poi `unsubscribe()` (`apps/web/src/lib/push-device.ts`). Il browser si disiscrive
+  anche se il registro non risponde (offline, errore, oltre 3 secondi): il servizio push dimentica
+  l'endpoint e il primo invio del registro, con 404/410, chiude l'iscrizione anche lì. Senza
+  iscrizione esce come prima; ogni passo rinuncia dopo 3 secondi. Un tablet di famiglia o un PC di
+  laboratorio non riceve più le notifiche di chi è uscito. Chi non ha più un'iscrizione in vigore
+  nella scuola (`memberships`, le stesse date di `SchoolContextGuard`) non riceve push: alla prima
+  che gli spetterebbe il worker revoca i suoi browser con `revoked_reason = 'access_ended'`.
 
 ## SPID e CIE
 

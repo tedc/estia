@@ -715,6 +715,7 @@ export const NOTIFICATION_KIND_LABELS: Record<string, string> = {
   plan_deadline: 'Una scadenza di PEI, PDP o PFI in arrivo',
   account_notice: 'Un avviso sul tuo account',
   sign_in_lockout: 'Troppi tentativi di accesso con la password',
+  mad_limit: 'Il modulo delle messe a disposizione ha raggiunto un limite del giorno',
 };
 
 /** Who gets the reminder of a plan deadline (PLAN-6). */

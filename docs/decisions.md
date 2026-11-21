@@ -4113,3 +4113,26 @@ altre scuole: un invito accettato dopo aprirebbe anche quella. Chi è invitato r
 **Scartato.** Tenere `tax_code_mismatch` in `POST members` (dice a una scuola che l'email esiste
 altrove e con quale codice); scrivere il codice sull'account esistente senza dirlo (una scuola
 deciderebbe l'identità SPID di una persona di un'altra scuola: è SEC-19).
+
+## 2026-11-20 — Il modulo MAD pubblico: file, doppioni, tetti; le push dopo l'uscita (SEC-12, SEC-20)
+
+**Come.** I byte di un curriculum seguono la MAD: `FileStorage` ha `delete` e `list`; il worker
+cancella il file prima di azzerare la riga (se lo storage non risponde la riga aspetta il giro
+dopo, così una chiave non si perde mai con i byte ancora lì) e una volta al giorno cancella le
+chiavi `<scuola>/mad_…` più vecchie di un'ora che nessuna offerta indica. Il curriculum non
+confermato è in quarantena (la segreteria non lo apre) e se ne va con la MAD decaduta. I tetti del
+giorno (invii, KB di curricula, protocollazioni automatiche, dimensione di un curriculum) sono
+parametri della scuola in `POST /school/mad-settings` e si contano da `audit_log` del giorno italiano,
+sotto un lock consultivo per scuola: `audit_log` è solo in aggiunta, quindi una MAD cancellata
+conta ancora. Oltre il tetto 429 `mad_daily_limit` e una notifica `mad_limit` alla segreteria del
+personale, una per tetto e giorno. Una conferma sostituisce solo le MAD della stessa email: con
+un'altra email restano entrambe, segnalate, e l'indirizzo precedente riceve un avviso senza l'altro
+indirizzo. Per le push: uscendo, la webapp toglie l'iscrizione del browser; e il worker non manda
+push a chi non ha più un'iscrizione in vigore nella scuola, revocando i suoi browser
+(`access_ended`) alla prima push che gli spetterebbe, perché le iscrizioni finiscono per data e
+senza un evento.
+
+**Scartato.** Una tabella di contatori per scuola (un'altra cosa da tenere allineata, e
+azzerabile); spostare il file da una cartella di quarantena a quella definitiva (lo storage scrive
+una volta sola); revocare le push solo a un evento di fine iscrizione (non esiste: le date passano
+da sole).

@@ -5867,6 +5867,7 @@ export interface Paths {
           state: 'pending' | 'expired' | 'accepted' | 'refused' | 'withdrawn' | (string & {});
           answerNote: string | null;
         }>;
+        duplicateTaxCode: boolean;
       }>;
     };
   };
@@ -6278,7 +6279,7 @@ export interface Paths {
       query: Record<string, never>;
       body: never;
       response: Array<{
-        kind: 'grade' | 'absence' | 'note' | 'communication' | 'meeting' | 'consent_request' | 'message' | 'payment' | 'invitation' | 'appointment' | 'substitution' | 'staff_request' | 'staff_certificate' | 'plan_to_sign' | 'plan_deadline' | 'account_notice' | 'sign_in_lockout' | (string & {});
+        kind: 'grade' | 'absence' | 'note' | 'communication' | 'meeting' | 'consent_request' | 'message' | 'payment' | 'invitation' | 'appointment' | 'substitution' | 'staff_request' | 'staff_certificate' | 'plan_to_sign' | 'plan_deadline' | 'account_notice' | 'sign_in_lockout' | 'mad_limit' | (string & {});
         channel: 'email' | 'push' | (string & {});
         mode: 'immediate' | 'digest' | 'off' | (string & {});
       }>;
@@ -6288,7 +6289,7 @@ export interface Paths {
       path: Record<string, never>;
       query: Record<string, never>;
       body: {
-        kind: 'grade' | 'absence' | 'note' | 'communication' | 'meeting' | 'consent_request' | 'message' | 'payment' | 'invitation' | 'appointment' | 'substitution' | 'staff_request' | 'staff_certificate' | 'plan_to_sign' | 'plan_deadline' | 'account_notice' | 'sign_in_lockout';
+        kind: 'grade' | 'absence' | 'note' | 'communication' | 'meeting' | 'consent_request' | 'message' | 'payment' | 'invitation' | 'appointment' | 'substitution' | 'staff_request' | 'staff_certificate' | 'plan_to_sign' | 'plan_deadline' | 'account_notice' | 'sign_in_lockout' | 'mad_limit';
         channel: 'email' | 'push';
         mode: 'immediate' | 'digest' | 'off';
       };
@@ -6303,7 +6304,7 @@ export interface Paths {
       body: never;
       response: Array<{
         id: string;
-        kind: 'grade' | 'absence' | 'note' | 'communication' | 'meeting' | 'consent_request' | 'message' | 'payment' | 'invitation' | 'appointment' | 'substitution' | 'staff_request' | 'staff_certificate' | 'plan_to_sign' | 'plan_deadline' | 'account_notice' | 'sign_in_lockout' | (string & {});
+        kind: 'grade' | 'absence' | 'note' | 'communication' | 'meeting' | 'consent_request' | 'message' | 'payment' | 'invitation' | 'appointment' | 'substitution' | 'staff_request' | 'staff_certificate' | 'plan_to_sign' | 'plan_deadline' | 'account_notice' | 'sign_in_lockout' | 'mad_limit' | (string & {});
         channel: 'email' | 'push' | (string & {});
         targetId: string;
         studentId: string | null;
@@ -9615,9 +9616,21 @@ export interface Paths {
         declaration: string;
         protocolClassCode: string;
         registrarId: string | null;
+        limits: {
+          dailySubmissions: number;
+          dailyUploadKb: number;
+          dailyProtocolEntries: number;
+          curriculumMaxKb: number;
+        };
         defaults: {
           privacyNotice: string;
           declaration: string;
+          limits: {
+            dailySubmissions: number;
+            dailyUploadKb: number;
+            dailyProtocolEntries: number;
+            curriculumMaxKb: number;
+          };
         };
       };
     };
@@ -9638,6 +9651,12 @@ export interface Paths {
         declaration: string;
         protocolClassCode: string;
         registrarId: string | null;
+        limits?: {
+          dailySubmissions: number;
+          dailyUploadKb: number;
+          dailyProtocolEntries: number;
+          curriculumMaxKb: number;
+        };
       };
       response: unknown;
     };
@@ -9737,7 +9756,7 @@ export interface Paths {
       query: Record<string, never>;
       body: never;
       response: Array<{
-        kind: 'grade' | 'absence' | 'note' | 'communication' | 'meeting' | 'consent_request' | 'message' | 'payment' | 'invitation' | 'appointment' | 'substitution' | 'staff_request' | 'staff_certificate' | 'plan_to_sign' | 'plan_deadline' | 'account_notice' | 'sign_in_lockout' | (string & {});
+        kind: 'grade' | 'absence' | 'note' | 'communication' | 'meeting' | 'consent_request' | 'message' | 'payment' | 'invitation' | 'appointment' | 'substitution' | 'staff_request' | 'staff_certificate' | 'plan_to_sign' | 'plan_deadline' | 'account_notice' | 'sign_in_lockout' | 'mad_limit' | (string & {});
         channel: 'email' | 'push' | (string & {});
         mode: 'immediate' | 'digest' | 'off' | (string & {});
         registerMode: 'immediate' | 'digest' | 'off' | (string & {});
@@ -9749,7 +9768,7 @@ export interface Paths {
       query: Record<string, never>;
       body: {
         defaults: Array<{
-          kind: 'grade' | 'absence' | 'note' | 'communication' | 'meeting' | 'consent_request' | 'message' | 'payment' | 'appointment' | 'substitution' | 'staff_request' | 'staff_certificate' | 'plan_to_sign' | 'plan_deadline' | 'sign_in_lockout';
+          kind: 'grade' | 'absence' | 'note' | 'communication' | 'meeting' | 'consent_request' | 'message' | 'payment' | 'appointment' | 'substitution' | 'staff_request' | 'staff_certificate' | 'plan_to_sign' | 'plan_deadline' | 'sign_in_lockout' | 'mad_limit';
           channel: 'email' | 'push';
           mode: 'immediate' | 'digest' | 'off';
         }>;
