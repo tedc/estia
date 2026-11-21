@@ -173,3 +173,48 @@ modelli).
   notice stopped `next dev` in the middle of the run once, and on the next run the two a11y tests hit
   the 60 s timeout while pages compiled cold, `admin.e2e.ts` SUB-7 failed and the payments test hung
   for 15 minutes. None of them touches `/documenti`. Run the full suite again after the merge.
+
+## Review (revisore avversario, 21/11/2026)
+
+Verificato punto per punto il «Fatto quando» di DOC-3 contro il codice, non contro il resoconto.
+
+- **Migrazioni su un database nuovo**: `registro_test_doc` cancellato e ricreato vuoto; tutte le
+  migrazioni fino a 0301 si applicano, i trigger ci sono (`guard_document_cancelled`,
+  `guard_document_version_cancelled`, `guard_document_template`, `guard_cancelled_document_files`).
+  `drizzle-kit generate` dice «No schema changes»: schema e snapshot 0301 coincidono.
+- **Punto 1** (migrazione, vincoli, indici unici): fatto; i vincoli ricreati sono quelli che la
+  scheda chiede di allargare, nessuna colonna tolta, `custom` in fondo all'enum. Coperto in
+  `packages/db/src/rls.test.ts` (altra scuola, ambito, oggetto, unicità, annullamento, approvato,
+  modello ritirato).
+- **Punto 2** (bozza dalle fonti, versione nuova mai sovrascritta): fatto e provato negli e2e API.
+- **Punto 3** (annullare con motivo, resta visibile, approvato definitivo, `audit_log`): fatto per
+  `custom`. **Corretto**: per i quattro tipi di prima l'API annullava ma la schermata no: il documento
+  annullato spariva dalla tabella e l'editor non lo mostrava come annullato né offriva «Annulla».
+  Ora l'editor dei tipi di prima mostra «Annullato da … il …: motivo», nasconde Approva/Restituisci
+  e offre «Annulla il documento» con `CancelDialog`; nuovo e2e web in
+  `apps/web/e2e/documents.e2e.ts` (con `expectAccessible`).
+- **Punto 5** (allegati): **corretto** — l'API rifiutava file nuovi su un documento annullato, il
+  database no (solo l'approvato era protetto da `registro_guard_approved_act_files`). Aggiunto in
+  0301 il trigger `guard_cancelled_document_files` su `attachments` (INSERT e UPDATE, come per
+  l'approvato) e il caso nel test RLS dell'annullamento.
+- **Punti 4, 6, 7**: verificati; i permessi stanno in `filledDocumentRights` (dominio) e nelle
+  relazioni dell'API, non nei controller. Isolamento: ogni oggetto si legge dentro il tenant, le
+  chiavi esterne composte portano la scuola; `person_id` punta a `users` (globale) ma l'API accetta
+  solo una persona con un ruolo di personale nella scuola.
+- **Corretto, e2e web**: `documents.e2e.ts` cliccava `.first()` «Compila» della classe, ma il
+  docente della demo ha due cattedre in 4ª B (arte e italiano) e solo arte ha lezioni firmate: in
+  questo giro il primo era italiano e «Argomenti svolti» restava vuoto (falliva sempre). Ora il test
+  sceglie la cattedra di arte per nome.
+- **Corretto, test in parallelo**: `packages/db/src/migrator.test.ts` usava un nome fisso,
+  `registro_upgrade_test`, e lo cancellava `with (force)`: due agenti in parallelo si buttavano giù il
+  database a vicenda (`57P01 terminating connection due to administrator command`, il primo commit
+  rifiutato dal hook del passo precedente era quasi certamente questo). Ora il nome è quello del
+  database di test con `_upgrade` in fondo (`registro_test_doc_upgrade`).
+- **Playwright girato qui** (headless, API 3481, web 3480, `registro_test_doc`): `documents.e2e.ts`
+  2/2, `admin.e2e.ts` con «documenti|docente» 8/8, `teacher.e2e.ts` 8/9. Fallisce «senza accesso entra
+  e torna alla pagina da cui veniva» (arriva a `/oggi` invece di `/organigramma?vista=1`): DOC-3 non
+  tocca `/accedi` né la sessione, è da guardare a parte, dopo l'unione, su `main`.
+- **Resta, non corretto qui**: nella tabella dei tipi di prima un documento annullato non compare più
+  nella cella (compare «Comincia»): si rilegge aprendolo da altre viste o dall'API; un elenco
+  «annullati» per cattedra può andare con DOC-4. Chi approva resta la presidenza fino a DOC-5
+  (scelta fissa dichiarata). Suite Playwright completa non rilanciata per intero (vedi sopra): vedi sopra.
