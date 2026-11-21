@@ -278,6 +278,14 @@ su carta (solo dove la scuola usa la carta) o non ancora.
 | `hiring_convocations`  | `hcv`    | convocazione di un aspirante per un posto, in ordine di fascia e posizione secondo le regole della scuola (`schools.hiring_convoke_count`, 1; `hiring_response_hours`, 24; `hiring_exclude_refusals`, sì; `hiring_offer_to_employed`, no; `hiring_contact_note`): scadenza, stato dell'email mandata dal worker (`mail_status`), risposta registrata una volta (accettata o rinuncia, con nota); l'accettazione punta all'account, al contratto (`staff_contracts`) e al suo protocollo in uscita riservato (VII.1, nel fascicolo personale se aperto); si ritira con motivo |
 | `staff_certificates`   | `scf`    | certificato di servizio o dichiarazione rilasciato a una persona del personale (PERS-11): tipo (`service`, `declaration`), forma (`digital` = documento informatico con il PDF nello storage e la sua impronta `document_sha256`; `paper` = da stampare e firmare a mano), titolo, uso, `content` (ciò che è stato stampato: periodi, qualifica, ore, testo, chi firma), registrazione di protocollo in uscita riservata alla persona, richiesta dello sportello a cui risponde (`request_id`, una `staff_requests` di tipo `certificate`, che diventa accolta); la forma, chi firma, i modelli sono la scelta della scuola in `schools.staff_certificate_policy`; non si modifica, si annulla con motivo |
 
+Le fonti dei campi precompilati (DOC-2) non sono una tabella: sono il catalogo in codice
+`packages/domain/src/document-sources.ts` (`DOCUMENT_SOURCES`, codici stabili `<ambito>.<nome>`, si
+aggiungono e non si rinominano). L'API le legge dentro `withTenant()` con i permessi di chi compila
+(`apps/api/src/document-sources/source-reader.ts`) e il dominio le mette nei campi in un passo solo
+(`prefillDefinition`, `fillText`); da qui passano anche il verbale di scrutinio, le dichiarazioni del
+personale e il programma svolto. Niente dati sanitari né nomi di studenti nelle fonti offerte ai
+modelli; dei BES solo il numero (`class.plans_count`).
+
 ### Evidenza di connessione e appello sono distinti
 
 Le tabelle `meeting_connection_*` (0281-0283) non registrano la presenza di un convocato: la
