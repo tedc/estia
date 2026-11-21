@@ -218,3 +218,74 @@ Verificato punto per punto il «Fatto quando» di DOC-3 contro il codice, non co
   nella cella (compare «Comincia»): si rilegge aprendolo da altre viste o dall'API; un elenco
   «annullati» per cattedra può andare con DOC-4. Chi approva resta la presidenza fino a DOC-5
   (scelta fissa dichiarata). Suite Playwright completa non rilanciata per intero (vedi sopra): vedi sopra.
+
+# Integration notes: lane/doc (DOC-4)
+
+Migrazioni (da rinumerare dopo quelle di DOC-3):
+
+- `packages/db/drizzle/0302_doc_4_delivery_campaigns.sql`: generata e riletta, solo `CREATE TYPE`,
+  `CREATE TABLE`, `ADD CONSTRAINT`, `CREATE INDEX` (enum `delivery_audience`, tabelle
+  `delivery_campaigns`, `delivery_paper_records`). Snapshot `packages/db/drizzle/meta/0302_snapshot.json`.
+- `packages/db/drizzle/0303_doc_4_delivery_campaigns_rls.sql`: custom. RLS su entrambe, grant minimi
+  (`UPDATE` della scadenza, della chiusura e dell'annullamento della campagna; solo dell'annullamento della
+  consegna su carta), `guard_cancellation`, `registro_guard_delivery_campaign` (chiusa o annullata non cambia
+  più), `registro_guard_delivery_paper_record` (carta solo in una campagna aperta, `FOR SHARE`). Snapshot
+  `packages/db/drizzle/meta/0303_snapshot.json` (uguale a 0302: trigger e grant non sono negli snapshot).
+- `_journal.json`: voci idx 302 e 303 con `when` 1795300002000 e 1795300003000 (devono restare crescenti:
+  drizzle salta una migrazione con `when` minore dell'ultima applicata). Alla rinumerazione il `prevId` di
+  0302_snapshot va legato all'id dell'ultimo snapshot su main.
+
+## Voce per `docs/decisions.md`
+
+### 21/11/2026 — Consegne dei documenti: una campagna per modello, lo stato si legge dai documenti (DOC-4)
+
+**Decisione.** La segreteria didattica (o la presidenza) chiede un documento con una **campagna di consegna**
+(`delivery_campaigns`): un modello della scuola, chi consegna (`teaching_teachers`: il docente di ogni
+cattedra delle classi scelte, nessuna = tutte quelle a cui il modello si applica; `class_coordinators`;
+`people`: persone scelte; `project_referents` con DOC-12), una scadenza e l'anno. Chi deve consegnare non è
+copiato in una tabella: l'API lo ricava a ogni lettura dalle cattedre (quelle in corso alla scadenza, più quelle
+che hanno già il documento), dai coordinatori e dalle persone, e lo stato di ognuno dal documento del modello
+(uno per modello, oggetto e anno, DOC-3) e dalle consegne su carta (`delivery_paper_records`). La regola è pura
+(`deliveryState` in `packages/domain/src/delivery-campaigns.ts`): consegnato entro la scadenza o in ritardo
+(giorno della consegna in Italia, nel registro prima della carta), restituito, da consegnare, in ritardo; un
+documento annullato è come mai scritto. «Consegna» è quello del documento (`POST /documents/:id/submit`): il
+documento arriva ai destinatari del modello dentro il registro, nessuna email. La scadenza iniziale è quella
+del modello (`yearly`) nel calendario dell'anno (`proposedDeadline`); la scuola la scrive o la cambia per ogni
+campagna, e il cambio va in `audit_log` con prima e dopo. Una campagna cambia solo la scadenza mentre è aperta,
+poi si chiude o si annulla con motivo e resta; la carta registrata conta come consegna, si annulla con motivo.
+
+**Perché.** Una copia di «chi deve» invecchia appena la segreteria cambia una cattedra o un coordinatore, e due
+fonti di verità sullo stato (campagna e documento) si contraddirebbero. Il documento esiste già, con stati e
+versioni: la campagna aggiunge solo la domanda (chi, entro quando), non un secondo flusso. Le scelte della scuola
+(scadenza, classi, persone) sono dati della campagna, non costanti.
+
+**Da fare.** Promemoria e avvisi (DOC-26); referenti dei progetti (DOC-12); stampa e scansione della consegna su
+carta (DOC-6); una fotografia del cruscotto alla chiusura, se la scuola la chiede come atto.
+
+## Riga per `docs/devlog.md`
+
+- DOC-4: consegne con scadenza (`delivery_campaigns` `dlc`, `delivery_paper_records` `dlp`, migrazioni
+  0302-0303): la segreteria chiede un modello alle cattedre di certe classi, ai coordinatori o a persone scelte,
+  con la scadenza proposta dal modello e cambiabile; cruscotto «chi ha consegnato» con filtri per plesso, ordine
+  e classe ed esportazione CSV (`/segreteria/consegne`), riga «documenti in attesa» in «Oggi», blocco «Da
+  consegnare alla segreteria» in `/documenti`, consegna su carta che conta. Test: dominio +13, db +4, API e2e
+  +7, web e2e +1. Resta: promemoria (DOC-26), progetti (DOC-12), stampa e scansione (DOC-6).
+
+## Per `docs/gaps.md`
+
+Chiudere DOC-4. Nessuna scheda nuova: promemoria in DOC-26, progetti in DOC-12, carta stampata in DOC-6.
+
+## Note per l'integratore
+
+- `OfficeToday` ha il campo nuovo `awaitedDocuments` (con `default([])` nel contratto, così una web nuova
+  regge un'API vecchia).
+- `packages/client/src/paths.ts` rigenerato (`pnpm --filter @registro/client generate`).
+- La scuola di prova (`apps/web/e2e/demo-school.ts`) ha un modello in più, «Piano di lavoro annuale»
+  (cattedra, carta e registro, scadenza 31 ottobre), usato da `apps/web/e2e/deliveries.e2e.ts`.
+- Due selettori e2e resi esatti: «Consegna» in `apps/web/e2e/documents.e2e.ts` (il blocco nuovo «Apri: …,
+  Consegnato» lo rendeva ambiguo quando `deliveries.e2e.ts` gira prima) e il link «Supplenze» in
+  `apps/web/e2e/admin.e2e.ts` (ambiguo con «Supplenze di oggi», già prima di DOC-4).
+- E2e web: l'intera suite desktop su registro_test_doc (API 3481, web 3480) ha dato 84 passati e 3 falliti
+  prima delle correzioni (i due selettori sopra e `teacher.e2e.ts` «senza accesso … torna alla pagina», già
+  segnalato con DOC-3); dopo, deliveries, documents, admin e office: 60/60. Il progetto `phone` non è stato
+  rilanciato.
