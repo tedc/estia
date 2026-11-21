@@ -194,6 +194,8 @@ export const ID_PREFIXES = {
   accessibilityReport: 'acr',
   deliveryCampaign: 'dlc',
   deliveryPaperRecord: 'dlp',
+  schoolLevelRules: 'slr',
+  gradeJudgement: 'gjd',
 } as const;
 
 export type IdEntity = keyof typeof ID_PREFIXES;

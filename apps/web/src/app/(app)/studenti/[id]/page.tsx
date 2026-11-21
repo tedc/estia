@@ -20,6 +20,7 @@ import { Checkbox, DateField, SelectField, TimeField } from '@/components/fields
 import { CancelDialog } from '@/components/register/hours-table';
 import { useSession } from '@/components/session';
 import { StudentGrades } from '@/components/student-grades';
+import { StudentJudgements } from '@/components/student-judgements';
 import { useToast } from '@/components/toast';
 import {
   Block,
@@ -161,7 +162,7 @@ export default function StudentPage() {
               classLabel={className(overview.classGroupId)}
             />
           ) : null}
-          <StudentGrades overview={overview} />
+          <StudentJudgements studentId={id} otherwise={<StudentGrades overview={overview} />} />
 
           <Block title="Assenze, entrate e uscite" hint={validityText(v)}>
             {v.allowedAbsentMinutes ? (

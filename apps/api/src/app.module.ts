@@ -98,11 +98,15 @@ import { FamiliesController } from './families/families.controller';
 import { FamiliesService } from './families/families.service';
 import { FamilyRequestsController } from './family-requests/family-requests.controller';
 import { FamilyRequestsService } from './family-requests/family-requests.service';
+import { GradeJudgementsController } from './grade-judgements/grade-judgements.controller';
+import { GradeJudgementsService } from './grade-judgements/grade-judgements.service';
 import { GradeProposalsController } from './grade-proposals/grade-proposals.controller';
 import { GradeProposalsService } from './grade-proposals/grade-proposals.service';
 import { HealthController } from './health/health.controller';
 import { InvitationsService } from './invitations/invitations';
 import { InvitationsController } from './invitations/invitations.controller';
+import { LevelRulesController } from './level-rules/level-rules.controller';
+import { LevelRulesService } from './level-rules/level-rules.service';
 import { MandatoryHoursController } from './mandatory-hours/mandatory-hours.controller';
 import { MandatoryHoursService } from './mandatory-hours/mandatory-hours.service';
 import { MeController } from './me/me.controller';
@@ -334,6 +338,8 @@ export class AppModule implements OnApplicationShutdown {
         PrincipalDelegationsController,
         PaymentsController,
         SchoolSettingsController,
+        LevelRulesController,
+        GradeJudgementsController,
         OfficeController,
         OrganizationController,
         CompensationController,
@@ -453,6 +459,8 @@ export class AppModule implements OnApplicationShutdown {
         PrincipalDelegationsService,
         PaymentsService,
         SchoolSettingsService,
+        LevelRulesService,
+        GradeJudgementsService,
         OfficeService,
         OrganizationService,
         CompensationService,

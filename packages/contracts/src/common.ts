@@ -177,6 +177,8 @@ export const ID_PREFIX = {
   accessibilityReport: 'acr',
   deliveryCampaign: 'dlc',
   deliveryPaperRecord: 'dlp',
+  schoolLevelRules: 'slr',
+  gradeJudgement: 'gjd',
 } as const;
 
 /** A public id of one entity, e.g. `idOf('student')` accepts `stu_…` only. */

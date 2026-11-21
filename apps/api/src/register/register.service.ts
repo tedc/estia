@@ -86,6 +86,7 @@ import { guardianMayAct } from '../common/guardians';
 import { familyOf, notify } from '../common/notify';
 import { linkDeliberation, requireAuthorisingDeliberation } from '../deliberations/authorising';
 import { applyEarlyExitRequest } from '../family-requests/family-acts';
+import { classRulesOf } from '../level-rules/level-rules';
 import { activeCategoryOf, categoriesById, toNote } from '../notes/note-categories.service';
 import type { SchoolContext } from '../school-context/school-context';
 import {
@@ -1266,6 +1267,21 @@ export async function gradeScaleOf(tx: Tx) {
   };
 }
 
+/**
+ * Marks only where the level of the class evaluates everyday tests in tenths (ORD-8): with
+ * judgements the teacher chooses a judgement (`POST /judgements`), in the infanzia nothing.
+ */
+async function requireMarksInClass(tx: Tx, classGroupId: string): Promise<void> {
+  const found = await classRulesOf(tx, classGroupId);
+  if (!found || found.rules.dailyEvaluation === 'tenths') return;
+  throw unprocessable(
+    'grades_not_for_this_class',
+    found.rules.dailyEvaluation === 'judgements'
+      ? 'In questa classe le prove si valutano con i giudizi: scegli un giudizio.'
+      : 'In questo ordine di scuola le prove non si valutano.',
+  );
+}
+
 /** Reads a written grade with the school's scale, or the API error the teacher sees. */
 export function parseGradeOrThrow(
   written: string,
@@ -1294,6 +1310,7 @@ export async function recordGrade(
       'Lo studente non è iscritto a una classe in quella data.',
     );
   await requireClassRegisterWrite(tx, ctx, classGroupId, input.date, input.subjectId);
+  await requireMarksInClass(tx, classGroupId);
   const parsed = parseGradeOrThrow(input.written, await gradeScaleOf(tx));
   await tx.insert(grades).values({
     id,
