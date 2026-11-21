@@ -14,6 +14,12 @@ import {
 
 export type SaveTarget = 'file' | 'drive';
 
+/** The Drive file this work is in, at the version it was opened or saved at. */
+export interface DriveLink {
+  id: string;
+  version: string;
+}
+
 export interface ToolDocumentState<T> {
   data: T;
   /** False until the browser's copy has been read: do not draw the work before. */
@@ -31,12 +37,17 @@ export interface ToolDocumentState<T> {
   lastSave: { target: SaveTarget; at: Date } | null;
   /** The Drive file this work is in, so the next save goes to the same file. */
   driveFileId: string | null;
+  /**
+   * The Drive's version of that file when it was opened or saved here: a save checks it first,
+   * so it never writes over a change made elsewhere (TOOL-17).
+   */
+  driveVersion: string | null;
   update: (next: T | ((current: T) => T)) => void;
   /** The envelope to write to a file or to Drive now. */
   snapshot: () => ToolDocument<T>;
-  markSaved: (target: SaveTarget, driveFileId?: string) => void;
+  markSaved: (target: SaveTarget, drive?: DriveLink) => void;
   /** Opens a file's text: replaces the work if it can be read, says why if not. */
-  open: (text: string, from: { target: SaveTarget; driveFileId?: string }) => ReadResult<T>;
+  open: (text: string, from: { target: SaveTarget; drive?: DriveLink }) => ReadResult<T>;
   /** A new empty work; the browser's copy is replaced too. */
   reset: () => void;
 }
@@ -63,7 +74,7 @@ export function useToolDocument<T>(
   const [changedInPage, setChangedInPage] = useState(false);
   const [inBrowser, setInBrowser] = useState(false);
   const [lastSave, setLastSave] = useState<ToolDocumentState<T>['lastSave']>(null);
-  const [driveFileId, setDriveFileId] = useState<string | null>(null);
+  const [driveLink, setDriveLink] = useState<DriveLink | null>(null);
   const specRef = useRef(spec);
   specRef.current = spec;
 
@@ -91,14 +102,14 @@ export function useToolDocument<T>(
 
   const snapshot = useCallback(() => wrapDocument(specRef.current, data), [data]);
 
-  const markSaved = useCallback((target: SaveTarget, fileId?: string) => {
+  const markSaved = useCallback((target: SaveTarget, drive?: DriveLink) => {
     setUnsaved(false);
     setChangedInPage(false);
     setLastSave({ target, at: new Date() });
-    if (fileId) setDriveFileId(fileId);
+    if (drive) setDriveLink(drive);
   }, []);
 
-  const open = useCallback((text: string, from: { target: SaveTarget; driveFileId?: string }) => {
+  const open = useCallback((text: string, from: { target: SaveTarget; drive?: DriveLink }) => {
     const result = readDocument(specRef.current, text);
     if (result.ok) {
       setData(result.document.data);
@@ -106,7 +117,7 @@ export function useToolDocument<T>(
       setUnsaved(result.migrated);
       setChangedInPage(result.migrated);
       setLastSave(null);
-      setDriveFileId(from.target === 'drive' ? (from.driveFileId ?? null) : null);
+      setDriveLink(from.target === 'drive' ? (from.drive ?? null) : null);
     }
     return result;
   }, []);
@@ -116,7 +127,7 @@ export function useToolDocument<T>(
     setUnsaved(false);
     setChangedInPage(false);
     setLastSave(null);
-    setDriveFileId(null);
+    setDriveLink(null);
   }, []);
 
   return {
@@ -126,7 +137,8 @@ export function useToolDocument<T>(
     changedInPage,
     inBrowser,
     lastSave,
-    driveFileId,
+    driveFileId: driveLink?.id ?? null,
+    driveVersion: driveLink?.version ?? null,
     update,
     snapshot,
     markSaved,

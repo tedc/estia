@@ -83,10 +83,12 @@ export function problemsOf(paper: TestPaper): PaperProblem[] {
       if (!e.prompt.trim() && e.kind !== 'fill') say('manca la consegna.');
       if (!(e.points > 0)) say('servono dei punti.');
       if (e.kind === 'choice') {
-        const filled = e.options.filter((o) => o.trim()).length;
+        // «Solo le lettere»: the options are on the board, an empty text is still a letter.
+        const filled = e.lettersOnly ? e.options.length : e.options.filter((o) => o.trim()).length;
         if (filled < 2) say('servono almeno due opzioni.');
         if (e.correct.length === 0) say('segna la risposta giusta.');
-        if (e.correct.some((i) => !e.options[i]?.trim())) say('la risposta giusta è vuota.');
+        if (!e.lettersOnly && e.correct.some((i) => !e.options[i]?.trim()))
+          say('la risposta giusta è vuota.');
       }
       if (e.kind === 'true_false' && e.statements.some((x) => !x.text.trim()))
         say('una delle affermazioni è vuota.');
