@@ -1,14 +1,15 @@
 import { Injectable } from '@nestjs/common';
-import type {
-  CloseScrutiny,
-  CreatedResponse,
-  OpenScrutiny,
-  RecomputeScrutinyResult,
-  Scrutiny,
-  ScrutinySummary,
-  SetBehaviour,
-  SetReligionJudgement,
-  SetScrutinyGrade,
+import {
+  type CloseScrutiny,
+  type CreatedResponse,
+  FINAL_GRADE_SCALE,
+  type OpenScrutiny,
+  type RecomputeScrutinyResult,
+  type Scrutiny,
+  type ScrutinySummary,
+  type SetBehaviour,
+  type SetReligionJudgement,
+  type SetScrutinyGrade,
 } from '@registro/contracts';
 import {
   classGroups,
@@ -208,6 +209,7 @@ export class ScrutinyService {
       return {
         ...toSummary(scrutiny),
         closedBy: scrutiny.closedBy,
+        gradeScale: { ...FINAL_GRADE_SCALE },
         subjects: subjectRows,
         students: people.map(({ row, givenName, familyName }) => ({
           studentId: row.studentId,

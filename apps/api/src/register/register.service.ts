@@ -54,6 +54,7 @@ import {
   type SignatureRole,
   signatureRoleFor,
   slotAtClock,
+  spokenGrade,
   substituteMayRecord,
   topicCorrectableUntil,
 } from '@registro/domain';
@@ -1193,6 +1194,7 @@ export function toGrade(row: typeof grades.$inferSelect): Grade {
     date: row.date,
     kind: row.kind,
     written: row.written,
+    spoken: spokenGrade(row.written),
     value: Number(row.value),
     weight: Number(row.weight),
     comment: row.comment,

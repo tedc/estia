@@ -50,7 +50,7 @@ export default function AgendaPage() {
         <Loading />
       ) : (
         <>
-          <AgendaWeek monday={monday} sources={data} subjectName={subjectName} />
+          <AgendaWeek monday={monday} sources={data} subjectName={subjectName} headingLevel={2} />
           <Block title="Programma una verifica">
             <p className="label" style={{ marginTop: 10 }}>
               Si programma dalla classe, che controlla subito i limiti del collegio:{' '}

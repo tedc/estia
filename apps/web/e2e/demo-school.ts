@@ -449,6 +449,10 @@ export async function createDemoSchool(): Promise<DemoSchool> {
         date: past[7 - i * 2] ?? past[0],
         kind: i % 2 === 0 ? 'written' : 'oral',
         written: w,
+        // A comment the family reads with the grade (A11Y-11: details as text, not a tooltip).
+        ...(familyName === 'Verdi' && i === 1
+          ? { comment: 'Esposizione chiara del fregio del Partenone' }
+          : {}),
       });
   const yesterday = past[0] as string;
   await rossi.post('/attendance-events', {

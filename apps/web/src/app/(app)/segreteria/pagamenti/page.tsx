@@ -4,13 +4,15 @@ import {
   ClassPaymentsSchema,
   CreatedPaymentNoticesSchema,
   EnrollmentSchema,
+  FieldTripSchema,
   FieldTripSummarySchema,
   PAYMENT_PURPOSES,
   type PaymentNotice,
   RefundSettingsSchema,
 } from '@registro/contracts';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { z } from 'zod';
+import { EuroField, euroError } from '@/components/euro-field';
 import { DateField, SelectField } from '@/components/fields';
 import { NoticeDialog, ReceiptDialog } from '@/components/payment-documents';
 import { CancelDialog } from '@/components/register/hours-table';
@@ -38,6 +40,7 @@ import {
   PAYMENT_PURPOSE_LABELS,
   PAYMENT_STATUS_LABELS,
   PAYMENT_TONE,
+  parseEuro,
   todayIso,
 } from '@/lib/format';
 import { CreditorSettingsBlock } from './creditor-settings-block';
@@ -355,6 +358,7 @@ function RefundDialog({
   const { call } = useSession();
   const toast = useToast();
   const [busy, setBusy] = useState(false);
+  const [amountError, setAmountError] = useState<string | null>(null);
   const { data: policy } = useLoad(
     () => call('/school/refund-settings', { schema: RefundSettingsSchema }),
     [call],
@@ -369,6 +373,12 @@ function RefundDialog({
           const f = new FormData(e.currentTarget);
           const amount = String(f.get('amount') ?? '').trim();
           const reference = String(f.get('reference') ?? '').trim();
+          const problem = euroError(amount);
+          setAmountError(problem);
+          if (problem) {
+            e.currentTarget.querySelector<HTMLInputElement>('input[name="amount"]')?.focus();
+            return;
+          }
           setBusy(true);
           const ok = await toast.run(
             () =>
@@ -377,9 +387,7 @@ function RefundDialog({
                 body: {
                   reason: String(f.get('reason') ?? '').trim(),
                   refundedOn: String(f.get('refundedOn')),
-                  ...(amount
-                    ? { amountCents: Math.round(Number(amount.replace(',', '.')) * 100) }
-                    : {}),
+                  ...(amount ? { amountCents: parseEuro(amount) } : {}),
                   ...(reference ? { reference } : {}),
                 },
               }),
@@ -402,10 +410,12 @@ function RefundDialog({
         <div className="form-row">
           <DateField label="Giorno del bonifico" name="refundedOn" required max={today} />
           {policy?.partialAllowed ? (
-            <label className="field">
-              Importo in euro (vuoto = tutto)
-              <input name="amount" inputMode="decimal" />
-            </label>
+            <EuroField
+              label="Importo in euro (vuoto = tutto)"
+              name="amount"
+              error={amountError}
+              onInput={() => setAmountError(null)}
+            />
           ) : null}
         </div>
         <label className="field">
@@ -430,6 +440,15 @@ function RefundDialog({
   );
 }
 
+/** A notice as it will be sent, shown before it is sent (WCAG 3.3.4: checked and confirmed). */
+interface NoticeDraft {
+  body: Record<string, unknown>;
+  /** «24 avvisi da 15,00 €, scadenza 30/11/2026». */
+  summary: string;
+  /** For whom, in words. */
+  who: string;
+}
+
 function NewNotice({
   classId,
   onClose,
@@ -442,6 +461,13 @@ function NewNotice({
   const { call, className } = useSession();
   const toast = useToast();
   const [kind, setKind] = useState<'class' | 'student' | 'trip_participants'>('class');
+  const [amountError, setAmountError] = useState<string | null>(null);
+  const [draft, setDraft] = useState<NoticeDraft | null>(null);
+  const [busy, setBusy] = useState(false);
+  // A second click while the first is still running never sends the notices again.
+  const sending = useRef(false);
+  const summaryRef = useRef<HTMLParagraphElement>(null);
+  const formRef = useRef<HTMLFormElement>(null);
   const today = todayIso();
   const { data } = useLoad(async () => {
     const [enrollments, trips] = await Promise.all([
@@ -452,41 +478,129 @@ function NewNotice({
     ]);
     return { enrollments, trips: trips.filter((t) => !t.cancellation) };
   }, [call, classId, today]);
+  useEffect(() => {
+    if (draft) summaryRef.current?.focus();
+  }, [draft]);
+
+  /** First step: check the amount and say what is about to be created. */
+  async function review(form: HTMLFormElement) {
+    const f = new FormData(form);
+    const amountText = String(f.get('amount') ?? '');
+    const problem = euroError(amountText, { required: true });
+    setAmountError(problem);
+    if (problem) {
+      form.querySelector<HTMLInputElement>('input[name="amount"]')?.focus();
+      return;
+    }
+    const amountCents = parseEuro(amountText) ?? 0;
+    const tripId = String(f.get('fieldTripId') ?? '');
+    const dueOn = String(f.get('dueOn'));
+    let count = 0;
+    let who = '';
+    if (kind === 'class') {
+      count = data?.enrollments.length ?? 0;
+      who = `gli studenti della ${className(classId)}`;
+    } else if (kind === 'student') {
+      const studentId = String(f.get('studentId'));
+      const student = data?.enrollments.find((x) => x.studentId === studentId)?.student;
+      count = 1;
+      who = student ? fullName(student) : 'lo studente scelto';
+    } else {
+      const trip = await call(`/field-trips/${tripId}`, { schema: FieldTripSchema }).catch(
+        () => null,
+      );
+      count = trip?.participants.length ?? 0;
+      who = trip ? `i partecipanti di «${trip.title}»` : 'i partecipanti dell’uscita';
+    }
+    setDraft({
+      body: {
+        recipients:
+          kind === 'class'
+            ? { kind, classGroupId: classId }
+            : kind === 'student'
+              ? { kind, studentId: String(f.get('studentId')) }
+              : { kind },
+        purpose: kind === 'trip_participants' ? 'trip' : String(f.get('purpose')),
+        description: String(f.get('description')).trim(),
+        amountCents,
+        dueOn,
+        ...(tripId ? { fieldTripId: tripId } : {}),
+      },
+      summary: `${count === 1 ? 'Un avviso' : `${count} avvisi`} da ${euro(amountCents)}, scadenza ${formatDate(dueOn)}`,
+      who,
+    });
+  }
+
+  /** Second step: create them, once; the button stays disabled while the API works. */
+  async function create() {
+    if (!draft || sending.current) return;
+    sending.current = true;
+    setBusy(true);
+    let count = 0;
+    const ok = await toast.run(async () => {
+      count = (
+        await call('/payment-notices', {
+          method: 'POST',
+          schema: CreatedPaymentNoticesSchema,
+          body: draft.body,
+        })
+      ).ids.length;
+    }, 'Avvisi creati');
+    sending.current = false;
+    setBusy(false);
+    if (ok) {
+      toast.ok(count === 1 ? 'Avviso creato' : `${count} avvisi creati`);
+      onDone();
+    }
+  }
+
   return (
     <Dialog title={`Nuovo avviso, ${className(classId)}`} onClose={onClose}>
+      {draft ? (
+        <div className="form">
+          <p ref={summaryRef} tabIndex={-1}>
+            <strong>{draft.summary}</strong>, per {draft.who}.
+          </p>
+          <p className="label">
+            Causale: {String(draft.body.description)}. Gli avvisi vanno a pagoPA e le famiglie li
+            vedono subito: un avviso sbagliato si annulla, uno per uno, con un motivo.
+          </p>
+          <div className="actions">
+            <button
+              type="button"
+              className="btn accent"
+              disabled={busy}
+              onClick={() => void create()}
+            >
+              {busy ? 'Creo gli avvisi…' : 'Conferma'}
+            </button>
+            <button
+              type="button"
+              className="btn ghost"
+              disabled={busy}
+              onClick={() => {
+                setDraft(null);
+                setTimeout(
+                  () =>
+                    formRef.current
+                      ?.querySelector<HTMLButtonElement>('button[type="submit"]')
+                      ?.focus(),
+                  0,
+                );
+              }}
+            >
+              Modifica
+            </button>
+          </div>
+        </div>
+      ) : null}
       <form
+        ref={formRef}
         className="form"
-        onSubmit={async (e) => {
+        style={draft ? { display: 'none' } : undefined}
+        onSubmit={(e) => {
           e.preventDefault();
-          const f = new FormData(e.currentTarget);
-          const amount = Number(String(f.get('amount')).replace(',', '.'));
-          const tripId = String(f.get('fieldTripId') ?? '');
-          let count = 0;
-          const ok = await toast.run(async () => {
-            count = (
-              await call('/payment-notices', {
-                method: 'POST',
-                schema: CreatedPaymentNoticesSchema,
-                body: {
-                  recipients:
-                    kind === 'class'
-                      ? { kind, classGroupId: classId }
-                      : kind === 'student'
-                        ? { kind, studentId: String(f.get('studentId')) }
-                        : { kind },
-                  purpose: kind === 'trip_participants' ? 'trip' : String(f.get('purpose')),
-                  description: String(f.get('description')).trim(),
-                  amountCents: Math.round(amount * 100),
-                  dueOn: String(f.get('dueOn')),
-                  ...(tripId ? { fieldTripId: tripId } : {}),
-                },
-              })
-            ).ids.length;
-          }, 'Avvisi creati');
-          if (ok) {
-            toast.ok(count === 1 ? 'Avviso creato' : `${count} avvisi creati`);
-            onDone();
-          }
+          void review(e.currentTarget);
         }}
       >
         <Segmented
@@ -534,10 +648,13 @@ function NewNotice({
           <input name="description" required minLength={3} maxLength={140} />
         </label>
         <div className="form-row">
-          <label className="field">
-            Importo in euro
-            <input name="amount" required inputMode="decimal" />
-          </label>
+          <EuroField
+            label="Importo in euro"
+            name="amount"
+            required
+            error={amountError}
+            onInput={() => setAmountError(null)}
+          />
           <DateField label="Scadenza" name="dueOn" required min={today} />
         </div>
         <button type="submit" className="btn accent" style={{ width: 'fit-content' }}>

@@ -679,6 +679,8 @@ test('convocazioni: la segreteria importa una graduatoria, convoca e registra lâ
   await page.getByRole('button', { name: 'Apri il posto' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Posto aperto' })).toBeVisible();
   await page.getByRole('button', { name: 'Convoca', exact: true }).first().click();
+  // Emails go out protocolled: a confirmation first (A11Y-10).
+  await page.getByRole('dialog').getByRole('button', { name: 'Convoca gli aspiranti' }).click();
   await expect(
     page.getByRole('status').filter({ hasText: 'Convocato un aspirante' }),
   ).toBeVisible();
@@ -702,6 +704,9 @@ test('pagamenti: avviso per la classe, un pagamento, la famiglia vede il suo', a
   await fillDate(page, 'Scadenza', nextSchoolDay());
   await expectAccessible(page);
   await page.getByRole('button', { name: 'Crea gli avvisi' }).click();
+  // The summary before sending (A11Y-10).
+  await expect(page.getByRole('dialog').getByText(/^7 avvisi da 25,50/)).toBeVisible();
+  await page.getByRole('dialog').getByRole('button', { name: 'Conferma' }).click();
   await expect(page.getByRole('status').filter({ hasText: '7 avvisi creati' })).toBeVisible();
   await page.getByRole('button', { name: /^Simula il pagamento di .*Bruni/ }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Pagamento simulato' })).toBeVisible();
@@ -1008,6 +1013,7 @@ test('uscita: il docente propone, il DS approva, la famiglia autorizza, la segre
   await page.getByLabel('Importo in euro').fill('18');
   await fillDate(page, 'Scadenza', nextSchoolDay());
   await page.getByRole('button', { name: 'Crea gli avvisi' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Conferma' }).click();
   await expect(page.getByRole('status').filter({ hasText: /avvis[oi] creat/ })).toBeVisible();
   await page.goto('/uscite');
   await page.getByRole('button', { name: 'Visita al Museo Egizio' }).click();

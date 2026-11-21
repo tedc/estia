@@ -9,6 +9,7 @@ import {
   RegisteredProtocolEntrySchema,
   TitolarioClassSchema,
 } from '@registro/contracts';
+import { focusWhenReady } from '@registro/ui/focus';
 import { useMemo, useState } from 'react';
 import { z } from 'zod';
 import { DateField, SelectField } from '@/components/fields';
@@ -16,6 +17,7 @@ import { useSession } from '@/components/session';
 import { useToast } from '@/components/toast';
 import {
   Block,
+  ConfirmDialog,
   Dialog,
   Empty,
   ErrorNote,
@@ -527,6 +529,7 @@ function TitolarioDialog({
   const { call, can } = useSession();
   const toast = useToast();
   const mayKeep = can.has('protocol.cancel');
+  const [retiring, setRetiring] = useState<TitolarioClass | null>(null);
   const sorted = [...classes].sort((a, b) => a.code.localeCompare(b.code, 'it', { numeric: true }));
   return (
     <Dialog title="Titolario di classificazione" wide onClose={onClose}>
@@ -585,7 +588,7 @@ function TitolarioDialog({
           <tbody>
             {sorted.map((c) => (
               <tr key={c.id} className={c.cancellation ? 'cancelled' : undefined}>
-                <th scope="row" className="num">
+                <th scope="row" className="num" data-titolario={c.id} tabIndex={-1}>
                   {c.code}
                 </th>
                 <td>
@@ -601,19 +604,7 @@ function TitolarioDialog({
                         type="button"
                         className="btn small ghost"
                         aria-label={`Ritira la voce ${c.code}`}
-                        onClick={async () => {
-                          if (
-                            await toast.run(
-                              () =>
-                                call(`/protocol/classes/${c.id}/retire`, {
-                                  method: 'POST',
-                                  body: { reason: 'Ritirata dal titolario' },
-                                }),
-                              'Voce ritirata: i documenti già classificati la conservano',
-                            )
-                          )
-                            onChanged();
-                        }}
+                        onClick={() => setRetiring(c)}
                       >
                         Ritira
                       </button>
@@ -625,6 +616,39 @@ function TitolarioDialog({
           </tbody>
         </table>
       </Scroll>
+      {retiring ? (
+        <ConfirmDialog
+          title={`Ritira la voce ${retiring.code}`}
+          confirm="Ritira la voce"
+          danger
+          onClose={() => setRetiring(null)}
+          onConfirm={async () => {
+            if (
+              await toast.run(
+                () =>
+                  call(`/protocol/classes/${retiring.id}/retire`, {
+                    method: 'POST',
+                    body: { reason: 'Ritirata dal titolario' },
+                  }),
+                'Voce ritirata: i documenti già classificati la conservano',
+              )
+            ) {
+              const id = retiring.id;
+              setRetiring(null);
+              onChanged();
+              // The «Ritira» button goes away: focus stays on the row of the retired voice.
+              focusWhenReady(() =>
+                document.querySelector<HTMLElement>(`th[data-titolario="${id}"]`),
+              );
+            }
+          }}
+        >
+          <p>
+            «{retiring.code} {retiring.title}» non si usa più per classificare i documenti nuovi. I
+            documenti già classificati la conservano, e la voce resta nel titolario come ritirata.
+          </p>
+        </ConfirmDialog>
+      ) : null}
     </Dialog>
   );
 }

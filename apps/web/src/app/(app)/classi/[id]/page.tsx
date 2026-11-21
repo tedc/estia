@@ -206,9 +206,11 @@ export default function ClassDayPage() {
                 setSlot(s);
               }}
               onChanged={() => void reload()}
+              rollCallId="appello"
             />
           </Block>
           <Block
+            headingId="appello"
             title={`Appello della ${ordinal(slot)} ora`}
             hint={`${data.bells[slot - 1]?.startsAt ?? ''}–${data.bells[slot - 1]?.endsAt ?? ''}. Scegli l’ora dalla tabella sopra, o scrivi con ⌘K «Neri assente».`}
           >

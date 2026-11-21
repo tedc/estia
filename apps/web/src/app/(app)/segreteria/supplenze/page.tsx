@@ -15,6 +15,7 @@ import {
   SubstitutionSchema,
   SubstitutionSheetSchema,
 } from '@registro/contracts';
+import { focusWhenReady } from '@registro/ui/focus';
 import { type FormEvent, useEffect, useState } from 'react';
 import { z } from 'zod';
 import { Checkbox, DateField, SelectField } from '@/components/fields';
@@ -167,7 +168,8 @@ export default function SubstitutionsPage() {
       )
     ) {
       setChoosing(null);
-      void reload();
+      await reload();
+      focusDay();
     }
   }
 
@@ -191,7 +193,8 @@ export default function SubstitutionsPage() {
       )
     ) {
       setMoving(null);
-      void reload();
+      await reload();
+      focusDay();
     }
   }
 
@@ -207,8 +210,18 @@ export default function SubstitutionsPage() {
           }),
         'Supplenza assegnata',
       )
-    )
-      void reload();
+    ) {
+      await reload();
+      // The form of the hour becomes «Coperta»: focus goes to the hour, which says who covers it.
+      focusWhenReady(() =>
+        document.querySelector<HTMLElement>(`li[data-cover="${teachingId}-${slot}"]`),
+      );
+    }
+  }
+
+  /** After a cover is chosen in a dialog, the hour leaves the list: focus to the day's list. */
+  function focusDay() {
+    focusWhenReady(() => document.getElementById('supplenze-del-giorno'));
   }
 
   /** «Firmato sul foglio»: the substitute signed the paper sheet at the front desk (SUB-7). */
@@ -602,7 +615,12 @@ export default function SubstitutionsPage() {
                     (s) => s.teachingId === h.teachingId && s.slot === h.slot,
                   );
                   return (
-                    <li key={h.id} className="todo">
+                    <li
+                      key={h.id}
+                      className="todo"
+                      data-cover={`${h.teachingId}-${h.slot}`}
+                      tabIndex={-1}
+                    >
                       <strong style={{ width: 36 }}>{ordinal(h.slot)}</strong>
                       <div className="what">
                         {className(h.classGroupId)}, {h.subjectName}
@@ -638,7 +656,11 @@ export default function SubstitutionsPage() {
             )}
           </Block>
         ) : null}
-        <Block title="Supplenze del giorno" hint={`${live.length}`}>
+        <Block
+          title="Supplenze del giorno"
+          hint={`${live.length}`}
+          headingId="supplenze-del-giorno"
+        >
           {live.length === 0 ? (
             <p className="empty">Nessuna supplenza.</p>
           ) : (

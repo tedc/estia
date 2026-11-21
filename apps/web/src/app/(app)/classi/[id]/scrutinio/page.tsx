@@ -2,6 +2,7 @@
 
 import { ArrowsClockwiseIcon } from '@phosphor-icons/react';
 import {
+  FINAL_GRADE_SCALE,
   PeriodSchema,
   RecomputeScrutinyResultSchema,
   ReligionJudgementSettingsViewSchema,
@@ -11,7 +12,7 @@ import {
 } from '@registro/contracts';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { type KeyboardEvent, useState } from 'react';
+import { type KeyboardEvent, useId, useRef, useState } from 'react';
 import { z } from 'zod';
 import { CollegialSignaturesPanel } from '@/components/collegial-signatures';
 import { Checkbox, SelectField } from '@/components/fields';
@@ -22,6 +23,7 @@ import { useSession } from '@/components/session';
 import { useToast } from '@/components/toast';
 import { Block, Dialog, Empty, ErrorNote, Loading, Scroll, Stat } from '@/components/ui';
 import { useLoad } from '@/components/use-load';
+import { messageOf } from '@/lib/api';
 import { formatAverage, formatInstant, RELIGION_LABELS } from '@/lib/format';
 
 /**
@@ -65,20 +67,26 @@ export default function ScrutinyPage() {
   return (
     <>
       <div className="actions" style={{ marginTop: 18, justifyContent: 'space-between' }}>
-        <div className="actions">
-          {data.list.map((s) => (
-            <button
-              key={s.id}
-              type="button"
-              className={`btn small ${s.id === data.board?.id ? '' : 'line'}`}
-              onClick={() => setChosen(s.id)}
-            >
-              {periodName(s.periodId)}
-              {s.isFinal ? ', finale' : ''}
-              {s.closedAt ? ' (chiuso)' : ''}
-            </button>
-          ))}
-        </div>
+        {data.list.length > 0 ? (
+          <fieldset className="actions" style={{ border: 0, padding: 0, margin: 0 }}>
+            <legend className="sr-only">Scrutinio da mostrare</legend>
+            {data.list.map((s) => (
+              <button
+                key={s.id}
+                type="button"
+                className={`btn small ${s.id === data.board?.id ? '' : 'line'}`}
+                aria-pressed={s.id === data.board?.id}
+                onClick={() => setChosen(s.id)}
+              >
+                {periodName(s.periodId)}
+                {s.isFinal ? ', finale' : ''}
+                {s.closedAt ? ' (chiuso)' : ''}
+              </button>
+            ))}
+          </fieldset>
+        ) : (
+          <span />
+        )}
         {(can.office || can.coordinator) && openable.length > 0 ? (
           <div className="actions">
             {openable.map((p) => (
@@ -216,27 +224,17 @@ function Board({
     }
   }
 
-  async function save(path: string, body: unknown, input: HTMLInputElement) {
-    const ok = await toast.run(() => call(path, { method: 'POST', body }), 'Proposta salvata');
-    if (ok) onChanged();
-    else input.select();
-  }
-  function onKey(e: KeyboardEvent<HTMLInputElement>, commit: () => void) {
-    const cell = e.currentTarget;
-    const move = (dr: number, dc: number) =>
-      document
-        .querySelector<HTMLInputElement>(
-          `input[data-sr="${Number(cell.dataset.sr) + dr}"][data-sc="${Number(cell.dataset.sc) + dc}"]`,
-        )
-        ?.focus();
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      commit();
-      move(1, 0);
-    } else if (e.key === 'ArrowDown') move(1, 0);
-    else if (e.key === 'ArrowUp') move(-1, 0);
-    else if (e.key === 'ArrowRight') move(0, 1);
-    else if (e.key === 'ArrowLeft') move(0, -1);
+  const scale = board.gradeScale ?? FINAL_GRADE_SCALE;
+  /** Saves a cell; the API's refusal comes back as the cell's error, not only in the toast. */
+  async function save(path: string, body: unknown): Promise<string | null> {
+    try {
+      await call(path, { method: 'POST', body });
+    } catch (e) {
+      return messageOf(e);
+    }
+    toast.ok('Proposta salvata');
+    onChanged();
+    return null;
   }
 
   return (
@@ -336,6 +334,7 @@ function Board({
                   return (
                     <td key={sub.id} className="c">
                       <div className="label num" title="Media del periodo">
+                        <span className="sr-only">media </span>
                         {formatAverage(g?.average)}
                       </div>
                       {closed ? (
@@ -346,49 +345,24 @@ function Board({
                               : undefined
                           }
                         >
+                          <span className="sr-only">voto </span>
                           {g?.proposedGrade ?? '–'}
                         </strong>
                       ) : (
-                        <input
-                          className="cell"
-                          style={{
-                            width: 46,
-                            color:
-                              g?.proposedGrade !== null && (g?.proposedGrade ?? 10) < 6
-                                ? 'var(--red)'
-                                : undefined,
-                          }}
-                          inputMode="numeric"
-                          defaultValue={g?.proposedGrade ?? ''}
-                          key={`${g?.proposedGrade}`}
-                          data-sr={r}
-                          data-sc={c}
-                          aria-label={`Proposta di ${sub.name} per ${st.familyName} ${st.givenName}, media ${formatAverage(g?.average)}`}
-                          onKeyDown={(e) =>
-                            onKey(e, () => {
-                              const v = Number(e.currentTarget.value);
-                              if (v >= 1 && v <= 10 && v !== g?.proposedGrade)
-                                void save(
-                                  `/scrutinies/${board.id}/grades`,
-                                  { studentId: st.studentId, subjectId: sub.id, grade: v },
-                                  e.currentTarget,
-                                );
+                        <BoardCell
+                          row={r}
+                          col={c}
+                          scale={scale}
+                          saved={g?.proposedGrade ?? null}
+                          low={g?.proposedGrade !== null && (g?.proposedGrade ?? 10) < 6}
+                          label={`Proposta di ${sub.name} per ${st.familyName} ${st.givenName}, media ${formatAverage(g?.average)}`}
+                          onSave={(grade) =>
+                            save(`/scrutinies/${board.id}/grades`, {
+                              studentId: st.studentId,
+                              subjectId: sub.id,
+                              grade,
                             })
                           }
-                          onBlur={(e) => {
-                            const v = Number(e.currentTarget.value);
-                            if (
-                              e.currentTarget.value &&
-                              v >= 1 &&
-                              v <= 10 &&
-                              v !== g?.proposedGrade
-                            )
-                              void save(
-                                `/scrutinies/${board.id}/grades`,
-                                { studentId: st.studentId, subjectId: sub.id, grade: v },
-                                e.currentTarget,
-                              );
-                          }}
                         />
                       )}
                     </td>
@@ -407,37 +381,23 @@ function Board({
                 ) : null}
                 <td className="c">
                   {closed ? (
-                    <strong>{st.behaviourGrade ?? '–'}</strong>
+                    <strong>
+                      <span className="sr-only">voto </span>
+                      {st.behaviourGrade ?? '–'}
+                    </strong>
                   ) : (
-                    <input
-                      className="cell"
-                      style={{ width: 46 }}
-                      inputMode="numeric"
-                      defaultValue={st.behaviourGrade ?? ''}
-                      key={`b${st.behaviourGrade}`}
-                      data-sr={r}
-                      data-sc={board.subjects.length}
-                      aria-label={`Comportamento di ${st.familyName} ${st.givenName}`}
-                      onKeyDown={(e) =>
-                        onKey(e, () => {
-                          const v = Number(e.currentTarget.value);
-                          if (v >= 1 && v <= 10 && v !== st.behaviourGrade)
-                            void save(
-                              `/scrutinies/${board.id}/behaviour`,
-                              { studentId: st.studentId, grade: v },
-                              e.currentTarget,
-                            );
+                    <BoardCell
+                      row={r}
+                      col={board.subjects.length}
+                      scale={scale}
+                      saved={st.behaviourGrade}
+                      label={`Comportamento di ${st.familyName} ${st.givenName}`}
+                      onSave={(grade) =>
+                        save(`/scrutinies/${board.id}/behaviour`, {
+                          studentId: st.studentId,
+                          grade,
                         })
                       }
-                      onBlur={(e) => {
-                        const v = Number(e.currentTarget.value);
-                        if (e.currentTarget.value && v >= 1 && v <= 10 && v !== st.behaviourGrade)
-                          void save(
-                            `/scrutinies/${board.id}/behaviour`,
-                            { studentId: st.studentId, grade: v },
-                            e.currentTarget,
-                          );
-                      }}
                     />
                   )}
                 </td>
@@ -457,11 +417,13 @@ function Board({
         </table>
       </Scroll>
       <p className="label" style={{ marginTop: 10 }}>
-        Sopra ogni proposta c’è la media del periodo calcolata dal registro. Scrivi la proposta e
-        premi Invio; le frecce spostano tra le celle. Media finale e credito li calcola il registro.
-        I voti messi dopo l’apertura entrano solo quando chi presiede il consiglio ricalcola le
-        proposte; quelle già scritte dal docente le tiene o le sostituisce secondo la scelta della
-        scuola (Parametri › Scrutini).
+        Sopra ogni proposta c’è la media del periodo calcolata dal registro. Scrivi la proposta, un
+        voto intero da {scale.min} a {scale.max}, e premi Invio. Le frecce in su e in giù cambiano
+        riga; a sinistra e a destra muovono dentro il valore e passano alla cella accanto solo
+        dall’inizio o dalla fine. Media finale e credito li calcola il registro. I voti messi dopo
+        l’apertura entrano solo quando chi presiede il consiglio ricalcola le proposte; quelle già
+        scritte dal docente le tiene o le sostituisce secondo la scelta della scuola (Parametri ›
+        Scrutini).
         {withReligion
           ? ' Religione e attività alternativa hanno un giudizio, fuori dalla media: lo scrive il loro docente.'
           : ''}
@@ -602,5 +564,108 @@ function CloseDialog({
         </button>
       </div>
     </Dialog>
+  );
+}
+
+/**
+ * A cell of the board: a whole grade of the API's scale. A value out of the scale, or one the
+ * API refuses, is not saved and does not move on: the cell says why, next to it (A11Y-9).
+ * Enter saves and goes down; up and down change row; left and right move inside the value and
+ * change cell only from its start or its end.
+ */
+function BoardCell({
+  row,
+  col,
+  scale,
+  saved,
+  low = false,
+  label,
+  onSave,
+}: {
+  row: number;
+  col: number;
+  scale: { min: number; max: number };
+  saved: number | null;
+  low?: boolean;
+  label: string;
+  /** Resolves with the API's message when refused, `null` when saved. */
+  onSave: (grade: number) => Promise<string | null>;
+}) {
+  const [error, setError] = useState<string | null>(null);
+  const sending = useRef<number | null>(null);
+  const errorId = useId();
+  const outOfScale = `Scrivi un voto intero da ${scale.min} a ${scale.max}`;
+
+  /** `true` when the value is fine as it is: saved now, unchanged or empty. */
+  async function commit(input: HTMLInputElement): Promise<boolean> {
+    const text = input.value.trim();
+    if (text === '') {
+      setError(null);
+      return true;
+    }
+    const v = Number(text);
+    if (!/^\d{1,2}$/.test(text) || v < scale.min || v > scale.max) {
+      setError(outOfScale);
+      return false;
+    }
+    // Enter saves and moves on, and leaving the cell would save the same value again.
+    if (v === saved || v === sending.current) {
+      setError(null);
+      return true;
+    }
+    sending.current = v;
+    const refused = await onSave(v);
+    if (refused !== null) sending.current = null;
+    setError(refused);
+    return refused === null;
+  }
+  const move = (dr: number, dc: number) =>
+    document
+      .querySelector<HTMLInputElement>(`input[data-sr="${row + dr}"][data-sc="${col + dc}"]`)
+      ?.focus();
+  async function onKeyDown(e: KeyboardEvent<HTMLInputElement>) {
+    const input = e.currentTarget;
+    const start = input.selectionStart ?? 0;
+    const end = input.selectionEnd ?? 0;
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      if (await commit(input)) move(1, 0);
+      else input.select();
+    } else if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      move(1, 0);
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      move(-1, 0);
+    } else if (e.key === 'ArrowRight' && start === end && end === input.value.length) {
+      e.preventDefault();
+      move(0, 1);
+    } else if (e.key === 'ArrowLeft' && start === end && start === 0) {
+      e.preventDefault();
+      move(0, -1);
+    }
+  }
+  return (
+    <>
+      <input
+        className="cell"
+        style={{ width: 46, color: low && !error ? 'var(--red)' : undefined }}
+        inputMode="numeric"
+        defaultValue={saved ?? ''}
+        key={`${saved}`}
+        data-sr={row}
+        data-sc={col}
+        aria-label={label}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? errorId : undefined}
+        onKeyDown={(e) => void onKeyDown(e)}
+        onBlur={(e) => void commit(e.currentTarget)}
+      />
+      {error ? (
+        <span id={errorId} className="cell-error">
+          {error}
+        </span>
+      ) : null}
+    </>
   );
 }

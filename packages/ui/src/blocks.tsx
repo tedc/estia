@@ -22,6 +22,7 @@ import {
   useEffect,
   useId,
   useRef,
+  useState,
 } from 'react';
 
 /** The head of every page: breadcrumbs, a sober title, the key numbers on the right. */
@@ -79,18 +80,27 @@ export function Block({
   action,
   children,
   className,
+  headingId,
 }: {
   title: string;
   hint?: ReactNode;
   action?: ReactNode;
   children: ReactNode;
   className?: string;
+  /**
+   * A fixed id for the heading, which then takes focus from code (`tabIndex=-1`): a link or a
+   * button elsewhere can bring the keyboard here, as «Vai all’appello» does.
+   */
+  headingId?: string;
 }) {
-  const id = useId();
+  const generated = useId();
+  const id = headingId ?? generated;
   return (
     <section className={`block${className ? ` ${className}` : ''}`} aria-labelledby={id}>
       <div className="block-head">
-        <h2 id={id}>{title}</h2>
+        <h2 id={id} tabIndex={headingId ? -1 : undefined}>
+          {title}
+        </h2>
         <div className="actions">
           {hint ? <span className="hint">{hint}</span> : null}
           {action}
@@ -178,11 +188,15 @@ export function Dialog({
       onClose();
     }
     if (e.key !== 'Tab' || !box.current) return;
+    // A dialog opened over another (a confirmation over a list) keeps Tab to itself.
+    e.stopPropagation();
+    // Hidden parts (a form put aside while its summary is shown) never take focus: leaving
+    // them in would let Tab out of the dialog.
     const items = [
       ...box.current.querySelectorAll<HTMLElement>(
         'input, select, textarea, button, [href], [tabindex]:not([tabindex="-1"])',
       ),
-    ].filter((el) => !el.hasAttribute('disabled'));
+    ].filter((el) => !el.hasAttribute('disabled') && el.getClientRects().length > 0);
     const firstItem = items[0];
     const lastItem = items[items.length - 1];
     if (!firstItem || !lastItem) return;
@@ -227,6 +241,64 @@ export function Dialog({
         {children}
       </div>
     </div>
+  );
+}
+
+/**
+ * The confirmation of an act that cannot be undone (WCAG 3.3.4): it says what happens, that
+ * there is no going back, and offers «Lascia com’è». Focus starts on «Lascia com’è», so an Invio
+ * pressed by habit changes nothing; the confirming button is disabled while the act runs.
+ */
+export function ConfirmDialog({
+  title,
+  children,
+  confirm,
+  cancel = 'Lascia com’è',
+  danger = false,
+  onConfirm,
+  onClose,
+}: {
+  title: string;
+  /** What happens, in plain words. */
+  children: ReactNode;
+  /** The text of the confirming button: the act itself («Approva il verbale»). */
+  confirm: string;
+  cancel?: string;
+  danger?: boolean;
+  /** Runs the act; the dialog stays open (and the button disabled) until it ends. */
+  onConfirm: () => Promise<unknown>;
+  onClose: () => void;
+}) {
+  const [busy, setBusy] = useState(false);
+  return (
+    <Dialog title={title} onClose={onClose}>
+      <div className="form">
+        <div className="stack tight">{children}</div>
+        <p className="label">Non si torna indietro.</p>
+        <div className="actions">
+          <button type="button" className="btn ghost" data-confirm-cancel onClick={onClose}>
+            {cancel}
+          </button>
+          <button
+            type="button"
+            className={`btn ${danger ? 'danger' : 'accent'}`}
+            disabled={busy}
+            aria-disabled={busy || undefined}
+            onClick={async () => {
+              if (busy) return;
+              setBusy(true);
+              try {
+                await onConfirm();
+              } finally {
+                setBusy(false);
+              }
+            }}
+          >
+            {confirm}
+          </button>
+        </div>
+      </div>
+    </Dialog>
   );
 }
 

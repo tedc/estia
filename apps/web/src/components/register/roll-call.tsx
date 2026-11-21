@@ -5,6 +5,7 @@ import {
   ClassSubjectAbsencesSchema,
   type RollCallEntry,
 } from '@registro/contracts';
+import { focusWhenReady } from '@registro/ui/focus';
 import Link from 'next/link';
 import { type FormEvent, type KeyboardEvent, useState } from 'react';
 import { SelectField, TimeField } from '@/components/fields';
@@ -16,6 +17,7 @@ import {
   addDays,
   EXEMPTION_LABELS,
   GRADE_KIND_LABELS,
+  gradeDetail,
   nowClock,
   OUT_OF_CLASS_LABELS,
   ordinal,
@@ -74,6 +76,21 @@ export function RollCall({
     [call, classId, gradeSubjectId, data],
   );
 
+  /**
+   * Closes the form of a late entry or an early exit (Salva, Annulla, Esc): focus goes back to
+   * the «Entrata» or «Uscita» button of that student, never to the page (A11Y-7).
+   */
+  function closeEditing() {
+    const was = editing;
+    setEditing(null);
+    if (was)
+      focusWhenReady(() =>
+        document.querySelector<HTMLButtonElement>(
+          `button[data-timed="${was.studentId}:${was.kind}"]`,
+        ),
+      );
+  }
+
   const dayEvents = (studentId: string) =>
     data.attendance.filter((a) => a.studentId === studentId && a.date === date && !a.cancellation);
   const days: string[] = [];
@@ -124,7 +141,7 @@ export function RollCall({
       ],
       kind === 'late_entry' ? 'Entrata registrata' : 'Uscita registrata',
     );
-    if (ok) setEditing(null);
+    if (ok) closeEditing();
   }
   function applyPermission(studentId: string, permissionId: string) {
     void run(
@@ -259,7 +276,10 @@ export function RollCall({
                         className="actions"
                         onSubmit={(e) => void saveTimed(e, entry.studentId, isEditing.kind)}
                         onKeyDown={(e) => {
-                          if (e.key === 'Escape') setEditing(null);
+                          if (e.key === 'Escape') {
+                            e.preventDefault();
+                            closeEditing();
+                          }
                         }}
                       >
                         <span className="label">
@@ -294,11 +314,7 @@ export function RollCall({
                         <button type="submit" className="btn small accent">
                           Salva
                         </button>
-                        <button
-                          type="button"
-                          className="btn small ghost"
-                          onClick={() => setEditing(null)}
-                        >
+                        <button type="button" className="btn small ghost" onClick={closeEditing}>
                           Annulla
                         </button>
                       </form>
@@ -354,6 +370,7 @@ export function RollCall({
                           type="button"
                           className="l"
                           aria-pressed={Boolean(late)}
+                          data-timed={`${entry.studentId}:late_entry`}
                           onClick={() =>
                             setEditing({ studentId: entry.studentId, kind: 'late_entry' })
                           }
@@ -364,6 +381,7 @@ export function RollCall({
                           type="button"
                           className="l"
                           aria-pressed={Boolean(exit)}
+                          data-timed={`${entry.studentId}:early_exit`}
                           onClick={() =>
                             setEditing({ studentId: entry.studentId, kind: 'early_exit' })
                           }
@@ -381,7 +399,12 @@ export function RollCall({
                         style={{ flexWrap: 'nowrap' }}
                       >
                         {grades.map((g) => (
-                          <GradeChip key={g.id} written={g.written} value={g.value} />
+                          <GradeChip
+                            key={g.id}
+                            written={g.written}
+                            value={g.value}
+                            detail={gradeDetail(g)}
+                          />
                         ))}
                         <input
                           name="written"

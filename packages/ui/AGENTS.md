@@ -7,7 +7,8 @@ Il pacchetto è sorgente (TSX e CSS), compilato da chi lo usa (`transpilePackage
 | File                     | Che cosa                                                                                         |
 |--------------------------|--------------------------------------------------------------------------------------------------|
 | `src/fields.tsx`         | `SelectField`, `DateField`, `TimeField`, `Checkbox`: etichetta dentro, mandano una stringa `name` |
-| `src/blocks.tsx`         | `PageHead`, `Block`, `Empty`, `ErrorNote`, `Loading`, `Dialog`, `Segmented`, `Stepper`, …        |
+| `src/blocks.tsx`         | `PageHead`, `Block`, `Empty`, `ErrorNote`, `Loading`, `Dialog`, `ConfirmDialog`, `Segmented`, …  |
+| `src/focus.ts`           | `focusWhenReady`, `useDisclosureFocus`: il focus non cade sul `body` dopo un’azione (WCAG 2.4.3) |
 | `src/toast.tsx`          | `ToastProvider`, `useToast()` con `run(azione, 'Fatto')`                                          |
 | `src/styles/tokens.css`  | le variabili del tema, con valori neutri: ogni strumento le cambia nel suo `theme.css`           |
 | `src/styles/base.css`    | la base minima di uno strumento (la web ha la sua in `apps/web/src/app/globals.css`)             |

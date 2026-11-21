@@ -28,6 +28,11 @@
   opacity: 0.5;
   cursor: not-allowed;
 }
+/* Unavailable but still reachable from the keyboard (focus is not lost): full contrast kept. */
+.btn[aria-disabled="true"] {
+  cursor: default;
+  filter: none;
+}
 .btn.accent {
   background: var(--accent);
   color: var(--on-color);

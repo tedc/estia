@@ -1,7 +1,7 @@
 'use client';
 
 import type { StudentOverview } from '@registro/contracts';
-import { formatAverage, formatDate, GRADE_KIND_LABELS } from '@/lib/format';
+import { formatAverage, formatDate, GRADE_KIND_LABELS, gradeDetail } from '@/lib/format';
 import { Block, Dots, Empty, GradeChip, Scroll } from './ui';
 
 /** Grades by subject with the API's averages and the trend on the 1-10 line. */
@@ -49,9 +49,29 @@ export function StudentGrades({
                             value={g.value}
                             cancelled={Boolean(g.cancellation)}
                             title={`${formatDate(g.date)}, ${GRADE_KIND_LABELS[g.kind]?.toLowerCase()}${g.comment ? `: ${g.comment}` : ''}`}
+                            detail={gradeDetail(g)}
                           />
                         ))}
                       </div>
+                      {grades.length > 0 ? (
+                        // The same details as visible text, for the phone and the keyboard:
+                        // a tooltip opens only with a mouse (A11Y-11).
+                        <details className="grade-details">
+                          <summary>
+                            Date e commenti<span className="sr-only"> di {s.subjectName}</span>
+                          </summary>
+                          <ul className="plain">
+                            {grades.map((g) => (
+                              <li key={g.id}>
+                                <strong>{g.written}</strong>{' '}
+                                {GRADE_KIND_LABELS[g.kind]?.toLowerCase()} del {formatDate(g.date)}
+                                {g.comment ? `: ${g.comment}` : ''}
+                                {g.cancellation ? ' (annullato)' : ''}
+                              </li>
+                            ))}
+                          </ul>
+                        </details>
+                      ) : null}
                     </td>
                     <td className="r">
                       <strong

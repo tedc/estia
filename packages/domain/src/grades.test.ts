@@ -1,5 +1,23 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_GRADE_SCALE, parseGrade, weightedAverage } from './grades';
+import { DEFAULT_GRADE_SCALE, parseGrade, spokenGrade, weightedAverage } from './grades';
+
+describe('spokenGrade', () => {
+  it('says the grade as a teacher says it, minus and plus included', () => {
+    expect(spokenGrade('7-')).toBe('sette meno');
+    expect(spokenGrade('6+')).toBe('sei più');
+    expect(spokenGrade('6½')).toBe('sei e mezzo');
+    expect(spokenGrade('6,5')).toBe('sei e mezzo');
+    expect(spokenGrade('5/6')).toBe('tra cinque e sei');
+    expect(spokenGrade('7.25')).toBe('sette virgola venticinque');
+    expect(spokenGrade('7,05')).toBe('sette virgola zero cinque');
+    expect(spokenGrade(' 10 ')).toBe('dieci');
+    expect(spokenGrade('8,23')).toBe('otto virgola ventitré');
+  });
+
+  it('leaves a text that is not a grade as it was written', () => {
+    expect(spokenGrade('ottimo')).toBe('ottimo');
+  });
+});
 
 const STRICT_SCALE = { ...DEFAULT_GRADE_SCALE, plusValue: 0.3, minusValue: 0.3 };
 

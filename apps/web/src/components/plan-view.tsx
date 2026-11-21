@@ -9,7 +9,8 @@ import {
   StudentPlanSchema,
   StudentPlanVersionSchema,
 } from '@registro/contracts';
-import { type FormEvent, useState } from 'react';
+import { focusWhenReady } from '@registro/ui/focus';
+import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { z } from 'zod';
 import { DateField, SelectField } from '@/components/fields';
 import { PrintPage, PrintSheet, printSheet } from '@/components/print-sheet';
@@ -272,15 +273,23 @@ export function PlanView({
   // Who keeps special-category data records paper signatures and cancels mistaken ones (HYB-6).
   const office = can.has('students.special');
 
+  /** The editor replaces the page: closing it brings focus back to the button that opened it. */
+  const closeEditor = () => {
+    const was = editing;
+    setEditing(null);
+    focusWhenReady(() =>
+      document.querySelector<HTMLButtonElement>(`button[data-new-plan="${was}"]`),
+    );
+  };
   if (editing)
     return (
       <PlanEditor
         kind={editing}
         studentId={studentId}
         base={plan?.kind === editing ? plan : null}
-        onClose={() => setEditing(null)}
+        onClose={closeEditor}
         onSaved={() => {
-          setEditing(null);
+          closeEditor();
           setChosen(null);
           void reload();
         }}
@@ -309,6 +318,7 @@ export function PlanView({
                 key={k}
                 type="button"
                 className="btn small line"
+                data-new-plan={k}
                 onClick={() => setEditing(k)}
               >
                 Nuova versione del {PLAN_LABELS[k]}
@@ -593,6 +603,30 @@ function PlanEditor({
   const { call, directory } = useSession();
   const toast = useToast();
   const [measures, setMeasures] = useState<Measure[]>(base?.measures ?? []);
+  const form = useRef<HTMLFormElement>(null);
+  // Where focus goes after the rows change: a row («Aggiungi», «Togli») or the add button.
+  const nextFocus = useRef<number | 'add' | null>(null);
+  // Opening the editor moves focus to its first field (A11Y-7).
+  useEffect(
+    () =>
+      focusWhenReady(() =>
+        form.current?.querySelector<HTMLElement>('textarea, input:not([type="hidden"]), button'),
+      ),
+    [],
+  );
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs when the rows change.
+  useEffect(() => {
+    const target = nextFocus.current;
+    if (target === null) return;
+    nextFocus.current = null;
+    focusWhenReady(() =>
+      target === 'add'
+        ? form.current?.querySelector<HTMLElement>('[data-add-measure]')
+        : form.current?.querySelector<HTMLElement>(
+            `[data-measure="${target}"] button, [data-measure="${target}"] input`,
+          ),
+    );
+  }, [measures.length]);
   const { data, error } = useLoad(async () => {
     const [templates, years] = await Promise.all([
       call('/student-plan-templates', { schema: PlanTemplatesSchema }),
@@ -627,7 +661,7 @@ function PlanEditor({
   }
 
   return (
-    <form className="form" style={{ marginTop: 16 }} onSubmit={save}>
+    <form ref={form} className="form" style={{ marginTop: 16 }} onSubmit={save}>
       <p className="callout accent">
         Stai scrivendo una nuova versione del {PLAN_LABELS[kind]}: le versioni precedenti restano
         consultabili.
@@ -647,7 +681,7 @@ function PlanEditor({
           <div className="stack tight" style={{ marginTop: 8 }}>
             {measures.map((m, i) => (
               // biome-ignore lint/suspicious/noArrayIndexKey: rows being edited have no ids yet.
-              <div key={i} className="form-row">
+              <div key={i} className="form-row" data-measure={i}>
                 <SelectField
                   className="compact"
                   label="Tipo di misura"
@@ -693,7 +727,11 @@ function PlanEditor({
                 <button
                   type="button"
                   className="btn small ghost"
-                  onClick={() => setMeasures((x) => x.filter((_, j) => j !== i))}
+                  onClick={() => {
+                    // The row that takes this place, or the add button when it was the last.
+                    nextFocus.current = i < measures.length - 1 ? i : 'add';
+                    setMeasures((x) => x.filter((_, j) => j !== i));
+                  }}
                 >
                   Togli
                 </button>
@@ -703,9 +741,11 @@ function PlanEditor({
               type="button"
               className="btn small line"
               style={{ width: 'fit-content' }}
-              onClick={() =>
-                setMeasures((x) => [...x, { kind: 'compensatory', text: '', subjectId: null }])
-              }
+              data-add-measure
+              onClick={() => {
+                nextFocus.current = measures.length;
+                setMeasures((x) => [...x, { kind: 'compensatory', text: '', subjectId: null }]);
+              }}
             >
               Aggiungi una misura
             </button>

@@ -10,7 +10,7 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useState } from 'react';
 import { z } from 'zod';
-import { describeEvent, JustifyForm, useFamilyData } from '@/components/family';
+import { describeEvent, JustifiedNote, JustifyForm, useFamilyData } from '@/components/family';
 import { useSession } from '@/components/session';
 import { useToast } from '@/components/toast';
 import { Block, ErrorNote, GradeChip, Loading, Meter } from '@/components/ui';
@@ -44,6 +44,7 @@ export default function FamilyTodayPage() {
   const isSelf = me?.relation === 'self';
   const today = todayIso();
   const [justifying, setJustifying] = useState<string | null>(null);
+  const [sent, setSent] = useState<string | null>(null);
   const { data, error, reload } = useFamilyData(sid);
   const extra = useLoad(async () => {
     const [communications, meetings, done, consents] = await Promise.all([
@@ -162,6 +163,7 @@ export default function FamilyTodayPage() {
         </div>
       </div>
 
+      {sent ? <JustifiedNote key={sent} text={sent} /> : null}
       {toJustify.length + unread.length + toAnswer.length > 0 ? (
         <section aria-labelledby="sign" style={{ marginTop: 20 }}>
           <h2 id="sign" className="label" style={{ fontWeight: 600, marginBottom: 8 }}>
@@ -225,6 +227,7 @@ export default function FamilyTodayPage() {
                   event={a}
                   onDone={() => {
                     setJustifying(null);
+                    setSent(describeEvent(a).toLowerCase());
                     void reload();
                   }}
                 />
@@ -375,7 +378,7 @@ export default function FamilyTodayPage() {
             <ul className="plain todo-list">
               {recent.map((g) => (
                 <li key={g.id} className="todo">
-                  <GradeChip written={g.written} value={g.value} />
+                  <GradeChip written={g.written} value={g.value} detail={g.spoken} />
                   <div className="what">
                     {subject(g.subjectId)}
                     <small>

@@ -2,6 +2,7 @@
 
 import { VideoCameraIcon } from '@phosphor-icons/react';
 import { type BookableMeetingSlot, BookableMeetingSlotSchema } from '@registro/contracts';
+import { focusWhenReady } from '@registro/ui/focus';
 import { useParams } from 'next/navigation';
 import { useState } from 'react';
 import { z } from 'zod';
@@ -34,8 +35,11 @@ export default function FamilyMeetingsPage() {
           call('/meeting-bookings', { method: 'POST', body: { slotId: slot.id, studentId: sid } }),
         `Prenotato con ${slot.teacherName} alle ${clockOf(slot.startsAt)}`,
       )
-    )
-      void reload();
+    ) {
+      await reload();
+      // The slot button is now disabled: focus moves to the booking, in «Le tue prenotazioni».
+      focusWhenReady(() => document.querySelector<HTMLElement>(`li[data-booking="${slot.id}"]`));
+    }
   }
 
   if (error) return <ErrorNote error={error} retry={reload} />;
@@ -59,7 +63,7 @@ export default function FamilyMeetingsPage() {
         ) : (
           <ul className="plain todo-list">
             {mine.map((s) => (
-              <li key={s.id} className="todo">
+              <li key={s.id} className="todo" data-booking={s.id} tabIndex={-1}>
                 <div className="what">
                   {s.teacherName}, {s.subjectNames.join(', ')}
                   <small>
