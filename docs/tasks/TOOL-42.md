@@ -2,6 +2,7 @@
 
 - Priorità: P1
 - Area: Personale › Supplenze (registro)
+- Modo: dentro il registro
 - Livello: difficile
 - Chi: —
 - File: `apps/web/src/app/(app)/segreteria/supplenze/page.tsx` (blocco «Docente assente senza assenza
@@ -14,8 +15,9 @@
 - Controllo: e2e dell'API in `apps/api/src/cover/` (assenza registrata dal cruscotto, in `audit_log`, annullabile
   con motivo; poi le sue ore nel cruscotto con i candidati), e2e della web, poi `pnpm check`
 
-Dal confronto con il vecchio strumento del 21/11. Oggi una malattia comunicata per telefono alle 7:50 entra nel
-cruscotto solo dopo la domanda di carta in «Personale» (HYB-9) in più passi; la scorciatoia del cruscotto nomina
+Dal confronto con il vecchio strumento del 21/11. È il lavoro dentro il registro (decisione 2026-11-21): lo
+strumento da solo tiene le assenze nel suo file e non ne ha bisogno. Oggi una malattia comunicata per telefono
+alle 7:50 entra nel cruscotto solo dopo la domanda di carta in «Personale» (HYB-9) in più passi; la scorciatoia del cruscotto nomina
 a mano, senza candidati né anticipazioni, e l'assenza non resta scritta.
 
 Fatto quando:

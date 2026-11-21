@@ -50,8 +50,8 @@ Indice delle schede aperte: **una riga per scheda**, il dettaglio è in `docs/ta
 | [A11Y-19](tasks/A11Y-19.md) | Prova con lettori di schermo e persone con disabilità | umano | — |
 | [SEC-1](tasks/SEC-1.md) | SPID e CIE legati al codice fiscale, non all'email | difficile | — |
 | [SEC-2](tasks/SEC-2.md) | Nessuna password scelta da un amministratore | media | — |
-| [TOOL-16](tasks/TOOL-16.md) | «Verifica»: con «Solo le lettere» la fila B e la semplificata spostano le lettere | media | — |
-| [TOOL-17](tasks/TOOL-17.md) | Drive: non salvare sopra un file cambiato da un'altra parte | media | — |
+| [TOOL-16](tasks/TOOL-16.md) | «Verifica»: con «Solo le lettere» la fila B e la semplificata spostano le lettere (entrambi) | media | — |
+| [TOOL-17](tasks/TOOL-17.md) | Drive: non salvare sopra un file cambiato da un'altra parte (da solo) | media | — |
 
 ## Punti aperti raccolti il 9/11
 
@@ -148,25 +148,30 @@ Dalle schede chiuse fra l'8 e il 9/11. Sui rami card/fup-* il lavoro va integrat
 | [TOOL-6](tasks/TOOL-6.md) | Chi può collegare uno strumento: decidere ruolo per ruolo | umano | — (serve una decisione dell'umano) |
 | [TOOL-7](tasks/TOOL-7.md) | «Verifica» dentro il registro: voti scritti o proposte? | umano | — (serve una decisione dell'umano) |
 | [TOOL-8](tasks/TOOL-8.md) | Aggiornare Next.js oltre la 16.4.2 (avviso di sicurezza) | umano | — (l'aggiornamento lo decide l'umano) |
-| [TOOL-18](tasks/TOOL-18.md) | «Verifica»: l'archivio delle prove, non una prova per volta | difficile | — |
-| [TOOL-19](tasks/TOOL-19.md) | «Verifica»: aprire le prove del vecchio strumento | difficile | — |
-| [TOOL-20](tasks/TOOL-20.md) | «Verifica»: i tipi di esercizio completi come nel vecchio strumento | difficile | — |
-| [TOOL-21](tasks/TOOL-21.md) | «Verifica»: tabella da completare, frasi, brano con le righe numerate, piano cartesiano | difficile | — |
-| [TOOL-22](tasks/TOOL-22.md) | «Verifica»: immagini negli esercizi, numeri sulla figura, abbina sulla figura, galleria | difficile | — |
-| [TOOL-23](tasks/TOOL-23.md) | «Verifica»: parte scritta, traccia del docente, esclusa e «in alternativa» su ogni esercizio | media | — |
-| [TOOL-24](tasks/TOOL-24.md) | «Verifica»: PDP e semplificata decise dal docente, non fisse nel codice | difficile | — |
-| [TOOL-25](tasks/TOOL-25.md) | «Verifica»: griglie di valutazione per criteri | difficile | — |
-| [TOOL-26](tasks/TOOL-26.md) | «Verifica»: il foglio che sta nelle pagine, con l'intestazione e il piede del vecchio | difficile | — |
-| [TOOL-27](tasks/TOOL-27.md) | «Verifica»: i gesti del compositore (annulla, scorciatoie, inserisci, trascina) | media | — |
-| [TOOL-28](tasks/TOOL-28.md) | «Verifica»: scrivere sul foglio, con le formule in ogni campo e sul telefono | difficile | — |
-| [TOOL-29](tasks/TOOL-29.md) | «Verifica»: «Correggi» e «Manda al registro» come nel vecchio strumento | media | — |
-| [TOOL-36](tasks/TOOL-36.md) | «Supplenze»: importare l'orario dei docenti in PDF di Spaggiari | difficile | — |
-| [TOOL-37](tasks/TOOL-37.md) | «Supplenze»: importare la griglia settimanale (Excel, Google Fogli, link) | difficile | — |
-| [TOOL-39](tasks/TOOL-39.md) | «Supplenze»: compresenze e lezioni su più classi nell'orario dello strumento | difficile | — |
-| [TOOL-40](tasks/TOOL-40.md) | Supplenze: i candidati come nel vecchio strumento (compresenze, chi è già in classe, chi è in servizio) | difficile | — |
-| [TOOL-41](tasks/TOOL-41.md) | «Supplenze»: l'assente in due tasti, e solo i nomi del plesso | media | — |
-| [TOOL-42](tasks/TOOL-42.md) | Registro: l'assente dell'ultimo minuto dal cruscotto delle supplenze | difficile | — |
-| [TOOL-46](tasks/TOOL-46.md) | «Supplenze»: l'orario cifrato con una password? | umano | — (serve una decisione dell'umano) |
+| [TOOL-48](tasks/TOOL-48.md) | Registro: l'archivio delle prove del docente, con versioni e ritiro (dentro il registro) | difficile | — |
+| [TOOL-49](tasks/TOOL-49.md) | «Verifica» dentro il registro salva nel registro: elenco, cartelle, duplica, niente Drive (dentro il registro) | difficile | — |
+| [TOOL-50](tasks/TOOL-50.md) | «Verifica» dentro il registro: le immagini come allegati del registro (dentro il registro) | difficile | — |
+| [TOOL-51](tasks/TOOL-51.md) | «Verifica» dentro il registro: caricare le prove vecchie nell'archivio (dentro il registro) | media | — |
+| [TOOL-19](tasks/TOOL-19.md) | «Verifica»: aprire le prove del vecchio strumento (entrambi) | difficile | — |
+| [TOOL-20](tasks/TOOL-20.md) | «Verifica»: i tipi di esercizio completi come nel vecchio strumento (entrambi) | difficile | — |
+| [TOOL-21](tasks/TOOL-21.md) | «Verifica»: tabella da completare, frasi, brano con le righe numerate, piano cartesiano (entrambi) | difficile | — |
+| [TOOL-22](tasks/TOOL-22.md) | «Verifica»: immagini negli esercizi, numeri sulla figura, abbina sulla figura, galleria (entrambi) | difficile | — |
+| [TOOL-23](tasks/TOOL-23.md) | «Verifica»: parte scritta, traccia del docente, esclusa e «in alternativa» su ogni esercizio (entrambi) | media | — |
+| [TOOL-24](tasks/TOOL-24.md) | «Verifica»: PDP e semplificata decise dal docente, non fisse nel codice (entrambi) | difficile | — |
+| [TOOL-25](tasks/TOOL-25.md) | «Verifica»: griglie di valutazione per criteri (entrambi) | difficile | — |
+| [TOOL-26](tasks/TOOL-26.md) | «Verifica»: il foglio che sta nelle pagine, con l'intestazione e il piede del vecchio (entrambi) | difficile | — |
+| [TOOL-27](tasks/TOOL-27.md) | «Verifica»: i gesti del compositore (annulla, scorciatoie, inserisci, trascina) (entrambi) | media | — |
+| [TOOL-28](tasks/TOOL-28.md) | «Verifica»: scrivere sul foglio, con le formule in ogni campo e sul telefono (entrambi) | difficile | — |
+| [TOOL-29](tasks/TOOL-29.md) | «Verifica»: «Correggi» e «Manda al registro» come nel vecchio strumento (entrambi) | media | — |
+| [TOOL-52](tasks/TOOL-52.md) | «Supplenze» dentro il registro: il cruscotto del registro o lo strumento con la sessione? (dentro il registro) | umano | — (serve una decisione dell'umano) |
+| [TOOL-12](tasks/TOOL-12.md) | Un solo giro del cruscotto delle supplenze: l'API chiama `coverDay()` (entrambi) | difficile | — |
+| [TOOL-39](tasks/TOOL-39.md) | «Supplenze»: compresenze e lezioni su più classi nell'orario dello strumento (entrambi) | difficile | — |
+| [TOOL-40](tasks/TOOL-40.md) | Supplenze: i candidati come nel vecchio strumento (compresenze, chi è già in classe, chi è in servizio) (entrambi) | difficile | — |
+| [TOOL-41](tasks/TOOL-41.md) | «Supplenze»: l'assente in due tasti, e solo i nomi del plesso (entrambi) | media | — |
+| [TOOL-42](tasks/TOOL-42.md) | Registro: l'assente dell'ultimo minuto dal cruscotto delle supplenze (dentro il registro) | difficile | — |
+| [TOOL-43](tasks/TOOL-43.md) | «Supplenze»: assenze e uscite su più giorni, e il calendario del mese (entrambi) | difficile | — |
+| [TOOL-44](tasks/TOOL-44.md) | «Supplenze»: «Copia» e «Chi è disponibile, ora per ora» completi (entrambi) | media | — |
+| [TOOL-45](tasks/TOOL-45.md) | «Supplenze»: «Cerca un docente», monte ore e l'orario caricato in testa (entrambi) | media | — |
 | [REG-17](tasks/REG-17.md) | Firma della lezione completa: compresenze, sostegno, attività, alla pari con ClasseViva | difficile | — |
 | [GRP-1](tasks/GRP-1.md) | Gruppi di lingua e registri dei corsi, in pochi tocchi | difficile | — |
 | [UI-4](tasks/UI-4.md) | «Appello»: un tasto che sa dove sei adesso | media | — |
@@ -245,21 +250,24 @@ Dalle schede chiuse fra l'8 e il 9/11. Sui rami card/fup-* il lavoro va integrat
 | [TOOL-9](tasks/TOOL-9.md) | `GET /client/me` e il registro delle azioni: una riga per ogni apertura? | media | — |
 | [TOOL-10](tasks/TOOL-10.md) | Le fasce del voto della scuola nel registro, lette da «Verifica» | difficile | — |
 | [TOOL-11](tasks/TOOL-11.md) | «Verifica»: allegare la prova da fuori e i gruppi di studio | difficile | — |
-| [TOOL-12](tasks/TOOL-12.md) | Un solo giro del cruscotto delle supplenze: l'API chiama `coverDay()` | difficile | — |
 | [TOOL-13](tasks/TOOL-13.md) | «Orario»: ritocchi del generatore | media | — |
 | [TOOL-14](tasks/TOOL-14.md) | Gli strumenti importano il dominio senza percorsi interni | media | — |
 | [TOOL-15](tasks/TOOL-15.md) | Salvare nel Google Drive con un client vero | umano | — (serve l'umano: un client OAuth di Google) |
-| [TOOL-30](tasks/TOOL-30.md) | «Verifica»: le impostazioni del docente e la banca «Da un'altra prova» | media | — |
-| [TOOL-31](tasks/TOOL-31.md) | «Verifica»: la prova alla LIM | media | — |
-| [TOOL-32](tasks/TOOL-32.md) | Strumenti: esportare in Word, risalvare lo stesso file sul disco, condividere | media | — |
-| [TOOL-33](tasks/TOOL-33.md) | «Verifica»: i giochi di ripasso (motore, elenco, editor, tabellone a squadre) | difficile | — |
-| [TOOL-34](tasks/TOOL-34.md) | «Verifica»: platform, linea del tempo ed escape room | difficile | — |
-| [TOOL-35](tasks/TOOL-35.md) | «Verifica»: le segnalazioni dei docenti come issue di GitHub? | umano | — (serve una decisione dell'umano) |
-| [TOOL-38](tasks/TOOL-38.md) | «Supplenze»: il tabellone del sostegno, plesso per plesso | difficile | — |
-| [TOOL-43](tasks/TOOL-43.md) | «Supplenze»: assenze e uscite su più giorni, e il calendario del mese | media | — |
-| [TOOL-44](tasks/TOOL-44.md) | «Supplenze»: «Copia» e «Chi è disponibile, ora per ora» completi | media | — |
-| [TOOL-45](tasks/TOOL-45.md) | «Supplenze»: «Cerca un docente», monte ore e l'orario caricato in testa | media | — |
-| [TOOL-47](tasks/TOOL-47.md) | «Supplenze» in più persone senza il registro: un calendario condiviso? | umano | — (serve una decisione dell'umano) |
+| [TOOL-18](tasks/TOOL-18.md) | «Verifica»: l'archivio delle prove, non una prova per volta (da solo) | difficile | — |
+| [TOOL-30](tasks/TOOL-30.md) | «Verifica»: le impostazioni del docente e la banca «Da un'altra prova» (entrambi) | media | — |
+| [TOOL-31](tasks/TOOL-31.md) | «Verifica»: la prova alla LIM (entrambi) | media | — |
+| [TOOL-32](tasks/TOOL-32.md) | Strumenti: esportare in Word, risalvare lo stesso file sul disco, condividere (entrambi) | media | — |
+| [TOOL-33](tasks/TOOL-33.md) | «Verifica»: i giochi di ripasso (motore, elenco, editor, tabellone a squadre) (entrambi) | difficile | — |
+| [TOOL-34](tasks/TOOL-34.md) | «Verifica»: platform, linea del tempo ed escape room (entrambi) | difficile | — |
+| [TOOL-35](tasks/TOOL-35.md) | «Verifica»: le segnalazioni dei docenti come issue di GitHub? (entrambi) | umano | — (serve una decisione dell'umano) |
+| [TOOL-53](tasks/TOOL-53.md) | «Verifica» dentro il registro: la prova legata al programma, su proposta e con la conferma del docente (dentro il registro) | difficile | — |
+| [TOOL-54](tasks/TOOL-54.md) | «Crea i moduli»: la prova da compilare in linea, o le unità del programma? (dentro il registro) | umano | — (serve una decisione dell'umano) |
+| [TOOL-55](tasks/TOOL-55.md) | Importare un PDF o una presentazione nella Didattica e farne una bozza di prova (dentro il registro) | difficile | — |
+| [TOOL-36](tasks/TOOL-36.md) | «Supplenze»: importare l'orario dei docenti in PDF di Spaggiari (da solo) | difficile | — |
+| [TOOL-37](tasks/TOOL-37.md) | «Supplenze»: importare la griglia settimanale (Excel, Google Fogli, link) (da solo) | difficile | — |
+| [TOOL-38](tasks/TOOL-38.md) | «Supplenze»: il tabellone del sostegno, plesso per plesso (da solo) | difficile | — |
+| [TOOL-46](tasks/TOOL-46.md) | «Supplenze»: l'orario cifrato con una password? (da solo) | umano | — (serve una decisione dell'umano) |
+| [TOOL-47](tasks/TOOL-47.md) | «Supplenze» in più persone senza il registro: un calendario condiviso? (da solo) | umano | — (serve una decisione dell'umano) |
 | [PROT-9](tasks/PROT-9.md) | Invio automatico del registro giornaliero in conservazione | media | — |
 | [STO-1](tasks/STO-1.md) | Fornitore S3 in UE per gli allegati | umano | — (serve l'umano: la scelta del fornitore in UE) |
 | [MOB-1](tasks/MOB-1.md) | App Capacitor iOS/Android | media | — |

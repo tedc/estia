@@ -2,6 +2,7 @@
 
 - Priorità: P1
 - Area: Strumenti separati › Verifica
+- Modo: entrambi
 - Livello: difficile
 - Chi: —
 - File: `packages/test-paper/src/model.ts` (`PaperHeader`, `SheetLayout`, `DEFAULT_LAYOUT`),

@@ -2,6 +2,7 @@
 
 - Priorità: P1
 - Area: Strumenti separati › Verifica
+- Modo: entrambi
 - Livello: media
 - Chi: —
 - File: `packages/test-paper/src/model.ts` (campi comuni degli esercizi; oggi righe solo in aperta e formula,

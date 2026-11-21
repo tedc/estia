@@ -2,6 +2,7 @@
 
 - Priorità: P2
 - Area: Strumenti separati › Verifica › Giochi
+- Modo: entrambi
 - Livello: difficile
 - Chi: —
 - File: i giochi di TOOL-33 (regole, contenuti, viste)

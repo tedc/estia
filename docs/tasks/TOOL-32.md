@@ -1,7 +1,8 @@
 # TOOL-32 — Strumenti: esportare in Word, risalvare lo stesso file sul disco, condividere
 
-- Priorità: P2
+- Priorità: P2 (disco e condivisione solo da soli: decisione 2026-11-21)
 - Area: Strumenti separati › Salvataggio (Word solo per «Verifica»)
+- Modo: entrambi per il Word; da solo per il disco e la condivisione (punti 2-4)
 - Livello: media
 - Chi: —
 - File: `packages/tool-kit/src/react/save-panel.tsx`, `packages/tool-kit/src/react/use-tool-document.ts`,
@@ -13,7 +14,10 @@
 - Controllo: test di `apps/verifica` sul `.docx` (lo si riapre e si leggono titolo, esercizi, punti), test del
   tool-kit con le API del browser finte, poi `pnpm check`
 
-Dal confronto con il vecchio strumento del 21/11.
+Dal confronto con il vecchio strumento del 21/11. Il Word serve nei due modi (la copia in Word di una prova è
+ammessa anche come prova di una verifica in agenda, `packages/domain/src/assessment-papers.ts`); risalvare lo
+stesso file sul disco e condividerlo servono solo allo strumento da solo (decisione 2026-11-21): dentro il
+registro si salva nell'archivio del registro (TOOL-49).
 
 Fatto quando:
 

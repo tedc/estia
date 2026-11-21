@@ -2,6 +2,7 @@
 
 - Priorità: P2
 - Area: Strumenti separati › Verifica › Giochi
+- Modo: entrambi
 - Livello: difficile
 - Chi: —
 - File: un pacchetto o una cartella nuova per i giochi (L0 per le regole, come `packages/test-paper`;
@@ -21,8 +22,9 @@ Fatto quando:
 
 1. **Regole dei giochi** pure e testate: livelli di difficoltà, vite, tempo, domande ricordate fra una partita e
    l'altra, mescolamento con un seme.
-2. **Contenuti**: mazzi di domande con un editor, un elenco dei giochi del docente, salvati come le prove
-   (browser, file, Drive).
+2. **Contenuti**: mazzi di domande con un editor, un elenco dei giochi del docente, salvati come le prove:
+   dentro il registro nell'archivio del registro (TOOL-48, un genere nuovo accanto alla prova), da solo nel
+   browser, su file e nel Drive.
 3. **Tabellone a squadre** giocabile alla LIM e da tastiera.
 4. **«Crea un gioco di ripasso»** da una prova: le domande chiuse della prova diventano un mazzo.
 5. Nessun dato degli studenti nei giochi (squadre con nomi scelti in classe, non salvati).

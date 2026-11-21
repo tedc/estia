@@ -2,6 +2,7 @@
 
 - Priorità: P0 (lavoro perso senza avviso)
 - Area: Strumenti separati › Salvataggio (tutti e tre gli strumenti)
+- Modo: da solo (il Drive c'è solo fuori dal registro)
 - Livello: media
 - Chi: —
 - File: `packages/tool-kit/src/google-drive.ts` (`saveToDrive`, righe 119-153: `PATCH` per `fileId` senza

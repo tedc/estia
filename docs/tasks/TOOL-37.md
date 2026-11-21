@@ -1,7 +1,8 @@
 # TOOL-37 — «Supplenze»: importare la griglia settimanale (Excel, Google Fogli, link)
 
-- Priorità: P1
+- Priorità: P2 (solo da solo: decisione 2026-11-21)
 - Area: Strumenti separati › Supplenze
+- Modo: da solo (dentro il registro l'orario è quello del registro)
 - Livello: difficile
 - Chi: —
 - File: `apps/supplenze/src/school.ts` (`importTimetable`, solo CSV lungo), `apps/supplenze/src/app/setup.tsx`,
@@ -15,6 +16,10 @@
 Dal confronto con il vecchio strumento del 21/11. Molte scuole tengono l'orario come un foglio con una riga per
 docente e una colonna per ora. Oggi ore a disposizione, POT e bar vanno a mano nella lista `disposizione` del
 JSON.
+
+**Solo da solo** (decisione 2026-11-21): dentro il registro l'orario è quello pubblicato nel registro e lo
+strumento non importa niente; la griglia serve alla scuola che usa «Supplenze» senza il registro. Per questo la
+scheda è P2, dopo il lavoro dentro il registro (TOOL-39..TOOL-45).
 
 Fatto quando:
 

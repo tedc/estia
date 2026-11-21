@@ -2,6 +2,7 @@
 
 - Priorità: P1
 - Area: Strumenti separati › Supplenze (motore del dominio, quindi anche il cruscotto del registro)
+- Modo: entrambi (prima il motore del dominio e il cruscotto del registro, poi lo strumento)
 - Livello: difficile
 - Chi: —
 - File: `packages/domain/src/cover-day.ts` (`teacherHourState`: ogni lezione non di sostegno è «occupato»; riga
@@ -14,8 +15,11 @@
 - Controllo: test di `packages/domain/src/cover-day.test.ts` e di `packages/domain/src/cover.test.ts`, le suite e2e
   delle supplenze in `apps/api/src/cover/`, e2e `apps/supplenze/e2e/alone.e2e.ts`, poi `pnpm check`
 
-Dal confronto con il vecchio strumento del 21/11. Va dopo TOOL-39 per lo strumento; nel registro le compresenze
-ci sono già. Si fa meglio dopo TOOL-12 (un solo giro dei passi), o insieme. Ogni comportamento nuovo è una
+Dal confronto con il vecchio strumento del 21/11. **Prima dentro il registro** (decisione 2026-11-21): le regole
+nuove vanno nel motore del dominio (`cover.ts`, `cover-day.ts`) e si vedono nel cruscotto del registro
+`/segreteria/supplenze`, dove le compresenze ci sono già; lo strumento le riceve dallo stesso motore. Si fa dopo
+TOOL-12 (un solo giro dei passi, così le regole non si scrivono due volte), o insieme. Per lo strumento da solo
+le compresenze importate arrivano con TOOL-39. Ogni comportamento nuovo è una
 **scelta della scuola** con il valore iniziale di oggi (AGENTS.md › Convenzioni), non una regola fissa.
 
 Fatto quando:
@@ -27,10 +31,10 @@ Fatto quando:
    vecchio), con un motivo nuovo aggiunto in fondo ai motivi.
 3. **Solo chi è in servizio in quell'ora**: un'opzione della scuola spegne i candidati con ora eccedente
    (`extra_hour`), come il vecchio che proponeva solo chi aveva l'ora a disposizione.
-4. **Trasferimento**: un'ora segnata come trasferimento (dal PDF o dalla griglia, TOOL-36 e TOOL-37) non si
-   propone mai; resta il criterio `same_campus` per le lezioni vicine in un altro plesso.
-5. **Candidati in gruppi** con il titolo (a disposizione, recupero, compresenza, ora eccedente…), nello
-   strumento e nel registro, invece di una lista unica.
+4. **Trasferimento**: un'ora segnata come trasferimento non si propone mai (dentro il registro dove l'orario del
+   registro lo dice, da solo dal PDF o dalla griglia, TOOL-36 e TOOL-37); resta il criterio `same_campus` per le lezioni vicine in un altro plesso.
+5. **Candidati in gruppi** con il titolo (a disposizione, recupero, compresenza, ora eccedente…), prima nel
+   cruscotto del registro e poi nello strumento, invece di una lista unica.
 6. **Ore del sostegno assente**: oggi sono da coprire anche con il curricolare in classe (decisione 2026-10-29,
    punto 3, «da verificare» (c)); il vecchio non le mostrava. Diventa una scelta della scuola con il valore di
    oggi, e il punto (c) resta da verificare con un DS.

@@ -2,6 +2,7 @@
 
 - Priorità: P1
 - Area: Strumenti separati › Verifica
+- Modo: entrambi
 - Livello: difficile
 - Chi: —
 - File: `packages/test-paper/src/versions.ts` (`SIMPLIFIED_OPTIONS = 3`, riga 56; `buildVersion` con

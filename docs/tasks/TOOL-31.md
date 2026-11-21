@@ -2,6 +2,7 @@
 
 - Priorità: P2
 - Area: Strumenti separati › Verifica
+- Modo: entrambi
 - Livello: media
 - Chi: —
 - File: `apps/verifica/src/app/` (una vista nuova), `packages/test-paper/src/versions.ts`,

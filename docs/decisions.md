@@ -3919,3 +3919,55 @@ nell'audit); l'XML di aSc Orari (ORA-7); `/segreteria/orario/generatore` dentro 
 strumento (TOOL-3); un'esportazione che il registro importi anche per compresenze e lezioni
 contemporanee nella stessa classe (oggi «Manda come bozza»).
 
+
+## 2026-11-21 — Gli strumenti dentro il registro usano i dati e il salvataggio del registro; importazioni e Drive solo da soli
+
+**Decisione dell'umano (21/11).** «teachers-table importa gli orari solo in caso di repo separata.
+Se vogliamo usarla nel registro deve essere integrata. Idem le verifiche: usano Drive solo se
+lavorano da sole.» Ogni strumento ha quindi due modi, e ogni scheda dice quale serve:
+
+- **dentro il registro** (integrato, con la sessione di chi è entrato): niente importazioni e
+  niente Drive. I dati arrivano dal registro (orario, assenze, classi, plessi, studenti, la scala
+  dei voti della scuola, il motore delle supplenze `packages/domain/src/cover.ts` e
+  `packages/domain/src/cover-day.ts` dietro `apps/api/src/cover`) e il lavoro si salva nel
+  registro;
+- **da solo** (sito statico separato, eventualmente collegato con PRV-2): importazioni (PDF di
+  Spaggiari, griglia Excel, tabellone del sostegno), Drive, file sul disco, cifratura, calendario
+  condiviso.
+
+**Perché.** Dentro il registro una seconda copia dei dati (un orario importato, un file nel Drive)
+diventa una seconda verità che il registro non vede: un orario diverso da quello pubblicato, una
+prova che non finisce nell'atto della verifica (PRV-1), un'assenza che non è in `audit_log`. Le
+importazioni e il Drive servono a chi il registro non lo ha, ed è lì che restano. Lo dice già il
+piano `docs/plans/2026-11-18-strumenti-separati.md` («dentro il registro sono strumenti di
+lavoro»); TOOL-0, TOOL-4 e TOOL-2 (20/11) avevano fatto il modo da solo e quello collegato da
+fuori, e per «Verifica» le letture con la sessione, ma la prova dentro il registro si salvava
+ancora nel browser, su file o nel Drive.
+
+**Come.** «Verifica» dentro il registro salva le prove del docente in un archivio del registro
+(tabella per scuola con RLS, versioni solo in aggiunta, ritiro con motivo, mai cancellate), con le
+immagini come allegati e il collegamento alla prova di una verifica in agenda
+(`packages/domain/src/assessment-papers.ts`, PRV-1); il pannello del Drive non si mostra.
+«Supplenze» dentro il registro è il cruscotto del registro
+(`apps/web/src/app/(app)/segreteria/supplenze`, `apps/web/src/app/(app)/supplenze-oggi`): quello
+che il vecchio strumento faceva meglio si porta lì, nel motore del dominio, e lo strumento separato
+lo riceve dallo stesso motore (un solo giro, TOOL-12). Le regole della prova e del cruscotto sono
+le stesse nei due modi: cambia solo da dove arrivano i dati e dove si salva il lavoro.
+
+**Conseguenze sulle schede.** TOOL-16..47 portano la riga «Modo». Il lavoro dentro il registro
+passa avanti: le schede nuove TOOL-48..TOOL-52 (archivio delle prove nel registro, «Verifica» che
+lo usa, immagini come allegati, prove vecchie caricate nell'archivio, che cosa è «Supplenze» dentro
+il registro), e le funzioni delle supplenze che contano nel registro (TOOL-39..TOOL-45) puntano
+prima al motore del dominio e al cruscotto, poi allo strumento; TOOL-12 sale a P1. Le schede solo da
+sole (importazioni TOOL-36, TOOL-37, TOOL-38; disco e condivisione TOOL-32, dove il Word serve
+nei due modi; cifratura TOOL-46; calendario condiviso TOOL-47; l'archivio nel browser e nel
+Drive TOOL-18) scendono a P2.
+TOOL-17 resta P0: fa perdere lavoro a chi usa gli strumenti da soli.
+
+**Aggiunte dell'umano (21/11), dentro il registro, tutte solo su comando del docente** (pulsante, anteprima,
+conferma; niente di automatico senza un clic; l'AI, dove c'è, con `docs/rules/privacy-ai.md`: spenta per
+iniziale, nessun nome, `actorKind: 'agent'`, la persona conferma): la prova legata al programma su proposta
+(TOOL-53); «Crea i moduli», da chiarire fra la prova in linea per gli studenti e le unità del programma
+(TOOL-54, umano); i materiali della classe nella Didattica, che nel registro non c'è ancora (DID-1, ripresa
+e allargata); un PDF o una presentazione importati nella Didattica e trasformati in una bozza di prova
+(TOOL-55).

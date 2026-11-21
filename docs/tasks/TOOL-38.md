@@ -1,7 +1,8 @@
 # TOOL-38 — «Supplenze»: il tabellone del sostegno, plesso per plesso
 
-- Priorità: P2
+- Priorità: P2 (solo da solo: decisione 2026-11-21; va dopo TOOL-36)
 - Area: Strumenti separati › Supplenze
+- Modo: da solo (dentro il registro il sostegno è nell'orario del registro)
 - Livello: difficile
 - Chi: —
 - File: `apps/supplenze/src/school.ts` (oggi solo una colonna `sostegno` per riga del CSV), il lettore PDF di
@@ -13,6 +14,9 @@
 
 Dal confronto con il vecchio strumento del 21/11. Va dopo TOOL-36. L'orario del sostegno arriva spesso come
 tabellone PDF a parte, per plesso.
+
+**Solo da solo** (decisione 2026-11-21): dentro il registro le ore del sostegno sono nell'orario del registro
+(cattedre `support`) e non si importano.
 
 Fatto quando:
 

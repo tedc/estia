@@ -2,6 +2,7 @@
 
 - Priorità: P1
 - Area: Strumenti separati › Verifica
+- Modo: entrambi
 - Livello: media
 - Chi: —
 - File: `apps/verifica/src/app/workspace.tsx`, `apps/verifica/src/components/sheet-panel.tsx` (`AddExercise`:
@@ -18,7 +19,8 @@ Fatto quando:
 
 1. **Annulla e ripeti** su ogni modifica della prova (con un limite di passi), dai pulsanti e da ⌘Z / ⇧⌘Z
    (Ctrl su Windows e Linux).
-2. **Scorciatoie** del vecchio: ⌘S salva dove si salvava l'ultima volta, Esc chiude il pannello, Canc toglie
+2. **Scorciatoie** del vecchio: ⌘S salva (dentro il registro una versione nuova nell'archivio, TOOL-49; da
+   solo dove si salvava l'ultima volta), Esc chiude il pannello, Canc toglie
    l'esercizio scelto con conferma accessibile; elencate nell'aiuto.
 3. **Inserisci in un punto**: «+» fra due esercizi e il menu «/» con la ricerca dei tipi.
 4. **Trascina per riordinare** esercizi e righe (opzioni, affermazioni, voci), con l'alternativa da tastiera

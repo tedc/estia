@@ -2,6 +2,7 @@
 
 - Priorità: P0 (correzione sbagliata: il voto non torna)
 - Area: Strumenti separati › Verifica
+- Modo: entrambi (regola della prova, uguale nei due modi)
 - Livello: media
 - Chi: —
 - File: `packages/test-paper/src/versions.ts` (`versionChoice`, righe 98-116), il foglio

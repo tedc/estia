@@ -2,6 +2,7 @@
 
 - Priorità: P1
 - Area: Strumenti separati › Supplenze
+- Modo: entrambi (prima il cruscotto del registro, poi lo strumento)
 - Livello: media
 - Chi: —
 - File: `apps/supplenze/src/app/dashboard.tsx` (`AbsencesBar`, riga 394: il docente da tutta la lista, riga 465;
@@ -13,14 +14,18 @@
   `apps/supplenze/e2e/alone.e2e.ts` solo da tastiera, poi `pnpm check`
 
 Dal confronto con il vecchio strumento del 21/11. Al mattino le assenze arrivano per telefono una dietro l'altra:
-nel vecchio si scrivevano le prime lettere del cognome e Invio.
+nel vecchio si scrivevano le prime lettere del cognome e Invio. **Prima dentro il registro** (decisione
+2026-11-21): la ricerca e il filtro per plesso vanno nel cruscotto `/segreteria/supplenze`, dove segnare
+l'assente registra l'assenza (TOOL-42); poi la stessa ricerca nello strumento da solo, dove l'assente resta nel
+lavoro dello strumento. La ricerca senza accenti è una funzione pura che usano tutti e due.
 
 Fatto quando:
 
-1. **Assente veloce**: si scrivono le prime lettere del cognome (senza badare ad accenti e apostrofi: «dangelo»
+1. **Assente veloce**, nel cruscotto del registro (con TOOL-42) e nello strumento: si scrivono le prime lettere del cognome (senza badare ad accenti e apostrofi: «dangelo»
    trova «D'Angelo»), Invio segna il docente assente tutto il giorno, il docente compare come etichetta con la
    ✕ per toglierlo; le ore si cambiano dopo. Il fuoco resta nel campo per il prossimo.
-2. Con un plesso scelto, la scelta dell'assente e della classe fuori elenca **solo i docenti e le classi del
-   plesso** (era un errore segnalato dalla scuola nel vecchio strumento), con «tutti i plessi» a un tocco.
-3. Lo stesso filtro per plesso nel cruscotto del registro («Chi è assente»).
+2. Nel cruscotto del registro, con un plesso scelto, «Chi è assente» e la classe fuori elencano **solo i docenti e
+   le classi del plesso** (era un errore segnalato dalla scuola nel vecchio strumento), con «tutti i plessi» a un
+   tocco; i plessi e i docenti sono quelli del registro.
+3. Lo stesso filtro per plesso nello strumento (scelta dell'assente e della classe fuori).
 4. Accessibile: la ricerca è una combobox di React Aria, i risultati letti dal lettore di schermo.

@@ -2,6 +2,7 @@
 
 - Priorità: P1
 - Area: Strumenti separati › Verifica
+- Modo: entrambi
 - Livello: difficile
 - Chi: —
 - File: `apps/verifica/src/components/sheet.tsx` (oggi si scrive sul foglio solo l'intestazione),

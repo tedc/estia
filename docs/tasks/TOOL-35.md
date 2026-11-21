@@ -2,6 +2,7 @@
 
 - Priorità: P2
 - Area: Strumenti separati › Verifica
+- Modo: entrambi
 - Livello: umano
 - Chi: — (serve una decisione dell'umano)
 - File: le pagine `apps/verifica/src/app/aiuto/page.tsx` e `apps/verifica/src/app/privacy/page.tsx`, la regola
@@ -13,6 +14,9 @@
 Dal confronto con il vecchio strumento del 21/11. Il vecchio strumento mandava le segnalazioni dei docenti come
 issue di GitHub, con un server che teneva il token. «Verifica» è un sito statico senza server né account nostri
 (TOOL-0): un token nel sito non si può mettere.
+
+Dentro il registro (decisione 2026-11-21) il docente ha già un accesso nostro: la segnalazione può passare dal
+registro, senza servizi esterni; la domanda resta aperta soprattutto per lo strumento da solo.
 
 Da decidere: (a) un link che apre il modulo delle issue del repository già compilato (il docente serve un
 account GitHub); (b) un'email della scuola o del progetto; (c) le segnalazioni passano dal registro quando lo

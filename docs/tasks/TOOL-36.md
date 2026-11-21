@@ -1,7 +1,8 @@
 # TOOL-36 — «Supplenze»: importare l'orario dei docenti in PDF di Spaggiari
 
-- Priorità: P1
+- Priorità: P2 (solo da solo: decisione 2026-11-21)
 - Area: Strumenti separati › Supplenze
+- Modo: da solo (dentro il registro l'orario è quello del registro)
 - Livello: difficile
 - Chi: —
 - File: `apps/supplenze/src/school.ts` (`importTimetable` legge solo il CSV lungo),
@@ -17,6 +18,10 @@ Dal confronto con il vecchio strumento del 21/11. Le scuole con Spaggiari hanno 
 (una griglia per docente, LUN-VEN per ore): il vecchio strumento lo leggeva così com'è, il nuovo vuole un CSV
 che nessuno ha. Il lavoro vicino di ORA-7 riguarda le esportazioni CSV ed Excel per il generatore, non questo
 PDF. **Mai copiare dati da teachers-table**: contiene un orario vero (cifrato); test e esempi solo inventati.
+
+**Solo da solo** (decisione 2026-11-21): dentro il registro l'orario è quello pubblicato nel registro e lo
+strumento non importa niente; il PDF di Spaggiari serve alla scuola che usa «Supplenze» senza il registro. Per questo la
+scheda è P2, dopo il lavoro dentro il registro (TOOL-39..TOOL-45).
 
 Fatto quando:
 

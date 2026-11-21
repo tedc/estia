@@ -2,6 +2,7 @@
 
 - Priorità: P1
 - Area: Strumenti separati › Verifica
+- Modo: entrambi
 - Livello: difficile
 - Chi: —
 - File: `packages/test-paper/src/grading.ts` (`GradingGrid`: lineare o a fasce, senza criteri),
@@ -24,4 +25,5 @@ Fatto quando:
    si stampa con il foglio o a parte.
 3. In «Correggi» per ogni elaborato si sceglie il livello di ogni criterio; il punteggio va nel voto come i punti
    degli esercizi (anche insieme: esercizi più rubrica).
-4. Le griglie viaggiano nel file della prova e nell'archivio (TOOL-18).
+4. Le griglie viaggiano nella prova: da solo nel file e nell'archivio del browser e del Drive (TOOL-18), dentro
+   il registro nell'archivio del registro (TOOL-48), dove le griglie del docente si salvano con le sue prove.

@@ -1,7 +1,8 @@
 # TOOL-47 — «Supplenze» in più persone senza il registro: un calendario condiviso?
 
-- Priorità: P2
+- Priorità: P2 (solo da solo: decisione 2026-11-21)
 - Area: Strumenti separati › Supplenze
+- Modo: da solo (dentro il registro si lavora in più persone nel registro)
 - Livello: umano
 - Chi: — (serve una decisione dell'umano)
 - File: il Drive di `packages/tool-kit/src/google-drive.ts` (un file per persona), `apps/supplenze/src/app/register-cover.ts`
@@ -17,6 +18,10 @@ lo scriveva per tutti, la pagina rileggeva quando si tornava sulla scheda, le mo
 non rispondeva («Riprova») e si annullavano se il salvataggio falliva. Il nuovo da solo ha un file per persona;
 collegato legge il registro e non scrive (le proposte sono TOOL-5); il Drive non è mai stato provato con un
 client vero (TOOL-15); la sovrascrittura silenziosa è TOOL-17.
+
+**Solo da solo** (decisione 2026-11-21): dentro il registro più persone lavorano già sugli stessi dati, quelli
+del registro (il cruscotto `/segreteria/supplenze`, con le assenze di TOOL-42). La scelta (a) qui sotto è
+quindi la strada della scuola che ha il registro; la domanda resta per la scuola che usa «Supplenze» da sola.
 
 Da decidere: (a) il lavoro in più persone si fa solo collegati al registro (TOOL-5 più le assenze scritte nel
 registro, TOOL-42), e da soli si resta in una persona; (b) un file condiviso nel Drive (`drive.file` vede solo i
