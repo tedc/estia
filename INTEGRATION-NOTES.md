@@ -87,3 +87,89 @@ Non corretto, da sapere:
 - `teaching.grade_distribution` prende i voti della materia e del docente degli studenti iscritti alla
   classe in qualunque momento dell'anno: uno studente trasferito da un'altra classe dello stesso docente
   porta con sé i voti presi là (i voti non hanno la classe). Caso raro, non corretto.
+
+---
+
+# Integration notes: lane/doc (DOC-3)
+
+Migrations (numbered from 0300 because other lanes add migrations in parallel; the integrator
+renumbers them after the last one on main, with their snapshots `0300_snapshot.json`,
+`0301_snapshot.json` and the `_journal.json` entries):
+
+- `packages/db/drizzle/0300_doc_3_filled_documents.sql` (generated, reviewed; the
+  `ALTER TYPE … ADD VALUE 'custom'` must stay the first statement, because the migrator commits
+  enum values only when they open a statement);
+- `packages/db/drizzle/0301_doc_3_filled_documents_rls.sql` (custom: grant of the cancellation
+  columns, `guard_cancellation`, `registro_guard_document_cancelled`, `registro_guard_document_template`).
+
+When renumbering: the snapshot of 0301 is a copy of 0300 with `prevId` = id of 0300; the `prevId`
+of the snapshot of 0300 must become the id of the last snapshot on main.
+
+## Voce per `docs/decisions.md`
+
+### 21/11/2026 — I documenti da un modello sono documenti del registro come gli altri (DOC-3)
+
+**Decisione.** Un documento compilato da un modello della scuola è una riga di `school_documents`
+con `kind = 'custom'` (in fondo a `DOCUMENT_KINDS`), non una tabella nuova: ha gli stessi stati
+(bozza, consegnato, restituito, approvato), le stesse versioni solo in aggiunta
+(`document_versions`, con i valori dei campi in `values` e il loro testo in `body`), gli stessi
+allegati (`school_document`) e lo stesso trigger che rende definitivo l'approvato. Porta la
+versione del modello con cui è nato e l'ambito del modello (chiavi esterne composte, quindi non si
+può legare a un'altra versione né a un altro ambito) e l'oggetto dell'ambito in colonne tipate con
+la scuola (`teaching_id` e `class_group_id`, `person_id`, `trip_id`, `body_id` del dipartimento,
+`campus_id`; nessuno per la scuola); uno per modello, oggetto e anno. Ogni documento, anche dei
+quattro tipi di prima, si annulla con motivo, autore e data finché non è approvato: resta visibile
+come annullato, non prende più versioni né cambi di stato, e se ne può aprire uno nuovo.
+
+Chi scrive, chi legge e chi decide viene dalla versione del modello, mai dal codice:
+`filledDocumentRights` (`packages/domain/src/filled-documents.ts`) prende `filledBy`, `visibility`
+e `recipients` e le relazioni che l'API trova nel tenant (`apps/api/src/documents/filled-documents.ts`).
+Scrive chi compila; leggono sempre la presidenza, i destinatari e l'autore; il consiglio di classe
+se la visibilità è `class_council` o `families`; le famiglie della classe solo da approvato e solo
+con `families`. Approva e restituisce la presidenza finché DOC-5 non fa scegliere il percorso alla
+scuola. Il controllo di chi compila sta alla creazione del documento (la precompilazione di DOC-2
+resta un'anteprima sui dati che la persona vede già).
+
+**Perché.** «Si allarga quello che c'è, non si fa un secondo sistema»: un secondo insieme di stati,
+versioni e allegati per i modelli si sarebbe allontanato da quello dei documenti di oggi. Le
+colonne tipate dell'oggetto, invece di un `object_id` generico, tengono le chiavi esterne con la
+scuola (rls e `sameSchool`) e fanno dire al database quale oggetto vuole ogni ambito.
+
+**Compatibilità.** I quattro tipi di prima rispondono come prima: i campi nuovi della risposta
+(`templateId`, `templateVersion`, `scope`, `objectId`, `cancellation`, `values` delle versioni) per
+loro sono nulli. `classGroupId` diventa nullable nel contratto (è nullo solo per un documento
+`custom` di una persona, un'uscita, un dipartimento, un plesso o della scuola); `body` di una versione
+nuova diventa facoltativo nella richiesta, con `values` per `custom`.
+
+**Da fare.** I progetti (`scope_not_available` fino a DOC-12, che aggiunge la sua colonna e allarga
+il vincolo); chi approva scelto dalla scuola (DOC-5); stampa e consegna su carta (DOC-6); le
+famiglie leggono solo documenti con una classe; la schermata sceglie gli oggetti solo per cattedra,
+classe, persona e scuola.
+
+## Riga per `docs/devlog.md`
+
+- DOC-3: documenti compilati da un modello della scuola in `school_documents` (`kind: 'custom'`,
+  migrazioni 0300-0301): oggetto dell'ambito in colonne tipate, uno per modello, oggetto e anno, bozza
+  precompilata dalle fonti di DOC-2, valori dei campi in versioni solo in aggiunta, consegna con i campi
+  obbligatori, annullamento con motivo per ogni documento (approvato resta definitivo), permessi dalla
+  versione del modello (`filledDocumentRights`); API `POST /documents` `custom`, `GET /documents`,
+  `POST /documents/:id/cancel`; schermata «Dai modelli della scuola» in `/documenti`. Test: dominio +10,
+  RLS +3, API e2e +10, web e2e +1. Resta: progetti (DOC-12), chi approva (DOC-5), carta (DOC-6).
+
+## Per `docs/gaps.md`
+
+Chiudere DOC-3. Nessuna scheda nuova: ciò che resta è già in DOC-5, DOC-6, DOC-12 e DOC-16 (la scelta
+degli oggetti di uscite, dipartimenti e plessi nella schermata può andare con DOC-16, il catalogo dei
+modelli).
+
+## Note per l'integratore
+
+- La demo della web (`apps/web/e2e/demo-school.ts`) crea ora un modello «Relazione finale
+  disciplinare»: serve all'e2e `apps/web/e2e/documents.e2e.ts`.
+- `GET /documents` filtra i permessi riga per riga (una lettura della versione e delle relazioni per
+  documento): va bene per i numeri di una scuola, da rivedere con DOC-4 (cruscotto) se cresce.
+- Playwright on this lane: `documents.e2e.ts` (new) and `teacher.e2e.ts` pass against
+  `registro_test_doc`. The full suite could not be finished on this machine: the Next.js security
+  notice stopped `next dev` in the middle of the run once, and on the next run the two a11y tests hit
+  the 60 s timeout while pages compiled cold, `admin.e2e.ts` SUB-7 failed and the payments test hung
+  for 15 minutes. None of them touches `/documenti`. Run the full suite again after the merge.
