@@ -56,8 +56,11 @@ export default function SignInPage() {
         e instanceof ApiRequestError && e.status === 403
           ? 'Questa password l’aveva scelta la segreteria e non vale più: chiedi alla scuola un nuovo invito e scegline una tua.'
           : e instanceof ApiRequestError && e.status === 429
-            ? // Too many attempts (SEC-3): the API says how long to wait.
-              messageOf(e)
+            ? // Too many attempts (SEC-3): the API says how long to wait. The limit per address
+              // comes from Better Auth without the API's error format: say what it is.
+              e.code === 'unexpected_error'
+              ? 'Troppi accessi da questa rete in poco tempo: aspetta un minuto e riprova.'
+              : messageOf(e)
             : 'Email o password non corretti. Controlla e riprova.',
       );
       setBusy(false);
