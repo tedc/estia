@@ -50,7 +50,7 @@ import {
   templateApplies,
 } from '@registro/domain';
 import { and, asc, desc, eq, gte, inArray, isNull, lte } from 'drizzle-orm';
-import { ADMIN_ROLES, requireAnyRole, todayInItaly } from '../common/access';
+import { ADMIN_ROLES, hasAnyRole, requireAnyRole, todayInItaly } from '../common/access';
 import { SchoolActions } from '../common/actions';
 import { badRequest, notFound, unprocessable } from '../common/api-errors';
 import { cancellationBy, cancellationOf } from '../register/cancellation';
@@ -232,6 +232,8 @@ export class DeliveryCampaignsService {
 
   /** What the person must hand in, in the open campaigns: one row per expected document. */
   mine(ctx: SchoolContext): Promise<MyDelivery[]> {
+    // Only the personnel hands documents in: a student or a guardian reads no campaign at all.
+    if (!hasAnyRole(ctx, PERSONNEL)) return Promise.resolve([]);
     return this.actions.read(ctx, async (tx) => {
       const open = await tx
         .select()
@@ -333,6 +335,15 @@ export class DeliveryCampaignsService {
         );
       if (input.deliveredOn > todayInItaly())
         throw badRequest('delivered_on_future', 'Il giorno della consegna non può essere domani.');
+      const [year] = await tx
+        .select({ startsOn: schoolYears.startsOn })
+        .from(schoolYears)
+        .where(eq(schoolYears.id, row.schoolYearId));
+      if (year && input.deliveredOn < year.startsOn)
+        throw badRequest(
+          'delivered_on_before_year',
+          'Il giorno della consegna è prima dell’inizio dell’anno scolastico della campagna.',
+        );
       const standing = await standingPaper(tx, id);
       const open = campaignOpen(deliveryCampaignStatus(row));
       const check = checkPaperRecord(channel, {

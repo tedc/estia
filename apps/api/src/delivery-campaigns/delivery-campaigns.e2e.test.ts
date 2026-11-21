@@ -132,6 +132,8 @@ describe.skipIf(!HAS_TEST_DATABASE)('delivery campaigns, end to end', () => {
     expect(mine).toHaveLength(1);
     expect(mine[0]).toMatchObject({ campaignId: ids.campaign, teachingId: ids.teaching });
     expect((await s.parent.client.get('/delivery-campaigns/mine')).json()).toEqual([]);
+    const student = await addMember(s, 'student', 'Studente Verdi');
+    expect((await student.client.get('/delivery-campaigns/mine')).json()).toEqual([]);
   });
 
   it('counts the document handed in with «Consegna», then sent back', async () => {
@@ -187,6 +189,12 @@ describe.skipIf(!HAS_TEST_DATABASE)('delivery campaigns, end to end', () => {
         await s.secretary.post(url, { objectId: ids.otherTeaching, deliveredOn: '2099-01-01' }),
       ),
     ).toEqual([400, 'delivered_on_future']);
+    // Before the school year of the campaign (1 September 2026): not a delivery of this campaign.
+    expect(
+      error(
+        await s.secretary.post(url, { objectId: ids.otherTeaching, deliveredOn: '2026-08-31' }),
+      ),
+    ).toEqual([400, 'delivered_on_before_year']);
     await created(
       s.secretary.post(url, { objectId: ids.otherTeaching, deliveredOn: '2026-10-30' }),
     );

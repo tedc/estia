@@ -26,8 +26,9 @@ $$;--> statement-breakpoint
 CREATE TRIGGER guard_delivery_campaign BEFORE UPDATE ON delivery_campaigns
 FOR EACH ROW EXECUTE FUNCTION registro_guard_delivery_campaign();--> statement-breakpoint
 
--- A paper delivery goes only to an open campaign. FOR SHARE: a closing running at the same time
--- waits for this record or is seen here.
+-- A paper delivery goes only to an open campaign, and is cancelled only while the campaign is
+-- open: a closed or cancelled campaign keeps its paper deliveries as they are. FOR SHARE: a
+-- closing running at the same time waits for this record or is seen here.
 CREATE FUNCTION registro_guard_delivery_paper_record() RETURNS trigger
 LANGUAGE plpgsql AS $$
 DECLARE c record;
@@ -41,5 +42,5 @@ BEGIN
   RETURN NEW;
 END;
 $$;--> statement-breakpoint
-CREATE TRIGGER guard_delivery_paper_record BEFORE INSERT ON delivery_paper_records
+CREATE TRIGGER guard_delivery_paper_record BEFORE INSERT OR UPDATE ON delivery_paper_records
 FOR EACH ROW EXECUTE FUNCTION registro_guard_delivery_paper_record();

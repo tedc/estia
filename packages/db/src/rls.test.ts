@@ -482,11 +482,22 @@ describe.skipIf(!HAS_TEST_DATABASE)('row-level security: delivery campaigns', ()
         cancellationReason: null,
       }),
     ).toMatch(/cancellation requires author and reason/);
+    const standing = paper(c.id);
+    expect(await inA((tx) => tx.insert(deliveryPaperRecords).values(standing))).toBe('no error');
     expect(await set(c.id, { ...cancelled, cancelledBy: a.teacher.id })).toBe('no error');
     expect(await set(c.id, { deadline: '2026-12-01' })).toMatch(/delivery campaign closed/);
     expect(await inA((tx) => tx.insert(deliveryPaperRecords).values(paper(c.id)))).toMatch(
       /delivery campaign closed/,
     );
+    // Its paper deliveries stay as they were: none is cancelled after the campaign.
+    expect(
+      await inA((tx) =>
+        tx
+          .update(deliveryPaperRecords)
+          .set({ ...cancelled, cancelledBy: a.teacher.id })
+          .where(eq(deliveryPaperRecords.id, standing.id)),
+      ),
+    ).toMatch(/delivery campaign closed/);
   });
 
   it('keeps one standing paper delivery per object, cancelled and never deleted', async () => {
