@@ -4428,6 +4428,50 @@ export interface Paths {
       response: unknown;
     };
   };
+  '/document-sources': {
+    get: {
+      operationId: 'DocumentSourcesController_list';
+      path: Record<string, never>;
+      query: {
+        scope?: 'teaching' | 'class' | 'person' | 'project' | 'trip' | 'department' | 'campus' | 'school';
+      };
+      body: never;
+      response: Array<{
+        code: string;
+        scope: string;
+        type: string;
+        label: string;
+        columns?: Array<{
+          key: string;
+          label: string;
+        }>;
+        personal: string;
+        inTemplates: boolean;
+      }>;
+    };
+  };
+  '/document-sources/prefill': {
+    post: {
+      operationId: 'DocumentSourcesController_prefill';
+      path: Record<string, never>;
+      query: Record<string, never>;
+      body: {
+        templateId: string;
+        version?: number;
+        objectId?: string;
+      };
+      response: {
+        templateId: string;
+        versionId: string;
+        version: number;
+        scope: string;
+        objectId: string | null;
+        values: Record<string, string | number | Array<string> | Array<Record<string, string>> | null>;
+        prefilled: Array<string>;
+        empty: Array<string>;
+      };
+    };
+  };
   '/document-templates': {
     get: {
       operationId: 'DocumentTemplatesController_list';

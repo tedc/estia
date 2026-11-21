@@ -158,6 +158,10 @@ export const TEMPLATE_PROBLEMS = [
   'albo_requires_protocol',
   'school_order_unknown',
   'class_level_invalid',
+  // DOC-2: the sources against the catalog (checkTemplateSources in document-sources.ts).
+  'source_not_in_scope',
+  'source_type_mismatch',
+  'source_personal_data',
 ] as const;
 export type TemplateProblemCode = (typeof TEMPLATE_PROBLEMS)[number];
 

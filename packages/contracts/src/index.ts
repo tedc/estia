@@ -15,6 +15,7 @@ export * from './consents';
 export * from './cover-sheet';
 export * from './deliberations';
 export * from './discipline';
+export * from './document-sources';
 export * from './document-templates';
 export * from './documents';
 export * from './errors';

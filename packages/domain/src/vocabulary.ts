@@ -1039,3 +1039,23 @@ export const SCHOOL_LEVELS = [
   'adulti_secondo_livello',
 ] as const;
 export type SchoolLevel = (typeof SCHOOL_LEVELS)[number];
+
+/**
+ * What the data of a source of a document hangs on (DOC-2): the school, a teaching post, a class,
+ * a person of the staff, a project, a trip. A template of a scope reads the sources of the objects
+ * it reaches (`SOURCE_SCOPES_OF_TEMPLATE` in packages/domain/src/document-sources.ts).
+ */
+export const SOURCE_SCOPES = ['school', 'teaching', 'class', 'person', 'project', 'trip'] as const;
+export type SourceScope = (typeof SOURCE_SCOPES)[number];
+
+/** What a source returns: a text, a number, a date, a list, a table. */
+export const SOURCE_VALUE_TYPES = ['text', 'number', 'date', 'list', 'table'] as const;
+export type SourceValueType = (typeof SOURCE_VALUE_TYPES)[number];
+
+/**
+ * The personal data a source carries: none, names of the staff (who teaches, who accompanies), or
+ * names of students (only where a template asks for them in clear and its visibility allows it).
+ * No source carries health data: of the special needs, only the number.
+ */
+export const SOURCE_PERSONAL_DATA = ['none', 'staff_names', 'student_names'] as const;
+export type SourcePersonalData = (typeof SOURCE_PERSONAL_DATA)[number];

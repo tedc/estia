@@ -1,4 +1,5 @@
 import { addDays } from './calendar';
+import { checkPlaceholders, fillText, textValue } from './document-sources';
 import { DEFAULT_TITOLARIO } from './protocol';
 import type { StaffCertificateForm, StaffCertificateKind } from './vocabulary';
 
@@ -88,11 +89,19 @@ export const DEFAULT_STAFF_CERTIFICATE_POLICY: StaffCertificatePolicy = {
   ],
 };
 
-const PLACEHOLDER = /\{([A-Za-z]+)\}/g;
-const TEMPLATE_KEY = /^[a-z0-9_]{2,40}$/;
+/** The codes of the catalog (DOC-2) the placeholders of a declaration stand for. */
+export const DECLARATION_SOURCES: Record<DeclarationPlaceholder, string> = {
+  name: 'person.name',
+  qualification: 'person.qualification',
+  employment: 'person.employment',
+  competitionClass: 'person.competition_class',
+  serviceStart: 'person.service_start',
+  weeklyHours: 'person.weekly_hours',
+  school: 'school.name',
+  date: 'school.date',
+};
 
-const isPlaceholder = (name: string): name is DeclarationPlaceholder =>
-  (DECLARATION_PLACEHOLDERS as readonly string[]).includes(name);
+const TEMPLATE_KEY = /^[a-z0-9_]{2,40}$/;
 
 export type DeclarationTextCheck =
   | { ok: true }
@@ -100,12 +109,10 @@ export type DeclarationTextCheck =
 
 /** A text only with known placeholders: a typo would stay in the declaration. */
 export function checkDeclarationText(text: string): DeclarationTextCheck {
-  for (const match of text.matchAll(PLACEHOLDER)) {
-    const name = match[1] ?? '';
-    if (!isPlaceholder(name))
-      return { ok: false, reason: 'unknown_placeholder', placeholder: name };
-  }
-  return { ok: true };
+  const check = checkPlaceholders(text, DECLARATION_PLACEHOLDERS);
+  return check.ok
+    ? check
+    : { ok: false, reason: 'unknown_placeholder', placeholder: check.placeholder };
 }
 
 export type StaffCertificatePolicyRefusal =
@@ -229,9 +236,10 @@ export type DeclarationValues = Record<DeclarationPlaceholder, string | null>;
  * value with braces stays as it is; a value the register does not hold becomes «____».
  */
 export function fillDeclaration(text: string, values: DeclarationValues): string {
-  return text.replace(PLACEHOLDER, (whole, name: string) =>
-    isPlaceholder(name) ? (values[name] ?? '____') : whole,
+  const byCode = Object.fromEntries(
+    DECLARATION_PLACEHOLDERS.map((p) => [DECLARATION_SOURCES[p], textValue(values[p])]),
   );
+  return fillText(text, byCode, { aliases: DECLARATION_SOURCES, missing: '____' });
 }
 
 /**

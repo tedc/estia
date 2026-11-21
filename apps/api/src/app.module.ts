@@ -78,6 +78,8 @@ import { DisciplineController } from './discipline/discipline.controller';
 import { DisciplineService } from './discipline/discipline.service';
 import { DisciplinePaperController } from './discipline/discipline-paper.controller';
 import { DisciplinePaperService } from './discipline/discipline-paper.service';
+import { DocumentSourcesController } from './document-sources/document-sources.controller';
+import { DocumentSourcesService } from './document-sources/document-sources.service';
 import { DocumentTemplatesController } from './document-templates/document-templates.controller';
 import { DocumentTemplatesService } from './document-templates/document-templates.service';
 import { DocumentsController } from './documents/documents.controller';
@@ -280,6 +282,7 @@ export class AppModule implements OnApplicationShutdown {
         AttachmentsController,
         DocumentsController,
         DocumentTemplatesController,
+        DocumentSourcesController,
         BodiesController,
         MeetingConnectionsController,
         CollegialSignaturesController,
@@ -390,6 +393,7 @@ export class AppModule implements OnApplicationShutdown {
         AttachmentsService,
         DocumentsService,
         DocumentTemplatesService,
+        DocumentSourcesService,
         BodiesService,
         MeetingConnectionsService,
         CollegialSignaturesService,

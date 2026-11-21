@@ -20,6 +20,7 @@ import {
   checkTemplateApplicability,
   checkTemplateDefinition,
   checkTemplateSettings,
+  checkTemplateSources,
   type DocumentTemplateScope,
   defaultTemplateSettings,
   newId,
@@ -236,6 +237,9 @@ function checked(
     deadline: input.deadline ?? defaults.deadline,
   };
   refuse(checkTemplateSettings(scope, settings));
+  // The sources against the catalog of DOC-2: known, of the scope, of a type the field takes.
+  const sources = checkTemplateSources(scope, definition, settings.visibility);
+  if (sources.length > 0) refuse({ ok: false, problems: sources });
   return settings;
 }
 

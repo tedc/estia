@@ -1,3 +1,4 @@
+import { fillText, textValue, topicsByMonth } from './document-sources';
 import type { DocumentKind, DocumentStatus } from './vocabulary';
 
 /**
@@ -39,20 +40,9 @@ export function documentScope(kind: DocumentKind): 'teaching' | 'class' {
   return kind === 'may_15_document' ? 'class' : 'teaching';
 }
 
-const MONTHS = [
-  'gennaio',
-  'febbraio',
-  'marzo',
-  'aprile',
-  'maggio',
-  'giugno',
-  'luglio',
-  'agosto',
-  'settembre',
-  'ottobre',
-  'novembre',
-  'dicembre',
-];
+/** The text of the draft of the programme taught: the topics of the signed lessons by month. */
+export const TAUGHT_PROGRAMME_TEXT =
+  'Programma svolto di {teaching.subject}, classe {class.name}, anno scolastico {school.year}.\n\n{teaching.topics}';
 
 /**
  * A first draft of the programme taught, from the topics of the signed lessons, month by month,
@@ -64,24 +54,12 @@ export function taughtProgrammeDraft(input: {
   schoolYear: string;
   lessons: readonly { date: string; topic: string }[];
 }): string {
-  const lines = [
-    `Programma svolto di ${input.subjectName}, classe ${input.className}, anno scolastico ${input.schoolYear}.`,
-  ];
-  const sorted = [...input.lessons].sort((a, b) => a.date.localeCompare(b.date));
-  let month = '';
-  const seen = new Set<string>();
-  for (const lesson of sorted) {
-    const topic = lesson.topic.trim();
-    if (topic === '' || seen.has(topic.toLowerCase())) continue;
-    seen.add(topic.toLowerCase());
-    const label = `${MONTHS[Number(lesson.date.slice(5, 7)) - 1]} ${lesson.date.slice(0, 4)}`;
-    if (label !== month) {
-      month = label;
-      lines.push('', `${label[0]?.toUpperCase()}${label.slice(1)}`);
-    }
-    lines.push(`- ${topic}`);
-  }
-  return lines.join('\n');
+  return fillText(TAUGHT_PROGRAMME_TEXT, {
+    'teaching.subject': textValue(input.subjectName),
+    'class.name': textValue(input.className),
+    'school.year': textValue(input.schoolYear),
+    'teaching.topics': topicsByMonth(input.lessons),
+  }).trimEnd();
 }
 
 /**
