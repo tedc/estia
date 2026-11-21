@@ -6138,6 +6138,43 @@ export interface Paths {
       }>;
     };
   };
+  '/me/invitations': {
+    get: {
+      operationId: 'InvitationsController_list';
+      path: Record<string, never>;
+      query: Record<string, never>;
+      body: never;
+      response: Array<{
+        membershipId: string;
+        schoolId: string;
+        schoolName: string;
+        role: 'principal' | 'vice_principal' | 'teacher' | 'class_coordinator' | 'secretary' | 'guardian' | 'student' | 'ds_collaborator' | 'dsga' | 'admin_assistant_students' | 'admin_assistant_staff' | 'technical_assistant' | 'school_assistant' | 'digital_animator' | 'civics_referent' | 'inclusion_referent' | 'pcto_referent' | (string & {});
+        invitedAt: string;
+      }>;
+    };
+  };
+  '/me/invitations/{id}/accept': {
+    post: {
+      operationId: 'InvitationsController_accept';
+      path: {
+        id: string;
+      };
+      query: Record<string, never>;
+      body: never;
+      response: unknown;
+    };
+  };
+  '/me/invitations/{id}/decline': {
+    post: {
+      operationId: 'InvitationsController_decline';
+      path: {
+        id: string;
+      };
+      query: Record<string, never>;
+      body: never;
+      response: unknown;
+    };
+  };
   '/me/meeting-slots': {
     get: {
       operationId: 'MeetingsController_mySlots';
@@ -6230,7 +6267,7 @@ export interface Paths {
       response: {
         schoolId: string;
         effectiveRoles: Array<'principal' | 'vice_principal' | 'teacher' | 'class_coordinator' | 'secretary' | 'guardian' | 'student' | 'ds_collaborator' | 'dsga' | 'admin_assistant_students' | 'admin_assistant_staff' | 'technical_assistant' | 'school_assistant' | 'digital_animator' | 'civics_referent' | 'inclusion_referent' | 'pcto_referent' | (string & {})>;
-        capabilities: Array<'register.admin' | 'register.read' | 'staff.admin' | 'presidenza' | 'teaching' | 'staff.member' | 'civics.overview' | 'circulars.draft' | 'circulars.sign' | 'plans.deadlines' | 'protocol.register' | 'protocol.cancel' | 'albo.publish' | 'albo.cancel' | 'staff_requests.decide_teachers' | 'staff_requests.decide_ata' | 'payments.manage' | 'students.special' | 'pcto.overview' | 'compensation.manage' | 'appointments.issue' | (string & {})>;
+        capabilities: Array<'register.admin' | 'register.read' | 'staff.admin' | 'presidenza' | 'teaching' | 'staff.member' | 'civics.overview' | 'circulars.draft' | 'circulars.sign' | 'plans.deadlines' | 'protocol.register' | 'protocol.cancel' | 'albo.publish' | 'albo.cancel' | 'staff_requests.decide_teachers' | 'staff_requests.decide_ata' | 'payments.manage' | 'students.special' | 'pcto.overview' | 'compensation.manage' | 'appointments.issue' | 'register.override' | (string & {})>;
       };
     };
   };
@@ -10023,6 +10060,7 @@ export interface Paths {
       response: {
         topicCorrectionDays: number;
         justificationChannel?: 'register' | 'paper' | 'both' | (string & {});
+        annulOthersRoles?: Array<'secretary' | 'dsga' | 'admin_assistant_students' | (string & {})>;
       };
     };
     post: {
@@ -10032,6 +10070,7 @@ export interface Paths {
       body: {
         topicCorrectionDays: number;
         justificationChannel?: 'register' | 'paper' | 'both';
+        annulOthersRoles?: Array<'secretary' | 'dsga' | 'admin_assistant_students'>;
       };
       response: unknown;
     };
@@ -10326,6 +10365,7 @@ export interface Paths {
         overtimeMinimumMinutes: number;
         overtimeBlockMinutes: number;
         offClosureKinds: Array<'local_holiday' | 'vacation' | 'school_closure' | 'suspension' | (string & {})>;
+        selfRecording?: boolean;
       };
     };
     post: {
@@ -10338,6 +10378,7 @@ export interface Paths {
         overtimeMinimumMinutes: number;
         overtimeBlockMinutes: number;
         offClosureKinds: Array<'local_holiday' | 'vacation' | 'school_closure' | 'suspension'>;
+        selfRecording?: boolean;
       };
       response: unknown;
     };

@@ -373,6 +373,12 @@ export const schools = pgTable(
       .array()
       .notNull()
       .default(sql`'{local_holiday}'`),
+    // Whether the office of the personnel may record clock-ins, close the month and credit the
+    // hour bank for themselves (SEC-14): no by default, someone else records them.
+    staffSelfRecording: boolean('staff_self_recording').notNull().default(false),
+    // Who annuls the register acts of others (grades, notes, absences) besides the presidenza
+    // (SEC-7): nobody else by default; the school may add offices of the secretariat.
+    registerOverrideRoles: roleEnum('register_override_roles').array().notNull().default(sql`'{}'`),
     // Who signs the plans of a student of age (PLAN-5): the student alone, or with the guardians.
     adultPlanSigners: text('adult_plan_signers').notNull().default('student_and_guardians'),
     // Messe a disposizione (PERS-10): whether the public form takes them (closed until the school
@@ -690,6 +696,10 @@ export const schools = pgTable(
     check(
       'schools_delegate_roles_check',
       sql`${t.delegateRoles} <@ '{vice_principal,ds_collaborator}'::role[]`,
+    ),
+    check(
+      'schools_register_override_roles_check',
+      sql`${t.registerOverrideRoles} <@ '{secretary,dsga,admin_assistant_students}'::role[]`,
     ),
     check(
       'schools_publish_rules_check',

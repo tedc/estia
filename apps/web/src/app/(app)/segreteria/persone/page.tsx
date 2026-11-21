@@ -54,7 +54,7 @@ export default function PeoplePage() {
       });
       toast.ok(
         added.invited
-          ? 'Persona aggiunta: riceve per email l’invito a scegliere la password'
+          ? 'Persona aggiunta: riceve per email l’invito ad accedere'
           : 'Persona aggiunta',
       );
       setAdding(false);

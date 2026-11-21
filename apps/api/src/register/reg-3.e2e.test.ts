@@ -120,6 +120,7 @@ describe.skipIf(!HAS_TEST_DATABASE)('topic correction with history (REG-3)', () 
     expect((await s.teacher.client.get('/school/register-settings')).json()).toEqual({
       topicCorrectionDays: 2,
       justificationChannel: 'both',
+      annulOthersRoles: [],
     });
     expect((await lessonOn(addDays(today, -2), past)).topicCorrectableUntil).toBe(today);
     await created(s.teacher.client.post(`/lessons/${past}/topic`, { topic: 'Corretto in tempo' }));

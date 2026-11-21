@@ -62,11 +62,17 @@ import { requireOpenDay } from '../calendar/school-calendar';
 import {
   classOfStudent,
   hasAnyRole,
+  inSpans,
   isAdmin,
+  isClassCoordinator,
+  mayAnnulOthersActs,
+  mayOverrideRegister,
   PRESIDENZA_ROLES,
   postsInClass,
+  registerDaysIn,
   relationToStudent,
   requireClassRegisterAccess,
+  requireClassRegisterWrite,
   STAFF_ROLES,
   standingSubstitution,
   teachesClass,
@@ -234,7 +240,7 @@ export class RegisterService {
             'In supplenza si firma l’ora della materia del docente assente o di una tua materia.',
           );
       } else {
-        await requireClassRegisterAccess(tx, ctx, input.classGroupId, input.date, input.subjectId);
+        await requireClassRegisterWrite(tx, ctx, input.classGroupId, input.date, input.subjectId);
       }
       for (const assignment of input.assignments) {
         if (!checkHomeworkDue(input.date, assignment.dueOn).ok)
@@ -320,10 +326,10 @@ export class RegisterService {
         .from(homeworkAssignments)
         .where(eq(homeworkAssignments.id, assignmentId));
       if (!row) throw notFound('assignment_not_found', 'Compito inesistente.');
-      if (!isAdmin(ctx) && row.assignedBy !== ctx.userId) {
+      if (row.assignedBy !== ctx.userId && !(await mayAnnulOthersActs(tx, ctx))) {
         throw forbidden(
           'not_your_assignment',
-          'Può annullare il compito solo chi l’ha assegnato o la presidenza.',
+          'Può annullare il compito solo chi l’ha assegnato, la presidenza o l’ufficio a cui la scuola lo permette.',
         );
       }
       await tx
@@ -406,10 +412,13 @@ export class RegisterService {
         .select({ teacherId: lessonSignatures.teacherId })
         .from(lessonSignatures)
         .where(eq(lessonSignatures.lessonId, lessonId));
-      if (!isAdmin(ctx) && !signers.some((s) => s.teacherId === ctx.userId)) {
+      if (
+        !signers.some((s) => s.teacherId === ctx.userId) &&
+        !(await mayAnnulOthersActs(tx, ctx))
+      ) {
         throw forbidden(
           'not_your_lesson',
-          'Può annullare la lezione solo chi l’ha firmata o la presidenza.',
+          'Può annullare la lezione solo chi l’ha firmata, la presidenza o l’ufficio a cui la scuola lo permette.',
         );
       }
       await tx
@@ -463,10 +472,10 @@ export class RegisterService {
     return this.actions.write(ctx, async (tx) => {
       const [grade] = await tx.select().from(grades).where(eq(grades.id, gradeId));
       if (!grade) throw notFound('grade_not_found', 'Voto inesistente.');
-      if (!isAdmin(ctx) && grade.teacherId !== ctx.userId) {
+      if (grade.teacherId !== ctx.userId && !(await mayAnnulOthersActs(tx, ctx))) {
         throw forbidden(
           'not_your_grade',
-          'Può annullare il voto solo chi l’ha dato o la presidenza.',
+          'Può annullare il voto solo chi l’ha dato, la presidenza o l’ufficio a cui la scuola lo permette.',
         );
       }
       await tx.update(grades).set(cancellationBy(ctx, input.reason)).where(eq(grades.id, gradeId));
@@ -486,7 +495,14 @@ export class RegisterService {
     to: string,
   ): Promise<AttendanceEvent[]> {
     return this.actions.read(ctx, async (tx) => {
-      await requireClassRegisterAccess(tx, ctx, classGroupId, to);
+      // Every day of the period is checked (SEC-9): a teacher reads the days of their posts in
+      // the class, a substitute the day of the substitution, never the rest of the year.
+      const days = await registerDaysIn(tx, ctx, classGroupId, from, to);
+      if (days !== 'all' && days.length === 0)
+        throw forbidden(
+          'not_your_class',
+          'Non hai una cattedra in questa classe per questa operazione.',
+        );
       const rows = await tx
         .select({ event: attendanceEvents })
         .from(attendanceEvents)
@@ -495,13 +511,16 @@ export class RegisterService {
           and(
             eq(enrollments.studentId, attendanceEvents.studentId),
             eq(enrollments.classGroupId, classGroupId),
+            // The event of a day the student was in this class, not in a class before.
+            lte(enrollments.startsOn, attendanceEvents.date),
+            or(isNull(enrollments.endsOn), gte(enrollments.endsOn, attendanceEvents.date)),
           ),
         )
         .where(and(gte(attendanceEvents.date, from), lte(attendanceEvents.date, to)))
         .orderBy(asc(attendanceEvents.date));
       return this.withJustified(
         tx,
-        rows.map((r) => r.event),
+        rows.map((r) => r.event).filter((e) => inSpans(days, e.date)),
       );
     });
   }
@@ -709,10 +728,10 @@ export class RegisterService {
         .from(attendanceEvents)
         .where(eq(attendanceEvents.id, eventId));
       if (!event) throw notFound('attendance_not_found', 'Evento inesistente.');
-      if (!isAdmin(ctx) && event.recordedBy !== ctx.userId) {
+      if (event.recordedBy !== ctx.userId && !(await mayAnnulOthersActs(tx, ctx))) {
         throw forbidden(
           'not_your_record',
-          'Può annullare solo chi l’ha registrato o la presidenza.',
+          'Può annullare solo chi l’ha registrato, la presidenza o l’ufficio a cui la scuola lo permette.',
         );
       }
       await tx
@@ -850,7 +869,12 @@ export class RegisterService {
       if (!classGroupId)
         throw badRequest('student_not_enrolled', 'Lo studente non era iscritto in quella data.');
       await requireClassRegisterAccess(tx, ctx, classGroupId, row.event.date);
-      if (input.countsAsDerogation && !isAdmin(ctx) && !hasAnyRole(ctx, ['class_coordinator'])) {
+      // The derogation is the council's: its coordinator or the presidenza, never the office (SEC-7).
+      if (
+        input.countsAsDerogation &&
+        !mayOverrideRegister(ctx) &&
+        !(await isClassCoordinator(tx, ctx, classGroupId, todayInItaly()))
+      ) {
         throw forbidden(
           'derogation_requires_coordinator',
           'La deroga la riconosce il coordinatore o la presidenza.',
@@ -895,7 +919,7 @@ export class RegisterService {
   createNote(ctx: SchoolContext, input: CreateNote): Promise<CreatedResponse> {
     const id = newId('note');
     return this.actions.write(ctx, async (tx) => {
-      await requireClassRegisterAccess(tx, ctx, input.classGroupId, input.date);
+      await requireClassRegisterWrite(tx, ctx, input.classGroupId, input.date);
       // The school's category decides the kind and, if the author says nothing, the visibility.
       const category = input.categoryId ? await activeCategoryOf(tx, input.categoryId) : null;
       const kindOf = noteKindOf(input.kind, category);
@@ -981,10 +1005,10 @@ export class RegisterService {
     return this.actions.write(ctx, async (tx) => {
       const [note] = await tx.select().from(notes).where(eq(notes.id, noteId));
       if (!note) throw notFound('note_not_found', 'Nota inesistente.');
-      if (!isAdmin(ctx) && note.authorId !== ctx.userId) {
+      if (note.authorId !== ctx.userId && !(await mayAnnulOthersActs(tx, ctx))) {
         throw forbidden(
           'not_your_note',
-          'Può annullare la nota solo chi l’ha scritta o la presidenza.',
+          'Può annullare la nota solo chi l’ha scritta, la presidenza o l’ufficio a cui la scuola lo permette.',
         );
       }
       await tx.update(notes).set(cancellationBy(ctx, input.reason)).where(eq(notes.id, noteId));
@@ -1267,7 +1291,7 @@ export async function recordGrade(
       'student_not_enrolled',
       'Lo studente non è iscritto a una classe in quella data.',
     );
-  await requireClassRegisterAccess(tx, ctx, classGroupId, input.date, input.subjectId);
+  await requireClassRegisterWrite(tx, ctx, classGroupId, input.date, input.subjectId);
   const parsed = parseGradeOrThrow(input.written, await gradeScaleOf(tx));
   await tx.insert(grades).values({
     id,

@@ -3,7 +3,7 @@
 - Priorità: P1
 - Area: Sicurezza › Autorizzazione
 - Livello: difficile
-- Chi: —
+- Chi: agente del gruppo «authz» (20/11)
 - File: i controlli `apps/api/src/common/access.ts` (`requireCouncilChair` righe 183-193,
   `requireClassRegisterAccess` righe 197-205), il registro `apps/api/src/register/register.service.ts`
   (`recordGrade`, `cancelGrade`, `cancelAttendanceEvent`, `countsAsDerogation`, `cancelNote`), gli scrutini
@@ -35,3 +35,20 @@ Fatto quando:
 4. Chi può annullare gli atti degli altri, oltre alla presidenza, è un parametro della scuola, con
    valore iniziale «solo la presidenza».
 5. I messaggi di errore dicono quello che il codice fa.
+
+Fatto il 20/11 (gruppo «authz», da integrare): capacità `register.override` (solo la presidenza) in
+`packages/domain/src/permissions.ts`; in `apps/api/src/common/access.ts` `requireCouncilChair` passa
+per `register.override` o il coordinatore, `requireClassRegisterWrite` (cattedra, supplenza del giorno
+o presidenza) per `recordGrade`, `createNote`, `createLesson`, il piano delle verifiche e i voti dello
+scrutinio, `mayAnnulOthersActs` per annullare voti, note, assenze, verifiche, compiti e lezioni di
+altri, la deroga solo al coordinatore della classe o alla presidenza. `requireClassRegisterAccess`
+resta per leggere e per ciò che la segreteria tiene davvero (appello, ritardi al banco,
+giustificazioni su carta). Le firme di carta del consiglio (HYB-7) le trascrive anche la segreteria
+(`requireCouncilPaperRecorder`). Parametro `annulOthersRoles` in `/school/register-settings`
+(colonna `schools.register_override_roles`, all'inizio vuota) con il blocco «Chi annulla gli atti
+degli altri» in `/segreteria/parametri`. Test `apps/api/src/register/sec-7.e2e.test.ts`.
+
+Resta aperto: `recordRecovery` (prove di recupero dopo lo scrutinio) lascia ancora registrare la
+segreteria, come dice il suo messaggio: scelta da confermare con l'umano. Gli altri `isAdmin` che
+annullano atti di altri fuori dal registro (uscite, moduli, prenotazioni, libri) non sono stati
+toccati.

@@ -29,10 +29,11 @@ import {
 } from '@registro/domain';
 import { and, asc, eq, gte, inArray, isNotNull, isNull, lte, ne, or } from 'drizzle-orm';
 import {
-  isAdmin,
+  mayAnnulOthersActs,
   requireAnyRole,
   requireClassReadAccess,
   requireClassRegisterAccess,
+  requireClassRegisterWrite,
   teachingsOn,
   todayInItaly,
 } from '../common/access';
@@ -84,7 +85,7 @@ export class AgendaService {
   plan(ctx: SchoolContext, input: PlanAssessment): Promise<CreatedResponse> {
     const id = newId('assessment');
     return this.actions.write(ctx, async (tx) => {
-      await requireClassRegisterAccess(tx, ctx, input.classGroupId, input.date, input.subjectId);
+      await requireClassRegisterWrite(tx, ctx, input.classGroupId, input.date, input.subjectId);
       // One planner per class at a time, so two teachers cannot both take the last place.
       await tx
         .select({ id: classGroups.id })
@@ -132,10 +133,10 @@ export class AgendaService {
     return this.actions.write(ctx, async (tx) => {
       const [row] = await tx.select().from(assessments).where(eq(assessments.id, assessmentId));
       if (!row) throw notFound('assessment_not_found', 'Verifica inesistente.');
-      if (!isAdmin(ctx) && row.teacherId !== ctx.userId) {
+      if (row.teacherId !== ctx.userId && !(await mayAnnulOthersActs(tx, ctx))) {
         throw forbidden(
           'not_your_assessment',
-          'Può annullare la verifica solo chi l’ha programmata o la presidenza.',
+          'Può annullare la verifica solo chi l’ha programmata, la presidenza o l’ufficio a cui la scuola lo permette.',
         );
       }
       await tx

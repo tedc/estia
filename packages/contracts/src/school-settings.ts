@@ -546,9 +546,23 @@ export type ClientAccessSettings = z.infer<typeof ClientAccessSettingsSchema>;
  * account), `paper` (booklet or printed form, recorded by a teacher or the office) or `both`, the
  * starting value. Always in the answer; left out of a request, it stays as it is.
  */
+// Kept in sync with packages/domain/src/permissions.ts (apps/api/src/common/vocabulary.test.ts).
+/** The offices a school may allow to annul the register acts of others (SEC-7). */
+export const REGISTER_OVERRIDE_ROLES = ['secretary', 'dsga', 'admin_assistant_students'] as const;
+
 export const RegisterSettingsSchema = z.object({
   topicCorrectionDays: z.number().int().min(0).max(30),
   justificationChannel: ActChannelSchema.optional(),
+  /**
+   * Who annuls the grades, notes, absences, assessments and lessons recorded by others, besides
+   * the presidenza (SEC-7): none at the start. Always in the answer; left out of a request, it
+   * stays as it is.
+   */
+  annulOthersRoles: z
+    .array(z.enum(REGISTER_OVERRIDE_ROLES))
+    .max(REGISTER_OVERRIDE_ROLES.length)
+    .refine((r) => new Set(r).size === r.length, 'each role once')
+    .optional(),
 });
 export type RegisterSettings = z.infer<typeof RegisterSettingsSchema>;
 

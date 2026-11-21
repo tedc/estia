@@ -68,10 +68,12 @@ describe.skipIf(!HAS_TEST_DATABASE)('certification of competences, end to end', 
         ...extra,
       });
     expect(error(await record(s.teacher.client))).toEqual([403, 'council_chair_required']);
+    // The council's decision: not the secretariat's (SEC-7).
+    expect(error(await record(s.secretary))).toEqual([403, 'council_chair_required']);
     expect(
-      error(await record(s.secretary, { levels: { ...levels, mathematics: 'not_reached' } })),
+      error(await record(principal.client, { levels: { ...levels, mathematics: 'not_reached' } })),
     ).toEqual([400, 'motivation_required']);
-    const id = await created(record(s.secretary));
+    const id = await created(record(principal.client));
     certificateId = id;
     expect(
       (await s.parent.client.get(`/students/${s.studentId}/competence-certificates`)).json(),
@@ -88,7 +90,7 @@ describe.skipIf(!HAS_TEST_DATABASE)('certification of competences, end to end', 
       title: 'Asse dei linguaggi',
       levelLabel: 'Livello intermedio',
     });
-    expect(error(await record(s.secretary))).toEqual([409, 'already_exists']);
+    expect(error(await record(principal.client))).toEqual([409, 'already_exists']);
   });
 
   // TEST-1: who must be refused.

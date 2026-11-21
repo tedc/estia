@@ -80,7 +80,8 @@ describe.skipIf(!HAS_TEST_DATABASE)('no password chosen by an administrator', ()
       role: 'teacher',
     });
     expect(teacher.statusCode).toBe(201);
-    expect(teacher.json()).toMatchObject({ invited: true, existingAccount: false });
+    expect(teacher.json()).toMatchObject({ invited: true });
+    expect(teacher.json().existingAccount).toBeUndefined();
     const teacherId = teacher.json().userId;
     expect(await outbox(a.schoolId, teacherId)).toEqual([{ kind: 'invitation', channel: 'email' }]);
     const credentials = await h.auth.db
@@ -106,8 +107,10 @@ describe.skipIf(!HAS_TEST_DATABASE)('no password chosen by an administrator', ()
       role: 'teacher',
     });
     expect(response.statusCode).toBe(201);
-    // The teacher has a password of their own (from A's invitation): no new invitation.
-    expect(response.json()).toMatchObject({ existingAccount: true, invited: false });
+    // The answer is the one of a new account (SEC-8); the teacher gets only the notice, and the
+    // role waits for their acceptance.
+    expect(response.json()).toMatchObject({ invited: true });
+    expect(response.json().existingAccount).toBeUndefined();
     expect(await outbox(b.schoolId, teacher.userId)).toEqual([
       { kind: 'account_notice', channel: 'email' },
     ]);
@@ -121,7 +124,8 @@ describe.skipIf(!HAS_TEST_DATABASE)('no password chosen by an administrator', ()
           eq(auditLog.targetId, response.json().membershipId),
         ),
       );
-    expect(row?.details).toMatchObject({ existingAccount: true, newToSchool: true });
+    expect(row?.details).toMatchObject({ newToSchool: true });
+    expect(row?.details).not.toHaveProperty('existingAccount');
   });
 
   it('stops a password an office chose, until the person chooses one from an invitation', async () => {

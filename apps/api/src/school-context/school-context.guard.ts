@@ -24,6 +24,7 @@ import type { FastifyRequest } from 'fastify';
 import type { Auth } from '../auth/auth';
 import { todayInItaly } from '../common/access';
 import { AUTH, AUTH_DATABASE, DATABASE } from '../common/tokens';
+import { membershipInForce } from '../invitations/invitations';
 import { SCHOOL_HEADER, type SchoolContext } from './school-context';
 import { requireSession } from './session';
 
@@ -131,11 +132,13 @@ export class SchoolContextGuard implements CanActivate {
 
   /**
    * When the last membership of a person has ended, in every school, their sessions close
-   * (SEC-5): an account nobody's school knows any more stays signed in nowhere.
+   * (SEC-5): an account nobody's school knows any more stays signed in nowhere. An invitation still
+   * open counts (SEC-8): the person signs in to accept it.
    */
   private async closeIfNoSchoolLeft(userId: string): Promise<void> {
     const left = await this.db.execute<{ school_id: string }>(
-      sql`select school_id from registro_memberships_of(${userId}) limit 1`,
+      sql`select school_id from registro_memberships_of(${userId})
+          union all select school_id from registro_invitations_of(${userId}) limit 1`,
     );
     if (left.rows.length === 0)
       await this.authDb.delete(authSessions).where(eq(authSessions.userId, userId));
@@ -157,6 +160,8 @@ export class SchoolContextGuard implements CanActivate {
         .where(
           and(
             eq(memberships.userId, userId),
+            // A role waiting for the person's consent is not a role yet (SEC-8).
+            membershipInForce,
             or(isNull(memberships.startsOn), lte(memberships.startsOn, todayInItaly())),
             or(isNull(memberships.endsOn), gte(memberships.endsOn, todayInItaly())),
           ),

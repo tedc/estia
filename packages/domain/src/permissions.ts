@@ -67,6 +67,12 @@ export const CAPABILITIES = [
   'compensation.manage',
   /** Issue and revoke the appointments (nomine) on the MOF budget: the principal, who signs them. */
   'appointments.issue',
+  /**
+   * Act on the register of any class beyond one's own posts (grades, notes, assessments), annul
+   * the acts of others, grant derogations on absences and chair any class council: the presidenza
+   * (SEC-7). Running the records (`register.admin`) reads every class but does not write in it.
+   */
+  'register.override',
 ] as const;
 export type Capability = (typeof CAPABILITIES)[number];
 
@@ -117,7 +123,15 @@ const GRANTS: Record<Capability, readonly Role[]> = {
   'pcto.overview': ['pcto_referent', ...PRESIDENZA],
   'compensation.manage': ['principal', 'dsga'],
   'appointments.issue': ['principal'],
+  'register.override': PRESIDENZA,
 };
+
+/**
+ * The offices a school may allow to annul the register acts of others besides the presidenza
+ * (SEC-7, `register_override_roles`): none by default. Never a teacher: a teacher annuls their own.
+ */
+export const REGISTER_OVERRIDE_ROLES = ['secretary', 'dsga', 'admin_assistant_students'] as const;
+export type RegisterOverrideRole = (typeof REGISTER_OVERRIDE_ROLES)[number];
 
 /** The roles holding a capability. */
 export function rolesWith(capability: Capability): readonly Role[] {

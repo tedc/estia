@@ -27,9 +27,15 @@ export const AddMemberSchema = z.object({
 export const AddMemberResponseSchema = z.object({
   userId: z.string(),
   membershipId: z.string(),
-  /** An invitation to choose the password is in the outbox (personnel without one). */
+  /**
+   * The personnel get an email: the invitation to choose the password, or, for an account that
+   * existed, the notice to accept the school (SEC-8). The same either way.
+   */
   invited: z.boolean().optional(),
-  /** The person had an account already (another role, another school): they get a notice. */
+  /**
+   * No longer sent (SEC-8: the answer must not tell another school that the account existed); kept
+   * so older clients still parse.
+   */
   existingAccount: z.boolean().optional(),
 });
 
@@ -128,6 +134,19 @@ export const PrincipalHandoverSchema = z.object({
 
 /** The plesso a member of the personnel works in; null = the whole school. */
 export const SetMemberCampusSchema = z.object({ campusId: idOf('campus').nullable() });
+
+/**
+ * A role a school offered to a person who already had an account (SEC-8): it is in force only once
+ * the person accepts it after signing in. Only the signed-in person reads their invitations.
+ */
+export const InvitationSchema = z.object({
+  membershipId: z.string(),
+  schoolId: z.string(),
+  schoolName: z.string(),
+  role: RoleSchema,
+  invitedAt: z.string(),
+});
+export type Invitation = z.infer<typeof InvitationSchema>;
 
 export type AddMember = z.infer<typeof AddMemberSchema>;
 export type AddMemberResponse = z.infer<typeof AddMemberResponseSchema>;

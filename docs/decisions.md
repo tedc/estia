@@ -4052,3 +4052,64 @@ anche da sé in produzione).
 **Scartato.** Il limite per account nella memoria del processo (non condiviso tra istanze); una
 tabella di contatori per scuola (il login avviene prima di sapere la scuola); copiare il nome
 dell'autore nel codice di ogni servizio (un percorso dimenticato lo perderebbe).
+
+## 2026-11-20 — La segreteria legge il registro, non scrive gli atti dei docenti (SEC-7, SEC-14)
+
+**Perché.** L'audit di sicurezza del 20/11 (M6, B5) ha trovato che `register.admin` (presidenza,
+segreteria, DSGA, ufficio alunni) passava prima di ogni controllo sulla materia: la segreteria
+metteva voti e note a proprio nome, annullava atti di altri, apriva e chiudeva scrutini e concedeva
+deroghe (competenza di docenti, consiglio e collegio, DPR 122/2009 art. 14 c. 7). E l'ufficio del
+personale registrava per sé timbrature e ore della banca.
+
+**Come.** Una capacità nuova, `register.override`, solo della presidenza (aggiunta in fondo a
+`CAPABILITIES`): scrive nel registro di ogni classe, annulla gli atti degli altri, deroghe,
+presiede ogni consiglio. `register.admin` resta per leggere e per ciò che l'ufficio tiene davvero:
+appello, ritardi e uscite al banco, giustificazioni portate su carta, trascrizione delle firme di
+carta del consiglio. Chi annulla gli atti degli altri oltre alla presidenza è un parametro della
+scuola (`annulOthersRoles`, fra gli uffici, all'inizio nessuno); mai un docente, che annulla i suoi.
+Nessuno registra per sé presenze e ore (`own_record`), salvo che la scuola lo permetta
+(`selfRecording`, all'inizio no).
+
+**Scartato.** Togliere `register.admin` alla segreteria (le servono la struttura, l'anagrafe e la
+lettura delle classi); una capacità per ogni atto (troppe, e la presidenza le avrebbe tutte).
+
+## 2026-11-20 — Un account su più scuole, senza oracolo e con il consenso (SEC-8, SEC-9)
+
+**Perché.** L'audit del 20/11 (M7, M8, B4): aggiungendo un'email, la scuola A scopriva se esisteva
+sulla piattaforma, ne leggeva il nome scelto da un'altra scuola, provava un codice fiscale
+(`tax_code_mismatch`) e agganciava la persona senza consenso. E ogni docente leggeva l'anagrafe e
+le email dei membri, anche famiglie e studenti.
+
+**Come.** L'account resta unico (un genitore con figli in due scuole), ma: `POST /members` risponde
+uguale che l'email esista o no e non tocca l'account esistente; il nome è per iscrizione
+(`memberships.display_name`); un account che esisteva e non ha ruoli in vigore nella scuola riceve un
+**invito** (`memberships.invited_at`), in vigore solo quando la persona lo accetta dopo l'accesso
+(`/me/invitations`); la riga non si cancella, si accetta o si rifiuta con la data. L'account creato
+ora dalla scuola ha il ruolo subito: lì nessun dato attraversa il confine. I docenti leggono
+studenti, famiglie e iscrizioni delle classi che tengono oggi, le assenze giorno per giorno.
+
+**Scartato.** Un invito anche per gli account nuovi (migliaia di genitori con un clic in più senza
+guadagno); il legame solo per codice fiscale al primo accesso SPID o CIE (dipende da SEC-1 e lascia
+fuori chi entra con la password); mostrare alla scuola che un ruolo è in attesa (sarebbe di nuovo
+l'oracolo).
+
+## 2026-11-21 — Codice fiscale e account già esistenti: vince «nessun oracolo» (integrazione SEC-1 e SEC-8)
+
+**Contesto.** SEC-1 scriveva il codice fiscale dato dalla scuola anche su un account trovato per
+email senza codice, e rifiutava con `tax_code_mismatch` o `tax_code_in_use`; SEC-8 vuole che
+`POST members` risponda uguale che l'email esista o no. Le due regole insieme non stanno.
+
+**Decisione (dell'integrazione, da confermare dall'umano con SEC-19).** In `POST members`,
+`POST students/:id/account`, assunzioni e passaggio di consegne il codice fiscale si scrive solo
+su un account **nuovo**, e solo se nessun altro account lo ha; un account che esisteva non si
+confronta e non si cambia. La risposta non ha più `existingAccount` (resta facoltativo nel
+contratto per i client vecchi) e `invited` vale come per un account nuovo; `audit_log` non dice
+se l'account esisteva né se il ruolo è in attesa, perché la presidenza lo legge (SEC-11). Il codice
+di un membro **in vigore** si registra dopo con `POST members/:userId/tax-code` (un invito non
+accettato risponde `member_not_found`), e `tax_code_other_school` conta anche gli inviti aperti in
+altre scuole: un invito accettato dopo aprirebbe anche quella. Chi è invitato riceve l'avviso
+`account_notice` (non il link per scegliere la password) e accetta da `GET /me/invitations`.
+
+**Scartato.** Tenere `tax_code_mismatch` in `POST members` (dice a una scuola che l'email esiste
+altrove e con quale codice); scrivere il codice sull'account esistente senza dirlo (una scuola
+deciderebbe l'identità SPID di una persona di un'altra scuola: è SEC-19).

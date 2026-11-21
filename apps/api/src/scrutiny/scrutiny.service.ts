@@ -41,8 +41,9 @@ import {
 import { and, asc, eq, gte, inArray, isNull, lte, notInArray, or } from 'drizzle-orm';
 import {
   hasAnyRole,
-  isAdmin,
+  mayOverrideRegister,
   requireClassRegisterAccess,
+  requireClassRegisterWrite,
   requireCouncilChair,
   todayInItaly,
 } from '../common/access';
@@ -330,7 +331,7 @@ export class ScrutinyService {
   setGrade(ctx: SchoolContext, id: string, input: SetScrutinyGrade): Promise<CreatedResponse> {
     return this.actions.write(ctx, async (tx) => {
       const scrutiny = await this.openOne(tx, id);
-      await requireClassRegisterAccess(
+      await requireClassRegisterWrite(
         tx,
         ctx,
         scrutiny.classGroupId,
@@ -584,7 +585,8 @@ export class ScrutinyService {
 
   /**
    * IRC: a religion teaching post of the class. The alternative activity: a teaching post of the
-   * class on an alternative group the student belongs to. The administration may always write.
+   * class on an alternative group the student belongs to. The presidenza may always write; the
+   * secretariat does not judge (SEC-7).
    */
   private async requireReligionTeacher(
     tx: TenantTransaction,
@@ -593,7 +595,7 @@ export class ScrutinyService {
     studentId: string,
     kind: ReligionJudgementKind,
   ): Promise<void> {
-    if (isAdmin(ctx)) return;
+    if (mayOverrideRegister(ctx)) return;
     const date = todayInItaly();
     const valid = and(
       eq(teachings.teacherId, ctx.userId),

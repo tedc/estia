@@ -2059,6 +2059,20 @@
       "when": 1795199886653,
       "tag": "0293_sec_session_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 294,
+      "version": "7",
+      "when": 1795207909354,
+      "tag": "0294_sec_authz",
+      "breakpoints": true
+    },
+    {
+      "idx": 295,
+      "version": "7",
+      "when": 1795207961123,
+      "tag": "0295_sec_authz_invitations",
+      "breakpoints": true
     }
   ]
 }

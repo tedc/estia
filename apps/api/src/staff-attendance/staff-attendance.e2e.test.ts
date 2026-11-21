@@ -18,6 +18,7 @@ const DEFAULTS = {
   overtimeMinimumMinutes: 0,
   overtimeBlockMinutes: 1,
   offClosureKinds: ['local_holiday'],
+  selfRecording: false,
 };
 // 13 October 2026 is a Tuesday; the month is over when the test runs.
 const MONTH = '2026-10';

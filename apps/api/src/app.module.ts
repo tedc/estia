@@ -90,6 +90,8 @@ import { FamilyRequestsService } from './family-requests/family-requests.service
 import { GradeProposalsController } from './grade-proposals/grade-proposals.controller';
 import { GradeProposalsService } from './grade-proposals/grade-proposals.service';
 import { HealthController } from './health/health.controller';
+import { InvitationsService } from './invitations/invitations';
+import { InvitationsController } from './invitations/invitations.controller';
 import { MandatoryHoursController } from './mandatory-hours/mandatory-hours.controller';
 import { MandatoryHoursService } from './mandatory-hours/mandatory-hours.service';
 import { MeController } from './me/me.controller';
@@ -233,6 +235,7 @@ export class AppModule implements OnApplicationShutdown {
       controllers: [
         HealthController,
         MeController,
+        InvitationsController,
         StructureController,
         PeopleController,
         RegisterController,
@@ -356,6 +359,7 @@ export class AppModule implements OnApplicationShutdown {
         SchoolActions,
         StructureService,
         PeopleService,
+        InvitationsService,
         RegisterService,
         StudentOverviewService,
         StudentAnnualMinutesService,

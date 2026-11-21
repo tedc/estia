@@ -45,7 +45,15 @@ import {
   type SchoolLevel,
 } from '@registro/domain';
 import { and, asc, eq, inArray, isNotNull, isNull } from 'drizzle-orm';
-import { ADMIN_ROLES, requireAnyRole, STAFF_ROLES } from '../common/access';
+import {
+  ADMIN_ROLES,
+  classesKeptOn,
+  isAdmin,
+  requireAnyRole,
+  STAFF_ROLES,
+  teachingsOn,
+  todayInItaly,
+} from '../common/access';
 import { SchoolActions } from '../common/actions';
 import { badRequest, notFound, unprocessable } from '../common/api-errors';
 import type { SchoolContext } from '../school-context/school-context';
@@ -415,6 +423,13 @@ export class StructureService {
         .from(studyGroups)
         .where(eq(studyGroups.id, studyGroupId));
       if (!group) throw notFound('study_group_not_found', 'Gruppo inesistente.');
+      // SEC-9: the office and the teachers of the group read every member; another teacher
+      // only the members of the classes whose register they keep today.
+      const today = todayInItaly();
+      const teachesGroup =
+        !isAdmin(ctx) &&
+        (await teachingsOn(tx, ctx.userId, today)).some((p) => p.studyGroupId === studyGroupId);
+      const classes = isAdmin(ctx) || teachesGroup ? null : await classesKeptOn(tx, ctx, today);
       const rows = await tx
         .select({
           enrollmentId: enrollments.id,
@@ -432,10 +447,12 @@ export class StructureService {
         .innerJoin(classGroups, eq(classGroups.id, enrollments.classGroupId))
         .where(eq(studyGroupMembers.studyGroupId, studyGroupId))
         .orderBy(asc(students.familyName), asc(students.givenName));
-      return rows.map(({ level, section, ...m }) => ({
-        ...m,
-        className: classLabel({ level, section }),
-      }));
+      return rows
+        .filter((m) => classes === null || classes.has(m.classGroupId))
+        .map(({ level, section, ...m }) => ({
+          ...m,
+          className: classLabel({ level, section }),
+        }));
     });
   }
 

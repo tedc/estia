@@ -218,6 +218,7 @@ import {
   planSignatureChannelsOf,
   publicationDaysByKind,
   type QuorumRule,
+  REGISTER_OVERRIDE_ROLES,
   REPORT_HOUR_ROUNDINGS,
   type RecoveryOptOutPolicy,
   type RefundPolicy,
@@ -274,6 +275,11 @@ export interface CriteriaGroup<T> {
   verify?: (tx: TenantTransaction, input: T) => Promise<void>;
   /** The group guards the sessions themselves: changing it wants a recent sign-in (SEC-5). */
   recentSignIn?: boolean;
+  /**
+   * Fields of the group that only some of its writers may change (a writer must not lift a
+   * control on themselves): a change by anyone else is refused; the same value passes.
+   */
+  restricted?: { [K in keyof T]?: readonly Role[] };
 }
 
 export const SCRUTINY: CriteriaGroup<ScrutinySettings> = {
@@ -424,12 +430,16 @@ export const STAFF_LEAVE: CriteriaGroup<StaffLeaveSettings> = {
 export const STAFF_ATTENDANCE: CriteriaGroup<StaffAttendanceSettings> = {
   action: 'school.staff_attendance_settings',
   writers: ['principal', 'vice_principal', 'ds_collaborator', 'dsga'],
+  // The DSGA is the office whose own hours `selfRecording` would let through (SEC-14): only the
+  // presidenza lifts that control.
+  restricted: { selfRecording: rolesWith('presidenza') },
   read: (s) => ({
     recording: clockRecordingOf(s.staffClockRecording),
     toleranceMinutes: s.staffToleranceMinutes,
     overtimeMinimumMinutes: s.staffOvertimeMinimumMinutes,
     overtimeBlockMinutes: s.staffOvertimeBlockMinutes,
     offClosureKinds: knownClosureKinds(s.staffOffClosureKinds),
+    selfRecording: s.staffSelfRecording,
   }),
   write: (i) => ({
     staffClockRecording: i.recording,
@@ -437,8 +447,33 @@ export const STAFF_ATTENDANCE: CriteriaGroup<StaffAttendanceSettings> = {
     staffOvertimeMinimumMinutes: i.overtimeMinimumMinutes,
     staffOvertimeBlockMinutes: i.overtimeBlockMinutes,
     staffOffClosureKinds: knownClosureKinds(i.offClosureKinds),
+    // Left out by an older client: the school's choice stays (undefined is not written).
+    staffSelfRecording: i.selfRecording,
   }),
 };
+
+/**
+ * Nobody records their own presence or hours (SEC-14): a clock-in, the closing of a month, an
+ * entry of the hour bank about oneself, or their annulment, is refused with `own_record` unless
+ * the school allows it (`selfRecording` of STAFF_ATTENDANCE, false by default).
+ */
+export async function requireNotOwnRecord(
+  tx: TenantTransaction,
+  actorId: string,
+  personId: string,
+): Promise<void> {
+  if (actorId !== personId) return;
+  if (await selfRecordingAllowed(tx)) return;
+  throw badRequest(
+    'own_record',
+    'Le proprie presenze e le proprie ore le registra un’altra persona dell’ufficio.',
+  );
+}
+
+/** Whether the school lets the office record its own presence and hours (SEC-14). */
+export async function selfRecordingAllowed(tx: TenantTransaction): Promise<boolean> {
+  return (await schoolOf(tx))?.staffSelfRecording ?? false;
+}
 
 /** The presence rules of the school of the transaction, for `attendanceDay`. */
 export async function staffAttendancePolicyOf(
@@ -926,10 +961,22 @@ export const REGISTER: CriteriaGroup<RegisterSettings> = {
   read: (s) => ({
     topicCorrectionDays: s.topicCorrectionDays,
     justificationChannel: actChannelOf(s.justificationChannel, DEFAULT_JUSTIFICATION_CHANNEL),
+    // A role the register no longer allows is skipped: never a wider rule.
+    annulOthersRoles: REGISTER_OVERRIDE_ROLES.filter((r) =>
+      (s.registerOverrideRoles as readonly string[]).includes(r),
+    ),
   }),
   write: (i) => ({
     topicCorrectionDays: i.topicCorrectionDays,
     ...(i.justificationChannel ? { justificationChannel: i.justificationChannel } : {}),
+    // Left out by an older client: the school's choice stays.
+    ...(i.annulOthersRoles
+      ? {
+          registerOverrideRoles: REGISTER_OVERRIDE_ROLES.filter((r) =>
+            (i.annulOthersRoles as readonly string[]).includes(r),
+          ),
+        }
+      : {}),
   }),
 };
 

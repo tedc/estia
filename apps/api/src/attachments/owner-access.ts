@@ -47,6 +47,7 @@ import {
   requireClassRegisterAccess,
   requireClassTeacherAccess,
   requireCouncilChair,
+  requireCouncilPaperRecorder,
   specialRelation,
   todayInItaly,
 } from '../common/access';
@@ -496,7 +497,7 @@ export async function requireOwnerAccess(
       if (!row) throw missing();
       // Signed on paper, scanned (HYB-7): read by the council, attached by who records it.
       if (mode === 'read') return requireClassTeacherAccess(tx, ctx, row.classGroupId, today);
-      await requireCouncilChair(tx, ctx, row.classGroupId);
+      await requireCouncilPaperRecorder(tx, ctx, row.classGroupId);
       if (upload && row.cancelledAt) throw paperCancelled();
       return;
     }

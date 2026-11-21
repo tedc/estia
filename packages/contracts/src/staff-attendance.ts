@@ -31,6 +31,12 @@ export const StaffAttendanceSettingsSchema = z.object({
   overtimeMinimumMinutes: z.number().int().min(0).max(240),
   overtimeBlockMinutes: z.number().int().min(1).max(60),
   offClosureKinds: z.array(z.enum(CALENDAR_CLOSURE_KINDS)).max(CALENDAR_CLOSURE_KINDS.length),
+  /**
+   * Whether the office of the personnel records its own clock-ins, closes its own month and
+   * credits its own hour bank (SEC-14). False by default: someone else records them. Left out by
+   * an older client, the school's choice stays.
+   */
+  selfRecording: z.boolean().optional(),
 });
 export type StaffAttendanceSettings = z.infer<typeof StaffAttendanceSettingsSchema>;
 

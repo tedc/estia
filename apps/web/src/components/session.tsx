@@ -138,7 +138,9 @@ export function SessionProvider({ children }: { children: (s: Session) => ReactN
       const [classes, subjects, members, teachings] = await Promise.all([
         api('/classes', { ...o, schema: z.array(ClassSchema) }),
         api('/subjects', { ...o, schema: z.array(NamedSchema) }),
-        api('/members', { ...o, schema: z.array(MemberSchema) }),
+        // The office reads every member; a teacher the personnel only (SEC-9): no families'
+        // emails and roles in every teacher's browser.
+        api(can.office ? '/members' : '/staff-members', { ...o, schema: z.array(MemberSchema) }),
         api('/teachings', { ...o, schema: z.array(TeachingSchema) }),
       ]);
       if (active) setDirectory({ classes, subjects, members, teachings });
@@ -153,7 +155,7 @@ export function SessionProvider({ children }: { children: (s: Session) => ReactN
     return () => {
       active = false;
     };
-  }, [schoolId, school, capabilities, can.staff, can.family, version]);
+  }, [schoolId, school, capabilities, can.staff, can.office, can.family, version]);
 
   const call = useCallback(
     <T,>(path: string, options: Omit<RequestOptions<T>, 'schoolId'> = {}) =>
