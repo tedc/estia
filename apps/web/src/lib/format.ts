@@ -1109,6 +1109,7 @@ export function navCountText(
   if (!what) return `, ${count}`;
   return `, ${count} ${Number(count) === 1 ? what[0] : what[1]}`;
 }
+
 /** Where an expected document of a delivery campaign stands (DOC-4), with the tone of its tag. */
 export const DELIVERY_STATE_LABELS: Record<string, { label: string; tone: string }> = {
   pending: { label: 'Da consegnare', tone: 'amber' },
