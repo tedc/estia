@@ -14,7 +14,9 @@
   si unisce, il dialogo di un conflitto) con `expectAccessible` di `apps/web/e2e/fixtures.ts`, `pnpm build`,
   `pnpm check`
 
-Lo strumento dentro il registro salva nel registro (decisione 2026-11-21): niente Drive e niente importazioni.
+Lo strumento dentro il registro salva nel registro (decisione 2026-11-21): ogni presentazione è un elemento di
+genere `lesson_deck` nel cassetto del docente (TOOL-48, decisione «Il cassetto del docente»); niente Drive e niente
+importazioni.
 Dipende da LEZ-6 e TOOL-49.
 
 Fatto quando:

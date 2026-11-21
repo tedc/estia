@@ -1,4 +1,4 @@
-# LEZ-6 — Registro: il genere `lesson_deck` nell'archivio del docente
+# LEZ-6 — Registro: il genere `lesson_deck` nel cassetto del docente
 
 - Priorità: P1 (dentro il registro prima: decisione 2026-11-21)
 - Area: Strumenti separati › Lezioni (registro: API, contratti)
@@ -14,13 +14,13 @@
   rifiutato con l'elenco dei campi, caricamento di un file con `deckId` e `basedOn`, `audit_log`), test RLS
   dell'archivio, `pnpm check`
 
-Una presentazione non ha tabelle sue: è un genere dell'archivio di TOOL-48 (piano
-`docs/plans/2026-11-21-lezioni.md` §3 e §5; da confermare con LEZ-21). Dipende da TOOL-48 e LEZ-4. **Non si fa
+Una presentazione non ha tabelle sue: si salva nel cassetto del docente di TOOL-48, come genere `lesson_deck`
+(decisione 2026-11-21 «Il cassetto del docente», LEZ-21; piano `docs/plans/2026-11-21-lezioni.md` §3 e §5). Dipende da TOOL-48 e LEZ-4. **Non si fa
 mentre è in corso TOOL-48 o un'altra migrazione** (AGENTS.md §6).
 
 Fatto quando:
 
-1. Il genere `lesson_deck` è aggiunto in fondo ai generi dell'archivio (migrazione rivista e additiva, se il
+1. Il genere `lesson_deck` è aggiunto in fondo ai generi del cassetto (migrazione rivista e additiva, se il
    genere è un enumerato del database); il contenuto di una versione si valida con lo zod della presentazione.
 2. L'API calcola l'impronta con `node:crypto` sulla forma canonica di LEZ-4 e segnala un contenuto identico a
    una versione esistente; un test dice che coincide con quella del browser.

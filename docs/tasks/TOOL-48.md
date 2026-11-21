@@ -1,4 +1,4 @@
-# TOOL-48 — Registro: l'archivio delle prove del docente, con versioni e ritiro
+# TOOL-48 — Registro: il cassetto del docente (prove, lezioni, appunti, mappe), con versioni e ritiro
 
 - Priorità: P1 (dentro il registro prima: decisione 2026-11-21)
 - Area: Strumenti separati › Verifica (registro: tabella, API, contratti)
@@ -14,30 +14,38 @@
 - Esempio: le ricette `.opencode/commands/nuova-tabella.md` e `.opencode/commands/modulo-api.md`; gli allegati
   `packages/db/src/schema/attachments.ts` (mai cancellati, ritirati con l'annullamento); la prova di una verifica
   `packages/domain/src/assessment-papers.ts` (PRV-1: chi la vede prima della verifica)
-- Controllo: test RLS in `packages/db/src/rls.test.ts` (una scuola non vede le prove dell'altra, un docente non
-  vede quelle di un collega), e2e dell'API nel modulo nuovo (crea, versione nuova, elenco con ricerca e cartella,
+- Controllo: test RLS in `packages/db/src/rls.test.ts` (una scuola non vede il cassetto dell'altra, un docente
+  non vede quello di un collega), e2e dell'API nel modulo nuovo (crea, versione nuova, elenco con ricerca e cartella,
   duplica, ritira con motivo, `audit_log`), poi `pnpm check`
 
 Dalla decisione 2026-11-21: dentro il registro «Verifica» non salva nel browser, su file o nel Drive, ma nel
 registro. Oggi il registro tiene solo la prova allegata a una verifica in agenda (PRV-1); le prove del docente
 (quelle in preparazione, i modelli, quelle degli anni passati) non hanno un posto. Questa scheda fa il posto:
-tabella e API. Lo strumento che lo usa è TOOL-49; le immagini TOOL-50; le prove vecchie TOOL-51. L'archivio
-dello strumento da solo (browser e Drive) resta TOOL-18.
+tabella e API. Dalla decisione 2026-11-21 «Il cassetto del docente» (LEZ-21) non è solo delle prove: è **il
+cassetto del docente**, un archivio solo per docente e per scuola con più generi. Lo strumento che lo usa è
+TOOL-49; le immagini TOOL-50; le prove vecchie TOOL-51. L'archivio dello strumento da solo (browser e Drive)
+resta TOOL-18.
 
 Fatto quando:
 
-1. **Tabelle** con `school_id` e RLS: la prova del docente (titolo, cartella, classe e anno di corso facoltativi,
-   argomenti, modello sì o no, genere: per ora `test_paper`, poi i giochi di TOOL-33 si aggiungono in fondo) e le
-   sue **versioni solo in aggiunta** (il contenuto è il JSON della prova nel formato del file di «Verifica», con
-   la sua versione; autore e data per ognuna). Salvare fa una versione nuova, non riscrive la precedente.
-2. **Ritiro, mai cancellazione**: una prova si ritira con motivo, autore e data (`cancellationColumns()`), sparisce
-   dall'elenco e resta leggibile per chi la ritrova fra le ritirate; nessun `DELETE` per l'app. Migrazione
-   rivista e additiva (`docs/rules/database.md`).
+1. **Tabelle** con `school_id` e RLS: l'elemento del cassetto (titolo, cartella, classe e anno di corso
+   facoltativi, argomenti, modello sì o no, genere) e le sue **versioni solo in aggiunta** (autore e data per
+   ognuna; per `test_paper` il contenuto è il JSON della prova nel formato del file di «Verifica», con la sua
+   versione). Salvare fa una versione nuova, non riscrive la precedente.
+   **Il genere è un enumerato solo in aggiunta** (regola 5: si aggiunge in fondo, non si rinomina; i client
+   tollerano valori sconosciuti). Questa scheda porta `test_paper`; gli altri generi li aggiungono le loro schede,
+   in fondo: `lesson_deck` (LEZ-6), `note` (gli appunti del docente, TOOL-56), `concept_map` (la mappa dei
+   concetti, LEZ-40), altri più avanti (i giochi di ripasso di TOOL-33 sono messi da parte dal 21/11). Il contenuto
+   di una versione si valida con lo zod del suo genere. **Niente appunti sugli studenti**: il cassetto tiene lavoro
+   di didattica, nessun campo per uno studente (TOOL-57).
+2. **Ritiro, mai cancellazione**: un elemento (una prova, una lezione, …) si ritira con motivo, autore e data
+   (`cancellationColumns()`), sparisce dall'elenco e resta leggibile per chi lo ritrova fra i ritirati; nessun
+   `DELETE` per l'app. Migrazione rivista e additiva (`docs/rules/database.md`).
 3. **Chi vede**: il docente che l'ha scritta. Niente studenti e famiglie, mai: una prova prima di essere data non
-   deve uscire. La condivisione con i colleghi non è di questa scheda (va decisa con l'umano e scritta in una
-   scheda sua); la presidenza non la legge: una lettura dell'ufficio, se serve, si decide a parte.
+   deve uscire. La condivisione con i colleghi non è di questa scheda (va decisa con l'umano: LEZ-29); la
+   presidenza non lo legge: una lettura dell'ufficio, se serve, si decide a parte.
 4. **API** (rotte della sessione del docente, ogni scrittura in `audit_log`): elenco con ricerca nel titolo,
-   filtro per cartella, classe e modello, pagine; apri l'ultima versione o una precedente; crea; versione nuova
+   filtro per genere, cartella, classe e modello, pagine; apri l'ultima versione o una precedente; crea; versione nuova
    (con il numero della versione su cui si lavorava: se nel frattempo ce n'è una più nuova, rifiuta con un codice
    di errore stabile, niente sovrascrittura silenziosa, come TOOL-17 per il Drive); duplica (una prova nuova con
    la prima versione uguale e un seme nuovo); ritira con motivo.

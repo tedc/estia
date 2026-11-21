@@ -1,5 +1,7 @@
 # LEZ-34 — «Lezioni»: i tre giochi sulla slide (due carte, linea del tempo, punti)
 
+Messa da parte dall'umano il 21/11/2026: non è una priorità (decisione 2026-11-21 «Il cassetto del docente»).
+
 - Priorità: P2
 - Area: Strumenti separati › Lezioni
 - Modo: entrambi

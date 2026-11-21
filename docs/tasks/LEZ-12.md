@@ -5,7 +5,7 @@
 - Modo: dentro il registro
 - Livello: media
 - Chi: —
-- File: gli allegati dell'archivio di TOOL-50 (`packages/db/src/schema/attachments.ts`, `ATTACHMENT_OWNER_KINDS` in
+- File: gli allegati del cassetto del docente (TOOL-48, TOOL-50) (`packages/db/src/schema/attachments.ts`, `ATTACHMENT_OWNER_KINDS` in
   `packages/domain/src/vocabulary.ts`); il modulo della presentazione dell'API (LEZ-6); il modulo dell'immagine in
   apps/lezioni
 - Esempio: `docs/tasks/TOOL-50.md`; il diritto d'autore nel piano `docs/plans/2026-11-21-lezioni.md` §8

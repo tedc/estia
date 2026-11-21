@@ -148,7 +148,7 @@ Dalle schede chiuse fra l'8 e il 9/11. Sui rami card/fup-* il lavoro va integrat
 | [TOOL-6](tasks/TOOL-6.md) | Chi può collegare uno strumento: decidere ruolo per ruolo | umano | — (serve una decisione dell'umano) |
 | [TOOL-7](tasks/TOOL-7.md) | «Verifica» dentro il registro: voti scritti o proposte? | umano | — (serve una decisione dell'umano) |
 | [TOOL-8](tasks/TOOL-8.md) | Aggiornare Next.js oltre la 16.4.2 (avviso di sicurezza) | umano | — (l'aggiornamento lo decide l'umano) |
-| [TOOL-48](tasks/TOOL-48.md) | Registro: l'archivio delle prove del docente, con versioni e ritiro (dentro il registro) | difficile | — |
+| [TOOL-48](tasks/TOOL-48.md) | Registro: il cassetto del docente (prove, lezioni, appunti, mappe), con versioni e ritiro (dentro il registro) | difficile | — |
 | [TOOL-49](tasks/TOOL-49.md) | «Verifica» dentro il registro salva nel registro: elenco, cartelle, duplica, niente Drive (dentro il registro) | difficile | — |
 | [TOOL-50](tasks/TOOL-50.md) | «Verifica» dentro il registro: le immagini come allegati del registro (dentro il registro) | difficile | — |
 | [TOOL-51](tasks/TOOL-51.md) | «Verifica» dentro il registro: caricare le prove vecchie nell'archivio (dentro il registro) | media | — |
@@ -173,7 +173,6 @@ Dalle schede chiuse fra l'8 e il 9/11. Sui rami card/fup-* il lavoro va integrat
 | [TOOL-44](tasks/TOOL-44.md) | «Supplenze»: «Copia» e «Chi è disponibile, ora per ora» completi (entrambi) | media | — |
 | [TOOL-45](tasks/TOOL-45.md) | «Supplenze»: «Cerca un docente», monte ore e l'orario caricato in testa (entrambi) | media | — |
 | [LEZ-20](tasks/LEZ-20.md) | «Lezioni»: il pacchetto puro prima di TOOL-48, o TOOL-48 prima? (entrambi) | umano | — (serve una decisione dell'umano) |
-| [LEZ-21](tasks/LEZ-21.md) | «Lezioni»: le presentazioni sono un genere dell'archivio delle prove? (dentro il registro) | umano | — (serve una decisione dell'umano) |
 | [LEZ-22](tasks/LEZ-22.md) | «Lezioni»: come si chiama nell'interfaccia? (entrambi) | umano | — (serve una decisione dell'umano) |
 | [LEZ-23](tasks/LEZ-23.md) | «Lezioni»: di chi sono i controlli, e serve il dipartimento? (entrambi) | umano | — (serve una decisione dell'umano) |
 | [LEZ-24](tasks/LEZ-24.md) | «Lezioni»: le regole personali del docente di arthistory (entrambi) | umano | — (serve una decisione dell'umano) |
@@ -280,8 +279,6 @@ Dalle schede chiuse fra l'8 e il 9/11. Sui rami card/fup-* il lavoro va integrat
 | [TOOL-30](tasks/TOOL-30.md) | «Verifica»: le impostazioni del docente e la banca «Da un'altra prova» (entrambi) | media | — |
 | [TOOL-31](tasks/TOOL-31.md) | «Verifica»: la prova alla LIM (entrambi) | media | — |
 | [TOOL-32](tasks/TOOL-32.md) | Strumenti: esportare in Word, risalvare lo stesso file sul disco, condividere (entrambi) | media | — |
-| [TOOL-33](tasks/TOOL-33.md) | «Verifica»: i giochi di ripasso (motore, elenco, editor, tabellone a squadre) (entrambi) | difficile | — |
-| [TOOL-34](tasks/TOOL-34.md) | «Verifica»: platform, linea del tempo ed escape room (entrambi) | difficile | — |
 | [TOOL-35](tasks/TOOL-35.md) | «Verifica»: le segnalazioni dei docenti come issue di GitHub? (entrambi) | umano | — (serve una decisione dell'umano) |
 | [TOOL-53](tasks/TOOL-53.md) | «Verifica» dentro il registro: la prova legata al programma, su proposta e con la conferma del docente (dentro il registro) | difficile | — |
 | [TOOL-54](tasks/TOOL-54.md) | «Crea i moduli»: la prova da compilare in linea, o le unità del programma? (dentro il registro) | umano | — (serve una decisione dell'umano) |
@@ -327,14 +324,18 @@ Dalle schede chiuse fra l'8 e il 9/11. Sui rami card/fup-* il lavoro va integrat
 | [LEZ-30](tasks/LEZ-30.md) | «Lezioni»: legare l'ora alla presentazione, basta «versione usata»? (dentro il registro) | umano | — (serve una decisione dell'umano) |
 | [LEZ-31](tasks/LEZ-31.md) | «Lezioni»: modelli di scheda e preset per altre materie e ordini, chi li scrive? (entrambi) | umano | — (serve una decisione dell'umano) |
 | [LEZ-33](tasks/LEZ-33.md) | «Lezioni»: il racconto, la voce del browser e le pause (entrambi) | media | — |
-| [LEZ-34](tasks/LEZ-34.md) | «Lezioni»: i tre giochi sulla slide (due carte, linea del tempo, punti) (entrambi) | media | — |
 | [LEZ-35](tasks/LEZ-35.md) | «Lezioni»: la lezione rapida a scorrimento (entrambi) | media | — |
 | [LEZ-36](tasks/LEZ-36.md) | «Lezioni»: esportare in PPTX, senza note (entrambi) | media | — |
-| [LEZ-37](tasks/LEZ-37.md) | «Lezioni»: dalle pause un mazzo di ripasso di «Verifica» (dentro il registro) | media | — |
 | [LEZ-38](tasks/LEZ-38.md) | «Lezioni»: un PDF o una presentazione in bozza di lezione (dentro il registro) | difficile | — |
 | [LEZ-39](tasks/LEZ-39.md) | «Lezioni»: le regole della scuola e la schermata dei parametri (dentro il registro) | media | — |
-| [LEZ-40](tasks/LEZ-40.md) | «Lezioni»: la mappa dei concetti (entrambi) | media | — |
+| [LEZ-40](tasks/LEZ-40.md) | La mappa dei concetti: un genere del cassetto, da sola o dentro una lezione (entrambi) | media | — |
 | [LEZ-41](tasks/LEZ-41.md) | «Lezioni»: l'AI propone le pause e il parlato (dentro il registro) | difficile | — |
+| [TOOL-56](tasks/TOOL-56.md) | Il cassetto: appunti del docente (dentro il registro) | media | — |
+| [TOOL-57](tasks/TOOL-57.md) | Appunti sugli studenti: dove e con quali regole? (dentro il registro) | umano | — (serve una decisione dell'umano) |
+| [TOOL-33](tasks/TOOL-33.md) | «Verifica»: i giochi di ripasso (motore, elenco, editor, tabellone a squadre) (entrambi) — messa da parte dall'umano il 21/11 | difficile | — |
+| [TOOL-34](tasks/TOOL-34.md) | «Verifica»: platform, linea del tempo ed escape room (entrambi) — messa da parte dall'umano il 21/11 | difficile | — |
+| [LEZ-34](tasks/LEZ-34.md) | «Lezioni»: i tre giochi sulla slide (due carte, linea del tempo, punti) (entrambi) — messa da parte dall'umano il 21/11 | media | — |
+| [LEZ-37](tasks/LEZ-37.md) | «Lezioni»: dalle pause un mazzo di ripasso di «Verifica» (dentro il registro) — messa da parte dall'umano il 21/11 | media | — |
 
 ## Chiuse
 
@@ -612,3 +613,4 @@ Dalle schede chiuse fra l'8 e il 9/11. Sui rami card/fup-* il lavoro va integrat
 | TOOL-4: «Verifica», compositore e correttore nuovi (`packages/test-paper`, `GET /client/grading`), da sola o collegata; restano TOOL-7, TOOL-10, TOOL-11                                          | 2026-11-20 |
 | TOOL-2: «Supplenze», il cruscotto del giorno da solo con `coverDay()` del dominio o collegato con `GET /client/cover`; la presidenza collega «Supplenze»; restano TOOL-5, TOOL-12                 | 2026-11-20 |
 | TOOL-1: «Orario», il generatore nel browser con import ed export, collegato legge i dati e manda una bozza (`/client/timetable/…`), permessi dell'ufficio; resta TOOL-13                          | 2026-11-20 |
+| LEZ-21: le presentazioni sono un genere del cassetto del docente (TOOL-48), accanto a prove, appunti e mappe; niente appunti sugli studenti (TOOL-57); decisione in `docs/decisions.md`           | 2026-11-21 |

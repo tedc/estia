@@ -1,5 +1,7 @@
 # LEZ-37 — «Lezioni»: dalle pause un mazzo di ripasso di «Verifica»
 
+Messa da parte dall'umano il 21/11/2026: non è una priorità (decisione 2026-11-21 «Il cassetto del docente»).
+
 - Priorità: P2
 - Area: Strumenti separati › Lezioni
 - Modo: dentro il registro
