@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { HAS_TEST_DATABASE, type Harness, startHarness } from '../../test/harness';
+import { expectAccessiblePdf } from '../../test/pdf-ua';
 import {
   addMember,
   type Client,
@@ -161,6 +162,10 @@ describe.skipIf(!HAS_TEST_DATABASE)('final outcomes, end to end', () => {
     expect(pdf.statusCode).toBe(200);
     expect(pdf.headers['content-type']).toBe('application/pdf');
     expect(pdf.rawPayload.subarray(0, 5).toString()).toBe('%PDF-');
+    expectAccessiblePdf(
+      pdf.rawPayload,
+      `Pagella di ${card.student.givenName} ${card.student.familyName}`,
+    );
     expect(
       error(
         await s.otherTeacher.client.get(

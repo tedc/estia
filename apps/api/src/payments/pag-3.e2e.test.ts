@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { HAS_TEST_DATABASE, type Harness, startHarness } from '../../test/harness';
+import { expectAccessiblePdf } from '../../test/pdf-ua';
 import {
   addMember,
   type Client,
@@ -94,6 +95,8 @@ describe.skipIf(!HAS_TEST_DATABASE)('printable notice and receipt (PAG-3)', () =
     const pdf = await mother.client.get(`/payment-notices/${ids.notice}/document`);
     expect(pdf.headers['content-type']).toMatch(/application\/pdf/);
     expect(pdf.rawPayload.subarray(0, 5).toString()).toBe('%PDF-');
+    // Tagged, in Italian, with its title (A11Y-15).
+    expectAccessiblePdf(pdf.rawPayload, `Avviso di pagamento ${data.noticeCode}`);
   });
 
   it('gives the receipt of a paid notice only', async () => {
@@ -119,6 +122,7 @@ describe.skipIf(!HAS_TEST_DATABASE)('printable notice and receipt (PAG-3)', () =
     const pdf = await mother.client.get(`/payment-notices/${ids.notice}/receipt`);
     expect(pdf.headers['content-type']).toMatch(/application\/pdf/);
     expect(pdf.rawPayload.subarray(0, 5).toString()).toBe('%PDF-');
+    expectAccessiblePdf(pdf.rawPayload, `Ricevuta di pagamento ${receipt.noticeCode}`);
     // A paid notice is not printed again to be paid: it has its receipt.
     expect(error(await mother.client.get(`/payment-notices/${ids.notice}/document`))).toEqual([
       422,

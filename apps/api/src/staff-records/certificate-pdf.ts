@@ -6,7 +6,7 @@ import {
   type StaffCertificateSigner,
   weeklyHoursText,
 } from '@registro/domain';
-import { PDFDocument, type PDFFont, type PDFPage, rgb, StandardFonts } from 'pdf-lib';
+import { italianDate as italian, type Struct, TaggedPdf } from '../common/pdf';
 
 export const QUALIFICATION_LABELS: Record<string, string> = {
   teacher: 'docente',
@@ -81,39 +81,6 @@ export interface CertificateContent {
   signatureNote: string | null;
 }
 
-const italian = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}`;
-
-/** The text in the font's encoding (WinAnsi): characters it lacks become «?», never an error. */
-function encodable(font: PDFFont, text: string): string {
-  let out = '';
-  for (const ch of text.normalize('NFC')) {
-    try {
-      font.encodeText(ch);
-      out += ch;
-    } catch {
-      out += '?';
-    }
-  }
-  return out;
-}
-
-/** The words of `text` in lines no wider than `width`. */
-function wrap(font: PDFFont, text: string, size: number, width: number): string[] {
-  const lines: string[] = [];
-  for (const paragraph of text.split('\n')) {
-    let line = '';
-    for (const word of paragraph.split(/\s+/).filter(Boolean)) {
-      const next = line ? `${line} ${word}` : word;
-      if (line && font.widthOfTextAtSize(encodable(font, next), size) > width) {
-        lines.push(line);
-        line = word;
-      } else line = next;
-    }
-    lines.push(line);
-  }
-  return lines;
-}
-
 /** A period as the certificate words it. */
 export function periodText(p: ServicePeriod, includeHours: boolean, issuedOn: string): string {
   const until = p.to === null || p.to > issuedOn ? 'in corso' : `al ${italian(p.to)}`;
@@ -131,92 +98,128 @@ export function periodText(p: ServicePeriod, includeHours: boolean, issuedOn: st
   return parts.filter(Boolean).join(', ');
 }
 
-/**
- * The certificate of service or the declaration as a PDF on A4 pages: the school, the protocol
- * number, the title, the text (the periods of service, or the declaration), the use, the notice
- * of art. 40 DPR 445/2000, the signer. On paper there is room for the handwritten signature; a
- * digital act carries the school's words in place of it.
- */
-export async function certificatePdf(c: CertificateContent): Promise<Uint8Array> {
-  const pdf = await PDFDocument.create();
-  pdf.setTitle(`${c.title}, ${c.person.displayName}`);
-  pdf.setLanguage('it-IT');
-  pdf.setProducer('Registro elettronico');
-  // A fixed date: the same content gives the same document.
-  const issued = new Date(`${c.issuedOn}T12:00:00Z`);
-  pdf.setCreationDate(issued);
-  pdf.setModificationDate(issued);
-  const regular = await pdf.embedFont(StandardFonts.Helvetica);
-  const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
-  const left = 56;
-  const width = 595.28 - 2 * left;
-  let page: PDFPage = pdf.addPage([595.28, 841.89]);
-  let y = 790;
-  const ensure = (gap: number) => {
-    if (y - gap >= 60) return;
-    page = pdf.addPage([595.28, 841.89]);
-    y = 790;
-  };
-  const line = (text: string, options: { font?: PDFFont; size?: number; x?: number } = {}) => {
-    const font = options.font ?? regular;
-    page.drawText(encodable(font, text), {
-      x: options.x ?? left,
-      y,
-      size: options.size ?? 11,
-      font,
-      color: rgb(0, 0, 0),
-    });
-  };
-  const paragraph = (text: string, size = 11, font = regular) => {
-    for (const l of wrap(font, text, size, width)) {
-      ensure(size + 5);
-      line(l, { size, font });
-      y -= size + 5;
-    }
-  };
-
-  line(c.school.name, { font: bold, size: 14 });
-  y -= 16;
-  line(`Codice meccanografico ${c.school.ministryCode}`, { size: 9 });
-  y -= 22;
-  line(`Prot. n. ${c.protocolSignature} del ${italian(c.issuedOn)}`, { size: 10 });
-  y -= 34;
-  paragraph(c.title.toUpperCase(), 13, bold);
-  y -= 14;
-
+/** The text of the act: the sentence and the periods of service, or the declaration. */
+function bodyOf(c: CertificateContent): {
+  lead: string | null;
+  items: string[] | null;
+  paragraphs: string[];
+} {
+  if (c.kind !== 'service')
+    return {
+      lead: null,
+      items: null,
+      paragraphs: (c.body ?? '').split('\n').filter((p) => p.trim()),
+    };
   const who = c.person.taxCode
     ? `${c.person.displayName} (codice fiscale ${c.person.taxCode})`
     : c.person.displayName;
-  if (c.kind === 'service') {
-    paragraph(serviceSentence(who, c.periods, c.issuedOn));
-    y -= 6;
-    for (const p of c.periods) paragraph(`- ${periodText(p, c.includeHours, c.issuedOn)}`);
-    if (c.periods.length === 0) paragraph('- nessun periodo registrato');
-  } else {
-    paragraph(c.body ?? '');
-  }
-  y -= 10;
-  if (c.purpose) paragraph(`Si rilascia a richiesta dell’interessato per uso: ${c.purpose}.`);
-  y -= 6;
-  paragraph(PRIVATE_USE_NOTICE, 9);
-  y -= 30;
-  ensure(80);
-  line(`${italian(c.issuedOn)}`);
-  line(SIGNER_LABELS[c.signer.role], { x: 330 });
-  y -= 16;
-  if (c.signer.name) {
-    line(c.signer.name, { x: 330 });
-    y -= 16;
-  }
-  if (c.form === 'paper') {
-    y -= 18;
-    line('______________________________', { x: 330 });
-  } else if (c.signatureNote) {
-    y -= 4;
-    for (const l of wrap(regular, c.signatureNote, 8, width - 274)) {
-      line(l, { x: 330, size: 8 });
-      y -= 11;
-    }
-  }
-  return pdf.save();
+  return {
+    lead: serviceSentence(who, c.periods, c.issuedOn),
+    items:
+      c.periods.length === 0
+        ? ['nessun periodo registrato']
+        : c.periods.map((p) => periodText(p, c.includeHours, c.issuedOn)),
+    paragraphs: [],
+  };
+}
+
+/**
+ * The certificate of service or the declaration as a tagged PDF on A4 pages (A11Y-15): the
+ * school, the protocol number, the title as heading, the text (the periods of service as a list,
+ * or the declaration), the use, the notice of art. 40 DPR 445/2000, the signer. On paper there is
+ * room for the handwritten signature; a digital act carries the school's words in place of it.
+ * The same content gives the same bytes: the dates of the file are the day of issue.
+ */
+export async function certificatePdf(c: CertificateContent): Promise<Uint8Array> {
+  const pdf = new TaggedPdf({
+    title: `${c.title}, ${c.person.displayName}`,
+    date: new Date(`${c.issuedOn}T12:00:00Z`),
+    margins: { top: 52, bottom: 60, left: 56, right: 56 },
+  });
+  const { root, doc } = pdf;
+  const left = 56;
+  const width = 595.28 - 2 * left;
+  // Flowing text: each paragraph follows the previous one and goes on a new page when full.
+  const paragraph = (parent: Struct, text: string, size = 11, gap = 4) => {
+    pdf.ensure(size + 6);
+    pdf.text(parent, 'P', text, { x: left, width }, { size, lineGap: 3 });
+    doc.y += gap;
+  };
+
+  doc.y = 52;
+  pdf.text(root, 'P', c.school.name, { x: left, width }, { font: 'bold', size: 14 });
+  pdf.text(
+    root,
+    'P',
+    `Codice meccanografico ${c.school.ministryCode}`,
+    { x: left, width },
+    { size: 9 },
+  );
+  doc.y += 12;
+  pdf.text(
+    root,
+    'P',
+    `Prot. n. ${c.protocolSignature} del ${italian(c.issuedOn)}`,
+    { x: left, width },
+    { size: 10 },
+  );
+  doc.y += 24;
+  pdf.text(
+    root,
+    'H1',
+    c.title.toUpperCase(),
+    { x: left, width },
+    { font: 'bold', size: 13, lineGap: 3 },
+  );
+  doc.y += 12;
+
+  const body = bodyOf(c);
+  if (body.lead) paragraph(root, body.lead);
+  if (body.items)
+    pdf.group(root, 'L', (list) => {
+      for (const item of body.items ?? [])
+        pdf.group(list, 'LI', (li) => {
+          pdf.ensure(17);
+          const top = doc.y;
+          // The dash is the label of the item, as in a list on paper.
+          pdf.text(li, 'Lbl', '-', { x: left, y: top, width: 10 }, { size: 11, lineGap: 3 });
+          pdf.text(
+            li,
+            'LBody',
+            item,
+            { x: left + 12, y: top, width: width - 12 },
+            { size: 11, lineGap: 3 },
+          );
+          doc.y += 4;
+        });
+    });
+  for (const text of body.paragraphs) paragraph(root, text);
+  doc.y += 8;
+  if (c.purpose) paragraph(root, `Si rilascia a richiesta dell’interessato per uso: ${c.purpose}.`);
+  doc.y += 4;
+  paragraph(root, PRIVATE_USE_NOTICE, 9);
+  doc.y += 24;
+  pdf.ensure(90);
+
+  // The date on the left, the signature block on the right: read in this order.
+  const top = doc.y;
+  const signX = 330;
+  const signWidth = width - (signX - left);
+  pdf.text(root, 'P', italian(c.issuedOn), { x: left, y: top, width: 200 }, { size: 11 });
+  pdf.group(root, 'Div', (sign) => {
+    let y = pdf.text(
+      sign,
+      'P',
+      SIGNER_LABELS[c.signer.role],
+      { x: signX, y: top, width: signWidth },
+      { size: 11 },
+    );
+    if (c.signer.name)
+      y = pdf.text(sign, 'P', c.signer.name, { x: signX, y, width: signWidth }, { size: 11 });
+    // The line for the handwritten signature is decoration.
+    if (c.form === 'paper') pdf.rule(y + 28, signX, signX + 170);
+    else if (c.signatureNote)
+      pdf.text(sign, 'P', c.signatureNote, { x: signX, y: y + 4, width: signWidth }, { size: 8 });
+  });
+  return pdf.finish();
 }

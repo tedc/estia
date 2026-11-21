@@ -4,7 +4,7 @@
 - Area: Documenti › Esportazione
 - Livello: media
 - Chi: —
-- File: la base dei PDF in `apps/api/src/common/pdf.ts` (`A4`, `encodable`, `italianDate`), i PDF fatti a mano
+- File: la base dei PDF in `apps/api/src/common/pdf.ts` (`TaggedPdf`, PDF/UA con Noto Sans, A11Y-15), i PDF fatti a mano
   in `apps/api/src/scrutiny/report-card-pdf.ts` e `apps/api/src/staff-requests/decree-pdf.ts`, i tipi di file in
   `packages/domain/src/files.ts`
 - Esempio: il decreto in PDF delle richieste del personale (PERS-12)

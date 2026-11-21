@@ -1558,6 +1558,7 @@ server), dagli stessi dati della pagella JSON e con gli stessi permessi. Font st
 alfabeti diversi servirà incorporare un font libero (per esempio Titillium Web, il carattere di
 Designers Italia). Il PDF non è firmato digitalmente: la firma del dirigente (PAdES) è un lavoro a
 parte. La stessa libreria servirà per l'avviso pagoPA stampabile (PAG-3).
+Superata il 20/11 da «PDF taggati con PDFKit e Noto Sans incorporato (A11Y-15)».
 
 ## 2026-10-21 — Titolario completato quando serve
 
@@ -4209,7 +4210,7 @@ iniziale, nessun nome, `actorKind: 'agent'`, la persona conferma): la prova lega
 e allargata); un PDF o una presentazione importati nella Didattica e trasformati in una bozza di prova
 (TOOL-55).
 
-## 20/11/2026 — Collegamenti di accessibilità, segnalazioni e pagina «Strumenti» (A11Y-16, TOOL-3)
+## 2026-11-20 — Collegamenti di accessibilità, segnalazioni e pagina «Strumenti» (A11Y-16, TOOL-3)
 
 **Accessibilità.** I tre collegamenti (dichiarazione, segnalazione, procedura presso AgID) sono un
 solo componente, `apps/web/src/components/accessibility-footer.tsx`, in fondo al menu del registro,
@@ -4227,3 +4228,41 @@ ogni client che la scuola ha registrato. Lo strumento di un client si riconosce 
 (`toolKindOf`: tutti dentro `TOOL_SCOPES` di un tipo), senza una colonna nuova; dove si apre viene
 dal primo indirizzo di ritorno senza `/collegato/` (`toolHomeOf`). Gli accessi mostrati sono solo
 quelli attivi della persona; la presidenza vede quelli di tutti in Parametri.
+## 2026-11-20 — PDF taggati con PDFKit e Noto Sans incorporato (A11Y-15)
+
+**Decisione.** I PDF dell'API (pagella, avviso e ricevuta pagoPA, certificati e dichiarazioni del
+personale, decreti di assenza) si scrivono con PDFKit 0.21 (MIT, JavaScript puro come `pdf-lib`,
+nessun binario né servizio esterno) con `tagged: true`, al posto di `pdf-lib`
+(tolto dalle dipendenze). La base è `TaggedPdf` in `apps/api/src/common/pdf.ts`: l'elemento
+`Document` come radice, `text()` per titoli e paragrafi, `table()` con `TH` (Scope Column o Row) e
+`TD`, `group()` per sezioni ed elenchi, `block()` per una figura con testo alternativo, `rule()` e
+`artifact()` per le decorazioni. Ogni PDF dichiara titolo (con `DisplayDocTitle`), lingua `it-IT` e
+`pdfuaid:part 1` nei metadati XMP. Il font è Noto Sans regolare e grassetto (SIL OFL 1.1, dal
+pacchetto npm `@expo-google-fonts/noto-sans`, risolto con `require.resolve`, quindi anche
+nell'immagine Docker senza copiare file), incorporato come sottoinsieme: latino esteso e vietnamita,
+niente più «?» al posto di «Ș», «Ł» o «ặ» (la funzione `encodable` non esiste più).
+
+**Perché PDFKit e non Chromium.** L'alternativa della scheda era stampare l'HTML con Chromium:
+taggato anche quello, ma un browser nel server (immagine più grande, un processo per documento,
+superficie d'attacco) per cinque documenti di una pagina. PDFKit scrive l'albero dei tag, la mappa
+ToUnicode e i metadati PDF/UA; l'ordine di lettura è l'ordine in cui si aggiungono gli elementi,
+non la posizione sulla pagina: nell'avviso pagoPA le due colonne si leggono una dopo l'altra.
+
+**Gli atti già emessi non cambiano.** I certificati digitali e i decreti sono salvati nello storage
+con la loro impronta e si scaricano da lì: restano i PDF di prima. Un certificato su carta si
+ristampa dal suo contenuto salvato (`staff_certificates.content`): dice le stesse cose, con la nuova
+impaginazione. Le date del file sono quelle dell'atto, quindi lo stesso contenuto dà gli stessi byte.
+
+**Controllo.** `apps/api/test/pdf-ua.ts` legge i PDF dell'API (oggetti, flussi, mappe ToUnicode,
+albero dei tag) e verifica albero dei tag, `Marked true`, lingua, titolo, `DisplayDocTitle`, font
+incorporati, nessun contenuto fuori da tag o artefatti, e che tutto il testo della pagina sia in un
+elemento dell'albero; i test di ogni generatore e gli e2e degli endpoint lo usano. veraPDF non è nei
+controlli (Java): il 20/11 è stato passato a mano (immagine Docker verapdf/cli, 1.30.4, profilo
+`ua1`) sui cinque documenti, anche lunghi su più pagine, e passano tutti. Da quel controllo: niente
+`subset: 'PDF/UA'` di PDFKit, che scrive per ogni font un `CIDSet` senza i glifi composti del
+sottoinsieme (regola 7.21.4.2, il `CIDSet` è facoltativo); `pdfuaid:part 1` lo aggiunge `finish()`.
+Una tabella che non sta nella pagina continua nella successiva con la riga d'intestazione ripetuta
+come artefatto `Pagination`: nell'albero l'intestazione è una sola.
+
+Per ripetere il controllo: `docker run --rm -v "$PWD":/data verapdf/cli -f ua1 --format text /data/<file>.pdf`.
+
