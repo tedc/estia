@@ -3971,3 +3971,37 @@ iniziale, nessun nome, `actorKind: 'agent'`, la persona conferma): la prova lega
 (TOOL-54, umano); i materiali della classe nella Didattica, che nel registro non c'è ancora (DID-1, ripresa
 e allargata); un PDF o una presentazione importati nella Didattica e trasformati in una bozza di prova
 (TOOL-55).
+
+## 2026-11-21 — «Lezioni»: uno strumento per creare le lezioni a slide come in arthistory
+
+**Decisione dell'umano (21/11): uno strumento per creare le lezioni a slide come in arthistory.** arthistory è
+il progetto personale di un docente di storia dell'arte: lezioni a slide con il gobbo (il testo di studio e le
+note private del docente), il passo dichiarato slide per slide, la Regia e la proiezione in due finestre, un
+validatore che fa da cancello agli agenti. Piano: `docs/plans/2026-11-21-lezioni.md`, schede LEZ-1 … LEZ-41.
+
+**Come, dopo una revisione del primo disegno.**
+
+- **Dentro il registro prima** (decisione 2026-11-21 sugli strumenti): l'importazione da arthistory e il Drive
+  sono del modo da solo, o un caricamento una volta sola nell'archivio; non sono la base della prima fase.
+- **Un archivio solo**: una presentazione è un genere (`lesson_deck`) dell'archivio del docente di TOOL-48, non
+  una seconda serie di tabelle (da confermare: LEZ-21). Niente prefissi nuovi degli id finché non c'è una tabella
+  nuova.
+- **Il registro è l'atto**: niente tabella delle sessioni né diario (finirebbe per tenere nomi di studenti);
+  argomento e compiti li scrivono le rotte di sempre dopo la conferma del docente, e si salva la versione usata.
+  Il programma svolto resta DOC-8, il piano di lavoro DOC-9.
+- **Un pacchetto puro** packages/lesson-deck (L0, come `packages/test-paper`): modello, proiezione che toglie le
+  note, controlli come dati in tre strati (preset, scuola, docente: consigli, mai blocchi del salvataggio),
+  forma canonica senza hash (l'impronta la calcola l'API), unione per id di slide che non toglie mai
+  un'immagine scelta dal docente.
+- **Un solo percorso nei due modi**: la Regia manda alla proiezione slide già proiettate.
+- **Diritto d'autore**: licenza e base legale separate; le immagini art. 70-bis l. 633/1941 solo dentro il
+  registro, mai in un sito statico, alle famiglie un segnaposto; i crediti in una pagina in fondo, non sul muro.
+- **Accessibilità**: carattere minimo proiettato, scorciatoie solo con il fuoco nella Regia e spegnibili
+  (2.1.4), lo sforamento del tempo anche a parole.
+
+**Perché.** arthistory funziona in classe per un docente; il registro deve servire ogni scuola e ogni materia
+senza scelte fisse nel codice (AGENTS.md §7) e senza un secondo registro accanto al primo.
+
+**Alternative scartate.** Tabelle proprie per presentazioni, posti nel programma e sessioni (doppioni di
+TOOL-48, DOC-8 e DOC-9); l'impronta calcolata dal client; un tipo unico per licenza e origine; cinque preset per
+ogni ordine inventati senza i loro docenti; l'AI nella prima fase. Restano aperte le domande LEZ-20 … LEZ-32.
