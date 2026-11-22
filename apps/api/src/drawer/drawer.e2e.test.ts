@@ -155,8 +155,8 @@ describe.skipIf(!HAS_TEST_DATABASE)("the teacher's drawer (TOOL-48), end to end"
     expect(
       error(
         await teacher.post('/drawer/items', {
-          genre: 'lesson_deck',
-          title: 'Romanico',
+          genre: 'note',
+          title: 'Appunti sul Romanico',
           content: {},
         }),
       ),

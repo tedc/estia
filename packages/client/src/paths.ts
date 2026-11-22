@@ -5366,6 +5366,8 @@ export interface Paths {
         version: number;
         sha256: string;
         sameAsPrevious: boolean;
+        identicalTo?: number | null;
+        mergedWith?: number | null;
       };
     };
   };
@@ -5448,6 +5450,8 @@ export interface Paths {
         version: number;
         sha256: string;
         sameAsPrevious: boolean;
+        identicalTo?: number | null;
+        mergedWith?: number | null;
       };
     };
   };
@@ -5468,6 +5472,8 @@ export interface Paths {
         version: number;
         sha256: string;
         sameAsPrevious: boolean;
+        identicalTo?: number | null;
+        mergedWith?: number | null;
       };
     };
   };
@@ -6543,6 +6549,70 @@ export interface Paths {
         reason: string;
       };
       response: unknown;
+    };
+  };
+  '/lesson-decks/upload': {
+    post: {
+      operationId: 'LessonDecksController_upload';
+      path: Record<string, never>;
+      query: Record<string, never>;
+      body: {
+        file: {
+          format: 1;
+          deckId?: string;
+          basedOn?: number;
+          title?: string;
+          slides?: Array<{
+            id: string;
+            images?: Array<{
+              source: string;
+              ref: string;
+              pickedBy?: string | null;
+            } & Record<string, unknown>>;
+          } & Record<string, unknown>>;
+        } & Record<string, unknown>;
+        title?: string;
+        folder?: string;
+        classGroupId?: string | null;
+        classLevel?: number | null;
+        topics?: Array<string>;
+      };
+      response: {
+        id: string;
+        versionId: string;
+        version: number;
+        sha256: string;
+        sameAsPrevious: boolean;
+        identicalTo?: number | null;
+        mergedWith?: number | null;
+        created: boolean;
+      };
+    };
+  };
+  '/lesson-decks/{id}/file': {
+    get: {
+      operationId: 'LessonDecksController_file';
+      path: {
+        id: string;
+      };
+      query: {
+        version?: number;
+      };
+      body: never;
+      response: {
+        format: 1;
+        deckId?: string;
+        basedOn?: number;
+        title?: string;
+        slides: Array<{
+          id: string;
+          images?: Array<{
+            source: string;
+            ref: string;
+            pickedBy?: string | null;
+          } & Record<string, unknown>>;
+        } & Record<string, unknown>>;
+      } & Record<string, unknown>;
     };
   };
   '/lesson-paper-signatures/{id}/cancel': {

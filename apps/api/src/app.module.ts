@@ -107,6 +107,8 @@ import { GradeProposalsService } from './grade-proposals/grade-proposals.service
 import { HealthController } from './health/health.controller';
 import { InvitationsService } from './invitations/invitations';
 import { InvitationsController } from './invitations/invitations.controller';
+import { LessonDecksController } from './lesson-decks/lesson-decks.controller';
+import { LessonDecksService } from './lesson-decks/lesson-decks.service';
 import { LevelRulesController } from './level-rules/level-rules.controller';
 import { LevelRulesService } from './level-rules/level-rules.service';
 import { MandatoryHoursController } from './mandatory-hours/mandatory-hours.controller';
@@ -307,6 +309,7 @@ export class AppModule implements OnApplicationShutdown {
         DocumentsController,
         DocumentTemplatesController,
         DrawerController,
+        LessonDecksController,
         DocumentSourcesController,
         BodiesController,
         MeetingConnectionsController,
@@ -435,6 +438,7 @@ export class AppModule implements OnApplicationShutdown {
         DocumentsService,
         DocumentTemplatesService,
         DrawerService,
+        LessonDecksService,
         DocumentSourcesService,
         BodiesService,
         MeetingConnectionsService,

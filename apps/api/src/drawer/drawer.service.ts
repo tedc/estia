@@ -45,10 +45,12 @@ import { SchoolActions } from '../common/actions';
 import { badRequest, conflict, forbidden, notFound, unprocessable } from '../common/api-errors';
 import { APP_CONFIG, STORAGE, VIRUS_SCANNER } from '../common/tokens';
 import type { AppConfig } from '../config';
+import { LESSON_DECK_HOOKS } from '../lesson-decks/lesson-deck-genre';
 import { cancellationBy, cancellationOf } from '../register/cancellation';
 import type { SchoolContext } from '../school-context/school-context';
 import type { FileStorage } from '../storage/storage';
 import type { VirusScanner } from '../storage/virus-scanner';
+import type { DrawerGenreHooks } from './genre-hooks';
 
 type ItemRow = typeof drawerItems.$inferSelect;
 type VersionRow = typeof drawerVersions.$inferSelect;
@@ -206,17 +208,26 @@ export class DrawerService {
 
   /**
    * A new version from the one the teacher was working on. A newer version saved meanwhile is a
-   * conflict (409, `drawer_version_conflict`): never a silent overwrite. The same content as the
-   * latest version makes no new version.
+   * conflict (409, `drawer_version_conflict`): never a silent overwrite. A genre that merges
+   * (`lesson_deck`, LEZ-6) joins the two by itself when they touch different fields and answers
+   * the conflict with the fields to choose otherwise. The same content as the latest version makes
+   * no new version; the same as an earlier one is said (`identicalTo`).
    */
-  async newVersion(ctx: SchoolContext, id: string, input: NewDrawerVersion): Promise<DrawerSaved> {
+  async newVersion(
+    ctx: SchoolContext,
+    id: string,
+    input: NewDrawerVersion,
+    via: 'save' | 'upload' = 'save',
+  ): Promise<DrawerSaved> {
     const versionId = newId('drawerVersion');
     const same = await this.read(ctx, async (tx) => {
       const item = await this.item(tx, id);
-      const content = checkContent(item.genre, input.content);
-      const latest = await this.versionRow(tx, id).catch(() => null);
-      return latest && latest.version === input.basedOn && latest.sha256 === content.sha256
-        ? saved(id, latest.id, latest.version, latest.sha256, true)
+      if (item.cancelledAt) return null;
+      const next = await this.nextContent(tx, item, input);
+      return next.content.sha256 === next.latest.sha256
+        ? saved(id, next.latest.id, next.latest.version, next.latest.sha256, true, {
+            mergedWith: next.mergedWith,
+          })
         : null;
     });
     if (same) return same;
@@ -230,38 +241,70 @@ export class DrawerService {
       if (!item) throw missing();
       if (item.cancelledAt)
         throw unprocessable('drawer_item_withdrawn', 'L’elemento è ritirato: non prende versioni.');
-      const content = checkContent(item.genre, input.content);
-      const [top] = await tx
+      const { content, latest, mergedWith } = await this.nextContent(tx, item, input);
+      const version = latest.version + 1;
+      const [earlier] = await tx
         .select({ version: drawerVersions.version })
         .from(drawerVersions)
-        .where(eq(drawerVersions.itemId, id))
+        .where(and(eq(drawerVersions.itemId, id), eq(drawerVersions.sha256, content.sha256)))
         .orderBy(desc(drawerVersions.version))
         .limit(1);
-      const check = checkNewDrawerVersion(top?.version ?? 0, input.basedOn);
-      if (!check.ok)
-        throw check.reason === 'version_conflict'
-          ? conflict(
-              DRAWER_VERSION_CONFLICT,
-              `Nel frattempo è stata salvata la versione ${check.latest}: aprila e unisci le modifiche.`,
-            )
-          : badRequest('drawer_version_unknown', 'Questa versione non esiste.');
-      await tx
-        .insert(drawerVersions)
-        .values(versionValues(ctx, id, versionId, check.version, content));
+      const identicalTo = earlier?.version ?? null;
+      await tx.insert(drawerVersions).values(versionValues(ctx, id, versionId, version, content));
       return {
-        result: saved(id, versionId, check.version, content.sha256, false),
+        result: saved(id, versionId, version, content.sha256, false, { identicalTo, mergedWith }),
         record: {
           action: 'drawer.version',
           targetId: id,
           details: {
             versionId,
-            version: check.version,
+            version,
             basedOn: input.basedOn,
             sha256: content.sha256,
+            via,
+            ...(mergedWith ? { mergedWith } : {}),
+            ...(identicalTo ? { identicalTo } : {}),
           },
         },
       };
     });
+  }
+
+  /**
+   * The content the next version would have: the one sent when it is based on the latest version,
+   * the merge when the genre merges, otherwise the conflict.
+   */
+  private async nextContent(
+    tx: TenantTransaction,
+    item: ItemRow,
+    input: NewDrawerVersion,
+  ): Promise<{ content: CheckedContent; latest: VersionRow; mergedWith: number | null }> {
+    const content = checkContent(item.genre, input.content);
+    const latest = await this.versionRow(tx, item.id);
+    const check = checkNewDrawerVersion(latest.version, input.basedOn);
+    if (check.ok) return { content, latest, mergedWith: null };
+    if (check.reason === 'unknown_version')
+      throw badRequest('drawer_version_unknown', 'Questa versione non esiste.');
+    const merge = GENRE_HOOKS[item.genre]?.merge;
+    const message = `Nel frattempo è stata salvata la versione ${check.latest}: aprila e unisci le modifiche.`;
+    if (!merge) throw conflict(DRAWER_VERSION_CONFLICT, message);
+    const base = await this.versionRow(tx, item.id, input.basedOn);
+    const merged = merge(
+      base.content as Record<string, unknown>,
+      content.value,
+      latest.content as Record<string, unknown>,
+    );
+    if (!merged.ok)
+      throw conflict(
+        DRAWER_VERSION_CONFLICT,
+        `Nel frattempo è stata salvata la versione ${check.latest} e alcune modifiche toccano gli stessi campi: scegli quale tenere.`,
+        { latest: check.latest, conflicts: merged.conflicts },
+      );
+    return {
+      content: checkContent(item.genre, merged.content),
+      latest,
+      mergedWith: latest.version,
+    };
   }
 
   /** Title, folder, class, topics, template: the description, without a new version. */
@@ -510,6 +553,11 @@ interface CheckedContent {
   sizeBytes: number;
 }
 
+/** What genres add to the drawer's rules (LEZ-6 for `lesson_deck`). */
+const GENRE_HOOKS: Partial<Record<DrawerGenre, DrawerGenreHooks>> = {
+  lesson_deck: LESSON_DECK_HOOKS,
+};
+
 /** The content checked with the schema of its genre, its size and the server's fingerprint. */
 function checkContent(genre: DrawerGenre, content: Record<string, unknown>): CheckedContent {
   const schema = DRAWER_CONTENT_SCHEMAS[genre];
@@ -524,14 +572,16 @@ function checkContent(genre: DrawerGenre, content: Record<string, unknown>): Che
       'drawer_content_invalid',
       'Il contenuto non è un file valido di questo genere.',
     );
-  const sizeBytes = Buffer.byteLength(JSON.stringify(content));
+  const hooks = GENRE_HOOKS[genre];
+  const value = hooks ? hooks.store(content) : content;
+  const sizeBytes = Buffer.byteLength(JSON.stringify(value));
   if (sizeBytes > DRAWER_CONTENT_MAX_BYTES)
     throw badRequest('drawer_content_too_large', 'Il contenuto è troppo grande.');
-  const version = (content as { version?: unknown }).version;
+  const version = (value as { version?: unknown }).version;
   return {
-    value: content,
-    contentVersion: typeof version === 'number' ? version : 1,
-    sha256: drawerFingerprint(content),
+    value,
+    contentVersion: hooks ? hooks.contentVersion(value) : typeof version === 'number' ? version : 1,
+    sha256: hooks ? hooks.fingerprint(value) : drawerFingerprint(value),
     sizeBytes,
   };
 }
@@ -624,8 +674,17 @@ function saved(
   version: number,
   sha256: string,
   sameAsPrevious: boolean,
+  more: { identicalTo?: number | null; mergedWith?: number | null } = {},
 ): DrawerSaved {
-  return { id, versionId, version, sha256, sameAsPrevious };
+  return {
+    id,
+    versionId,
+    version,
+    sha256,
+    sameAsPrevious,
+    identicalTo: more.identicalTo ?? null,
+    mergedWith: more.mergedWith ?? null,
+  };
 }
 
 function summaryOf(row: ItemRow, latestVersion: number, savedAt: Date | null): DrawerItemSummary {

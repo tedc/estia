@@ -1,9 +1,12 @@
 import { HttpException, HttpStatus } from '@nestjs/common';
 
-/** Errors with a stable `code` (public API) and an Italian `message` for people. */
+/**
+ * Errors with a stable `code` (public API) and an Italian `message` for people. `extra` adds
+ * documented fields of that code next to them (the conflicts of `drawer_version_conflict`).
+ */
 export class ApiError extends HttpException {
-  constructor(status: HttpStatus, code: string, message: string) {
-    super({ error: { code, message } }, status);
+  constructor(status: HttpStatus, code: string, message: string, extra?: Record<string, unknown>) {
+    super({ error: { ...extra, code, message } }, status);
   }
 }
 
@@ -17,8 +20,8 @@ export const unprocessable = (code: string, message: string) =>
   new ApiError(HttpStatus.UNPROCESSABLE_ENTITY, code, message);
 export const unauthorized = (code: string, message: string) =>
   new ApiError(HttpStatus.UNAUTHORIZED, code, message);
-export const conflict = (code: string, message: string) =>
-  new ApiError(HttpStatus.CONFLICT, code, message);
+export const conflict = (code: string, message: string, extra?: Record<string, unknown>) =>
+  new ApiError(HttpStatus.CONFLICT, code, message, extra);
 
 /**
  * The class has no lessons that day because the school is closed (national holiday, closure of

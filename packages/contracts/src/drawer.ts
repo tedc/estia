@@ -61,13 +61,80 @@ export const TestPaperFileSchema = toolFile('assessment').superRefine((file, ctx
       ctx.addIssue({ ...issue, path: ['data', ...issue.path] } as never);
 });
 
+const LessonImageRefSchema = z.looseObject({
+  source: z.string().min(1).max(40),
+  ref: z.string().min(1).max(2000),
+  pickedBy: z.string().max(40).nullish(),
+});
+
+/**
+ * The content of a `lesson_deck` version: a presentation of «Lezioni», file v1
+ * (docs/plans/2026-11-21-lezioni.md §4). MINIMAL STAND-IN, LEZ-6: the full schema is
+ * `LessonDeckSchema` of LEZ-1 (`lesson-deck.ts`, built on another branch); the integrator puts that
+ * one in `DRAWER_CONTENT_SCHEMAS` and keeps this name as an alias of it. Here only what the drawer
+ * needs to store and merge: `format: 1`, where the file came from, slides with a stable id, once
+ * each, and the images with who picked them. Other fields pass as they are.
+ */
+export const LessonDeckFileSchema = z
+  .looseObject({
+    format: z.literal(1),
+    /** The drawer item the file was exported from, and its version: uploaded, it is the next one. */
+    deckId: z.string().min(1).max(60).optional(),
+    basedOn: z.number().int().min(1).optional(),
+    title: z.string().max(500).optional(),
+    slides: z
+      .array(
+        z.looseObject({
+          id: z.string().regex(/^[A-Za-z0-9_-]{1,40}$/),
+          images: z.array(LessonImageRefSchema).max(50).optional(),
+        }),
+      )
+      .max(500)
+      .default([]),
+  })
+  .superRefine((deck, ctx) => {
+    const seen = new Set<string>();
+    deck.slides.forEach((slide, i) => {
+      if (seen.has(slide.id))
+        ctx.addIssue({
+          code: 'custom',
+          path: ['slides', i, 'id'],
+          message: `«${slide.id}» è già l'id di un'altra slide`,
+        });
+      seen.add(slide.id);
+    });
+  });
+export type LessonDeckFile = z.infer<typeof LessonDeckFileSchema>;
+
 /**
  * The schema of the content of each genre. A genre without one is known but not yet saved: its
- * card adds it (`lesson_deck` LEZ-6, `note` TOOL-56, `concept_map` LEZ-40).
+ * card adds it (`note` TOOL-56, `concept_map` LEZ-40).
  */
 export const DRAWER_CONTENT_SCHEMAS: Partial<Record<DrawerGenre, z.ZodType>> = {
   test_paper: TestPaperFileSchema,
+  lesson_deck: LessonDeckFileSchema,
 };
+
+/** A field both saves changed differently: `slideId: null` is a field of the deck or the order. */
+export const DrawerMergeConflictSchema = z.object({
+  slideId: z.string().nullable(),
+  field: z.string(),
+});
+export type DrawerMergeConflict = z.infer<typeof DrawerMergeConflictSchema>;
+
+/**
+ * The body of a 409 `drawer_version_conflict` for a genre that merges (`lesson_deck`): the newest
+ * version and the fields to choose, slide by slide. Other genres send only code and message.
+ */
+export const DrawerVersionConflictSchema = z.object({
+  error: z.object({
+    code: z.literal('drawer_version_conflict'),
+    message: z.string(),
+    requestId: z.string().optional(),
+    latest: z.number().optional(),
+    conflicts: z.array(DrawerMergeConflictSchema).optional(),
+  }),
+});
 
 /** The largest content of one version, as JSON: images are attachments (TOOL-50), not inline. */
 export const DRAWER_CONTENT_MAX_BYTES = 1_000_000;
@@ -212,5 +279,29 @@ export const DrawerSavedSchema = z.object({
   sha256: z.string(),
   /** The content is the same as the version before (a file uploaded twice). */
   sameAsPrevious: z.boolean(),
+  /** An earlier version with the same content (same fingerprint), when there is one. */
+  identicalTo: z.number().nullable().optional(),
+  /** Saved on an older version and merged with this newer one (genres that merge: `lesson_deck`). */
+  mergedWith: z.number().nullable().optional(),
 });
 export type DrawerSaved = z.infer<typeof DrawerSavedSchema>;
+
+/**
+ * A presentation file uploaded (LEZ-6): with `deckId` and `basedOn` it is the next version of
+ * that item, merged like a save; without, a new item. The description is for a new item only.
+ */
+export const UploadLessonDeckSchema = z.object({
+  file: LessonDeckFileSchema,
+  title: Title.optional(),
+  folder: Folder.optional(),
+  classGroupId: idOf('classGroup').nullish(),
+  classLevel: ClassLevel.nullish(),
+  topics: Topics.default([]),
+});
+export type UploadLessonDeck = z.infer<typeof UploadLessonDeckSchema>;
+
+export const LessonDeckUploadedSchema = DrawerSavedSchema.extend({
+  /** A new item (no `deckId` in the file) or a version of an existing one. */
+  created: z.boolean(),
+});
+export type LessonDeckUploaded = z.infer<typeof LessonDeckUploadedSchema>;

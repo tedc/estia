@@ -1155,6 +1155,54 @@ describe.skipIf(!HAS_TEST_DATABASE)("row-level security: the teacher's drawer", 
     ).toMatch(/row-level security/);
   });
 
+  // LEZ-6: a presentation is an item like the others, with the same walls.
+  it('keeps a presentation (lesson_deck) to its teacher, with versions only added', async () => {
+    const deckId = newId('drawerItem');
+    const deckVersion = (n: number) => ({
+      ...version(n),
+      id: newId('drawerVersion'),
+      itemId: deckId,
+      content: { format: 1, title: 'Il Gotico', slides: [{ id: 'g1', title: 'Saint-Denis' }] },
+      contentVersion: 1,
+    });
+    expect(
+      await inA((tx) =>
+        tx.insert(drawerItems).values({
+          id: deckId,
+          schoolId: a.school.id,
+          ownerId: a.teacher.id,
+          genre: 'lesson_deck',
+          title: 'Il Gotico',
+        }),
+      ),
+    ).toBe('no error');
+    expect(await inA((tx) => tx.insert(drawerVersions).values(deckVersion(1)))).toBe('no error');
+    expect(
+      await asOwner(colleague.id, (tx) =>
+        tx.select().from(drawerItems).where(eq(drawerItems.id, deckId)),
+      ),
+    ).toEqual([]);
+    expect(
+      await asOwner(colleague.id, (tx) =>
+        tx.select().from(drawerVersions).where(eq(drawerVersions.itemId, deckId)),
+      ),
+    ).toEqual([]);
+    expect(
+      await withTenant(dbs.app.db, b.school.id, async (tx) => {
+        await asDrawerOwner(tx, a.teacher.id);
+        return tx.select().from(drawerVersions).where(eq(drawerVersions.itemId, deckId));
+      }),
+    ).toEqual([]);
+    expect(
+      await inA((tx) =>
+        tx.update(drawerVersions).set({ content: {} }).where(eq(drawerVersions.itemId, deckId)),
+      ),
+    ).toMatch(/permission denied/);
+    expect(await inA((tx) => tx.insert(drawerVersions).values(deckVersion(1)))).toMatch(
+      /drawer_versions_unique/,
+    );
+  });
+
   it('keeps versions append-only and the item undeletable', async () => {
     expect(await inA((tx) => tx.insert(drawerVersions).values(version(1)))).toMatch(
       /drawer_versions_unique/,
@@ -1201,7 +1249,9 @@ describe.skipIf(!HAS_TEST_DATABASE)("row-level security: the teacher's drawer", 
       ),
     ).toMatch(/drawer item withdrawn/);
     // Still readable by its owner among the withdrawn ones.
-    const [row] = await asOwner(a.teacher.id, (tx) => tx.select().from(drawerItems));
+    const [row] = await asOwner(a.teacher.id, (tx) =>
+      tx.select().from(drawerItems).where(eq(drawerItems.id, itemId)),
+    );
     expect(row?.cancellationReason).toBe('Prova superata dal programma nuovo');
   });
 });
