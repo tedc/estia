@@ -133,3 +133,47 @@ questo ramo: da segnalare in `docs/known-issues.md`.
   dalla sua parte: chi salva risponde «mio» e l'immagine va via, ma mai senza una domanda. Limite noto: se le
   immagini vengono da una parte e il gioco dall'altra, gli indici del gioco possono puntare a un'altra
   immagine (la proiezione li porta a `null` fuori misura); se serve, LEZ-3 lo segnala come controllo.
+
+## LEZ-5: i messaggi fra Regia e proiezione, un riduttore puro
+
+- **Che cosa**: `packages/lesson-deck/src/presenter.ts`. Lo stato `PresenterState` (`index` fra le slide non
+  nascoste, cioè nella presentazione proiettata, `slideId`, `black`, `scale`, `zoom`, `game` con carte
+  scoperte e mani contate). Messaggi `FromRegia` («stato», «chiudo») e `FromProjector` («chiedo» `ask`,
+  «presente» `present`, «vai» `go`, «corpo» `scale`, «zoom», «scopri» `reveal`, «chiudo» `close`).
+  `reducePresenter(state, command, deck)` con i comandi della Regia (`go`, `goTo`, `black`, `scale`, `zoom`,
+  `zoomNext`, `reveal`, `revealAll`, `vote`, `sync`): il cambio di slide salta le nascoste e azzera zoom e
+  gioco, la linea del tempo parte con la prima tappa scoperta, nero e corpo restano (sono dell'aula), il corpo
+  sta fra `SCALE_MIN` 0,7 e `SCALE_MAX` 1,8, lo zoom gira fra slide, immagine e dettagli; un comando che non
+  cambia niente restituisce lo stesso stato; `sync` segue la stessa slide se la presentazione cambia sotto.
+  `regiaReceive(message)` fa di una richiesta della proiezione una proposta (`proposal`) che la Regia applica
+  con il riduttore, dice se rispondere con lo stato (`reply` a «chiedo») e se il proiettore è vivo o andato
+  (`beat`). `projectorReceive(view, message)`: la proiezione prende solo lo stato della Regia («in attesa della
+  Regia», collegata, chiusa). `linkStatus(lastBeat, now)`: «collegato» o «spento», con `HEARTBEAT_MS` 2500 e
+  `SILENCE_MS` 7000 come in arthistory (soglia passabile come parametro). `parseFromProjector` e
+  `parseFromRegia` leggono il canale e fanno passare solo i campi noti.
+- **File**: `packages/lesson-deck/src/presenter.ts` e `packages/lesson-deck/src/presenter.test.ts` (nuovi),
+  `packages/lesson-deck/src/index.ts`, `packages/lesson-deck/AGENTS.md`, `packages/lesson-deck/package.json`
+  (descrizione); `docs/architecture.md`.
+- **Test**: 18 in `packages/lesson-deck/src/presenter.test.ts`: partenza sulla prima slide mostrata; avanti e
+  indietro saltando le nascoste, fermi ai bordi; `goTo` per id (da una nascosta alla successiva mostrata, o la
+  precedente se è in fondo); nero; corpo fra 0,7 e 1,8; zoom che gira fra immagine e dettagli; carte scoperte,
+  tutte, mani contate; il cambio di slide azzera zoom e gioco e la linea del tempo parte dalla prima tappa,
+  nero e corpo restano; `sync` con slide aggiunte e tolte; presentazione senza slide; lo stato letto non
+  cambia; una richiesta della proiezione non cambia lo stato finché la Regia non la applica e manda lo stato;
+  ogni richiesta e la sua proposta; «chiedo», «presente», «chiudo»; la proiezione in attesa e alla chiusura
+  della Regia; il battito con le soglie; i messaggi malformati rifiutati e i campi in più tolti. Pacchetto: 74
+  test.
+- **Riga del diario**: `22/11 · LEZ-5: presenter.ts in packages/lesson-deck: stato e messaggi fra Regia e
+  proiezione, reducePresenter (salta le nascoste, azzera zoom e gioco a ogni slide, linea del tempo con la
+  prima tappa, corpo 0,7-1,8), le richieste del muro come proposte, battito 2,5 s e 7 s, lettura del canale;
+  18 test. Aperti: LEZ-3 e le schermate (Regia e proiezione nell'app).`
+- **Righe di `docs/gaps.md` da chiudere**: LEZ-5.
+- **Decisione** (2026-11-22, «Lezioni: la Regia decide, il muro chiede»): lo stato della lezione in aula sta
+  nella Regia e cambia solo con `reducePresenter`; la proiezione manda richieste che diventano proposte e non
+  cambia mai la sua vista da sola, così le frecce sul muro funzionano anche col fuoco sulla finestra sbagliata
+  senza due fonti di verità. L'indice conta le slide non nascoste (quelle della presentazione proiettata, che
+  non ha le nascoste) e lo stato porta anche `slideId`, così una modifica in diretta non fa saltare la classe a
+  un'altra slide. Nero e corpo sono dell'aula e restano al cambio di slide; zoom e gioco no. I nomi dei messaggi
+  sono in inglese nel codice (`ask`, `present`, `go`, `scale`, `zoom`, `reveal`, `close`); «scopri tutto» e
+  il voto restano comandi della Regia, non richieste del muro, come chiede la scheda. Il racconto con la voce e
+  la risorsa proiettata di arthistory restano fuori (fasi successive).

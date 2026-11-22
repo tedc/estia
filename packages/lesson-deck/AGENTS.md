@@ -12,6 +12,7 @@ Sorgente TypeScript, compilato da chi lo usa.
 | `src/file.ts`       | il file v1: `toFile`, `fromFile`, `migrate` (id stabili a chi non li ha), `parseDeck`                |
 | `src/project.ts`    | `projectSlide`, `projectDeck` per `wall`, `students`, `families`: niente note, regole delle immagini |
 | `src/merge.ts`      | `canonicalDeck`, `canonicalJson` (per l'impronta), `diffDecks`, `mergeDecks` per id di slide         |
+| `src/presenter.ts`  | i messaggi fra Regia e proiezione, `reducePresenter`, `regiaReceive`, `projectorReceive`, battito    |
 | `src/sample.ts`     | la presentazione d'esempio, inventata (la stessa di `docs/formats/lezioni.md`)                       |
 | `src/fake-decks.ts` | presentazioni inventate con ogni campo pieno, per i test (non esportate)                             |
 
@@ -26,4 +27,6 @@ Sorgente TypeScript, compilato da chi lo usa.
   `src/file.test.ts` dice se i due lettori non sono più d'accordo. Un campo facoltativo nuovo non cambia il
   formato; un cambio che un lettore vecchio leggerebbe male sì, con il suo passo in `migrate`.
 - **Niente nomi di studenti**, niente immagini vere negli esempi: solo inventate, proprie o in pubblico dominio.
+- **La Regia decide**: lo stato della proiezione cambia solo con `reducePresenter` nella Regia; i comandi sul
+  muro sono proposte (`regiaReceive`). Lo stato non porta mai le note: la proiezione legge le slide già proiettate.
 - Test: `pnpm --filter @registro/lesson-deck test`.
