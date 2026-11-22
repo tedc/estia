@@ -130,11 +130,15 @@ export function reducePresenter(
   const shown = shownSlides(deck);
   const index = locate(state, shown);
   const here = shown[index];
-  // The deck under the state changed: follow it before anything else.
-  const current =
-    (here?.id ?? null) === state.slideId && index === state.index
+  // The deck under the state changed: follow it before anything else. The same slide at another place
+  // (an edit before it) keeps its zoom and its game; only another slide starts fresh.
+  const sameSlide = (here?.id ?? null) === state.slideId;
+  const images = here?.images.length ?? 0;
+  const current = !sameSlide
+    ? onSlide(state, shown, index)
+    : index === state.index && state.zoom <= images
       ? state
-      : onSlide(state, shown, index);
+      : { ...state, index, zoom: state.zoom <= images ? state.zoom : 0 };
 
   switch (command.type) {
     case 'sync':

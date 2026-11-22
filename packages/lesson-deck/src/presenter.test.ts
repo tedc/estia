@@ -237,6 +237,24 @@ describe('reducePresenter', () => {
     });
   });
 
+  it('an edit before its slide keeps the zoom and the cards turned', () => {
+    let s3 = reducePresenter(start, { type: 'goTo', slideId: 's3' }, d);
+    s3 = reducePresenter(s3, { type: 'reveal', which: 1 }, d);
+    s3 = reducePresenter(s3, { type: 'zoom', which: 2 }, d);
+    const edited = deck();
+    edited.slides.splice(0, 0, { ...emptySlide('s0'), title: 'Nuova' });
+    expect(reducePresenter(s3, { type: 'sync' }, edited)).toMatchObject({
+      index: 2,
+      slideId: 's3',
+      zoom: 2,
+      game: { revealed: [1] },
+    });
+    // Its own images went down to one: the zoom stays inside them.
+    const fewer = deck();
+    (fewer.slides[2] as Slide).images.splice(1, 1);
+    expect(reducePresenter(s3, { type: 'sync' }, fewer)).toMatchObject({ slideId: 's3', zoom: 0 });
+  });
+
   it('a deck with no slide shown has no slide', () => {
     const empty = emptyDeck();
     const state = initialPresenterState(empty);
