@@ -13,12 +13,8 @@ import {
   samplePaper,
   type TestPaper,
 } from '@registro/test-paper';
-import { registerClient, sessionClient } from '@registro/tool-kit';
-import {
-  type RegisterState,
-  type ToolDocumentState,
-  ToolWorkspace,
-} from '@registro/tool-kit/react';
+import { registerClient } from '@registro/tool-kit';
+import { type RegisterState, type ToolDocumentState } from '@registro/tool-kit/react';
 import { Dialog, Segmented } from '@registro/ui/blocks';
 import { Checkbox } from '@registro/ui/fields';
 import { useToast } from '@registro/ui/toast';
@@ -29,12 +25,12 @@ import { Sheet } from '../components/sheet';
 import { AddExercise, SheetPanel } from '../components/sheet-panel';
 import {
   clientGateway,
+  type RegisterAssessment,
   type RegisterGateway,
   type RegisterGrading,
-  sessionGateway,
 } from '../register-gateway';
-import { sessionApiUrl, tool } from '../tool';
-import { type AssessmentWork, assessmentFile, emptyWork } from '../work';
+import { tool } from '../tool';
+import { type AssessmentWork, emptyWork } from '../work';
 
 type View = 'compose' | 'correct';
 
@@ -71,41 +67,31 @@ function copyOf(paper: TestPaper, e: Exercise): Exercise {
   }
 }
 
-/** The register as a gateway: from outside with the token, from inside with the session. */
-function useGateway(register: { state: RegisterState }): {
-  gateway: RegisterGateway | null;
-  inside: string | null;
-} {
-  const [inside, setInside] = useState<{ gateway: RegisterGateway; school: string } | null>(null);
-  useEffect(() => {
-    if (!sessionApiUrl) return;
-    const probe = sessionClient(sessionApiUrl);
-    void probe
-      .get('/me/school')
-      .then((answer) => {
-        if (!answer.ok) return;
-        setInside({
-          gateway: sessionGateway(sessionClient(sessionApiUrl as string, answer.data.schoolId)),
-          school: answer.data.schoolName,
-        });
-      })
-      .catch(() => undefined);
-  }, []);
-  const outside = useMemo(() => {
+/** The register from outside, with the token of PRV-2, once the teacher connects it. */
+export function useOutsideGateway(register: { state: RegisterState }): RegisterGateway | null {
+  return useMemo(() => {
     const r = tool.config.register;
     return r && register.state.status === 'connected'
       ? clientGateway(registerClient(r, register.state.connection))
       : null;
   }, [register.state]);
-  return { gateway: inside?.gateway ?? outside, inside: inside?.school ?? null };
 }
 
-function Composer({
+/**
+ * The composer and the corrector. `inside`: the school, when the tool runs inside the register
+ * with the session (TOOL-3); then `givePaper` gives the version saved in the drawer as the paper
+ * of an assessment (TOOL-49).
+ */
+export function Composer({
   doc,
-  register,
+  gateway,
+  inside = null,
+  givePaper = null,
 }: {
   doc: ToolDocumentState<AssessmentWork>;
-  register: { state: RegisterState };
+  gateway: RegisterGateway | null;
+  inside?: string | null;
+  givePaper?: ((assessment: RegisterAssessment) => Promise<boolean>) | null;
 }) {
   const work = doc.data;
   const paper = work.paper;
@@ -117,7 +103,6 @@ function Composer({
   const [selected, setSelected] = useState<string | null>(null);
   const [askSample, setAskSample] = useState(false);
   const panel = useRef<HTMLDivElement>(null);
-  const { gateway, inside } = useGateway(register);
   const [grading, setGrading] = useState<RegisterGrading | null>(null);
 
   useEffect(() => {
@@ -296,14 +281,20 @@ function Composer({
           </div>
         </>
       ) : (
-        <CorrectView work={work} update={doc.update} grading={grading} gateway={gateway} />
+        <CorrectView
+          work={work}
+          update={doc.update}
+          grading={grading}
+          gateway={gateway}
+          givePaper={givePaper}
+        />
       )}
 
       {askSample ? (
         <Dialog title="Caricare l’esempio?" onClose={() => setAskSample(false)}>
           <p>
             La verifica che hai sul foglio viene sostituita da quella d’esempio. Se ti serve, prima
-            «Salva su file».
+            {inside ? ' «Salva».' : ' «Salva su file».'}
           </p>
           <div className="tool-actions">
             <button type="button" className="btn accent" onClick={loadSample}>
@@ -316,14 +307,5 @@ function Composer({
         </Dialog>
       ) : null}
     </div>
-  );
-}
-
-/** «Verifica»: the sheet in the middle as it will print, the panel of the exercise beside it. */
-export function Workspace() {
-  return (
-    <ToolWorkspace spec={assessmentFile} titleOf={(w) => w.paper.header.title || 'verifica'}>
-      {(doc, register) => <Composer doc={doc} register={register} />}
-    </ToolWorkspace>
   );
 }

@@ -5333,6 +5333,7 @@ export interface Paths {
           topics: Array<string>;
           isTemplate: boolean;
           latestVersion: number;
+          partCount: number | null;
           createdAt: string;
           updatedAt: string;
           withdrawal: {
@@ -5389,6 +5390,7 @@ export interface Paths {
         topics: Array<string>;
         isTemplate: boolean;
         latestVersion: number;
+        partCount: number | null;
         createdAt: string;
         updatedAt: string;
         withdrawal: {

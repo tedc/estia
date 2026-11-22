@@ -107,7 +107,12 @@ export class DrawerService {
         .groupBy(drawerVersions.itemId)
         .as('latest');
       const rows = await tx
-        .select({ item: drawerItems, version: latest.version, savedAt: latest.savedAt })
+        .select({
+          item: drawerItems,
+          version: latest.version,
+          savedAt: latest.savedAt,
+          parts: partCountSql,
+        })
         .from(drawerItems)
         .leftJoin(latest, eq(latest.itemId, drawerItems.id))
         .where(where)
@@ -119,7 +124,12 @@ export class DrawerService {
         .offset((query.page - 1) * query.pageSize);
       return {
         items: rows.map((r) =>
-          summaryOf(r.item, Number(r.version ?? 0), r.savedAt ? new Date(r.savedAt) : null),
+          summaryOf(
+            r.item,
+            Number(r.version ?? 0),
+            r.savedAt ? new Date(r.savedAt) : null,
+            r.parts === null || r.parts === undefined ? null : Number(r.parts),
+          ),
         ),
         total: total?.n ?? 0,
         page: query.page,
@@ -145,7 +155,12 @@ export class DrawerService {
         .orderBy(asc(drawerGivenPapers.createdAt));
       const last = versions.at(-1);
       return {
-        ...summaryOf(item, last?.version ?? 0, last?.createdAt ?? null),
+        ...summaryOf(
+          item,
+          last?.version ?? 0,
+          last?.createdAt ?? null,
+          last ? partCountOf(item.genre, last.content) : null,
+        ),
         versions: versions.map((v) =>
           versionSummaryOf(
             v,
@@ -687,7 +702,47 @@ function saved(
   };
 }
 
-function summaryOf(row: ItemRow, latestVersion: number, savedAt: Date | null): DrawerItemSummary {
+/**
+ * The parts of the latest version of the item of the row, in the database: the exercises of a test
+ * paper (in every section), the slides of a presentation, null for other genres. The same as
+ * `partCountOf`, without reading the contents of a whole page of items.
+ */
+const partCountSql = sql<number | null>`(
+  select case ${drawerItems.genre}
+    when 'test_paper' then (
+      select coalesce(sum(case when jsonb_typeof(s -> 'exercises') = 'array'
+        then jsonb_array_length(s -> 'exercises') else 0 end), 0)
+      from jsonb_array_elements(case when jsonb_typeof(v.content -> 'data' -> 'paper' -> 'sections') = 'array'
+        then v.content -> 'data' -> 'paper' -> 'sections' else '[]'::jsonb end) s)
+    when 'lesson_deck' then (
+      case when jsonb_typeof(v.content -> 'slides') = 'array'
+        then jsonb_array_length(v.content -> 'slides') else 0 end)
+    end
+  from drawer_versions v
+  where v.item_id = ${drawerItems.id}
+  order by v.version desc
+  limit 1)`.as('part_count');
+
+/** The parts of a content: exercises of a test paper, slides of a presentation (TOOL-49). */
+export function partCountOf(genre: string, content: unknown): number | null {
+  const array = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
+  const field = (v: unknown, key: string): unknown =>
+    v && typeof v === 'object' ? (v as Record<string, unknown>)[key] : undefined;
+  if (genre === 'test_paper')
+    return array(field(field(field(content, 'data'), 'paper'), 'sections')).reduce<number>(
+      (n, section) => n + array(field(section, 'exercises')).length,
+      0,
+    );
+  if (genre === 'lesson_deck') return array(field(content, 'slides')).length;
+  return null;
+}
+
+function summaryOf(
+  row: ItemRow,
+  latestVersion: number,
+  savedAt: Date | null,
+  partCount: number | null,
+): DrawerItemSummary {
   return {
     id: row.id,
     genre: row.genre,
@@ -698,6 +753,7 @@ function summaryOf(row: ItemRow, latestVersion: number, savedAt: Date | null): D
     topics: row.topics,
     isTemplate: row.isTemplate,
     latestVersion,
+    partCount,
     createdAt: row.createdAt.toISOString(),
     updatedAt: (savedAt ?? row.createdAt).toISOString(),
     withdrawal: cancellationOf(row),

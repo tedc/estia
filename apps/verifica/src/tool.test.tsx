@@ -12,6 +12,9 @@ import { ConnectedPage, HelpPage, PrivacyPage, ToolProvider } from '@registro/to
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
+import { useInside } from './app/inside';
+import { DrawerPanel, VersionConflictDialog } from './components/drawer-panel';
+import { PaperList } from './components/paper-list';
 import { Formula, RichText } from './components/rich-text';
 import { Sheet } from './components/sheet';
 import {
@@ -313,5 +316,112 @@ describe('correction and the register', () => {
     );
     expect(calls).toEqual(['stu_1']);
     expect(written).toEqual(['p1']);
+  });
+});
+
+describe('inside the register (TOOL-49)', () => {
+  const papers = [
+    {
+      id: 'dwi_00000000000000000001',
+      title: 'Verifica sulle frazioni',
+      folder: 'Seconde/Frazioni',
+      classGroupId: 'cls_1',
+      isTemplate: false,
+      version: 3,
+      exercises: 1,
+      updatedAt: '2026-11-22T09:00:00.000Z',
+    },
+    {
+      id: 'dwi_00000000000000000002',
+      title: 'Modello di verifica scritta',
+      folder: null,
+      classGroupId: null,
+      isTemplate: true,
+      version: 1,
+      exercises: 6,
+      updatedAt: '2026-11-21T09:00:00.000Z',
+    },
+  ];
+  const list = (shown: typeof papers | null) =>
+    render(
+      <PaperList
+        papers={shown}
+        error={null}
+        retry={() => undefined}
+        classes={[{ id: 'cls_1', name: '2ª B' }]}
+        where="Nel registro."
+        onNew={() => undefined}
+        onFromTemplate={() => undefined}
+        onOpen={() => undefined}
+        onDuplicate={() => undefined}
+        onWithdraw={async () => 'done'}
+        onImport={() => undefined}
+      />,
+    );
+
+  it('lists the tests with folder, class, exercises and the gestures of each', () => {
+    const html = list(papers);
+    expect(html).toContain('Le tue prove');
+    expect(html).toContain('2 di 2');
+    expect(html).toContain('Seconde › Frazioni · 2ª B · 1 esercizio');
+    expect(html).toContain('Modello · 6 esercizi');
+    expect(html).toContain('Nuova prova da un modello');
+    expect(html).toContain('aria-label="Apri «Verifica sulle frazioni»"');
+    expect(html).toContain('aria-label="Duplica «Verifica sulle frazioni»"');
+    expect(html).toContain('aria-label="Ritira «Verifica sulle frazioni»"');
+    // No Drive and no «Salva su file» among the ways to keep a test inside the register.
+    expect(html).not.toContain('Drive');
+    expect(html).not.toContain('Salva su file');
+    expect(list([])).toContain('Ancora nessuna prova nel registro.');
+    expect(list(null)).toContain('Apro le tue prove');
+  });
+
+  it('saves in the register and only exports a file, and says a version saved meanwhile', () => {
+    const html = render(
+      <DrawerPanel
+        unsaved
+        version={2}
+        savedAt={null}
+        description={{ folder: 'Seconde', classGroupId: null, isTemplate: true }}
+        classes={[{ id: 'cls_1', name: '2ª B' }]}
+        busy={false}
+        onDescribe={() => undefined}
+        onSave={() => undefined}
+        onDownload={() => undefined}
+        onBack={() => undefined}
+      />,
+    );
+    expect(html).toContain('Versione 2 nel registro.');
+    expect(html).toContain('Modifiche non salvate nel registro');
+    expect(html).toContain('aria-keyshortcuts="Meta+S Control+S"');
+    expect(html).toContain('Scarica');
+    expect(html).not.toContain('Drive');
+    expect(html).not.toContain('Salva su file');
+    const conflict = render(
+      <VersionConflictDialog
+        message="Nel frattempo è stata salvata la versione 3."
+        busy={false}
+        onReopen={() => undefined}
+        onSaveAsNew={() => undefined}
+        onClose={() => undefined}
+      />,
+    );
+    expect(conflict).toContain('role="dialog"');
+    expect(conflict).toContain('non è stata sovrascritta');
+    // The safe choice first: Invio pressed by habit keeps the work of this page.
+    expect(conflict.indexOf('Salva come prova nuova')).toBeLessThan(
+      conflict.indexOf('Riapri l’ultima versione'),
+    );
+  });
+
+  it('stays alone, as before, when the deployment names no register session', () => {
+    function Probe() {
+      return <span>{useInside(null).status}</span>;
+    }
+    expect(render(<Probe />)).toContain('alone');
+    function Asking() {
+      return <span>{useInside('https://api.scuola.example.it').status}</span>;
+    }
+    expect(render(<Asking />)).toContain('probing');
   });
 });

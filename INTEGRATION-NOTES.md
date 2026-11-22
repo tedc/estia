@@ -1,6 +1,7 @@
 # Note per l'integrazione: ramo lane/drawer
 
-Due schede: **TOOL-48**, il cassetto del docente, e **LEZ-6**, il genere `lesson_deck` (senza migrazioni).
+Tre schede: **TOOL-48**, il cassetto del docente, **LEZ-6**, il genere `lesson_deck`, e **TOOL-49**, «Verifica»
+dentro il registro sul cassetto (le ultime due senza migrazioni).
 TOOL-48 ha le migrazioni **0313** e **0314** (dopo la 0312 di `main`),
 con le istantanee `packages/db/drizzle/meta/0313_snapshot.json`, `packages/db/drizzle/meta/0314_snapshot.json` e le righe del `_journal.json`
 (`when` 1795300008000 e 1795300009000, sulla serie di quelle rinumerate). Da applicare al database di
@@ -188,3 +189,83 @@ in `apps/api/src/lesson-decks/deck-merge.ts` fino a LEZ-4». Se LEZ-4 è ancora 
 > **Alternative scartate.** Tabelle proprie delle presentazioni (decisione del 21/11: un solo cassetto);
 > unire solo nel client (ogni client dovrebbe rifarlo, e un file caricato non ha un client); un codice di errore
 > nuovo per il conflitto con campi (il codice dell'archivio resta, i campi si aggiungono).
+
+## TOOL-49: «Verifica» dentro il registro salva nel cassetto
+
+**Che cosa.** Dentro il registro (pubblicata con `NEXT_PUBLIC_REGISTER_SESSION_API_URL` e una sessione che
+risponde a `GET /me/school`) «Verifica» apre su **«Le tue prove»**, l'elenco del cassetto (TOOL-48): titolo,
+cartella, classe, numero di esercizi, ultima modifica; ricerca (senza accenti), filtri per cartella (con le
+sottocartelle) e per classe; «Nuova prova», «Nuova prova da un modello» (dialogo: una copia con seme nuovo,
+`POST …/duplicate`), «Apri un file», e per ogni prova «Apri», «Duplica» (copia con seme nuovo, si apre subito),
+«Ritira» (dialogo `Dialog` di `packages/ui` con il motivo obbligatorio; se una versione è la prova di una
+verifica, `drawer_item_given`, chiede la spunta e ripete con `givenPapersAcknowledged`). Aperta una prova, il
+lato è il pannello «Nel registro» al posto di `SavePanel` e `RegisterPanel`: **«Salva»** (anche ⌘S/Ctrl+S,
+`aria-keyshortcuts`) fa la prima versione o una versione nuova su `basedOn`; cartella, classe e «È un modello»
+vanno con `POST …/describe` quando cambiano; il titolo dell'elemento segue quello del foglio quando il foglio
+cambia titolo (una copia tiene il suo «(copia)» finché non lo cambi). Un **409 `drawer_version_conflict`** apre
+il dialogo «La prova è cambiata nel registro»: prima «Salva come prova nuova» (scelta sicura), poi «Riapri
+l'ultima versione». La versione salvata non porta né `savedAt` né `drawer` (così lo stesso lavoro dà
+`sameAsPrevious`); il lavoro aperto porta `drawer: { itemId, basedOn }`, e **«Scarica»** (esportazione, non
+salvataggio) dà il file con l'origine: riaperto con «Apri un file» torna alla sua prova e la prossima versione
+fa il controllo del conflitto; un file di una prova che non è nel cassetto diventa una prova nuova. La **copia
+del browser** resta solo come protezione: un segno (`estia.assessment.register-saved`, impronta FNV del lavoro
+salvato) distingue la copia già salvata da quella con modifiche; con modifiche, l'elenco offre «Riprendila» o
+«Scartala». In «Correggi», scelta la verifica dell'agenda, **«Allega come prova della verifica»** salva prima se
+serve e chiama `POST drawer/items/:id/versions/:n/assessment-paper` (al posto dell'allegato a mano
+`POST /attachments`); i voti restano come prima. **Da sola** (senza indirizzo della sessione, o senza sessione)
+lo strumento è com'era: browser, file, Drive, PRV-2.
+
+**API (solo in aggiunta).** `DrawerItemSummarySchema` ha **`partCount`** (gli esercizi di una `test_paper`, le
+slide di una `lesson_deck`, `null` per gli altri generi), calcolato in SQL sull'ultima versione nell'elenco
+(`partCountSql`) e in JS nel dettaglio (`partCountOf`, `apps/api/src/drawer/drawer.service.ts`).
+`packages/client/src/paths.ts` rigenerato.
+
+**tool-kit.** `SaveTarget` ha `'register'`; `ToolWorkspace` accetta `side` (il lato dello strumento al posto di
+salvataggio e registro, `null` per nessun lato): senza `side` tutto come prima.
+
+**File.** `packages/contracts/src/drawer.ts`; `apps/api/src/drawer/drawer.service.ts`, `drawer.e2e.test.ts`,
+`apps/api/src/lesson-decks/lesson-decks.e2e.test.ts`; `packages/client/src/paths.ts`; `packages/tool-kit/src/react/use-tool-document.ts`,
+`packages/tool-kit/src/react/workspace.tsx`; `apps/verifica/src/drawer.ts` (+ `drawer.test.ts`), `apps/verifica/src/app/home.tsx` (la
+pagina, con la scelta da solo/dentro; `page.tsx` la usa), `apps/verifica/src/app/inside.tsx`, `apps/verifica/src/app/workspace.tsx`
+(`Composer` riceve il gateway; niente più sonda dentro), `apps/verifica/src/components/paper-list.tsx`,
+`apps/verifica/src/components/drawer-panel.tsx`, `correct-view.tsx`, `send-panel.tsx`, `apps/verifica/src/app/verifica.css`,
+`apps/verifica/src/tool.test.tsx`; `apps/verifica/e2e/fake-drawer.ts` (il cassetto in memoria, usato dai test unitari e dall'e2e),
+`apps/verifica/e2e/fake-register.ts` (`fakeSessionRegister`), `apps/verifica/e2e/sample-paper.json` (la prova d'esempio inventata),
+`apps/verifica/e2e/verifica.e2e.ts`, `apps/verifica/playwright.config.ts` (`E2E_FAKE_SESSION`); `apps/verifica/AGENTS.md`, `docs/api.md`.
+Nessun pacchetto nuovo.
+
+**Test.** verifica: 26 (+9: `drawer.test.ts` 6 con il cassetto finto, cioè elenco e filtri, salva una versione e
+`sameAsPrevious`, conflitto senza sovrascrittura e riapri l'ultima o salva come nuova, duplica e modello,
+ritiro con la prova data, segno della copia del browser; `tool.test.tsx` +3: elenco, pannello senza Drive né
+«Salva su file», dialogo del conflitto con la scelta sicura prima, da sola senza sessione). API: `partCount` nel
+dettaglio e nell'elenco (`drawer.e2e`) e per le slide (`lesson-decks.e2e`). e2e di «Verifica» 3/3 (con axe): il
+nuovo caso dentro il registro fa elenco, ricerca, modello, ⌘S, conflitto e riapertura, «Scarica» con
+l'origine, prova della verifica, ritiro col motivo, copia del browser ripresa in una pagina nuova. Il caso «da
+sola» si aspettava ancora il file versione 2: ora 3 (cambiato con TOOL-48).
+
+**Riga per `docs/devlog.md`.**
+TOOL-49: «Verifica» dentro il registro lavora sul cassetto: apre su «Le tue prove» (ricerca, cartelle, classi,
+esercizi, ultima modifica; Nuova, da un modello con seme nuovo, Apri, Duplica, Ritira col motivo), «Salva» e ⌘S
+fanno una versione, il conflitto 409 offre di riaprire l'ultima o salvare come prova nuova, niente Drive né
+«Salva su file» (resta «Scarica»), la copia del browser solo per le modifiche non salvate, «Allega come prova
+della verifica» dalla versione salvata; da sola com'era. API: `partCount` nel riassunto del cassetto; tool-kit:
+`ToolWorkspace` con `side`. verifica 26 test, e2e 3/3. Resta TOOL-18 (lo stesso elenco da solo, con l'archivio
+del browser), l'accesso al cassetto da «Verifica» collegata da fuori (scope).
+
+**Righe di `docs/gaps.md`.** Chiudere TOOL-49 (in «Chiuse», 22/11/2026). TOOL-27 punto 2 (⌘S) è fatto per il
+modo dentro il registro; da solo resta a TOOL-27.
+
+**Testo per `docs/decisions.md`.**
+
+> ## 2026-11-22 — «Verifica» dentro il registro: il cassetto è il salvataggio, il browser solo una rete (TOOL-49)
+>
+> **Decisione.** Dentro il registro «Verifica» salva solo nel cassetto del docente: niente Drive e niente
+> «Salva su file», «Scarica» è un'esportazione. Ogni «Salva» è una versione; una versione più nuova salvata nel
+> frattempo non si sovrascrive mai e il docente sceglie tra riaprire l'ultima e salvare come prova nuova (le prove
+> non si uniscono campo per campo, a differenza delle presentazioni di LEZ-6). Il lavoro aperto e il file
+> scaricato portano `drawer: { itemId, basedOn }`, la versione salvata no: un file torna alla sua prova con il
+> controllo del conflitto, e lo stesso lavoro salvato due volte non fa versioni. La copia del browser protegge
+> solo le modifiche non ancora salvate (un segno del lavoro salvato le distingue). Da solo lo strumento non cambia.
+> L'elenco è un componente con la sorgente fuori (`PaperList`), lo stesso che TOOL-18 userà con l'archivio del
+> browser.
+

@@ -224,6 +224,11 @@ export const DrawerItemSummarySchema = z.object({
   topics: z.array(z.string()),
   isTemplate: z.boolean(),
   latestVersion: z.number(),
+  /**
+   * How many parts the latest version has: the exercises of a test paper, the slides of a
+   * presentation; null for a genre without parts (TOOL-49, the list of «Verifica»).
+   */
+  partCount: z.number().nullable(),
   createdAt: z.string(),
   /** When the latest version was saved. */
   updatedAt: z.string(),

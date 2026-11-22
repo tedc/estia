@@ -83,6 +83,9 @@ describe.skipIf(!HAS_TEST_DATABASE)('presentations in the drawer (LEZ-6), end to
     expect(response.json().sha256).toBe(lessonDeckFingerprint(deck()));
     const first = await latest();
     expect(first).toMatchObject({ version: 1, contentVersion: 1 });
+    // Listed with the number of its slides (TOOL-49).
+    const listed = (await teacher.get('/drawer/items?genre=lesson_deck')).json();
+    expect(listed.items[0]).toMatchObject({ id: deckId, partCount: 3 });
     for (const bad of [
       { ...deck(), format: 2 },
       { ...deck(), slides: [{ id: 'g1' }, { id: 'g1' }] },

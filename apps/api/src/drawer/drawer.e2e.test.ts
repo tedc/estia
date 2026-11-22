@@ -121,6 +121,7 @@ describe.skipIf(!HAS_TEST_DATABASE)("the teacher's drawer (TOOL-48), end to end"
       topics: ['Frazioni', 'Equivalenza'],
       isTemplate: false,
       latestVersion: 1,
+      partCount: 1,
       withdrawal: null,
     });
     expect(item.versions).toHaveLength(1);
@@ -264,6 +265,8 @@ describe.skipIf(!HAS_TEST_DATABASE)("the teacher's drawer (TOOL-48), end to end"
       itemId,
     ]);
     expect((await list('genre=note')).total).toBe(0);
+    // The number of exercises of the latest version, for the list of «Verifica» (TOOL-49).
+    expect((await list('q=geometria')).items[0]).toMatchObject({ partCount: 1 });
     const page = await list('pageSize=2&page=2');
     expect(page).toMatchObject({ total: 3, page: 2, pageSize: 2 });
     expect(page.items).toHaveLength(1);
