@@ -14,10 +14,11 @@ import {
 import { todayInItaly } from '../common/access';
 
 // The sheet is of today: the timetable is written on today's weekday. «Vigilata da me» takes only
-// hours of today, so the fixture's year 2026/27 must hold today (else the suite is skipped).
+// hours of today, so the fixture's year 2026/27 must hold today (else the suite is skipped). On a
+// Sunday there is no sheet: the school's lesson weekdays are, to begin with, Monday to Saturday.
 const TODAY = todayInItaly();
-const IN_YEAR = TODAY >= '2026-09-15' && TODAY <= '2027-08-31';
 const WEEKDAY = isoWeekday(TODAY);
+const IN_YEAR = TODAY >= '2026-09-15' && TODAY <= '2027-08-31' && WEEKDAY !== 7;
 
 type SheetHour = {
   teachingId: string;
