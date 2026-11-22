@@ -205,6 +205,74 @@ Un file scritto da un agente, con i soli campi che servono (il resto vale il suo
 }
 ```
 
+## I controlli: consigli, e che cosa serve per pubblicare
+
+`checkDeck(deck, rules)` e `checkFile(file, rules)` (`packages/lesson-deck/src/check.ts`) danno un elenco di
+`{code, severity, slideId, field, message}`: `field` è il percorso nel file (`notes.study`, `images[1].basis`),
+`message` è in italiano. I controlli sono **consigli** (`advice`): non bloccano mai il salvataggio né la
+lezione. Solo tre sono `needed_to_publish`, e fermano solo la pubblicazione agli studenti: `file_invalid`,
+`image_basis_missing` (base `none`), `image_licence_unknown`. Le slide nascoste non si controllano. I codici
+sono stabili: si aggiungono in fondo, mai si rinominano.
+
+| Codice                       | Quando                                                                       |
+|------------------------------|------------------------------------------------------------------------------|
+| `file_invalid`               | il file non si legge (JSON rotto, campo sbagliato): il messaggio dà il posto |
+| `file_migrated`              | il file si legge con un avviso (slide senza id, gioco sconosciuto tolto)     |
+| `preset_unknown`             | `preset` non è fra quelli del repository: si controlla con `generic`         |
+| `deck_title_missing`         | manca il titolo                                                              |
+| `deck_slide_count`           | troppe o troppo poche slide per il tipo (`kind`)                             |
+| `deck_minutes`               | la somma dei minuti è fuori dalla misura del tipo                            |
+| `image_basis_missing`        | un'immagine ha base `none` (serve per pubblicare)                            |
+| `image_licence_unknown`      | un'immagine ha licenza `unknown` (serve per pubblicare)                      |
+| `image_caption_missing`      | un'immagine senza didascalia (è anche il testo alternativo)                  |
+| `section_unknown`            | sezione vuota o non del preset                                               |
+| `section_count`              | una sezione ha meno o più slide di quelle ammesse                            |
+| `section_order`              | una sezione viene dopo sezioni di una fase successiva                        |
+| `section_card_missing`       | la sezione chiede una scheda (una slide «opera» ha la scheda «Opera»)        |
+| `move_missing`               | manca la mossa                                                               |
+| `move_unknown`               | la mossa non è del preset                                                    |
+| `minutes_missing`            | mancano i minuti                                                             |
+| `passive_streak`             | troppe mosse passive di fila                                                 |
+| `text_too_long`              | testo proiettato oltre il limite                                             |
+| `key_points_count`           | punti chiave fuori dal numero (una slide di sola immagine può non averne)    |
+| `key_point_too_long`         | un punto chiave oltre il limite                                              |
+| `study_short`                | testo di studio mancante o più corto del minimo                              |
+| `study_too_long`             | più parole per minuto di slide del limite                                    |
+| `card_template_unknown`      | la scheda non è fra quelle del preset                                        |
+| `card_field_missing`         | manca un campo obbligatorio della scheda                                     |
+| `card_photos_few`            | meno foto di quante ne chiede la scheda (una scultura: tre)                  |
+| `pause_question_missing`     | la pausa non ha la domanda                                                   |
+| `pause_closed_incomplete`    | pausa chiusa senza tre opzioni o senza la giusta                             |
+| `pause_open_with_options`    | pausa aperta con delle opzioni                                               |
+| `pause_competence_unknown`   | la competenza della pausa non è del preset                                   |
+| `game_image_missing`         | il gioco indica un'immagine che la slide non ha                              |
+| `teacher_local_work_missing` | regola del docente: nessuna opera dei suoi luoghi                            |
+| `teacher_local_work_minutes` | regola del docente: un'opera del territorio ha meno minuti delle altre       |
+| `teacher_study_short`        | regola del docente: testo di studio più corto di quello che vuole            |
+| `teacher_incursion_missing`  | regola del docente: troppo poche slide con «Il guizzo»                       |
+| `teacher_pages_missing`      | regola del docente: mancano le pagine del libro                              |
+
+**Le regole sono dati** (`packages/lesson-deck/src/presets.ts`), in tre strati uniti da
+`resolveRules(preset, school, teacher)`:
+
+1. il **preset** del repository: `generic` (sezioni apertura, contenuto, attività, verifica, sintesi; la scheda
+   «Scheda») e `storia-arte` (aggancio, contesto, artista, opera, confronto, tappa, significato, oggi,
+   itinerario; le schede «Scheda» e «Opera», con tre livelli di lettura e tre foto per sculture e
+   architetture). `storia-arte` non porta luoghi, libro adottato né materie di un indirizzo;
+2. la **scuola** (LEZ-39, vuoto per ora): cambia ogni numero, le sezioni, le mosse, le schede, le competenze,
+   e spegne un consiglio;
+3. il **docente**: solo più largo (spegne un consiglio, alza un tetto, abbassa un minimo, non chiede più
+   l'ordine delle sezioni), mai più severo della scuola; più le sue **regole personali**, solo consigli e
+   invisibili agli altri: i suoi luoghi e «prima le opere del territorio», la lunghezza del testo di studio,
+   le «incursioni» nel presente, le pagine del libro su ogni slide.
+
+Le regole contengono: sezioni (fase, minimo e massimo, scheda attesa), mosse (nome, suggerimento, passiva o
+attiva), misure per `kind` (slide e minuti, ordine e conteggi delle sezioni), limiti (`textMaxChars`,
+`keyPointsMin`, `keyPointsMax`, `keyPointMaxChars`, `studyMinChars`, `studyWordsPerMinute`,
+`maxPassiveStreak`; `null` è nessun limite), modelli di scheda, competenze delle pause, materie per «Altre
+materie», consigli spenti (`checks`) e regole personali (`personal`). Un `kind` sconosciuto si misura come
+`lesson`.
+
 ## Forma canonica, differenze e unione
 
 Due versioni della stessa presentazione si confrontano sulla **forma canonica** (`canonicalDeck`,

@@ -177,3 +177,60 @@ questo ramo: da segnalare in `docs/known-issues.md`.
   sono in inglese nel codice (`ask`, `present`, `go`, `scale`, `zoom`, `reveal`, `close`); «scopri tutto» e
   il voto restano comandi della Regia, non richieste del muro, come chiede la scheda. Il racconto con la voce e
   la risorsa proiettata di arthistory restano fuori (fasi successive).
+
+## LEZ-3: i controlli come dati, i preset e le regole del docente
+
+- **Che cosa**: `checkDeck(deck, rules)` e `checkFile(file, rules)` danno `{code, severity, slideId, field,
+  message}` con `severity` `advice` o `needed_to_publish`; 35 codici stabili in `LESSON_CHECK_CODES` (si
+  aggiungono in fondo). Solo `LESSON_PUBLISH_CHECKS` (`file_invalid`, `image_basis_missing`,
+  `image_licence_unknown`) servono per pubblicare, e nessuno strato li spegne; `canPublish(checks)`. Un file
+  rotto è un solo controllo `file_invalid` con il posto in `field` quando il lettore lo dà; gli avvisi della
+  migrazione sono `file_migrated`. Le slide nascoste non si controllano (come la proiezione). Le regole sono
+  dati (`LessonRules`): sezioni con fase, minimo, massimo e scheda attesa; mosse con nome, suggerimento e
+  registro passivo o attivo; misure per `kind` (slide, minuti, ordine e conteggi delle sezioni; un `kind`
+  sconosciuto si misura come `lesson`); limiti di testo, punti chiave, testo di studio (minimo e parole al
+  minuto), la serie più lunga di mosse passive; modelli di scheda con le foto minime per valore di un campo;
+  competenze delle pause; materie per «Altre materie»; consigli spenti; regole personali. Preset `generic`
+  (con «Scheda») e `storia-arte` (con «Scheda» e «Opera»: tre livelli di lettura, tre foto per scultura e
+  architettura, campo della data), senza luoghi, libro adottato né materie di un indirizzo.
+  `resolveRules(preset, school, teacher)`: la scuola sostituisce ciò che scrive e spegne consigli; il docente
+  solo allarga (spegne, alza un tetto, abbassa un minimo, toglie ordine e conteggi delle sezioni), mai più
+  severo della scuola, e porta le sue regole personali (solo consigli: luoghi e «prima le opere del
+  territorio», lunghezza del testo di studio, «incursioni», pagine obbligatorie). Lo strato della scuola resta
+  vuoto finché non c'è LEZ-39.
+- **File**: `packages/lesson-deck/src/presets.ts`, `packages/lesson-deck/src/check.ts`,
+  `packages/lesson-deck/src/check.test.ts` (nuovi); `packages/lesson-deck/src/index.ts`,
+  `packages/lesson-deck/AGENTS.md`, `packages/lesson-deck/package.json` (descrizione);
+  `docs/formats/lezioni.md` (sezione «I controlli: consigli, e che cosa serve per pubblicare», con la tabella
+  dei codici); `docs/architecture.md`.
+- **Test**: 64 in `packages/lesson-deck/src/check.test.ts`: due presentazioni inventate senza alcun rilievo
+  (`generic` e `storia-arte`); 33 casi, almeno uno per ogni codice dei preset, con e senza l'errore (un test
+  dice se un codice resta senza caso); slide e campo nominati; slide nascoste fuori; lezione rapida con le sue
+  misure e senza ordine; `kind` sconosciuto; 40 presentazioni inventate con ogni campo pieno senza eccezioni e
+  con codici solo dell'elenco; l'esempio di `docs/formats/lezioni.md` pubblicabile; file rotto, campo sbagliato
+  con il posto, avvisi di migrazione; solo i tre controlli fermano la pubblicazione; preset e schede; nessun
+  luogo, libro o indirizzo nei preset; preset come dati JSON; gli strati (il docente spegne, non riaccende ciò
+  che la scuola ha spento, nessuno spegne ciò che serve per pubblicare, limiti e misure solo più larghi, la
+  scuola più severa del preset, sezioni solo della scuola); le cinque regole personali e il loro spegnimento.
+  Pacchetto: 138 test.
+- **Riga del diario**: `22/11 · LEZ-3: check.ts e presets.ts in packages/lesson-deck: 35 controlli con codici
+  stabili, consigli che non bloccano mai, solo base legale e licenza delle immagini e file rotto fermano la
+  pubblicazione; preset generic e storia-arte con le schede «Scheda» e «Opera»; resolveRules a tre strati
+  (preset, scuola vuota fino a LEZ-39, docente solo più largo con le sue regole personali); 64 test. Aperti:
+  LEZ-39 (strato della scuola), LEZ-16 (il profilo del docente di arthistory), lo zod delle regole del docente
+  in contracts quando l'API le salva.`
+- **Righe di `docs/gaps.md` da chiudere**: LEZ-3.
+- **Decisione** (2026-11-22, «Lezioni: i controlli sono consigli, in tre strati»): i controlli di arthistory,
+  che lì erano errori fissi nel codice per un docente, nel registro sono dati e consigli con un codice stabile;
+  solo la base legale e la licenza delle immagini e un file rotto fermano la pubblicazione agli studenti, e
+  nessuno strato li spegne. Gli strati sono preset, scuola (LEZ-39) e docente, come propone LEZ-23 (in attesa
+  della scelta dell'umano, il codice segue la proposta: un eventuale strato del dipartimento si aggiunge fra
+  scuola e docente con la stessa forma di `SchoolRulesLayer`). Il docente può solo allargare: spegnere un
+  consiglio, alzare un tetto, abbassare un minimo, non chiedere più ordine o conteggi delle sezioni; non
+  riaccende ciò che la scuola ha spento. Le abitudini del docente di arthistory (prima Firenze, incursioni,
+  lunghezza della narrazione, pagine del libro) sono regole personali, solo consigli, invisibili agli altri
+  (decisione LEZ-24 del 22/11) e arrivano con l'importazione delle bozze (LEZ-16); i preset escono vuoti di
+  luoghi, libri e materie di un indirizzo. Fuori dalla prima versione, perché euristiche sul testo e legate a
+  un docente: la «voce da manuale» di arthistory (imperativi, istruzioni d'aula, accenti con l'apostrofo, misure
+  in lettere) e lo schema per artista con le opere in ordine di data; restano possibili come codici nuovi.
+  La serie delle mosse passive generalizza i «tre espongo di fila» di arthistory a tutte le mosse passive.
