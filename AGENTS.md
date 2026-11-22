@@ -42,6 +42,7 @@ packages/
   contracts/    L0  schemi zod delle richieste/risposte API: solo zod
   client/       L0  client TypeScript generato dall'OpenAPI (`/docs-json`): solo fetch
   test-paper/   L0  regole di una prova (punti, voto, fila B, semplificata, formule): niente dipendenze
+  lesson-deck/  L0  regole di una presentazione di «Lezioni» (modello, file v1, proiezione): niente dipendenze
   db/           L1  Drizzle + Postgres: schema, migrazioni SQL, RLS, withTenant()
   ui/           L1  controlli e blocchi accessibili (React Aria) della web e degli strumenti
   tool-kit/     L1  base degli strumenti: collegamento PKCE, salvataggio browser/file/Drive

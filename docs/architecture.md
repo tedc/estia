@@ -33,20 +33,21 @@ non ha scorciatoie. Così ogni regola, ogni permesso e ogni riga di audit valgon
 
 ## Livelli
 
-| Livello | Pacchetto             | Può dipendere da                   | Contiene                                 |
-|---------|-----------------------|------------------------------------|------------------------------------------|
-| L0      | `packages/domain`     | solo built-in di Node              | regole del registro: voti, medie, id     |
-| L0      | `packages/contracts`  | solo `zod`                         | forma di richieste e risposte dell'API   |
-| L0      | `packages/client`     | solo built-in (`fetch`)            | client TypeScript generato dall'OpenAPI  |
-| L0      | `packages/test-paper` | niente (gira nel browser)          | regole di una prova: punti, voto, fila B |
-| L1      | `packages/db`         | `domain`                           | schema, migrazioni, RLS, `withTenant()`  |
-| L1      | `packages/ui`         | solo React e React Aria            | controlli e blocchi accessibili comuni   |
-| L1      | `packages/tool-kit`   | `ui`, `client`, `contracts`        | collegamento, salvataggio, cornice tool  |
-| L2      | `apps/api`            | `domain`, `contracts`, `db`        | endpoint, autenticazione, casi d'uso     |
-| L2      | `apps/web`            | `contracts`, `ui`                  | interfaccia; legge e scrive solo via API |
-| L2      | `apps/verifica`       | `tool-kit`, `test-paper`, `client` | compositore e correttore, sito statico   |
-| L2      | `apps/supplenze`      | `contracts`, `ui`, `tool-kit`      | strumento a sé, sito statico             |
-| L2      | `apps/orario`         | `contracts`, `ui`, `tool-kit`      | strumento a sé, sito statico             |
+| Livello | Pacchetto              | Può dipendere da                   | Contiene                                 |
+|---------|------------------------|------------------------------------|------------------------------------------|
+| L0      | `packages/domain`      | solo built-in di Node              | regole del registro: voti, medie, id     |
+| L0      | `packages/contracts`   | solo `zod`                         | forma di richieste e risposte dell'API   |
+| L0      | `packages/client`      | solo built-in (`fetch`)            | client TypeScript generato dall'OpenAPI  |
+| L0      | `packages/test-paper`  | niente (gira nel browser)          | regole di una prova: punti, voto, fila B |
+| L0      | `packages/lesson-deck` | niente (gira nel browser)          | presentazione di «Lezioni»: file, muro   |
+| L1      | `packages/db`          | `domain`                           | schema, migrazioni, RLS, `withTenant()`  |
+| L1      | `packages/ui`          | solo React e React Aria            | controlli e blocchi accessibili comuni   |
+| L1      | `packages/tool-kit`    | `ui`, `client`, `contracts`        | collegamento, salvataggio, cornice tool  |
+| L2      | `apps/api`             | `domain`, `contracts`, `db`        | endpoint, autenticazione, casi d'uso     |
+| L2      | `apps/web`             | `contracts`, `ui`                  | interfaccia; legge e scrive solo via API |
+| L2      | `apps/verifica`        | `tool-kit`, `test-paper`, `client` | compositore e correttore, sito statico   |
+| L2      | `apps/supplenze`       | `contracts`, `ui`, `tool-kit`      | strumento a sé, sito statico             |
+| L2      | `apps/orario`          | `contracts`, `ui`, `tool-kit`      | strumento a sé, sito statico             |
 
 `pnpm layers` fa fallire la CI se una dipendenza viola la tabella (`.dependency-cruiser.cjs`).
 Gli strumenti possono usare anche `domain` per le regole che girano nel browser, mai `db`, mai
@@ -204,6 +205,11 @@ con `coverDay()` del dominio sui file della scuola, collegata con `GET /client/c
   fila B, versione semplificata, correzione, formule) stanno in `packages/test-paper`, puro, che
   potrà usare anche il registro; l'app disegna il foglio come si stampa e manda i voti proposti
   con `POST /client/assessments/:id/grade-proposals`, con la scala della scuola da `GET /client/grading`.
+- **«Lezioni»** (LEZ-1, piano `docs/plans/2026-11-21-lezioni.md`): le regole di una presentazione a slide
+  (modello, file v1 con `migrate`, poi proiezione, controlli e unione) stanno in `packages/lesson-deck`, puro come
+  `packages/test-paper` (regola `lesson-deck-is-pure`; `packages/domain` non lo importa). Lo zod del contenuto,
+  che il cassetto del docente (TOOL-48) userà per il genere `lesson_deck`, è
+  `packages/contracts/src/lesson-deck.ts`; il formato del file è scritto in `docs/formats/lezioni.md`.
 - **Configurazione per pubblicazione**, letta alla build e validata (`parseToolConfig`,
   `.env.example` di ogni strumento): registro (tre valori o nessuno), client id Google, percorso
   di pubblicazione (GitHub Pages di un progetto). Un valore sbagliato ferma la build.

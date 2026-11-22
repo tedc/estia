@@ -1,0 +1,19 @@
+{
+  "name": "@registro/lesson-deck",
+  "version": "0.0.0",
+  "private": true,
+  "license": "AGPL-3.0-or-later",
+  "description": "The rules of a slide presentation of «Lezioni», pure and browser-safe: the model, the file v1 with its migration, the projection without notes (LEZ-1, LEZ-2).",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@registro/contracts": "workspace:*",
+    "vitest": "5.0.5"
+  }
+}

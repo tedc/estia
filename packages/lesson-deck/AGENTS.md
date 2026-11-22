@@ -1,0 +1,27 @@
+# packages/lesson-deck (L0)
+
+Le regole di una presentazione a slide di «Lezioni» (piano `docs/plans/2026-11-21-lezioni.md` §4), pure: le
+useranno lo strumento («Lezioni», LEZ-8 e seguenti), il registro (il genere `lesson_deck` del cassetto di
+TOOL-48) e l'API, tutti uguali. Nessuna dipendenza, nemmeno i built-in di Node: gira nel browser
+(`pnpm layers`, regola `lesson-deck-is-pure`). `packages/domain` non lo importa: sono pari di livello.
+Sorgente TypeScript, compilato da chi lo usa.
+
+| File                | Che cosa                                                                               |
+|---------------------|----------------------------------------------------------------------------------------|
+| `src/model.ts`      | la presentazione, la slide, l'immagine, il modello di scheda; gli enumerati `LESSON_*` |
+| `src/file.ts`       | il file v1: `toFile`, `fromFile`, `migrate` (id stabili a chi non li ha), `parseDeck`  |
+| `src/sample.ts`     | la presentazione d'esempio, inventata (la stessa di `docs/formats/lezioni.md`)         |
+| `src/fake-decks.ts` | presentazioni inventate con ogni campo pieno, per i test (non esportate)               |
+
+## Regole
+
+- **Due testi del gobbo**: `notes.study` (Regia e dispensa) e `notes.private` (solo il docente). Le note non
+  vanno mai sul muro né agli studenti: lo fa la proiezione (LEZ-2), non chi disegna.
+- **Enumerati aperti**: si aggiunge in fondo, mai si rinomina; chi legge tiene un valore sconosciuto come testo
+  e le regole lo trattano come il valore più prudente (licenza sconosciuta, base «nessuna»).
+- **Due lettori, uno stesso file**: `fromFile` qui e `LessonDeckSchema` in `packages/contracts/src/lesson-deck.ts`.
+  Un campo nuovo va in `model.ts`, in `file.ts`, nello zod e in `docs/formats/lezioni.md`; il test
+  `src/file.test.ts` dice se i due lettori non sono più d'accordo. Un campo facoltativo nuovo non cambia il
+  formato; un cambio che un lettore vecchio leggerebbe male sì, con il suo passo in `migrate`.
+- **Niente nomi di studenti**, niente immagini vere negli esempi: solo inventate, proprie o in pubblico dominio.
+- Test: `pnpm --filter @registro/lesson-deck test`.

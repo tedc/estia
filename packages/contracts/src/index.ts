@@ -27,6 +27,7 @@ export * from './families';
 export * from './family-requests';
 export * from './grade-judgements';
 export * from './health';
+export * from './lesson-deck';
 export * from './mad';
 export * from './mandatory-hours';
 export * from './me';

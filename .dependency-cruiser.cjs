@@ -4,6 +4,7 @@
  *   L0 contracts             API schemas, zod only
  *   L0 client                TypeScript client generated from the OpenAPI, Node built-ins only
  *   L0 test-paper            the rules of a written test (TOOL-4): nothing at all, it runs in a browser
+ *   L0 lesson-deck           the rules of a slide presentation («Lezioni», LEZ-1): nothing at all, as test-paper
  *   L1 db                    domain
  *   L1 ui                    React controls and blocks only: no workspace package below it
  *   L1 tool-kit              ui, client, contracts: what every tool shares (connect, save, frame)
@@ -42,6 +43,22 @@ module.exports = {
       severity: 'error',
       from: { path: '^packages/test-paper/src' },
       to: { pathNot: '^packages/test-paper/src' },
+    },
+    {
+      name: 'lesson-deck-is-pure',
+      comment:
+        'lesson-deck holds the rules of a presentation of «Lezioni» for the tool, the register and the API: no package, no Node built-in (it runs in a browser).',
+      severity: 'error',
+      from: { path: '^packages/lesson-deck/src' },
+      to: { pathNot: '^packages/lesson-deck/src' },
+    },
+    {
+      name: 'domain-ignores-lesson-deck',
+      comment:
+        'domain and lesson-deck are peers at L0: proposals pass plain data, never the package.',
+      severity: 'error',
+      from: { path: '^packages/domain/src' },
+      to: { path: '^packages/lesson-deck/' },
     },
     {
       name: 'contracts-only-zod',
