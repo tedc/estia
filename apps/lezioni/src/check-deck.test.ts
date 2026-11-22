@@ -12,7 +12,7 @@ describe('jsonLines', () => {
     const text = good().split('\n');
     const at = (path: string) => text[(lines.get(path) ?? 0) - 1] ?? '';
     expect(at('slides[1].title')).toContain('"title": "Quattro passaggi"');
-    expect(at('slides[1].images[0].licence')).toContain('"licence": "own"');
+    expect(at('slides[1].images[0].licence')).toContain('"licence": "public_domain"');
     expect(at('slides[1]')).toContain('{');
   });
 

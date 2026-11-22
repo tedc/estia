@@ -184,11 +184,10 @@ Un file scritto da un agente, con i soli campi che servono (il resto vale il suo
           "source": "url",
           "ref": "https://example.org/disegni/ciclo-acqua.png",
           "caption": "Il ciclo dell’acqua disegnato alla lavagna: mare, nuvola, pioggia, fiume.",
-          "pickedBy": "teacher",
-          "licence": "own",
+          "licence": "public_domain",
           "basis": "licence",
-          "origin": "teacher_photo",
-          "author": "Il docente"
+          "origin": "web",
+          "author": "Autore inventato"
         }
       ],
       "today": "Il bucato steso asciuga per la stessa ragione.",

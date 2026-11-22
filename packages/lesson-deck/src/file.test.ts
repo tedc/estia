@@ -159,7 +159,11 @@ describe('file v1', () => {
     const sample = sampleDeck();
     expect(read.deck.title).toBe(sample.title);
     expect(read.deck.slides.map((s) => s.id)).toEqual(sample.slides.map((s) => s.id));
-    expect(read.deck.slides[1]?.images[0]).toMatchObject({ licence: 'own', basis: 'licence' });
+    expect(read.deck.slides[1]?.images[0]).toMatchObject({
+      licence: 'public_domain',
+      basis: 'licence',
+      pickedBy: null,
+    });
   });
 
   it('gives a new slide an id never used', () => {
