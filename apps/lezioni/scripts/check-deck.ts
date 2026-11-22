@@ -9,13 +9,13 @@
  */
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { PRESETS } from '@registro/lesson-deck';
 import { checkDeckText } from '../src/check-deck';
 
 const out = (line: string) => process.stdout.write(`${line}\n`);
 const err = (line: string) => process.stderr.write(`${line}\n`);
 
-const USAGE =
-  'Uso: pnpm --filter @registro/lezioni check-deck <file.json> [altri file] [--preset generic|storia-arte]';
+const USAGE = `Uso: pnpm --filter @registro/lezioni check-deck <file.json> [altri file] [--preset ${PRESETS.map((p) => p.id).join('|')}]`;
 
 function main(argv: string[]): number {
   const files: string[] = [];
@@ -36,6 +36,10 @@ function main(argv: string[]): number {
   }
   if (files.length === 0) {
     err(USAGE);
+    return 2;
+  }
+  if (preset !== undefined && !PRESETS.some((p) => p.id === preset)) {
+    err(`Il preset «${preset}» non si conosce: ${PRESETS.map((p) => p.id).join(', ')}.`);
     return 2;
   }
 

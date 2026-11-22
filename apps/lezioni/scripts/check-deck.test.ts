@@ -55,4 +55,11 @@ describe('scripts/check-deck.ts', () => {
     expect(out.code).toBe(0);
     expect(out.stdout).toContain('section_unknown');
   });
+
+  it('an unknown --preset is a wrong call, not a silent «generic»', () => {
+    const out = run('--preset', 'storia_arte', 'giusta.json');
+    expect(out.code).toBe(2);
+    expect(out.stderr).toContain('«storia_arte»');
+    expect(out.stdout).toBe('');
+  });
 });
