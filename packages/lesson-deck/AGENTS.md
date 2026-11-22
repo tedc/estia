@@ -6,12 +6,13 @@ TOOL-48) e l'API, tutti uguali. Nessuna dipendenza, nemmeno i built-in di Node: 
 (`pnpm layers`, regola `lesson-deck-is-pure`). `packages/domain` non lo importa: sono pari di livello.
 Sorgente TypeScript, compilato da chi lo usa.
 
-| File                | Che cosa                                                                               |
-|---------------------|----------------------------------------------------------------------------------------|
-| `src/model.ts`      | la presentazione, la slide, l'immagine, il modello di scheda; gli enumerati `LESSON_*` |
-| `src/file.ts`       | il file v1: `toFile`, `fromFile`, `migrate` (id stabili a chi non li ha), `parseDeck`  |
-| `src/sample.ts`     | la presentazione d'esempio, inventata (la stessa di `docs/formats/lezioni.md`)         |
-| `src/fake-decks.ts` | presentazioni inventate con ogni campo pieno, per i test (non esportate)               |
+| File                | Che cosa                                                                                             |
+|---------------------|------------------------------------------------------------------------------------------------------|
+| `src/model.ts`      | la presentazione, la slide, l'immagine, il modello di scheda; gli enumerati `LESSON_*`               |
+| `src/file.ts`       | il file v1: `toFile`, `fromFile`, `migrate` (id stabili a chi non li ha), `parseDeck`                |
+| `src/project.ts`    | `projectSlide`, `projectDeck` per `wall`, `students`, `families`: niente note, regole delle immagini |
+| `src/sample.ts`     | la presentazione d'esempio, inventata (la stessa di `docs/formats/lezioni.md`)                       |
+| `src/fake-decks.ts` | presentazioni inventate con ogni campo pieno, per i test (non esportate)                             |
 
 ## Regole
 

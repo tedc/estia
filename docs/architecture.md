@@ -205,10 +205,11 @@ con `coverDay()` del dominio sui file della scuola, collegata con `GET /client/c
   fila B, versione semplificata, correzione, formule) stanno in `packages/test-paper`, puro, che
   potrà usare anche il registro; l'app disegna il foglio come si stampa e manda i voti proposti
   con `POST /client/assessments/:id/grade-proposals`, con la scala della scuola da `GET /client/grading`.
-- **«Lezioni»** (LEZ-1, piano `docs/plans/2026-11-21-lezioni.md`): le regole di una presentazione a slide
-  (modello, file v1 con `migrate`, poi proiezione, controlli e unione) stanno in `packages/lesson-deck`, puro come
-  `packages/test-paper` (regola `lesson-deck-is-pure`; `packages/domain` non lo importa). Lo zod del contenuto,
-  che il cassetto del docente (TOOL-48) userà per il genere `lesson_deck`, è
+- **«Lezioni»** (LEZ-1, LEZ-2, piano `docs/plans/2026-11-21-lezioni.md`): le regole di una presentazione a
+  slide (modello, file v1 con `migrate`, proiezione senza note per muro, studenti e famiglie; poi controlli e
+  unione) stanno in `packages/lesson-deck`, puro come `packages/test-paper` (regola `lesson-deck-is-pure`;
+  `packages/domain` non lo importa). Lo zod del contenuto, che il cassetto del docente (TOOL-48) userà per il
+  genere `lesson_deck`, e `ProjectedDeckSchema` (stretto, senza campi delle note) sono in
   `packages/contracts/src/lesson-deck.ts`; il formato del file è scritto in `docs/formats/lezioni.md`.
 - **Configurazione per pubblicazione**, letta alla build e validata (`parseToolConfig`,
   `.env.example` di ogni strumento): registro (tre valori o nessuno), client id Google, percorso

@@ -104,6 +104,24 @@ Un'immagine con licenza `unknown` o base `none` resta agli occhi del docente (Re
 non si pubblica agli studenti né alle famiglie. Un'immagine `art70bis` alle famiglie diventa un segnaposto con
 la didascalia, e non sta mai in un sito statico.
 
+## Che cosa esce dalla Regia: la proiezione
+
+Il muro, gli studenti e le famiglie non ricevono mai il file: ricevono la sua **proiezione**
+(`projectDeck(deck, audience)` in `packages/lesson-deck/src/project.ts`, validata da `ProjectedDeckSchema` in
+`packages/contracts/src/lesson-deck.ts`, stretto: un campo in più fa fallire la validazione).
+
+| Che cosa                                     | `wall` (muro)                                  | `students` | `families`                   |
+|----------------------------------------------|------------------------------------------------|------------|------------------------------|
+| `notes` (studio, private, pagine), `pages`   | mai                                            | mai        | mai                          |
+| slide `hidden`                               | no                                             | no         | no                           |
+| `deckId`, `basedOn`, `preset`, `pickedBy`    | no                                             | no         | no                           |
+| immagine `art70bis`                          | sì                                             | sì         | segnaposto con la didascalia |
+| immagine con licenza `unknown` o base `none` | sì                                             | no         | no                           |
+| didascalia rinviata (`deferCaption`)         | senza didascalia, autore, attribuzione e fonte | intera     | intera                       |
+
+Quando un'immagine non esce, i giochi che la indicavano (`image`) puntano a `null` e gli altri indici seguono
+l'elenco proiettato.
+
 ## La pausa e il gioco
 
 **Pausa** (`pause`): `kind` `closed` (tre opzioni, A B C) o `open` (si risponde sul foglio), obbligatorio;

@@ -221,3 +221,110 @@ export const CardTemplateSchema = z.object({
   dateField: z.string().nullable(),
 });
 export type CardTemplateContent = z.infer<typeof CardTemplateSchema>;
+
+/** Who reads a projection: the board in the classroom, the students, the families (LEZ-2, LEZ-19). */
+export const LESSON_AUDIENCES = ['wall', 'students', 'families'] as const;
+
+/**
+ * A presentation as the wall, the students or the families see it (`projectDeck` of
+ * `packages/lesson-deck`): strict at every level, so a field more (a note that slipped through) fails the
+ * validation. It has no field of the notes at all: no study text, no private notes, no textbook pages.
+ */
+const ProjectedImageSchema = z.discriminatedUnion('kind', [
+  z.strictObject({
+    kind: z.literal('image'),
+    source: z.string(),
+    ref: z.string(),
+    caption: z.string(),
+    licence: z.enum(LESSON_IMAGE_LICENCES),
+    basis: z.enum(LESSON_IMAGE_BASES),
+    origin: z.string().nullable(),
+    author: z.string(),
+    attribution: z.string(),
+    citation: z.string(),
+  }),
+  z.strictObject({
+    kind: z.literal('placeholder'),
+    caption: z.string(),
+    reason: z.literal('art70bis'),
+  }),
+]);
+
+const ProjectedGameSchema = z.discriminatedUnion('kind', [
+  z.strictObject({
+    kind: z.literal('cards'),
+    question: z.string(),
+    vote: z.boolean(),
+    cards: z.array(
+      z.strictObject({
+        image: z.number().int().min(0).nullable(),
+        label: z.string(),
+        title: z.string(),
+        text: z.string(),
+        tone: z.string(),
+      }),
+    ),
+  }),
+  z.strictObject({
+    kind: z.literal('timeline'),
+    question: z.string(),
+    stops: z.array(
+      z.strictObject({
+        year: z.string(),
+        title: z.string(),
+        text: z.string(),
+        image: z.number().int().min(0).nullable(),
+        row: z.string().nullable(),
+      }),
+    ),
+  }),
+  z.strictObject({
+    kind: z.literal('points'),
+    question: z.string(),
+    points: z.array(
+      z.strictObject({ x: z.number(), y: z.number(), title: z.string(), text: z.string() }),
+    ),
+  }),
+]);
+
+export const ProjectedSlideSchema = z.strictObject({
+  id: z.string(),
+  section: z.string(),
+  title: z.string(),
+  move: z.string().nullable(),
+  minutes: z.number().nullable(),
+  text: z.string(),
+  keyPoints: z.array(z.string()),
+  card: z
+    .strictObject({ template: z.string(), fields: z.record(z.string(), z.string()) })
+    .nullable(),
+  images: z.array(ProjectedImageSchema),
+  otherSubjects: z.string(),
+  today: z.string(),
+  resources: z.array(z.strictObject({ title: z.string(), url: z.string() })),
+  pause: z
+    .strictObject({
+      kind: z.string(),
+      question: z.string(),
+      options: z.array(z.string()),
+      correct: z.number().int().min(0).nullable(),
+      answer: z.string(),
+      competence: z.string().nullable(),
+    })
+    .nullable(),
+  game: ProjectedGameSchema.nullable(),
+});
+
+export const ProjectedDeckSchema = z.strictObject({
+  audience: z.enum(LESSON_AUDIENCES),
+  title: z.string(),
+  summary: z.string(),
+  thread: z.string(),
+  kind: z.string(),
+  subject: z.string().nullable(),
+  schoolLevel: z.string().nullable(),
+  year: z.number().int().nullable(),
+  homework: z.string(),
+  slides: z.array(ProjectedSlideSchema),
+});
+export type ProjectedDeckContent = z.infer<typeof ProjectedDeckSchema>;
