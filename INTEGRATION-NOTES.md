@@ -80,3 +80,56 @@ questo ramo: da segnalare in `docs/known-issues.md`.
   solo sul muro. Sul muro con la didascalia rinviata va via anche la fonte (può dire l'autore); il testo
   alternativo resta vuoto finché la Regia non la mostra. Le pause (con la risposta) e le risorse restano nella
   proiezione: la Regia sceglie quando mostrare la risposta, LEZ-19 potrà toglierla agli studenti se serve.
+
+## LEZ-4: forma canonica, differenze e unione per slide
+
+- **Che cosa**: `packages/lesson-deck/src/merge.ts`. `canonicalDeck(deck)` e `canonicalJson(deck)`: chiavi
+  ordinate; `null`, assenti, `""`, `false`, `[]` e `{}` tolti dagli oggetti; `\r\n` in `\n`; dentro un elenco
+  gli elementi restano al loro posto (i giochi puntano alle immagini per indice); `deckId` e `basedOn` fuori.
+  Niente hash nel pacchetto: l'impronta è lo SHA-256 di `canonicalJson` nell'API (LEZ-6, con il test che
+  confronta `node:crypto` e WebCrypto). `diffDecks(a, b)`: elenco di `{kind, slideId, field, label}` letto in
+  italiano («presentazione · titolo», «slide 3 · testo di studio», «slide 5 aggiunta», «slide 4 tolta»,
+  «slide 2 spostata», con la sottosequenza comune più lunga per le spostate). `mergeDecks(base, mine, theirs,
+  choices?)`: unione per id di slide e campo per campo (`SLIDE_FIELDS`, le note per riquadro), campi della
+  presentazione (`DECK_FIELDS`), ordine (vince la parte che ha spostato; tutte e due diversamente:
+  `deck:order`), slide aggiunte messe dopo quella che seguivano, slide tolte da una parte e intatte
+  dall'altra tolte. Conflitti con id stabile (`s3:notes.study`, `s3:slide`, `deck:title`, `deck:order`),
+  `reason` fra `both_changed`, `removed_and_changed`, `teacher_image_removed`, le scelte possibili e quella
+  applicata (`chosen`). Scelte `MERGE_CHOICE_LABELS`: «mio», «l’altro», «tutti e due nella regia» (testi:
+  il testo dell'altra parte va nella regia della slide con «[Dall’altra versione · campo]»; elenchi: uniti
+  senza doppi; immagini: unite per `source|ref`); campi non di testo e campi della presentazione: solo mio e
+  l'altro. Un'immagine `pickedBy: 'teacher'` non cade mai da sola: se l'unione la perderebbe è un conflitto
+  `teacher_image_removed`, e finché il docente non sceglie valgono le immagini delle due parti; una slide con
+  un'immagine del docente tolta dall'altra parte resta finché il docente non sceglie.
+- **File**: `packages/lesson-deck/src/merge.ts` e `packages/lesson-deck/src/merge.test.ts` (nuovi),
+  `packages/lesson-deck/src/index.ts`, `packages/lesson-deck/AGENTS.md`, `packages/lesson-deck/package.json`
+  (descrizione); `docs/formats/lezioni.md` (sezione «Forma canonica, differenze e unione»);
+  `docs/architecture.md`.
+- **Test**: 29 in `packages/lesson-deck/src/merge.test.ts`: forma canonica (ordine delle chiavi, vuoti
+  scritti in modi diversi, `\r\n`, zero e `true` tenuti, posizioni negli elenchi, `deckId`/`basedOn` fuori,
+  30 presentazioni inventate diverse appena cambia il testo di studio); differenze in parole; unione di slide
+  diverse e di campi diversi della stessa slide da sole; stesso campo, stessa slide: conflitto con le tre
+  scelte e ognuna applicata; elenchi uniti; campi non di testo con due scelte; conflitto di un campo della
+  presentazione; l'immagine del docente tolta dall'altra parte (l'incidente del 21/09) e il contrario; slide
+  aggiunte, tolte, tolte e cambiate, tolte con un'immagine del docente, spostate, ordine cambiato dalle due
+  parti, stessa slide aggiunta dalle due parti; con l'altra parte intatta l'unione è la mia presentazione
+  (30 casi); su 40 terne inventate nessuna immagine del docente si perde; le tre presentazioni lette non
+  cambiano. Pacchetto: 56 test.
+- **Riga del diario**: `22/11 · LEZ-4: canonicalDeck/canonicalJson (l'impronta la calcola l'API, LEZ-6),
+  diffDecks in parole, mergeDecks per id di slide e campo per campo con conflitti a id stabile e le scelte mio,
+  l'altro, tutti e due nella regia; un'immagine scelta dal docente non cade mai da sola; 29 test. Aperti:
+  LEZ-3, LEZ-5, LEZ-6 (impronta e test node:crypto = WebCrypto).`
+- **Righe di `docs/gaps.md` da chiudere**: LEZ-4.
+- **Decisione** (2026-11-22, «Lezioni: come si uniscono due versioni»): si unisce per id di slide e campo per
+  campo, con le note divise per riquadro (testo di studio, regia, parlato, domande, date, approfondimenti,
+  collegamenti, pagine). Un conflitto non ferma mai l'unione: `mergeDecks` restituisce sempre una
+  presentazione intera con la scelta prudente applicata (il testo del docente, `mine`; per le immagini del
+  docente le immagini delle due parti; una slide tolta da una parte e cambiata dall'altra resta) e l'elenco dei
+  conflitti da chiedere; le risposte si ripassano per id. «Tutti e due nella regia» per un testo tiene il mio
+  e mette quello dell'altra parte nella regia della slide, che il docente legge in Regia; per gli elenchi li
+  unisce; per i campi che non sono testo (mossa, minuti, scheda, pausa, gioco) e per i campi della
+  presentazione non c'è. L'identità di un'immagine è `source|ref`. L'ordine segue la parte che ha spostato le
+  slide. Il caso «una parte ha tolto un'immagine del docente» vale anche quando l'ha tolta il docente stesso
+  dalla sua parte: chi salva risponde «mio» e l'immagine va via, ma mai senza una domanda. Limite noto: se le
+  immagini vengono da una parte e il gioco dall'altra, gli indici del gioco possono puntare a un'altra
+  immagine (la proiezione li porta a `null` fuori misura); se serve, LEZ-3 lo segnala come controllo.

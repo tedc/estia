@@ -205,6 +205,23 @@ Un file scritto da un agente, con i soli campi che servono (il resto vale il suo
 }
 ```
 
+## Forma canonica, differenze e unione
+
+Due versioni della stessa presentazione si confrontano sulla **forma canonica** (`canonicalDeck`,
+`canonicalJson` in `packages/lesson-deck/src/merge.ts`): chiavi ordinate; `null`, assenti, `""`, `false`,
+`[]` e `{}` tolti dagli oggetti; `\r\n` scritto `\n`; dentro un elenco ogni elemento resta al suo posto.
+`deckId` e `basedOn` restano fuori: lo stesso contenuto ha la stessa forma da qualunque versione venga.
+L'impronta è lo SHA-256 di `canonicalJson`, calcolato dall'API (LEZ-6); il pacchetto non calcola hash.
+
+`mergeDecks(base, mine, theirs, choices)` unisce per id di slide e campo per campo (le note per riquadro:
+`notes.study`, `notes.private.direction`, …). Slide e campi diversi si uniscono da soli; lo stesso campo della
+stessa slide cambiato dalle due parti è un conflitto con le scelte «mio», «l’altro» e, per testi ed elenchi,
+«tutti e due nella regia» (gli elenchi si uniscono senza doppi; il testo dell'altra parte va nella regia della
+slide). Un'immagine con `pickedBy: "teacher"` non cade mai da sola: se una parte la toglie, è un conflitto, e
+finché il docente non sceglie restano le immagini delle due parti. Una slide tolta da una parte e cambiata
+dall'altra (o con un'immagine del docente) resta finché il docente non sceglie. Gli id dei conflitti sono
+stabili: `s3:notes.study`, `s3:slide`, `deck:title`, `deck:order`.
+
 ## Cambiare il formato
 
 Un campo facoltativo nuovo non cambia il formato (i lettori vecchi lo ignorano). Un cambio che un lettore
