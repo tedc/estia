@@ -15,9 +15,11 @@ import { todayInItaly } from '../common/access';
 
 // The sheet is of today: the timetable is written on today's weekday. «Vigilata da me» takes only
 // hours of today, so the fixture's year 2026/27 must hold today (else the suite is skipped).
+// On Sunday the sheet has no hours to cover, so the suite is skipped too (it failed every Sunday).
 const TODAY = todayInItaly();
 const IN_YEAR = TODAY >= '2026-09-15' && TODAY <= '2027-08-31';
 const WEEKDAY = isoWeekday(TODAY);
+const SCHOOL_DAY = WEEKDAY !== 7;
 
 type SheetHour = {
   teachingId: string;
@@ -34,7 +36,7 @@ type SheetHour = {
  * illness) in the 2nd hour, in the chemistry laboratory. 5ª A up the hill: Bianchi (absent) in the
  * 3rd. A collaboratrice in via Roma, one up the hill, a technical assistant.
  */
-describe.skipIf(!HAS_TEST_DATABASE || !IN_YEAR)(
+describe.skipIf(!HAS_TEST_DATABASE || !IN_YEAR || !SCHOOL_DAY)(
   'the day’s cover sheet of the ATA personnel',
   () => {
     let h: Harness;
