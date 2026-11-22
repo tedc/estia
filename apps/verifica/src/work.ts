@@ -1,9 +1,12 @@
 import {
+  ASSESSMENT_FILE,
   type CorrectedPaper,
+  type DrawerOrigin,
   emptyPaper,
   type GradeScale,
   type GradingGrid,
   parseCorrectedPaper,
+  parseDrawerOrigin,
   parseGrid,
   parsePaper,
   STARTING_LINEAR,
@@ -23,6 +26,11 @@ export interface AssessmentWork {
   /** The teacher's scale, used when no register says the school's. */
   scale: GradeScale;
   corrections: CorrectedPaper[];
+  /**
+   * The item of the teacher's drawer in the register this work came from, and the version it was
+   * based on (TOOL-48): a file saved elsewhere comes back to its item. Null for a new work.
+   */
+  drawer: DrawerOrigin | null;
 }
 
 export function emptyWork(seed = 1): AssessmentWork {
@@ -31,6 +39,7 @@ export function emptyWork(seed = 1): AssessmentWork {
     grid: { ...STARTING_LINEAR },
     scale: { ...STARTING_SCALE },
     corrections: [],
+    drawer: null,
   };
 }
 
@@ -60,27 +69,32 @@ export function parseWork(data: unknown): AssessmentWork | null {
   const paper = parsePaper(w.paper);
   const grid = parseGrid(w.grid);
   const scale = parseScale(w.scale);
-  if (!paper || !grid || !scale || !Array.isArray(w.corrections)) return null;
+  const drawer = parseDrawerOrigin(w.drawer);
+  if (!paper || !grid || !scale || drawer === 'invalid' || !Array.isArray(w.corrections))
+    return null;
   const corrections: CorrectedPaper[] = [];
   for (const c of w.corrections) {
     const parsed = parseCorrectedPaper(c);
     if (!parsed) return null;
     corrections.push(parsed);
   }
-  return { paper, grid, scale, corrections };
+  return { paper, grid, scale, corrections, drawer };
 }
 
 /**
- * Version 1 (TOOL-0) had only a title: it becomes the title of an empty paper. A fresh seed is
- * not needed: the paper has no exercises yet.
+ * Version 1 (TOOL-0) had only a title: it becomes the title of an empty paper (in version 2). A
+ * fresh seed is not needed: the paper has no exercises yet. Version 2 had no drawer item: version
+ * 3 says none (TOOL-48).
  */
 export function migrateWork(data: unknown, fromVersion: number): unknown {
+  if (fromVersion === 2)
+    return data && typeof data === 'object' ? { ...(data as object), drawer: null } : data;
   if (fromVersion === 1) {
     const title =
       data && typeof data === 'object' && typeof (data as { title?: unknown }).title === 'string'
         ? (data as { title: string }).title
         : '';
-    const work = emptyWork();
+    const { drawer: _none, ...work } = emptyWork();
     work.paper.header.title = title.slice(0, 200);
     return work;
   }
@@ -88,8 +102,8 @@ export function migrateWork(data: unknown, fromVersion: number): unknown {
 }
 
 export const assessmentFile: DocumentSpec<AssessmentWork> = {
-  tool: 'assessment',
-  version: 2,
+  tool: ASSESSMENT_FILE.tool,
+  version: ASSESSMENT_FILE.version,
   empty: () => emptyWork(Math.floor(Math.random() * 2 ** 31)),
   parse: parseWork,
   migrate: migrateWork,

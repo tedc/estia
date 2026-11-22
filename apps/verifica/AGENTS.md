@@ -9,7 +9,7 @@ per DSA) come riferimento visivo: il codice è nuovo. Le regole della prova stan
 | Percorso                            | Che cosa                                                                                   |
 |-------------------------------------|--------------------------------------------------------------------------------------------|
 | `src/tool.ts`                       | nome, permessi (`TOOL_SCOPES.assessment`), configurazione della build                      |
-| `src/work.ts`                       | il file `estia-tool` versione 2 (prova, griglia, scala, elaborati) e la migrazione dalla 1 |
+| `src/work.ts`                       | il file `estia-tool` versione 3 (prova, griglia, scala, elaborati, `drawer` di TOOL-48), migrazioni dalla 1 e dalla 2 |
 | `src/scoring.ts`                    | ogni elaborato con punti e voto proposto                                                   |
 | `src/register-gateway.ts`           | il registro da fuori (`/client/…`, proposte) e da dentro (sessione, voti)                  |
 | `src/app/workspace.tsx`             | «Componi» (foglio e pannello, fila, semplificata, soluzioni, stampa) e «Correggi»          |

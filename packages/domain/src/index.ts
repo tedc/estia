@@ -30,6 +30,7 @@ export * from './discipline-paper';
 export * from './document-sources';
 export * from './document-templates';
 export * from './documents';
+export * from './drawer';
 export * from './extra-hours';
 export * from './family-requests';
 export * from './files';

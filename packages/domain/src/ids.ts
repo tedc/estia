@@ -196,6 +196,10 @@ export const ID_PREFIXES = {
   deliveryPaperRecord: 'dlp',
   schoolLevelRules: 'slr',
   gradeJudgement: 'gjd',
+  // The teacher's drawer (TOOL-48): an item, its versions, the version given as an assessment's paper.
+  drawerItem: 'dwi',
+  drawerVersion: 'dwv',
+  drawerGivenPaper: 'dwg',
 } as const;
 
 export type IdEntity = keyof typeof ID_PREFIXES;

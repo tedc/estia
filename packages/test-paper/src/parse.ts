@@ -3,6 +3,7 @@ import { GRADE_STEPS, type GradingGrid } from './grading';
 import {
   ANSWER_SPACES,
   DEFAULT_LAYOUT,
+  type DrawerOrigin,
   EXERCISE_KINDS,
   type Exercise,
   type PaperHeader,
@@ -264,4 +265,15 @@ export function parseCorrectedPaper(v: unknown): CorrectedPaper | null {
     manualPoints[k] = points;
   }
   return { id: pid, number, row, simplified, answers, manualPoints };
+}
+
+/** The drawer item of a file (`DrawerOrigin`): null when none, `invalid` when it is not one. */
+export function parseDrawerOrigin(v: unknown): DrawerOrigin | null | 'invalid' {
+  if (v === null || v === undefined) return null;
+  if (!isObj(v)) return 'invalid';
+  const itemId =
+    typeof v.itemId === 'string' && /^dwi_[0-9a-hjkmnp-tv-z]{20}$/.test(v.itemId) ? v.itemId : null;
+  const basedOn = typeof v.basedOn === 'number' && Number.isInteger(v.basedOn) ? v.basedOn : 0;
+  if (!itemId || basedOn < 1) return 'invalid';
+  return { itemId, basedOn };
 }

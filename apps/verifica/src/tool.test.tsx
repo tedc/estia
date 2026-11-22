@@ -61,7 +61,7 @@ describe('the file of the work', () => {
     const work = { ...emptyWork(7), paper: samplePaper(), corrections: sampleCorrections() };
     const text = serializeDocument(wrapDocument(assessmentFile, work));
     const read = readDocument(assessmentFile, text);
-    expect(read).toMatchObject({ ok: true, migrated: false, document: { version: 2 } });
+    expect(read).toMatchObject({ ok: true, migrated: false, document: { version: 3 } });
     if (read.ok) expect(read.document.data).toEqual(work);
     expect(text).not.toMatch(/givenName|familyName|studentId/);
   });
@@ -77,6 +77,34 @@ describe('the file of the work', () => {
     const read = readDocument(assessmentFile, old);
     expect(read).toMatchObject({ ok: true, migrated: true });
     if (read.ok) expect(read.document.data.paper.header.title).toBe('Verifica sul Rinascimento');
+  });
+
+  it('opens a file of the second version, with no drawer item', () => {
+    const work = { ...emptyWork(7), paper: samplePaper() };
+    const { drawer: _drawer, ...second } = work;
+    const old = JSON.stringify({
+      format: 'estia-tool',
+      tool: 'assessment',
+      version: 2,
+      savedAt: '2026-11-20T10:00:00.000Z',
+      data: second,
+    });
+    const read = readDocument(assessmentFile, old);
+    expect(read).toMatchObject({ ok: true, migrated: true });
+    if (read.ok) expect(read.document.data).toEqual({ ...work, drawer: null });
+  });
+
+  it('keeps the drawer item and the version the work came from (TOOL-48)', () => {
+    const drawer = { itemId: 'dwi_0123456789abcdefghjk', basedOn: 2 };
+    const work = { ...emptyWork(7), paper: samplePaper(), drawer };
+    const read = readDocument(
+      assessmentFile,
+      serializeDocument(wrapDocument(assessmentFile, work)),
+    );
+    expect(read).toMatchObject({ ok: true, document: { data: { drawer } } });
+    const wrong = { ...work, drawer: { itemId: 'stu_0123456789abcdefghjk', basedOn: 2 } };
+    const text = serializeDocument(wrapDocument(assessmentFile, wrong));
+    expect(readDocument(assessmentFile, text)).toMatchObject({ ok: false, reason: 'invalid' });
   });
 
   it('refuses a damaged test', () => {

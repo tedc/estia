@@ -94,6 +94,8 @@ import { DocumentTemplatesController } from './document-templates/document-templ
 import { DocumentTemplatesService } from './document-templates/document-templates.service';
 import { DocumentsController } from './documents/documents.controller';
 import { DocumentsService } from './documents/documents.service';
+import { DrawerController } from './drawer/drawer.controller';
+import { DrawerService } from './drawer/drawer.service';
 import { FamiliesController } from './families/families.controller';
 import { FamiliesService } from './families/families.service';
 import { FamilyRequestsController } from './family-requests/family-requests.controller';
@@ -304,6 +306,7 @@ export class AppModule implements OnApplicationShutdown {
         DeliveryCampaignsController,
         DocumentsController,
         DocumentTemplatesController,
+        DrawerController,
         DocumentSourcesController,
         BodiesController,
         MeetingConnectionsController,
@@ -431,6 +434,7 @@ export class AppModule implements OnApplicationShutdown {
         DeliveryCampaignsService,
         DocumentsService,
         DocumentTemplatesService,
+        DrawerService,
         DocumentSourcesService,
         BodiesService,
         MeetingConnectionsService,

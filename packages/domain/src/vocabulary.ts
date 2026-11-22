@@ -1139,3 +1139,11 @@ export type LevelClosure = (typeof LEVEL_CLOSURES)[number];
  */
 export const FAMILY_JUDGEMENT_VISIBILITIES = ['all', 'chosen', 'none'] as const;
 export type FamilyJudgementVisibility = (typeof FAMILY_JUDGEMENT_VISIBILITIES)[number];
+
+/**
+ * The genres of the teacher's drawer (TOOL-48, decision «Il cassetto del docente» of 21/11/2026):
+ * a test paper of «Verifica», a lesson deck of «Lezioni» (LEZ-6), the teacher's notes on teaching
+ * (TOOL-56, never about a student), a concept map (LEZ-40). Add at the end, never rename.
+ */
+export const DRAWER_GENRES = ['test_paper', 'lesson_deck', 'note', 'concept_map'] as const;
+export type DrawerGenre = (typeof DRAWER_GENRES)[number];
