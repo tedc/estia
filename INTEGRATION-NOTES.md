@@ -281,3 +281,54 @@ questo ramo: da segnalare in `docs/known-issues.md`.
   piccolo corregge meglio un punto preciso. Gli agenti non caricano e non fanno commit: il file lo carica il
   docente (unione per `deckId` e `basedOn`). `apps/lezioni` nasce prima di LEZ-7 come pacchetto minimo, per
   tenere lo script dove la scheda lo vuole.
+
+## Review avversaria di LEZ-1, LEZ-2, LEZ-3, LEZ-4, LEZ-5, LEZ-14 (22/11)
+
+Ho riletto ogni punto di «Fatto quando» sul codice e sui test. Sono fatti tutti, tranne il test dell'API
+«node:crypto = WebCrypto» di LEZ-4 punto 1, che va con LEZ-6 perché l'API dell'impronta non esiste ancora. Ho
+controllato anche le regole d'oro: niente tabelle né RLS (non ci sono dati di scuola), nessun prefisso di id,
+enumerati `as const` aperti, nessuna scelta di scuola nei preset (niente Firenze, libro adottato o materie),
+note mai nella proiezione (zod `strict()`). Ho provato `lesson-deck-is-pure` con un import `node:fs` messo
+apposta: `pnpm layers` lo ferma.
+
+**Corretti** (ognuno con un test che fallisce senza la correzione):
+
+- `c4db63bb` **LEZ-5**: `reducePresenter`. Una modifica dal vivo *prima* della slide in corso (una slide
+  aggiunta o nascosta) cambiava l'indice e azzerava zoom e carte scoperte della stessa slide. Ora la stessa
+  slide spostata tiene zoom e gioco. Lo zoom torna a 0 solo se supera le immagini rimaste. Test: «an edit
+  before its slide keeps the zoom and the cards turned».
+- `4844fb19` **LEZ-14**: `check-deck --preset storia_arte` (un errore di battitura) controllava in silenzio
+  con `generic` e usciva con 0. Ora esce con 2 e dice i preset che conosce. Anche l'uso li elenca da
+  `PRESETS`. Test in `apps/lezioni/scripts/check-deck.test.ts`.
+- `93ddbf8d` **LEZ-1** punto 4: l'esempio di `docs/formats/lezioni.md` e `sampleDeck()` avevano
+  un'immagine `licence: own` con `pickedBy: teacher`. La scheda chiede «nessuna immagine o solo in pubblico
+  dominio», e `lezione-scrivi` usa l'esempio come modello di forma ma vieta `pickedBy: teacher`. Ora
+  l'immagine è `public_domain` con `basis: licence`, `origin: web`, autore inventato e `pickedBy: null`.
+
+**Lasciati aperti** (non sono difetti di queste schede, ma vanno detti):
+
+- **Campi della scheda non proiettati.** `projectSlide` manda al muro tutti i campi della scheda, anche
+  quelli che il modello segna `projected: false` (solo Regia e dispensa). Non sono note, ma il muro non
+  dovrebbe disegnarli. Serve che LEZ-8/LEZ-10 li tolgano con il modello, oppure un parametro `templates`
+  facoltativo di `projectDeck` per `wall`. La scelta è dell'umano o di LEZ-10.
+- **La pausa sul muro porta la risposta.** La pausa proiettata ha `answer` e `correct`. arthistory fa lo
+  stesso: la risposta si accende alla seconda pressione. La proiezione (LEZ-10) deve mostrarla solo quando la
+  Regia la svela, e LEZ-5 non ha ancora uno stato «risposta svelata» della pausa. Va aggiunto con la
+  proiezione delle pause.
+- **Didascalia rinviata e testo alternativo.** Con `deferCaption` l'immagine arriva al muro senza
+  didascalia, che è anche il suo testo alternativo. La proiezione deve dare un nome neutro («Immagine 1»)
+  per WCAG 1.1.1.
+- **Minore.** `card_photos_few` legge `photos.byValue[value]` senza `Object.hasOwn`: un valore come
+  «constructor» leggerebbe il prototipo. Non dà un avviso sbagliato, perché il confronto è falso, ma è da
+  pulire.
+- **Per LEZ-10.** arthistory usa 18 px per l'etichetta della pausa con la risposta accesa. Nel registro
+  il minimo è 22 px.
+
+**Controlli**: `TURBO_FORCE=true pnpm check` con exit 0 prima dei commit, e il pre-commit li ha
+rilanciati su ognuno. Test: lesson-deck 139 (prima 138), lezioni 15 (prima 14). Nessun e2e toccato:
+queste schede non hanno schermate.
+
+**Riga del diario in più**: `22/11 · Review LEZ-1…5, LEZ-14: tre correzioni (la Regia tiene zoom e carte
+se si modifica prima della slide; check-deck rifiuta un preset sconosciuto; l'esempio del formato usa
+un'immagine in pubblico dominio); aperti: campi della scheda non proiettati, risposta della pausa da svelare,
+testo alternativo con didascalia rinviata (LEZ-10).`
