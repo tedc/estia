@@ -22,6 +22,7 @@ COPY apps/web/package.json apps/web/
 COPY apps/verifica/package.json apps/verifica/
 COPY apps/supplenze/package.json apps/supplenze/
 COPY apps/orario/package.json apps/orario/
+COPY apps/lezioni/package.json apps/lezioni/
 COPY packages/domain/package.json packages/domain/
 COPY packages/contracts/package.json packages/contracts/
 COPY packages/db/package.json packages/db/

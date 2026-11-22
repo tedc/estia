@@ -234,3 +234,50 @@ questo ramo: da segnalare in `docs/known-issues.md`.
   un docente: la «voce da manuale» di arthistory (imperativi, istruzioni d'aula, accenti con l'apostrofo, misure
   in lettere) e lo schema per artista con le opere in ordine di data; restano possibili come codici nuovi.
   La serie delle mosse passive generalizza i «tre espongo di fila» di arthistory a tutte le mosse passive.
+
+## LEZ-14: il controllo da riga di comando e i comandi per gli agenti
+
+- **Che cosa**: `pnpm --filter @registro/lezioni check-deck file.json [altri] [--preset id]` legge uno o più
+  file (percorsi dalla cartella in cui è scritto il comando, `INIT_CWD`), stampa per ogni file una riga di
+  testa (✓/✗, slide, minuti, errori, avvisi) e i risultati di `checkFile` di LEZ-3 con la **riga del file**:
+  ERRORE per `needed_to_publish` e file rotto, AVVISO per i consigli, prima gli errori; esce con 1 solo sugli
+  errori (2 se chiamato male, 1 anche per un file che non si apre). La riga di un errore di sintassi viene da
+  un lettore JSON proprio (`jsonLines`, che dà anche la riga di ogni chiave per percorso, con i percorsi dei
+  messaggi del lettore: `slides[1].images[0].basis`); un campo assente punta alla riga della sua slide. Due
+  comandi nuovi per gli agenti: `lezione-scrivi` (dato argomento, materia e anno scrive il file seguendo
+  `docs/formats/lezioni.md` e ripete il controllo finché non ci sono ERRORE; niente caricamento, niente
+  commit) e `lezione-valida` (corregge solo le righe ERRORE, senza riscrivere né riordinare, senza inventare
+  licenze o basi).
+- **Scelta fuori scheda**: `apps/lezioni` non esisteva (la crea LEZ-7). La scheda chiede lo script lì, quindi
+  `apps/lezioni` nasce ora come pacchetto minimo (`@registro/lezioni`: package.json, tsconfig, vitest,
+  AGENTS.md e il link CLAUDE.md) senza Next; LEZ-7 ci aggiunge l'app sul modello di `apps/orario`
+  (dipendenze, next.config, le pagine, e2e). La logica sta in `apps/lezioni/src/check-deck.ts` (niente
+  `node:`, gira anche nel browser per l'editor, ed è sotto `pnpm layers`); `apps/lezioni/scripts/check-deck.ts`
+  legge solo i file. Scrive con
+  `process.stdout.write` come gli altri script, senza toccare `biome.json`.
+- **File**: `apps/lezioni/` (nuovo: package.json, tsconfig.json, vitest.config.mts, AGENTS.md, CLAUDE.md,
+  src/check-deck.ts, src/check-deck.test.ts, scripts/check-deck.ts, scripts/check-deck.test.ts);
+  `.opencode/commands/lezione-scrivi.md` e `.opencode/commands/lezione-valida.md` (nuovi);
+  `.dependency-cruiser.cjs` (`lezioni` nelle regole `tools-only-through-api` e `tools-stand-apart`, e
+  nell'intestazione); `docker/api/Dockerfile` e `docker/web/Dockerfile` (il manifest); `pnpm-lock.yaml`;
+  `docs/architecture.md` (tabella dei livelli e «Lezioni»); `AGENTS.md` (mappa e comandi del §8);
+  `docs/formats/lezioni.md` (sezione «Il controllo da riga di comando: check-deck»).
+- **Test**: 14 in `apps/lezioni`: `jsonLines` (righe di chiavi ed elementi con i percorsi del lettore, riga
+  dell'errore di sintassi anche a file troncato, escape, numeri e letterali); `checkDeckText` (file giusto
+  esce con 0 e gli avvisi non contano; JSON rotto esce con 1 e dice la riga; campo del tipo sbagliato con la
+  sua riga; immagine senza base è ERRORE con la riga del campo; campo assente punta alla slide; errori prima
+  degli avvisi e `--preset`; formato più nuovo); il comando vero lanciato con `node --import tsx` (giusto → 0,
+  con un errore di formato → 1 e «riga 4», file mancante, uso senza file → 2, `--preset`).
+- **Riga del diario**: `22/11 · LEZ-14: apps/lezioni nasce con il solo check-deck (pnpm --filter
+  @registro/lezioni check-deck file.json): ERRORE e AVVISO di checkDeck con la riga del file, esce con 1 solo
+  sugli errori; comandi lezione-scrivi e lezione-valida in .opencode/commands; 14 test. Aperti: LEZ-7 (l'app
+  in apps/lezioni), LEZ-15 (le bozze di arthistory, che check-deck non legge).`
+- **Righe di `docs/gaps.md` da chiudere**: LEZ-14.
+- **Decisione** (2026-11-22, «Lezioni: check-deck, il cancello degli agenti»): il controllo deterministico
+  dei file è `check-deck` in `apps/lezioni`, sopra `checkFile` del pacchetto puro: ERRORE solo per ciò che
+  ferma la pubblicazione (file rotto, base legale e licenza delle immagini), AVVISO per i consigli, uscita 1
+  solo sugli ERRORE, così un modello debole scrive una lezione meno brillante ma non formalmente sbagliata e
+  non è spinto a riscrivere per togliere un consiglio. Ogni riga porta la riga del file, perché un modello
+  piccolo corregge meglio un punto preciso. Gli agenti non caricano e non fanno commit: il file lo carica il
+  docente (unione per `deckId` e `basedOn`). `apps/lezioni` nasce prima di LEZ-7 come pacchetto minimo, per
+  tenere lo script dove la scheda lo vuole.

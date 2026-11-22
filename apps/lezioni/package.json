@@ -1,0 +1,20 @@
+{
+  "name": "@registro/lezioni",
+  "version": "0.0.0",
+  "private": true,
+  "license": "AGPL-3.0-or-later",
+  "description": "Lezioni: the tool for slide lessons of Estia. Today the command line check of a presentation file for teachers and agents (LEZ-14); the app comes with LEZ-7.",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "check-deck": "tsx scripts/check-deck.ts"
+  },
+  "dependencies": {
+    "@registro/lesson-deck": "workspace:*"
+  },
+  "devDependencies": {
+    "tsx": "4.23.15",
+    "vitest": "5.0.5"
+  }
+}

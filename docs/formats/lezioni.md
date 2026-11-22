@@ -273,6 +273,30 @@ attiva), misure per `kind` (slide e minuti, ordine e conteggi delle sezioni), li
 materie», consigli spenti (`checks`) e regole personali (`personal`). Un `kind` sconosciuto si misura come
 `lesson`.
 
+## Il controllo da riga di comando: check-deck
+
+Chi scrive un file fuori dallo strumento (a mano o con un agente) lo controlla così, dalla radice del
+repository:
+
+```sh
+pnpm --filter @registro/lezioni check-deck lezione.json [altra.json …] [--preset storia-arte]
+```
+
+Il preset è quello del campo `preset` del file, o quello di `--preset`. Per ogni file una riga di testa
+(`✓` o `✗`, slide, minuti, errori, avvisi) e una riga per rilievo, prima gli errori:
+
+```text
+✗ lezione.json · 2 slide, 14′ · 1 errore · 2 avvisi
+   ERRORE  riga 78 · slide s2 · images[0].basis · image_basis_missing · Slide 2 «Quattro passaggi»: …
+   AVVISO  riga 13 · slides · deck_minutes · La lezione dura 14 minuti, per questo tipo ne servono da 30 a 55.
+```
+
+**ERRORE** è un file rotto o ciò che serve per pubblicare (`needed_to_publish`); **AVVISO** è un consiglio. La
+riga è quella del campo nel file, o della sua slide se il campo manca. Il comando esce con 1 solo se c'è un
+ERRORE (con 2 se è chiamato male). Gli agenti lo usano con due comandi: `.opencode/commands/lezione-scrivi.md`
+(scrivere una lezione finché non ci sono ERRORE) e `.opencode/commands/lezione-valida.md` (correggere solo gli
+ERRORE, senza riscrivere né riordinare).
+
 ## Forma canonica, differenze e unione
 
 Due versioni della stessa presentazione si confrontano sulla **forma canonica** (`canonicalDeck`,

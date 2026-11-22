@@ -37,12 +37,13 @@ apps/
   verifica/     L2  strumenti a sé, siti statici collegabili al registro (PRV-2): compositore
   supplenze/        delle verifiche, cruscotto delle supplenze, generatore dell'orario;
   orario/           `apps/orario` è il modello (docs/architecture.md › Strumenti separati)
+  lezioni/      L2  «Lezioni»: per ora il controllo check-deck dei file di presentazione (LEZ-14)
 packages/
   domain/       L0  regole pure (voti, medie, id): solo built-in di Node
   contracts/    L0  schemi zod delle richieste/risposte API: solo zod
   client/       L0  client TypeScript generato dall'OpenAPI (`/docs-json`): solo fetch
   test-paper/   L0  regole di una prova (punti, voto, fila B, semplificata, formule): niente dipendenze
-  lesson-deck/  L0  regole di una presentazione di «Lezioni» (modello, file v1, proiezione): niente dipendenze
+  lesson-deck/  L0  regole di una presentazione di «Lezioni» (file v1, controlli, proiezione): niente dipendenze
   db/           L1  Drizzle + Postgres: schema, migrazioni SQL, RLS, withTenant()
   ui/           L1  controlli e blocchi accessibili (React Aria) della web e degli strumenti
   tool-kit/     L1  base degli strumenti: collegamento PKCE, salvataggio browser/file/Drive
@@ -150,6 +151,7 @@ L'umano prosegue spesso con OpenCode e modelli gratuiti, con poco contesto. Quin
   `/rivedi`, difficile per un modello forte, umano); una scheda nuova segue la stessa forma;
 - una ricetta che si ripete diventa un comando in `.opencode/commands/` (`.claude/commands` è un
   link): `prendi-compito`, `rivedi`, `modulo-api`, `nuova-schermata`, `nuova-tabella`, `nuovo-strumento`, `check`, `handoff`;
+  per «Lezioni» `lezione-scrivi` e `lezione-valida`;
 - niente funzioni riservate a un solo strumento: ogni `CLAUDE.md` è un link al suo `AGENTS.md`,
   `opencode.json` carica `memory/current-task.md`;
 - l'umano lavora «come un treno»: l'agente porta a termine tutti i passi da solo e si ferma solo

@@ -10,8 +10,8 @@
  *   L1 tool-kit              ui, client, contracts: what every tool shares (connect, save, frame)
  *   L2 api                   domain, contracts, db
  *   L2 web                   contracts, ui: it talks to the API, never to the database
- *   L2 verifica, supplenze,  contracts, ui, tool-kit, client, domain, test-paper: a static site each, which
- *      orario               reaches the register only through its API (`/client/…`)
+ *   L2 verifica, supplenze,  contracts, ui, tool-kit, client, domain, test-paper, lesson-deck: a static site
+ *      orario, lezioni      each, which reaches the register only through its API (`/client/…`)
  * Run with `pnpm layers`; CI fails on any violation.
  */
 module.exports = {
@@ -107,7 +107,7 @@ module.exports = {
       name: 'tools-only-through-api',
       comment: 'A tool is a site of its own: the register only through its API, no other app.',
       severity: 'error',
-      from: { path: '^apps/(verifica|supplenze|orario)/' },
+      from: { path: '^apps/(verifica|supplenze|orario|lezioni)/' },
       to: {
         path: ['^packages/db', '^apps/(api|web)/', 'node_modules/(pg|drizzle-orm)/'],
       },
@@ -116,8 +116,8 @@ module.exports = {
       name: 'tools-stand-apart',
       comment: 'Each tool publishes alone: what two tools share goes in tool-kit or ui.',
       severity: 'error',
-      from: { path: '^apps/(verifica|supplenze|orario)/' },
-      to: { path: '^apps/(verifica|supplenze|orario)/', pathNot: '^apps/$1/' },
+      from: { path: '^apps/(verifica|supplenze|orario|lezioni)/' },
+      to: { path: '^apps/(verifica|supplenze|orario|lezioni)/', pathNot: '^apps/$1/' },
     },
     {
       name: 'web-only-through-api',
