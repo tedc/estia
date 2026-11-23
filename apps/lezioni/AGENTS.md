@@ -3,9 +3,9 @@
 Lo strumento delle lezioni a slide (piano `docs/plans/2026-11-21-lezioni.md`), un sito statico sul modello di
 `apps/orario` (`.opencode/commands/nuovo-strumento.md`, `packages/ui`, la cornice di `packages/tool-kit`). Oggi
 ha il **controllo da riga di comando** dei file (LEZ-14), la **tela della proiezione** con i tre temi,
-l'anteprima e la pagina della proiezione (LEZ-8). La Regia (LEZ-9, LEZ-10), l'editor (LEZ-11) e il salvataggio
-nel cassetto del registro (LEZ-7) arrivano dopo. Le regole stanno tutte in `packages/lesson-deck`: qui si
-legge, si chiama e si disegna.
+l'anteprima e la pagina della proiezione (LEZ-8), la **Regia** con il gobbo e i suoi comandi (LEZ-9,
+LEZ-10). L'editor (LEZ-11) e il salvataggio nel cassetto del registro (LEZ-7) arrivano dopo. Le regole stanno
+tutte in `packages/lesson-deck`: qui si legge, si chiama e si disegna.
 
 | Percorso                             | Che cosa                                                                                   |
 |--------------------------------------|--------------------------------------------------------------------------------------------|
@@ -21,9 +21,18 @@ legge, si chiama e si disegna.
 | `src/components/projected-slide.tsx` | la slide sul muro: con e senza immagine, zoom, pausa (risposta solo se svelata)            |
 | `src/components/scaled-canvas.tsx`   | la tela scalata con una sola trasformazione; `slide-thumbnail` è la miniatura              |
 | `src/components/projector.tsx`       | la finestra sul muro: battito, «in attesa della Regia», F, i comandi che chiedono          |
+| `src/regia/gobbo.ts`                 | `gobboPanels`: i riquadri del gobbo, ordine e nomi di arthistory, solo quelli pieni        |
+| `src/regia/markdown.ts`              | il Markdown leggero del testo di studio (grassetto, corsivo, elenchi, note): mai HTML      |
+| `src/regia/clock.ts`                 | i tempi della slide e della lezione, «+2′ oltre», l'avviso detto una volta                 |
+| `src/regia/keys.ts`                  | `REGIA_KEYS`: i tasti della Regia (la stessa tabella dell'aiuto), spegnibili               |
+| `src/regia/room.ts`                  | A−/A+ salvato per aula nel browser                                                         |
+| `src/regia/open-projection.ts`       | «Apri proiezione»: 1280×720, l'altro schermo con la Window Management API se c'è           |
+| `src/components/regia.tsx`           | la Regia: Sul muro adesso, Poi, gobbo, Nero, Solo slide, striscia, tempi, canale           |
+| `src/components/gobbo.tsx`           | i riquadri disegnati; `light-markdown.tsx` il testo di studio                              |
 | `src/demo.ts`                        | la presentazione inventata dell'anteprima e dei test (disegni SVG in pubblico dominio)     |
-| `src/app/`                           | `/` anteprima della tela, `/proiezione/?c=<canale>`, `/aiuto/`, `/privacy/`                |
+| `src/app/`                           | `/` anteprima, `/regia/?c=`, `/proiezione/?c=<canale>`, `/aiuto/`, `/privacy/`             |
 | `e2e/projection.alone.ts`            | da solo: anteprima, attesa, tasti col fuoco, pausa, sforamento (axe nei tre temi)          |
+| `e2e/regia.alone.ts`                 | da solo: gobbo, muro guidato, tasti col fuoco e spegnibili, tempi, Solo slide, aula (axe)  |
 
 ## Comandi
 
@@ -52,5 +61,9 @@ agenti che lo usano: `.opencode/commands/lezione-scrivi.md` e `.opencode/command
   slide si segna «troppo lunga» (in parole, non solo col colore); con il testo ingrandito scorre.
 - **I colori del muro solo da `themes.ts`**, misurati da `themes.test.ts` (testo 4,5:1, segni 3:1); il colore
   `mark` (l'arancio sulla lavagna) mai come `color` di un testo.
-- **I tasti** agiscono solo mentre la proiezione ha il fuoco, mai in un campo o in un dialogo; quelli di un
-  carattere si spengono (WCAG 2.1.4) e ogni tasto ha la sua riga in `WALL_KEYS`, che è anche l'aiuto.
+- **Il gobbo**: l'ordine e i nomi dei riquadri (`GOBBO_ORDER`) fanno parte di ciò che funziona in arthistory;
+  si aggiunge un riquadro al suo posto, non si riordina. Gli indirizzi si aprono solo se sono del web
+  (`safeHref`).
+- **I tasti** agiscono solo mentre la proiezione (o la Regia) ha il fuoco, mai in un campo o in un dialogo;
+  quelli di un carattere si spengono (WCAG 2.1.4) e ogni tasto ha la sua riga in `WALL_KEYS` (o
+  `REGIA_KEYS`), che è anche l'aiuto. Nella Regia P apre la proiezione (come in arthistory), D gira la pausa.

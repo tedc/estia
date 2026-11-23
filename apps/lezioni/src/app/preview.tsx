@@ -1,6 +1,6 @@
 'use client';
 
-import { ToolFrame } from '@registro/tool-kit/react';
+import { ToolFrame, toolHref, useTool } from '@registro/tool-kit/react';
 import { Segmented } from '@registro/ui/blocks';
 import { useMemo, useState } from 'react';
 import { LESSON_THEMES, type LessonTheme, THEMES } from '../canvas/themes';
@@ -16,12 +16,18 @@ import { demoDeck } from '../demo';
 export function Preview() {
   const deck = useMemo(() => wallDeck(demoDeck()), []);
   const [theme, setTheme] = useState<LessonTheme>('lavagna');
+  const tool = useTool();
   return (
     <ToolFrame current="tool">
       <h1 className="tool-title">Anteprima della tela</h1>
       <p className="muted">
         «{deck.title}», una lezione inventata: ogni miniatura è la tela del muro (1280×720)
-        rimpicciolita. La Regia e l’editor arrivano con le prossime schede.
+        rimpicciolita. L’editor arriva con le prossime schede.
+      </p>
+      <p>
+        <a className="btn accent" href={toolHref(tool, '/regia/')}>
+          Apri la Regia con questa lezione
+        </a>
       </p>
       <Segmented
         label="Tema della proiezione"

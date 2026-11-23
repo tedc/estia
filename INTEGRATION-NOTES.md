@@ -404,3 +404,73 @@ testo alternativo con didascalia rinviata (LEZ-10).`
   come parametro perché li possa scegliere la scuola; sotto il minimo non si scende mai, si avvisa. Il muro
   riceve la proiezione con i soli campi proiettati delle schede. La pausa ha tre fasi nello stato della Regia
   e il muro non può svelarla; un tasto P della Regia (LEZ-10) la farà girare.
+
+## LEZ-9 e LEZ-10: la Regia, il gobbo e i suoi comandi (23/11)
+
+- **Che cosa**: la pagina `/regia/` di `apps/lezioni` (`?c=<canale>` per nominare il canale, altrimenti uno
+  suo a caso), aperta con la lezione inventata `demoDeck` o con «Apri un file…» (un file `.json` di «Lezioni»
+  letto con `fromFile`), finché il cassetto (LEZ-7) non dà quella del docente. Dall'anteprima `/` c'è il
+  bottone «Apri la Regia con questa lezione».
+- **LEZ-9** (`apps/lezioni/src/regia/gobbo.ts`, `apps/lezioni/src/components/gobbo.tsx`, `apps/lezioni/src/components/regia.tsx`):
+  1. Colonna sinistra «Sul muro adesso» (la `SlideThumbnail` vera, larga quanto la colonna; un clic
+     sull'immagine fa lo zoom sul muro; «Schermo nero» scritto sopra quando c'è) e «Poi» con miniatura, mossa e
+     minuti; sull'ultima slide «Ultima slide: chiudi richiamando il filo rosso.», il filo rosso e «Prima di
+     congedarli:» con i compiti.
+  2. Colonna destra «Gobbo · solo per te»: `gobboPanels` dà i riquadri in `GOBBO_ORDER` (mossa e
+     suggerimento, Testo/Parlato, testo di studio, In aula, Il guizzo, Sul libro, Altre materie, «Lettura della
+     scheda: <modello>» con i livelli di lettura e poi gli altri campi non proiettati, Date, Approfondimenti, Da
+     far esplorare, Collegamenti, «Pausa N · a scelta · <competenza>» con l'opzione giusta scritta «giusta» e la
+     risposta, Se te lo chiedono), solo quelli pieni. Le risorse si aprono in una nuova finestra, detto anche a
+     voce; solo indirizzi `http(s)` (`safeHref`: un `javascript:` di un file resta testo).
+  3. Markdown leggero (`apps/lezioni/src/regia/markdown.ts`: grassetto, corsivo, elenchi, paragrafo-nota) reso come testo, mai
+     HTML. Regia a 18 px di base, testo di studio a 22 px.
+- **LEZ-10** (`apps/lezioni/src/regia/clock.ts`, `apps/lezioni/src/regia/keys.ts`, `apps/lezioni/src/regia/room.ts`, `apps/lezioni/src/regia/open-projection.ts`):
+  1. Tempo della slide `mm:ss / N′` (riparte a ogni visita della slide) e della lezione (scritto «parte alla
+     prima azione» finché non si fa la prima: un tasto, un clic, «Apri proiezione», una richiesta del muro),
+     con «+2′ oltre» scritto; `aria-live` dice «Tempo della slide finito: previsti 3′.» una volta per visita.
+  2. Nero (B, `aria-pressed`), Solo slide (S: la Regia diventa la tela pulita con Indietro, Avanti, «Torna alla
+     Regia (S)»; Esc chiude prima lo zoom, poi Solo slide), A−/A+ salvato per l'aula scritta nel campo «Aula»
+     (`localStorage`, una chiave per aula), zoom «Zoom (I): la slide intera / l'immagine / il dettaglio N» con la
+     didascalia da museo della tela, la striscia delle slide (`aria-current="step"`, riempita e in grassetto; la
+     mossa attiva con ▴ e «mossa attiva» nel nome).
+  3. `REGIA_KEYS` è la tabella unica (dialogo «Tasti della Regia» e `/aiuto/`); i tasti agiscono solo sul
+     `<main>` della Regia, mai in un campo o in un dialogo (`keyBelongsToTarget` della proiezione); con il fuoco
+     sulle note del gobbo ↑ ↓ le scorrono, ← → cambiano sempre slide. Spegnibili quelli di un carattere, la
+     stessa scelta della proiezione (`estia-lezioni:tasti-singoli`).
+  4. Ogni comando ha un nome scritto; `aria-live` dice «Slide 2 di 4: titolo» (con nero, domanda, risposta
+     svelata); il fuoco torna sulla Regia quando il controllo che lo aveva sparisce (zoom, Solo slide) e i
+     dialoghi lo rendono a chi li ha aperti.
+  5. «Apri proiezione (P)» apre `/proiezione/?c=<canale>` 1280×720; con la Window Management API
+     (`getScreenDetails`) va sull'altro schermo; se è già aperta la porta avanti («Porta avanti la proiezione»).
+     «Proiettore collegato / spento» dal battito, scritto e con un pallino pieno o vuoto.
+- **Scelte da far vedere all'umano**:
+  - **P apre la proiezione, D gira la pausa.** La scheda LEZ-10 elenca i tasti di arthistory (P = proiezione);
+    la nota di LEZ-8 diceva «un tasto P della Regia farà girare la pausa». Ho tenuto P come in arthistory
+    (l'abitudine del docente) e messo la pausa su D («domanda»). Va corretta la frase della decisione LEZ-8
+    proposta più sopra: «un tasto D della Regia la fa girare».
+  - Un commit per scheda, ma la Regia sta tutta nel secondo: il primo (LEZ-9) porta le regole del gobbo, il
+    Markdown leggero e i riquadri disegnati, con i loro test; il secondo (LEZ-10) la pagina che li usa con i comandi.
+  - Il tema del muro si sceglie nella Regia (salvato nel browser) e va alla proiezione con la presentazione.
+  - `expectAccessible` è ora in `apps/lezioni/e2e/a11y.ts`, copia di quella del registro (uno strumento non importa
+    `apps/web`), usata dai due e2e.
+- **Aperti**: l'e2e «con la sessione» del registro aspetta LEZ-7 (oggi la Regia non parla col registro); il
+  «racconto» a voce di arthistory e i giochi (parcheggiati) non ci sono; G (gira tutte le carte) arriverà con i
+  giochi. La Regia non salva niente: apre un file, non lo scrive (l'editor è LEZ-11).
+- **Test**: lezioni da 43 a 73 unitari (gobbo: ordine, nomi, ogni riquadro solo col suo campo, Testo/Parlato,
+  lettura della scheda, numeri delle pause, `safeHref`; Markdown leggero; tempi e avviso una volta; tasti e
+  spegnimento; aula; finestra della proiezione; riquadri resi in markup) e 5 e2e nuovi
+  (`apps/lezioni/e2e/regia.alone.ts`, con axe WCAG 2.1 AA): gobbo in ordine e Testo/Parlato con V, zoom col clic
+  sulla miniatura e fuoco che torna, ultima slide; proiezione guidata, le sue richieste applicate, D e B, la
+  Regia chiusa; tasti mai nel campo «Aula» né senza fuoco, dialogo `?`, tasti singoli spenti; tempi con
+  `page.clock` («parte alla prima azione», «+2′ oltre», avviso una volta); Solo slide, A+ per aula dopo il
+  ricarico, «Apri proiezione» in una finestra nuova.
+- **Riga del diario**: `23/11 · LEZ-9, LEZ-10: la Regia di «Lezioni» (/regia/): Sul muro adesso, Poi, il gobbo
+  nell'ordine di arthistory col Markdown leggero, tempi con «+2′ oltre» scritto e detto una volta, Nero, Solo
+  slide, A−/A+ per aula, zoom, striscia, tasti solo col fuoco e spegnibili (P proiezione, D pausa), Apri
+  proiezione con la Window Management API come miglioria; 30 test + 5 e2e con axe. Aperti: e2e con la
+  sessione (LEZ-7), racconto e giochi.`
+- **Righe di `docs/gaps.md` da chiudere**: LEZ-9, LEZ-10.
+- **Decisione** (2026-11-23, «Lezioni: i tasti della Regia»): i tasti della Regia sono quelli di arthistory (P
+  apre la proiezione, S Solo slide, V Testo/Parlato, I zoom, B nero), più D per la pausa e ? per l'elenco; agiscono
+  solo col fuoco sulla Regia e quelli di un carattere si spengono (2.1.4). A−/A+ è dell'aula, non della slide:
+  salvato nel browser per il nome dell'aula.

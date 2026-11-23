@@ -48,7 +48,7 @@ non ha scorciatoie. Così ogni regola, ogni permesso e ogni riga di audit valgon
 | L2      | `apps/verifica`        | `tool-kit`, `test-paper`, `client` | compositore e correttore, sito statico   |
 | L2      | `apps/supplenze`       | `contracts`, `ui`, `tool-kit`      | strumento a sé, sito statico             |
 | L2      | `apps/orario`          | `contracts`, `ui`, `tool-kit`      | strumento a sé, sito statico             |
-| L2      | `apps/lezioni`         | `lesson-deck`, `ui`, `tool-kit`    | «Lezioni»: check-deck, tela, proiezione  |
+| L2      | `apps/lezioni`         | `lesson-deck`, `ui`, `tool-kit`    | «Lezioni»: check-deck, tela, Regia      |
 
 `pnpm layers` fa fallire la CI se una dipendenza viola la tabella (`.dependency-cruiser.cjs`).
 Gli strumenti possono usare anche `domain` per le regole che girano nel browser, mai `db`, mai
@@ -222,7 +222,10 @@ con `coverDay()` del dominio sui file della scuola, collegata con `GET /client/c
   minimo e segna «troppo lunga», i temi Lavagna, Chiara e Alto contrasto misurati da un test, la pagina
   `/proiezione/` che riceve dalla Regia solo la proiezione per il muro (`wallDeck`, senza i campi della scheda
   non proiettati) e lo stato, con un `BroadcastChannel`, e chiede senza decidere; la risposta di una pausa
-  solo quando la Regia la svela. Regia, editor e salvataggio nel cassetto arrivano con LEZ-7, LEZ-9 e LEZ-11.
+  solo quando la Regia la svela. La Regia (`/regia/`, LEZ-9 e LEZ-10) è lo schermo del docente: «Sul muro
+  adesso» e «Poi», i riquadri del gobbo nell'ordine di arthistory, i tempi con lo sforamento scritto, Nero, Solo
+  slide, A−/A+ per aula, i tasti solo col fuoco e spegnibili; manda al muro la proiezione e lo stato. Editor e
+  salvataggio nel cassetto arrivano con LEZ-11 e LEZ-7.
 - **Configurazione per pubblicazione**, letta alla build e validata (`parseToolConfig`,
   `.env.example` di ogni strumento): registro (tre valori o nessuno), client id Google, percorso
   di pubblicazione (GitHub Pages di un progetto). Un valore sbagliato ferma la build.

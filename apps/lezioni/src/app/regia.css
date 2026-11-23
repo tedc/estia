@@ -1,0 +1,360 @@
+/* The Regia (LEZ-9, LEZ-10): the teacher's screen, read standing a step away. Theme variables of
+   packages/ui only (AA in light and dark); the body is never under 18px, the study text 22px. The
+   current slide, the overrun, the active moves are said in words or shapes too, never only by colour. */
+
+.regia {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 18px;
+  line-height: 1.45;
+  outline: none;
+}
+.regia .btn.small {
+  font-size: 16px;
+  min-height: 36px;
+}
+.regia-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 10px 20px;
+  border-bottom: 1px solid var(--line-strong);
+}
+.regia-title {
+  margin: 0;
+  font-size: 20px;
+}
+.regia-deck {
+  font-weight: 400;
+  color: var(--muted);
+}
+.regia-link {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
+}
+.regia-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 2px solid var(--control-border);
+}
+/* Connected: a filled dot, not only another colour. */
+.regia-link[data-link="connected"] .regia-dot {
+  background: var(--green);
+  border-color: var(--green);
+}
+.regia-tools,
+.regia-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.regia-tools {
+  margin-left: auto;
+}
+.regia-field {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 16px;
+}
+.regia-field > span {
+  white-space: nowrap;
+}
+.regia-field input {
+  width: 9em;
+}
+.regia-scale {
+  min-width: 3.5em;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.regia-note {
+  flex-basis: 100%;
+  margin: 0;
+}
+.regia-error {
+  color: var(--red);
+  font-weight: 700;
+}
+
+.regia-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  gap: 20px;
+  padding: 16px 20px;
+  min-height: 0;
+}
+.regia-left {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-height: 0;
+  min-width: 0;
+}
+.regia h2 {
+  margin: 0 0 8px;
+  font-size: 18px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.regia-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+.regia-flag {
+  padding: 2px 8px;
+  border: 2px solid currentColor;
+}
+.regia-now {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.regia-wall {
+  flex: 1 1 auto;
+  min-height: 160px;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+}
+.regia-wall-frame {
+  position: relative;
+}
+.regia-wall-black {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  place-items: center;
+  background: #000000;
+  color: #ffffff;
+  font-size: 18px;
+}
+.regia-next-row {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+}
+.regia-next-move,
+.regia-last p {
+  margin: 0 0 6px;
+}
+.regia-homework {
+  padding-left: 12px;
+  border-left: 4px solid var(--accent);
+}
+
+.regia-gobbo {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  padding-left: 20px;
+  border-left: 1px solid var(--line-strong);
+}
+.regia-gobbo-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: 8px;
+}
+.regia-gobbo-scroll:focus-visible {
+  outline: 3px solid var(--ring-strong);
+}
+.gobbo-panel {
+  margin: 0 0 14px;
+}
+.gobbo-panel > p,
+.gobbo-panel ul,
+.gobbo-panel ol,
+.gobbo-panel dl {
+  margin: 0 0 6px;
+}
+.gobbo-title {
+  margin: 0 0 4px;
+  font-size: 16px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.gobbo-active {
+  color: var(--text);
+}
+.gobbo-move {
+  padding-left: 12px;
+  border-left: 4px solid var(--accent);
+}
+.gobbo-study {
+  font-size: 22px;
+  line-height: 1.6;
+}
+.gobbo-study p {
+  margin: 0 0 0.6em;
+}
+.md-note {
+  color: var(--muted);
+}
+.gobbo-direction,
+.gobbo-today,
+.gobbo-pages,
+.gobbo-otherSubjects,
+.gobbo-resources,
+.gobbo-pause {
+  padding: 8px 12px;
+  border: 1px solid var(--control-border);
+  border-radius: 6px;
+}
+.gobbo-today,
+.gobbo-pause {
+  border-width: 2px;
+  border-color: var(--accent);
+}
+.gobbo-view {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.gobbo-card dt,
+.gobbo-questions dt {
+  font-weight: 700;
+}
+.gobbo-card dd,
+.gobbo-questions dd {
+  margin: 0 0 8px;
+}
+.gobbo-card dd p {
+  margin: 0;
+}
+.gobbo-question {
+  font-weight: 700;
+}
+.gobbo-options {
+  list-style: none;
+  padding: 0;
+}
+.gobbo-right {
+  font-weight: 700;
+  text-decoration: underline;
+}
+.gobbo-letter {
+  font-weight: 700;
+}
+.gobbo-pause-control {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.regia-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+  padding: 10px 20px;
+  border-top: 1px solid var(--line-strong);
+}
+.regia-strip {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+.regia-strip ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.regia-strip button {
+  min-width: 36px;
+  min-height: 36px;
+  padding: 0 6px;
+  font: inherit;
+  font-size: 16px;
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--control-border);
+  border-radius: 4px;
+  cursor: pointer;
+}
+/* The current slide: filled and bold, not only another colour. */
+.regia-strip button[aria-current] {
+  background: var(--ink);
+  color: var(--on-ink);
+  border-color: var(--ink);
+  font-weight: 800;
+}
+.regia-strip button:focus-visible {
+  outline: 3px solid var(--ring-strong);
+  outline-offset: 2px;
+}
+.regia-clocks {
+  display: flex;
+  gap: 20px;
+}
+.regia-clock {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  font-size: 20px;
+}
+.regia-clock-name {
+  color: var(--muted);
+  font-size: 16px;
+}
+.regia-clock[data-over] .regia-time {
+  color: var(--amber);
+  font-weight: 700;
+}
+.regia-clock[data-late] .regia-time,
+.regia-over {
+  color: var(--red);
+  font-weight: 800;
+}
+
+/* «Solo slide»: the Regia becomes the clean wall. */
+.regia-solo {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--wall-bg);
+  color: var(--wall-text);
+  outline: none;
+  overflow: hidden;
+}
+.regia-solo-controls {
+  opacity: 1;
+}
+.regia-solo-controls:not(:focus-within) {
+  opacity: 0.85;
+}
+
+@media (max-width: 900px) {
+  .regia {
+    position: static;
+    display: block;
+  }
+  .regia-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .regia-gobbo {
+    padding-left: 0;
+    border-left: 0;
+  }
+}

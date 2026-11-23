@@ -128,7 +128,8 @@ Per il muro lo strumento passa i modelli di scheda delle regole della presentazi
 modello segna `projected`, nell'ordine del modello, e niente di una scheda con un modello sconosciuto. Senza
 `templates` la scheda passa intera. La pausa arriva al muro con la risposta, ma il muro la disegna solo quando
 la Regia la svela: lo stato della proiezione ha `pause` fra `off` (la slide), `question` (domanda e opzioni) e
-`answer` (con la risposta e l'opzione giusta scritta «giusta»), e torna `off` a ogni cambio di slide.
+`answer` (con la risposta e l'opzione giusta scritta «giusta»), e torna `off` a ogni cambio di slide. Nella
+Regia la fa girare il tasto D (la domanda) o il bottone nel riquadro della pausa.
 
 ## La pausa e il gioco
 
