@@ -1,4 +1,5 @@
 import {
+  type CardTemplate,
   type ImageRef,
   isKnown,
   LESSON_IMAGE_BASES,
@@ -163,8 +164,39 @@ function projectGame(game: SlideGame | null, index: (i: number | null) => number
   }
 }
 
+export interface ProjectOptions {
+  /**
+   * The card templates of the presentation's rules. Given, the wall draws only the fields a template
+   * marks `projected`, in the template's order, and nothing of a card whose template it does not know
+   * (the rest stays in the Regia and the handout). Students and families read the whole card.
+   */
+  templates?: readonly CardTemplate[];
+}
+
+function projectCard(
+  card: SlideCard | null,
+  audience: LessonAudience,
+  templates: readonly CardTemplate[] | undefined,
+): SlideCard | null {
+  if (!card) return null;
+  if (audience !== 'wall' || !templates)
+    return { template: card.template, fields: { ...card.fields } };
+  const template = templates.find((t) => t.id === card.template);
+  const fields: Record<string, string> = {};
+  for (const field of template?.fields ?? []) {
+    if (field.projected && Object.hasOwn(card.fields, field.key)) {
+      fields[field.key] = card.fields[field.key] as string;
+    }
+  }
+  return { template: card.template, fields };
+}
+
 /** A slide as `audience` sees it, or null when it is hidden. Never the notes. */
-export function projectSlide(slide: Slide, audience: LessonAudience): ProjectedSlide | null {
+export function projectSlide(
+  slide: Slide,
+  audience: LessonAudience,
+  options: ProjectOptions = {},
+): ProjectedSlide | null {
   if (slide.hidden) return null;
   const images: ProjectedImageSlot[] = [];
   const moved = new Map<number, number>();
@@ -183,7 +215,7 @@ export function projectSlide(slide: Slide, audience: LessonAudience): ProjectedS
     minutes: slide.minutes,
     text: slide.text,
     keyPoints: [...slide.keyPoints],
-    card: slide.card ? { template: slide.card.template, fields: { ...slide.card.fields } } : null,
+    card: projectCard(slide.card, audience, options.templates),
     images,
     otherSubjects: slide.otherSubjects,
     today: slide.today,
@@ -203,7 +235,11 @@ export function projectSlide(slide: Slide, audience: LessonAudience): ProjectedS
 }
 
 /** The presentation as `audience` sees it: visible slides only, without notes or textbook pages. */
-export function projectDeck(deck: LessonDeck, audience: LessonAudience): ProjectedDeck {
+export function projectDeck(
+  deck: LessonDeck,
+  audience: LessonAudience,
+  options: ProjectOptions = {},
+): ProjectedDeck {
   return {
     audience,
     title: deck.title,
@@ -215,7 +251,7 @@ export function projectDeck(deck: LessonDeck, audience: LessonAudience): Project
     year: deck.year,
     homework: deck.homework,
     slides: deck.slides.flatMap((s) => {
-      const projected = projectSlide(s, audience);
+      const projected = projectSlide(s, audience, options);
       return projected ? [projected] : [];
     }),
   };

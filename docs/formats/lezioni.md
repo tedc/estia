@@ -118,9 +118,17 @@ Il muro, gli studenti e le famiglie non ricevono mai il file: ricevono la sua **
 | immagine `art70bis`                          | sì                                             | sì         | segnaposto con la didascalia |
 | immagine con licenza `unknown` o base `none` | sì                                             | no         | no                           |
 | didascalia rinviata (`deferCaption`)         | senza didascalia, autore, attribuzione e fonte | intera     | intera                       |
+| campi della scheda con `projected: false`    | no (con `templates`, come fa lo strumento)     | sì         | sì                           |
 
 Quando un'immagine non esce, i giochi che la indicavano (`image`) puntano a `null` e gli altri indici seguono
 l'elenco proiettato.
+
+Per il muro lo strumento passa i modelli di scheda delle regole della presentazione
+(`projectDeck(deck, 'wall', { templates })`, `apps/lezioni/src/canvas/wall.ts`): restano solo i campi che il
+modello segna `projected`, nell'ordine del modello, e niente di una scheda con un modello sconosciuto. Senza
+`templates` la scheda passa intera. La pausa arriva al muro con la risposta, ma il muro la disegna solo quando
+la Regia la svela: lo stato della proiezione ha `pause` fra `off` (la slide), `question` (domanda e opzioni) e
+`answer` (con la risposta e l'opzione giusta scritta «giusta»), e torna `off` a ogni cambio di slide.
 
 ## La pausa e il gioco
 

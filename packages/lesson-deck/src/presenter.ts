@@ -27,7 +27,16 @@ export interface PresenterState {
   /** 0 the whole slide, 1 the main image, 2 and on the details in order. */
   zoom: number;
   game: GameState;
+  /**
+   * The pause of the slide on the wall: `off` the slide, `question` the question and its options,
+   * `answer` the same with the answer («risposta svelata»). Only the Regia moves it (the wall cannot
+   * ask); every change of slide turns it off, so the next pause starts as a question.
+   */
+  pause: PausePhase;
 }
+
+export const PAUSE_PHASES = ['off', 'question', 'answer'] as const;
+export type PausePhase = (typeof PAUSE_PHASES)[number];
 
 export const SCALE_MIN = 0.7;
 export const SCALE_MAX = 1.8;
@@ -65,6 +74,8 @@ export type PresenterCommand =
   | { type: 'reveal'; which: number }
   | { type: 'revealAll' }
   | { type: 'vote'; which: number; delta: number }
+  /** The pause on the wall: a phase, or without one the next (slide, question, answer, slide). */
+  | { type: 'pause'; phase?: PausePhase }
   /** The deck changed (edited live): follow the same slide, or the one now in its place. */
   | { type: 'sync' };
 
@@ -90,7 +101,14 @@ function freshGame(slide: Slide | undefined): GameState {
 /** On the slide at `index` of `shown`, with zoom and game reset. */
 function onSlide(state: PresenterState, shown: Slide[], index: number): PresenterState {
   const slide = shown[index];
-  return { ...state, index, slideId: slide?.id ?? null, zoom: 0, game: freshGame(slide) };
+  return {
+    ...state,
+    index,
+    slideId: slide?.id ?? null,
+    zoom: 0,
+    game: freshGame(slide),
+    pause: 'off',
+  };
 }
 
 export function initialPresenterState(deck: LessonDeck, scale = 1): PresenterState {
@@ -101,6 +119,7 @@ export function initialPresenterState(deck: LessonDeck, scale = 1): PresenterSta
     scale: clampScale(scale),
     zoom: 0,
     game: { revealed: [], votes: [] },
+    pause: 'off',
   };
   return onSlide(base, shownSlides(deck), 0);
 }
@@ -134,11 +153,13 @@ export function reducePresenter(
   // (an edit before it) keeps its zoom and its game; only another slide starts fresh.
   const sameSlide = (here?.id ?? null) === state.slideId;
   const images = here?.images.length ?? 0;
+  // The pause went away under the wall: back to the slide.
+  const pause: PausePhase = here?.pause ? state.pause : 'off';
   const current = !sameSlide
     ? onSlide(state, shown, index)
-    : index === state.index && state.zoom <= images
+    : index === state.index && state.zoom <= images && pause === state.pause
       ? state
-      : { ...state, index, zoom: state.zoom <= images ? state.zoom : 0 };
+      : { ...state, index, zoom: state.zoom <= images ? state.zoom : 0, pause };
 
   switch (command.type) {
     case 'sync':
@@ -206,6 +227,14 @@ export function reducePresenter(
       const votes = Array.from({ length: size }, (_, i) => current.game.votes[i] ?? 0);
       votes[command.which] = Math.max(0, (votes[command.which] ?? 0) + Math.round(command.delta));
       return { ...current, game: { ...current.game, votes } };
+    }
+    case 'pause': {
+      if (!here?.pause) return current;
+      const next =
+        command.phase ??
+        PAUSE_PHASES[(PAUSE_PHASES.indexOf(current.pause) + 1) % PAUSE_PHASES.length];
+      if (!next || !(PAUSE_PHASES as readonly string[]).includes(next)) return current;
+      return next === current.pause ? current : { ...current, pause: next };
     }
     default:
       return current;
@@ -308,11 +337,14 @@ export function parseFromProjector(data: unknown): FromProjector | null {
 
 function parseState(v: unknown): PresenterState | null {
   if (!isRecord(v) || !isRecord(v.game)) return null;
-  const { index, slideId, black, scale, zoom } = v;
+  const { index, slideId, black, scale, zoom, pause } = v;
   const { revealed, votes } = v.game;
   if (!isIndex(index) || !isIndex(zoom) || typeof black !== 'boolean' || !isFiniteNumber(scale))
     return null;
   if (slideId !== null && typeof slideId !== 'string') return null;
+  // A Regia of before the pause phases sends none, a newer one may send a phase this version does not
+  // know: both read as `off`, so an answer is never shown by mistake.
+  if (pause !== undefined && typeof pause !== 'string') return null;
   if (!Array.isArray(revealed) || !revealed.every(isIndex)) return null;
   if (!Array.isArray(votes) || !votes.every(isIndex)) return null;
   return {
@@ -322,6 +354,7 @@ function parseState(v: unknown): PresenterState | null {
     scale: clampScale(scale),
     zoom,
     game: { revealed: [...revealed], votes: [...votes] },
+    pause: pause === 'question' || pause === 'answer' ? pause : 'off',
   };
 }
 

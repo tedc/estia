@@ -33,7 +33,8 @@ const image = (ref: string) => ({
   citation: '',
 });
 
-/** An invented deck: s2 hidden, s3 with two cards, s4 a timeline, s5 an image and two details. */
+/** An invented deck: s2 hidden, s3 with two cards, s4 a timeline, s5 an image, two details
+ * and a closed pause. */
 function deck(): LessonDeck {
   const s = (id: string, over: Partial<Slide> = {}): Slide => ({
     ...emptySlide(id),
@@ -69,7 +70,17 @@ function deck(): LessonDeck {
           ],
         },
       }),
-      s('s5', { images: [image('c.jpg'), image('d.jpg'), image('e.jpg')] }),
+      s('s5', {
+        images: [image('c.jpg'), image('d.jpg'), image('e.jpg')],
+        pause: {
+          kind: 'closed',
+          question: 'Quale?',
+          options: ['Una', 'Due', 'Tre'],
+          correct: 1,
+          answer: 'Due, perché è inventata.',
+          competence: null,
+        },
+      }),
       s('s6', { hidden: true }),
     ],
   };
@@ -97,6 +108,7 @@ describe('reducePresenter', () => {
       scale: 1,
       zoom: 0,
       game: { revealed: [], votes: [] },
+      pause: 'off',
     });
     const hiddenFirst = deck();
     hiddenFirst.slides[0] = { ...emptySlide('s0'), hidden: true };
@@ -255,6 +267,40 @@ describe('reducePresenter', () => {
     expect(reducePresenter(s3, { type: 'sync' }, fewer)).toMatchObject({ slideId: 's3', zoom: 0 });
   });
 
+  it('the pause goes from the slide to the question, then the answer, only when the Regia says so', () => {
+    const s5 = reducePresenter(start, { type: 'goTo', slideId: 's5' }, d);
+    expect(s5.pause).toBe('off');
+    const question = reducePresenter(s5, { type: 'pause' }, d);
+    expect(question.pause).toBe('question');
+    const answer = reducePresenter(question, { type: 'pause' }, d);
+    expect(answer.pause).toBe('answer');
+    expect(reducePresenter(answer, { type: 'pause' }, d).pause).toBe('off');
+    expect(reducePresenter(s5, { type: 'pause', phase: 'answer' }, d).pause).toBe('answer');
+    expect(reducePresenter(answer, { type: 'pause', phase: 'answer' }, d)).toBe(answer);
+    // Zoom does not hide it; another slide does, and coming back finds the slide, not the answer.
+    expect(reducePresenter(answer, { type: 'zoom', which: 1 }, d).pause).toBe('answer');
+    const away = reducePresenter(answer, { type: 'go', delta: -1 }, d);
+    expect(away.pause).toBe('off');
+    expect(reducePresenter(away, { type: 'go', delta: 1 }, d)).toMatchObject({
+      slideId: 's5',
+      pause: 'off',
+    });
+    // A slide without a pause has none to show.
+    expect(reducePresenter(start, { type: 'pause' }, d)).toBe(start);
+    // An edit before the slide keeps the phase; a deck where the pause went away goes back to the slide.
+    const edited = deck();
+    edited.slides.splice(0, 0, { ...emptySlide('s0'), title: 'Nuova' });
+    expect(reducePresenter(answer, { type: 'sync' }, edited)).toMatchObject({ pause: 'answer' });
+    const noPause = deck();
+    (noPause.slides[4] as Slide).pause = null;
+    expect(reducePresenter(answer, { type: 'sync' }, noPause)).toMatchObject({
+      slideId: 's5',
+      pause: 'off',
+    });
+    // The wall cannot reveal it: no request of the projector does.
+    expect(parseFromProjector({ type: 'pause' })).toBeNull();
+  });
+
   it('a deck with no slide shown has no slide', () => {
     const empty = emptyDeck();
     const state = initialPresenterState(empty);
@@ -363,6 +409,17 @@ describe('Regia and projector', () => {
       parseFromRegia({ type: 'state', state: { ...state, game: { revealed: ['a'], votes: [] } } }),
     ).toBeNull();
     expect(parseFromRegia({ type: 'go', delta: 1 })).toBeNull();
+    expect(parseFromRegia({ type: 'state', state: { ...state, pause: true } })).toBeNull();
+    // A Regia of before the pause phases, or a phase this version does not know: never the answer.
+    const { pause: _pause, ...older } = state;
+    expect(parseFromRegia({ type: 'state', state: older })).toEqual({ type: 'state', state });
+    expect(parseFromRegia({ type: 'state', state: { ...state, pause: 'tutto' } })).toEqual({
+      type: 'state',
+      state,
+    });
+    expect(parseFromRegia({ type: 'state', state: { ...state, pause: 'answer' } })).toMatchObject({
+      state: { pause: 'answer' },
+    });
     // A state sent by the Regia carries no notes: unknown keys do not pass through.
     const withNotes = parseFromRegia({ type: 'state', state: { ...state, notes: 'segreto' } });
     expect(withNotes && JSON.stringify(withNotes)).not.toContain('segreto');

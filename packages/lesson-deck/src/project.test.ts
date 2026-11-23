@@ -7,6 +7,7 @@ import {
   type ImageRef,
   LESSON_AUDIENCES,
   type LessonDeck,
+  presetRules,
   projectDeck,
   projectSlide,
   sampleDeck,
@@ -130,6 +131,40 @@ describe('projection', () => {
     const students = projectDeck(deck, 'students').slides[0]?.game;
     expect(wall?.kind === 'cards' && wall.cards.map((c) => c.image)).toEqual([0, 1]);
     expect(students?.kind === 'cards' && students.cards.map((c) => c.image)).toEqual([null, 0]);
+  });
+
+  it('draws on the wall only the card fields its template projects, in the template order', () => {
+    const deck = sampleDeck();
+    const slide = deck.slides[1] as LessonDeck['slides'][number];
+    slide.card = {
+      template: 'opera',
+      fields: {
+        description: 'Per la Regia e la dispensa',
+        location: 'Firenze',
+        author: 'Autore inventato',
+        title: 'Opera inventata',
+        extra: 'un campo che il modello non conosce',
+      },
+    };
+    const templates = presetRules('storia-arte').cardTemplates;
+    const wall = projectSlide(slide, 'wall', { templates });
+    expect(wall?.card).toEqual({
+      template: 'opera',
+      fields: { title: 'Opera inventata', author: 'Autore inventato', location: 'Firenze' },
+    });
+    expect(Object.keys(wall?.card?.fields ?? {})).toEqual(['title', 'author', 'location']);
+    // Students and families read the whole card, as in the handout; without templates nothing changes.
+    expect(projectSlide(slide, 'students', { templates })?.card?.fields).toEqual(slide.card.fields);
+    expect(projectSlide(slide, 'wall')?.card?.fields).toEqual(slide.card.fields);
+    // A template the Regia does not know: the wall draws nothing of the card rather than guess.
+    slide.card.template = 'sconosciuto';
+    expect(projectSlide(slide, 'wall', { templates })?.card).toEqual({
+      template: 'sconosciuto',
+      fields: {},
+    });
+    expect(
+      projectDeck({ ...deck, slides: [slide] }, 'wall', { templates }).slides[0]?.card?.fields,
+    ).toEqual({});
   });
 
   it('does not change the presentation it projects', () => {
