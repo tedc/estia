@@ -26,6 +26,7 @@ LEZ-10), l'**editor** «Scrivi» (LEZ-11), la **Stampa** (LEZ-13). Il salvataggi
 | `src/regia/clock.ts`                   | i tempi della slide e della lezione, «+2′ oltre», l'avviso detto una volta                 |
 | `src/regia/keys.ts`                    | `REGIA_KEYS`: i tasti della Regia (la stessa tabella dell'aiuto), spegnibili               |
 | `src/regia/room.ts`                    | A−/A+ salvato per aula nel browser                                                         |
+| `src/regia/session.ts`                 | la Regia ricaricata: stessa slide, tempo e file aperto (`sessionStorage` della scheda)     |
 | `src/regia/open-projection.ts`         | «Apri proiezione»: 1280×720, l'altro schermo con la Window Management API se c'è           |
 | `src/components/regia.tsx`             | la Regia: Sul muro adesso, Poi, gobbo, Nero, Solo slide, striscia, tempi, canale           |
 | `src/components/gobbo.tsx`             | i riquadri disegnati; `light-markdown.tsx` il testo di studio                              |
@@ -46,6 +47,7 @@ LEZ-10), l'**editor** «Scrivi» (LEZ-11), la **Stampa** (LEZ-13). Il salvataggi
 | `e2e/scrivi.alone.ts`                  | da solo: una lezione da zero, sposta, nascondi, ritira, Da sistemare, immagine, file       |
 | `e2e/regia.alone.ts`                   | da solo: gobbo, muro guidato, tasti col fuoco e spegnibili, tempi, Solo slide, aula (axe)  |
 | `e2e/stampa.alone.ts`                  | da solo: dispensa senza note e con la scelta, crediti, stampa, scaletta, foglio (axe)      |
+| `e2e/narrow.alone.ts`                  | da solo: ogni pagina a 320 px, chiaro e scuro, niente scorrimento di lato (axe)            |
 
 ## Comandi
 
@@ -85,6 +87,10 @@ agenti che lo usano: `.opencode/commands/lezione-scrivi.md` e `.opencode/command
   campo ha l'id di `fieldId(slide, percorso)`, lo stesso che `checkDeck` scrive in `field`: un campo nuovo
   prende il suo id da lì, così «Da sistemare» ci porta il fuoco. Niente tasti di un solo carattere
   nell'editor: si sposta una slide con Alt+↑/↓ o trascinandola, e i pulsanti fanno lo stesso.
+- **Il canale resta nell'indirizzo**: senza `?c=` la Regia scrive il suo nell'indirizzo, così ricaricarla ritrova
+  la proiezione già sul muro; slide, tempo della lezione e file aperto tornano da `src/regia/session.ts`.
+- **A 320 px niente scorre di lato** (WCAG 1.4.10): una miniatura in una colonna stretta è `fluid`; i fogli
+  della Stampa restano bianchi anche nello schema scuro, quindi niente colori dello schermo (`--muted`) lì.
 - **La Stampa** sceglie e numera nel pacchetto (`handout`, `outline`, `answerSheet`, `pauseNumbers` di
   `packages/lesson-deck/src/print.ts`), qui si disegna soltanto: la dispensa non ha mai note private né pagine
   del libro perché `handout` non le dà. Le slide si contano fra quelle mostrate, come nella Regia (`?s=0` è la

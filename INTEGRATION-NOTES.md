@@ -608,3 +608,66 @@ testo alternativo con didascalia rinviata (LEZ-10).`
   fra quelle mostrate, come la Regia; la dispensa è la proiezione per gli studenti più il testo di studio,
   quindi mai note private né pagine e mai un'immagine senza licenza o base; il foglio delle risposte ha solo i
   numeri della Regia, le domande stanno sulla lavagna (telefoni vietati in classe).
+
+## Review avversaria di LEZ-8, LEZ-9, LEZ-10, LEZ-11, LEZ-13 (23/11)
+
+Ho provato a rompere la proiezione, la Regia, l'editor e la stampa sul sito statico (porte 3601 e 3602), con
+sonde Playwright buttate dopo l'uso e con i test che restano. Nessun database, nessuna migrazione; arthistory
+non letto né eseguito; il checkout principale non toccato.
+
+**Tenuto** (provato, nessun difetto):
+
+- **Note mai sul muro.** Un terzo ascoltatore sul `BroadcastChannel` ha registrato ogni messaggio di una lezione
+  intera (avanti su ogni slide, pausa, risposta, zoom, due finestre di proiezione, proiezione ricaricata): solo
+  `deck`, `state`, `ask`, `present`, e in nessun messaggio né nel DOM del muro c'è un testo di studio, una nota
+  privata, le pagine o le chiavi `study`/`private`/`pages`. `wallDeck` su 300 presentazioni inventate passa lo
+  zod stretto e si rilegge uguale (nessun muro vuoto per un mazzo rifiutato).
+- **La risposta della pausa** è disegnata solo con `pause === 'answer'`: prima non c'è nel DOM (né «giusta» né
+  la risposta). La pausa proiettata porta ancora `answer` e `correct` nel messaggio, come in arthistory: chi
+  apre gli strumenti del browser sul muro la legge. Da decidere se toglierla dal messaggio fino allo svelamento
+  (servirebbe un `ProjectedDeck` diverso per fase).
+- **Corpo mai sotto 22 (titolo 34)** a ogni A−/A+ e adattamento: ogni testo della tela ha `max(minimo, …)` e il
+  CSS della tela parte da 22 px; la didascalia dello zoom e il segnaposto dell'immagine anche.
+- **Tasti e fuoco**: 2.1.4 (spegnibili) e solo col fuoco, già coperti; il dialogo dei tasti e «Solo slide»
+  passano axe in chiaro e scuro a 320, 640 e 1280 px e il fuoco torna su `main`.
+
+**Corretti** (ognuno con un test che fallisce senza la correzione):
+
+- `0a746920` **LEZ-10**: senza `?c=` la Regia inventava un canale nuovo a ogni caricamento: ricaricarla lasciava
+  la proiezione sul muro ad aspettare una Regia che non c'era più (e «Apri proiezione» ne apriva un'altra), e
+  la lezione ripartiva dalla slide 1 della lezione inventata, anche con un file aperto. Ora il canale si scrive
+  nell'indirizzo (`history.replaceState`), e slide, tempo della lezione e file aperto restano per la scheda in
+  `sessionStorage` (`apps/lezioni/src/regia/session.ts`, 3 test). e2e «a reload of the Regia keeps its
+  channel…».
+- `29a8e102` **LEZ-8, LEZ-9, LEZ-13**: `Segmented` di `packages/ui` non aveva stile in Lezioni (gli altri
+  strumenti lo stilano da sé): pulsanti del browser, la scelta del tema nell'anteprima e Testo/Parlato nel
+  gobbo non si vedevano, e nello schema scuro il grigio falliva il contrasto (4,34:1). A 320 px scorrevano di
+  lato l'anteprima, la riga «Poi» della Regia e la tabella della scaletta (1.4.10). La nota in corsivo della
+  dispensa nello schema scuro prendeva `--muted` sul foglio bianco (2,17:1). Nuovo `apps/lezioni/e2e/narrow.alone.ts`:
+  ogni pagina a 320 px, chiaro e scuro, niente scorrimento di lato e axe.
+- `ad9e19f5` **LEZ-11**: Scrivi teneva una sola slide ritirata: ritirarne una seconda perdeva la prima, che
+  non si poteva più rimettere. Ora le tiene tutte (l'ultima in cima) e «Rimettila» le riporta una per volta.
+
+**Lasciati aperti** (non corretti qui):
+
+- **Due schede di Scrivi** sulla stessa lezione: l'ultima che scrive vince nel browser (`ToolWorkspace` di
+  `packages/tool-kit` non ascolta l'evento `storage`). È del pacchetto comune a tutti gli strumenti; l'unione per
+  slide di LEZ-4 servirà con il cassetto (LEZ-7).
+- **Le slide ritirate** vivono solo nella pagina: ricaricando Scrivi non si rimettono più (la lezione salvata è
+  giusta, senza di loro).
+- **Due Regie sullo stesso `?c=`** rispondono entrambe alla proiezione: il muro segue l'ultima che scrive. Raro
+  (bisogna copiare l'indirizzo), ma una Regia potrebbe dire «c'è già un'altra Regia su questo canale».
+- **Una seconda proiezione che si chiude** fa dire alla Regia «Proiettore spento» finché la prima non batte di
+  nuovo (al più 2,5 s).
+- **Regia chiusa senza `pagehide`** (un crash): il muro resta «collegato» sull'ultima slide; manca un battito
+  della Regia verso il muro.
+
+**Controlli**: `TURBO_FORCE=true pnpm check` verde a ogni commit (il pre-commit lo rilancia); e2e dell'app da
+solo 19/19 su :3602 (prima 15, più 4: Regia ricaricata, 320 px chiaro e scuro, scelta del tema visibile; il
+test di Scrivi ora ritira due slide). Next 16.4.2 si ferma al primo `next build` con l'avviso di sicurezza e
+passa al secondo, come sempre: non aggiornato. Nessun server lasciato acceso.
+
+**Riga del diario in più**: `23/11 · Review LEZ-8…11, LEZ-13: tre correzioni (la Regia ricaricata tiene canale,
+slide, tempo e file, il muro continua; Segmented stilato, niente scorrimento di lato a 320 px, nota della
+dispensa leggibile nello scuro; Scrivi tiene tutte le slide ritirate); e2e narrow.alone.ts; aperti: due schede
+di Scrivi, risposta della pausa nel messaggio, battito della Regia verso il muro.`
