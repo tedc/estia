@@ -1,21 +1,10 @@
 'use client';
 
 import type { LessonDeck } from '@registro/lesson-deck';
-import { loadFromBrowser } from '@registro/tool-kit';
 import { useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { Regia } from '../../components/regia';
-import { lessonFile } from '../../editor/lesson-file';
-
-/** The lesson being written in «Scrivi», from this browser's copy; null when there is none. */
-function editorDeck(): LessonDeck | null {
-  try {
-    const read = loadFromBrowser(window.localStorage, lessonFile);
-    return read?.ok ? read.document.data : null;
-  } catch {
-    return null;
-  }
-}
+import { editorDeck } from '../../editor/browser-deck';
 
 /**
  * `/regia/` (`?c=<canale>` to name the channel): the teacher's screen, with the projection it opens.

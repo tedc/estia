@@ -4,5 +4,6 @@ export * from './merge';
 export * from './model';
 export * from './presenter';
 export * from './presets';
+export * from './print';
 export * from './project';
 export * from './sample';

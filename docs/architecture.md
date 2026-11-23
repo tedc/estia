@@ -228,7 +228,11 @@ con `coverDay()` del dominio sui file della scuola, collegata con `GET /client/c
   (`/scrivi/`, LEZ-11) scrive una slide per volta dentro `ToolWorkspace` (copia nel browser a ogni modifica,
   file e Drive nella busta `estia-tool` dello strumento `lessons`), con «Da sistemare» da `checkDeck` (ogni
   voce porta al suo campo), la barra del tempo e la striscia del ritmo; «Prova in Regia» apre la Regia sulla
-  copia del browser (`?d=scrivi`). Il salvataggio nel cassetto arriva con LEZ-7.
+  copia del browser (`?d=scrivi`). La Stampa (`/stampa/`, LEZ-13) fa dispensa (testo di studio, scheda e
+  immagini per gli studenti delle slide scelte nell'indirizzo, `?s=0&s=3`, crediti in fondo, mai le note),
+  scaletta e foglio delle risposte, scelti e numerati da `packages/lesson-deck/src/print.ts` (`handout`,
+  `outline`, `answerSheet`, `pauseNumbers`: gli stessi numeri della Regia). Il salvataggio nel cassetto arriva
+  con LEZ-7.
 - **Configurazione per pubblicazione**, letta alla build e validata (`parseToolConfig`,
   `.env.example` di ogni strumento): registro (tre valori o nessuno), client id Google, percorso
   di pubblicazione (GitHub Pages di un progetto). Un valore sbagliato ferma la build.

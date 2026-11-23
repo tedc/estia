@@ -7,12 +7,14 @@ import {
   type PresenterCommand,
   type PresenterState,
   parseFromProjector,
+  pauseNumbers,
   presetRules,
   reducePresenter,
   regiaReceive,
   SCALE_MAX,
   SCALE_MIN,
   type Slide,
+  shownSlides,
 } from '@registro/lesson-deck';
 import { toolHref, useTool } from '@registro/tool-kit/react';
 import { Dialog, Scroll } from '@registro/ui/blocks';
@@ -41,7 +43,7 @@ import { wallDeck } from '../canvas/wall';
 import { demoDeck } from '../demo';
 import { readLessonText } from '../editor/lesson-file';
 import { overrunNotice, plannedMinutes, readClock } from '../regia/clock';
-import { type GobboView, gobboPanels, pauseNumbers } from '../regia/gobbo';
+import { type GobboView, gobboPanels } from '../regia/gobbo';
 import { REGIA_KEYS, type RegiaAction, regiaAction } from '../regia/keys';
 import { openProjection } from '../regia/open-projection';
 import { DEFAULT_ROOM, loadRoomScale, ROOM_STORAGE, roomKey, saveRoomScale } from '../regia/room';
@@ -135,7 +137,7 @@ export function Regia({
   const [deck, setDeck] = useState<LessonDeck>(() => initialDeck ?? demoDeck());
   const rules = useMemo(() => presetRules(deck.preset), [deck.preset]);
   const wall = useMemo(() => wallDeck(deck, rules), [deck, rules]);
-  const shown = useMemo(() => deck.slides.filter((s) => !s.hidden), [deck]);
+  const shown = useMemo(() => shownSlides(deck), [deck]);
   const numbers = useMemo(() => pauseNumbers(shown), [shown]);
   const [state, setState] = useState<PresenterState>(() => initialPresenterState(deck));
   const [theme, setTheme] = useState<LessonTheme>('lavagna');

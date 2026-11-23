@@ -13,6 +13,7 @@ import './theme.css';
 import './wall.css';
 import './regia.css';
 import './scrivi.css';
+import './print.css';
 
 export const metadata: Metadata = {
   title: { default: `${tool.name} | Estia`, template: `%s | ${tool.name}` },

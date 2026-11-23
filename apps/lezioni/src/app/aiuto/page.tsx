@@ -10,8 +10,8 @@ export default function Help() {
     <HelpPage>
       <p>
         «Lezioni» prepara, proietta e consegna le lezioni a slide. Oggi ci sono l’editor («Scrivi»),
-        la tela della proiezione con i suoi tre temi, l’anteprima e la Regia; il salvataggio nel
-        registro arriva con le prossime schede.
+        la tela della proiezione con i suoi tre temi, l’anteprima, la Regia e la Stampa; il
+        salvataggio nel registro arriva con le prossime schede.
       </p>
       <h2>Scrivi</h2>
       <ul>
@@ -102,6 +102,30 @@ export default function Help() {
           ))}
         </tbody>
       </table>
+      <h2>Stampa</h2>
+      <p>
+        In classe i telefoni sono vietati: le pause si rispondono su carta. «Stampa» (da Scrivi, o
+        dall’anteprima per la lezione inventata) fa tre fogli, e il PDF lo fa il browser con «Salva
+        come PDF». Tutto sta nell’indirizzo, così lo stesso link ristampa lo stesso foglio.
+      </p>
+      <ul>
+        <li>
+          <strong>Dispensa</strong>, per gli studenti: titolo, scheda, immagini e testo di studio
+          delle slide scelte (senza sceglierne nessuna escono tutte), e i crediti delle immagini in
+          fondo. Mai le note della Regia, il parlato, le domande previste o le pagine del libro. Le
+          immagini senza licenza o base legale non si stampano: restano in classe.
+        </li>
+        <li>
+          <strong>Scaletta</strong>, per te: titolo, sezione, mossa e minuti di ogni slide, con il
+          totale.
+        </li>
+        <li>
+          <strong>Foglio delle risposte</strong>, per la classe: solo i numeri delle pause, con A,
+          B, C da barrare o le righe per scrivere. Le domande sono sulla lavagna; i numeri sono
+          quelli della Regia («Pausa 2» è la seconda slide con una pausa).
+        </li>
+      </ul>
+      <p>La pagina Stampa non ha tasti di un solo carattere.</p>
       <h2>La tela</h2>
       <ul>
         <li>

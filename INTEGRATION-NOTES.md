@@ -556,3 +556,55 @@ testo alternativo con didascalia rinviata (LEZ-10).`
   anche la presentazione da sola, che resta il formato per gli agenti e per arthistory. Ogni campo
   dell'editor ha per id il percorso del file che `checkDeck` scrive in `field`: un controllo nuovo prende il suo
   id da `fieldId`, così ogni voce di «Da sistemare» porta al suo campo (un test lo controlla).
+
+## LEZ-13: «Stampa», dispensa, scaletta e foglio delle risposte (23/11)
+
+- **Che cosa**: la pagina `/stampa/` di `apps/lezioni` con tre fogli, scelti nell'indirizzo come in arthistory
+  (`?v=dispensa|scaletta|foglio`, `?s=0&s=3`, `?d=scrivi` per la lezione di Scrivi in questo browser; senza
+  `d` la lezione inventata, e se Scrivi non ha una lezione lo dice). Il PDF lo fa il browser («Salva come
+  PDF»); in stampa restano solo i fogli (`no-print`, `@media print` in `apps/lezioni/src/app/print.css`, A4,
+  corpo mai sotto 11pt, crediti a pagina nuova). Link «Stampa» da Scrivi e dall'anteprima; la sezione
+  «Stampa» nell'aiuto. Le regole sono nel pacchetto puro: `packages/lesson-deck/src/print.ts` (`handout`,
+  `handoutCard`, `handoutPicks`, `handoutQuery`, `outline`, `answerSheet`, `pauseNumbers`, `shownSlides`).
+- **Fatto quando** (`docs/tasks/LEZ-13.md`):
+  1. Dispensa: titolo, scheda intera (anche i campi che il muro non mostra, nell'ordine del modello), immagini
+     per gli studenti (`projectSlide(…, 'students')`: senza licenza o base non si stampano e la pagina lo dice a
+     schermo) e testo di studio in Markdown leggero delle slide scelte; crediti in fondo (ogni immagine una
+     volta, con le slide in cui compare, autore, licenza, attribuzione, fonte). Mai regia, parlato, domande
+     previste, date, approfondimenti, collegamenti né pagine del libro, mai le slide nascoste.
+  2. Scaletta: numero, titolo, sezione e mossa (con i nomi del preset), minuti, e il totale (con quante slide
+     non hanno minuti).
+  3. Foglio delle risposte: nome, classe e data da scrivere; per ogni pausa «Pausa n» con A, B, C da barrare
+     (tante lettere quante opzioni) o tre righe per una pausa aperta (o di un tipo sconosciuto); mai le
+     domande. La numerazione è `pauseNumbers` del pacchetto, che ora usa anche la Regia (spostata da
+     `apps/lezioni/src/regia/gobbo.ts`).
+- **Scelte da far vedere all'umano**:
+  - **Le slide dell'indirizzo si contano fra quelle mostrate** (`?s=0` è la prima slide che la Regia
+    proietta), non fra tutte come in arthistory: le nascoste non vanno agli studenti, e così i numeri sono gli
+    stessi della Regia e della scaletta. Un indice fuori misura si ignora; nessuna casella spuntata = tutte.
+  - **La dispensa porta la scheda intera** (in arthistory c'erano autore, data, tecnica…): il modello la
+    descrive già come «solo Regia e dispensa» per i campi non proiettati.
+  - **La scelta delle slide resta nell'indirizzo anche passando a Scaletta e Foglio**, così tornando alla
+    dispensa non si perde.
+  - Niente copertina con logo e firma, niente impaginazioni «affiancata» e «rivista» di arthistory: il logo e
+    il nome sono della scuola e del docente (parametri, non codice); possono diventare una scheda.
+  - `editorDeck` è uscito da `regia-page.tsx` in `apps/lezioni/src/editor/browser-deck.ts`, usato da Regia e Stampa.
+- **Test**: lesson-deck da 140 a 152 (`packages/lesson-deck/src/print.test.ts`: 40 lezioni inventate con
+  segni in ogni nota privata e nelle pagine, mai nella dispensa; slide scelte contate fra le mostrate; lettura
+  dell'indirizzo; crediti una volta per immagine; scheda nell'ordine del modello; scaletta con il totale;
+  foglio con i numeri della Regia su 40 lezioni); lezioni da 98 a 105 (`apps/lezioni/src/components/print/sheets.test.tsx`:
+  la dispensa disegnata non contiene nessun testo privato della lezione inventata; i numeri del foglio sono i
+  titoli «Pausa n» del gobbo; l'indirizzo). E2e nuovo `apps/lezioni/e2e/stampa.alone.ts` (axe WCAG 2.1 AA su
+  ogni foglio): dispensa senza note, scelta delle slide con l'indirizzo, crediti, stampa emulata senza
+  comandi, scaletta col totale, foglio senza domande e «Pausa 1» anche nella Regia, Scrivi vuoto. I 15 e2e da
+  soli passano (porta 3600). `TURBO_FORCE=true pnpm check` verde.
+- **Riga del diario**: `23/11 · LEZ-13: «Stampa» in apps/lezioni (/stampa/: dispensa con scheda, immagini per
+  gli studenti e crediti, mai le note; scaletta col totale; foglio delle risposte senza domande), scelta e
+  numeri in packages/lesson-deck/src/print.ts (pauseNumbers ora anche della Regia); 19 test unitari nuovi,
+  e2e stampa.alone con axe. Aperti: copertina e impaginazioni di arthistory, crediti dentro il registro (LEZ-12).`
+- **Righe di `docs/gaps.md` da chiudere**: LEZ-13.
+- **Decisione** (da `docs/decisions.md`, 2026-11-23, «Lezioni: la stampa»): dispensa, scaletta e foglio sono
+  una funzione pura del pacchetto e una pagina dello strumento, con tutto nell'indirizzo; le slide si contano
+  fra quelle mostrate, come la Regia; la dispensa è la proiezione per gli studenti più il testo di studio,
+  quindi mai note private né pagine e mai un'immagine senza licenza o base; il foglio delle risposte ha solo i
+  numeri della Regia, le domande stanno sulla lavagna (telefoni vietati in classe).

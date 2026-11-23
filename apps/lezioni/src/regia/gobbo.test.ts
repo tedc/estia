@@ -1,7 +1,7 @@
-import { emptySlide, presetRules, type Slide } from '@registro/lesson-deck';
+import { emptySlide, pauseNumbers, presetRules, type Slide } from '@registro/lesson-deck';
 import { describe, expect, it } from 'vitest';
 import { demoDeck } from '../demo';
-import { cardReading, GOBBO_ORDER, gobboPanels, pauseNumbers, safeHref } from './gobbo';
+import { cardReading, GOBBO_ORDER, gobboPanels, safeHref } from './gobbo';
 
 const rules = presetRules('storia-arte');
 const panels = (slide: Slide, view: 'study' | 'spoken' = 'study') =>

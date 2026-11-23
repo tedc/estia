@@ -225,6 +225,14 @@ function Editor({ doc }: { doc: ToolDocumentState<LessonDeck> }) {
           >
             Prova in Regia<span className="sr-only"> (si apre in un’altra scheda)</span>
           </a>
+          <a
+            className="btn line"
+            href={toolHref(tool, '/stampa/?d=scrivi')}
+            target="_blank"
+            rel="noopener"
+          >
+            Stampa<span className="sr-only"> (dispensa, scaletta, foglio; in un’altra scheda)</span>
+          </a>
           <button type="button" className="btn line" onClick={() => importInput.current?.click()}>
             Apri un file di lezione…
           </button>
@@ -241,7 +249,8 @@ function Editor({ doc }: { doc: ToolDocumentState<LessonDeck> }) {
       </div>
       <p className="muted">
         Ogni modifica resta in questo browser. «Apri un file di lezione» legge anche i file scritti
-        da un agente o da arthistory; «Prova in Regia» apre questa lezione così com’è adesso.
+        da un agente o da arthistory; «Prova in Regia» apre questa lezione così com’è adesso,
+        «Stampa» ne fa dispensa, scaletta e foglio delle risposte.
       </p>
       {importNote ? (
         <p

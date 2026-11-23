@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "license": "AGPL-3.0-or-later",
-  "description": "Lezioni: the tool for slide lessons of Estia, a static site on the model of apps/orario. The command line check of a presentation file for teachers and agents (LEZ-14), the canvas of the projection with its themes, the preview and the projection page (LEZ-8), the Regia (LEZ-9, LEZ-10) and the editor «Scrivi» (LEZ-11).",
+  "description": "Lezioni: the tool for slide lessons of Estia, a static site on the model of apps/orario. The command line check of a presentation file for teachers and agents (LEZ-14), the canvas of the projection with its themes, the preview and the projection page (LEZ-8), the Regia (LEZ-9, LEZ-10), the editor «Scrivi» (LEZ-11) and «Stampa»: handout, outline and answer sheet (LEZ-13).",
   "type": "module",
   "scripts": {
     "build": "next build",

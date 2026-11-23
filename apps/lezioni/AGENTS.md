@@ -4,8 +4,8 @@ Lo strumento delle lezioni a slide (piano `docs/plans/2026-11-21-lezioni.md`), u
 `apps/orario` (`.opencode/commands/nuovo-strumento.md`, `packages/ui`, la cornice di `packages/tool-kit`). Oggi
 ha il **controllo da riga di comando** dei file (LEZ-14), la **tela della proiezione** con i tre temi,
 l'anteprima e la pagina della proiezione (LEZ-8), la **Regia** con il gobbo e i suoi comandi (LEZ-9,
-LEZ-10), l'**editor** «Scrivi» (LEZ-11). Il salvataggio nel cassetto del registro (LEZ-7) arriva dopo. Le regole stanno
-tutte in `packages/lesson-deck`: qui si legge, si chiama e si disegna.
+LEZ-10), l'**editor** «Scrivi» (LEZ-11), la **Stampa** (LEZ-13). Il salvataggio nel cassetto del registro
+(LEZ-7) arriva dopo. Le regole stanno tutte in `packages/lesson-deck`: qui si legge, si chiama e si disegna.
 
 | Percorso                               | Che cosa                                                                                   |
 |----------------------------------------|--------------------------------------------------------------------------------------------|
@@ -36,11 +36,16 @@ tutte in `packages/lesson-deck`: qui si legge, si chiama e si disegna.
 | `src/editor/to-fix.ts`                 | `toFix`: «Da sistemare» da `checkDeck`, «Serve per pubblicare» prima dei consigli          |
 | `src/components/editor/scrivi.tsx`     | «Scrivi»: intestazione, tempo e ritmo, Da sistemare, elenco delle slide e modulo           |
 | `src/components/editor/slide-form.tsx` | il modulo di una slide: muro, scheda, immagini (`image-form`), note, agganci, pausa        |
+| `src/editor/browser-deck.ts`           | `editorDeck`: la lezione di Scrivi da questo browser (Regia e Stampa con `?d=scrivi`)      |
+| `src/components/print/stampa.tsx`      | «Stampa»: le tre viste, la scelta delle slide nell'indirizzo (`?v=`, `?s=`), «Stampa»      |
+| `src/components/print/sheets.tsx`      | dispensa con i crediti, scaletta con il totale, foglio delle risposte: solo disegno        |
 | `src/demo.ts`                          | la presentazione inventata dell'anteprima e dei test (disegni SVG in pubblico dominio)     |
-| `src/app/`                             | `/` anteprima, `/scrivi/`, `/regia/?c=` (`&d=scrivi`), `/proiezione/?c=`, aiuto, privacy   |
+| `src/app/`                             | `/` anteprima, `/scrivi/`, `/regia/?c=`, `/proiezione/?c=`, `/stampa/`, aiuto, privacy     |
+| `src/app/print.css`                    | i fogli: bianchi a schermo, A4 in stampa, corpo mai sotto 11pt, crediti a pagina nuova     |
 | `e2e/projection.alone.ts`              | da solo: anteprima, attesa, tasti col fuoco, pausa, sforamento (axe nei tre temi)          |
 | `e2e/scrivi.alone.ts`                  | da solo: una lezione da zero, sposta, nascondi, ritira, Da sistemare, immagine, file       |
 | `e2e/regia.alone.ts`                   | da solo: gobbo, muro guidato, tasti col fuoco e spegnibili, tempi, Solo slide, aula (axe)  |
+| `e2e/stampa.alone.ts`                  | da solo: dispensa senza note e con la scelta, crediti, stampa, scaletta, foglio (axe)      |
 
 ## Comandi
 
@@ -80,5 +85,9 @@ agenti che lo usano: `.opencode/commands/lezione-scrivi.md` e `.opencode/command
   campo ha l'id di `fieldId(slide, percorso)`, lo stesso che `checkDeck` scrive in `field`: un campo nuovo
   prende il suo id da lì, così «Da sistemare» ci porta il fuoco. Niente tasti di un solo carattere
   nell'editor: si sposta una slide con Alt+↑/↓ o trascinandola, e i pulsanti fanno lo stesso.
+- **La Stampa** sceglie e numera nel pacchetto (`handout`, `outline`, `answerSheet`, `pauseNumbers` di
+  `packages/lesson-deck/src/print.ts`), qui si disegna soltanto: la dispensa non ha mai note private né pagine
+  del libro perché `handout` non le dà. Le slide si contano fra quelle mostrate, come nella Regia (`?s=0` è la
+  prima slide proiettata); i numeri del foglio sono quelli del gobbo. Tutto nell'indirizzo, niente stato.
 - **Un'immagine scelta dal docente** porta `pickedBy: 'teacher'` (`newImage`, `updateImage` quando cambia il
   file): un'unione non la toglie. Senza licenza o base si salva e si proietta, e dice «Serve per pubblicare».

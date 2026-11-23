@@ -174,12 +174,6 @@ export function gobboPanels(
   return panels;
 }
 
-/** The number of the pause of every slide among `slides` (0: none), counted from 1. */
-export function pauseNumbers(slides: readonly Pick<Slide, 'pause'>[]): number[] {
-  let n = 0;
-  return slides.map((s) => (s.pause ? ++n : 0));
-}
-
 /** An address a resource may open: only the web (never `javascript:` or a file of the machine). */
 export function safeHref(url: string): string | null {
   try {

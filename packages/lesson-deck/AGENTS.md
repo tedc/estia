@@ -16,13 +16,16 @@ Sorgente TypeScript, compilato da chi lo usa.
 | `src/check.ts`      | `checkDeck`, `checkFile`, `canPublish`: consigli con codici stabili `LESSON_CHECK_CODES`             |
 | `src/merge.ts`      | `canonicalDeck`, `canonicalJson` (per l'impronta), `diffDecks`, `mergeDecks` per id di slide         |
 | `src/presenter.ts`  | i messaggi fra Regia e proiezione, `reducePresenter`, `regiaReceive`, `projectorReceive`, battito    |
+| `src/print.ts`      | la Stampa: `handout` (slide scelte, testo di studio, scheda, immagini per gli studenti, crediti),    |
+|                     | `outline` (con il totale), `answerSheet` e `pauseNumbers` (i numeri della Regia), `shownSlides`      |
 | `src/sample.ts`     | la presentazione d'esempio, inventata (la stessa di `docs/formats/lezioni.md`)                       |
 | `src/fake-decks.ts` | presentazioni inventate con ogni campo pieno, per i test (non esportate)                             |
 
 ## Regole
 
-- **Due testi del gobbo**: `notes.study` (Regia e dispensa) e `notes.private` (solo il docente). Le note non
-  vanno mai sul muro né agli studenti: lo fa la proiezione (LEZ-2), non chi disegna.
+- **Due testi del gobbo**: `notes.study` (Regia e dispensa) e `notes.private` (solo il docente); `handout`
+  prende solo `notes.study`, mai `notes.private` né `notes.pages` (un test lo prova su 40 lezioni inventate).
+  Le note non vanno mai sul muro né agli studenti: lo fa la proiezione (LEZ-2), non chi disegna.
 - **Enumerati aperti**: si aggiunge in fondo, mai si rinomina; chi legge tiene un valore sconosciuto come testo
   e le regole lo trattano come il valore più prudente (licenza sconosciuta, base «nessuna»).
 - **Due lettori, uno stesso file**: `fromFile` qui e `LessonDeckSchema` in `packages/contracts/src/lesson-deck.ts`.

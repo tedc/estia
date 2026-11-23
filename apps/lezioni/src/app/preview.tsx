@@ -31,6 +31,9 @@ export function Preview() {
         <a className="btn line" href={toolHref(tool, '/regia/')}>
           Apri la Regia con questa lezione
         </a>
+        <a className="btn line" href={toolHref(tool, '/stampa/')}>
+          Stampa dispensa, scaletta e foglio
+        </a>
       </p>
       <Segmented
         label="Tema della proiezione"
