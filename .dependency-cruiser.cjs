@@ -8,7 +8,7 @@
  *   L1 db                    domain
  *   L1 ui                    React controls and blocks only: no workspace package below it
  *   L1 tool-kit              ui, client, contracts: what every tool shares (connect, save, frame)
- *   L2 api                   domain, contracts, db
+ *   L2 api                   domain, contracts, db, lesson-deck (its CommonJS build, LEZ-6)
  *   L2 web                   contracts, ui: it talks to the API, never to the database
  *   L2 verifica, supplenze,  contracts, ui, tool-kit, client, domain, test-paper, lesson-deck: a static site
  *      orario, lezioni      each, which reaches the register only through its API (`/client/…`)

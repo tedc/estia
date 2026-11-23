@@ -784,7 +784,7 @@ non è ancora cominciata). Due sostituti dichiarati, da allineare all'unione:
    cassetto salva il contenuto **inviato**, non quello passato da zod; con lo schema di LEZ-1, che riempie i
    valori iniziali e toglie le chiavi sconosciute, conviene salvare `parsed.data` (in `checkContent` di
    `apps/api/src/drawer/drawer.service.ts`). L'impronta non cambia: la forma canonica toglie già i valori vuoti.
-2. **La forma canonica e l'unione.** `apps/api/src/lesson-decks/deck-merge.ts` fa `canonicalDeck` e
+2. **La forma canonica e l'unione.** deck-merge.ts dell’API (tolto all’integrazione) fa `canonicalDeck` e
    `mergeDecks(base, mine, theirs)` con le regole di LEZ-4 (chiavi in ordine, via `null`, `''`, `false`,
    elenchi vuoti, `\r\n` in `\n`; unione per id di slide e campo per campo; slide aggiunte dopo quella che
    seguivano, tolte se l'altra parte non le ha cambiate; un nuovo ordine di una parte vince, due ordini diversi
@@ -842,7 +842,7 @@ scegliere, immagini scelte dal docente mai perse, `POST lesson-decks/upload` e `
 minimo con quello di LEZ-1; le scelte «mio / l'altro / tutti e due nella regia» nell'interfaccia (apps/lezioni).
 
 **Righe di `docs/gaps.md`.** Chiudere LEZ-6 (22/11/2026), con la nota «forma canonica e unione provvisorie
-in `apps/api/src/lesson-decks/deck-merge.ts` fino a LEZ-4». Se LEZ-4 è ancora aperta, aggiungere alla sua scheda:
+in deck-merge.ts dell’API (tolto all’integrazione) fino a LEZ-4». Se LEZ-4 è ancora aperta, aggiungere alla sua scheda:
 «sostituisce `deck-merge.ts` dell'API».
 
 **Testo per `docs/decisions.md`.**

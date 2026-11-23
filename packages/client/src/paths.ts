@@ -6564,15 +6564,103 @@ export interface Paths {
           deckId?: string;
           basedOn?: number;
           title?: string;
+          summary?: string;
+          thread?: string;
+          kind?: ('lesson' | 'rapid') | string;
+          subject?: string | null;
+          schoolLevel?: string | null;
+          year?: number | null;
+          pages?: string | null;
+          homework?: string;
+          preset?: string;
           slides?: Array<{
             id: string;
+            section?: string;
+            title?: string;
+            move?: (('explain' | 'ask' | 'compare' | 'observe' | 'video' | 'activity' | 'change_of_pace' | 'check') | string) | null;
+            minutes?: number | null;
+            hidden?: boolean;
+            text?: string;
+            keyPoints?: Array<string>;
+            card?: {
+              template: string;
+              fields?: Record<string, string>;
+            } | null;
             images?: Array<{
-              source: string;
+              source: ('attachment' | 'commons' | 'url' | 'embedded') | string;
               ref: string;
-              pickedBy?: string | null;
-            } & Record<string, unknown>>;
-          } & Record<string, unknown>>;
-        } & Record<string, unknown>;
+              caption?: string;
+              pickedBy?: (('teacher' | 'agent') | string) | null;
+              licence?: ('public_domain' | 'cc0' | 'cc_by' | 'cc_by_sa' | 'own' | 'all_rights_reserved' | 'unknown') | string;
+              basis?: ('licence' | 'art70bis' | 'none') | string;
+              origin?: (('publisher_plate' | 'commons' | 'teacher_photo' | 'web') | string) | null;
+              author?: string;
+              attribution?: string;
+              citation?: string;
+            }>;
+            deferCaption?: boolean;
+            otherSubjects?: string;
+            today?: string;
+            resources?: Array<{
+              title?: string;
+              url: string;
+            }>;
+            pause?: {
+              kind: ('closed' | 'open') | string;
+              question?: string;
+              options?: Array<string>;
+              correct?: number | null;
+              answer?: string;
+              competence?: string | null;
+            } | null;
+            game?: ({
+              kind: 'cards';
+              question?: string;
+              vote?: boolean;
+              cards?: Array<{
+                image?: number | null;
+                label?: string;
+                title?: string;
+                text?: string;
+                tone?: ('neutral' | 'orange' | 'gold' | 'green') | string;
+              }>;
+            } | {
+              kind: 'timeline';
+              question?: string;
+              stops?: Array<{
+                year?: string;
+                title?: string;
+                text?: string;
+                image?: number | null;
+                row?: (('above' | 'below') | string) | null;
+              }>;
+            } | {
+              kind: 'points';
+              question?: string;
+              points?: Array<{
+                x: number;
+                y: number;
+                title?: string;
+                text?: string;
+              }>;
+            }) | null;
+            notes?: {
+              study?: string;
+              private?: {
+                direction?: string;
+                spoken?: string;
+                questions?: Array<{
+                  q?: string;
+                  a?: string;
+                }>;
+                dates?: Array<string>;
+                further?: Array<string>;
+                links?: Array<string>;
+              };
+              pages?: string;
+            };
+          }>;
+        };
         title?: string;
         folder?: string;
         classGroupId?: string | null;
@@ -6605,16 +6693,104 @@ export interface Paths {
         format: 1;
         deckId?: string;
         basedOn?: number;
-        title?: string;
+        title: string;
+        summary: string;
+        thread: string;
+        kind: ('lesson' | 'rapid' | (string & {})) | string;
+        subject: string | null;
+        schoolLevel: string | null;
+        year: number | null;
+        pages: string | null;
+        homework: string;
+        preset: string;
         slides: Array<{
           id: string;
-          images?: Array<{
-            source: string;
+          section: string;
+          title: string;
+          move: (('explain' | 'ask' | 'compare' | 'observe' | 'video' | 'activity' | 'change_of_pace' | 'check' | (string & {})) | string) | null;
+          minutes: number | null;
+          hidden: boolean;
+          text: string;
+          keyPoints: Array<string>;
+          card: {
+            template: string;
+            fields: Record<string, string>;
+          } | null;
+          images: Array<{
+            source: ('attachment' | 'commons' | 'url' | 'embedded' | (string & {})) | string;
             ref: string;
-            pickedBy?: string | null;
-          } & Record<string, unknown>>;
-        } & Record<string, unknown>>;
-      } & Record<string, unknown>;
+            caption: string;
+            pickedBy: (('teacher' | 'agent' | (string & {})) | string) | null;
+            licence: ('public_domain' | 'cc0' | 'cc_by' | 'cc_by_sa' | 'own' | 'all_rights_reserved' | 'unknown' | (string & {})) | string;
+            basis: ('licence' | 'art70bis' | 'none' | (string & {})) | string;
+            origin: (('publisher_plate' | 'commons' | 'teacher_photo' | 'web' | (string & {})) | string) | null;
+            author: string;
+            attribution: string;
+            citation: string;
+          }>;
+          deferCaption: boolean;
+          otherSubjects: string;
+          today: string;
+          resources: Array<{
+            title: string;
+            url: string;
+          }>;
+          pause: {
+            kind: ('closed' | 'open' | (string & {})) | string;
+            question: string;
+            options: Array<string>;
+            correct: number | null;
+            answer: string;
+            competence: string | null;
+          } | null;
+          game: ({
+            kind: 'cards' | (string & {});
+            question: string;
+            vote: boolean;
+            cards: Array<{
+              image: number | null;
+              label: string;
+              title: string;
+              text: string;
+              tone: ('neutral' | 'orange' | 'gold' | 'green' | (string & {})) | string;
+            }>;
+          } | {
+            kind: 'timeline' | (string & {});
+            question: string;
+            stops: Array<{
+              year: string;
+              title: string;
+              text: string;
+              image: number | null;
+              row: (('above' | 'below' | (string & {})) | string) | null;
+            }>;
+          } | {
+            kind: 'points' | (string & {});
+            question: string;
+            points: Array<{
+              x: number;
+              y: number;
+              title: string;
+              text: string;
+            }>;
+          }) | null;
+          notes: {
+            study: string;
+            private: {
+              direction: string;
+              spoken: string;
+              questions: Array<{
+                q: string;
+                a: string;
+              }>;
+              dates: Array<string>;
+              further: Array<string>;
+              links: Array<string>;
+            };
+            pages: string;
+          };
+        }>;
+      };
     };
   };
   '/lesson-paper-signatures/{id}/cancel': {

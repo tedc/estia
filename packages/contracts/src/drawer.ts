@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { CancellationSchema, idOf } from './common';
+import { LessonDeckSchema } from './lesson-deck';
 
 /**
  * The teacher's drawer (TOOL-48): prove, lezioni, appunti e mappe of one teacher in one school,
@@ -61,49 +62,13 @@ export const TestPaperFileSchema = toolFile('assessment').superRefine((file, ctx
       ctx.addIssue({ ...issue, path: ['data', ...issue.path] } as never);
 });
 
-const LessonImageRefSchema = z.looseObject({
-  source: z.string().min(1).max(40),
-  ref: z.string().min(1).max(2000),
-  pickedBy: z.string().max(40).nullish(),
-});
-
 /**
  * The content of a `lesson_deck` version: a presentation of «Lezioni», file v1
- * (docs/plans/2026-11-21-lezioni.md §4). MINIMAL STAND-IN, LEZ-6: the full schema is
- * `LessonDeckSchema` of LEZ-1 (`lesson-deck.ts`, built on another branch); the integrator puts that
- * one in `DRAWER_CONTENT_SCHEMAS` and keeps this name as an alias of it. Here only what the drawer
- * needs to store and merge: `format: 1`, where the file came from, slides with a stable id, once
- * each, and the images with who picked them. Other fields pass as they are.
+ * (docs/formats/lezioni.md), read by `LessonDeckSchema` of LEZ-1 exactly as `fromFile` of
+ * `packages/lesson-deck` reads it after `migrate` (a test of that package keeps the two in step).
+ * The drawer keeps what zod read: defaults filled in, unknown keys dropped.
  */
-export const LessonDeckFileSchema = z
-  .looseObject({
-    format: z.literal(1),
-    /** The drawer item the file was exported from, and its version: uploaded, it is the next one. */
-    deckId: z.string().min(1).max(60).optional(),
-    basedOn: z.number().int().min(1).optional(),
-    title: z.string().max(500).optional(),
-    slides: z
-      .array(
-        z.looseObject({
-          id: z.string().regex(/^[A-Za-z0-9_-]{1,40}$/),
-          images: z.array(LessonImageRefSchema).max(50).optional(),
-        }),
-      )
-      .max(500)
-      .default([]),
-  })
-  .superRefine((deck, ctx) => {
-    const seen = new Set<string>();
-    deck.slides.forEach((slide, i) => {
-      if (seen.has(slide.id))
-        ctx.addIssue({
-          code: 'custom',
-          path: ['slides', i, 'id'],
-          message: `«${slide.id}» è già l'id di un'altra slide`,
-        });
-      seen.add(slide.id);
-    });
-  });
+export const LessonDeckFileSchema = LessonDeckSchema;
 export type LessonDeckFile = z.infer<typeof LessonDeckFileSchema>;
 
 /**
@@ -119,6 +84,10 @@ export const DRAWER_CONTENT_SCHEMAS: Partial<Record<DrawerGenre, z.ZodType>> = {
 export const DrawerMergeConflictSchema = z.object({
   slideId: z.string().nullable(),
   field: z.string(),
+  /** Stable id of the conflict (`<slideId>:<field>`, `<slideId>:slide`, `deck:<field>`, `deck:order`). */
+  id: z.string().optional(),
+  /** `both_changed`, `removed_and_changed`, `teacher_image_removed`; clients tolerate others. */
+  reason: z.string().optional(),
 });
 export type DrawerMergeConflict = z.infer<typeof DrawerMergeConflictSchema>;
 

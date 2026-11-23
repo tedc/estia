@@ -3,12 +3,20 @@
   "version": "0.0.0",
   "private": true,
   "license": "AGPL-3.0-or-later",
-  "description": "The rules of a slide presentation of «Lezioni», pure and browser-safe: the model, the file v1 with its migration, the projection without notes, the checks as data with their presets, the canonical form, the merge by slide id the Regia reducer (LEZ-1 … LEZ-5) and what «Stampa» prints: handout, outline, answer sheet with the numbers of the Regia (LEZ-13).",
+  "description": "The rules of a slide presentation of «Lezioni», pure and browser-safe: the model, the file v1 with its migration, the projection without notes, the checks as data with their presets, the canonical form, the merge by slide id the Regia reducer (LEZ-1 … LEZ-5) and what «Stampa» prints: handout, outline, answer sheet with the numbers of the Regia (LEZ-13). Tools import the source; the API requires the CommonJS build in dist, marked commonjs by its own package.json (LEZ-6).",
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": {
+      "import": "./src/index.ts",
+      "require": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "default": "./src/index.ts"
+    }
   },
   "scripts": {
+    "build": "tsc -p tsconfig.build.json && printf '{ \"type\": \"commonjs\" }\\n' > dist/package.json",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },

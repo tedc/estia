@@ -33,22 +33,22 @@ non ha scorciatoie. Così ogni regola, ogni permesso e ogni riga di audit valgon
 
 ## Livelli
 
-| Livello | Pacchetto              | Può dipendere da                   | Contiene                                 |
-|---------|------------------------|------------------------------------|------------------------------------------|
-| L0      | `packages/domain`      | solo built-in di Node              | regole del registro: voti, medie, id     |
-| L0      | `packages/contracts`   | solo `zod`                         | forma di richieste e risposte dell'API   |
-| L0      | `packages/client`      | solo built-in (`fetch`)            | client TypeScript generato dall'OpenAPI  |
-| L0      | `packages/test-paper`  | niente (gira nel browser)          | regole di una prova: punti, voto, fila B |
-| L0      | `packages/lesson-deck` | niente (gira nel browser)          | «Lezioni»: file, controlli, unione       |
-| L1      | `packages/db`          | `domain`                           | schema, migrazioni, RLS, `withTenant()`  |
-| L1      | `packages/ui`          | solo React e React Aria            | controlli e blocchi accessibili comuni   |
-| L1      | `packages/tool-kit`    | `ui`, `client`, `contracts`        | collegamento, salvataggio, cornice tool  |
-| L2      | `apps/api`             | `domain`, `contracts`, `db`        | endpoint, autenticazione, casi d'uso     |
-| L2      | `apps/web`             | `contracts`, `ui`                  | interfaccia; legge e scrive solo via API |
-| L2      | `apps/verifica`        | `tool-kit`, `test-paper`, `client` | compositore e correttore, sito statico   |
-| L2      | `apps/supplenze`       | `contracts`, `ui`, `tool-kit`      | strumento a sé, sito statico             |
-| L2      | `apps/orario`          | `contracts`, `ui`, `tool-kit`      | strumento a sé, sito statico             |
-| L2      | `apps/lezioni`         | `lesson-deck`, `ui`, `tool-kit`    | «Lezioni»: check-deck, tela, Regia      |
+| Livello | Pacchetto              | Può dipendere da                           | Contiene                                 |
+|---------|------------------------|--------------------------------------------|------------------------------------------|
+| L0      | `packages/domain`      | solo built-in di Node                      | regole del registro: voti, medie, id     |
+| L0      | `packages/contracts`   | solo `zod`                                 | forma di richieste e risposte dell'API   |
+| L0      | `packages/client`      | solo built-in (`fetch`)                    | client TypeScript generato dall'OpenAPI  |
+| L0      | `packages/test-paper`  | niente (gira nel browser)                  | regole di una prova: punti, voto, fila B |
+| L0      | `packages/lesson-deck` | niente (gira nel browser)                  | «Lezioni»: file, controlli, unione       |
+| L1      | `packages/db`          | `domain`                                   | schema, migrazioni, RLS, `withTenant()`  |
+| L1      | `packages/ui`          | solo React e React Aria                    | controlli e blocchi accessibili comuni   |
+| L1      | `packages/tool-kit`    | `ui`, `client`, `contracts`                | collegamento, salvataggio, cornice tool  |
+| L2      | `apps/api`             | `domain`, `contracts`, `db`, `lesson-deck` | endpoint, autenticazione, casi d'uso     |
+| L2      | `apps/web`             | `contracts`, `ui`                          | interfaccia; legge e scrive solo via API |
+| L2      | `apps/verifica`        | `tool-kit`, `test-paper`, `client`         | compositore e correttore, sito statico   |
+| L2      | `apps/supplenze`       | `contracts`, `ui`, `tool-kit`              | strumento a sé, sito statico             |
+| L2      | `apps/orario`          | `contracts`, `ui`, `tool-kit`              | strumento a sé, sito statico             |
+| L2      | `apps/lezioni`         | `lesson-deck`, `ui`, `tool-kit`            | «Lezioni»: check-deck, tela, Regia       |
 
 `pnpm layers` fa fallire la CI se una dipendenza viola la tabella (`.dependency-cruiser.cjs`).
 Gli strumenti possono usare anche `domain` per le regole che girano nel browser, mai `db`, mai

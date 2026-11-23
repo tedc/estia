@@ -42,4 +42,8 @@ Sorgente TypeScript, compilato da chi lo usa.
   li spegne. Un codice nuovo va in fondo a `LESSON_CHECK_CODES`, con un caso in `src/check.test.ts` (con e
   senza l'errore) e una riga in `docs/formats/lezioni.md`. Niente scelte di una scuola o di un docente nei
   preset: luoghi, libro adottato e materie di un indirizzo sono regole personali o parametri della scuola.
+- **Due modi di importarlo**: gli strumenti (Next, vitest, tsx) leggono il sorgente (`import`); l'API lo
+  richiede compilato in CommonJS (`require` → `dist/`, `pnpm --filter @registro/lesson-deck build`, che turbo
+  lancia prima dell'API), così il cassetto (LEZ-6) usa `canonicalJson` e `mergeDecks` di qui e l'impronta e
+  l’unione sono le stesse nel browser e sul server; `dist/package.json` lo segna `commonjs`.
 - Test: `pnpm --filter @registro/lesson-deck test`.

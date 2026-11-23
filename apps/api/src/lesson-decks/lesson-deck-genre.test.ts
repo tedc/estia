@@ -61,16 +61,13 @@ describe('the genre lesson_deck (LEZ-6)', () => {
         { id: 'b', text: 'altra' },
       ],
     };
-    expect(mergeLessonDeck(base, mine, theirs)).toEqual({
-      ok: true,
-      deck: {
-        format: 1,
-        slides: [
-          { id: 'a', text: 'mia' },
-          { id: 'b', text: 'altra' },
-        ],
-      },
-    });
+    const merged = mergeLessonDeck(base, mine, theirs);
+    expect(merged.ok).toBe(true);
+    const slides = merged.ok ? (merged.deck.slides as { id: string; text: string }[]) : [];
+    expect(slides.map((x) => [x.id, x.text])).toEqual([
+      ['a', 'mia'],
+      ['b', 'altra'],
+    ]);
     const clash = {
       format: 1,
       slides: [
@@ -80,11 +77,11 @@ describe('the genre lesson_deck (LEZ-6)', () => {
     };
     expect(mergeLessonDeck(base, clash, theirs)).toEqual({
       ok: false,
-      conflicts: [{ slideId: 'b', field: 'text' }],
+      conflicts: [{ id: 'b:text', slideId: 'b', field: 'text', reason: 'both_changed' }],
     });
   });
 
-  it('validates a deck with the minimal schema: format 1, slides with ids, once each', () => {
+  it('validates a deck with LessonDeckSchema of LEZ-1: format 1, slides with ids, once each', () => {
     expect(LessonDeckFileSchema.safeParse(deck).success).toBe(true);
     expect(LessonDeckFileSchema.safeParse({ ...deck, format: 2 }).success).toBe(false);
     expect(
@@ -93,5 +90,10 @@ describe('the genre lesson_deck (LEZ-6)', () => {
     expect(LessonDeckFileSchema.safeParse({ format: 1, slides: [{ title: 'x' }] }).success).toBe(
       false,
     );
+    // The same reader as the tool: a text where a text is due, unknown keys dropped.
+    expect(
+      LessonDeckFileSchema.safeParse({ format: 1, slides: [{ id: 'a', text: 3 }] }).success,
+    ).toBe(false);
+    expect(storedDeck({ format: 1, extra: 'x', slides: [] })).not.toHaveProperty('extra');
   });
 });

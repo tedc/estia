@@ -138,7 +138,7 @@ describe.skipIf(!HAS_TEST_DATABASE)('presentations in the drawer (LEZ-6), end to
     expect(error(response)).toEqual([409, 'drawer_version_conflict']);
     expect(response.json().error).toMatchObject({
       latest: 3,
-      conflicts: [{ slideId: 'g1', field: 'text' }],
+      conflicts: [{ id: 'g1:text', slideId: 'g1', field: 'text', reason: 'both_changed' }],
     });
     expect((await latest()).version).toBe(3);
   });
@@ -153,7 +153,9 @@ describe.skipIf(!HAS_TEST_DATABASE)('presentations in the drawer (LEZ-6), end to
     slide(agent, 'g2').images = [];
     const response = await save(3, agent);
     expect(error(response)).toEqual([409, 'drawer_version_conflict']);
-    expect(response.json().error.conflicts).toEqual([{ slideId: 'g2', field: 'images' }]);
+    expect(response.json().error.conflicts).toEqual([
+      { id: 'g2:images', slideId: 'g2', field: 'images', reason: 'teacher_image_removed' },
+    ]);
     const content = (await latest()).content as Deck;
     expect(slide(content, 'g2').images).toHaveLength(1);
   });

@@ -33,13 +33,15 @@ COPY packages/tool-kit/package.json packages/tool-kit/
 COPY packages/test-paper/package.json packages/test-paper/
 COPY packages/lesson-deck/package.json packages/lesson-deck/
 
-# Build: every dependency (TypeScript, Nest CLI, SWC), then domain, contracts, db and the API.
+# Build: every dependency (TypeScript, Nest CLI, SWC), then domain, contracts, db, lesson-deck and
+# the API.
 FROM manifests AS build
 RUN pnpm install --frozen-lockfile
 COPY tsconfig.base.json ./
 COPY packages/domain packages/domain
 COPY packages/contracts packages/contracts
 COPY packages/db packages/db
+COPY packages/lesson-deck packages/lesson-deck
 COPY apps/api apps/api
 RUN pnpm --filter '@registro/api...' run build
 
@@ -60,6 +62,7 @@ COPY --from=build /repo/packages/domain/dist packages/domain/dist
 COPY --from=build /repo/packages/contracts/dist packages/contracts/dist
 COPY --from=build /repo/packages/db/dist packages/db/dist
 COPY --from=build /repo/packages/db/drizzle packages/db/drizzle
+COPY --from=build /repo/packages/lesson-deck/dist packages/lesson-deck/dist
 COPY --from=build /repo/apps/api/dist apps/api/dist
 # The only writable folder: attachments with STORAGE_DRIVER=local (production uses s3).
 RUN mkdir -p /app/apps/api/storage && chown node:node /app/apps/api/storage

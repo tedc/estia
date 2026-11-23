@@ -21,5 +21,8 @@ export interface DrawerGenreHooks {
     theirs: Record<string, unknown>,
   ):
     | { ok: true; content: Record<string, unknown> }
-    | { ok: false; conflicts: { slideId: string | null; field: string }[] };
+    | {
+        ok: false;
+        conflicts: { slideId: string | null; field: string; id?: string; reason?: string }[];
+      };
 }
