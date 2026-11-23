@@ -146,8 +146,13 @@
 }
 .regia-next-row {
   display: flex;
+  flex-wrap: wrap;
   gap: 16px;
   align-items: flex-start;
+}
+.regia-next-move {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .regia-next-move,
 .regia-last p {

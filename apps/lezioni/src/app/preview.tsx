@@ -44,16 +44,23 @@ export function Preview() {
       <ol className="preview-grid">
         {deck.slides.map((slide, k) => (
           <li key={slide.id}>
-            <SlideThumbnail slide={slide} theme={theme} label={`Slide ${k + 1}: ${slide.title}`} />
+            <SlideThumbnail
+              fluid
+              slide={slide}
+              theme={theme}
+              label={`Slide ${k + 1}: ${slide.title}`}
+            />
             {slide.pause && (
               <>
                 <SlideThumbnail
+                  fluid
                   slide={slide}
                   theme={theme}
                   pause="question"
                   label={`Slide ${k + 1}, la domanda`}
                 />
                 <SlideThumbnail
+                  fluid
                   slide={slide}
                   theme={theme}
                   pause="answer"

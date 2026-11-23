@@ -197,6 +197,7 @@
 
 /* The thumbnail: the same canvas, with its name and «Troppo lunga» in words under it. */
 .thumbnail {
+  min-width: 0;
   margin: 0;
   display: flex;
   flex-direction: column;
