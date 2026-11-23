@@ -1,0 +1,35 @@
+{
+  "name": "@registro/lezioni",
+  "version": "0.0.0",
+  "private": true,
+  "license": "AGPL-3.0-or-later",
+  "description": "Lezioni: the tool for slide lessons of Estia, a static site on the model of apps/orario. The command line check of a presentation file for teachers and agents (LEZ-14), the canvas of the projection with its themes, the preview and the projection page (LEZ-8), the Regia (LEZ-9, LEZ-10), the editor «Scrivi» (LEZ-11) and «Stampa»: handout, outline and answer sheet (LEZ-13).",
+  "type": "module",
+  "scripts": {
+    "build": "next build",
+    "dev": "next dev --port 3014",
+    "start": "node ../../scripts/serve-static.mjs out 3014",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "e2e:alone": "playwright test --config playwright.alone.config.ts",
+    "check-deck": "tsx scripts/check-deck.ts"
+  },
+  "dependencies": {
+    "@registro/contracts": "workspace:*",
+    "@registro/lesson-deck": "workspace:*",
+    "@registro/tool-kit": "workspace:*",
+    "@registro/ui": "workspace:*",
+    "next": "16.4.2",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.0",
+    "@playwright/test": "1.64.1",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "tsx": "4.23.15",
+    "vitest": "5.0.5"
+  }
+}

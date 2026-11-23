@@ -1,0 +1,19 @@
+{
+  "name": "@registro/lesson-deck",
+  "version": "0.0.0",
+  "private": true,
+  "license": "AGPL-3.0-or-later",
+  "description": "The rules of a slide presentation of «Lezioni», pure and browser-safe: the model, the file v1 with its migration, the projection without notes, the checks as data with their presets, the canonical form, the merge by slide id the Regia reducer (LEZ-1 … LEZ-5) and what «Stampa» prints: handout, outline, answer sheet with the numbers of the Regia (LEZ-13).",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@registro/contracts": "workspace:*",
+    "vitest": "5.0.5"
+  }
+}

@@ -1,0 +1,321 @@
+/* «Scrivi» (LEZ-11): the editor of a lesson. Theme variables of packages/ui only (AA in light and
+   dark). What matters is said in words too: the current slide is bold and marked, «Serve per
+   pubblicare» and «Consiglio» are written, active moves carry ▴ and passive runs too long carry «!». */
+
+.scrivi {
+  display: grid;
+  gap: 16px;
+}
+.scrivi .block {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 14px 16px;
+}
+.scrivi-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+.scrivi-top .tool-title {
+  margin: 0;
+}
+.scrivi-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.preview-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.scrivi-stack {
+  display: grid;
+  gap: 12px;
+}
+.scrivi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+}
+.scrivi-wide {
+  grid-column: 1 / -1;
+}
+.scrivi-check {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px 8px;
+  align-items: center;
+  font-size: 14.5px;
+}
+.scrivi-check .f-hint {
+  grid-column: 2;
+}
+
+/* The time bar and the rhythm strip. */
+.scrivi-time {
+  margin: 0;
+}
+.scrivi-rhythm {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  gap: 3px;
+  min-height: 40px;
+}
+.scrivi-rhythm > li {
+  flex-basis: 0;
+  min-width: 28px;
+  display: flex;
+}
+.scrivi-rhythm button {
+  flex: 1;
+  border: 1px solid var(--control-border);
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 2px;
+}
+.scrivi-rhythm [data-register="active"] button {
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
+.scrivi-rhythm [data-register="passive"] button {
+  background: repeating-linear-gradient(
+    135deg,
+    var(--surface),
+    var(--surface) 4px,
+    var(--bg) 4px,
+    var(--bg) 8px
+  );
+}
+.scrivi-rhythm [data-streak] button {
+  border-color: var(--red);
+  border-width: 2px;
+}
+.scrivi-rhythm button[aria-current="true"] {
+  outline: 3px solid var(--accent);
+  outline-offset: 1px;
+}
+.scrivi-legend {
+  margin: 0;
+  font-size: 13.5px;
+}
+.scrivi-warning {
+  margin: 0;
+  color: var(--red-ink);
+  font-weight: 600;
+}
+
+/* «Da sistemare». */
+.scrivi-fix-summary {
+  margin: 0;
+  font-weight: 600;
+}
+.scrivi-fix {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+  max-height: 320px;
+  overflow: auto;
+}
+.scrivi-fix > li {
+  display: grid;
+  grid-template-columns: 11em 1fr;
+  gap: 8px;
+  align-items: baseline;
+}
+.scrivi-fix .btn {
+  justify-content: flex-start;
+  text-align: left;
+  white-space: normal;
+  height: auto;
+}
+.scrivi-fix-kind {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--muted);
+}
+.scrivi-fix [data-severity="needed_to_publish"] .scrivi-fix-kind {
+  color: var(--red-ink);
+}
+@media (max-width: 600px) {
+  .scrivi-fix > li {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* The slides: the list on the left, the slide on the right. */
+.scrivi-slides > h2 {
+  margin: 0 0 8px;
+}
+.scrivi-columns {
+  display: grid;
+  grid-template-columns: minmax(180px, 240px) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+@media (max-width: 1100px) {
+  .scrivi-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.scrivi-list-side {
+  display: grid;
+  gap: 8px;
+}
+.scrivi-list-side > p {
+  margin: 0;
+  font-size: 13.5px;
+}
+.scrivi-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+.scrivi-list > li[data-dragging] {
+  opacity: 0.6;
+}
+.scrivi-slide {
+  width: 100%;
+  text-align: left;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 14.5px;
+  padding: 6px 8px;
+  cursor: grab;
+}
+.scrivi-slide:hover {
+  background: var(--hover);
+}
+.scrivi-slide[aria-current="true"] {
+  border: 2px solid var(--accent);
+  background: var(--accent-soft);
+  font-weight: 700;
+}
+.scrivi-slide-tag {
+  font-style: italic;
+}
+.scrivi-current {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.scrivi-current .thumbnail {
+  max-width: 100%;
+}
+.scrivi-form {
+  display: grid;
+  gap: 16px;
+}
+.scrivi-part {
+  display: grid;
+  gap: 12px;
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+.scrivi-part > h3 {
+  margin: 0;
+  font-size: 17px;
+}
+.scrivi-part > p {
+  margin: 0;
+}
+.scrivi-image,
+.scrivi-pairs,
+.scrivi-options {
+  display: grid;
+  gap: 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 10px 12px;
+  margin: 0;
+  min-width: 0;
+}
+.scrivi-image > legend,
+.scrivi-pairs > legend,
+.scrivi-options > legend {
+  font-weight: 600;
+  padding: 0 4px;
+}
+.scrivi-image-state {
+  margin: 0;
+  font-size: 14px;
+}
+.scrivi-needed {
+  color: var(--red-ink);
+}
+.scrivi-picked {
+  margin: 0;
+  font-size: 13.5px;
+}
+.scrivi-picked:empty {
+  display: none;
+}
+.scrivi-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: end;
+}
+@media (max-width: 600px) {
+  .scrivi-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.scrivi-option {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr);
+  gap: 8px;
+  align-items: end;
+}
+.scrivi-option-letter {
+  font-size: 14px;
+  padding-bottom: 6px;
+}
+.scrivi-study {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px;
+}
+@media (max-width: 800px) {
+  .scrivi-study {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.scrivi-preview {
+  border: 1px dashed var(--line-strong);
+  border-radius: 8px;
+  padding: 8px 12px;
+  font-size: 16px;
+  line-height: 1.5;
+  overflow: auto;
+  max-height: 420px;
+}
+.scrivi-preview > h4 {
+  margin: 0 0 4px;
+  font-size: 13.5px;
+  color: var(--muted);
+}
+.scrivi-withdrawn {
+  align-items: center;
+}
+.scrivi [id^="f-"]:focus {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}

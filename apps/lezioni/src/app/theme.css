@@ -1,0 +1,72 @@
+/* «Lezioni»: its own look over the neutral theme of packages/ui (tokens.css). The green of the
+   board for the actions of the tool's pages; the wall has its own themes (wall.css, canvas/themes.ts).
+   Every text pair at least AA. */
+:root {
+  --accent: #0b5a3a;
+  --accent-ink: #083f29;
+  --accent-soft: #e3f0e9;
+  --ring: rgba(11, 90, 58, 0.18);
+  --ring-strong: rgba(11, 90, 58, 0.45);
+  --ink: #10261c;
+}
+@media screen and (prefers-color-scheme: dark) {
+  :root {
+    --accent: #7cc9a3;
+    --accent-ink: #bfe6d2;
+    --accent-soft: #14301f;
+    --ring: rgba(124, 201, 163, 0.25);
+    --ring-strong: rgba(124, 201, 163, 0.6);
+    --ink: #e8e8e6;
+  }
+}
+
+.preview-grid {
+  list-style: none;
+  padding: 0;
+  margin: 24px 0 0;
+  display: grid;
+  /* Never wider than the page: the thumbnails measure their column (fluid). */
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+}
+.preview-grid > li {
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+/* `Segmented` of packages/ui (the theme of the preview, Testo/Parlato in the gobbo): the tools style
+   it themselves. Without these rules it was a row of browser buttons, the chosen one not shown, and in
+   the dark scheme their grey failed the contrast. Chosen: tint and a bar, not by tint alone (1.4.1). */
+.tabs {
+  display: inline-flex;
+  flex-wrap: wrap;
+  border: 1px solid var(--control-border);
+  border-radius: 8px;
+  padding: 2px;
+  gap: 2px;
+  margin: 0;
+}
+.tabs button {
+  font: inherit;
+  font-weight: 600;
+  padding: 5px 12px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--text);
+  cursor: pointer;
+}
+.tabs button:hover {
+  background: var(--hover);
+}
+.tabs button[aria-pressed="true"] {
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  box-shadow: inset 0 -3px 0 var(--accent);
+}
+.tabs button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}

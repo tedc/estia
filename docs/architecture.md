@@ -33,20 +33,22 @@ non ha scorciatoie. Così ogni regola, ogni permesso e ogni riga di audit valgon
 
 ## Livelli
 
-| Livello | Pacchetto             | Può dipendere da                   | Contiene                                 |
-|---------|-----------------------|------------------------------------|------------------------------------------|
-| L0      | `packages/domain`     | solo built-in di Node              | regole del registro: voti, medie, id     |
-| L0      | `packages/contracts`  | solo `zod`                         | forma di richieste e risposte dell'API   |
-| L0      | `packages/client`     | solo built-in (`fetch`)            | client TypeScript generato dall'OpenAPI  |
-| L0      | `packages/test-paper` | niente (gira nel browser)          | regole di una prova: punti, voto, fila B |
-| L1      | `packages/db`         | `domain`                           | schema, migrazioni, RLS, `withTenant()`  |
-| L1      | `packages/ui`         | solo React e React Aria            | controlli e blocchi accessibili comuni   |
-| L1      | `packages/tool-kit`   | `ui`, `client`, `contracts`        | collegamento, salvataggio, cornice tool  |
-| L2      | `apps/api`            | `domain`, `contracts`, `db`        | endpoint, autenticazione, casi d'uso     |
-| L2      | `apps/web`            | `contracts`, `ui`                  | interfaccia; legge e scrive solo via API |
-| L2      | `apps/verifica`       | `tool-kit`, `test-paper`, `client` | compositore e correttore, sito statico   |
-| L2      | `apps/supplenze`      | `contracts`, `ui`, `tool-kit`      | strumento a sé, sito statico             |
-| L2      | `apps/orario`         | `contracts`, `ui`, `tool-kit`      | strumento a sé, sito statico             |
+| Livello | Pacchetto              | Può dipendere da                   | Contiene                                 |
+|---------|------------------------|------------------------------------|------------------------------------------|
+| L0      | `packages/domain`      | solo built-in di Node              | regole del registro: voti, medie, id     |
+| L0      | `packages/contracts`   | solo `zod`                         | forma di richieste e risposte dell'API   |
+| L0      | `packages/client`      | solo built-in (`fetch`)            | client TypeScript generato dall'OpenAPI  |
+| L0      | `packages/test-paper`  | niente (gira nel browser)          | regole di una prova: punti, voto, fila B |
+| L0      | `packages/lesson-deck` | niente (gira nel browser)          | «Lezioni»: file, controlli, unione       |
+| L1      | `packages/db`          | `domain`                           | schema, migrazioni, RLS, `withTenant()`  |
+| L1      | `packages/ui`          | solo React e React Aria            | controlli e blocchi accessibili comuni   |
+| L1      | `packages/tool-kit`    | `ui`, `client`, `contracts`        | collegamento, salvataggio, cornice tool  |
+| L2      | `apps/api`             | `domain`, `contracts`, `db`        | endpoint, autenticazione, casi d'uso     |
+| L2      | `apps/web`             | `contracts`, `ui`                  | interfaccia; legge e scrive solo via API |
+| L2      | `apps/verifica`        | `tool-kit`, `test-paper`, `client` | compositore e correttore, sito statico   |
+| L2      | `apps/supplenze`       | `contracts`, `ui`, `tool-kit`      | strumento a sé, sito statico             |
+| L2      | `apps/orario`          | `contracts`, `ui`, `tool-kit`      | strumento a sé, sito statico             |
+| L2      | `apps/lezioni`         | `lesson-deck`, `ui`, `tool-kit`    | «Lezioni»: check-deck, tela, Regia      |
 
 `pnpm layers` fa fallire la CI se una dipendenza viola la tabella (`.dependency-cruiser.cjs`).
 Gli strumenti possono usare anche `domain` per le regole che girano nel browser, mai `db`, mai
@@ -168,7 +170,7 @@ con `coverDay()` del dominio sui file della scuola, collegata con `GET /client/c
 (TOOL-1).
 
 ```text
- apps/verifica · apps/supplenze · apps/orario     (Next.js, `output: 'export'`: sito statico)
+ apps/verifica · apps/supplenze · apps/orario · apps/lezioni   (Next.js, `output: 'export'`)
       │  pagine: lo strumento, /aiuto/, /privacy/, /collegato/ (ritorno dal registro)
       │
  packages/tool-kit   collegamento (OAuth 2 + PKCE dal browser, token solo nella scheda,
@@ -204,6 +206,33 @@ con `coverDay()` del dominio sui file della scuola, collegata con `GET /client/c
   fila B, versione semplificata, correzione, formule) stanno in `packages/test-paper`, puro, che
   potrà usare anche il registro; l'app disegna il foglio come si stampa e manda i voti proposti
   con `POST /client/assessments/:id/grade-proposals`, con la scala della scuola da `GET /client/grading`.
+- **«Lezioni»** (LEZ-1 … LEZ-5, piano `docs/plans/2026-11-21-lezioni.md`): le regole di una
+  presentazione a slide (modello, file v1 con `migrate`, proiezione senza note per muro, studenti e famiglie;
+  i controlli come dati, consigli con codici stabili, con i preset `generic` e `storia-arte` e i tre strati
+  preset, scuola e docente uniti da `resolveRules`; forma canonica, differenze e unione per id di slide; i
+  messaggi fra Regia e proiezione con un riduttore puro, la Regia unica fonte di verità) stanno in `packages/lesson-deck`, puro come
+  `packages/test-paper` (regola `lesson-deck-is-pure`;
+  `packages/domain` non lo importa). Lo zod del contenuto, che il cassetto del docente (TOOL-48) userà per il
+  genere `lesson_deck`, e `ProjectedDeckSchema` (stretto, senza campi delle note) sono in
+  `packages/contracts/src/lesson-deck.ts`; il formato del file è scritto in `docs/formats/lezioni.md`.
+  `apps/lezioni` ha il controllo da riga di comando `check-deck` (LEZ-14: ERRORE ed AVVISO con la riga del
+  file, esce con 1 solo sugli errori), il cancello dei comandi `lezione-scrivi` e `lezione-valida` di
+  `.opencode/commands/`, e (LEZ-8) è un sito statico sul modello di `apps/orario`: la tela fissa 1280×720
+  scalata con una trasformazione (muro e miniatura sono la stessa), l'adattamento che non scende sotto il
+  minimo e segna «troppo lunga», i temi Lavagna, Chiara e Alto contrasto misurati da un test, la pagina
+  `/proiezione/` che riceve dalla Regia solo la proiezione per il muro (`wallDeck`, senza i campi della scheda
+  non proiettati) e lo stato, con un `BroadcastChannel`, e chiede senza decidere; la risposta di una pausa
+  solo quando la Regia la svela. La Regia (`/regia/`, LEZ-9 e LEZ-10) è lo schermo del docente: «Sul muro
+  adesso» e «Poi», i riquadri del gobbo nell'ordine di arthistory, i tempi con lo sforamento scritto, Nero, Solo
+  slide, A−/A+ per aula, i tasti solo col fuoco e spegnibili; manda al muro la proiezione e lo stato. L'editor
+  (`/scrivi/`, LEZ-11) scrive una slide per volta dentro `ToolWorkspace` (copia nel browser a ogni modifica,
+  file e Drive nella busta `estia-tool` dello strumento `lessons`), con «Da sistemare» da `checkDeck` (ogni
+  voce porta al suo campo), la barra del tempo e la striscia del ritmo; «Prova in Regia» apre la Regia sulla
+  copia del browser (`?d=scrivi`). La Stampa (`/stampa/`, LEZ-13) fa dispensa (testo di studio, scheda e
+  immagini per gli studenti delle slide scelte nell'indirizzo, `?s=0&s=3`, crediti in fondo, mai le note),
+  scaletta e foglio delle risposte, scelti e numerati da `packages/lesson-deck/src/print.ts` (`handout`,
+  `outline`, `answerSheet`, `pauseNumbers`: gli stessi numeri della Regia). Il salvataggio nel cassetto arriva
+  con LEZ-7.
 - **Configurazione per pubblicazione**, letta alla build e validata (`parseToolConfig`,
   `.env.example` di ogni strumento): registro (tre valori o nessuno), client id Google, percorso
   di pubblicazione (GitHub Pages di un progetto). Un valore sbagliato ferma la build.

@@ -4,13 +4,14 @@
  *   L0 contracts             API schemas, zod only
  *   L0 client                TypeScript client generated from the OpenAPI, Node built-ins only
  *   L0 test-paper            the rules of a written test (TOOL-4): nothing at all, it runs in a browser
+ *   L0 lesson-deck           the rules of a slide presentation («Lezioni», LEZ-1): nothing at all, as test-paper
  *   L1 db                    domain
  *   L1 ui                    React controls and blocks only: no workspace package below it
  *   L1 tool-kit              ui, client, contracts: what every tool shares (connect, save, frame)
  *   L2 api                   domain, contracts, db
  *   L2 web                   contracts, ui: it talks to the API, never to the database
- *   L2 verifica, supplenze,  contracts, ui, tool-kit, client, domain, test-paper: a static site each, which
- *      orario               reaches the register only through its API (`/client/…`)
+ *   L2 verifica, supplenze,  contracts, ui, tool-kit, client, domain, test-paper, lesson-deck: a static site
+ *      orario, lezioni      each, which reaches the register only through its API (`/client/…`)
  * Run with `pnpm layers`; CI fails on any violation.
  */
 module.exports = {
@@ -42,6 +43,22 @@ module.exports = {
       severity: 'error',
       from: { path: '^packages/test-paper/src' },
       to: { pathNot: '^packages/test-paper/src' },
+    },
+    {
+      name: 'lesson-deck-is-pure',
+      comment:
+        'lesson-deck holds the rules of a presentation of «Lezioni» for the tool, the register and the API: no package, no Node built-in (it runs in a browser).',
+      severity: 'error',
+      from: { path: '^packages/lesson-deck/src' },
+      to: { pathNot: '^packages/lesson-deck/src' },
+    },
+    {
+      name: 'domain-ignores-lesson-deck',
+      comment:
+        'domain and lesson-deck are peers at L0: proposals pass plain data, never the package.',
+      severity: 'error',
+      from: { path: '^packages/domain/src' },
+      to: { path: '^packages/lesson-deck/' },
     },
     {
       name: 'contracts-only-zod',
@@ -90,7 +107,7 @@ module.exports = {
       name: 'tools-only-through-api',
       comment: 'A tool is a site of its own: the register only through its API, no other app.',
       severity: 'error',
-      from: { path: '^apps/(verifica|supplenze|orario)/' },
+      from: { path: '^apps/(verifica|supplenze|orario|lezioni)/' },
       to: {
         path: ['^packages/db', '^apps/(api|web)/', 'node_modules/(pg|drizzle-orm)/'],
       },
@@ -99,8 +116,8 @@ module.exports = {
       name: 'tools-stand-apart',
       comment: 'Each tool publishes alone: what two tools share goes in tool-kit or ui.',
       severity: 'error',
-      from: { path: '^apps/(verifica|supplenze|orario)/' },
-      to: { path: '^apps/(verifica|supplenze|orario)/', pathNot: '^apps/$1/' },
+      from: { path: '^apps/(verifica|supplenze|orario|lezioni)/' },
+      to: { path: '^apps/(verifica|supplenze|orario|lezioni)/', pathNot: '^apps/$1/' },
     },
     {
       name: 'web-only-through-api',
