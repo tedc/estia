@@ -30,6 +30,7 @@
     ".next/dev/types/**/*.ts",
     "e2e/**/*.ts",
     "playwright.alone.config.ts",
+    "playwright.inside.config.ts",
     "vitest.config.mts"
   ],
   "exclude": ["node_modules"]

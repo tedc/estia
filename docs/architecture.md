@@ -212,7 +212,7 @@ con `coverDay()` del dominio sui file della scuola, collegata con `GET /client/c
   preset, scuola e docente uniti da `resolveRules`; forma canonica, differenze e unione per id di slide; i
   messaggi fra Regia e proiezione con un riduttore puro, la Regia unica fonte di verità) stanno in `packages/lesson-deck`, puro come
   `packages/test-paper` (regola `lesson-deck-is-pure`;
-  `packages/domain` non lo importa). Lo zod del contenuto, che il cassetto del docente (TOOL-48) userà per il
+  `packages/domain` non lo importa). Lo zod del contenuto, che il cassetto del docente (TOOL-48) usa per il
   genere `lesson_deck`, e `ProjectedDeckSchema` (stretto, senza campi delle note) sono in
   `packages/contracts/src/lesson-deck.ts`; il formato del file è scritto in `docs/formats/lezioni.md`.
   `apps/lezioni` ha il controllo da riga di comando `check-deck` (LEZ-14: ERRORE ed AVVISO con la riga del
@@ -231,8 +231,11 @@ con `coverDay()` del dominio sui file della scuola, collegata con `GET /client/c
   copia del browser (`?d=scrivi`). La Stampa (`/stampa/`, LEZ-13) fa dispensa (testo di studio, scheda e
   immagini per gli studenti delle slide scelte nell'indirizzo, `?s=0&s=3`, crediti in fondo, mai le note),
   scaletta e foglio delle risposte, scelti e numerati da `packages/lesson-deck/src/print.ts` (`handout`,
-  `outline`, `answerSheet`, `pauseNumbers`: gli stessi numeri della Regia). Il salvataggio nel cassetto arriva
-  con LEZ-7.
+  `outline`, `answerSheet`, `pauseNumbers`: gli stessi numeri della Regia). Dentro il registro (LEZ-7, con la
+  sessione, `NEXT_PUBLIC_REGISTER_SESSION_API_URL`) «Scrivi» apre su «Le tue lezioni» del cassetto del docente
+  (genere `lesson_deck`, LEZ-6): ogni «Salva» è una versione, una versione salvata nel frattempo si unisce per
+  slide nell'API con `mergeDecks` del pacchetto (che l'API richiede compilato in CommonJS, `dist/`), e lo
+  stesso campo cambiato dalle due parti si sceglie campo per campo nella pagina con le stesse regole.
 - **Configurazione per pubblicazione**, letta alla build e validata (`parseToolConfig`,
   `.env.example` di ogni strumento): registro (tre valori o nessuno), client id Google, percorso
   di pubblicazione (GitHub Pages di un progetto). Un valore sbagliato ferma la build.
