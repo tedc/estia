@@ -20,6 +20,7 @@ export * from './delivery-campaigns';
 export * from './discipline';
 export * from './document-templates';
 export * from './documents';
+export * from './drawer';
 export * from './enums';
 export * from './grade-judgements';
 export * from './health';

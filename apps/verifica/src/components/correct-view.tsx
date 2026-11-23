@@ -19,7 +19,7 @@ import {
 import { Block, Empty, Scroll } from '@registro/ui/blocks';
 import { SelectField } from '@registro/ui/fields';
 import { useMemo, useState } from 'react';
-import type { RegisterGateway, RegisterGrading } from '../register-gateway';
+import type { RegisterAssessment, RegisterGateway, RegisterGrading } from '../register-gateway';
 import { type ScoredPaper, scoreAll } from '../scoring';
 import type { AssessmentWork } from '../work';
 import { GridEditor } from './grid-editor';
@@ -295,11 +295,14 @@ export function CorrectView({
   update,
   grading,
   gateway,
+  givePaper,
 }: {
   work: AssessmentWork;
   update: (fn: (w: AssessmentWork) => AssessmentWork) => void;
   grading: RegisterGrading | null;
   gateway: RegisterGateway | null;
+  /** Inside the register: the saved version as the assessment's paper (TOOL-49). */
+  givePaper?: ((assessment: RegisterAssessment) => Promise<boolean>) | null;
 }) {
   const scale = grading?.scale ?? work.scale;
   const scored = useMemo(() => scoreAll(work, scale), [work, scale]);
@@ -423,7 +426,13 @@ export function CorrectView({
       ) : null}
 
       {gateway ? (
-        <SendPanel gateway={gateway} scored={scored} grading={grading} work={work} />
+        <SendPanel
+          gateway={gateway}
+          scored={scored}
+          grading={grading}
+          work={work}
+          givePaper={givePaper}
+        />
       ) : null}
     </div>
   );

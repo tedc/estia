@@ -266,3 +266,22 @@ export function numberedExercises(
 export function letterOf(index: number): string {
   return String.fromCharCode(65 + index);
 }
+
+/**
+ * The file of «Verifica» (`apps/verifica/src/work.ts`), as the register keeps it in the teacher's
+ * drawer (TOOL-48): the same name and version on both sides. Version 3 carries `drawer`, the item
+ * and the version a file came from, so a file saved elsewhere comes back to its item.
+ */
+export const ASSESSMENT_FILE = { tool: 'assessment', version: 3 } as const;
+
+/** The drawer item a work came from and the version it was based on (TOOL-48). */
+export interface DrawerOrigin {
+  /** The public id of the item, `dwi_…`. */
+  itemId: string;
+  basedOn: number;
+}
+
+/** The same paper with another seed: a duplicate prints its row B and orders differently. */
+export function reseedPaper(paper: TestPaper, seed: number): TestPaper {
+  return { ...paper, seed };
+}

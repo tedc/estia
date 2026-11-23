@@ -5307,6 +5307,263 @@ export interface Paths {
       response: unknown;
     };
   };
+  '/drawer/items': {
+    get: {
+      operationId: 'DrawerController_list';
+      path: Record<string, never>;
+      query: {
+        q?: string;
+        genre?: 'test_paper' | 'lesson_deck' | 'note' | 'concept_map';
+        folder?: string;
+        classGroupId?: string;
+        isTemplate?: 'true' | 'false';
+        withdrawn?: 'true' | 'false';
+        page?: number;
+        pageSize?: number;
+      };
+      body: never;
+      response: {
+        items: Array<{
+          id: string;
+          genre: string;
+          title: string;
+          folder: string | null;
+          classGroupId: string | null;
+          classLevel: number | null;
+          topics: Array<string>;
+          isTemplate: boolean;
+          latestVersion: number;
+          partCount: number | null;
+          createdAt: string;
+          updatedAt: string;
+          withdrawal: {
+            cancelledAt: string;
+            cancelledBy: string;
+            reason: string;
+          } | null;
+        }>;
+        total: number;
+        page: number;
+        pageSize: number;
+      };
+    };
+    post: {
+      operationId: 'DrawerController_create';
+      path: Record<string, never>;
+      query: Record<string, never>;
+      body: {
+        genre: 'test_paper' | 'lesson_deck' | 'note' | 'concept_map';
+        title: string;
+        folder?: string;
+        classGroupId?: string | null;
+        classLevel?: number | null;
+        topics?: Array<string>;
+        isTemplate?: boolean;
+        content: Record<string, unknown>;
+      };
+      response: {
+        id: string;
+        versionId: string;
+        version: number;
+        sha256: string;
+        sameAsPrevious: boolean;
+        identicalTo?: number | null;
+        mergedWith?: number | null;
+      };
+    };
+  };
+  '/drawer/items/{id}': {
+    get: {
+      operationId: 'DrawerController_get';
+      path: {
+        id: string;
+      };
+      query: Record<string, never>;
+      body: never;
+      response: {
+        id: string;
+        genre: string;
+        title: string;
+        folder: string | null;
+        classGroupId: string | null;
+        classLevel: number | null;
+        topics: Array<string>;
+        isTemplate: boolean;
+        latestVersion: number;
+        partCount: number | null;
+        createdAt: string;
+        updatedAt: string;
+        withdrawal: {
+          cancelledAt: string;
+          cancelledBy: string;
+          reason: string;
+        } | null;
+        versions: Array<{
+          id: string;
+          version: number;
+          contentVersion: number;
+          sha256: string;
+          sizeBytes: number;
+          createdBy: string;
+          createdAt: string;
+          givenPapers: Array<{
+            id: string;
+            assessmentId: string;
+            attachmentId: string;
+            givenAt: string;
+            withdrawn: boolean;
+          }>;
+        }>;
+      };
+    };
+  };
+  '/drawer/items/{id}/describe': {
+    post: {
+      operationId: 'DrawerController_describe';
+      path: {
+        id: string;
+      };
+      query: Record<string, never>;
+      body: {
+        title?: string;
+        folder?: string | null;
+        classGroupId?: string | null;
+        classLevel?: number | null;
+        topics?: Array<string>;
+        isTemplate?: boolean;
+      };
+      response: unknown;
+    };
+  };
+  '/drawer/items/{id}/duplicate': {
+    post: {
+      operationId: 'DrawerController_duplicate';
+      path: {
+        id: string;
+      };
+      query: Record<string, never>;
+      body: {
+        title?: string;
+        version?: number;
+      };
+      response: {
+        id: string;
+        versionId: string;
+        version: number;
+        sha256: string;
+        sameAsPrevious: boolean;
+        identicalTo?: number | null;
+        mergedWith?: number | null;
+      };
+    };
+  };
+  '/drawer/items/{id}/versions': {
+    post: {
+      operationId: 'DrawerController_newVersion';
+      path: {
+        id: string;
+      };
+      query: Record<string, never>;
+      body: {
+        basedOn: number;
+        content: Record<string, unknown>;
+      };
+      response: {
+        id: string;
+        versionId: string;
+        version: number;
+        sha256: string;
+        sameAsPrevious: boolean;
+        identicalTo?: number | null;
+        mergedWith?: number | null;
+      };
+    };
+  };
+  '/drawer/items/{id}/versions/latest': {
+    get: {
+      operationId: 'DrawerController_latest';
+      path: {
+        id: string;
+      };
+      query: Record<string, never>;
+      body: never;
+      response: {
+        id: string;
+        version: number;
+        contentVersion: number;
+        sha256: string;
+        sizeBytes: number;
+        createdBy: string;
+        createdAt: string;
+        givenPapers: Array<{
+          id: string;
+          assessmentId: string;
+          attachmentId: string;
+          givenAt: string;
+          withdrawn: boolean;
+        }>;
+        itemId: string;
+        content: Record<string, unknown>;
+      };
+    };
+  };
+  '/drawer/items/{id}/versions/{version}': {
+    get: {
+      operationId: 'DrawerController_version';
+      path: {
+        id: string;
+        version: number;
+      };
+      query: Record<string, never>;
+      body: never;
+      response: {
+        id: string;
+        version: number;
+        contentVersion: number;
+        sha256: string;
+        sizeBytes: number;
+        createdBy: string;
+        createdAt: string;
+        givenPapers: Array<{
+          id: string;
+          assessmentId: string;
+          attachmentId: string;
+          givenAt: string;
+          withdrawn: boolean;
+        }>;
+        itemId: string;
+        content: Record<string, unknown>;
+      };
+    };
+  };
+  '/drawer/items/{id}/versions/{version}/assessment-paper': {
+    post: {
+      operationId: 'DrawerController_givePaper';
+      path: {
+        id: string;
+        version: number;
+      };
+      query: Record<string, never>;
+      body: {
+        assessmentId: string;
+      };
+      response: unknown;
+    };
+  };
+  '/drawer/items/{id}/withdraw': {
+    post: {
+      operationId: 'DrawerController_withdraw';
+      path: {
+        id: string;
+      };
+      query: Record<string, never>;
+      body: {
+        reason: string;
+        givenPapersAcknowledged?: boolean;
+      };
+      response: unknown;
+    };
+  };
   '/early-exit-requests/{id}/accept': {
     post: {
       operationId: 'FamilyRequestsController_acceptExit';
@@ -6294,6 +6551,70 @@ export interface Paths {
         reason: string;
       };
       response: unknown;
+    };
+  };
+  '/lesson-decks/upload': {
+    post: {
+      operationId: 'LessonDecksController_upload';
+      path: Record<string, never>;
+      query: Record<string, never>;
+      body: {
+        file: {
+          format: 1;
+          deckId?: string;
+          basedOn?: number;
+          title?: string;
+          slides?: Array<{
+            id: string;
+            images?: Array<{
+              source: string;
+              ref: string;
+              pickedBy?: string | null;
+            } & Record<string, unknown>>;
+          } & Record<string, unknown>>;
+        } & Record<string, unknown>;
+        title?: string;
+        folder?: string;
+        classGroupId?: string | null;
+        classLevel?: number | null;
+        topics?: Array<string>;
+      };
+      response: {
+        id: string;
+        versionId: string;
+        version: number;
+        sha256: string;
+        sameAsPrevious: boolean;
+        identicalTo?: number | null;
+        mergedWith?: number | null;
+        created: boolean;
+      };
+    };
+  };
+  '/lesson-decks/{id}/file': {
+    get: {
+      operationId: 'LessonDecksController_file';
+      path: {
+        id: string;
+      };
+      query: {
+        version?: number;
+      };
+      body: never;
+      response: {
+        format: 1;
+        deckId?: string;
+        basedOn?: number;
+        title?: string;
+        slides: Array<{
+          id: string;
+          images?: Array<{
+            source: string;
+            ref: string;
+            pickedBy?: string | null;
+          } & Record<string, unknown>>;
+        } & Record<string, unknown>>;
+      } & Record<string, unknown>;
     };
   };
   '/lesson-paper-signatures/{id}/cancel': {

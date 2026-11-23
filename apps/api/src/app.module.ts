@@ -94,6 +94,8 @@ import { DocumentTemplatesController } from './document-templates/document-templ
 import { DocumentTemplatesService } from './document-templates/document-templates.service';
 import { DocumentsController } from './documents/documents.controller';
 import { DocumentsService } from './documents/documents.service';
+import { DrawerController } from './drawer/drawer.controller';
+import { DrawerService } from './drawer/drawer.service';
 import { FamiliesController } from './families/families.controller';
 import { FamiliesService } from './families/families.service';
 import { FamilyRequestsController } from './family-requests/family-requests.controller';
@@ -105,6 +107,8 @@ import { GradeProposalsService } from './grade-proposals/grade-proposals.service
 import { HealthController } from './health/health.controller';
 import { InvitationsService } from './invitations/invitations';
 import { InvitationsController } from './invitations/invitations.controller';
+import { LessonDecksController } from './lesson-decks/lesson-decks.controller';
+import { LessonDecksService } from './lesson-decks/lesson-decks.service';
 import { LevelRulesController } from './level-rules/level-rules.controller';
 import { LevelRulesService } from './level-rules/level-rules.service';
 import { MandatoryHoursController } from './mandatory-hours/mandatory-hours.controller';
@@ -304,6 +308,8 @@ export class AppModule implements OnApplicationShutdown {
         DeliveryCampaignsController,
         DocumentsController,
         DocumentTemplatesController,
+        DrawerController,
+        LessonDecksController,
         DocumentSourcesController,
         BodiesController,
         MeetingConnectionsController,
@@ -431,6 +437,8 @@ export class AppModule implements OnApplicationShutdown {
         DeliveryCampaignsService,
         DocumentsService,
         DocumentTemplatesService,
+        DrawerService,
+        LessonDecksService,
         DocumentSourcesService,
         BodiesService,
         MeetingConnectionsService,

@@ -21,6 +21,7 @@ export * from './discipline';
 export * from './document-sources';
 export * from './document-templates';
 export * from './documents';
+export * from './drawer';
 export * from './errors';
 export * from './extra-hours';
 export * from './families';

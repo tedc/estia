@@ -30,6 +30,7 @@ import {
   DOCUMENT_KINDS,
   DOCUMENT_STATUSES,
   DOCUMENT_TEMPLATE_SCOPES,
+  DRAWER_GENRES,
   ELECTORAL_CATEGORIES,
   EMPLOYMENT_KINDS,
   ENROLLMENT_END_REASONS,
@@ -191,3 +192,4 @@ export const documentTemplateScopeEnum = pgEnum(
 );
 export const schoolLevelEnum = pgEnum('school_level', SCHOOL_LEVELS);
 export const deliveryAudienceEnum = pgEnum('delivery_audience', DELIVERY_AUDIENCES);
+export const drawerGenreEnum = pgEnum('drawer_genre', DRAWER_GENRES);

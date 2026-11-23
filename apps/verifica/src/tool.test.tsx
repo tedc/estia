@@ -12,6 +12,9 @@ import { ConnectedPage, HelpPage, PrivacyPage, ToolProvider } from '@registro/to
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
+import { useInside } from './app/inside';
+import { DrawerPanel, VersionConflictDialog } from './components/drawer-panel';
+import { PaperList } from './components/paper-list';
 import { Formula, RichText } from './components/rich-text';
 import { Sheet } from './components/sheet';
 import {
@@ -61,7 +64,7 @@ describe('the file of the work', () => {
     const work = { ...emptyWork(7), paper: samplePaper(), corrections: sampleCorrections() };
     const text = serializeDocument(wrapDocument(assessmentFile, work));
     const read = readDocument(assessmentFile, text);
-    expect(read).toMatchObject({ ok: true, migrated: false, document: { version: 2 } });
+    expect(read).toMatchObject({ ok: true, migrated: false, document: { version: 3 } });
     if (read.ok) expect(read.document.data).toEqual(work);
     expect(text).not.toMatch(/givenName|familyName|studentId/);
   });
@@ -77,6 +80,34 @@ describe('the file of the work', () => {
     const read = readDocument(assessmentFile, old);
     expect(read).toMatchObject({ ok: true, migrated: true });
     if (read.ok) expect(read.document.data.paper.header.title).toBe('Verifica sul Rinascimento');
+  });
+
+  it('opens a file of the second version, with no drawer item', () => {
+    const work = { ...emptyWork(7), paper: samplePaper() };
+    const { drawer: _drawer, ...second } = work;
+    const old = JSON.stringify({
+      format: 'estia-tool',
+      tool: 'assessment',
+      version: 2,
+      savedAt: '2026-11-20T10:00:00.000Z',
+      data: second,
+    });
+    const read = readDocument(assessmentFile, old);
+    expect(read).toMatchObject({ ok: true, migrated: true });
+    if (read.ok) expect(read.document.data).toEqual({ ...work, drawer: null });
+  });
+
+  it('keeps the drawer item and the version the work came from (TOOL-48)', () => {
+    const drawer = { itemId: 'dwi_0123456789abcdefghjk', basedOn: 2 };
+    const work = { ...emptyWork(7), paper: samplePaper(), drawer };
+    const read = readDocument(
+      assessmentFile,
+      serializeDocument(wrapDocument(assessmentFile, work)),
+    );
+    expect(read).toMatchObject({ ok: true, document: { data: { drawer } } });
+    const wrong = { ...work, drawer: { itemId: 'stu_0123456789abcdefghjk', basedOn: 2 } };
+    const text = serializeDocument(wrapDocument(assessmentFile, wrong));
+    expect(readDocument(assessmentFile, text)).toMatchObject({ ok: false, reason: 'invalid' });
   });
 
   it('refuses a damaged test', () => {
@@ -285,5 +316,132 @@ describe('correction and the register', () => {
     );
     expect(calls).toEqual(['stu_1']);
     expect(written).toEqual(['p1']);
+  });
+});
+
+describe('inside the register (TOOL-49)', () => {
+  const papers = [
+    {
+      id: 'dwi_00000000000000000001',
+      title: 'Verifica sulle frazioni',
+      folder: 'Seconde/Frazioni',
+      classGroupId: 'cls_1',
+      isTemplate: false,
+      version: 3,
+      exercises: 1,
+      updatedAt: '2026-11-22T09:00:00.000Z',
+    },
+    {
+      id: 'dwi_00000000000000000002',
+      title: 'Modello di verifica scritta',
+      folder: null,
+      classGroupId: null,
+      isTemplate: true,
+      version: 1,
+      exercises: 6,
+      updatedAt: '2026-11-21T09:00:00.000Z',
+    },
+  ];
+  const list = (shown: typeof papers | null) =>
+    render(
+      <PaperList
+        papers={shown}
+        error={null}
+        retry={() => undefined}
+        classes={[{ id: 'cls_1', name: '2ª B' }]}
+        where="Nel registro."
+        onNew={() => undefined}
+        onFromTemplate={() => undefined}
+        onOpen={() => undefined}
+        onDuplicate={() => undefined}
+        onWithdraw={async () => 'done'}
+        onImport={() => undefined}
+      />,
+    );
+
+  it('lists the tests with folder, class, exercises and the gestures of each', () => {
+    const html = list(papers);
+    expect(html).toContain('Le tue prove');
+    expect(html).toContain('2 di 2');
+    expect(html).toContain('Seconde › Frazioni · 2ª B · 1 esercizio');
+    expect(html).toContain('Modello · 6 esercizi');
+    expect(html).toContain('Nuova prova da un modello');
+    expect(html).toContain('aria-label="Apri «Verifica sulle frazioni»"');
+    expect(html).toContain('aria-label="Duplica «Verifica sulle frazioni»"');
+    expect(html).toContain('aria-label="Ritira «Verifica sulle frazioni»"');
+    // No Drive and no «Salva su file» among the ways to keep a test inside the register.
+    expect(html).not.toContain('Drive');
+    expect(html).not.toContain('Salva su file');
+    expect(list([])).toContain('Ancora nessuna prova nel registro.');
+    // The withdrawn ones are found again on request (TOOL-48: never deleted).
+    const withWithdrawn = render(
+      <PaperList
+        papers={papers}
+        error={null}
+        retry={() => undefined}
+        classes={[]}
+        where="Nel registro."
+        onNew={() => undefined}
+        onFromTemplate={() => undefined}
+        onOpen={() => undefined}
+        onDuplicate={() => undefined}
+        onWithdraw={async () => 'done'}
+        onImport={() => undefined}
+        loadWithdrawn={async () => []}
+      />,
+    );
+    expect(withWithdrawn).toContain('Prove ritirate');
+    expect(withWithdrawn).toContain('aria-expanded="false"');
+    expect(html).not.toContain('Prove ritirate');
+    expect(list(null)).toContain('Apro le tue prove');
+  });
+
+  it('saves in the register and only exports a file, and says a version saved meanwhile', () => {
+    const html = render(
+      <DrawerPanel
+        unsaved
+        version={2}
+        savedAt={null}
+        description={{ folder: 'Seconde', classGroupId: null, isTemplate: true }}
+        classes={[{ id: 'cls_1', name: '2ª B' }]}
+        busy={false}
+        onDescribe={() => undefined}
+        onSave={() => undefined}
+        onDownload={() => undefined}
+        onBack={() => undefined}
+      />,
+    );
+    expect(html).toContain('Versione 2 nel registro.');
+    expect(html).toContain('Modifiche non salvate nel registro');
+    expect(html).toContain('aria-keyshortcuts="Meta+S Control+S"');
+    expect(html).toContain('Scarica');
+    expect(html).not.toContain('Drive');
+    expect(html).not.toContain('Salva su file');
+    const conflict = render(
+      <VersionConflictDialog
+        message="Nel frattempo è stata salvata la versione 3."
+        busy={false}
+        onReopen={() => undefined}
+        onSaveAsNew={() => undefined}
+        onClose={() => undefined}
+      />,
+    );
+    expect(conflict).toContain('role="dialog"');
+    expect(conflict).toContain('non è stata sovrascritta');
+    // The safe choice first: Invio pressed by habit keeps the work of this page.
+    expect(conflict.indexOf('Salva come prova nuova')).toBeLessThan(
+      conflict.indexOf('Riapri l’ultima versione'),
+    );
+  });
+
+  it('stays alone, as before, when the deployment names no register session', () => {
+    function Probe() {
+      return <span>{useInside(null).status}</span>;
+    }
+    expect(render(<Probe />)).toContain('alone');
+    function Asking() {
+      return <span>{useInside('https://api.scuola.example.it').status}</span>;
+    }
+    expect(render(<Asking />)).toContain('probing');
   });
 });

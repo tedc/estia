@@ -179,6 +179,10 @@ export const ID_PREFIX = {
   deliveryPaperRecord: 'dlp',
   schoolLevelRules: 'slr',
   gradeJudgement: 'gjd',
+  // The teacher's drawer (TOOL-48): an item, its versions, the version given as an assessment's paper.
+  drawerItem: 'dwi',
+  drawerVersion: 'dwv',
+  drawerGivenPaper: 'dwg',
 } as const;
 
 /** A public id of one entity, e.g. `idOf('student')` accepts `stu_…` only. */

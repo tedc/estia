@@ -275,6 +275,7 @@ describe('contracts repeat the domain vocabularies of the modules', () => {
     ['SOURCE_SCOPES', contracts.SOURCE_SCOPES, domain.SOURCE_SCOPES],
     ['SOURCE_VALUE_TYPES', contracts.SOURCE_VALUE_TYPES, domain.SOURCE_VALUE_TYPES],
     ['SOURCE_PERSONAL_DATA', contracts.SOURCE_PERSONAL_DATA, domain.SOURCE_PERSONAL_DATA],
+    ['DRAWER_GENRES', contracts.DRAWER_GENRES, domain.DRAWER_GENRES],
   ] as const)('has the same %s', (_name, inContracts, inDomain) => {
     expect([...inContracts]).toEqual([...inDomain]);
   });

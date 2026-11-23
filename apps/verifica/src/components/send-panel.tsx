@@ -31,11 +31,17 @@ export function SendPanel({
   scored,
   grading,
   work,
+  givePaper,
 }: {
   gateway: RegisterGateway;
   scored: ScoredPaper[];
   grading: RegisterGrading | null;
   work: AssessmentWork;
+  /**
+   * Inside the register with the drawer (TOOL-49): the version saved in the drawer becomes the
+   * paper of the assessment, in place of the file attached by hand. Saves first what is not saved.
+   */
+  givePaper?: ((assessment: RegisterAssessment) => Promise<boolean>) | null;
 }) {
   const toast = useToast();
   const [assessments, setAssessments] = useState<RegisterAssessment[] | null>(null);
@@ -128,6 +134,16 @@ export function SendPanel({
     if (ok) setConfirming(false);
   }
 
+  async function give() {
+    if (!assessment || !givePaper) return;
+    setBusy(true);
+    try {
+      await givePaper(assessment);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function attach() {
     if (!assessment || !gateway.attachPaper) return;
     const text = serializeDocument(wrapDocument(assessmentFile, { ...work, corrections: [] }));
@@ -135,7 +151,7 @@ export function SendPanel({
       () =>
         gateway.attachPaper?.(assessment, fileNameOf('verifica', work.paper.header.title), text) ??
         Promise.resolve(),
-      'Prova allegata alla verifica: la vedono solo tu e la presidenza finché non la mostri alla classe.',
+      'Prova allegata alla verifica: studenti e famiglie non la vedono finché non la mostri alla classe.',
     );
   }
 
@@ -164,12 +180,22 @@ export function SendPanel({
           onChange={setChosen}
         />
       ) : null}
-      {assessment && gateway.attachPaper ? (
+      {assessment && givePaper ? (
+        <button
+          type="button"
+          className="btn line"
+          aria-disabled={busy || undefined}
+          onClick={() => (busy ? undefined : void give())}
+        >
+          <PaperclipIcon size={16} aria-hidden="true" /> Allega come prova della verifica
+        </button>
+      ) : null}
+      {assessment && gateway.attachPaper && !givePaper ? (
         <button type="button" className="btn line" onClick={() => void attach()}>
           <PaperclipIcon size={16} aria-hidden="true" /> Allega la prova alla verifica
         </button>
       ) : null}
-      {assessment && !gateway.attachPaper ? (
+      {assessment && !gateway.attachPaper && !givePaper ? (
         <p className="muted small-text">
           Per allegare la prova alla verifica: «Salva su file», poi allega il file alla verifica
           nell’agenda del registro.

@@ -12,7 +12,8 @@ import {
   wrapDocument,
 } from '../document';
 
-export type SaveTarget = 'file' | 'drive';
+/** Where the work was last saved: a file, the Drive, the register's drawer (TOOL-49). */
+export type SaveTarget = 'file' | 'drive' | 'register';
 
 /** The Drive file this work is in, at the version it was opened or saved at. */
 export interface DriveLink {

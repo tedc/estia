@@ -9,6 +9,7 @@ import {
   seedSchool,
   type TestDatabases,
 } from '../test/database';
+import { asDrawerOwner } from './drawer-owner';
 import {
   accessLog,
   attachments,
@@ -22,6 +23,8 @@ import {
   documentTemplates,
   documentTemplateVersions,
   documentVersions,
+  drawerItems,
+  drawerVersions,
   gradeJudgements,
   memberships,
   schoolDocuments,
@@ -30,7 +33,7 @@ import {
   textbookCapMotivations,
   users,
 } from './schema';
-import { withTenant } from './tenant';
+import { type TenantTransaction, withTenant } from './tenant';
 
 const SCHOOL_A = newId('school');
 const SCHOOL_B = newId('school');
@@ -1048,5 +1051,207 @@ describe.skipIf(!HAS_TEST_DATABASE)('row-level security: grade judgements', () =
           .where(eq(schoolLevelRules.schoolLevel, 'secondaria_primo_grado')),
       ),
     ).toBe('no error');
+  });
+});
+
+// TOOL-48: the teacher's drawer. Another school sees nothing, a colleague of the same school sees
+// nothing either (restrictive policy on `app.user_id`); versions only added, items never deleted.
+describe.skipIf(!HAS_TEST_DATABASE)("row-level security: the teacher's drawer", () => {
+  let dbs: TestDatabases;
+  let a: SeededSchool;
+  let b: SeededSchool;
+  const colleague = {
+    id: newId('user'),
+    email: `${newId('user')}@example.test`,
+    displayName: 'Collega',
+  };
+  const itemId = newId('drawerItem');
+  const content = { format: 'registro-tool', tool: 'assessment', version: 3, data: {} };
+  const version = (n: number, by = '') => ({
+    id: newId('drawerVersion'),
+    schoolId: a.school.id,
+    itemId,
+    version: n,
+    content,
+    contentVersion: 3,
+    sha256: 'a'.repeat(64),
+    sizeBytes: 60,
+    createdBy: by || a.teacher.id,
+  });
+  const asOwner = <T>(userId: string, work: (tx: TenantTransaction) => Promise<T>) =>
+    withTenant(dbs.app.db, a.school.id, async (tx) => {
+      await asDrawerOwner(tx, userId);
+      return work(tx);
+    });
+  const inA = (work: (tx: TenantTransaction) => Promise<unknown>) =>
+    databaseErrorOf(asOwner(a.teacher.id, work));
+
+  beforeAll(async () => {
+    dbs = connectTestDatabases();
+    a = await seedSchool(dbs.owner, 'Istituto A');
+    b = await seedSchool(dbs.owner, 'Istituto B');
+    await dbs.owner.insert(users).values(colleague);
+    await dbs.owner.insert(memberships).values({
+      id: newId('membership'),
+      schoolId: a.school.id,
+      userId: colleague.id,
+      role: 'teacher',
+    });
+  });
+
+  afterAll(async () => {
+    await dbs?.close();
+  });
+
+  it('lets the owner write an item and its first version', async () => {
+    expect(
+      await inA((tx) =>
+        tx.insert(drawerItems).values({
+          id: itemId,
+          schoolId: a.school.id,
+          ownerId: a.teacher.id,
+          genre: 'test_paper',
+          title: 'Frazioni',
+          classGroupId: a.classGroup.id,
+        }),
+      ),
+    ).toBe('no error');
+    expect(await inA((tx) => tx.insert(drawerVersions).values(version(1)))).toBe('no error');
+    expect(await asOwner(a.teacher.id, (tx) => tx.select().from(drawerVersions))).toHaveLength(1);
+  });
+
+  it('hides the drawer from a colleague, from another school and without an owner', async () => {
+    expect(await asOwner(colleague.id, (tx) => tx.select().from(drawerItems))).toEqual([]);
+    expect(await asOwner(colleague.id, (tx) => tx.select().from(drawerVersions))).toEqual([]);
+    expect(
+      await withTenant(dbs.app.db, a.school.id, (tx) => tx.select().from(drawerItems)),
+    ).toEqual([]);
+    expect(
+      await withTenant(dbs.app.db, b.school.id, async (tx) => {
+        await asDrawerOwner(tx, a.teacher.id);
+        return tx.select().from(drawerItems);
+      }),
+    ).toEqual([]);
+  });
+
+  it("refuses writing in a colleague's drawer", async () => {
+    expect(
+      await databaseErrorOf(
+        asOwner(colleague.id, (tx) =>
+          tx.insert(drawerItems).values({
+            id: newId('drawerItem'),
+            schoolId: a.school.id,
+            ownerId: a.teacher.id,
+            genre: 'note',
+            title: 'Appunti',
+          }),
+        ),
+      ),
+    ).toMatch(/row-level security/);
+    expect(
+      await databaseErrorOf(
+        asOwner(colleague.id, (tx) => tx.insert(drawerVersions).values(version(2, colleague.id))),
+      ),
+    ).toMatch(/row-level security/);
+  });
+
+  // LEZ-6: a presentation is an item like the others, with the same walls.
+  it('keeps a presentation (lesson_deck) to its teacher, with versions only added', async () => {
+    const deckId = newId('drawerItem');
+    const deckVersion = (n: number) => ({
+      ...version(n),
+      id: newId('drawerVersion'),
+      itemId: deckId,
+      content: { format: 1, title: 'Il Gotico', slides: [{ id: 'g1', title: 'Saint-Denis' }] },
+      contentVersion: 1,
+    });
+    expect(
+      await inA((tx) =>
+        tx.insert(drawerItems).values({
+          id: deckId,
+          schoolId: a.school.id,
+          ownerId: a.teacher.id,
+          genre: 'lesson_deck',
+          title: 'Il Gotico',
+        }),
+      ),
+    ).toBe('no error');
+    expect(await inA((tx) => tx.insert(drawerVersions).values(deckVersion(1)))).toBe('no error');
+    expect(
+      await asOwner(colleague.id, (tx) =>
+        tx.select().from(drawerItems).where(eq(drawerItems.id, deckId)),
+      ),
+    ).toEqual([]);
+    expect(
+      await asOwner(colleague.id, (tx) =>
+        tx.select().from(drawerVersions).where(eq(drawerVersions.itemId, deckId)),
+      ),
+    ).toEqual([]);
+    expect(
+      await withTenant(dbs.app.db, b.school.id, async (tx) => {
+        await asDrawerOwner(tx, a.teacher.id);
+        return tx.select().from(drawerVersions).where(eq(drawerVersions.itemId, deckId));
+      }),
+    ).toEqual([]);
+    expect(
+      await inA((tx) =>
+        tx.update(drawerVersions).set({ content: {} }).where(eq(drawerVersions.itemId, deckId)),
+      ),
+    ).toMatch(/permission denied/);
+    expect(await inA((tx) => tx.insert(drawerVersions).values(deckVersion(1)))).toMatch(
+      /drawer_versions_unique/,
+    );
+  });
+
+  it('keeps versions append-only and the item undeletable', async () => {
+    expect(await inA((tx) => tx.insert(drawerVersions).values(version(1)))).toMatch(
+      /drawer_versions_unique/,
+    );
+    expect(
+      await inA((tx) =>
+        tx.update(drawerVersions).set({ content: {} }).where(eq(drawerVersions.itemId, itemId)),
+      ),
+    ).toMatch(/permission denied/);
+    expect(await inA((tx) => tx.delete(drawerVersions))).toMatch(/permission denied/);
+    expect(await inA((tx) => tx.delete(drawerItems))).toMatch(/permission denied/);
+    expect(
+      await inA((tx) =>
+        tx.update(drawerItems).set({ ownerId: colleague.id }).where(eq(drawerItems.id, itemId)),
+      ),
+    ).toMatch(/permission denied/);
+    expect(
+      await inA((tx) =>
+        tx.update(drawerItems).set({ folder: 'Seconde' }).where(eq(drawerItems.id, itemId)),
+      ),
+    ).toBe('no error');
+  });
+
+  it('withdraws an item once, with a reason, and then it takes no version nor description', async () => {
+    const withdraw = () =>
+      inA((tx) =>
+        tx
+          .update(drawerItems)
+          .set({
+            cancelledAt: new Date(),
+            cancelledBy: a.teacher.id,
+            cancellationReason: 'Prova superata dal programma nuovo',
+          })
+          .where(eq(drawerItems.id, itemId)),
+      );
+    expect(await withdraw()).toBe('no error');
+    expect(await withdraw()).toMatch(/already cancelled/);
+    expect(await inA((tx) => tx.insert(drawerVersions).values(version(2)))).toMatch(
+      /drawer item withdrawn/,
+    );
+    expect(
+      await inA((tx) =>
+        tx.update(drawerItems).set({ title: 'Altro' }).where(eq(drawerItems.id, itemId)),
+      ),
+    ).toMatch(/drawer item withdrawn/);
+    // Still readable by its owner among the withdrawn ones.
+    const [row] = await asOwner(a.teacher.id, (tx) =>
+      tx.select().from(drawerItems).where(eq(drawerItems.id, itemId)),
+    );
+    expect(row?.cancellationReason).toBe('Prova superata dal programma nuovo');
   });
 });
