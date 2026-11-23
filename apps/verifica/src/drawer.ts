@@ -21,6 +21,8 @@ export interface DrawerPaper {
   /** Exercises of the latest version. */
   exercises: number;
   updatedAt: string;
+  /** Withdrawn with a reason (TOOL-48): out of the list, never deleted. Null or absent: in use. */
+  withdrawal?: { reason: string; at: string } | null;
 }
 
 /** What the teacher says of a test, beside its content: saved without a new version. */
@@ -47,8 +49,11 @@ export class VersionConflictError extends Error {
 }
 
 export interface DrawerGateway {
-  /** The teacher's tests not withdrawn, the most recent first. */
-  papers(): Promise<DrawerPaper[]>;
+  /**
+   * The teacher's tests not withdrawn, the most recent first; with `withdrawn`, only the
+   * withdrawn ones, to find one again (it is never deleted).
+   */
+  papers(withdrawn?: boolean): Promise<DrawerPaper[]>;
   /** The latest version of a test, as a file of «Verifica» that comes back to its item. */
   open(id: string): Promise<{ text: string; version: number }>;
   create(description: PaperDescription, work: AssessmentWork): Promise<SavedVersion>;
@@ -120,13 +125,18 @@ export function fileOfVersion(id: string, version: number, content: unknown): st
 /** The drawer through the register's own routes, with the teacher's session. */
 export function sessionDrawer(client: Client): DrawerGateway {
   return {
-    async papers() {
+    async papers(withdrawn = false) {
       const out: DrawerPaper[] = [];
       // The teacher's tests, a hundred at a time: a drawer has dozens, not thousands.
       for (let page = 1; page <= 20; page++) {
         const list = dataOf(
           await client.get('/drawer/items', {
-            query: { genre: 'test_paper', page, pageSize: 100 },
+            query: {
+              genre: 'test_paper',
+              page,
+              pageSize: 100,
+              ...(withdrawn ? { withdrawn: 'true' as const } : {}),
+            },
           }),
         );
         for (const item of list.items)
@@ -139,6 +149,9 @@ export function sessionDrawer(client: Client): DrawerGateway {
             version: item.latestVersion,
             exercises: item.partCount ?? 0,
             updatedAt: item.updatedAt,
+            withdrawal: item.withdrawal
+              ? { reason: item.withdrawal.reason, at: item.withdrawal.cancelledAt }
+              : null,
           });
         if (page * list.pageSize >= list.total) break;
       }

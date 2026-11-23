@@ -83,7 +83,11 @@ export class FakeDrawer {
       createdAt: i.versions[0]?.at ?? '',
       updatedAt: last?.at ?? '',
       withdrawal: i.withdrawn
-        ? { cancelledAt: '', cancelledBy: 'usr_1', reason: i.withdrawn.reason }
+        ? {
+            cancelledAt: '2026-11-22T10:00:00.000Z',
+            cancelledBy: 'usr_1',
+            reason: i.withdrawn.reason,
+          }
         : null,
     };
   }

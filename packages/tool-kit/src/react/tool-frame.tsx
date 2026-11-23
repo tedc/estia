@@ -11,11 +11,14 @@ import { toolHref, useTool } from './tool';
 export function ToolFrame({
   current,
   aside,
+  footnote = 'Funziona da solo, nel tuo browser.',
   children,
 }: {
   current: 'tool' | 'help' | 'privacy' | 'connected';
   /** On the right of the header: the save and register state. */
   aside?: ReactNode;
+  /** After the licence, where the work lives: alone in the browser, or inside the register. */
+  footnote?: string;
   children: ReactNode;
 }) {
   const tool = useTool();
@@ -54,7 +57,7 @@ export function ToolFrame({
       </main>
       <footer className="tool-foot">
         <span>
-          {tool.name} di Estia, software libero (AGPL-3.0). Funziona da solo, nel tuo browser.
+          {tool.name} di Estia, software libero (AGPL-3.0). {footnote}
         </span>
       </footer>
     </>

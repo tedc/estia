@@ -46,6 +46,7 @@ export function PaperList({
   onDuplicate,
   onWithdraw,
   onImport,
+  loadWithdrawn,
 }: {
   /** Null while loading. */
   papers: DrawerPaper[] | null;
@@ -66,6 +67,11 @@ export function PaperList({
     givenAcknowledged: boolean,
   ) => Promise<WithdrawResult>;
   onImport: (file: File) => void;
+  /**
+   * The withdrawn tests, to find one again (TOOL-48: withdrawn, never deleted). Each one can be
+   * duplicated into a new test; a withdrawn one takes no new version.
+   */
+  loadWithdrawn?: () => Promise<DrawerPaper[]>;
 }) {
   const [words, setWords] = useState('');
   const [folder, setFolder] = useState('');
@@ -217,6 +223,7 @@ export function PaperList({
           </ul>
         ) : null}
       </Block>
+      {loadWithdrawn ? <WithdrawnPapers load={loadWithdrawn} onDuplicate={onDuplicate} /> : null}
       {choosing ? (
         <Dialog title="Nuova prova da un modello" onClose={() => setChoosing(false)}>
           <p>
@@ -294,8 +301,8 @@ function WithdrawDialog({
   return (
     <Dialog title={`Ritirare «${paper.title}»?`} onClose={onClose}>
       <p>
-        Esce dall’elenco e non prende più versioni; non si cancella: la ritrovi tra le prove
-        ritirate del registro.
+        Esce dall’elenco e non prende più versioni; non si cancella: la ritrovi in «Prove ritirate»,
+        in fondo all’elenco, e da lì ne puoi fare una copia.
       </p>
       <label className="field" htmlFor={id}>
         <span>Perché la ritiri (obbligatorio)</span>
@@ -338,5 +345,88 @@ function WithdrawDialog({
         </button>
       </div>
     </Dialog>
+  );
+}
+
+/**
+ * «Prove ritirate»: shown on request, read from the register each time. A withdrawn test keeps
+ * its reason and date; «Duplica» makes a new test from it, the withdrawn one stays as it was.
+ */
+function WithdrawnPapers({
+  load,
+  onDuplicate,
+}: {
+  load: () => Promise<DrawerPaper[]>;
+  onDuplicate: (paper: DrawerPaper) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [papers, setPapers] = useState<DrawerPaper[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const regionId = useId();
+
+  function fetchWithdrawn() {
+    setError(null);
+    setPapers(null);
+    load()
+      .then(setPapers)
+      .catch((e: unknown) =>
+        setError(e instanceof Error ? e.message : 'Il registro non risponde.'),
+      );
+  }
+
+  return (
+    <div className="pl-withdrawn">
+      <button
+        type="button"
+        className="btn ghost"
+        aria-expanded={open}
+        aria-controls={regionId}
+        onClick={() => {
+          if (!open) fetchWithdrawn();
+          setOpen(!open);
+        }}
+      >
+        <TrashIcon size={16} aria-hidden="true" />{' '}
+        {open ? 'Nascondi le prove ritirate' : 'Prove ritirate'}
+      </button>
+      {open ? (
+        <div id={regionId}>
+          <Block title="Prove ritirate" hint={papers ? String(papers.length) : undefined}>
+            {error ? <ErrorNote error={error} retry={fetchWithdrawn} /> : null}
+            {papers === null && !error ? <Loading text="Apro le prove ritirate…" rows={2} /> : null}
+            {papers && papers.length === 0 ? <Empty title="Nessuna prova ritirata." /> : null}
+            {papers && papers.length > 0 ? (
+              <ul className="pl-items">
+                {papers.map((p) => (
+                  <li key={p.id}>
+                    <div className="pl-what">
+                      <strong>{p.title}</strong>
+                      <span className="muted">
+                        {[
+                          p.withdrawal?.at ? `ritirata ${when(p.withdrawal.at)}` : 'ritirata',
+                          p.withdrawal?.reason ? `motivo: ${p.withdrawal.reason}` : null,
+                        ]
+                          .filter(Boolean)
+                          .join(' · ')}
+                      </span>
+                    </div>
+                    <div className="tool-actions">
+                      <button
+                        type="button"
+                        className="btn line small"
+                        aria-label={`Duplica la prova ritirata «${p.title}»`}
+                        onClick={() => onDuplicate(p)}
+                      >
+                        <CopyIcon size={16} aria-hidden="true" /> Duplica
+                      </button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </Block>
+        </div>
+      ) : null}
+    </div>
   );
 }

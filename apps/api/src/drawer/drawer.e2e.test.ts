@@ -417,6 +417,11 @@ describe.skipIf(!HAS_TEST_DATABASE)("the teacher's drawer (TOOL-48), end to end"
     expect(await audit('drawer.withdraw', itemId)).toMatchObject([
       { details: { reason: 'Non serve più', givenPapers: 1 } },
     ]);
+    // A withdrawn test can still be copied into a new one («Prove ritirate» › «Duplica»).
+    const copy = await teacher.post(`/drawer/items/${itemId}/duplicate`, { title: 'Di nuovo' });
+    expect(copy.statusCode).toBe(201);
+    const copied = (await teacher.get(`/drawer/items/${copy.json().id}`)).json();
+    expect([copied.title, copied.withdrawal]).toEqual(['Di nuovo', null]);
     // Never deleted.
     const [row] = await h.owner.db.select().from(drawerItems).where(eq(drawerItems.id, itemId));
     expect(row?.cancellationReason).toBe('Non serve più');

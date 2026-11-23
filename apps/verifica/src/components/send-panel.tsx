@@ -151,7 +151,7 @@ export function SendPanel({
       () =>
         gateway.attachPaper?.(assessment, fileNameOf('verifica', work.paper.header.title), text) ??
         Promise.resolve(),
-      'Prova allegata alla verifica: la vedono solo tu e la presidenza finché non la mostri alla classe.',
+      'Prova allegata alla verifica: studenti e famiglie non la vedono finché non la mostri alla classe.',
     );
   }
 

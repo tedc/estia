@@ -373,6 +373,26 @@ describe('inside the register (TOOL-49)', () => {
     expect(html).not.toContain('Drive');
     expect(html).not.toContain('Salva su file');
     expect(list([])).toContain('Ancora nessuna prova nel registro.');
+    // The withdrawn ones are found again on request (TOOL-48: never deleted).
+    const withWithdrawn = render(
+      <PaperList
+        papers={papers}
+        error={null}
+        retry={() => undefined}
+        classes={[]}
+        where="Nel registro."
+        onNew={() => undefined}
+        onFromTemplate={() => undefined}
+        onOpen={() => undefined}
+        onDuplicate={() => undefined}
+        onWithdraw={async () => 'done'}
+        onImport={() => undefined}
+        loadWithdrawn={async () => []}
+      />,
+    );
+    expect(withWithdrawn).toContain('Prove ritirate');
+    expect(withWithdrawn).toContain('aria-expanded="false"');
+    expect(html).not.toContain('Prove ritirate');
     expect(list(null)).toContain('Apro le tue prove');
   });
 

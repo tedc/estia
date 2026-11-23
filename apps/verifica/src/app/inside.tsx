@@ -278,7 +278,7 @@ export function InsideWorkspace({ inside }: { inside: Inside }) {
     try {
       await drawer.givePaper(origin.itemId, origin.basedOn, assessment.id);
       toast.ok(
-        `La versione ${origin.basedOn} è la prova della verifica: la vedono solo tu e la presidenza finché non la mostri alla classe.`,
+        `La versione ${origin.basedOn} è la prova della verifica: studenti e famiglie non la vedono finché non la mostri alla classe.`,
       );
       return true;
     } catch (e) {
@@ -354,7 +354,8 @@ export function InsideWorkspace({ inside }: { inside: Inside }) {
     const origin = result.document.data.drawer;
     const paper = origin ? (papers?.find((p) => p.id === origin.itemId) ?? null) : null;
     // A file of a test not in this drawer (a colleague's, another school's) becomes a new one.
-    if (origin && !paper) doc.update((w) => ({ ...w, drawer: null }));
+    // Not in the register yet: marked as changed, so leaving the page asks first.
+    doc.update((w) => (origin && !paper ? { ...w, drawer: null } : w));
     describeFrom(paper, result.document.data.paper.header.title.trim());
     setScreen('work');
     toast.ok(
@@ -381,6 +382,7 @@ export function InsideWorkspace({ inside }: { inside: Inside }) {
     <ToolWorkspace
       spec={assessmentFile}
       titleOf={(w) => w.paper.header.title || 'verifica'}
+      footnote={`Dentro il registro di ${inside.school}: le prove restano nel registro, le vedi solo tu.`}
       side={
         screen === 'work'
           ? (doc) => (
@@ -451,6 +453,7 @@ export function InsideWorkspace({ inside }: { inside: Inside }) {
               onDuplicate={(p) => void copyOf(doc, p, `${p.title} (copia)`)}
               onWithdraw={(p, reason, ack) => withdraw(doc, p, reason, ack)}
               onImport={(file) => void importFile(doc, file)}
+              loadWithdrawn={() => drawer.papers(true)}
             />
           );
         return (

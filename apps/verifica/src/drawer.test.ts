@@ -178,6 +178,11 @@ describe('the drawer inside the register (TOOL-49)', () => {
     await gateway.withdraw(item.id, 'Rifatta da capo', true);
     expect(item.withdrawn).toEqual({ reason: 'Rifatta da capo' });
     expect(await gateway.papers()).toEqual([]);
+    // Never deleted: it is found again among the withdrawn ones, with its reason.
+    const withdrawn = await gateway.papers(true);
+    expect(withdrawn.map((p) => [p.id, p.withdrawal?.reason])).toEqual([
+      [item.id, 'Rifatta da capo'],
+    ]);
   });
 
   it('tells a work saved in the drawer from one with changes still to save', () => {

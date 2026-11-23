@@ -280,6 +280,17 @@ test('inside the register: the tests in the drawer, saved in versions, a conflic
   await page.getByRole('button', { name: 'Ritira la prova' }).click();
   await expect(page.getByText('2 di 2')).toBeVisible();
   expect(fractions.withdrawn).toEqual({ reason: 'Rifatta per il recupero' });
+  // Found again among the withdrawn ones, with its reason.
+  await page.getByRole('button', { name: 'Prove ritirate' }).click();
+  await expect(page.getByText('motivo: Rifatta per il recupero')).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: 'Duplica la prova ritirata «Verifica sulle frazioni»' }),
+  ).toBeVisible();
+  await expectAccessible(page);
+  await page.getByRole('button', { name: 'Nascondi le prove ritirate' }).click();
+  await expect(
+    page.getByText(/Dentro il registro di .*: le prove restano nel registro/),
+  ).toBeVisible();
 
   // Changes not saved stay in the browser only as a safety net, offered again in a new page.
   await page.getByRole('button', { name: 'Apri «Verifica sul moto, 2ª B»' }).click();

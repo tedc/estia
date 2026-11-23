@@ -20,6 +20,7 @@ export function ToolWorkspace<T>({
   spec,
   titleOf,
   side,
+  footnote,
   children,
 }: {
   spec: DocumentSpec<T>;
@@ -27,6 +28,8 @@ export function ToolWorkspace<T>({
   titleOf: (data: T) => string;
   /** In place of saving and the register: the tool's own side, or nothing (`null`). */
   side?: ((doc: ToolDocumentState<T>) => ReactNode) | null;
+  /** The line of the footer about where the work lives (`ToolFrame`). */
+  footnote?: string;
   children: (doc: ToolDocumentState<T>, register: ReturnType<typeof useRegister>) => ReactNode;
 }) {
   const tool = useTool();
@@ -34,7 +37,7 @@ export function ToolWorkspace<T>({
   const register = useRegister(tool);
   useUnsavedWarning(doc.changedInPage);
   return (
-    <ToolFrame current="tool">
+    <ToolFrame current="tool" footnote={footnote}>
       <div className="tool-layout">
         <section className="tool-work" aria-label={`Lavoro di ${tool.name}`}>
           {doc.ready ? children(doc, register) : null}
