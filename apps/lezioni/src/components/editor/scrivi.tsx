@@ -68,7 +68,9 @@ function Editor({ doc }: { doc: ToolDocumentState<LessonDeck> }) {
   const current = deck.slides[index >= 0 ? index : 0] ?? null;
   const position = index >= 0 ? index + 1 : 1;
   const [said, setSaid] = useState('');
-  const [withdrawn, setWithdrawn] = useState<WithdrawnSlide | null>(null);
+  // Every slide withdrawn in this visit, the last on top: a second «Ritira» never loses the first.
+  const [withdrawnStack, setWithdrawnStack] = useState<WithdrawnSlide[]>([]);
+  const withdrawn = withdrawnStack[withdrawnStack.length - 1] ?? null;
   const [importNote, setImportNote] = useState<{ ok: boolean; text: string } | null>(null);
   const [focusOn, setFocusOn] = useState<{ ids: string[] } | null>(null);
   const [dragging, setDragging] = useState<string | null>(null);
@@ -147,7 +149,7 @@ function Editor({ doc }: { doc: ToolDocumentState<LessonDeck> }) {
     const { deck: next, withdrawn: out } = withdrawSlide(deck, current.id);
     if (!out) return;
     doc.update(next);
-    setWithdrawn(out);
+    setWithdrawnStack((stack) => [...stack, out]);
     const after = next.slides[Math.min(out.index, next.slides.length - 1)] ?? null;
     setSelectedId(after?.id ?? null);
     setSaid(`${slideName(current, position)} ritirata. «Rimettila» la riporta al suo posto.`);
@@ -159,7 +161,7 @@ function Editor({ doc }: { doc: ToolDocumentState<LessonDeck> }) {
     const next = restoreSlide(deck, withdrawn);
     const back = next.slides[Math.min(withdrawn.index, next.slides.length - 1)] as Slide;
     doc.update(next);
-    setWithdrawn(null);
+    setWithdrawnStack((stack) => stack.slice(0, -1));
     setSelectedId(back.id);
     setSaid(`${slideName(back, indexOfSlide(next, back.id) + 1)} rimessa al suo posto.`);
     setFocusOn({ ids: [slideButtonId(back.id)] });
@@ -201,7 +203,7 @@ function Editor({ doc }: { doc: ToolDocumentState<LessonDeck> }) {
     }
     doc.update(read.deck);
     setSelectedId(read.deck.slides[0]?.id ?? null);
-    setWithdrawn(null);
+    setWithdrawnStack([]);
     setImportNote({
       ok: true,
       text: `Aperta «${read.deck.title || file.name}»${
@@ -287,7 +289,11 @@ function Editor({ doc }: { doc: ToolDocumentState<LessonDeck> }) {
         </h2>
         {withdrawn ? (
           <p className="callout scrivi-withdrawn">
-            Hai ritirato {slideName(withdrawn.slide, withdrawn.index + 1)}.{' '}
+            Hai ritirato {slideName(withdrawn.slide, withdrawn.index + 1)}
+            {withdrawnStack.length > 1
+              ? ` e prima ${withdrawnStack.length === 2 ? 'un’altra' : `altre ${withdrawnStack.length - 1}`}: «Rimettila» le riporta una per volta`
+              : ''}
+            .{' '}
             <button id="scrivi-restore" type="button" className="btn small line" onClick={putBack}>
               Rimettila
             </button>
@@ -379,6 +385,7 @@ function Editor({ doc }: { doc: ToolDocumentState<LessonDeck> }) {
               </div>
               {projected ? (
                 <SlideThumbnail
+                  fluid
                   slide={projected}
                   width={480}
                   label={`Sul muro: ${slideName(current, position)}`}

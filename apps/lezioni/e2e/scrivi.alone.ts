@@ -85,6 +85,17 @@ test('a lesson written from zero, moved, hidden, checked and saved', async ({ pa
   await expect(page.getByRole('button', { name: 'Rimettila' })).toBeFocused();
   await page.getByRole('button', { name: 'Rimettila' }).click();
   expect(await titles(page)).toEqual(['La pioggia', 'Il vapore sale', 'Dove va la pozzanghera?']);
+  // Two withdrawn one after the other: the first is not lost, both come back to their place.
+  await page.locator('.scrivi-slide', { hasText: 'Il vapore sale' }).click();
+  await page.getByRole('button', { name: 'Ritira' }).click();
+  await page.locator('.scrivi-slide', { hasText: 'La pioggia' }).click();
+  await page.getByRole('button', { name: 'Ritira' }).click();
+  expect(await titles(page)).toEqual(['Dove va la pozzanghera?']);
+  await expect(page.locator('.scrivi-withdrawn')).toContainText('e prima un’altra');
+  await page.getByRole('button', { name: 'Rimettila' }).click();
+  await page.getByRole('button', { name: 'Rimettila' }).click();
+  expect(await titles(page)).toEqual(['La pioggia', 'Il vapore sale', 'Dove va la pozzanghera?']);
+  await expect(page.getByRole('button', { name: 'Rimettila' })).toHaveCount(0);
 
   // «Da sistemare» brings the focus to the field: a slide without a section.
   const fix = page.locator('.scrivi-fix');
