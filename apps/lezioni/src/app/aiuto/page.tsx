@@ -9,10 +9,54 @@ export default function Help() {
   return (
     <HelpPage>
       <p>
-        «Lezioni» prepara, proietta e consegna le lezioni a slide. Oggi ci sono la tela della
-        proiezione con i suoi tre temi, l’anteprima e la Regia; l’editor e il salvataggio nel
-        registro arrivano con le prossime schede.
+        «Lezioni» prepara, proietta e consegna le lezioni a slide. Oggi ci sono l’editor («Scrivi»),
+        la tela della proiezione con i suoi tre temi, l’anteprima e la Regia; il salvataggio nel
+        registro arriva con le prossime schede.
       </p>
+      <h2>Scrivi</h2>
+      <ul>
+        <li>
+          Intestazione (titolo, tipo, materia, anno, filo rosso, sommario, compiti, preset), poi una
+          slide per volta: sezione, mossa, minuti, testo, punti chiave, scheda, immagini, note,
+          risorse e pausa. Sopra il modulo la miniatura è il muro: se dice «Troppo lunga», accorcia.
+        </li>
+        <li>
+          Ogni modifica resta in questo browser; «Salva su file» (o su Google Drive) tiene la
+          lezione fuori dal browser. «Apri un file di lezione» legge anche i file di un agente o di
+          arthistory.
+        </li>
+        <li>
+          Un’immagine ha sempre la didascalia (il soggetto: è il testo alternativo). Senza licenza e
+          base legale si salva e si proietta, ma «Da sistemare» scrive «Serve per pubblicare».
+        </li>
+        <li>
+          «Da sistemare» elenca i consigli del preset e ciò che serve per pubblicare: ogni voce
+          porta al suo campo. La barra del tempo dice la durata a parole; la striscia del ritmo
+          segna ▴ le mosse in cui la classe lavora e ! le mosse passive di troppo.
+        </li>
+        <li>
+          «Nascondi» tiene la slide nel file ma non sul muro; «Ritira» la toglie, e «Rimettila» la
+          riporta al suo posto.
+        </li>
+      </ul>
+      <h2>Tasti di Scrivi</h2>
+      <p>Nessun tasto di un solo carattere: dentro i campi si scrive e basta.</p>
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Tasto</th>
+            <th scope="col">Che cosa fa</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>
+              <kbd>Alt</kbd>+<kbd>↑</kbd> / <kbd>Alt</kbd>+<kbd>↓</kbd>
+            </td>
+            <td>Sposta su o giù la slide che ha il fuoco nell’elenco</td>
+          </tr>
+        </tbody>
+      </table>
       <h2>La Regia</h2>
       <ul>
         <li>

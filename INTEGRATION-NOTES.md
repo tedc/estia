@@ -474,3 +474,85 @@ testo alternativo con didascalia rinviata (LEZ-10).`
   apre la proiezione, S Solo slide, V Testo/Parlato, I zoom, B nero), più D per la pausa e ? per l'elenco; agiscono
   solo col fuoco sulla Regia e quelli di un carattere si spengono (2.1.4). A−/A+ è dell'aula, non della slide:
   salvato nel browser per il nome dell'aula.
+
+## LEZ-11: l'editor «Scrivi», una slide per volta (23/11)
+
+- **Che cosa**: la pagina `/scrivi/` di `apps/lezioni` dentro `ToolWorkspace` (copia nel browser a ogni
+  modifica, «Salva su file», Google Drive se c'è il client id). Il lavoro è la presentazione stessa nella busta
+  degli strumenti (`lessonFile`: `estia-tool`, strumento `lessons`, versione 1; dentro, il file v1 letto con
+  `fromFile`). «Apri un file di lezione…» legge la busta o la presentazione da sola (un agente, arthistory) con
+  `readLessonText`, e ora anche la Regia apre così (prima apriva solo la presentazione da sola, quindi non un
+  file salvato dall'editor). «Prova in Regia» apre in un'altra scheda `/regia/?d=scrivi`, che parte dalla copia
+  del browser. L'anteprima `/` ha «Scrivi una lezione».
+- **Fatto quando** (`docs/tasks/LEZ-11.md`):
+  1. Intestazione: titolo, tipo (`lesson`, `rapid`), materia, anno di corso, filo rosso, sommario, compiti,
+     preset (`apps/lezioni/src/components/editor/deck-header.tsx`).
+  2. Slide: «Nuova slide dopo questa» (nella sezione della precedente), Duplica (id nuovo, mai nascosta),
+     Sposta su/giù, Alt+↑/↓ sulla slide dell'elenco (il fuoco la segue), trascinamento, Nascondi
+     (`aria-pressed`, «nascosta» scritto nell'elenco, fuori da minuti e ritmo), Ritira con «Rimettila» che la
+     riporta al suo posto (id nuovo se intanto è stato preso). Il modulo della slide ha sezione, mossa (con il
+     suggerimento e «la classe lavora/ascolta»), minuti, titolo, testo (caratteri sul limite), punti chiave,
+     didascalia rinviata e i campi del modello di scheda (corto, lungo, data, scelta; «sul muro» o «solo Regia e
+     dispensa» scritto). Le funzioni sono pure in `apps/lezioni/src/editor/edit.ts`.
+  3. Note: testo di studio con Markdown leggero e l'anteprima accanto (la stessa `LightMarkdown` della Regia),
+     In aula, Parlato, Sul libro, Date, Approfondimenti, Collegamenti, Se te lo chiedono (i nomi del gobbo);
+     Il guizzo, Altre materie, Da far esplorare (risorse); la pausa chiusa (A B C con la giusta) o aperta,
+     risposta e competenza (scelta fra quelle del preset, se ne ha).
+  4. Immagine (`apps/lezioni/src/components/editor/image-form.tsx`): indirizzo web, nome su Commons o file del computer (dentro
+     la lezione come data URL, `embedded`; avviso sopra 1,5 MB), didascalia obbligatoria («il soggetto: è anche
+     il testo alternativo»), licenza, base, origine, autore, attribuzione, fonte; Prima/Dopo/Togli tengono i
+     giochi sulla stessa immagine. Un'immagine nuova o di cui il docente cambia il file è `pickedBy: 'teacher'`.
+     Senza licenza o base scrive «Serve per pubblicare: licenza e base legale» e si salva lo stesso.
+  5. «Da sistemare» (`apps/lezioni/src/editor/to-fix.ts`): i risultati di `checkDeck`, prima quelli che servono per pubblicare,
+     ognuno con «Serve per pubblicare» o «Consiglio» scritto; il conteggio è un `role=status`; ogni voce è un
+     bottone che porta il fuoco al campo (`fieldId`/`fieldCandidates` di `apps/lezioni/src/editor/fields.ts`: lo stesso id
+     per il controllo e per il `field` del controllo, poi chi lo contiene, poi il titolo). La barra del tempo
+     (`timeBar`: «38 minuti su 30–55: nei tempi.», «mancano», «oltre») e la striscia del ritmo (`rhythmStrip`:
+     una cella per slide mostrata, larga quanto i minuti, ▴ se la classe lavora, «!» e una frase sulle mosse
+     passive di troppo; un clic sceglie la slide).
+  6. Nessuna modifica persa: la copia nel browser a ogni modifica, il file e Drive del `SavePanel`. **La
+     versione nel cassetto (LEZ-7) non c'è ancora**: la riga «il salvataggio fa una versione» resta aperta.
+- **Scelte da far vedere all'umano**:
+  - **La pagina è `/scrivi/`, non la home**: la home resta l'anteprima della tela, con il link a «Scrivi»
+    (a differenza di `apps/orario`, dove la home è il lavoro). Si può invertire quando arriva l'elenco (TOOL-49).
+  - **Due «Apri»**: quello del pannello Salvataggio apre solo i file dello strumento (busta); «Apri un file di
+    lezione…» apre anche il file da solo. Unirli vorrebbe un `parse` della busta più largo in `packages/tool-kit`.
+  - **Controlli nativi** (`input`, `select`, `textarea` nel `.field` di `packages/ui`) e non i `SelectField` di
+    React Aria: «Da sistemare» deve dare il fuoco a un id preciso; dai `packages/ui` vengono `Block`, `Meter`, i
+    toast e lo stile dei campi.
+  - I toast stanno solo nella pagina Scrivi (`ToastProvider` lì, non nel layout): sul muro un `role=status`
+    in più rompeva gli e2e della proiezione e non serve.
+  - Ritira toglie la slide dalla presentazione (con «Rimettila» finché la pagina è aperta): la storia delle
+    versioni del cassetto (LEZ-7) terrà le vecchie.
+- **Aperti**: la versione nel cassetto e l'e2e con la sessione (LEZ-7); i giochi nell'editor (parcheggiati: un
+  gioco letto da un file resta nel file e i controlli lo indicano); Commons senza ricerca (si scrive il nome del
+  file); stampa e crediti (altre schede).
+- **Test**: lezioni da 73 a 98 unitari: `apps/lezioni/src/editor/edit.test.ts` (nuova dopo la corrente, duplica, sposta, ritira e
+  rimetti, immagini con `pickedBy` e giochi che seguono), `apps/lezioni/src/editor/editor.test.ts` (id dei campi, busta e file da solo,
+  barra del tempo, striscia del ritmo, «Da sistemare» con «Serve per pubblicare» prima e il salvataggio che
+  non guarda i controlli), `apps/lezioni/src/components/editor/slide-form.test.tsx` (ogni controllo che `checkDeck` nomina su tre
+  lezioni, una fatta apposta per romperne undici, ha il suo campo nel modulo e non solo il titolo; «Serve per
+  pubblicare» scritto; un valore sconosciuto tenuto). E2e nuovo `apps/lezioni/e2e/scrivi.alone.ts` (con axe WCAG 2.1 AA in
+  tre momenti): una lezione da zero con intestazione e tre slide, anteprima del Markdown, Alt+↑ col fuoco che
+  resta e l'annuncio, trascinamento, Nascondi, Ritira e Rimettila, «Da sistemare» che porta al campo, immagine
+  dal computer senza licenza che segna «Serve per pubblicare» due volte e porta alla licenza, ricarico con la
+  copia del browser, file salvato (busta, immagine `unknown`/`none`/`teacher`, slide nascosta), «Prova in
+  Regia». I tre e2e di prima passano. `TURBO_FORCE=true pnpm check` verde.
+- **File**: `apps/lezioni/src/editor/` (`edit.ts`, `fields.ts`, `lesson-file.ts`, `rhythm.ts`, `to-fix.ts` e i test),
+  `apps/lezioni/src/components/editor/` (`scrivi.tsx`, `deck-header.tsx`, `slide-form.tsx`, `image-form.tsx`,
+  `time-rhythm.tsx`, `to-fix-panel.tsx`, `inputs.tsx`), `apps/lezioni/src/app/scrivi/page.tsx`, `apps/lezioni/src/app/scrivi.css`,
+  `apps/lezioni/src/app/regia/regia-page.tsx` (`?d=scrivi`), `apps/lezioni/src/components/regia.tsx` (`initialDeck`,
+  `readLessonText`), aiuto («Scrivi» e i suoi tasti), anteprima, `apps/lezioni/AGENTS.md`, `docs/architecture.md`,
+  `docs/formats/lezioni.md` (la busta).
+- **Riga del diario**: `23/11 · LEZ-11: l'editor «Scrivi» di «Lezioni» (/scrivi/): intestazione, slide nuove,
+  duplicate, spostate coi tasti e trascinando, nascoste, ritirate e rimesse; modulo con scheda, immagini (licenza,
+  base, fonte, pickedBy teacher), note col Markdown e l'anteprima, risorse, pausa; Da sistemare che porta al campo
+  («Serve per pubblicare» a parole), barra del tempo e striscia del ritmo; copia nel browser, file e Drive nella
+  busta lessons; Prova in Regia; 25 test + 1 e2e con axe. Aperti: versione nel cassetto (LEZ-7).`
+- **Righe di `docs/gaps.md`**: LEZ-11 da chiudere tranne il punto 6 per la versione (va con LEZ-7): segnarla
+  «fatta, la versione con LEZ-7».
+- **Decisione** (2026-11-23, «Lezioni: il file dell'editor»): l'editor salva la presentazione nella busta degli
+  strumenti (`estia-tool`, strumento `lessons`) come gli altri strumenti, e chi legge (editor, Regia) accetta
+  anche la presentazione da sola, che resta il formato per gli agenti e per arthistory. Ogni campo
+  dell'editor ha per id il percorso del file che `checkDeck` scrive in `field`: un controllo nuovo prende il suo
+  id da `fieldId`, così ogni voce di «Da sistemare» porta al suo campo (un test lo controlla).

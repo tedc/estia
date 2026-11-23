@@ -22,10 +22,13 @@ export function Preview() {
       <h1 className="tool-title">Anteprima della tela</h1>
       <p className="muted">
         «{deck.title}», una lezione inventata: ogni miniatura è la tela del muro (1280×720)
-        rimpicciolita. L’editor arriva con le prossime schede.
+        rimpicciolita.
       </p>
-      <p>
-        <a className="btn accent" href={toolHref(tool, '/regia/')}>
+      <p className="preview-actions">
+        <a className="btn accent" href={toolHref(tool, '/scrivi/')}>
+          Scrivi una lezione
+        </a>
+        <a className="btn line" href={toolHref(tool, '/regia/')}>
           Apri la Regia con questa lezione
         </a>
       </p>

@@ -8,6 +8,11 @@ Chi legge il file: `fromFile` in `packages/lesson-deck/src/file.ts` e lo zod `Le
 `packages/contracts/src/lesson-deck.ts` (un test li tiene d'accordo). Il primo controllo su ogni file è il campo
 `format`.
 
+**Salvato dallo strumento.** L'editor (`/scrivi/`) salva su file e su Drive la stessa presentazione dentro la
+busta degli strumenti: `{"format": "estia-tool", "tool": "lessons", "version": 1, "savedAt": …, "data": <la
+presentazione>}`. L'editor e la Regia aprono tutti e due i modi («Apri un file di lezione»,
+`readLessonText` in `apps/lezioni/src/editor/lesson-file.ts`); un agente può scrivere la presentazione da sola.
+
 ## Regole generali
 
 - **Il formato.** `"format": 1` è obbligatorio. Un file di formato più nuovo si rifiuta con «aggiorna lo

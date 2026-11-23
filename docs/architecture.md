@@ -224,8 +224,11 @@ con `coverDay()` del dominio sui file della scuola, collegata con `GET /client/c
   non proiettati) e lo stato, con un `BroadcastChannel`, e chiede senza decidere; la risposta di una pausa
   solo quando la Regia la svela. La Regia (`/regia/`, LEZ-9 e LEZ-10) è lo schermo del docente: «Sul muro
   adesso» e «Poi», i riquadri del gobbo nell'ordine di arthistory, i tempi con lo sforamento scritto, Nero, Solo
-  slide, A−/A+ per aula, i tasti solo col fuoco e spegnibili; manda al muro la proiezione e lo stato. Editor e
-  salvataggio nel cassetto arrivano con LEZ-11 e LEZ-7.
+  slide, A−/A+ per aula, i tasti solo col fuoco e spegnibili; manda al muro la proiezione e lo stato. L'editor
+  (`/scrivi/`, LEZ-11) scrive una slide per volta dentro `ToolWorkspace` (copia nel browser a ogni modifica,
+  file e Drive nella busta `estia-tool` dello strumento `lessons`), con «Da sistemare» da `checkDeck` (ogni
+  voce porta al suo campo), la barra del tempo e la striscia del ritmo; «Prova in Regia» apre la Regia sulla
+  copia del browser (`?d=scrivi`). Il salvataggio nel cassetto arriva con LEZ-7.
 - **Configurazione per pubblicazione**, letta alla build e validata (`parseToolConfig`,
   `.env.example` di ogni strumento): registro (tre valori o nessuno), client id Google, percorso
   di pubblicazione (GitHub Pages di un progetto). Un valore sbagliato ferma la build.

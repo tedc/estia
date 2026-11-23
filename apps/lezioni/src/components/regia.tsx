@@ -1,7 +1,6 @@
 'use client';
 
 import {
-  fromFile,
   initialPresenterState,
   type LessonDeck,
   linkStatus,
@@ -40,6 +39,7 @@ import {
 import { wallDeck } from '../canvas/wall';
 // The invented presentation opens the Regia until the drawer of the register (LEZ-7) gives the teacher's.
 import { demoDeck } from '../demo';
+import { readLessonText } from '../editor/lesson-file';
 import { overrunNotice, plannedMinutes, readClock } from '../regia/clock';
 import { type GobboView, gobboPanels, pauseNumbers } from '../regia/gobbo';
 import { REGIA_KEYS, type RegiaAction, regiaAction } from '../regia/keys';
@@ -123,9 +123,16 @@ function zoomName(zoom: number): string {
  * Its keys act only while it has the focus, never in a field or a dialog, and those of one character
  * turn off (WCAG 2.1.4).
  */
-export function Regia({ channelKey }: { channelKey: string | null }) {
+export function Regia({
+  channelKey,
+  initialDeck,
+}: {
+  channelKey: string | null;
+  /** The lesson to open (the editor's, from the browser); without one the invented lesson. */
+  initialDeck?: LessonDeck;
+}) {
   const tool = useTool();
-  const [deck, setDeck] = useState<LessonDeck>(demoDeck);
+  const [deck, setDeck] = useState<LessonDeck>(() => initialDeck ?? demoDeck());
   const rules = useMemo(() => presetRules(deck.preset), [deck.preset]);
   const wall = useMemo(() => wallDeck(deck, rules), [deck, rules]);
   const shown = useMemo(() => deck.slides.filter((s) => !s.hidden), [deck]);
@@ -364,7 +371,8 @@ export function Regia({ channelKey }: { channelKey: string | null }) {
     const file = event.target.files?.[0];
     event.target.value = '';
     if (!file) return;
-    const result = fromFile(await file.text());
+    // A file saved by the editor (the tools' envelope) or a lesson alone (an agent's, arthistory's).
+    const result = readLessonText(await file.text());
     if (!result.ok) {
       setFileNote({ ok: false, text: `«${file.name}» non si apre: ${result.error}` });
       return;

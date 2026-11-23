@@ -12,6 +12,7 @@ import '@registro/tool-kit/frame.css';
 import './theme.css';
 import './wall.css';
 import './regia.css';
+import './scrivi.css';
 
 export const metadata: Metadata = {
   title: { default: `${tool.name} | Estia`, template: `%s | ${tool.name}` },
