@@ -37,7 +37,7 @@ apps/
   verifica/     L2  strumenti a sé, siti statici collegabili al registro (PRV-2): compositore
   supplenze/        delle verifiche, cruscotto delle supplenze, generatore dell'orario;
   orario/           `apps/orario` è il modello (docs/architecture.md › Strumenti separati)
-  lezioni/      L2  «Lezioni»: per ora il controllo check-deck dei file di presentazione (LEZ-14)
+  lezioni/      L2  «Lezioni»: check-deck dei file (LEZ-14), la tela e la pagina della proiezione (LEZ-8)
 packages/
   domain/       L0  regole pure (voti, medie, id): solo built-in di Node
   contracts/    L0  schemi zod delle richieste/risposte API: solo zod

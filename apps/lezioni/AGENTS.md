@@ -1,23 +1,38 @@
 # apps/lezioni (L2): lo strumento «Lezioni»
 
-Lo strumento delle lezioni a slide (piano `docs/plans/2026-11-21-lezioni.md`). Per ora contiene solo il
-**controllo da riga di comando** dei file di presentazione (LEZ-14), il cancello degli agenti e di chi scrive
-una lezione fuori dallo strumento. L'app (Regia, proiezione, editor) arriva con LEZ-7 sul modello di
-`apps/orario` (`.opencode/commands/nuovo-strumento.md`); le regole stanno tutte in `packages/lesson-deck`:
-qui si legge, si chiama e si stampa.
+Lo strumento delle lezioni a slide (piano `docs/plans/2026-11-21-lezioni.md`), un sito statico sul modello di
+`apps/orario` (`.opencode/commands/nuovo-strumento.md`, `packages/ui`, la cornice di `packages/tool-kit`). Oggi
+ha il **controllo da riga di comando** dei file (LEZ-14), la **tela della proiezione** con i tre temi,
+l'anteprima e la pagina della proiezione (LEZ-8). La Regia (LEZ-9, LEZ-10), l'editor (LEZ-11) e il salvataggio
+nel cassetto del registro (LEZ-7) arrivano dopo. Le regole stanno tutte in `packages/lesson-deck`: qui si
+legge, si chiama e si disegna.
 
-| Percorso                     | Che cosa                                                                                  |
-|------------------------------|-------------------------------------------------------------------------------------------|
-| `src/check-deck.ts`          | `checkDeckText` (righe ERRORE e AVVISO con la riga del file), `jsonLines`: niente file    |
-| `scripts/check-deck.ts`      | il comando: legge i file (dalla cartella in cui è stato scritto), stampa, codice d'uscita |
-| `src/check-deck.test.ts`     | i rilievi, le righe del file, gli errori di sintassi                                      |
-| `scripts/check-deck.test.ts` | il comando vero: un file giusto esce con 0, uno rotto con 1 e la riga                     |
+| Percorso                             | Che cosa                                                                                   |
+|--------------------------------------|--------------------------------------------------------------------------------------------|
+| `src/check-deck.ts`                  | `checkDeckText` (righe ERRORE e AVVISO con la riga del file), `jsonLines`: niente file     |
+| `scripts/check-deck.ts`              | il comando: legge i file (dalla cartella in cui è stato scritto), stampa, codice d'uscita  |
+| `src/tool.ts`                        | nome, configurazione della pubblicazione; nessun permesso del registro per ora             |
+| `src/canvas/canvas.ts`               | la tela 1280×720, i corpi scritti, i minimi (22 e 34), `fitText`: adattamento e sforamento |
+| `src/canvas/themes.ts`               | Lavagna, Chiara, Alto contrasto come dati; `contrast.ts` li misura                         |
+| `src/canvas/wall.ts`                 | `wallDeck`: la presentazione per il muro, senza i campi della scheda non proiettati        |
+| `src/canvas/channel.ts`              | il canale fra Regia e proiezione (`BroadcastChannel`), letto con lo zod stretto            |
+| `src/canvas/keys.ts`                 | i tasti della proiezione (la stessa tabella dell'aiuto), spegnibili quelli di un carattere |
+| `src/canvas/images.ts`               | indirizzo e testo alternativo di un'immagine (mai vuoto)                                   |
+| `src/components/projected-slide.tsx` | la slide sul muro: con e senza immagine, zoom, pausa (risposta solo se svelata)            |
+| `src/components/scaled-canvas.tsx`   | la tela scalata con una sola trasformazione; `slide-thumbnail` è la miniatura              |
+| `src/components/projector.tsx`       | la finestra sul muro: battito, «in attesa della Regia», F, i comandi che chiedono          |
+| `src/demo.ts`                        | la presentazione inventata dell'anteprima e dei test (disegni SVG in pubblico dominio)     |
+| `src/app/`                           | `/` anteprima della tela, `/proiezione/?c=<canale>`, `/aiuto/`, `/privacy/`                |
+| `e2e/projection.alone.ts`            | da solo: anteprima, attesa, tasti col fuoco, pausa, sforamento (axe nei tre temi)          |
 
 ## Comandi
 
 ```sh
 pnpm --filter @registro/lezioni check-deck lezione.json [altra.json …] [--preset storia-arte]
 pnpm --filter @registro/lezioni test
+pnpm --filter @registro/lezioni dev        # http://localhost:3014
+pnpm --filter @registro/lezioni build      # sito statico in out/
+pnpm --filter @registro/lezioni e2e:alone  # da solo, sito statico su :3240 (E2E_ALONE_PORT)
 ```
 
 `check-deck` esce con 0 se non ci sono ERRORE (gli AVVISO sono consigli), con 1 se ce n'è almeno uno (un file
@@ -29,4 +44,13 @@ agenti che lo usano: `.opencode/commands/lezione-scrivi.md` e `.opencode/command
 - `src/` gira anche nel browser (l'editor userà le stesse righe): niente `node:` lì, solo in `scripts/`.
 - Lo strumento usa il registro solo dalla sua API (`pnpm layers`, regole `tools-only-through-api` e
   `tools-stand-apart`).
-- Niente nomi di studenti, niente immagini vere nei test: presentazioni inventate (`sampleDeck`).
+- Niente nomi di studenti, niente immagini vere nei test: presentazioni inventate (`sampleDeck`, `demoDeck`).
+- **Il muro riceve solo la proiezione** (`wallDeck`): mai la presentazione con le note. Chi disegna non toglie
+  niente, la proiezione l'ha già fatto.
+- **La tela è una sola**: muro, miniatura della Regia e dell'editor sono `ProjectedSlideView` dentro
+  `ScaledCanvas`. Il testo non scende mai sotto il minimo (corpo 22, titolo 34 a misura di tela): sotto, la
+  slide si segna «troppo lunga» (in parole, non solo col colore); con il testo ingrandito scorre.
+- **I colori del muro solo da `themes.ts`**, misurati da `themes.test.ts` (testo 4,5:1, segni 3:1); il colore
+  `mark` (l'arancio sulla lavagna) mai come `color` di un testo.
+- **I tasti** agiscono solo mentre la proiezione ha il fuoco, mai in un campo o in un dialogo; quelli di un
+  carattere si spengono (WCAG 2.1.4) e ogni tasto ha la sua riga in `WALL_KEYS`, che è anche l'aiuto.

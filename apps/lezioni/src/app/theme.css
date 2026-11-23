@@ -1,0 +1,34 @@
+/* «Lezioni»: its own look over the neutral theme of packages/ui (tokens.css). The green of the
+   board for the actions of the tool's pages; the wall has its own themes (wall.css, canvas/themes.ts).
+   Every text pair at least AA. */
+:root {
+  --accent: #0b5a3a;
+  --accent-ink: #083f29;
+  --accent-soft: #e3f0e9;
+  --ring: rgba(11, 90, 58, 0.18);
+  --ring-strong: rgba(11, 90, 58, 0.45);
+  --ink: #10261c;
+}
+@media screen and (prefers-color-scheme: dark) {
+  :root {
+    --accent: #7cc9a3;
+    --accent-ink: #bfe6d2;
+    --accent-soft: #14301f;
+    --ring: rgba(124, 201, 163, 0.25);
+    --ring-strong: rgba(124, 201, 163, 0.6);
+    --ink: #e8e8e6;
+  }
+}
+
+.preview-grid {
+  list-style: none;
+  padding: 0;
+  margin: 24px 0 0;
+  display: grid;
+  gap: 24px;
+}
+.preview-grid > li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}

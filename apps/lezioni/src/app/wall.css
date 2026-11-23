@@ -1,0 +1,319 @@
+/* The wall: the canvas of 1280×720 (canvas/canvas.ts) and the projection page. Colours only from the
+   variables of the theme (canvas/themes.ts, measured by themes.test.ts); the mark colour only on signs
+   that are not text (bars, borders), never as `color` (the orange on the board green, plan §8). Text
+   sizes are set inline by the canvas, never below the minimum (22 body, 34 title). */
+
+.wall-canvas {
+  position: relative;
+  box-sizing: border-box;
+  overflow: hidden;
+  display: flex;
+  gap: 48px;
+  padding: 56px 64px;
+  background: var(--wall-bg);
+  color: var(--wall-text);
+  font-family: var(--sans);
+  /* Nothing on the canvas inherits less than the minimum of the body. */
+  font-size: 22px;
+  line-height: 1.3;
+}
+.wall-canvas * {
+  box-sizing: border-box;
+}
+.wall-pictures {
+  flex: 0 0 46%;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  align-items: center;
+  justify-content: center;
+}
+.wall-pause .wall-pictures {
+  flex-basis: 30%;
+}
+.wall-main-image,
+.wall-detail,
+.wall-zoom-image {
+  display: block;
+  max-width: 100%;
+  object-fit: contain;
+}
+.wall-main-image {
+  max-height: 100%;
+}
+.wall-details {
+  display: flex;
+  gap: 16px;
+  height: 18%;
+  justify-content: center;
+}
+.wall-detail {
+  height: 100%;
+  border: 2px solid var(--wall-mark);
+}
+.wall-missing {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 240px;
+  min-height: 120px;
+  padding: 16px;
+  border: 2px dashed var(--wall-soft);
+  color: var(--wall-soft);
+  font-size: 22px;
+  text-align: center;
+}
+.wall-image-button {
+  all: unset;
+  display: contents;
+  cursor: zoom-in;
+}
+.wall-image-button:focus-visible > * {
+  outline: 4px solid var(--wall-focus);
+  outline-offset: 4px;
+}
+
+.wall-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 100%;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.wall-text-scrolls {
+  overflow-y: auto;
+  justify-content: flex-start;
+}
+.wall-text-inner {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6em;
+}
+.wall-title {
+  margin: 0;
+  font-weight: 800;
+  line-height: 1.12;
+}
+.wall-card,
+.wall-extra {
+  margin: 0;
+  color: var(--wall-soft);
+}
+.wall-body {
+  margin: 0;
+}
+.wall-points {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3em;
+}
+.wall-points li {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5em;
+}
+/* The dash of a key point: a bar in the mark colour, not a glyph. */
+.wall-mark {
+  flex: 0 0 auto;
+  width: 0.9em;
+  height: 0.16em;
+  align-self: center;
+  background: var(--wall-mark);
+}
+.wall-label {
+  color: var(--wall-label);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* The pause: «Domanda», the question, the options with their letter, the answer once revealed. */
+.wall-options {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35em;
+}
+.wall-option {
+  display: flex;
+  align-items: baseline;
+  gap: 0.7em;
+  padding: 0.25em 0.6em;
+  border: 2px solid var(--wall-soft);
+}
+.wall-option-right {
+  border: 4px solid var(--wall-mark);
+}
+.wall-letter {
+  font-weight: 800;
+}
+.wall-right {
+  margin-left: auto;
+  font-weight: 800;
+}
+.wall-answer {
+  margin: 0;
+  padding-left: 0.7em;
+  border-left: 6px solid var(--wall-mark);
+}
+
+/* Zoom: the picture alone on black, with its museum label. */
+.wall-zoom {
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 0;
+  background: #000000;
+  color: #ffffff;
+}
+.wall-zoom-image {
+  max-height: 100%;
+}
+.wall-zoom-caption {
+  margin: 0;
+  color: #d9d9d9;
+  text-align: center;
+}
+
+/* The scaled canvas: the frame has the size of the canvas scaled, the stage is always 1280×720. */
+.scaled-canvas {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.scaled-canvas-frame {
+  position: relative;
+  overflow: hidden;
+}
+
+/* The thumbnail: the same canvas, with its name and «Troppo lunga» in words under it. */
+.thumbnail {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.thumbnail-canvas {
+  border: 1px solid var(--control-border);
+}
+.thumbnail[data-overflow] .thumbnail-canvas {
+  outline: 3px solid var(--red);
+  outline-offset: 2px;
+}
+.thumbnail-caption {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 0.875rem;
+}
+.thumbnail-overflow {
+  color: var(--red);
+}
+
+/* The projection page: the whole window, the canvas centred, no scrollbar. */
+.projector {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--wall-bg);
+  color: var(--wall-text);
+  overflow: hidden;
+  outline: none;
+}
+.projector-zoom,
+.projector:has(.projector-black) {
+  background: #000000;
+}
+.projector-canvas {
+  position: absolute;
+  inset: 0;
+}
+.projector-black {
+  position: absolute;
+  inset: 0;
+  background: #000000;
+}
+.projector-waiting {
+  position: absolute;
+  left: 50%;
+  top: 24px;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 12px 20px;
+  max-width: calc(100% - 48px);
+  background: var(--wall-control-bg);
+  color: var(--wall-control-text);
+  border: 2px solid var(--wall-control-border);
+  font-size: 22px;
+}
+.projector-waiting kbd {
+  font: inherit;
+  font-weight: 700;
+  padding: 0 6px;
+  border: 1px solid var(--wall-control-border);
+}
+
+/* The controls on the wall: they ask the Regia. Out of the way until the pointer moves or one has the
+   focus (and always while the Regia is not there). */
+.wall-controls {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  display: flex;
+  gap: 8px;
+  /* No fade: a control is either there or not, never half readable. */
+  opacity: 0;
+}
+.projector-pointer .wall-controls,
+.wall-controls:focus-within {
+  opacity: 1;
+}
+.wall-controls button {
+  min-width: 48px;
+  min-height: 48px;
+  padding: 0 12px;
+  font: inherit;
+  font-size: 22px;
+  font-weight: 700;
+  background: var(--wall-control-bg);
+  color: var(--wall-control-text);
+  border: 2px solid var(--wall-control-border);
+  cursor: pointer;
+}
+.wall-controls button:disabled {
+  cursor: default;
+  border-style: dashed;
+}
+.wall-controls button:focus-visible {
+  outline: 4px solid var(--wall-focus);
+  outline-offset: 2px;
+}
+
+.wall-keys {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 12px 0;
+}
+.wall-keys th,
+.wall-keys td {
+  text-align: left;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--line);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wall-text-scrolls {
+    scroll-behavior: auto;
+  }
+}

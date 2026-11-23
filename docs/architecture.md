@@ -48,7 +48,7 @@ non ha scorciatoie. Così ogni regola, ogni permesso e ogni riga di audit valgon
 | L2      | `apps/verifica`        | `tool-kit`, `test-paper`, `client` | compositore e correttore, sito statico   |
 | L2      | `apps/supplenze`       | `contracts`, `ui`, `tool-kit`      | strumento a sé, sito statico             |
 | L2      | `apps/orario`          | `contracts`, `ui`, `tool-kit`      | strumento a sé, sito statico             |
-| L2      | `apps/lezioni`         | `lesson-deck`                      | «Lezioni»: per ora solo check-deck       |
+| L2      | `apps/lezioni`         | `lesson-deck`, `ui`, `tool-kit`    | «Lezioni»: check-deck, tela, proiezione  |
 
 `pnpm layers` fa fallire la CI se una dipendenza viola la tabella (`.dependency-cruiser.cjs`).
 Gli strumenti possono usare anche `domain` per le regole che girano nel browser, mai `db`, mai
@@ -170,7 +170,7 @@ con `coverDay()` del dominio sui file della scuola, collegata con `GET /client/c
 (TOOL-1).
 
 ```text
- apps/verifica · apps/supplenze · apps/orario     (Next.js, `output: 'export'`: sito statico)
+ apps/verifica · apps/supplenze · apps/orario · apps/lezioni   (Next.js, `output: 'export'`)
       │  pagine: lo strumento, /aiuto/, /privacy/, /collegato/ (ritorno dal registro)
       │
  packages/tool-kit   collegamento (OAuth 2 + PKCE dal browser, token solo nella scheda,
@@ -215,9 +215,14 @@ con `coverDay()` del dominio sui file della scuola, collegata con `GET /client/c
   `packages/domain` non lo importa). Lo zod del contenuto, che il cassetto del docente (TOOL-48) userà per il
   genere `lesson_deck`, e `ProjectedDeckSchema` (stretto, senza campi delle note) sono in
   `packages/contracts/src/lesson-deck.ts`; il formato del file è scritto in `docs/formats/lezioni.md`.
-  `apps/lezioni` per ora ha solo il controllo da riga di comando `check-deck` (LEZ-14: ERRORE ed AVVISO con
-  la riga del file, esce con 1 solo sugli errori), il cancello dei comandi `lezione-scrivi` e
-  `lezione-valida` di `.opencode/commands/`; l'app sul modello di `apps/orario` arriva con LEZ-7.
+  `apps/lezioni` ha il controllo da riga di comando `check-deck` (LEZ-14: ERRORE ed AVVISO con la riga del
+  file, esce con 1 solo sugli errori), il cancello dei comandi `lezione-scrivi` e `lezione-valida` di
+  `.opencode/commands/`, e (LEZ-8) è un sito statico sul modello di `apps/orario`: la tela fissa 1280×720
+  scalata con una trasformazione (muro e miniatura sono la stessa), l'adattamento che non scende sotto il
+  minimo e segna «troppo lunga», i temi Lavagna, Chiara e Alto contrasto misurati da un test, la pagina
+  `/proiezione/` che riceve dalla Regia solo la proiezione per il muro (`wallDeck`, senza i campi della scheda
+  non proiettati) e lo stato, con un `BroadcastChannel`, e chiede senza decidere; la risposta di una pausa
+  solo quando la Regia la svela. Regia, editor e salvataggio nel cassetto arrivano con LEZ-7, LEZ-9 e LEZ-11.
 - **Configurazione per pubblicazione**, letta alla build e validata (`parseToolConfig`,
   `.env.example` di ogni strumento): registro (tre valori o nessuno), client id Google, percorso
   di pubblicazione (GitHub Pages di un progetto). Un valore sbagliato ferma la build.

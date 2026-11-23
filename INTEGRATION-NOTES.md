@@ -332,3 +332,75 @@ queste schede non hanno schermate.
 se si modifica prima della slide; check-deck rifiuta un preset sconosciuto; l'esempio del formato usa
 un'immagine in pubblico dominio); aperti: campi della scheda non proiettati, risposta della pausa da svelare,
 testo alternativo con didascalia rinviata (LEZ-10).`
+
+## LEZ-8: la tela della proiezione, adattamento e temi (23/11)
+
+- **Che cosa**: `apps/lezioni` diventa un sito statico Next (`output: 'export'`, `lang="it"`) sul modello di
+  `apps/orario`, con i fogli di `packages/ui` e la cornice di `packages/tool-kit` (`ToolFrame`, `HelpPage`,
+  `PrivacyPage`). Pagine: `/` (anteprima della tela: la presentazione inventata `demoDeck` slide per slide, nei
+  tre temi, la pausa anche come domanda e come risposta svelata), `/proiezione/?c=<canale>`, `/aiuto/` (con la
+  tabella dei tasti), `/privacy/`.
+  1. **Tela fissa** 1280×720 (`apps/lezioni/src/canvas/canvas.ts`) scalata con una sola trasformazione (`ScaledCanvas`); la
+     miniatura (`SlideThumbnail`) è la stessa `ProjectedSlideView`: stesso markup, stesse misure.
+  2. **Adattamento** `fitText`: rimpicciolisce a passi fino al punto in cui ogni testo è al minimo (corpo 22,
+     titolo 34 come valori iniziali, `DEFAULT_MINIMUMS`, passabili), mai sotto (CSS `max(22px, …)`, e la tela ha
+     22 px di base); se non entra la slide è «troppo lunga» (`data-overflow`, e nella miniatura la scritta
+     «Troppo lunga: anche al carattere minimo non entra…»). Con il corpo ingrandito (`scale` > 1) non
+     rimpicciolisce: la slide scorre, e il testo che scorre è una regione raggiungibile da tastiera.
+  3. Disposizione con immagine (immagine a sinistra, dettagli piccoli sotto, testo a destra) e senza (testo su
+     tutta la tela, corpi più grandi); nessun credito sotto le foto; testo alternativo mai vuoto.
+  4. **Temi** Lavagna, Chiara, Alto contrasto come dati (`apps/lezioni/src/canvas/themes.ts`), misurati da
+     `themes.test.ts` (testo ≥ 4,5:1, segni e controlli ≥ 3:1); l'arancio sulla lavagna è solo `mark` (barre e
+     bordi), e un test controlla che `wall.css` non lo usi mai come `color`. Nessuna animazione (i comandi del
+     muro appaiono e spariscono senza dissolvenza), `prefers-reduced-motion` rispettato.
+  5. **Proiezione** (`apps/lezioni/src/components/projector.tsx`): «chiedo» all'apertura, battito, «In attesa della Regia» e
+     «La Regia è chiusa», F per lo schermo intero, i comandi sul muro e i tasti che chiedono alla Regia
+     (`FromProjector`) senza cambiare la vista. Riceve dal canale solo la proiezione per il muro, riletta con lo
+     zod stretto, e lo stato.
+- **I due punti lasciati dalla review**:
+  - *Campi della scheda non proiettati*: `projectSlide`/`projectDeck` hanno un terzo argomento facoltativo
+    `{ templates }`; per `wall` con i modelli restano solo i campi `projected`, nell'ordine del modello, e
+    niente di una scheda con un modello sconosciuto; senza modelli e per studenti e famiglie non cambia niente.
+    Lo strumento passa i modelli delle regole della presentazione (`wallDeck` in `apps/lezioni/src/canvas/wall.ts`).
+  - *La risposta della pausa*: `PresenterState` ha `pause` fra `off`, `question`, `answer` («risposta
+    svelata», `PAUSE_PHASES`); il comando della Regia `{ type: 'pause', phase? }` (senza fase: slide → domanda
+    → risposta → slide) vale solo su una slide con la pausa; ogni cambio di slide torna a `off`, una modifica
+    prima della slide lo tiene, una pausa tolta lo spegne. Il muro **non** può chiederlo (nessun messaggio
+    `FromProjector`). `parseFromRegia` legge uno stato senza `pause` (una Regia di prima) o con una fase
+    sconosciuta come `off`: la risposta non esce mai per sbaglio. Il muro disegna la risposta solo con
+    `answer`: prima non è nella pagina; l'opzione giusta dice «giusta» in parole, non solo col bordo.
+- **Accessibilità**: i tasti stanno sull'elemento della proiezione (`<main tabIndex=-1>`, prende il fuoco
+  all'apertura e a ogni clic): senza il fuoco, in un campo o nel dialogo non agiscono. `WALL_KEYS`
+  (`apps/lezioni/src/canvas/keys.ts`) è la tabella unica, mostrata dal dialogo `?` («Tasti della proiezione») e da `/aiuto/`;
+  dal dialogo si spengono quelli di un carattere (Spazio, F, I, +, −, ?), salvato nel browser (2.1.4); frecce e
+  pagina su/giù restano. `aria-live` annuncia slide, domanda e risposta svelata.
+- **Scelte fuori scheda**: `kind: 'lessons'` nel `ToolDefinition` senza permessi (`scopes: []`): non è fra i
+  `TOOL_KINDS` del registro e non lo aggiungo (lo decide LEZ-7 con il cassetto). Le immagini `embedded` ammettono
+  anche `data:image/svg+xml` (in un `<img>` non esegue niente), per i disegni inventati della presentazione
+  d'esempio senza rete. Porta di sviluppo 3014, e2e da solo 3240 (`E2E_ALONE_PORT`). Corretto un errore della
+  bozza: il pavimento dell'adattamento era il primo testo che tocca il minimo (con l'etichetta già a 22 non si
+  rimpiccioliva niente), ora è l'ultimo.
+- **File**: `packages/lesson-deck/src/presenter.ts`, `presenter.test.ts`, `project.ts`, `project.test.ts`,
+  `AGENTS.md`; `apps/lezioni/` (package.json, tsconfig, vitest, next.config.ts, playwright.alone.config.ts,
+  .env.example, public/icon.svg, AGENTS.md, src/tool.ts, src/demo.ts, src/canvas/*, src/components/*,
+  src/app/*, e2e/projection.alone.ts); `pnpm-lock.yaml`; `docs/architecture.md`; `docs/formats/lezioni.md`
+  (la riga della scheda nella tabella della proiezione, il paragrafo della pausa); `AGENTS.md` (mappa).
+- **Test**: lesson-deck 141 (prima 139: la pausa in tre fasi, la lettura dello stato vecchio, i campi della
+  scheda sul muro); lezioni 43 unitari (prima 15; tela e minimi, pavimento, sforamento, scorrimento; contrasto dei tre
+  temi e l'arancio mai testo; tasti, spegnimento, tasti di un campo; muro senza note né campi non proiettati,
+  canale stretto; slide resa in markup: con e senza immagine, minimi, pausa e risposta, zoom, miniatura =
+  muro con `scale(0.25)`); 5 e2e da solo (`pnpm --filter @registro/lezioni e2e:alone`) con axe WCAG 2.1 AA
+  nei tre temi: anteprima e «Troppo lunga», attesa e richieste senza decidere, misure della miniatura uguali al
+  muro, tasti solo col fuoco e spegnibili (la scelta resta), pausa e risposta, sforamento a 22 px, scorrimento
+  da tastiera, nero, Regia chiusa.
+- **Riga del diario**: `23/11 · LEZ-8: apps/lezioni sito statico (anteprima, /proiezione/, aiuto, privacy):
+  tela 1280×720 scalata, adattamento mai sotto 22/34 con «troppo lunga», temi Lavagna, Chiara, Alto contrasto
+  con test del contrasto, tasti solo col fuoco e spegnibili (2.1.4); projectDeck con templates per il muro,
+  stato pause off/question/answer nella Regia; 30 test + 5 e2e con axe. Aperti: LEZ-9 (la Regia che manda deck
+  e stato), LEZ-10 (i tasti della Regia, P per la pausa), LEZ-7 (cassetto).`
+- **Righe di `docs/gaps.md` da chiudere**: LEZ-8.
+- **Decisione** (2026-11-23, «Lezioni: la tela e la pausa sul muro»): una sola tela di 1280×720 per muro,
+  Regia ed editor, scalata con una trasformazione; i minimi sono di tela e valori iniziali (22 e 34), passati
+  come parametro perché li possa scegliere la scuola; sotto il minimo non si scende mai, si avvisa. Il muro
+  riceve la proiezione con i soli campi proiettati delle schede. La pausa ha tre fasi nello stato della Regia
+  e il muro non può svelarla; un tasto P della Regia (LEZ-10) la farà girare.
