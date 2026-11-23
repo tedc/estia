@@ -258,3 +258,33 @@ test('«Solo slide», A−/A+ kept for the room, «Apri proiezione»', async ({ 
   await expect(wall.getByRole('heading', { name: 'La facciata a capanna' })).toBeVisible();
   await expect(page.getByText('Proiettore collegato')).toBeVisible();
 });
+
+test('a reload of the Regia keeps its channel, its slide and its clock: the wall goes on', async ({
+  page,
+  context,
+}) => {
+  // Without `?c=` the Regia names its own channel, and writes it in the address.
+  await page.goto('/regia/');
+  await expect(page.locator('main.regia')).toBeFocused();
+  await expect(page).toHaveURL(/\/regia\/\?c=regia-[a-z0-9]+$/);
+  const key = new URL(page.url()).searchParams.get('c');
+  const wall = await context.newPage();
+  await wall.goto(`/proiezione/?c=${key}`);
+  await expect(wall.getByRole('heading', { name: 'Che cosa si vede per primo?' })).toBeVisible();
+
+  await page.bringToFront();
+  await page.locator('main.regia').focus();
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowRight');
+  await expect(wallTitle(page)).toHaveText('Una domanda');
+  await expect(page.locator('.regia-clocks')).not.toContainText('parte alla prima azione');
+
+  await page.reload();
+  await expect(page).toHaveURL(new RegExp(`c=${key}$`));
+  await expect(wallTitle(page)).toHaveText('Una domanda');
+  await expect(page.locator('.regia-clocks')).not.toContainText('parte alla prima azione');
+  // The wall found its Regia again, on the same slide (never slide 1 in front of the class).
+  await expect(wall.getByRole('heading', { name: 'Una domanda' })).toBeVisible();
+  await expect(wall.getByRole('status')).toHaveCount(0);
+  await expect(page.getByText('Proiettore collegato')).toBeVisible();
+});

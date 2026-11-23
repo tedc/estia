@@ -47,6 +47,7 @@ import { type GobboView, gobboPanels } from '../regia/gobbo';
 import { REGIA_KEYS, type RegiaAction, regiaAction } from '../regia/keys';
 import { openProjection } from '../regia/open-projection';
 import { DEFAULT_ROOM, loadRoomScale, ROOM_STORAGE, roomKey, saveRoomScale } from '../regia/room';
+import { loadSession, saveSession } from '../regia/session';
 import { Gobbo } from './gobbo';
 import { ProjectedSlideView } from './projected-slide';
 import { ScaledCanvas } from './scaled-canvas';
@@ -57,6 +58,14 @@ const THEME_STORAGE = 'estia-lezioni:tema';
 function storage(): Storage | null {
   try {
     return window.localStorage;
+  } catch {
+    return null;
+  }
+}
+
+function sessionStore(): Storage | null {
+  try {
+    return window.sessionStorage;
   } catch {
     return null;
   }
@@ -148,6 +157,9 @@ export function Regia({
   const [singleKeys, setSingleKeys] = useState(true);
   const [fileNote, setFileNote] = useState<{ ok: boolean; text: string } | null>(null);
   const [key] = useState(() => channelKey ?? newChannelKey());
+  // The lesson opened from a file in this tab: kept for a reload (`regia/session.ts`).
+  const [fileDeck, setFileDeck] = useState<LessonDeck | null>(null);
+  const restored = useRef(false);
   // The lesson starts at the first action, not when the page opens.
   const [started, setStarted] = useState<number | null>(null);
   // When the slide on the wall arrived: a visit, so coming back to a slide starts its clock again.
@@ -175,6 +187,7 @@ export function Regia({
   }, [state.scale]);
 
   // --- Settings kept in the browser: the theme, the room and its text size, the single keys ---
+  // biome-ignore lint/correctness/useExhaustiveDependencies: once, when the Regia opens.
   useEffect(() => {
     setTheme(readTheme(readStored(THEME_STORAGE)));
     const savedRoom = roomKey(readStored(ROOM_STORAGE) ?? DEFAULT_ROOM);
@@ -182,9 +195,42 @@ export function Regia({
     const scale = loadRoomScale(storage(), savedRoom);
     setState((s) => ({ ...s, scale }));
     setSingleKeys(readStored(SINGLE_KEYS_STORAGE) !== 'off');
+    // A reload in the middle of the lesson: the same slide, the same clock, the same file.
+    const session = loadSession(sessionStore(), key);
+    if (session) {
+      const back = session.deck ?? latest.current.deck;
+      if (session.deck) {
+        setDeck(session.deck);
+        setFileDeck(session.deck);
+      }
+      setState(() => {
+        const first = initialPresenterState(back, scale);
+        return session.slideId
+          ? reducePresenter(first, { type: 'goTo', slideId: session.slideId }, back)
+          : first;
+      });
+      setStarted(session.started);
+    }
+    restored.current = true;
+    // Without `?c=` the key is this Regia's own: written in the address, so a reload keeps the
+    // channel and the projection already on the wall finds its Regia again.
+    if (!channelKey) {
+      try {
+        const url = new URL(window.location.href);
+        url.searchParams.set('c', key);
+        window.history.replaceState(window.history.state, '', url);
+      } catch {
+        // An address that cannot change: the channel lasts as long as the page.
+      }
+    }
     loaded.current = true;
     stage.current?.focus();
   }, []);
+
+  useEffect(() => {
+    if (!restored.current) return;
+    saveSession(sessionStore(), key, { slideId: state.slideId, started, deck: fileDeck });
+  }, [key, state.slideId, started, fileDeck]);
 
   const start = useCallback(() => setStarted((s) => s ?? Date.now()), []);
 
@@ -380,6 +426,7 @@ export function Regia({
       return;
     }
     setDeck(result.deck);
+    setFileDeck(result.deck);
     setState(initialPresenterState(result.deck, latest.current.state.scale));
     setFileNote({ ok: true, text: `Aperta «${result.deck.title || file.name}».` });
   }
