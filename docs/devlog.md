@@ -3,6 +3,53 @@
 Una voce per sessione, la più recente in alto: cosa è entrato, numeri, cosa resta aperto.
 Breve: i dettagli stanno nei commit e nei documenti.
 
+## 2026-11-23: integrazione di «Lezioni» e del cassetto del docente, e LEZ-7 (`integrate-lezioni`)
+
+Sul ramo `integrate-lezioni` sono entrati lane/lezioni e lane/drawer; il salto del foglio delle supplenze di
+domenica resta quello di `main` (una sola versione). Le migrazioni 0313-0314 del cassetto seguono la 0312,
+`_journal` e `prevId` in fila, 315 migrazioni su un database nuovo e `drizzle-kit generate` senza differenze.
+
+- **LEZ-1…LEZ-5, LEZ-14** (22/11): `packages/lesson-deck` puro (regola `lesson-deck-is-pure`): modello e file v1
+  con `migrate` e id stabili, zod `LessonDeckSchema` in contracts tenuto d'accordo da un test; `projectSlide` e
+  `projectDeck` per muro, studenti e famiglie senza note, `ProjectedDeckSchema` stretto; 35 controlli con codici
+  stabili, consigli che non bloccano mai, preset `generic` e `storia-arte`, `resolveRules` a tre strati;
+  `canonicalJson`, `diffDecks`, `mergeDecks` per id di slide con mio, l'altro, tutti e due nella regia e le
+  immagini scelte dal docente mai perse; `reducePresenter` e i messaggi fra Regia e proiezione; `check-deck` e i
+  comandi `lezione-scrivi` e `lezione-valida`. Review: zoom e carte tenuti se si modifica prima della slide,
+  preset sconosciuto rifiutato, esempio del formato in pubblico dominio.
+- **LEZ-8…LEZ-11, LEZ-13** (23/11): `apps/lezioni` sito statico: tela 1280×720 mai sotto 22/34 con «troppo
+  lunga», temi Lavagna, Chiara, Alto contrasto misurati; Regia con gobbo nell'ordine di arthistory, tempi, Nero,
+  Solo slide, A−/A+ per aula, tasti solo col fuoco e spegnibili (P proiezione, D pausa); «Scrivi» una slide per
+  volta con «Da sistemare» che porta al campo, barra del tempo e striscia del ritmo; «Stampa» con dispensa
+  senza note, scaletta e foglio delle risposte. Review: la Regia ricaricata tiene canale, slide, tempo e file;
+  `Segmented` stilato e niente scorrimento di lato a 320 px; Scrivi tiene tutte le slide ritirate.
+- **TOOL-48, LEZ-6, TOOL-49** (22/11): il cassetto del docente (elementi, versioni solo in aggiunta, prove date),
+  letto solo dall'autore con una seconda policy RLS restrittiva, 409 `drawer_version_conflict`, duplica, ritiro
+  con motivo, prova di una verifica; il genere `lesson_deck` con agganci per genere e unione sul server,
+  `POST lesson-decks/upload`, `GET lesson-decks/:id/file`; «Verifica» dentro il registro sul cassetto (Le tue
+  prove, Salva e ⌘S, conflitto, modelli, prove ritirate, avviso dei lettori vero con ogni parametro).
+- **Allineamento di LEZ-6**: tolti i due sostituti (`deck-merge.ts` e lo zod minimo): il cassetto legge con
+  `LessonDeckSchema`, impronta `canonicalJson` e unione `mergeDecks` del pacchetto, che ha ora una build
+  CommonJS in `dist/` per l'API (condizione `require`, copiata nell'immagine Docker); il 409 porta anche `id` e
+  `reason` dei conflitti; client rigenerato.
+- **LEZ-7**: «Lezioni» dentro il registro (sessione, `NEXT_PUBLIC_REGISTER_SESSION_API_URL`): «Le tue lezioni»
+  (cerca, nuova, apri un file, apri, duplica, ritira col motivo, ritirate), «Salva» e ⌘S fanno una versione,
+  l'unione del registro entra nella pagina («unita con la versione N»), lo stesso campo cambiato dalle due parti
+  si sceglie campo per campo e si salva sull'ultima; niente Drive né «Salva su file», «Scarica» con `deckId` e
+  `basedOn`. 7 test unitari sul cassetto finto che unisce come l'API, e2e `inside.e2e.ts` (2) con axe.
+
+Check con `TURBO_FORCE=true` sul database nuovo `registro_test_lezioni_int`: domain 1167, db 335, api 1230 (3
+saltati; i 14 di `deck-merge.ts` ora sono nel pacchetto), web 94, ui 23, tool-kit 33, test-paper 32, client 15,
+lesson-deck 152, lezioni 115, verifica 26, supplenze 16, orario 9, script 53. `pnpm build` verde. e2e della web con `next start`
+(3623-3624) 136 su 137 in 6,6 minuti: `tastiera.e2e.ts` contava anche il blocco dell'agenda fra i giorni (si
+vede solo nelle settimane con la verifica di prova), corretto e ripassato (11 su 11). Strumenti: verifica 3/3,
+supplenze 2/2 e collegata 1/1, orario 2/2 e collegato 2/2, lezioni dentro il registro 2/2 e da sole 18/19 (un
+test fermo per minuti, ogni volta un altro: ripassato, vedi `docs/known-issues.md`). Next 16.4.2 ferma ancora la prima `next build` con l'avviso di sicurezza: rilanciata, non aggiornata
+(TOOL-8). Instabili segnati in `docs/known-issues.md`: un test su venti degli e2e da soli di «Lezioni» con due
+pagine si blocca; `apps/api/src/scrutiny/outcomes.e2e.test.ts` una volta su tre nel check completo. Schede nuove TOOL-58…62 e
+LEZ-42…45; decisioni dell'umano LEZ-20, LEZ-22, LEZ-24, LEZ-27 in `docs/decisions.md`. Restano LEZ-12, LEZ-15,
+LEZ-16, la vista degli studenti (LEZ-19) e le schede nuove.
+
 ## 2026-11-21: revisione avversaria di `integrate-security`
 
 Ogni unione rivista contro i due genitori: nessuna riga persa se non le scelte dichiarate (`Dialog` con

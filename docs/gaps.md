@@ -126,8 +126,7 @@ Dalle schede chiuse fra l'8 e il 9/11. Sui rami card/fup-* il lavoro va integrat
 | [TOOL-6](tasks/TOOL-6.md) | Chi può collegare uno strumento: decidere ruolo per ruolo | umano | — (serve una decisione dell'umano) |
 | [TOOL-7](tasks/TOOL-7.md) | «Verifica» dentro il registro: voti scritti o proposte? | umano | — (serve una decisione dell'umano) |
 | [TOOL-8](tasks/TOOL-8.md) | Aggiornare Next.js oltre la 16.4.2 (avviso di sicurezza) | umano | — (l'aggiornamento lo decide l'umano) |
-| [TOOL-48](tasks/TOOL-48.md) | Registro: il cassetto del docente (prove, lezioni, appunti, mappe), con versioni e ritiro (dentro il registro) | difficile | — |
-| [TOOL-49](tasks/TOOL-49.md) | «Verifica» dentro il registro salva nel registro: elenco, cartelle, duplica, niente Drive (dentro il registro) | difficile | — |
+| [LEZ-44](tasks/LEZ-44.md) | «Lezioni» dentro il registro: Regia e Stampa aprono la lezione del cassetto (dentro il registro) | media | — |
 | [TOOL-50](tasks/TOOL-50.md) | «Verifica» dentro il registro: le immagini come allegati del registro (dentro il registro) | difficile | — |
 | [TOOL-51](tasks/TOOL-51.md) | «Verifica» dentro il registro: caricare le prove vecchie nell'archivio (dentro il registro) | media | — |
 | [TOOL-19](tasks/TOOL-19.md) | «Verifica»: aprire le prove del vecchio strumento (entrambi) | difficile | — |
@@ -150,28 +149,11 @@ Dalle schede chiuse fra l'8 e il 9/11. Sui rami card/fup-* il lavoro va integrat
 | [TOOL-43](tasks/TOOL-43.md) | «Supplenze»: assenze e uscite su più giorni, e il calendario del mese (entrambi) | difficile | — |
 | [TOOL-44](tasks/TOOL-44.md) | «Supplenze»: «Copia» e «Chi è disponibile, ora per ora» completi (entrambi) | media | — |
 | [TOOL-45](tasks/TOOL-45.md) | «Supplenze»: «Cerca un docente», monte ore e l'orario caricato in testa (entrambi) | media | — |
-| [LEZ-20](tasks/LEZ-20.md) | «Lezioni»: il pacchetto puro prima di TOOL-48, o TOOL-48 prima? (entrambi) | umano | — (serve una decisione dell'umano) |
-| [LEZ-22](tasks/LEZ-22.md) | «Lezioni»: come si chiama nell'interfaccia? (entrambi) | umano | — (serve una decisione dell'umano) |
 | [LEZ-23](tasks/LEZ-23.md) | «Lezioni»: di chi sono i controlli, e serve il dipartimento? (entrambi) | umano | — (serve una decisione dell'umano) |
-| [LEZ-24](tasks/LEZ-24.md) | «Lezioni»: le regole personali del docente di arthistory (entrambi) | umano | — (serve una decisione dell'umano) |
 | [LEZ-25](tasks/LEZ-25.md) | «Lezioni»: art. 70-bis e tavole del libro, chi conferma la base legale? (dentro il registro) | umano | — (serve una decisione dell'umano) |
 | [LEZ-26](tasks/LEZ-26.md) | «Lezioni»: i crediti in fondo bastano al docente? (entrambi) | umano | — (serve una decisione dell'umano) |
-| [LEZ-27](tasks/LEZ-27.md) | «Lezioni»: arthistory resta viva accanto al registro? (entrambi) | umano | — (serve una decisione dell'umano) |
 | [LEZ-32](tasks/LEZ-32.md) | «Lezioni»: le immagini di Commons si copiano sempre? (dentro il registro) | umano | — (serve una decisione dell'umano) |
-| [LEZ-1](tasks/LEZ-1.md) | «Lezioni»: il pacchetto `lesson-deck`, modello e file v1 (entrambi) | media | — |
-| [LEZ-2](tasks/LEZ-2.md) | «Lezioni»: la proiezione toglie le note, per tipo (entrambi) | facile | — |
-| [LEZ-3](tasks/LEZ-3.md) | «Lezioni»: i controlli come dati, i preset e le regole del docente (entrambi) | media | — |
-| [LEZ-4](tasks/LEZ-4.md) | «Lezioni»: forma canonica, differenze e unione per slide (entrambi) | media | — |
-| [LEZ-5](tasks/LEZ-5.md) | «Lezioni»: i messaggi fra Regia e proiezione, un riduttore puro (entrambi) | facile | — |
-| [LEZ-6](tasks/LEZ-6.md) | Registro: il genere `lesson_deck` nell'archivio del docente (dentro il registro) | difficile | — |
-| [LEZ-7](tasks/LEZ-7.md) | «Lezioni»: l'app dentro il registro, elenco, apri, salva, unisci (dentro il registro) | media | — |
-| [LEZ-8](tasks/LEZ-8.md) | «Lezioni»: la tela della proiezione, adattamento e temi (entrambi) | media | — |
-| [LEZ-9](tasks/LEZ-9.md) | «Lezioni»: la Regia, muro, poi e i riquadri del gobbo (entrambi) | media | — |
-| [LEZ-10](tasks/LEZ-10.md) | «Lezioni»: i comandi della Regia, accessibili (entrambi) | media | — |
-| [LEZ-11](tasks/LEZ-11.md) | «Lezioni»: l'editor, una slide per volta (entrambi) | difficile | — |
 | [LEZ-12](tasks/LEZ-12.md) | «Lezioni»: le immagini come allegati, Commons e i crediti (dentro il registro) | media | — |
-| [LEZ-13](tasks/LEZ-13.md) | «Lezioni»: dispensa, scaletta e foglio delle risposte (entrambi) | facile | — |
-| [LEZ-14](tasks/LEZ-14.md) | «Lezioni»: il controllo da riga di comando e i comandi per gli agenti (entrambi) | facile | — |
 | [REG-17](tasks/REG-17.md) | Firma della lezione completa: compresenze, sostegno, attività, alla pari con ClasseViva | difficile | — |
 | [GRP-1](tasks/GRP-1.md) | Gruppi di lingua e registri dei corsi, in pochi tocchi | difficile | — |
 | [UI-4](tasks/UI-4.md) | «Appello»: un tasto che sa dove sei adesso | media | — |
@@ -294,6 +276,14 @@ Dalle schede chiuse fra l'8 e il 9/11. Sui rami card/fup-* il lavoro va integrat
 | [LEZ-39](tasks/LEZ-39.md) | «Lezioni»: le regole della scuola e la schermata dei parametri (dentro il registro) | media | — |
 | [LEZ-40](tasks/LEZ-40.md) | La mappa dei concetti: un genere del cassetto, da sola o dentro una lezione (entrambi) | media | — |
 | [LEZ-41](tasks/LEZ-41.md) | «Lezioni»: l'AI propone le pause e il parlato (dentro il registro) | difficile | — |
+| [TOOL-58](tasks/TOOL-58.md) | Due schede sullo stesso lavoro: la copia del browser ascolta l’evento `storage` (entrambi) | media | — |
+| [TOOL-59](tasks/TOOL-59.md) | Il preside dentro il registro apre uno strumento del cassetto: che cosa vede? (dentro il registro) | umano | — (serve una decisione dell'umano) |
+| [TOOL-60](tasks/TOOL-60.md) | Un elemento ritirato in un’altra scheda: «Salva come nuova» anche lì (dentro il registro) | facile | — |
+| [TOOL-61](tasks/TOOL-61.md) | Il cassetto per gli strumenti collegati da fuori: i permessi `drawer.read` e `drawer.write` (da solo) | difficile | — |
+| [TOOL-62](tasks/TOOL-62.md) | Un elenco del cassetto comune in `packages/ui` per «Verifica» e «Lezioni» (dentro il registro) | media | — |
+| [LEZ-42](tasks/LEZ-42.md) | «Lezioni»: la risposta della pausa nel messaggio al muro prima dello svelamento (entrambi) | umano | — (serve una decisione dell'umano) |
+| [LEZ-43](tasks/LEZ-43.md) | «Lezioni»: il battito della Regia verso il muro, una Regia per canale (entrambi) | media | — |
+| [LEZ-45](tasks/LEZ-45.md) | «Lezioni»: le slide ritirate in «Scrivi» si rimettono anche dopo il ricarico (entrambi) | facile | — |
 | [TOOL-56](tasks/TOOL-56.md) | Il cassetto: appunti del docente (dentro il registro) | media | — |
 | [TOOL-57](tasks/TOOL-57.md) | Appunti sugli studenti: dove e con quali regole? (dentro il registro) | umano | — (serve una decisione dell'umano) |
 | [TOOL-33](tasks/TOOL-33.md) | «Verifica»: i giochi di ripasso (motore, elenco, editor, tabellone a squadre) (entrambi) — messa da parte dall'umano il 21/11 | difficile | — |
@@ -305,6 +295,13 @@ Dalle schede chiuse fra l'8 e il 9/11. Sui rami card/fup-* il lavoro va integrat
 
 | Voce                                                                                                                                                                                              | Data       |
 |---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|------------|
+| TOOL-48: il cassetto del docente (migrazioni 0313-0314): elementi, versioni solo in aggiunta e prove date, letto solo dall’autore con una seconda policy RLS restrittiva; conflitto 409 `drawer_version_conflict`, duplica, ritiro con motivo | 2026-11-23 |
+| TOOL-49: «Verifica» dentro il registro salva nel cassetto: «Le tue prove», «Salva» e ⌘S, conflitto, modelli, prova della verifica, prove ritirate; restano TOOL-59, TOOL-60, TOOL-61              | 2026-11-23 |
+| LEZ-6: il genere `lesson_deck` nel cassetto, validato con `LessonDeckSchema`, impronta e unione con `packages/lesson-deck` (build CommonJS per l’API), `POST lesson-decks/upload` e `GET lesson-decks/:id/file` | 2026-11-23 |
+| LEZ-7: «Lezioni» dentro il registro: «Le tue lezioni», versioni, unione del registro, conflitto campo per campo (mio, l’altro, tutti e due nella regia); restano LEZ-44, TOOL-62                  | 2026-11-23 |
+| LEZ-1…LEZ-5, LEZ-14: `packages/lesson-deck` (modello e file v1, proiezione senza note, controlli e preset, forma canonica e unione per slide, riduttore della Regia) e `check-deck` per gli agenti | 2026-11-23 |
+| LEZ-8…LEZ-11, LEZ-13: tela della proiezione e temi, Regia con il gobbo e i suoi tasti, editor «Scrivi», «Stampa»; restano LEZ-42, LEZ-43, LEZ-45, TOOL-58                                         | 2026-11-23 |
+| LEZ-20, LEZ-22, LEZ-24, LEZ-27: decisioni dell’umano (prima il pacchetto puro, nome «Lezioni», regole personali del docente, arthistory resta viva con `deckId`/`basedOn`) in `docs/decisions.md` | 2026-11-23 |
 | SEC-1..15, SEC-17, SEC-20: identità SPID/CIE per codice fiscale, nessuna password scelta da altri, limiti e blocco degli accessi, secondo fattore per ruolo, sessioni e uscita da tutto, endpoint di Better Auth ridotti, atti dei docenti non della segreteria, nessun oracolo tra scuole, letture e accessi in `audit_log` e `access_log`, MAD con tetti, intestazioni, configurazione di produzione, push revocate all'uscita (migrazioni 0290-0301); restano SEC-16, SEC-18, SEC-19, SEC-21..26 | 2026-11-21 |
 | FUP-45: i file del MAD rimasti senza domanda si cancellano dallo storage (`sweepOrphanMadCurricula`, SEC-12)                                                                                                     | 2026-11-21 |
 | A11Y-1..16, A11Y-18: menu del telefono, titoli e h1, focus e contrasto, 320 px, dialoghi, errori sul campo, registro e tabellone da tastiera, conferme, colore, nomi, stati, PDF/UA con Noto Sans, dichiarazione e segnalazioni (migrazioni 0302-0304), stampa chiara; restano A11Y-17, A11Y-19..22 | 2026-11-21 |

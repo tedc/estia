@@ -255,7 +255,8 @@ test.describe('registro di classe, solo tastiera', () => {
     await expect(days.first()).toBeVisible();
     const assessment = page.getByText('Verifica sull’arte greca classica');
     if (await assessment.count()) {
-      const day = page.getByRole('region').filter({ has: assessment });
+      // Among the days only: the agenda's own block is a region too, and holds every day.
+      const day = days.filter({ has: assessment });
       await expect(day).toHaveCount(1);
       await expect(day.getByRole('heading')).toHaveText(
         /^(Lunedì|Martedì|Mercoledì|Giovedì|Venerdì) \d{2}\/\d{2}/,

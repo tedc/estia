@@ -25,3 +25,7 @@ Fatto quando:
 3. **Crediti**: una slide o pagina facoltativa in fondo, fatta da sola, con autore, licenza e fonte di ogni
    immagine (CC BY e CC BY-SA sempre); le immagini art. 70-bis con la fonte citata.
 4. Una stessa immagine due volte nella stessa presentazione dà un avviso.
+
+Nota dell'integrazione di LEZ-7 (23/11): dentro il registro una versione del cassetto è al più 1 MB
+(`DRAWER_CONTENT_MAX_BYTES`), e un'immagine presa dal computer sta nella lezione come data URL: una lezione con
+una foto grande non si salva e «Scrivi» lo dice. Con le immagini come allegati il limite non pesa più.

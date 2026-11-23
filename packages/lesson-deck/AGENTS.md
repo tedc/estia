@@ -45,5 +45,5 @@ Sorgente TypeScript, compilato da chi lo usa.
 - **Due modi di importarlo**: gli strumenti (Next, vitest, tsx) leggono il sorgente (`import`); l'API lo
   richiede compilato in CommonJS (`require` → `dist/`, `pnpm --filter @registro/lesson-deck build`, che turbo
   lancia prima dell'API), così il cassetto (LEZ-6) usa `canonicalJson` e `mergeDecks` di qui e l'impronta e
-  l’unione sono le stesse nel browser e sul server; `dist/package.json` lo segna `commonjs`.
+  l’unione sono le stesse nel browser e sul server; un `package.json` scritto in `dist/` dalla build lo segna `commonjs`.
 - Test: `pnpm --filter @registro/lesson-deck test`.

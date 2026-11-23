@@ -8,7 +8,7 @@
 - File: il cassetto di TOOL-48 (la sua tabella in `packages/db/src/schema/`, il suo modulo in
   `apps/api/src/<area>/`, i suoi contratti in `packages/contracts/src/`); una schermata nuova in
   `apps/web/src/app/(app)/`; il client generato
-- Esempio: `docs/tasks/TOOL-48.md` (versioni solo in aggiunta, ritiro con motivo, codice di conflitto stabile,
+- Esempio: TOOL-48 (`apps/api/src/drawer/`: versioni solo in aggiunta, ritiro con motivo, codice di conflitto stabile,
   lettura solo dell'autore); la ricetta `.opencode/commands/nuova-schermata.md`; il confine della decisione
   2026-11-21 «Il cassetto del docente» in `docs/decisions.md`
 - Controllo: e2e dell'API (crea, versione nuova, conflitto rifiutato, ritira con motivo, `audit_log`, un campo

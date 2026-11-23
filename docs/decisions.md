@@ -4507,3 +4507,222 @@ LEZ-12 e il piano `docs/plans/2026-11-21-lezioni.md` dicono che le presentazioni
 fa della mappa un genere suo (`concept_map`), da sola e dentro una lezione; schede nuove TOOL-56 (gli appunti del
 docente, media) e TOOL-57 (appunti sugli studenti: dove e con quali regole, umano); TOOL-33, TOOL-34, LEZ-34 e
 LEZ-37 messe da parte.
+
+## 2026-11-22 — «Lezioni» è il nome dello strumento (LEZ-22)
+
+**Decisione dell'umano.** Lo strumento delle lezioni a slide si chiama «Lezioni» nell'interfaccia, nel piano e
+nelle schede; il codice resta `lesson_deck` (genere del cassetto) e `lessons` (strumento). Nel registro
+«lezione» resta anche l'ora firmata: i testi dicono «le tue lezioni» dove si parla delle presentazioni del
+cassetto.
+
+**Alternative scartate.** «Presentazioni», «Spiegazioni».
+
+## 2026-11-22 — arthistory resta viva accanto al registro (LEZ-27)
+
+**Decisione dell'umano.** arthistory resta in uso. I file portano `deckId` e `basedOn` (l'elemento del
+cassetto e la versione da cui vengono) e tornano nel registro unendosi slide per slide (LEZ-4, LEZ-6): un file
+caricato o aperto in «Scrivi» con un `deckId` del cassetto del docente diventa la versione successiva di
+quella lezione; senza, o di un altro docente, una lezione nuova. LEZ-15 legge le bozze di arthistory senza un
+ritorno a senso unico.
+
+**Alternative scartate.** Importazione a senso unico con arthistory ritirata dopo il caricamento.
+
+## 2026-11-22 — Le abitudini del docente di arthistory sono regole personali (LEZ-24)
+
+**Decisione dell'umano.** «Prima Firenze», le «incursioni» contemporanee, la lunghezza della narrazione e le
+pagine del libro sono regole personali del docente: solo consigli, invisibili agli altri docenti, importate
+con le sue bozze (LEZ-16). I preset (`generic`, `storia-arte`) restano senza luoghi, libri adottati né materie
+di un indirizzo (LEZ-3, `resolveRules` con lo strato del docente).
+
+## 2026-11-22 — Prima il pacchetto puro e la Regia; il salvataggio nel registro con il cassetto (LEZ-20)
+
+**Decisione dell'umano.** Si comincia da `packages/lesson-deck` e dalla Regia (LEZ-1 … LEZ-5, LEZ-8 … LEZ-10),
+che non hanno tabelle; il salvataggio nel registro passa dal cassetto del docente di TOOL-48 (genere
+`lesson_deck`, LEZ-6), senza tabelle proprie delle presentazioni. Le lezioni sono un genere del cassetto
+(LEZ-21, 21/11); i giochi restano messi da parte (LEZ-34, LEZ-37).
+
+## 2026-11-22 — «Lezioni»: il file v1 (LEZ-1)
+
+**Decisione.** Il file di una presentazione è il JSON della presentazione stessa con `format: 1` in testa
+(l'involucro `estia-tool` lo aggiunge lo strumento da solo); chi legge è indulgente dove è sicuro (testi ed
+elenchi mancanti vuoti, licenza mancante `unknown`, base mancante `none`), tiene i valori sconosciuti degli
+enumerati e toglie le chiavi sconosciute; una slide senza id riceve un id dal titolo (FNV-1a), così lo stesso
+file ha sempre gli stessi id e due file senza id della stessa lezione si uniscono per slide. Gli enumerati
+sono scritti due volte (pacchetto puro e contracts, che non possono importarsi) e un test li confronta.
+`packages/domain` non importa il pacchetto (regola `domain-ignores-lesson-deck`).
+
+## 2026-11-22 — «Lezioni»: che cosa esce dalla Regia (LEZ-2)
+
+**Decisione.** La proiezione è un tipo a sé, non la presentazione con dei campi vuoti: chi la riceve non ha
+mai le chiavi delle note, e lo zod stretto lo controlla. Un valore sconosciuto della licenza si legge come
+`unknown` e della base come `none`, quindi esce solo sul muro. Sul muro con la didascalia rinviata va via
+anche la fonte (può dire l'autore); il testo alternativo resta vuoto finché la Regia non la mostra. Le pause
+(con la risposta) e le risorse restano nella proiezione: la Regia sceglie quando mostrare la risposta, LEZ-19
+potrà toglierla agli studenti se serve.
+
+## 2026-11-22 — «Lezioni»: come si uniscono due versioni (LEZ-4)
+
+**Decisione.** Si unisce per id di slide e campo per campo, con le note divise per riquadro (testo di studio,
+regia, parlato, domande, date, approfondimenti, collegamenti, pagine). Un conflitto non ferma mai l'unione:
+`mergeDecks` restituisce sempre una presentazione intera con la scelta prudente applicata (il testo del
+docente, `mine`; per le immagini del docente le immagini delle due parti; una slide tolta da una parte e
+cambiata dall'altra resta) e l'elenco dei conflitti da chiedere; le risposte si ripassano per id. «Tutti e due
+nella regia» per un testo tiene il mio e mette quello dell'altra parte nella regia della slide, che il docente
+legge in Regia; per gli elenchi li unisce; per i campi che non sono testo (mossa, minuti, scheda, pausa,
+gioco) e per i campi della presentazione non c'è. L'identità di un'immagine è `source|ref`. L'ordine segue la
+parte che ha spostato le slide. Il caso «una parte ha tolto un'immagine del docente» vale anche quando l'ha
+tolta il docente stesso dalla sua parte: chi salva risponde «mio» e l'immagine va via, ma mai senza una
+domanda. Limite noto: se le immagini vengono da una parte e il gioco dall'altra, gli indici del gioco possono
+puntare a un'altra immagine (la proiezione li porta a `null` fuori misura); se serve, LEZ-3 lo segnala come
+controllo.
+
+## 2026-11-22 — «Lezioni»: la Regia decide, il muro chiede (LEZ-5)
+
+**Decisione.** Lo stato della lezione in aula sta nella Regia e cambia solo con `reducePresenter`; la
+proiezione manda richieste che diventano proposte e non cambia mai la sua vista da sola, così le frecce sul
+muro funzionano anche col fuoco sulla finestra sbagliata senza due fonti di verità. L'indice conta le slide
+non nascoste (quelle della presentazione proiettata, che non ha le nascoste) e lo stato porta anche `slideId`,
+così una modifica in diretta non fa saltare la classe a un'altra slide. Nero e corpo sono dell'aula e restano
+al cambio di slide; zoom e gioco no. I nomi dei messaggi sono in inglese nel codice (`ask`, `present`, `go`,
+`scale`, `zoom`, `reveal`, `close`); «scopri tutto» e il voto restano comandi della Regia, non richieste del
+muro, come chiede la scheda. Il racconto con la voce e la risorsa proiettata di arthistory restano fuori (fasi
+successive).
+
+## 2026-11-22 — «Lezioni»: i controlli sono consigli, in tre strati (LEZ-3)
+
+**Decisione.** I controlli di arthistory, che lì erano errori fissi nel codice per un docente, nel registro
+sono dati e consigli con un codice stabile; solo la base legale e la licenza delle immagini e un file rotto
+fermano la pubblicazione agli studenti, e nessuno strato li spegne. Gli strati sono preset, scuola (LEZ-39) e
+docente, come propone LEZ-23 (in attesa della scelta dell'umano, il codice segue la proposta: un eventuale
+strato del dipartimento si aggiunge fra scuola e docente con la stessa forma di `SchoolRulesLayer`). Il
+docente può solo allargare: spegnere un consiglio, alzare un tetto, abbassare un minimo, non chiedere più
+ordine o conteggi delle sezioni; non riaccende ciò che la scuola ha spento. Le abitudini del docente di
+arthistory (prima Firenze, incursioni, lunghezza della narrazione, pagine del libro) sono regole personali,
+solo consigli, invisibili agli altri (decisione LEZ-24 del 22/11) e arrivano con l'importazione delle bozze
+(LEZ-16); i preset escono vuoti di luoghi, libri e materie di un indirizzo. Fuori dalla prima versione, perché
+euristiche sul testo e legate a un docente: la «voce da manuale» di arthistory (imperativi, istruzioni d'aula,
+accenti con l'apostrofo, misure in lettere) e lo schema per artista con le opere in ordine di data; restano
+possibili come codici nuovi. La serie delle mosse passive generalizza i «tre espongo di fila» di arthistory a
+tutte le mosse passive.
+
+## 2026-11-22 — «Lezioni»: check-deck, il cancello degli agenti (LEZ-14)
+
+**Decisione.** Il controllo deterministico dei file è `check-deck` in `apps/lezioni`, sopra `checkFile` del
+pacchetto puro: ERRORE solo per ciò che ferma la pubblicazione (file rotto, base legale e licenza delle
+immagini), AVVISO per i consigli, uscita 1 solo sugli ERRORE, così un modello debole scrive una lezione meno
+brillante ma non formalmente sbagliata e non è spinto a riscrivere per togliere un consiglio. Ogni riga porta
+la riga del file, perché un modello piccolo corregge meglio un punto preciso. Gli agenti non caricano e non
+fanno commit: il file lo carica il docente (unione per `deckId` e `basedOn`). `apps/lezioni` nasce prima di
+LEZ-7 come pacchetto minimo, per tenere lo script dove la scheda lo vuole.
+
+## 2026-11-23 — «Lezioni»: la tela e la pausa sul muro (LEZ-8)
+
+**Decisione.** Una sola tela di 1280×720 per muro, Regia ed editor, scalata con una trasformazione; i minimi
+sono di tela e valori iniziali (22 e 34), passati come parametro perché li possa scegliere la scuola; sotto il
+minimo non si scende mai, si avvisa. Il muro riceve la proiezione con i soli campi proiettati delle schede. La
+pausa ha tre fasi nello stato della Regia e il muro non può svelarla; un tasto D della Regia (LEZ-10) la fa
+girare (P apre la proiezione, come in arthistory).
+
+## 2026-11-23 — «Lezioni»: i tasti della Regia (LEZ-9 e LEZ-10)
+
+**Decisione.** I tasti della Regia sono quelli di arthistory (P apre la proiezione, S Solo slide, V
+Testo/Parlato, I zoom, B nero), più D per la pausa e ? per l'elenco; agiscono solo col fuoco sulla Regia e
+quelli di un carattere si spengono (2.1.4). A−/A+ è dell'aula, non della slide: salvato nel browser per il
+nome dell'aula.
+
+## 2026-11-23 — «Lezioni»: il file dell'editor (LEZ-11)
+
+**Decisione.** L'editor salva la presentazione nella busta degli strumenti (`estia-tool`, strumento `lessons`)
+come gli altri strumenti, e chi legge (editor, Regia) accetta anche la presentazione da sola, che resta il
+formato per gli agenti e per arthistory. Ogni campo dell'editor ha per id il percorso del file che `checkDeck`
+scrive in `field`: un controllo nuovo prende il suo id da `fieldId`, così ogni voce di «Da sistemare» porta al
+suo campo (un test lo controlla).
+
+## 2026-11-23 — «Lezioni»: la stampa (LEZ-13)
+
+**Decisione.** Dispensa, scaletta e foglio sono una funzione pura del pacchetto e una pagina dello strumento,
+con tutto nell'indirizzo; le slide si contano fra quelle mostrate, come la Regia; la dispensa è la proiezione
+per gli studenti più il testo di studio, quindi mai note private né pagine e mai un'immagine senza licenza o
+base; il foglio delle risposte ha solo i numeri della Regia, le domande stanno sulla lavagna (telefoni vietati
+in classe).
+
+## 2026-11-22 — Il cassetto del docente: letto solo dall'autore anche nel database (TOOL-48)
+
+**Decisione.** Il cassetto (decisione «Il cassetto del docente» del 21/11) ha, oltre alla policy della scuola,
+una policy RLS **restrittiva** sull'utente della transazione (`app.user_id`, impostato da `asDrawerOwner()`
+del servizio): un docente non legge il cassetto di un collega neppure se una query dimentica il filtro. Senza
+l'utente il cassetto è vuoto. Le rotte sono solo per chi insegna (`teaching`); l'elemento di un collega
+risponde come uno inesistente (404). Un salvataggio su una versione vecchia è rifiutato con `409
+drawer_version_conflict` (niente sovrascrittura, l'unione la fa il client, come LEZ-27); lo stesso contenuto
+dell'ultima versione non fa una versione nuova (impronta del server su JSON canonico). Data come prova di una
+verifica (PRV-1), una versione diventa un allegato della verifica **senza gli elaborati corretti e senza l'id
+del cassetto**: dopo il rilascio la classe legge la prova, non il lavoro di correzione del docente. Il file di
+«Verifica» passa alla versione 3 con `drawer: { itemId, basedOn }`. I generi senza schema (`lesson_deck`,
+`note`, `concept_map`) esistono nell'enumerato ma non si salvano finché la loro scheda non porta lo zod.
+
+**Perché.** Una prova prima di essere data non deve uscire (PRV-1); la regola d'oro 1 vale anche fra colleghi
+della stessa scuola. Il controllo nell'API da solo dipende da ogni query scritta bene.
+
+**Alternative scartate.** Filtrare solo nell'API (una query sbagliata mostra il cassetto di un collega);
+cambiare `withTenant()` per tutti i moduli (ridisegno non chiesto); un `PATCH` (il registro usa `POST` per le
+azioni); importare `packages/test-paper` nell'API (resterebbe fuori dall'immagine Docker dell'API).
+
+**Da decidere con l'umano.** Gli elaborati anonimi («Elaborato 3») restano nelle versioni del cassetto come
+nel file di «Verifica»: tenerli o toglierli al salvataggio (TOOL-57 tocca il confine).
+
+## 2026-11-22 — Le presentazioni nel cassetto: agganci per genere e unione sul server (LEZ-6)
+
+**Decisione.** Il cassetto di TOOL-48 resta uno: un genere può aggiungere agganci (che cosa si salva,
+l'impronta, la versione del formato, l'unione). Per `lesson_deck` la versione tiene la presentazione senza
+`deckId` e `basedOn`, l'impronta è lo sha256 della forma canonica di LEZ-4, e un salvataggio o un file partito
+da una versione vecchia si unisce **sul server** per slide e campo: senza conflitti si salva l'unione e lo si
+dice (`mergedWith`), con conflitti il codice stabile `drawer_version_conflict` porta l'elenco dei campi
+(`conflicts`). Un'immagine scelta dal docente non si perde mai in un'unione: toglierla è un conflitto.
+
+**Perché.** I file arrivano anche da agenti e dal lavoro fuori linea: in arthistory un conflitto si risolveva
+solo forzando e il 21/09 un'immagine scelta in linea è andata persa. Unire sul server dà lo stesso risultato a
+ogni client e lascia al docente solo le scelte vere.
+
+**Alternative scartate.** Tabelle proprie delle presentazioni (decisione del 21/11: un solo cassetto); unire
+solo nel client (ogni client dovrebbe rifarlo, e un file caricato non ha un client); un codice di errore nuovo
+per il conflitto con campi (il codice dell'archivio resta, i campi si aggiungono).
+
+**All’integrazione (23/11).** I due sostituti di LEZ-6 non ci sono più: il contenuto si legge con
+`LessonDeckSchema` di LEZ-1 (`LessonDeckFileSchema` ne è l’alias), l’impronta è lo sha256 di `canonicalJson` e
+l’unione è `mergeDecks` di `packages/lesson-deck`, le stesse funzioni dello strumento; il 409 porta anche `id`
+e `reason` di ogni conflitto (campi in aggiunta).
+
+## 2026-11-22 — «Verifica» dentro il registro: il cassetto è il salvataggio, il browser solo una rete (TOOL-49)
+
+**Decisione.** Dentro il registro «Verifica» salva solo nel cassetto del docente: niente Drive e niente «Salva
+su file», «Scarica» è un'esportazione. Ogni «Salva» è una versione; una versione più nuova salvata nel
+frattempo non si sovrascrive mai e il docente sceglie tra riaprire l'ultima e salvare come prova nuova (le
+prove non si uniscono campo per campo, a differenza delle presentazioni di LEZ-6). Il lavoro aperto e il file
+scaricato portano `drawer: { itemId, basedOn }`, la versione salvata no: un file torna alla sua prova con il
+controllo del conflitto, e lo stesso lavoro salvato due volte non fa versioni. La copia del browser protegge
+solo le modifiche non ancora salvate (un segno del lavoro salvato le distingue). Da solo lo strumento non
+cambia. L'elenco è un componente con la sorgente fuori (`PaperList`), lo stesso che TOOL-18 userà con
+l'archivio del browser.
+
+## 2026-11-23 — L'API usa `packages/lesson-deck` compilato; il conflitto si sceglie nello strumento (integrazione LEZ-6, LEZ-7)
+
+**Decisione.** Il cassetto (LEZ-6) unisce le presentazioni con `mergeDecks` e calcola l'impronta con
+`canonicalJson` del pacchetto puro, non con una copia: impronta e unione sono le stesse nel browser e sul
+server. Il pacchetto resta sorgente per gli strumenti (condizione `import`) e ha una build CommonJS in `dist/`
+per l'API (condizione `require`, un `package.json` in `dist/` con `"type": "commonjs"`), copiata nell'immagine Docker
+dell'API. Dentro il registro (LEZ-7) «Salva» fa una versione; con una versione più nuova nel frattempo l'API
+unisce da sola se può (`mergedWith`) e la pagina prende l'unione; se lo stesso campo è cambiato dalle due
+parti l'API non scrive niente (409) e lo strumento rilegge la versione di partenza e l'ultima, chiede campo
+per campo (mio, l'altro, tutti e due nella regia, con la scelta prudente già segnata) e salva l'unione scelta
+sull'ultima. Il client generato non porta i campi in più del 409: lo strumento non ne ha bisogno.
+
+**Perché.** Una sola regola dell'unione (LEZ-4) per chi salva dal browser, per un file di un agente e per
+arthistory; il docente sceglie solo i campi davvero in conflitto.
+
+**Alternative scartate.** Tenere `deck-merge.ts` nell'API accanto al pacchetto (due regole che si separano);
+far leggere all'API il sorgente TypeScript (Node non toglie i tipi sotto `node_modules`); mandare le scelte
+all'API (una rotta in più per una cosa che il client fa con le stesse funzioni).
+
+**Scelta fuori scheda.** L'elenco «Le tue lezioni» è in `apps/lezioni`, con gli stessi gesti di quello di
+«Verifica», non ancora un componente comune in `packages/ui` come chiedeva la scheda: spostarlo vuol dire
+toccare anche «Verifica» (scheda TOOL-62).
