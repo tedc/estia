@@ -99,6 +99,26 @@ export function demoDeck(): LessonDeck {
         images: [FACADE, PORTAL, ROSE],
         today: 'Le stazioni ferroviarie copiano spesso questa forma.',
         otherSubjects: 'Storia: le pievi e la vita dei borghi.',
+        resources: [
+          { title: 'La pianta inventata della pieve', url: 'https://example.org/pieve-inventata' },
+          { title: 'Un indirizzo che non si apre', url: 'javascript:alert(1)' },
+        ],
+        notes: {
+          study:
+            'La facciata a **capanna** ripete la forma del tetto: due spioventi e un timpano. È la forma più semplice e la più antica.\n\n*Si legge dall’alto in basso, come una pagina.*\n\n- il timpano\n- il rosone\n- il portale',
+          private: {
+            direction: 'Indica il rosone con la mano, poi chiedi che cosa illumina.',
+            spoken:
+              'Guardate in alto: due linee che scendono, come il tetto di una casa disegnata.',
+            questions: [
+              { q: 'Perché si chiama capanna?', a: 'Perché ha la forma del tetto di una capanna.' },
+            ],
+            dates: ['XII secolo: la pieve inventata'],
+            further: ['Le pievi di campagna e le strade dei pellegrini'],
+            links: ['La facciata a salienti, nella prossima lezione'],
+          },
+          pages: 'pagine 99-104',
+        },
       }),
       slide('pausa', {
         section: 'verifica',
