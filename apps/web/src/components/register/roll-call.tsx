@@ -3,6 +3,7 @@
 import {
   type AttendanceEvent,
   ClassSubjectAbsencesSchema,
+  type ExitClearance,
   type RollCallEntry,
 } from '@registro/contracts';
 import { focusWhenReady } from '@registro/ui/focus';
@@ -47,6 +48,7 @@ export function RollCall({
   slot,
   data,
   gradeSubjectId,
+  clearance = null,
   onChanged,
 }: {
   classId: string;
@@ -54,6 +56,8 @@ export function RollCall({
   slot: number;
   data: DayData;
   gradeSubjectId: string | null;
+  /** The class leaves early that day (SUB-10): who may leave with it. */
+  clearance?: ExitClearance | null;
   onChanged: () => void;
 }) {
   const { call, can, directory, personName, subjectName, me } = useSession();
@@ -111,13 +115,23 @@ export function RollCall({
     what?: string,
     onError?: (message: string) => void,
   ) {
+    let missingVisto = false;
     const ok = await toast.run(
       async () => {
-        for (const [path, body] of calls) await call(path, { method: 'POST', body });
+        for (const [path, body] of calls) {
+          const answer = await call<{ warning?: string } | undefined>(path, {
+            method: 'POST',
+            body,
+          });
+          // Recorded because the school only warns (SUB-10): say it, the minor stays supervised.
+          if (answer?.warning === 'exit_clearance_missing') missingVisto = true;
+        }
       },
       done,
       { ...(what ? { what } : {}), onError: (_e, message) => onError?.(message) },
     );
+    if (ok && missingVisto)
+      toast.ok(`${done}, ma manca il visto della famiglia: verifica chi lo accompagna.`);
     if (ok) onChanged();
     return ok;
   }
@@ -484,6 +498,19 @@ export function RollCall({
                           {EXEMPTION_LABELS[x]}
                         </span>
                       ))}
+                      {(() => {
+                        const row = clearance?.students.find(
+                          (r) => r.studentId === entry.studentId,
+                        );
+                        if (!row) return null;
+                        return row.status === 'may_leave' ? (
+                          <span className="tag green">
+                            Esce con la classe alle {clearance?.leavesAt ?? '—'}
+                          </span>
+                        ) : (
+                          <span className="tag red">Resta a scuola: manca il visto</span>
+                        );
+                      })()}
                       {entry.permissions.map((p) => (
                         <span key={p.id} className="tag amber">
                           {PERMISSION_LABELS[p.kind]} alle {p.clockTime}, permesso

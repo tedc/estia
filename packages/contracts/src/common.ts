@@ -183,6 +183,7 @@ export const ID_PREFIX = {
   drawerItem: 'dwi',
   drawerVersion: 'dwv',
   drawerGivenPaper: 'dwg',
+  classExitPaperVisto: 'cxv',
 } as const;
 
 /** A public id of one entity, e.g. `idOf('student')` accepts `stu_…` only. */

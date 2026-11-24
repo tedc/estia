@@ -200,6 +200,8 @@ export const ID_PREFIXES = {
   drawerItem: 'dwi',
   drawerVersion: 'dwv',
   drawerGivenPaper: 'dwg',
+  // The «visto sul diario» of a class's early exit, recorded by a teacher (SUB-10).
+  classExitPaperVisto: 'cxv',
 } as const;
 
 export type IdEntity = keyof typeof ID_PREFIXES;

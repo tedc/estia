@@ -4,6 +4,7 @@ import type {
   AssessmentPaperSettings,
   AssessmentSettings,
   BookingSettings,
+  ClassExitClearanceSettings,
   ClientAccessSettings,
   CollegialSignatureSettings,
   CommunicationSettings,
@@ -127,6 +128,7 @@ import {
   DEFAULT_DISCIPLINE_PAPER_POLICY,
   DEFAULT_DROPOUT_RISK_AUDIENCE,
   DEFAULT_EMERGENCY_RULES,
+  DEFAULT_EXIT_CLEARANCE_POLICY,
   DEFAULT_EXTRA_HOURS_RULES,
   DEFAULT_FAMILY_ACT_POLICY,
   DEFAULT_FORMAT_REDUCTIONS,
@@ -183,8 +185,10 @@ import {
   EMERGENCY_OPENER_ROLES,
   type EmergencyNumbering,
   type EmergencyRegisterRules,
+  type ExitClearancePolicy,
   type ExtraHoursRules,
   earlyExitDecidersOf,
+  exitWithoutVistoOf,
   type FamilyActPolicy,
   type HiringRules,
   type HoursRequirement,
@@ -1260,6 +1264,32 @@ export async function coverOptionsOf(tx: TenantTransaction): Promise<CoverOption
     anticipationSignature:
       options.anticipationSignature ?? DEFAULT_COVER_OPTIONS.anticipationSignature,
   };
+}
+
+/**
+ * Who leaves when the class leaves early (SUB-10): whether a minor needs a guardian's visto of
+ * the notice, where the visto is taken (register, diary, both), and whether the exit of a minor
+ * without it is refused or recorded with a warning. A stored value the register no longer knows
+ * reads as the widest channel and as refuse, never a looser rule.
+ */
+export const CLASS_EXIT_CLEARANCE: CriteriaGroup<ClassExitClearanceSettings> = {
+  action: 'school.class_exit_clearance_settings',
+  read: (s) => ({
+    requireVisto: s.classExitVistoRequired,
+    vistoChannel: actChannelOf(s.classExitVistoChannel),
+    withoutVisto: exitWithoutVistoOf(s.classExitWithoutVisto),
+  }),
+  write: (i) => ({
+    classExitVistoRequired: i.requireVisto,
+    classExitVistoChannel: i.vistoChannel,
+    classExitWithoutVisto: i.withoutVisto,
+  }),
+};
+
+/** The choice on who leaves with the class of the school of the transaction (SUB-10). */
+export async function classExitClearanceOf(tx: TenantTransaction): Promise<ExitClearancePolicy> {
+  const school = await schoolOf(tx);
+  return school ? CLASS_EXIT_CLEARANCE.read(school) : { ...DEFAULT_EXIT_CLEARANCE_POLICY };
 }
 
 function knownCriteria(stored: readonly string[]): CoverCriterion[] {

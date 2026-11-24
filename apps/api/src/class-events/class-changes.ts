@@ -124,7 +124,7 @@ async function sendClassNotice(
 }
 
 /** The hours of the class in its weekly timetable on `date`, for `classChangeHour`. */
-async function timetableSlotsOf(tx: TenantTransaction, classGroupId: string, date: string) {
+export async function timetableSlotsOf(tx: TenantTransaction, classGroupId: string, date: string) {
   const entries = await tx
     .select()
     .from(timetableEntries)

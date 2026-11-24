@@ -295,6 +295,7 @@ Dalle schede chiuse fra l'8 e il 9/11. Sui rami card/fup-* il lavoro va integrat
 
 | Voce                                                                                                                                                                                              | Data       |
 |---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|------------|
+| [SUB-10](tasks/SUB-10.md): uscita anticipata della classe, il minorenne esce solo con il visto della famiglia (registro o diario), chi resta a scuola nel registro della classe e nell'appello, parametro della scuola (migrazioni 0315-0316) | 2026-11-24 |
 | TOOL-48: il cassetto del docente (migrazioni 0313-0314): elementi, versioni solo in aggiunta e prove date, letto solo dall’autore con una seconda policy RLS restrittiva; conflitto 409 `drawer_version_conflict`, duplica, ritiro con motivo | 2026-11-23 |
 | TOOL-49: «Verifica» dentro il registro salva nel cassetto: «Le tue prove», «Salva» e ⌘S, conflitto, modelli, prova della verifica, prove ritirate; restano TOOL-59, TOOL-60, TOOL-61              | 2026-11-23 |
 | LEZ-6: il genere `lesson_deck` nel cassetto, validato con `LessonDeckSchema`, impronta e unione con `packages/lesson-deck` (build CommonJS per l’API), `POST lesson-decks/upload` e `GET lesson-decks/:id/file` | 2026-11-23 |

@@ -1862,6 +1862,33 @@ export interface Paths {
       response: unknown;
     };
   };
+  '/class-events/{id}/paper-vistos': {
+    post: {
+      operationId: 'ClassEventsController_recordPaperVisto';
+      path: {
+        id: string;
+      };
+      query: Record<string, never>;
+      body: {
+        studentId: string;
+      };
+      response: unknown;
+    };
+  };
+  '/class-events/{id}/paper-vistos/{studentId}/cancel': {
+    post: {
+      operationId: 'ClassEventsController_cancelPaperVisto';
+      path: {
+        id: string;
+        studentId: string;
+      };
+      query: Record<string, never>;
+      body: {
+        reason: string;
+      };
+      response: unknown;
+    };
+  };
   '/classes': {
     get: {
       operationId: 'StructureController_listClasses';
@@ -2160,6 +2187,40 @@ export interface Paths {
           reason: string;
         } | null;
       }>;
+    };
+  };
+  '/classes/{id}/early-exit-clearance': {
+    get: {
+      operationId: 'ClassEventsController_clearance';
+      path: {
+        id: string;
+      };
+      query: {
+        date?: string;
+      };
+      body: never;
+      response: {
+        classEventId: string | null;
+        leavesAfterSlot: number | null;
+        leavesAt: string | null;
+        noticeId: string | null;
+        requireVisto: boolean;
+        vistoChannel: string;
+        students: Array<{
+          studentId: string;
+          givenName: string;
+          familyName: string;
+          status: string;
+          reason: string;
+          guardianName: string | null;
+          vistoAt: string | null;
+          paperVisto: {
+            id: string;
+            recordedAt: string;
+            recordedBy: string;
+          } | null;
+        }>;
+      };
     };
   };
   '/classes/{id}/early-exit-requests': {
@@ -10233,6 +10294,30 @@ export interface Paths {
       body: {
         lessonWeekdays: Array<number>;
         annualMinutesBasis: 'teaching_weeks' | 'calendar';
+      };
+      response: unknown;
+    };
+  };
+  '/school/class-exit-clearance-settings': {
+    get: {
+      operationId: 'SchoolSettingsController_classExitClearance';
+      path: Record<string, never>;
+      query: Record<string, never>;
+      body: never;
+      response: {
+        requireVisto: boolean;
+        vistoChannel: 'register' | 'paper' | 'both' | (string & {});
+        withoutVisto: 'refuse' | 'warn' | (string & {});
+      };
+    };
+    post: {
+      operationId: 'SchoolSettingsController_updateClassExitClearance';
+      path: Record<string, never>;
+      query: Record<string, never>;
+      body: {
+        requireVisto: boolean;
+        vistoChannel: 'register' | 'paper' | 'both';
+        withoutVisto: 'refuse' | 'warn';
       };
       response: unknown;
     };

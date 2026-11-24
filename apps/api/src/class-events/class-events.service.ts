@@ -4,16 +4,27 @@ import type {
   ClassEvent,
   CreateClassEvent,
   CreatedResponse,
+  ExitClearance,
 } from '@registro/contracts';
-import { classEvents, classGroups, communications, substitutions } from '@registro/db';
-import { checkClassEvent, newId, readableInClass } from '@registro/domain';
+import {
+  classEvents,
+  classExitPaperVistos,
+  classGroups,
+  communications,
+  substitutions,
+  type TenantTransaction,
+} from '@registro/db';
+import { checkClassEvent, checkPaperRecord, newId, readableInClass } from '@registro/domain';
 import { and, asc, eq, gte, isNull, lte } from 'drizzle-orm';
 import { isAdmin, requireClassReadAccess, requireClassRegisterAccess } from '../common/access';
 import { SchoolActions } from '../common/actions';
 import { badRequest, forbidden, notFound, unprocessable } from '../common/api-errors';
+import { cancelStandingPaperRecord, requirePaperRecord } from '../common/paper-records';
 import { cancellationBy, cancellationOf } from '../register/cancellation';
 import type { SchoolContext } from '../school-context/school-context';
+import { classExitClearanceOf } from '../school-settings/criteria';
 import { cancelClassChange, noticeOfClassChange } from './class-changes';
+import { clearancesOf, currentEarlyExit, exitClearanceView, paperVistosOf } from './exit-clearance';
 
 const REFUSALS = {
   communication_required: 'Indica la comunicazione letta in classe.',
@@ -171,5 +182,116 @@ export class ClassEventsService {
         cancellation: cancellationOf(r),
       }));
     });
+  }
+
+  /**
+   * Who may leave when the class leaves early that day (SUB-10): every enrolled student with the
+   * clearance and how it was given. For who keeps the class register that day: its teachers, the
+   * substitute or who has an hour there, the presidenza and the office. Only the clearance: the
+   * receipts of other notices stay with their author.
+   */
+  clearance(ctx: SchoolContext, classGroupId: string, date: string): Promise<ExitClearance> {
+    return this.actions.read(ctx, async (tx) => {
+      await requireClassRegisterAccess(tx, ctx, classGroupId, date);
+      return exitClearanceView(tx, classGroupId, date);
+    });
+  }
+
+  /**
+   * «Visto sul diario» (SUB-10): who keeps the class register that day saw, on the diary of a
+   * minor, a guardian's visto of the early exit, and records it (a paper act of HYB-1: author and
+   * date, cancelled with a reason, never deleted). Only for the exit that holds, where the school
+   * takes paper, for a student of the class who still needs it.
+   */
+  recordPaperVisto(
+    ctx: SchoolContext,
+    classEventId: string,
+    studentId: string,
+  ): Promise<CreatedResponse> {
+    const id = newId('classExitPaperVisto');
+    return this.actions.write(ctx, async (tx) => {
+      const exit = await this.standingExit(tx, ctx, classEventId);
+      const policy = await classExitClearanceOf(tx);
+      const [row] = await clearancesOf(tx, exit, policy, [studentId]);
+      if (!row)
+        throw unprocessable(
+          'student_not_in_class',
+          'Lo studente non è iscritto a questa classe in quel giorno.',
+        );
+      const needed = row.clearance.reason !== 'adult' && row.clearance.reason !== 'not_required';
+      requirePaperRecord(
+        checkPaperRecord(policy.vistoChannel, {
+          marked: row.paperVisto !== null,
+          refusal: needed ? null : ('visto_not_needed' as const),
+        }),
+        {
+          paper_not_used: 'La scuola prende il visto solo nel registro: il diario non vale.',
+          already_marked: 'Il visto sul diario è già registrato: annullalo prima, se è sbagliato.',
+          visto_not_needed:
+            'Per questo studente il visto non serve: è maggiorenne o la scuola non lo chiede.',
+        },
+      );
+      await tx.insert(classExitPaperVistos).values({
+        id,
+        schoolId: ctx.schoolId,
+        classEventId,
+        studentId,
+        recordedBy: ctx.userId,
+      });
+      return {
+        result: { id },
+        record: {
+          action: 'class_exit_paper_visto.create',
+          targetId: id,
+          details: { classEventId, studentId },
+        },
+      };
+    });
+  }
+
+  /** Takes back a wrong «visto sul diario», with a reason: cancelled, never deleted (SUB-10). */
+  cancelPaperVisto(
+    ctx: SchoolContext,
+    classEventId: string,
+    studentId: string,
+    input: CancelRequest,
+  ): Promise<CreatedResponse> {
+    return this.actions.write(ctx, async (tx) => {
+      const [event] = await tx.select().from(classEvents).where(eq(classEvents.id, classEventId));
+      if (event?.kind !== 'early_exit')
+        throw notFound('class_event_not_found', 'Uscita anticipata inesistente.');
+      await requireClassRegisterAccess(tx, ctx, event.classGroupId, event.date);
+      const id = await cancelStandingPaperRecord(
+        tx,
+        ctx,
+        paperVistosOf(classEventId),
+        studentId,
+        input.reason,
+        { code: 'paper_visto_not_found', message: 'Non c’è un visto sul diario da annullare.' },
+      );
+      return {
+        result: { id },
+        record: {
+          action: 'class_exit_paper_visto.cancel',
+          targetId: id,
+          details: { classEventId, studentId, reason: input.reason },
+        },
+      };
+    });
+  }
+
+  /** The early exit that holds for its class that day, readable by who keeps its register. */
+  private async standingExit(tx: TenantTransaction, ctx: SchoolContext, classEventId: string) {
+    const [event] = await tx.select().from(classEvents).where(eq(classEvents.id, classEventId));
+    if (event?.kind !== 'early_exit')
+      throw notFound('class_event_not_found', 'Uscita anticipata inesistente.');
+    await requireClassRegisterAccess(tx, ctx, event.classGroupId, event.date);
+    const exit = await currentEarlyExit(tx, event.classGroupId, event.date);
+    if (!exit || exit.event.id !== classEventId)
+      throw unprocessable(
+        'class_change_superseded',
+        'Questa uscita non vale più: la classe esce a un’altra ora. Registra il visto su quella.',
+      );
+    return exit;
   }
 }

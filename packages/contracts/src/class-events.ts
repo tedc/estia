@@ -48,3 +48,57 @@ export const ClassEventSchema = z.object({
 
 export type CreateClassEvent = z.infer<typeof CreateClassEventSchema>;
 export type ClassEvent = z.infer<typeof ClassEventSchema>;
+
+// Kept in sync with packages/domain/src/exit-clearance.ts (a test in apps/api checks it).
+/** Why a student may leave with the class, or stays (SUB-10). Values are added, never renamed. */
+export const EXIT_CLEARANCE_REASONS = [
+  'adult',
+  'family_visto',
+  'family_visto_on_paper',
+  'family_request',
+  'not_required',
+  'no_visto',
+] as const;
+/** What the register does with the exit of a minor without the visto: refuse it, or warn. */
+export const EXIT_WITHOUT_VISTO = ['refuse', 'warn'] as const;
+
+/**
+ * Who may leave when the class leaves early (SUB-10), student by student: `may_leave` or
+ * `must_stay` (new values may be added), why (`EXIT_CLEARANCE_REASONS`), and how the visto was
+ * taken: in the register by a guardian at a time, or on the diary recorded by a teacher. Only the
+ * clearance: never the receipts of other notices.
+ */
+export const ExitClearanceStudentSchema = z.object({
+  studentId: z.string(),
+  givenName: z.string(),
+  familyName: z.string(),
+  status: z.string(),
+  reason: z.string(),
+  /** A visto in the register: the guardian and when. */
+  guardianName: z.string().nullable(),
+  vistoAt: z.string().nullable(),
+  /** The standing «visto sul diario»: who recorded it and when. */
+  paperVisto: z
+    .object({ id: z.string(), recordedAt: z.string(), recordedBy: z.string() })
+    .nullable(),
+});
+
+export const ExitClearanceSchema = z.object({
+  /** The early exit of the class that day that holds (the earliest); null = none. */
+  classEventId: z.string().nullable(),
+  /** The last hour the class is in, and the time it leaves at (end of that hour), if known. */
+  leavesAfterSlot: z.number().nullable(),
+  leavesAt: z.string().nullable(),
+  /** The notice to the families; null when the school did not tell them through the register. */
+  noticeId: z.string().nullable(),
+  requireVisto: z.boolean(),
+  vistoChannel: z.string(),
+  students: z.array(ExitClearanceStudentSchema),
+});
+
+/** «Visto sul diario»: the teacher saw a guardian's visto of the exit on the student's diary. */
+export const CreateClassExitPaperVistoSchema = z.object({ studentId: idOf('student') });
+
+export type ExitClearanceStudent = z.infer<typeof ExitClearanceStudentSchema>;
+export type ExitClearance = z.infer<typeof ExitClearanceSchema>;
+export type CreateClassExitPaperVisto = z.infer<typeof CreateClassExitPaperVistoSchema>;

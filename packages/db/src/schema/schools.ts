@@ -362,6 +362,13 @@ export const schools = pgTable(
     coverAnticipationSignature: text('cover_anticipation_signature')
       .notNull()
       .default('own_subject'),
+    // Who leaves when the class leaves early (SUB-10): whether a minor needs a guardian's visto of
+    // the notice, where the visto is taken ('register', 'paper' or 'both', ActChannel of the
+    // domain), and whether the exit of a minor without it is refused or only warned of
+    // ('refuse', 'warn': EXIT_WITHOUT_VISTO of the domain).
+    classExitVistoRequired: boolean('class_exit_visto_required').notNull().default(true),
+    classExitVistoChannel: text('class_exit_visto_channel').notNull().default('both'),
+    classExitWithoutVisto: text('class_exit_without_visto').notNull().default('refuse'),
     // Presenze del personale (PERS-13, StaffAttendancePolicy of the domain): the paper sign-in
     // sheet, the clock-ins of a reader or both; the tolerance on a shortfall, the minimum and the
     // blocks of overtime, and which kinds of school closure are a day off for the personnel.

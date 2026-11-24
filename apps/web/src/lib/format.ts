@@ -23,6 +23,39 @@ export const JUSTIFICATION_CHANNEL_CHOICES: readonly {
   },
 ];
 
+/** Why a student may leave with the class, or stays at school (SUB-10). */
+export const EXIT_CLEARANCE_LABELS: Record<string, string> = {
+  adult: 'Maggiorenne',
+  family_visto: 'Visto nel registro',
+  family_visto_on_paper: 'Visto sul diario',
+  family_request: 'Uscita già chiesta dalla famiglia per quell’ora',
+  not_required: 'La scuola non chiede il visto',
+  no_visto: 'Manca il visto della famiglia',
+};
+
+/** Where the visto of a class's early exit is taken (SUB-10), for `/segreteria/parametri`. */
+export const EXIT_VISTO_CHANNEL_CHOICES: readonly {
+  value: 'register' | 'paper' | 'both';
+  label: string;
+  hint: string;
+}[] = [
+  {
+    value: 'both',
+    label: 'Nel registro e sul diario',
+    hint: 'Vale la presa visione nel registro o il visto sul diario, che il docente registra.',
+  },
+  {
+    value: 'register',
+    label: 'Solo nel registro',
+    hint: 'Vale solo la presa visione del genitore dal suo accesso.',
+  },
+  {
+    value: 'paper',
+    label: 'Solo sul diario',
+    hint: 'Il docente registra il visto che vede sul diario o sul libretto.',
+  },
+];
+
 /** The paper a justification was written on (HYB-4). */
 export const PAPER_JUSTIFICATION_LABELS: Record<string, string> = {
   booklet: 'Libretto',

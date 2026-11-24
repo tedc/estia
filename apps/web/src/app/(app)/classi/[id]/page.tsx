@@ -1,8 +1,10 @@
 'use client';
 
+import { ExitClearanceSchema } from '@registro/contracts';
 import { useParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { type Command, useCommands } from '@/components/palette';
+import { ClassExitClearance } from '@/components/register/class-exit-clearance';
 import { loadDay } from '@/components/register/day-data';
 import { DayStrip } from '@/components/register/day-strip';
 import { ExitRequests } from '@/components/register/exit-requests';
@@ -50,6 +52,17 @@ export default function ClassDayPage() {
   const { data, error, reload } = useLoad(
     () => loadDay(call, classId, date, slot),
     [call, classId, date, slot],
+  );
+  // The class leaves early that day (SUB-10): who may leave with it, for the block and the roll call.
+  const leavesEarly = Boolean(data?.events.some((e) => e.kind === 'early_exit' && !e.cancellation));
+  const clearance = useLoad(
+    async () =>
+      leavesEarly
+        ? call(`/classes/${classId}/early-exit-clearance?date=${date}`, {
+            schema: ExitClearanceSchema,
+          })
+        : null,
+    [call, classId, date, leavesEarly, data],
   );
 
   // Without a chosen hour, follow the bell schedule: the hour running now.
@@ -220,9 +233,16 @@ export default function ClassDayPage() {
               slot={slot}
               data={data}
               gradeSubjectId={gradeSubjectId}
+              clearance={clearance.data ?? null}
               onChanged={() => void reload()}
             />
           </Block>
+          <ClassExitClearance
+            clearance={clearance.data ?? null}
+            error={clearance.error}
+            reload={() => void clearance.reload()}
+            onChanged={() => void reload()}
+          />
           <div className="panels">
             <Annotations
               classId={classId}

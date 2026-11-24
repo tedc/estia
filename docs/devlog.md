@@ -3,6 +3,17 @@
 Una voce per sessione, la più recente in alto: cosa è entrato, numeri, cosa resta aperto.
 Breve: i dettagli stanno nei commit e nei documenti.
 
+## 2026-11-24: uscita anticipata della classe, chi esce e chi resta (SUB-10, ramo card/sub-10)
+
+Regola dell'umano: senza il visto della famiglia il minorenne non esce prima con la classe. Dominio
+`exit-clearance.ts` (`exitClearance`, `checkIndividualExit`, 17 test), parametro `CLASS_EXIT_CLEARANCE`
+(GET e POST di school/class-exit-clearance-settings, blocco in `/segreteria/parametri`), migrazioni 0315-0316
+(`class_exit_paper_vistos`, tre colonne di `schools`, RLS e grant, test nel database), `GET
+classes/:id/early-exit-clearance`, «Visto sul diario» con annullamento, uscita del singolo rifiutata o
+avvisata in `POST attendance-events` (`AttendanceCreatedSchema.warning`), client rigenerato, e2e dell'API
+con un'altra scuola che non vede nulla (8 test). Webapp: blocco «Uscita anticipata alle HH:MM» nel registro
+della classe e nell'appello. Aperto: e2e della webapp, foglio stampabile per i collaboratori.
+
 ## 2026-11-23: integrazione di «Lezioni» e del cassetto del docente, e LEZ-7 (`integrate-lezioni`)
 
 Sul ramo `integrate-lezioni` sono entrati lane/lezioni e lane/drawer; il salto del foglio delle supplenze di

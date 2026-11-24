@@ -6,6 +6,11 @@
 
 ## Dove siamo
 
+**SUB-10 (24/11, ramo card/sub-10, da integrare):** uscita anticipata della classe, il minorenne esce
+solo con il visto della famiglia (registro o diario); migrazioni 0315-0316 dopo la 0314 del cassetto.
+Prossima azione: l'umano rivede il ramo e lo porta in `main` (migrazioni da applicare al database di
+sviluppo); poi l'e2e della webapp e, se serve, il foglio stampabile per i collaboratori (`docs/tasks/SUB-10.md`).
+
 **Integrazione del 21/11 (ramo `integrate-security`, non ancora in `main`):** sicurezza SEC-1..15,
 SEC-17, SEC-20 (migrazioni 0290-0301), accessibilità A11Y-1..16 e A11Y-18 con TOOL-3 (0302-0304),
 TOOL-16 e TOOL-17, documenti DOC-2, DOC-3, DOC-4 (0305-0308), ordini ORD-3 e ORD-8 (0309-0312). Check

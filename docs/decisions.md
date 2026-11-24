@@ -4726,3 +4726,29 @@ all'API (una rotta in più per una cosa che il client fa con le stesse funzioni)
 **Scelta fuori scheda.** L'elenco «Le tue lezioni» è in `apps/lezioni`, con gli stessi gesti di quello di
 «Verifica», non ancora un componente comune in `packages/ui` come chiedeva la scheda: spostarlo vuol dire
 toccare anche «Verifica» (scheda TOOL-62).
+
+## 2026-11-24 — Uscita anticipata della classe: senza il visto della famiglia il minorenne non esce (SUB-10)
+
+Regola dell'umano, dal caso vero della scuola: manca un docente e la presidenza, invece del supplente,
+fa uscire prima la classe; l'avviso va alle famiglie con la presa visione.
+
+**Decisione.** Un minorenne esce con la classe solo se un genitore ha preso visione di quell'avviso, nel
+registro o su carta (il docente registra il «visto sul diario»). Senza visto resta a scuola, vigilato. Il
+maggiorenne esce. Valgono anche un'uscita già chiesta dalla famiglia per quel giorno e un permesso
+permanente, se l'ora è quella della classe o prima. Non conta il genitore escluso da un giudice, non conta
+la presa visione dello studente stesso. Conta solo l'avviso dell'uscita che vale (la più presto del
+giorno): se l'ora cambia, il nuovo avviso chiede un nuovo visto, e il visto sul diario si registra sulla
+nuova uscita. L'entrata posticipata non cambia nulla. È un parametro della scuola (gruppo
+`CLASS_EXIT_CLEARANCE`): visto chiesto (all'inizio sì), dove (registro, diario o tutti e due, all'inizio
+tutti e due), e l'uscita del singolo minorenne senza visto, all'ora della classe o dopo, rifiutata con
+`exit_clearance_missing` (all'inizio) o registrata con un avviso. Chi tiene il registro della classe quel
+giorno vede solo l'esito per studente e come è stato dato, non le prese visione degli altri avvisi.
+
+**Perché.** La vigilanza sui minori resta della scuola finché la famiglia non sa: il docente dell'ultima
+ora deve sapere chi può uscire senza chiedere alla presidenza.
+
+**Alternative scartate.** Contare la presa visione del ragazzo (non è la famiglia); contare le firme
+«sul foglio» delle circolari di HYB-3 (sono della segreteria, su un altro atto); far valere un visto
+dato per un'ora più tarda (la famiglia sapeva un'altra ora); bloccare l'uscita anche prima dell'ora della
+classe (è un'uscita normale, con le sue regole).
+

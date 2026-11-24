@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { ASSESSMENT_KINDS, ASSESSMENT_PAPER_RELEASES } from './agenda';
 import { PUBLIC_NOTICE_KINDS, TransparencySlugSchema } from './albo';
 import { BODY_KINDS } from './bodies';
+import { EXIT_WITHOUT_VISTO } from './class-events';
 import { ClockSchema } from './common';
 import { NOTE_ACKNOWLEDGEMENT_SCOPES } from './discipline';
 import { RoleSchema } from './me';
@@ -527,6 +528,19 @@ export const CoverOptionsSettingsSchema = z.object({
   anticipationSignature: z.enum(ANTICIPATION_SIGNATURES).optional(),
 });
 export type CoverOptionsSettings = z.infer<typeof CoverOptionsSettingsSchema>;
+
+/**
+ * Who leaves when the class leaves early (SUB-10): whether a minor needs a guardian's visto of
+ * the notice (true at the start), where the visto is taken (register, diary or both, the start),
+ * and whether the exit of a minor without it is refused (the start) or recorded with a warning.
+ * A late entry changes nothing.
+ */
+export const ClassExitClearanceSettingsSchema = z.object({
+  requireVisto: z.boolean(),
+  vistoChannel: ActChannelSchema,
+  withoutVisto: z.enum(EXIT_WITHOUT_VISTO),
+});
+export type ClassExitClearanceSettings = z.infer<typeof ClassExitClearanceSettingsSchema>;
 
 /**
  * The school's choices on external tools (PRV-2): minutes an access lasts before the teacher

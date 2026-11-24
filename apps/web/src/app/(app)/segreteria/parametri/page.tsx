@@ -20,6 +20,7 @@ import { useLoad } from '@/components/use-load';
 import { useCurrentYear } from '@/components/use-year';
 import { ASSESSMENT_KIND_LABELS, BODY_KIND_LABELS, formatDate } from '@/lib/format';
 import { AssessmentPaperBlock } from './assessment-paper-block';
+import { ClassExitClearanceBlock } from './class-exit-clearance-block';
 import { ClientAccessBlock } from './client-access-block';
 import { CollegialSignaturesBlock } from './collegial-signatures-block';
 import { CommunicationSettingsBlock } from './communication-settings-block';
@@ -447,6 +448,7 @@ export default function SchoolSettingsPage() {
         <RegisterSettingsBlock />
         <AnnulOthersBlock />
         <JustificationSettingsBlock />
+        <ClassExitClearanceBlock />
         <PaperRegisterBlock />
         <RiskSettingsBlock />
         <PersonalMinutesBlock />

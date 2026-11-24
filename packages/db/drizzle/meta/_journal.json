@@ -2206,6 +2206,20 @@
       "when": 1795300009000,
       "tag": "0314_tool_48_drawer_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 315,
+      "version": "7",
+      "when": 1795300010000,
+      "tag": "0315_sub_10_class_exit_clearance",
+      "breakpoints": true
+    },
+    {
+      "idx": 316,
+      "version": "7",
+      "when": 1795300011000,
+      "tag": "0316_sub_10_class_exit_clearance_rls",
+      "breakpoints": true
     }
   ]
 }

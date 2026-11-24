@@ -238,6 +238,17 @@ export const CreateAttendanceEventSchema = z.object({
    */
   strict: z.boolean().optional(),
 });
+
+/**
+ * The attendance event recorded. `warning`, when present, is a stable code the client explains:
+ * `exit_clearance_missing` = a minor left with the class without the family's visto, recorded
+ * because the school chose to warn instead of refusing (SUB-10). New codes may be added.
+ */
+export const AttendanceCreatedSchema = z.object({
+  id: z.string(),
+  warning: z.string().optional(),
+});
+export type AttendanceCreated = z.infer<typeof AttendanceCreatedSchema>;
 // Kept in sync with packages/domain/src/justifications.ts (a test in apps/api checks it).
 /** Where a justification was given (HYB-4): new values may be added, clients tolerate them. */
 export const JUSTIFICATION_CHANNELS = ['register', 'paper'] as const;

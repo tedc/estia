@@ -9,6 +9,8 @@ import {
   AssessmentSettingsSchema,
   type BookingSettings,
   BookingSettingsSchema,
+  type ClassExitClearanceSettings,
+  ClassExitClearanceSettingsSchema,
   type ClientAccessSettings,
   ClientAccessSettingsSchema,
   type CollegialSignatureSettings,
@@ -153,6 +155,7 @@ import {
   ASSESSMENT_PAPERS,
   ASSESSMENTS,
   BOOKINGS,
+  CLASS_EXIT_CLEARANCE,
   CLIENT_ACCESS,
   COLLEGIAL_SIGNATURES,
   COMMUNICATIONS,
@@ -737,6 +740,21 @@ export class SchoolSettingsController {
     @Body(new ZodValidationPipe(CoverOptionsSettingsSchema)) body: CoverOptionsSettings,
   ) {
     return this.settings.updateCriteria(ctx, COVER_OPTIONS, body);
+  }
+
+  /** Who leaves when the class leaves early: the families' visto for minors (SUB-10). */
+  @Get('class-exit-clearance-settings')
+  @ApiOkResponse({ schema: openApiSchema(ClassExitClearanceSettingsSchema) })
+  classExitClearance(@CurrentSchool() ctx: SchoolContext) {
+    return this.settings.criteria(ctx, CLASS_EXIT_CLEARANCE);
+  }
+
+  @Post('class-exit-clearance-settings')
+  updateClassExitClearance(
+    @CurrentSchool() ctx: SchoolContext,
+    @Body(new ZodValidationPipe(ClassExitClearanceSettingsSchema)) body: ClassExitClearanceSettings,
+  ) {
+    return this.settings.updateCriteria(ctx, CLASS_EXIT_CLEARANCE, body);
   }
 
   /**

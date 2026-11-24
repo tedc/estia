@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type {
   AcceptJustification,
+  AttendanceCreated,
   AttendanceEvent,
   CancelRequest,
   CorrectTopic,
@@ -60,6 +61,7 @@ import {
 } from '@registro/domain';
 import { and, asc, eq, gte, inArray, isNull, lte, or } from 'drizzle-orm';
 import { requireOpenDay } from '../calendar/school-calendar';
+import { individualExitWarning } from '../class-events/exit-clearance';
 import {
   classOfStudent,
   hasAnyRole,
@@ -534,7 +536,7 @@ export class RegisterService {
   createAttendanceEvent(
     ctx: SchoolContext,
     input: CreateAttendanceEvent,
-  ): Promise<CreatedResponse> {
+  ): Promise<AttendanceCreated> {
     const id = newId('absence');
     return this.actions.write(ctx, async (tx) => {
       const classGroupId = await classOfStudent(tx, input.studentId, input.date);
@@ -633,6 +635,20 @@ export class RegisterService {
           : input.authorisation
             ? await this.authoriser(tx, ctx, input.studentId, input.authorisation)
             : null;
+      // The class leaves early that day: a minor without the family's visto stays (SUB-10).
+      const warning =
+        input.kind === 'early_exit'
+          ? await individualExitWarning(tx, {
+              studentId: input.studentId,
+              classGroupId,
+              date: input.date,
+              clockTime: input.clockTime ?? null,
+              byFamily:
+                authorisation?.kind === 'standing_permission' ||
+                authorisation?.kind === 'guardian_request' ||
+                input.pickupDelegationId !== undefined,
+            })
+          : null;
       await tx.insert(attendanceEvents).values({
         id,
         schoolId: ctx.schoolId,
@@ -656,7 +672,7 @@ export class RegisterService {
         userIds: await familyOf(tx, [input.studentId], input.date),
       });
       return {
-        result: { id },
+        result: warning ? { id, warning } : { id },
         record: {
           action: 'attendance.create',
           targetId: id,
@@ -667,6 +683,7 @@ export class RegisterService {
             // The delegation by id only: the delegate's name and document stay out of the log.
             pickupDelegationId: input.pickupDelegationId ?? null,
             earlyExitRequestId: input.earlyExitRequestId ?? null,
+            ...(warning ? { warning } : {}),
           },
         },
       };
