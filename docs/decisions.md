@@ -4736,9 +4736,13 @@ fa uscire prima la classe; l'avviso va alle famiglie con la presa visione.
 registro o su carta (il docente registra il «visto sul diario»). Senza visto resta a scuola, vigilato. Il
 maggiorenne esce. Valgono anche un'uscita già chiesta dalla famiglia per quel giorno e un permesso
 permanente, se l'ora è quella della classe o prima. Non conta il genitore escluso da un giudice, non conta
-la presa visione dello studente stesso. Conta solo l'avviso dell'uscita che vale (la più presto del
-giorno): se l'ora cambia, il nuovo avviso chiede un nuovo visto, e il visto sul diario si registra sulla
-nuova uscita. L'entrata posticipata non cambia nulla. È un parametro della scuola (gruppo
+la presa visione dello studente stesso. Conta solo l'avviso ancora in piedi: ogni nuova uscita del
+giorno manda un nuovo avviso e ritira i precedenti, quindi il nuovo avviso chiede un nuovo visto (anche se
+l'ora non cambia) e il visto sul diario si registra sull'uscita che porta quell'avviso; la presa visione di
+un avviso ritirato non conta. Una richiesta della famiglia conta finché non è rifiutata (anche in attesa:
+la famiglia l'ha chiesta, e il registro la accoglie quando si registra l'uscita), purché chi l'ha fatta
+possa ancora agire per il ragazzo. Gli assenti del giorno e chi è già uscito con la sua uscita non sono
+contati fra chi resta a scuola. L'entrata posticipata non cambia nulla. È un parametro della scuola (gruppo
 `CLASS_EXIT_CLEARANCE`): visto chiesto (all'inizio sì), dove (registro, diario o tutti e due, all'inizio
 tutti e due), e l'uscita del singolo minorenne senza visto, all'ora della classe o dopo, rifiutata con
 `exit_clearance_missing` (all'inizio) o registrata con un avviso. Chi tiene il registro della classe quel
@@ -4752,3 +4756,9 @@ ora deve sapere chi può uscire senza chiedere alla presidenza.
 dato per un'ora più tarda (la famiglia sapeva un'altra ora); bloccare l'uscita anche prima dell'ora della
 classe (è un'uscita normale, con le sue regole).
 
+**Rilettura (24/11, SUB-10).** Due punti della revisione non sono cambiati. L'uscita del singolo prima
+dell'ora della classe resta un'uscita normale (punto 5 della scheda): l'ora è parte dell'atto firmato da chi
+registra, nel `audit_log`, come per ogni uscita. Un'uscita «su richiesta del genitore» registrata dal docente
+resta della famiglia: è il modo in cui il registro scrive che il genitore è venuto o ha chiamato, il genitore
+deve essere dello studente e non escluso (`authoriser()`), e chi registra ne risponde, come per il visto sul
+diario.

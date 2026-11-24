@@ -13,6 +13,10 @@ classes/:id/early-exit-clearance`, «Visto sul diario» con annullamento, uscita
 avvisata in `POST attendance-events` (`AttendanceCreatedSchema.warning`), client rigenerato, e2e dell'API
 con un'altra scuola che non vede nulla (8 test). Webapp: blocco «Uscita anticipata alle HH:MM» nel registro
 della classe e nell'appello. Aperto: e2e della webapp, foglio stampabile per i collaboratori.
+Dopo la revisione: conta il visto dell'avviso ancora in piedi (anche dopo un'uscita più tarda), non quello
+di un avviso ritirato; la richiesta della famiglia non conta se rifiutata o se chi l'ha fatta è stato escluso;
+assenti e già usciti in «Non sono a scuola» (`away`), mai fra chi resta; «Annulla» del visto sul diario anche
+quando la scuola non prende più la carta; e2e a 11 (supplente del giorno, studente 403, richieste).
 
 ## 2026-11-23: integrazione di «Lezioni» e del cassetto del docente, e LEZ-7 (`integrate-lezioni`)
 

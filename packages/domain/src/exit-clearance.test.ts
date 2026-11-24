@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  awayAtClassExit,
   checkIndividualExit,
   exitClearance,
   exitWithoutVistoOf,
@@ -125,5 +126,15 @@ describe('checkIndividualExit', () => {
   it('reads an unknown stored choice as refuse', () => {
     expect(exitWithoutVistoOf('warn')).toBe('warn');
     expect(exitWithoutVistoOf('chissà')).toBe('refuse');
+  });
+});
+
+describe('awayAtClassExit', () => {
+  it('knows who is not at school when the class leaves: absent, or already gone', () => {
+    expect(awayAtClassExit([])).toBeNull();
+    expect(awayAtClassExit([{ kind: 'late_entry' }, { kind: 'hourly_absence' }])).toBeNull();
+    expect(awayAtClassExit([{ kind: 'absence' }])).toBe('absent');
+    expect(awayAtClassExit([{ kind: 'early_exit' }])).toBe('left');
+    expect(awayAtClassExit([{ kind: 'early_exit' }, { kind: 'absence' }])).toBe('absent');
   });
 });

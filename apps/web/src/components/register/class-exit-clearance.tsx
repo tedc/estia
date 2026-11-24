@@ -19,6 +19,26 @@ export function clearanceText(row: ExitClearanceStudent, personName: (id: string
   return label;
 }
 
+/** Why a student is not at school when the class leaves (SUB-10). */
+const AWAY_LABELS: Record<string, string> = {
+  absent: 'Assente oggi',
+  left: 'Già uscito con la sua uscita',
+};
+
+/**
+ * The three lists of the block: who stays at school, supervised, who may leave, and who is not
+ * at school at all (absent, already gone), never counted among those who stay.
+ */
+export function clearanceGroups(students: readonly ExitClearanceStudent[]) {
+  const away = students.filter((r) => r.away !== null);
+  const here = students.filter((r) => r.away === null);
+  return {
+    stay: here.filter((r) => r.status !== 'may_leave'),
+    leave: here.filter((r) => r.status === 'may_leave'),
+    away,
+  };
+}
+
 /**
  * The class leaves early today (SUB-10): who may leave with it and who stays at school,
  * supervised, because the family's visto is missing. A minor leaves only with the visto of a
@@ -42,10 +62,22 @@ export function ClassExitClearance({
   if (error) return <ErrorNote error={error} retry={reload} />;
   if (!clearance?.classEventId) return null;
   const eventId = clearance.classEventId;
-  const leave = clearance.students.filter((r) => r.status === 'may_leave');
-  const stay = clearance.students.filter((r) => r.status !== 'may_leave');
+  const { stay, leave, away } = clearanceGroups(clearance.students);
   const paper = clearance.vistoChannel !== 'register';
   const name = (r: ExitClearanceStudent) => `${r.familyName} ${r.givenName}`;
+  // A standing visto on the diary is cancellable wherever its student is listed, also after the
+  // school stopped taking paper: the act stands until it is cancelled with a reason.
+  const cancelButton = (r: ExitClearanceStudent) =>
+    r.paperVisto ? (
+      <button
+        type="button"
+        className="btn small ghost"
+        aria-label={`Annulla il visto sul diario di ${name(r)}`}
+        onClick={() => setCancelling(r)}
+      >
+        Annulla
+      </button>
+    ) : null;
 
   async function done(action: () => Promise<unknown>, message: string, what: string) {
     if (await toast.run(action, message, { what })) {
@@ -85,10 +117,11 @@ export function ClassExitClearance({
                     vigilato.
                   </small>
                 </div>
-                {paper ? (
+                {paper && !r.paperVisto ? (
                   <button
                     type="button"
                     className="btn small line"
+                    aria-label={`Visto sul diario di ${name(r)}`}
                     onClick={() =>
                       void done(
                         () =>
@@ -104,6 +137,7 @@ export function ClassExitClearance({
                     <NotebookIcon aria-hidden /> Visto sul diario
                   </button>
                 ) : null}
+                {cancelButton(r)}
               </li>
             ))}
           </ul>
@@ -122,20 +156,28 @@ export function ClassExitClearance({
                 {name(r)} <span className="tag green">Può uscire</span>
                 <small>{clearanceText(r, personName)}</small>
               </div>
-              {r.paperVisto ? (
-                <button
-                  type="button"
-                  className="btn small ghost"
-                  aria-label={`Annulla il visto sul diario di ${name(r)}`}
-                  onClick={() => setCancelling(r)}
-                >
-                  Annulla
-                </button>
-              ) : null}
+              {cancelButton(r)}
             </li>
           ))}
         </ul>
       )}
+      {away.length > 0 ? (
+        <>
+          <h3 className="label" style={{ marginTop: 12 }}>
+            Non sono a scuola ({away.length})
+          </h3>
+          <ul className="plain todo-list">
+            {away.map((r) => (
+              <li key={r.studentId} className="todo">
+                <div className="what">
+                  {name(r)} <span className="tag">{AWAY_LABELS[r.away ?? ''] ?? r.away}</span>
+                </div>
+                {cancelButton(r)}
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : null}
       {clearance.noticeId ? null : (
         <p className="label" style={{ marginTop: 8 }}>
           La scuola non ha avvisato le famiglie dal registro: vale solo il visto sul diario.

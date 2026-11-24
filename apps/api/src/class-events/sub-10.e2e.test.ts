@@ -23,6 +23,7 @@ type Row = {
   studentId: string;
   status: string;
   reason: string;
+  away: string | null;
   guardianName: string | null;
   vistoAt: string | null;
   paperVisto: { id: string; recordedBy: string } | null;
@@ -44,6 +45,7 @@ describe.skipIf(!HAS_TEST_DATABASE)('class early exit: who may leave (SUB-10)', 
   let marco: string;
   let anna: string;
   let luca: string;
+  let rossiPost: string;
   const student = async (givenName: string, birthDate: string) => {
     const id = await created(
       s.secretary.post('/students', { givenName, familyName: 'Neri', birthDate }),
@@ -77,6 +79,7 @@ describe.skipIf(!HAS_TEST_DATABASE)('class early exit: who may leave (SUB-10)', 
     other = await setUpSchool(h);
     vice = await addMember(s, 'vice_principal', 'Vicepreside');
     const [rossi] = (await s.secretary.get(`/teachings?classGroupId=${s.classId}`)).json();
+    rossiPost = rossi.id;
     await hour(rossi.id, 1);
     await hour(rossi.id, 2);
     terza = await addMember(s, 'teacher', 'Prof. Terza');
@@ -294,6 +297,26 @@ describe.skipIf(!HAS_TEST_DATABASE)('class early exit: who may leave (SUB-10)', 
       (await s.parent.client.get(`/classes/${s.classId}/early-exit-clearance?date=${DAY}`))
         .statusCode,
     ).toBe(403);
+    // A student never sees who of the class may leave.
+    const pupil = await addMember(s, 'student', 'Giulia Verdi');
+    await created(s.secretary.post(`/students/${s.studentId}/account`, { email: pupil.email }));
+    expect(
+      (await pupil.client.get(`/classes/${s.classId}/early-exit-clearance?date=${DAY}`)).statusCode,
+    ).toBe(403);
+    // The substitute of an hour of the class that day keeps its register: they see it.
+    const substitute = await addMember(s, 'teacher', 'Prof. Supplente');
+    expect(
+      error(await substitute.client.get(`/classes/${s.classId}/early-exit-clearance?date=${DAY}`)),
+    ).toEqual([403, 'not_your_class']);
+    await created(
+      vice.client.post('/substitutions', {
+        teachingId: rossiPost,
+        date: DAY,
+        slot: 1,
+        substituteId: substitute.userId,
+      }),
+    );
+    expect((await clearance(substitute.client)).students).toHaveLength(4);
     // Another school: RLS hides the class, its exit and its students.
     expect(await clearance(other.secretary)).toMatchObject({ classEventId: null, students: [] });
     expect(
@@ -324,5 +347,114 @@ describe.skipIf(!HAS_TEST_DATABASE)('class early exit: who may leave (SUB-10)', 
     expect(await rowOf(s.studentId)).toMatchObject({ status: 'must_stay' });
     // The father's request at 9:30 no longer covers a class leaving at 9:00.
     expect(await rowOf(luca)).toMatchObject({ status: 'must_stay' });
+  });
+
+  it('counts the visto of the notice the families have now, also after a later exit', async () => {
+    const before = await clearance();
+    expect(
+      (await s.parent.client.post(`/communications/${before.noticeId}/read`, {})).statusCode,
+    ).toBe(201);
+    expect(await rowOf(s.studentId)).toMatchObject({ status: 'may_leave', reason: 'family_visto' });
+    // A second absent teacher, a later hour: the class still leaves at 9:00, with a new notice.
+    const later = await created(
+      vice.client.post('/class-events', {
+        classGroupId: s.classId,
+        date: DAY,
+        kind: 'early_exit',
+        fromSlot: 3,
+        toSlot: 3,
+      }),
+    );
+    const view = await clearance();
+    expect(view).toMatchObject({ classEventId: later, leavesAfterSlot: 1, leavesAt: '09:00' });
+    expect(view.noticeId).toMatch(/^com_/);
+    expect(view.noticeId).not.toBe(before.noticeId);
+    // The notice she read is withdrawn: its visto no longer counts, the new one is asked.
+    expect(await rowOf(s.studentId)).toMatchObject({ status: 'must_stay', reason: 'no_visto' });
+    expect(
+      (await s.parent.client.post(`/communications/${view.noticeId}/read`, {})).statusCode,
+    ).toBe(201);
+    expect(await rowOf(s.studentId)).toMatchObject({ status: 'may_leave', reason: 'family_visto' });
+    // The diary goes on the exit that carries the standing notice, not on the earlier one.
+    expect(
+      error(
+        await s.teacher.client.post(`/class-events/${before.classEventId}/paper-vistos`, {
+          studentId: anna,
+        }),
+      ),
+    ).toEqual([422, 'class_change_superseded']);
+    expect(
+      await created(
+        s.teacher.client.post(`/class-events/${later}/paper-vistos`, { studentId: anna }),
+      ),
+    ).toMatch(/^cxv_/);
+  });
+
+  it('never lists among those who stay a student absent that day or already gone', async () => {
+    const sara = await student('Sara', '2011-02-11');
+    await created(
+      s.teacher.client.post('/attendance-events', { studentId: sara, date: DAY, kind: 'absence' }),
+    );
+    expect(await rowOf(sara)).toMatchObject({ status: 'must_stay', away: 'absent' });
+    // Giulia left at 10:00 with her own exit, earlier in this file.
+    expect(await rowOf(s.studentId)).toMatchObject({ away: 'left' });
+    expect(await rowOf(luca)).toMatchObject({ away: null });
+  });
+
+  it('counts a family request only if not refused and asked by a guardian who still may act', async () => {
+    const principal = await addMember(s, 'principal', 'Preside');
+    const withRequest = async (givenName: string) => {
+      const id = await student(givenName, '2011-04-04');
+      const guardian = await addMember(s, 'guardian', `Genitore di ${givenName}`);
+      const link = await created(
+        s.secretary.post('/guardianships', {
+          studentId: id,
+          userId: guardian.userId,
+          relationship: 'mother',
+        }),
+      );
+      const request = await created(
+        guardian.client.post(`/students/${id}/early-exit-requests`, {
+          date: DAY,
+          clockTime: '08:30',
+        }),
+      );
+      return { id, guardian, link, request };
+    };
+    const pietro = await withRequest('Pietro');
+    const elena = await withRequest('Elena');
+    // Still waiting for a decision: the family asked, it counts.
+    expect(await rowOf(pietro.id)).toMatchObject({ status: 'may_leave', reason: 'family_request' });
+    expect(await rowOf(elena.id)).toMatchObject({ status: 'may_leave', reason: 'family_request' });
+    expect(
+      (
+        await principal.client.post(`/early-exit-requests/${pietro.request}/refuse`, {
+          reason: 'Serve il genitore di persona',
+        })
+      ).statusCode,
+    ).toBe(201);
+    expect(await rowOf(pietro.id)).toMatchObject({ status: 'must_stay', reason: 'no_visto' });
+    // A new notice reaches Elena's mother too; she takes the visto, then a court excludes her.
+    await created(
+      vice.client.post('/class-events', {
+        classGroupId: s.classId,
+        date: DAY,
+        kind: 'early_exit',
+        fromSlot: 3,
+        toSlot: 3,
+      }),
+    );
+    const { noticeId } = await clearance();
+    expect(
+      (await elena.guardian.client.post(`/communications/${noticeId}/read`, {})).statusCode,
+    ).toBe(201);
+    expect(await rowOf(elena.id)).toMatchObject({ status: 'may_leave', reason: 'family_visto' });
+    await created(
+      s.secretary.post(`/guardianships/${elena.link}/deny-access`, {
+        reason: 'Decreto del tribunale',
+      }),
+    );
+    // Neither her visto nor her request counts any more.
+    expect(await rowOf(elena.id)).toMatchObject({ status: 'must_stay', reason: 'no_visto' });
   });
 });

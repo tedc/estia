@@ -1,8 +1,10 @@
 import type { ExitClearance as ExitClearanceView } from '@registro/contracts';
 import {
+  attendanceEvents,
   classEvents,
   classExitPaperVistos,
   communicationRecipients,
+  communications,
   earlyExitRequests,
   enrollments,
   guardianships,
@@ -12,8 +14,10 @@ import {
   users,
 } from '@registro/db';
 import {
+  awayAtClassExit,
   checkIndividualExit,
   classChangeHour,
+  type ExitAway,
   type ExitClearance,
   type ExitClearancePolicy,
   exitClearance,
@@ -37,8 +41,12 @@ export const paperVistosOf = (classEventId: string): PaperRecords<typeof classEx
 });
 
 /**
- * The early exit of the class that day that holds: of the standing ones, the earliest hour (they
- * build on each other, SUB-8); between equal hours, the latest written. Null without one.
+ * The early exit of the class that day that holds, and the notice the families have now. Every
+ * new early exit of the day sends a new notice and withdraws the earlier ones (SUB-8), so the
+ * visto that counts is the one of the notice still standing: the exit that holds is the one that
+ * carries it, whatever its hour. Without a standing notice (the school did not tell the families
+ * from the register): of the standing exits the earliest hour (they build on each other), between
+ * equal hours the latest written. Null without one.
  */
 export async function currentEarlyExit(tx: TenantTransaction, classGroupId: string, date: string) {
   const rows = await tx
@@ -53,12 +61,29 @@ export async function currentEarlyExit(tx: TenantTransaction, classGroupId: stri
       ),
     );
   if (rows.length === 0) return null;
-  const current = rows.reduce((a, b) => {
-    const fa = a.fromSlot ?? 13;
-    const fb = b.fromSlot ?? 13;
-    if (fb !== fa) return fb < fa ? b : a;
-    return b.createdAt > a.createdAt ? b : a;
-  });
+  const noticeIds = rows.map((r) => r.noticeId).filter((id): id is string => id !== null);
+  const standing = new Set(
+    noticeIds.length === 0
+      ? []
+      : (
+          await tx
+            .select({ id: communications.id })
+            .from(communications)
+            .where(and(inArray(communications.id, noticeIds), isNull(communications.cancelledAt)))
+        ).map((r) => r.id),
+  );
+  const withNotice = rows.filter((r) => r.noticeId !== null && standing.has(r.noticeId));
+  const current =
+    withNotice.length > 0
+      ? withNotice.reduce((a, b) => (b.createdAt > a.createdAt ? b : a))
+      : rows.reduce((a, b) => {
+          const fa = a.fromSlot ?? 13;
+          const fb = b.fromSlot ?? 13;
+          if (fb !== fa) return fb < fa ? b : a;
+          return b.createdAt > a.createdAt ? b : a;
+        });
+  // A withdrawn notice is never the one read: its receipts no longer count.
+  const noticeId = current.noticeId && standing.has(current.noticeId) ? current.noticeId : null;
   const leavesAfterSlot = classChangeHour(
     'early_exit',
     rows.map((e) => ({ fromSlot: e.fromSlot ?? 1, toSlot: e.toSlot ?? e.fromSlot ?? 12 })),
@@ -72,7 +97,7 @@ export async function currentEarlyExit(tx: TenantTransaction, classGroupId: stri
     : leavesAfterSlot === 0 && hours?.[0]
       ? formatClock(hours[0].start)
       : null;
-  return { event: current, leavesAfterSlot, leavesAt };
+  return { event: current, noticeId, leavesAfterSlot, leavesAt };
 }
 
 interface StudentClearance {
@@ -80,22 +105,29 @@ interface StudentClearance {
   givenName: string;
   familyName: string;
   clearance: ExitClearance;
+  /** Not at school when the class leaves: absent that day, or already gone. */
+  away: ExitAway | null;
   guardianName: string | null;
   paperVisto: { id: string; recordedAt: string; recordedBy: string } | null;
 }
 
 /**
  * Who may leave with the class at its early exit, student by student (the students enrolled that
- * day, or only `onlyStudentIds`): the receipts of that exit's notice by the student's guardians
- * (never of other notices), the «visto sul diario», the family's own exit of that day.
+ * day, or only `onlyStudentIds`): the receipts of the standing notice of that exit by the
+ * student's guardians (never of other notices, nor of a withdrawn one), the «visto sul diario», the
+ * family's own exit of that day, and whether the student is at school at all.
  */
 export async function clearancesOf(
   tx: TenantTransaction,
-  exit: { event: typeof classEvents.$inferSelect; leavesAt: string | null },
+  exit: {
+    event: typeof classEvents.$inferSelect;
+    noticeId: string | null;
+    leavesAt: string | null;
+  },
   policy: ExitClearancePolicy,
   onlyStudentIds?: readonly string[],
 ): Promise<StudentClearance[]> {
-  const { event } = exit;
+  const { event, noticeId } = exit;
   const date = event.date;
   const enrolled = await tx
     .select({
@@ -123,7 +155,7 @@ export async function clearancesOf(
     .where(inArray(guardianships.studentId, ids));
   const guardianIds = [...new Set(links.map((l) => l.g.userId))];
   const reads =
-    event.noticeId && guardianIds.length > 0
+    noticeId && guardianIds.length > 0
       ? await tx
           .select({
             userId: communicationRecipients.userId,
@@ -132,7 +164,7 @@ export async function clearancesOf(
           .from(communicationRecipients)
           .where(
             and(
-              eq(communicationRecipients.communicationId, event.noticeId),
+              eq(communicationRecipients.communicationId, noticeId),
               inArray(communicationRecipients.userId, guardianIds),
             ),
           )
@@ -150,6 +182,16 @@ export async function clearancesOf(
     );
   const vistoOf = new Map(vistos.map((v) => [v.studentId, v]));
   const asked = await familyExitsOn(tx, ids, date, exit.leavesAt);
+  const attendance = await tx
+    .select({ studentId: attendanceEvents.studentId, kind: attendanceEvents.kind })
+    .from(attendanceEvents)
+    .where(
+      and(
+        inArray(attendanceEvents.studentId, ids),
+        eq(attendanceEvents.date, date),
+        isNull(attendanceEvents.cancelledAt),
+      ),
+    );
   return enrolled.map((s) => {
     const own = links.filter((l) => l.g.studentId === s.id);
     const paper = vistoOf.get(s.id);
@@ -182,6 +224,7 @@ export async function clearancesOf(
       givenName: s.givenName,
       familyName: s.familyName,
       clearance,
+      away: awayAtClassExit(attendance.filter((a) => a.studentId === s.id)),
       guardianName: guardian,
       paperVisto: paper
         ? { id: paper.id, recordedAt: paper.createdAt.toISOString(), recordedBy: paper.recordedBy }
@@ -192,7 +235,7 @@ export async function clearancesOf(
 
 /**
  * The students whose family already asked them out that day by the class's exit time: a request
- * of the day not refused nor withdrawn, or a standing permission of that weekday. Without the
+ * of the day not refused nor withdrawn, by a guardian who may still act, or a standing permission of that weekday. Without the
  * class's time nothing is compared, so nothing counts.
  */
 async function familyExitsOn(
@@ -213,8 +256,31 @@ async function familyExitsOn(
         isNull(earlyExitRequests.cancelledAt),
       ),
     );
+  // Who asked must still act for the student: a guardian excluded by a court after asking does
+  // not count. A request still waiting counts: the family asked, and the register accepts it when
+  // the exit is recorded (HYB-5).
+  const askers = requests.length
+    ? await tx
+        .select({ studentId: guardianships.studentId, userId: guardianships.userId })
+        .from(guardianships)
+        .where(
+          and(
+            inArray(guardianships.studentId, [...studentIds]),
+            inArray(
+              guardianships.userId,
+              requests.map((r) => r.requestedBy),
+            ),
+            eq(guardianships.accessDenied, false),
+          ),
+        )
+    : [];
+  const mayAsk = new Set(askers.map((a) => `${a.studentId}:${a.userId}`));
   for (const r of requests)
-    if (r.decision !== 'refused' && familyExitCovers(r.clockTime, leavesAt))
+    if (
+      r.decision !== 'refused' &&
+      mayAsk.has(`${r.studentId}:${r.requestedBy}`) &&
+      familyExitCovers(r.clockTime, leavesAt)
+    )
       result.add(r.studentId);
   const permissions = await tx
     .select()
@@ -258,7 +324,7 @@ export async function exitClearanceView(
     classEventId: exit.event.id,
     leavesAfterSlot: exit.leavesAfterSlot,
     leavesAt: exit.leavesAt,
-    noticeId: exit.event.noticeId,
+    noticeId: exit.noticeId,
     ...base,
     students: rows
       .map((r) => ({
@@ -267,6 +333,7 @@ export async function exitClearanceView(
         familyName: r.familyName,
         status: r.clearance.status,
         reason: r.clearance.reason,
+        away: r.away,
         guardianName: r.guardianName,
         vistoAt: r.clearance.status === 'may_leave' ? (r.clearance.at ?? null) : null,
         paperVisto: r.paperVisto,

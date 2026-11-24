@@ -59,6 +59,8 @@ export const EXIT_CLEARANCE_REASONS = [
   'not_required',
   'no_visto',
 ] as const;
+/** Where a student already is when the class leaves early (SUB-10). Values are added, never renamed. */
+export const EXIT_AWAY = ['absent', 'left'] as const;
 /** What the register does with the exit of a minor without the visto: refuse it, or warn. */
 export const EXIT_WITHOUT_VISTO = ['refuse', 'warn'] as const;
 
@@ -74,6 +76,11 @@ export const ExitClearanceStudentSchema = z.object({
   familyName: z.string(),
   status: z.string(),
   reason: z.string(),
+  /**
+   * Not at school when the class leaves (`EXIT_AWAY`): absent that day, or already gone with an
+   * exit of their own; null = at school. Such a student neither stays nor leaves with the class.
+   */
+  away: z.string().nullable(),
   /** A visto in the register: the guardian and when. */
   guardianName: z.string().nullable(),
   vistoAt: z.string().nullable(),
@@ -89,7 +96,10 @@ export const ExitClearanceSchema = z.object({
   /** The last hour the class is in, and the time it leaves at (end of that hour), if known. */
   leavesAfterSlot: z.number().nullable(),
   leavesAt: z.string().nullable(),
-  /** The notice to the families; null when the school did not tell them through the register. */
+  /**
+   * The notice to the families still standing (the latest: a new exit withdraws the earlier
+   * ones), whose receipts count; null when the school did not tell them through the register.
+   */
   noticeId: z.string().nullable(),
   requireVisto: z.boolean(),
   vistoChannel: z.string(),

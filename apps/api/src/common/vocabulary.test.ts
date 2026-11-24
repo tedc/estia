@@ -39,6 +39,7 @@ describe('contracts repeat the domain vocabularies of the modules', () => {
     ['ACT_CHANNELS', contracts.ACT_CHANNELS, domain.ACT_CHANNELS],
     ['EXIT_CLEARANCE_REASONS', contracts.EXIT_CLEARANCE_REASONS, domain.EXIT_CLEARANCE_REASONS],
     ['EXIT_WITHOUT_VISTO', contracts.EXIT_WITHOUT_VISTO, domain.EXIT_WITHOUT_VISTO],
+    ['EXIT_AWAY', contracts.EXIT_AWAY, domain.EXIT_AWAY],
     ['EARLY_EXIT_DECIDERS', contracts.EARLY_EXIT_DECIDERS, domain.EARLY_EXIT_DECIDERS],
     ['REQUEST_DECISIONS', contracts.REQUEST_DECISIONS, domain.REQUEST_DECISIONS],
     ['ROLL_CALL_SOURCES', contracts.ROLL_CALL_SOURCES, domain.ROLL_CALL_SOURCES],

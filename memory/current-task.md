@@ -8,6 +8,7 @@
 
 **SUB-10 (24/11, ramo card/sub-10, da integrare):** uscita anticipata della classe, il minorenne esce
 solo con il visto della famiglia (registro o diario); migrazioni 0315-0316 dopo la 0314 del cassetto.
+Revisione corretta (visto dell'avviso in piedi, richieste rifiutate o di esclusi, assenti e già usciti a parte).
 Prossima azione: l'umano rivede il ramo e lo porta in `main` (migrazioni da applicare al database di
 sviluppo); poi l'e2e della webapp e, se serve, il foglio stampabile per i collaboratori (`docs/tasks/SUB-10.md`).
 

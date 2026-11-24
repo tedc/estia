@@ -156,3 +156,18 @@ export function checkIndividualExit(input: {
     ? { ok: true, warning: 'exit_clearance_missing' }
     : { ok: false, reason: 'exit_clearance_missing' };
 }
+
+/**
+ * Where a student already is when the class leaves early (SUB-10): absent that day, or already
+ * gone with an early exit of their own. Neither stays at school to be supervised, so the list of
+ * who stays never counts them. New values may be added, never renamed.
+ */
+export const EXIT_AWAY = ['absent', 'left'] as const;
+export type ExitAway = (typeof EXIT_AWAY)[number];
+
+/** From the student's standing attendance of that day: a daily absence, or an early exit. */
+export function awayAtClassExit(events: readonly { kind: string }[]): ExitAway | null {
+  if (events.some((e) => e.kind === 'absence')) return 'absent';
+  if (events.some((e) => e.kind === 'early_exit')) return 'left';
+  return null;
+}

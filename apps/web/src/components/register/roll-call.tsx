@@ -502,7 +502,8 @@ export function RollCall({
                         const row = clearance?.students.find(
                           (r) => r.studentId === entry.studentId,
                         );
-                        if (!row) return null;
+                        // Absent or already gone: neither leaves with the class nor stays.
+                        if (!row || row.away !== null) return null;
                         return row.status === 'may_leave' ? (
                           <span className="tag green">
                             Esce con la classe alle {clearance?.leavesAt ?? '—'}

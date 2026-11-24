@@ -2212,6 +2212,7 @@ export interface Paths {
           familyName: string;
           status: string;
           reason: string;
+          away: string | null;
           guardianName: string | null;
           vistoAt: string | null;
           paperVisto: {

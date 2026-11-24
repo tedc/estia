@@ -1,6 +1,6 @@
 import type { ExitClearanceStudent } from '@registro/contracts';
 import { describe, expect, it } from 'vitest';
-import { clearanceText } from './class-exit-clearance';
+import { clearanceGroups, clearanceText } from './class-exit-clearance';
 
 const row = (over: Partial<ExitClearanceStudent>): ExitClearanceStudent => ({
   studentId: 'stu_1',
@@ -8,6 +8,7 @@ const row = (over: Partial<ExitClearanceStudent>): ExitClearanceStudent => ({
   familyName: 'Neri',
   status: 'must_stay',
   reason: 'no_visto',
+  away: null,
   guardianName: null,
   vistoAt: null,
   paperVisto: null,
@@ -47,5 +48,17 @@ describe('clearance of a class early exit (SUB-10)', () => {
 
   it('shows a reason the web does not know yet as it is', () => {
     expect(clearanceText(row({ reason: 'new_reason' }), names)).toBe('new_reason');
+  });
+
+  it('never counts among those who stay a student absent or already gone', () => {
+    const groups = clearanceGroups([
+      row({ studentId: 'stu_stay' }),
+      row({ studentId: 'stu_absent', away: 'absent' }),
+      row({ studentId: 'stu_left', away: 'left' }),
+      row({ studentId: 'stu_go', status: 'may_leave', reason: 'adult' }),
+    ]);
+    expect(groups.stay.map((r) => r.studentId)).toEqual(['stu_stay']);
+    expect(groups.leave.map((r) => r.studentId)).toEqual(['stu_go']);
+    expect(groups.away.map((r) => r.studentId)).toEqual(['stu_absent', 'stu_left']);
   });
 });

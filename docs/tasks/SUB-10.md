@@ -41,9 +41,10 @@ Fatto quando:
    motivo, non si cancella, `audit_log`). Codici stabili: `already_marked`, `paper_not_used`,
    `visto_not_needed`, `student_not_in_class`, `class_change_superseded`, `paper_visto_not_found`.
 4. **Webapp**: nel registro della classe, il giorno di un'uscita anticipata, il blocco «Uscita
-   anticipata alle HH:MM» con «Restano a scuola (M): manca il visto» e «Possono uscire (N)», il motivo
-   in parole, «Visto sul diario» e «Annulla»; nell'appello «Esce con la classe» o «Resta a scuola:
-   manca il visto» (testo, non solo colore).
+   anticipata alle HH:MM» con «Restano a scuola (M): manca il visto», «Possono uscire (N)» e «Non sono
+   a scuola» (assenti, già usciti: mai contati in M), il motivo in parole, «Visto sul diario» e
+   «Annulla»; nell'appello «Esce con la classe» o «Resta a scuola: manca il visto» (testo, non solo
+   colore).
 5. **Uscita del singolo**: un'uscita anticipata di un minorenne della classe senza visto, all'ora della
    classe o dopo, è rifiutata con `exit_clearance_missing` (o registrata con `warning`, se la scuola
    avvisa); prima dell'ora della classe è un'uscita normale; con il genitore, un delegato, una
