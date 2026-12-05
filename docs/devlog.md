@@ -3,6 +3,20 @@
 Una voce per sessione, la più recente in alto: cosa è entrato, numeri, cosa resta aperto.
 Breve: i dettagli stanno nei commit e nei documenti.
 
+## 2026-12-05: handoff, SUB-10 e Lezioni in `main`, minisito committato, test di PLAN-6 senza data
+
+In `main` dal 23-24/11: integrate-lezioni (Lezioni e cassetto, migrazioni 0313-0314) e SUB-10 (0315-0316),
+tutte applicate al database di sviluppo. Minisito: freccia di «Cambia punto di vista» che scende invece
+di andare a destra (e ↗ in diagonale), 18 frasi allineate al codice con due giri di agenti e una
+verifica per frase (cose già fatte dette «previste», funzioni chiuse dopo il 20/11: accesso, prese
+visione, accessibilità, ordini, documenti, collaboratori); committato insieme al lavoro Jekyll di
+OpenCode. `apps/api/src/student-plans/plan-6.e2e.test.ts` falliva dal 1/12: la scadenza di default del
+PDP (fine novembre) era passata; ora il test sposta la scadenza a una settimana da oggi. Check verde
+con `SITE_BUILD_DOCKER=1`: domain 1181, db 338, api 1244 (3 saltati), web 98, lezioni 115, lesson-deck
+152. Una prima esecuzione è caduta all'avvio per `ENOTEMPTY` su `node_modules/.vitest-cache` (corsa fra
+pacchetti, ripassata). Schede nuove SUB-11 (umano) ed EDC-1. Restano: e2e e foglio stampabile di
+SUB-10, Pages da attivare, TOOL-8.
+
 ## 2026-11-24: uscita anticipata della classe, chi esce e chi resta (SUB-10, ramo card/sub-10)
 
 Regola dell'umano: senza il visto della famiglia il minorenne non esce prima con la classe. Dominio
@@ -65,6 +79,17 @@ pagine si blocca; `apps/api/src/scrutiny/outcomes.e2e.test.ts` una volta su tre 
 LEZ-42…45; decisioni dell'umano LEZ-20, LEZ-22, LEZ-24, LEZ-27 in `docs/decisions.md`. Restano LEZ-12, LEZ-15,
 LEZ-16, la vista degli studenti (LEZ-19) e le schede nuove.
 
+## 2026-11-22: minisito su Jekyll
+
+Scelta dell'umano: cinque pagine con front matter, layout e include comuni, menu da dati condivisi;
+design animato e URL `.html` preservati. Contenuti allineati a strumenti, documenti/consegne e giudizi
+del 21/11; nuova illustrazione della Relazione finale in home. Jekyll 4.4 con lockfile, build locale
+Ruby/Bundler o Docker opzionale, CI e Pages aggiornati: si pubblica solo `site/_site/`.
+Controlli su HTML generato, esclusione di template Liquid e gemme dai controlli non compatibili.
+`SITE_BUILD_DOCKER=1 pnpm check` verde (task dei pacchetti dalla cache), test script 53; browser 26
+scenari verdi, zero violazioni axe, 8 risultati incompleti da verifica manuale. Nessun push/deploy;
+restano revisione visiva e scelta del segno, non approvati implicitamente dalla migrazione.
+
 ## 2026-11-21: revisione avversaria di `integrate-security`
 
 Ogni unione rivista contro i due genitori: nessuna riga persa se non le scelte dichiarate (`Dialog` con
@@ -100,6 +125,40 @@ da soli verifica 2, supplenze 2, orario 2, collegati a API e web veri supplenze 
 aggiornata. Schede nuove A11Y-20 (certificati e decreti come pagina), A11Y-21 (strumenti), A11Y-22
 (errori sul campo negli altri moduli); SEC-23..26 nell'indice. Restano SEC-16, SEC-18, SEC-19, A11Y-17,
 A11Y-19, la conferma dell'indirizzo AgID e la scala del tabellone come parametro (A11Y-9, all'umano).
+## 2026-11-21: schede di parità con i vecchi strumenti (TOOL-16..TOOL-47)
+
+Dal confronto verificato fra i vecchi strumenti (`tools/verifiche`, teachers-table) e i nuovi
+(`apps/verifica`, `packages/test-paper`, `apps/supplenze`, il cruscotto del registro): 32 schede, 20 per
+«Verifica» e il salvataggio, 12 per «Supplenze». Due errori in P0: con «Solo le lettere» la fila B e la
+semplificata spostano le lettere e la chiave (TOOL-16, `versionChoice` non legge `lettersOnly`); il
+Drive riscrive senza controllo un file cambiato altrove (TOOL-17). `SIMPLIFIED_OPTIONS = 3` è una
+scelta fissa nel codice (TOOL-24). Tre decisioni per l'umano: segnalazioni come issue (TOOL-35), orario
+cifrato (TOOL-46), lavoro in più persone senza registro (TOOL-47). Nessun dato di teachers-table letto.
+
+## 2026-11-20: sicurezza e accessibilità fermate a metà per un riavvio
+
+Strumenti in main (b3bd87ea). Correzioni di sicurezza SEC-1..17/20 costruite e revisionate in cinque
+rami; integrazione avviata in `../registro-security`: gruppo identità unito (migrazioni 0290-0291),
+merge del gruppo sessione interrotto su un conflitto in `auth.ts`. Correzioni A11Y-1..18 e TOOL-3
+interrotte prima del commit nelle copie `wf_171b0cea-daf-*`. Come riprendere: `memory/current-task.md`.
+
+## 2026-11-20: animazione dell'intero minisito, non della sola hero
+
+Chiarimento dell'umano: il movimento deve accompagnare tutte le cinque pagine. Script condiviso,
+ingressi sfalsati di titoli/sezioni/diagrammi/footer, galleria allo scorrimento, hover/focus,
+progresso di lettura e transizioni native fra pagine compatibili. La scena della home ora ripete
+pubblicazione, avviso e presa visione con una busta visibilmente in movimento; pausa e riavvio
+locali, nessuna attività quando fuori vista. Comando nell'header per fermare tutta la pagina,
+inclusi effetti CSS; movimento ridotto, focus e stampa interrompono gli effetti senza nascondere
+contenuti. Nessuna dipendenza, dato salvato o modifica alla webapp. Test browser ripetibile
+`pnpm site:browser`, con server temporaneo sotto `/registro/`: verifica chiamate reali alle
+animazioni e funzionamento dei comandi. Corretti un effetto CSS residuo dopo la pausa e
+l'orbita che debordava a 1024 px. Testi e approvazione grafica ancora all'umano; nessun deploy.
+Verifica finale: 26 scenari browser passati, axe 0 violazioni (incompleti delle illustrazioni
+ancora dichiarati), 48 test script verdi; Biome sui file del sito, typecheck, livelli, documenti,
+Dockerfile e publiccode superati. Il check globale non è concluso: i test concorrenti incontrano
+`ENOTEMPTY` sulla cache Vitest condivisa; rilancio seriale parzialmente verde, interrotto dal
+timeout di 200 s. Nessuna modifica ai file degli altri flussi per aggirare il problema.
 
 ## 2026-11-20: integrazione degli strumenti separati (TOOL-0, TOOL-4, TOOL-2, TOOL-1) in main
 
@@ -130,6 +189,32 @@ con il database: corretti due e2e dell'API (codice meccanografico da `/me/school
 nell'ultima prova), la pagina d'arrivo di ATA e referenti nella web (restava su «Apro il registro…»)
 e un e2e del telefono; Playwright: SUB-9 verdi su telefono e desktop. Migrazioni su test e sviluppo.
 Aperti: DOC-27 (nuova scheda), punto 6 di SUB-9 in TOOL-2, ORD-4/7/20/26.
+
+## 2026-11-20: movimento della presentazione più leggibile
+
+Su feedback «non si capisce se sia animato», aggiunto ingresso sfalsato dei tre elementi della
+scena (1,26 s totali), pulsante «Rivedi l'animazione» e transizione di 440 ms tra le prospettive.
+Niente loop: stampa e movimento ridotto annullano i movimenti e ripristinano il contenuto;
+con movimento ridotto una nota sostituisce il replay. Chromium: 34 controlli passati, ingressi,
+replay, tastiera/touch, click rapidi, stampa, no-JS e cambio preferenza durante le animazioni;
+layout senza overflow o sovrapposizioni a 1440/390/320 px, axe 0 violazioni (restano i controlli
+incompleti delle illustrazioni già verificati separatamente). Nessuna modifica ai testi di
+progetto, al brand o al prodotto applicativo.
+
+## 2026-11-20: minisito, nuova proposta dai riferimenti portfolio
+
+L'umano rifiuta l'impostazione povera e indica Awesome GitHub Pages Portfolios. Esaminati
+visivamente galleria, Yorben, Diyor, 0-draft ed Erwin. Nuova home chiara: registro, telefono e
+comunicazione nella stessa scena, selettore reale Docente/Famiglia/Segreteria, galleria
+asimmetrica e indice dei flussi; stile delle cinque pagine coordinato. Brand e payoff invariati,
+nessuna modifica alla webapp. Piccolo JS locale progressivo: tastiera, annuncio del ruolo,
+frammenti diretti, fallback senza JS, stampa completa, movimento ridotto e niente tilt su touch.
+Nessuna dipendenza, rete o storage nelle interazioni. Testi da rivedere in seguito, come chiesto.
+`pnpm check` verde (9 task dalla cache, 48 test script eseguiti). Browser: 20 combinazioni
+pagina/larghezza (1440/900/390/320), 13 controlli funzionali passati e nessun overflow documentale.
+Axe 0 violazioni; incompleti di contrasto sulle illustrazioni e frecce verificati con palette
+effettive, minimo 4,54:1. Nessuna certificazione implicita. Proposta ancora da approvare;
+nessun push, deploy o build. Guida e ricetta di verifica in `docs/site.md`.
 
 ## 2026-11-20: tutti gli ordini di scuola e documenti automatici: schede
 

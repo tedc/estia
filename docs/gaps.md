@@ -141,6 +141,8 @@ Dalle schede chiuse fra l'8 e il 9/11. Sui rami card/fup-* il lavoro va integrat
 | [TOOL-28](tasks/TOOL-28.md) | «Verifica»: scrivere sul foglio, con le formule in ogni campo e sul telefono (entrambi) | difficile | — |
 | [TOOL-29](tasks/TOOL-29.md) | «Verifica»: «Correggi» e «Manda al registro» come nel vecchio strumento (entrambi) | media | — |
 | [TOOL-52](tasks/TOOL-52.md) | «Supplenze» dentro il registro: il cruscotto del registro o lo strumento con la sessione? (dentro il registro) | umano | — (serve una decisione dell'umano) |
+| [SUB-11](tasks/SUB-11.md) | Uscite dei minorenni: le tre scelte lasciate aperte da SUB-10 | umano | — (serve una decisione dell'umano) |
+| [EDC-1](tasks/EDC-1.md) | Minuti di Educazione civica (e Orientamento) dentro un'ora di lezione | media | — |
 | [TOOL-12](tasks/TOOL-12.md) | Un solo giro del cruscotto delle supplenze: l'API chiama `coverDay()` (entrambi) | difficile | — |
 | [TOOL-39](tasks/TOOL-39.md) | «Supplenze»: compresenze e lezioni su più classi nell'orario dello strumento (entrambi) | difficile | — |
 | [TOOL-40](tasks/TOOL-40.md) | Supplenze: i candidati come nel vecchio strumento (compresenze, chi è già in classe, chi è in servizio) (entrambi) | difficile | — |

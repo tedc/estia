@@ -3,6 +3,15 @@
 Ogni voce: data, decisione, perché, alternative scartate. Le voci non si cancellano: una
 decisione superata si segna come tale e si rimanda a quella nuova.
 
+## 2026-11-22: minisito generato con Jekyll
+
+Scelta dell'umano: passare il minisito a Jekyll per condividere layout, header, navigazione e footer
+senza ripeterli nelle cinque pagine. Supera per la generazione la scelta del 20/11 dell'HTML diretto:
+design, animazioni, URL `.html` e link relativi restano invariati. Nessun tema o plugin aggiunto.
+Ruby/Bundler e Jekyll servono solo alla build; nessuna dipendenza nuova per il registro.
+GitHub Pages pubblica soltanto l'output generato, controllato prima del caricamento. Guida in
+`docs/site.md`; l'HTML diretto resta scartato perché duplica gli elementi comuni.
+
 ## 2026-11-20: ORD-1, dove sta l'ordine di scuola e l'unicità delle classi
 
 Decisione dell'umano. Il registro serve ogni ordine di scuola, anche più ordini nella stessa scuola.
