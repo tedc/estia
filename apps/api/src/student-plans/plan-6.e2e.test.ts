@@ -51,12 +51,22 @@ describe.skipIf(!HAS_TEST_DATABASE)('reminders of the deadlines of the plans (PL
   });
 
   it('queues a reminder for the referent and the coordinator, once', async () => {
-    const [row] = (await principal.client.get(`/plan-deadlines?schoolYearId=${s.yearId}`)).json();
-    // The reminder window covers the open deadline, whatever today is.
-    const days = Math.max(1, Math.ceil((Date.parse(row.dueOn) - Date.now()) / 86_400_000) + 1);
+    // The PDP deadline a week from now, so it is still open whatever today is (the default,
+    // end of November, has passed in December).
+    const ahead = new Date(Date.now() + 7 * 86_400_000).toISOString().slice(5, 10);
     const settings = (await principal.client.get('/school/plan-deadlines')).json();
     await created(
-      principal.client.post('/school/plan-deadlines', { ...settings, reminderDays: days }),
+      principal.client.post('/school/plan-deadlines', { ...settings, pdpInitial: ahead }),
+    );
+    const [row] = (await principal.client.get(`/plan-deadlines?schoolYearId=${s.yearId}`)).json();
+    // The reminder window covers the open deadline.
+    const days = Math.max(1, Math.ceil((Date.parse(row.dueOn) - Date.now()) / 86_400_000) + 1);
+    await created(
+      principal.client.post('/school/plan-deadlines', {
+        ...settings,
+        pdpInitial: ahead,
+        reminderDays: days,
+      }),
     );
     expect(error(await s.teacher.client.post('/plan-deadlines/reminders', {}))).toEqual([
       403,
