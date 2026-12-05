@@ -56,7 +56,8 @@ repository su GitHub; fino ad allora si segue dalla copia locale (`memory/curren
 | `pnpm lint` / `pnpm format`               | Biome: controlla / formatta                                       |
 | `pnpm layers`                             | verifica i livelli tra pacchetti                                  |
 | `pnpm docs:check`                         | verifica che i percorsi citati nei `.md` esistano                 |
-| `pnpm site:check`                         | controlla pagine, link e asset del minisito statico (`docs/site.md`) |
+| `pnpm site:build`                         | genera il minisito con Jekyll; Ruby/Bundler o Docker (`docs/site.md`) |
+| `pnpm site:check`                         | genera e controlla pagine, link e asset del minisito (`docs/site.md`) |
 | `pnpm docker:check`                       | controlla i Dockerfile di produzione, senza Docker                |
 | `pnpm publiccode:check`                   | controlli locali di `publiccode.yml` (`docs/releasing.md`)        |
 | `pnpm special-reads:check`                | ogni lettura di dati particolari lascia una riga in `audit_log`   |

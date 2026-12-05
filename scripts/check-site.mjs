@@ -1,14 +1,13 @@
-// Offline checks for the small, controlled HTML subset in site/. Regexes are intentionally
+// Offline checks for the small, controlled HTML subset in site/_site/. Regexes are intentionally
 // not an HTML validator: no DOM recovery, entity decoding or script/template interpretation.
 // Keep markup simple (quoted attributes, no embedded HTML in scripts); use an HTML validator
 // separately for syntax and a browser for accessibility. No network requests are made.
 import { readdirSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import { dirname, isAbsolute, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { buildSite } from './build-site.mjs';
 
-const SITE = fileURLToPath(new URL('../site/', import.meta.url));
-
-/** Returns diagnostic strings; root is the site directory, not the workspace directory. */
+/** Returns diagnostic strings; root is the generated site directory (or a test fixture). */
 export function checkSite(root) {
   const errors = [];
   const pages = new Map();
@@ -173,12 +172,17 @@ function attributes(text) {
 }
 
 if (resolve(process.argv[1] ?? '') === fileURLToPath(import.meta.url)) {
-  const errors = checkSite(SITE);
-  if (errors.length > 0) {
-    console.error(`site: ${errors.length} errori`);
-    for (const error of errors) console.error(`  - ${error}`);
+  try {
+    const errors = checkSite(buildSite());
+    if (errors.length > 0) {
+      console.error(`site: ${errors.length} errori`);
+      for (const error of errors) console.error(`  - ${error}`);
+      process.exitCode = 1;
+    } else {
+      console.log('site: tutti i file HTML conformi ai controlli locali, link e asset risolti');
+    }
+  } catch (error) {
+    console.error(error.message);
     process.exitCode = 1;
-  } else {
-    console.log('site: tutti i file HTML conformi ai controlli locali, link e asset risolti');
   }
 }

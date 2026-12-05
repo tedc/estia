@@ -18,6 +18,10 @@
       "!**/e2e/.demo-school.json",
       "!**/e2e/.demo-tool.json",
       "!tools",
+      "!site/vendor",
+      "!site/_site",
+      "!site/.jekyll-cache",
+      "!site/**/*.html",
       "!packages/client/src/paths.ts",
       "!packages/client/openapi.json"
     ]

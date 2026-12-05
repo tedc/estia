@@ -32,3 +32,10 @@ apps/*/out/
 apps/*/e2e/.demo-tool.json
 apps/*/test-results/
 apps/*/playwright-report/
+
+# Jekyll public site: generated output and local Ruby dependencies
+/site/_site/
+/site/.jekyll-cache/
+/site/.jekyll-metadata
+/site/.bundle/
+/site/vendor/

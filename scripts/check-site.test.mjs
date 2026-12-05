@@ -1,11 +1,18 @@
-import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import {
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
+import { buildSite } from './build-site.mjs';
 import { checkSite } from './check-site.mjs';
 
-const SITE = fileURLToPath(new URL('../site/', import.meta.url));
 const temporary = [];
 
 function fixture() {
@@ -31,9 +38,46 @@ afterEach(() => {
 });
 
 describe('checkSite', () => {
-  it('checks every HTML page of the real site, including all local links and assets', () => {
-    expect(checkSite(SITE)).toEqual([]);
-  });
+  it('checks the generated real site, with only public files and shared navigation/footer', () => {
+    const root = buildSite();
+    expect(checkSite(root)).toEqual([]);
+    const pages = ['domande.html', 'funzioni.html', 'index.html', 'progetto.html', 'sviluppo.html'];
+    const files = readdirSync(root, { recursive: true, withFileTypes: true });
+    expect(files.filter((entry) => entry.isDirectory()).map((entry) => entry.name)).toEqual([
+      'assets',
+    ]);
+    const names = files
+      .filter((entry) => !entry.isDirectory())
+      .map((entry) => entry.name)
+      .sort();
+    expect(names.filter((name) => name.endsWith('.html'))).toEqual(pages);
+    for (const file of readdirSync(root, { recursive: true })) {
+      if (file === 'assets' || pages.includes(file)) continue;
+      expect(file).toMatch(/^assets\/[^/]+\.(?:css|js|svg|png|jpe?g|webp|ico|woff2?)$/);
+    }
+
+    let sharedNav;
+    let sharedFooter;
+    for (const name of pages) {
+      const html = readFileSync(join(root, name), 'utf8');
+      expect(html).not.toMatch(/\{\{|\{%|^\s*---\s*$/m);
+      const navs = (html.match(/<nav\b[^>]*>[\s\S]*?<\/nav\s*>/gi) ?? []).filter((nav) =>
+        /aria-label="(?:Navigazione principale|Esplora Estia)"/.test(nav),
+      );
+      expect(navs).toHaveLength(2);
+      const nav = navs[0].replace(/\s+aria-current="page"/g, '');
+      const footer = html.match(/<footer\b[^>]*>[\s\S]*?<\/footer\s*>/i)?.[0];
+      expect(footer).toBeTruthy();
+      sharedNav ??= nav;
+      sharedFooter ??= footer;
+      expect(nav).toBe(sharedNav);
+      expect(footer).toBe(sharedFooter);
+      for (const navigation of navs) {
+        const links = [...navigation.matchAll(/\bhref="([^"]+)"/g)].map((match) => match[1]);
+        expect(links.slice().sort()).toEqual(pages);
+      }
+    }
+  }, 300_000);
 
   it('accepts a minimal site and ignores comments and external HTTPS/mailto URLs offline', () => {
     const root = fixture();

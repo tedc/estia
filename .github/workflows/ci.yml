@@ -34,6 +34,11 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.3'
+          bundler-cache: true
+          working-directory: site
       # Service containers skip /docker-entrypoint-initdb.d: create the roles like docker compose does.
       - run: psql postgres://registro:registro@localhost:5433/registro -v ON_ERROR_STOP=1 -f docker/postgres-init/01-roles.sql
       - run: pnpm check

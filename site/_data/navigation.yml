@@ -1,0 +1,15 @@
+- key: home
+  label: Inizio
+  href: index.html
+- key: project
+  label: Progetto
+  href: progetto.html
+- key: features
+  label: Funzioni
+  href: funzioni.html
+- key: development
+  label: Sviluppo
+  href: sviluppo.html
+- key: questions
+  label: Domande
+  href: domande.html

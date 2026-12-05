@@ -1,0 +1,5 @@
+{%- for item in site.data.navigation -%}
+  {%- if include.principal -%}<li>{%- endif -%}
+  <a href="{{ item.href | escape }}"{% if include.principal and page.nav_key == item.key %} aria-current="page"{% endif %}>{{ item.label | escape }}</a>
+  {%- if include.principal -%}</li>{%- endif -%}
+{%- endfor -%}

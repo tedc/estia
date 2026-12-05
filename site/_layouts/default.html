@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="{{ page.description | escape }}">
+    <title>{{ page.title | escape }}</title>
+    <link rel="icon" href="assets/estia.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="assets/site.css">
+    <script src="assets/site.js" defer></script>
+  </head>
+  <body class="{{ page.body_class | escape }}">
+    <a class="skip-link" href="#contenuto">Vai al contenuto</a>
+    {% include header.html %}
+    <main id="contenuto" tabindex="-1">
+{{ content }}
+    </main>
+    {% include footer.html %}
+  </body>
+</html>

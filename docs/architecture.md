@@ -5,8 +5,10 @@
 
 ## Il quadro
 
-Il minisito pubblico in `site/` è separato dalla webapp: HTML/CSS/SVG statici, senza accesso
-ai dati o dipendenze applicative, pubblicati con GitHub Pages. Non è un pacchetto del monorepo.
+Il minisito pubblico in `site/` è separato dalla webapp: Jekyll genera HTML statico da layout,
+include e pagine con front matter; CSS/SVG e JavaScript progressivo restano locali. Ruby e Bundler
+servono solo alla generazione, senza accesso ai dati o dipendenze applicative. GitHub Pages pubblica
+solo `site/_site/`, non i sorgenti. Non è un pacchetto del monorepo.
 Guida e perimetro: `docs/site.md`.
 
 ```text

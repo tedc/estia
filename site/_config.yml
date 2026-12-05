@@ -1,0 +1,11 @@
+destination: _site
+defaults:
+  - scope:
+      path: ''
+    values:
+      layout: default
+exclude:
+  - Gemfile
+  - Gemfile.lock
+  - vendor
+  - .bundle

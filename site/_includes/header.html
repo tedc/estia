@@ -1,0 +1,7 @@
+<div class="wrap"><header class="site-header">
+  <a class="brand" href="index.html"><img src="assets/estia.svg" width="34" height="34" alt="">Estia</a>
+  <nav class="site-nav" aria-label="Navigazione principale"><ul>
+    {% include navigation.html principal=true %}
+  </ul></nav>
+  <div class="header-controls"><button type="button" class="motion-toggle" data-motion-toggle hidden>Ferma animazioni</button><a class="header-cta" href="{% unless page.home %}index.html{% endunless %}#anteprima">Esplora il registro <span aria-hidden="true" data-arrow="out">↗</span></a></div>
+</header></div>

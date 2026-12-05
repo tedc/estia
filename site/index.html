@@ -1,82 +1,91 @@
-<!doctype html>
-<html lang="it">
-  <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="Estia, il registro elettronico open source in sviluppo per le scuole italiane di ogni ordine. Un progetto per docenti, studenti, famiglie e personale della scuola.">
-    <title>Estia — La scuola, insieme.</title>
-    <link rel="icon" href="assets/estia.svg" type="image/svg+xml">
-    <link rel="stylesheet" href="assets/site.css">
-  </head>
-  <body class="page-home">
-    <a class="skip-link" href="#contenuto">Vai al contenuto</a>
-    <div class="wrap">
-      <header class="site-header">
-        <a class="brand" href="index.html"><img src="assets/estia.svg" width="34" height="34" alt="">Estia</a>
-        <nav class="site-nav" aria-label="Navigazione principale"><ul>
-          <li><a href="index.html" aria-current="page">Inizio</a></li>
-          <li><a href="progetto.html">Progetto</a></li>
-          <li><a href="funzioni.html">Funzioni</a></li>
-          <li><a href="sviluppo.html">Sviluppo</a></li>
-          <li><a href="domande.html">Domande</a></li>
-        </ul></nav>
-        <a class="header-cta" href="#anteprima">Esplora il registro <span aria-hidden="true">↗</span></a>
-      </header>
-    </div>
-    <main id="contenuto" tabindex="-1">
-      <section class="hero hero-home wrap" aria-labelledby="intro-title">
-        <p class="eyebrow status">Progetto in sviluppo</p>
-        <h1 id="intro-title">La scuola,<br><span>insieme.</span></h1>
-        <div class="hero-bottom">
-          <p class="lead">Estia è un registro elettronico open source. È pensato per le scuole italiane di ogni ordine, dall'infanzia all'istruzione degli adulti, attorno al lavoro di chi le vive.</p>
-          <div class="actions"><a class="action action-primary" href="#anteprima">Esplora il registro <span aria-hidden="true">↓</span></a><a class="action" href="progetto.html">Scopri il progetto <span aria-hidden="true">↗</span></a></div>
+---
+layout: default
+title: 'Estia — La scuola, insieme.'
+description: 'Estia, il registro elettronico open source in sviluppo per le scuole italiane di ogni ordine. Un progetto per docenti, studenti, famiglie e personale della scuola.'
+body_class: page-home
+nav_key: home
+home: true
+---
+      <section class="hero-home wrap" aria-labelledby="intro-title">
+        <div class="hero-copy" data-reveal>
+          <p class="eyebrow">Un registro. Una comunità.</p>
+          <h1 id="intro-title">La scuola,<br><span>insieme.</span></h1>
+          <p class="lead">Il lavoro cambia prospettiva.<br>La scuola resta una.</p>
+          <p class="hero-description">Estia è il registro elettronico open source pensato attorno a chi vive la scuola.</p>
+          <div class="actions"><a class="action action-primary" href="#anteprima">Cambia punto di vista <span aria-hidden="true" data-arrow="down">↓</span></a><a class="text-link" href="progetto.html">Il progetto <span aria-hidden="true" data-arrow="out">↗</span></a></div>
         </div>
-      </section>
-      <figure class="wrap preview-section" id="anteprima" aria-labelledby="preview-caption">
-        <figcaption class="preview-label" id="preview-caption">Anteprima illustrativa · dati inventati — composizione HTML, non una schermata del prodotto né una demo interattiva.</figcaption>
-        <div class="browser">
-          <div class="browser-bar"><span class="browser-dots" aria-hidden="true"><i></i><i></i><i></i></span><span>Estia / Registro di classe</span><span aria-hidden="true">↗</span></div>
-          <div class="register">
-            <div class="register-side"><p class="register-brand">Estia</p><ul aria-label="Ambiti illustrati"><li class="selected">Registro di classe</li><li>Agenda</li><li>Valutazioni</li><li>Comunicazioni</li></ul></div>
-            <div class="register-main">
-              <div class="register-top"><div><h2>La giornata in classe</h2><p>Lunedì 16 novembre · esempio di giornata</p></div><span class="class-tag">4B</span></div>
-              <div class="register-grid"><div><p class="ui-label">Le ore di oggi</p>
-                <div class="lesson"><span class="lesson-time">08:00<br>09:00</span><div><strong>Italiano</strong><p>Il romanzo del Novecento. Lettura e confronto in classe.</p></div><span class="badge">Firmata</span></div>
-                <div class="lesson"><span class="lesson-time">09:00<br>10:00</span><div><strong>Matematica</strong><p>Derivate: significato geometrico ed esercizi.</p></div><span class="badge">Firmata</span></div>
-                <div class="lesson"><span class="lesson-time">10:00<br>11:00</span><div><strong>Storia</strong><p>Le trasformazioni sociali del primo Novecento.</p></div><span class="badge badge-outline">Da firmare</span></div>
-              </div><aside aria-label="Agenda e avvisi illustrativi"><div class="agenda-note"><p class="ui-label">In agenda / Novembre</p><strong class="agenda-date">19</strong><strong>Verifica di matematica</strong><p>Derivate e studio di funzione · 4B</p></div><div class="notice"><span class="badge">Da leggere</span><p><strong>Colloqui con le famiglie</strong></p><p>Pubblicato il calendario degli incontri.</p></div></aside></div>
+        <figure class="scene-figure" data-scene aria-labelledby="scene-caption">
+          <div class="hero-scene" data-scene-plane aria-hidden="true">
+            <div class="orbit"></div>
+            <div class="scene-transfer" aria-hidden="true"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 6 9 7 9-7"/></svg></div>
+            <div class="scene-desktop ui-window">
+              <div class="window-bar"><span class="window-mark"><img src="assets/estia.svg" width="20" height="20" alt=""></span><span>Il registro / Docente</span><span>19 novembre</span></div>
+              <div class="desktop-content"><div class="ui-heading"><div><p class="ui-label">Giovedì / La mia giornata</p><h2>Buongiorno, scuola.</h2></div><span class="class-tag">4B</span></div>
+                <div class="desktop-columns"><div><div class="lesson"><span class="lesson-time">08:00</span><div><strong>Italiano</strong><p>Il romanzo del Novecento</p></div><span class="badge">Firmata</span></div><div class="lesson"><span class="lesson-time">09:00</span><div><strong>Matematica</strong><p>Derivate ed esercizi</p></div><span class="badge">Firmata</span></div><div class="scene-notice"><span class="ui-label">Dalla segreteria</span><strong>Colloqui con le famiglie</strong><p>Il calendario degli incontri è disponibile.</p></div></div><div class="mini-calendar"><p class="ui-label">Novembre</p><div class="calendar-days"><span>16</span><span>17</span><span>18</span><strong>19</strong><span>20</span><span>21</span></div><p>19 novembre<br><strong>Colloqui · 4B</strong></p><span class="calendar-marker"></span></div></div>
+              </div>
             </div>
+            <div class="scene-paper"><p class="ui-label">Segreteria / Comunicazioni</p><span class="paper-index">N. 024 / 19 novembre</span><h3>Colloqui con<br>le famiglie</h3><div class="paper-rule"></div><p>Destinatari: docenti<br>e famiglie della 4B</p><span class="paper-stamp">Calendario pubblicato</span></div>
+            <div class="scene-phone phone"><div class="phone-speaker"></div><div class="phone-top"><strong>Estia</strong><span>Famiglia / 4B</span></div><p class="ui-label">Una notizia dalla scuola</p><div class="message"><span class="badge">Comunicazione</span><h3>Colloqui con le famiglie</h3><p>È disponibile il calendario degli incontri con i docenti.</p><p class="trace">Segreteria didattica<br>19 novembre</p></div><p class="read-state">✓ Presa visione registrata</p></div>
+            <span class="scene-coordinate">01 — Una giornata, tre prospettive</span>
           </div>
-        </div>
-      </figure>
-      <div class="wrap"><section class="discipline-strip" aria-label="Gli ambiti del progetto"><span>Didattica</span><span>Famiglie</span><span>Segreteria</span><span>Organizzazione</span></section></div>
-      <section class="wrap section showcase" aria-labelledby="day-title">
-        <figure class="register-detail"><div class="detail-sheet"><p class="ui-label">Registro di classe / 4B</p><h3>Ogni ora, il suo contesto.</h3><table><caption class="ui-label">Lezioni illustrative</caption><thead><tr><th scope="col">Ora</th><th scope="col">Materia</th><th scope="col">Firma</th></tr></thead><tbody><tr><th scope="row">1ª</th><td>Italiano</td><td>Registrata</td></tr><tr><th scope="row">2ª</th><td>Matematica</td><td>Registrata</td></tr><tr><th scope="row">3ª</th><td>Storia</td><td>Da firmare</td></tr></tbody></table><p class="trace">Argomento, appello e firma appartengono alla stessa lezione.</p></div><figcaption class="preview-label">Schema illustrativo · dati inventati</figcaption></figure>
-        <div class="showcase-copy"><p class="eyebrow">01 / Il lavoro in classe</p><h2 id="day-title">Partire dalla giornata.<br>Non dal software.</h2><p>Firma, argomento, appello e voti appartengono alla stessa giornata. Agenda e scrutini proseguono quel lavoro, senza perdere il contesto della classe.</p><p>Dalla prima firma agli atti della segreteria: informazioni collegate, responsabilità riconoscibili e scelte che restano alla scuola.</p><a class="text-link" href="funzioni.html#docenti">La giornata dei docenti <span aria-hidden="true">↗</span></a></div>
+          <figcaption id="scene-caption" class="scene-meta"><span>Illustrazione · dati inventati</span><span>Segreteria → Docente → Famiglia</span><span class="scene-motion"><span data-scene-state></span><button type="button" data-toggle-scene hidden>Pausa animazione</button><button type="button" data-replay-scene hidden>Ricomincia</button><span data-motion-note hidden>Movimento ridotto attivo sul dispositivo.</span></span></figcaption>
+        </figure>
+        <div class="hero-colophon"><span>Progetto in sviluppo / Novembre 2026</span><span>Il registro, da più vicino <span aria-hidden="true" data-arrow="down">↓</span></span></div>
       </section>
-      <section class="band" aria-labelledby="community-title"><div class="wrap section">
-        <div class="section-head"><p class="eyebrow">Una comunità, più punti di vista</p><h2 id="community-title">Collegare il lavoro.<br>Riconoscere le differenze.</h2></div>
-        <div class="feature-spread">
-          <article class="paper-feature"><span class="chapter-number" aria-hidden="true">02</span><h3>Carta e digitale.<br>Nello stesso percorso.</h3><p>Nei flussi supportati, la scuola decide quali atti gestire nel registro, su carta o in entrambi i modi. Un foglio consegnato non deve diventare un'informazione scomparsa.</p><a class="text-link" href="progetto.html#carta">Come convivono i due canali <span aria-hidden="true">↗</span></a><figure class="paper"><div class="paper-head"><span>ESTIA / FOGLIO FIRME</span><span>4B</span></div><p class="paper-title">Comunicazione alle famiglie</p><div class="paper-row"><span>Canale</span><strong>Carta</strong></div><div class="paper-row"><span>Presa visione</span><strong>Raccolta sul foglio</strong></div><p class="trace">Annotazione nel registro<br>Autore: operatore demo<br>16 novembre, ore 10:42</p><figcaption class="preview-label">Esempio illustrativo · non è un atto</figcaption></figure></article>
-          <article class="family-feature"><span class="chapter-number" aria-hidden="true">03</span><h3>Non tutti devono<br>vedere tutto.</h3><p>Docenti, studenti, famiglie e personale hanno compiti diversi. Estia collega didattica e organizzazione con viste e autorizzazioni per ruolo, e accessi riservati ai piani per l'inclusione.</p><a class="text-link" href="funzioni.html#famiglie">Il punto di vista delle famiglie <span aria-hidden="true">↗</span></a><figure class="phone"><div class="phone-top"><strong>Estia</strong><span>Famiglia / 4B</span></div><p class="ui-label">Comunicazioni</p><div class="message"><span class="badge">Da leggere</span><h4>Colloqui con le famiglie</h4><p>È disponibile il calendario degli incontri con i docenti della classe.</p><p class="trace">Segreteria didattica<br>16 novembre · esempio</p></div><figcaption class="preview-label">Anteprima illustrativa<br>Dati inventati · non interattiva</figcaption></figure></article>
+
+      <section class="wrap section role-showcase" id="anteprima" aria-labelledby="day-title">
+        <div class="section-head" data-reveal><div><p class="eyebrow">01 / Dentro la stessa giornata</p><h2 id="day-title">Una giornata.<br><span>Più punti di vista.</span></h2></div><p>Una comunicazione sui colloqui parte dalla segreteria, entra nella giornata del docente e arriva alla famiglia. Stesso contesto, responsabilità diverse.</p></div>
+        <fieldset class="role-controls" data-role-controls hidden aria-label="Scegli il punto di vista"><button type="button" data-role-button="docente" aria-pressed="true" aria-controls="vista-docente">01 Docente</button><button type="button" data-role-button="famiglia" aria-pressed="false" aria-controls="vista-famiglia">02 Famiglia</button><button type="button" data-role-button="segreteria" aria-pressed="false" aria-controls="vista-segreteria">03 Segreteria</button></fieldset>
+        <p data-role-status class="sr-only" aria-live="polite"></p>
+        <article class="role-panel" id="vista-docente" data-role-panel="docente" aria-labelledby="teacher-title">
+          <div class="role-copy"><p class="eyebrow">Il punto di vista / Docente</p><h3 id="teacher-title">Prima la classe.<br>Il resto, al suo posto.</h3><p>Le ore, gli argomenti, l'appello. E la comunicazione sui colloqui, dentro il contesto della giornata.</p><a class="text-link" href="funzioni.html#docenti">Il lavoro in classe <span aria-hidden="true" data-arrow="out">↗</span></a></div>
+          <figure class="role-stage teacher-stage"><div class="detail-sheet"><div class="ui-heading"><div><p class="ui-label">19 novembre / Registro di classe</p><h3>La mattina della 4B</h3></div><span class="class-tag">4B</span></div><table><caption class="sr-only">Lezioni illustrative del 19 novembre</caption><thead><tr><th scope="col">Ora</th><th scope="col">Lezione</th><th scope="col">Firma</th></tr></thead><tbody><tr><th scope="row">08:00</th><td>Italiano<small>Il romanzo del Novecento</small></td><td>Registrata</td></tr><tr><th scope="row">09:00</th><td>Matematica<small>Derivate ed esercizi</small></td><td>Registrata</td></tr><tr><th scope="row">10:00</th><td>Storia<small>Le trasformazioni sociali</small></td><td>Da firmare</td></tr></tbody></table><div class="inline-notice"><span class="badge">Comunicazione</span><p><strong>Colloqui con le famiglie</strong><br>Calendario disponibile · Segreteria didattica</p></div></div><figcaption class="preview-label">Illustrazione · dati inventati</figcaption></figure>
+        </article>
+        <article class="role-panel" id="vista-famiglia" data-role-panel="famiglia" aria-labelledby="family-title">
+          <div class="role-copy"><p class="eyebrow">Il punto di vista / Famiglia</p><h3 id="family-title">La notizia giusta.<br>Un passaggio chiaro.</h3><p>La famiglia ritrova la comunicazione sui colloqui della 4B. La presa visione è distinta dalla prenotazione di un incontro.</p><a class="text-link" href="funzioni.html#famiglie">Il rapporto con la scuola <span aria-hidden="true" data-arrow="out">↗</span></a></div>
+          <figure class="role-stage family-stage"><div class="family-date" aria-hidden="true"><span>Novembre</span><strong>19</strong><span>La scuola si incontra.</span></div><div class="phone"><div class="phone-speaker"></div><div class="phone-top"><strong>Estia</strong><span>Famiglia / 4B</span></div><p class="ui-label">Comunicazioni / 19 novembre</p><div class="message"><h3>Colloqui con le famiglie</h3><p>È disponibile il calendario degli incontri con i docenti della classe.</p><p class="trace">Segreteria didattica</p></div><p class="read-state">✓ Presa visione registrata</p><p class="trace">La prenotazione è un passaggio distinto.</p></div><figcaption class="preview-label">Illustrazione · dati inventati</figcaption></figure>
+        </article>
+        <article class="role-panel" id="vista-segreteria" data-role-panel="segreteria" aria-labelledby="office-title">
+          <div class="role-copy"><p class="eyebrow">Il punto di vista / Segreteria</p><h3 id="office-title">Anche il foglio<br>fa parte della storia.</h3><p>Comunicazioni e convocazioni hanno destinatari e passaggi riconoscibili. La giornata della segreteria segnala anche i documenti che i docenti devono ancora consegnare. Nei flussi previsti, anche la presa visione su carta si annota con autore e data.</p><a class="text-link" href="funzioni.html#segreteria">Il lavoro degli uffici <span aria-hidden="true" data-arrow="out">↗</span></a></div>
+          <figure class="role-stage office-stage"><div class="office-queue"><p class="ui-label">Segreteria / 19 novembre</p><h3>Comunicazioni e convocazioni</h3><div class="queue-row"><span>024</span><div><strong>Colloqui con le famiglie</strong><small>Docenti e famiglie · 4B</small></div><span class="badge">Pubblicata</span></div><div class="queue-row"><span>025</span><div><strong>Consiglio di classe</strong><small>Convocazione · 4B</small></div><span class="badge badge-outline">Convocata</span></div></div><div class="annotation"><p class="ui-label">Annotazione da carta</p><strong>Colloqui con le famiglie</strong><p>Presa visione sul foglio firme</p><p class="trace">Operatore demo<br>19 novembre · ore 10:42</p></div><figcaption class="preview-label">Illustrazione · dati inventati</figcaption></figure>
+        </article>
+      </section>
+
+      <section class="manifesto" aria-labelledby="community-title"><div class="wrap manifesto-grid" data-reveal><div><p class="eyebrow">02 / Il filo che tiene insieme</p><h2 id="community-title">Non un altro schermo.<br>Uno spazio comune.</h2><p>Il canale può cambiare. Il percorso non deve interrompersi. Nei flussi supportati, la scuola sceglie come far convivere carta e registro.</p><a class="text-link" href="progetto.html#carta">Il principio dei due canali <span aria-hidden="true" data-arrow="out">↗</span></a></div><figure class="connection-diagram" aria-label="Carta, registro e persone nello stesso percorso"><span>Carta</span><span>Registro</span><span>Persone</span></figure></div></section>
+
+      <section class="wrap section project-gallery" aria-labelledby="paths-title">
+        <div class="section-head"><p class="eyebrow">03 / Due percorsi, una scuola</p><h2 id="paths-title">Il lavoro vero.<br>Non solo le schermate.</h2></div>
+        <div class="gallery-grid">
+          <article class="gallery-piece paper-piece" data-reveal>
+            <figure>
+              <div class="paper-art document-art">
+                <span>DOCUMENTI / DAL MODELLO ALLA CONSEGNA</span>
+                <div class="document-preview">
+                  <p class="ui-label">Modello della scuola</p>
+                  <h3>Relazione finale</h3>
+                  <p>Classe 4B · Italiano<br>Anno scolastico 2026/27</p>
+                  <div class="document-lines" aria-hidden="true"><i></i><i></i><i></i></div>
+                  <span class="badge badge-outline">Bozza · versione 2</span>
+                </div>
+                <div class="document-delivery"><span class="ui-label">La consegna</span><span>Entro il 15 giugno</span><span class="badge">Consegnata nel registro</span></div>
+              </div>
+              <figcaption class="preview-label">Illustrazione · dati inventati · non è una schermata dell'app</figcaption>
+            </figure>
+            <h3>Dal modello della scuola.<br>Non da un foglio vuoto.</h3>
+            <p>Il docente compila, salva le versioni e consegna. La segreteria segue scadenze e consegne, anche quando il documento arriva su carta.</p>
+            <a class="text-link" href="funzioni.html#segreteria">Segui il percorso del documento <span aria-hidden="true" data-arrow="out">↗</span></a>
+          </article>
+          <article class="gallery-piece people-piece" data-reveal><div class="people-art" aria-hidden="true"><span class="people-ring">Scuola</span><span>Docenti</span><span>Famiglie</span><span>Studenti</span></div><p class="preview-label">Schema illustrativo</p><h3>Partecipare non significa<br>vedere tutto.</h3><p>Informazioni per ruolo e accessi riservati. Per dare a ogni persona il proprio punto di vista.</p><a class="text-link" href="funzioni.html#famiglie">Esplora le famiglie <span aria-hidden="true" data-arrow="out">↗</span></a></article>
         </div>
-        <article class="api-feature"><div><span class="chapter-number" aria-hidden="true">04</span><h3>API documentate.<br>Responsabilità esplicite.</h3><p>La stessa API serve il sito applicativo e le integrazioni autorizzate. Una comunicazione raggiunge chi deve leggerla; un atto conserva la propria storia.</p><a class="text-link" href="sviluppo.html#architettura">Le fondamenta tecniche <span aria-hidden="true">↗</span></a></div><figure class="code-panel"><figcaption class="code-header"><span>HTTP / schema illustrativo</span><span>OpenAPI · TypeScript</span></figcaption><pre><code><span class="code-method">GET</span> /me
+      </section>
+
+      <section class="wrap overview" aria-labelledby="overview-title"><div class="overview-heading"><p class="eyebrow">04 / La mappa</p><h2 id="overview-title">Una scuola,<br>molti gesti.</h2></div><div class="editorial-rows"><a href="funzioni.html#docenti"><span>01</span><strong>Didattica</strong><span>Lezioni, presenze, valutazioni e scrutini</span><span aria-hidden="true" data-arrow="out">↗</span></a><a href="funzioni.html#famiglie"><span>02</span><strong>Famiglie</strong><span>Comunicazioni, colloqui e richieste</span><span aria-hidden="true" data-arrow="out">↗</span></a><a href="funzioni.html#segreteria"><span>03</span><strong>Segreteria</strong><span>Alunni, personale e percorsi documentali</span><span aria-hidden="true" data-arrow="out">↗</span></a><a href="sviluppo.html#stato"><span>04</span><strong>Sviluppo</strong><span>Funzioni presenti e integrazioni da completare</span><span aria-hidden="true" data-arrow="out">↗</span></a></div></section>
+
+      <section class="open-section" aria-labelledby="open-title"><div class="wrap open-grid" data-reveal><div><p class="eyebrow">05 / Aperto nel codice. Riservato nei dati.</p><h2 id="open-title">Le fondamenta<br>si possono leggere.</h2><p>TypeScript, un'unica API documentata e licenza AGPL-3.0-or-later. L'apertura del codice non apre i dati della scuola.</p><a class="text-link" href="sviluppo.html#architettura">Dentro l'architettura <span aria-hidden="true" data-arrow="out">↗</span></a></div><figure class="code-panel"><figcaption class="code-header"><span>HTTP / schema illustrativo</span><span>OpenAPI</span></figcaption><pre><code><span class="code-method">GET</span> /me
 Accept: application/json
 
 <span class="code-method">→ Autenticazione richiesta</span>
 → Autorizzazioni per ruolo
-→ Perimetro della scuola</code></pre><p class="trace">Non è una richiesta eseguibile: questo sito non espone l'API del registro.</p></figure></article>
-      </div></section>
-      <section class="manifesto" aria-labelledby="open-title"><div class="wrap"><p class="eyebrow">Il registro elettronico open source</p><h2 id="open-title">Aperto nel codice.<br><span>Riservato nei dati.</span></h2><div class="manifesto-bottom"><p>Aprire il codice e documentare le interfacce non significa rendere pubblici i dati della scuola. Accessi distinti, responsabilità riconoscibili.</p><a class="text-link" href="sviluppo.html#architettura">Dentro l'architettura <span aria-hidden="true">↗</span></a></div></div></section>
-      <section class="wrap section" aria-labelledby="state-title"><div class="editorial"><div><p class="eyebrow status">Il punto, oggi / In sviluppo</p><h2 id="state-title">Codice presente.<br>Uso reale da preparare.</h2></div><div class="prose"><p>Il registro e molti flussi amministrativi sono implementati nella versione di sviluppo. <strong>Estia non è ancora un servizio pronto per le scuole.</strong> Alcune integrazioni usano provider simulati; altre devono ancora essere collegate.</p><p>Prima dell'uso reale servono verifiche con la scuola, il DPO e il DSGA, insieme a controlli di sicurezza, backup, ripristino e gestione operativa. Il repository non è ancora pubblicamente disponibile.</p><a class="text-link" href="sviluppo.html#stato">Leggi lo stato delle integrazioni <span aria-hidden="true">↗</span></a></div></div>
-      </section>
-      <div class="wrap next"><p>Vuoi capire cosa significherebbe adottarlo?</p><a href="domande.html">Parti dalle domande pratiche <span aria-hidden="true">↗</span></a></div>
-    </main>
-    <footer class="site-footer"><div class="wrap">
-      <div class="footer-top"><p class="footer-payoff">La scuola, insieme.</p><p class="footer-note">Sito informativo: non consente l'accesso ai dati scolastici. Progetto in sviluppo; identità visiva e segno provvisori.</p></div>
-      <nav class="footer-links" aria-label="Esplora Estia"><a href="index.html">Inizio</a><a href="progetto.html">Progetto</a><a href="funzioni.html">Funzioni</a><a href="sviluppo.html">Sviluppo</a><a href="domande.html">Domande</a></nav>
-      <p class="footer-name">Estia</p>
-      <div class="footer-bottom"><span>© 2026 — Contributori del progetto Estia</span><span>Software: AGPL-3.0-or-later</span><span>Stato aggiornato: novembre 2026</span></div>
-    </div></footer>
-  </body>
-</html>
+→ Perimetro della scuola</code></pre><p class="trace">Esempio non eseguibile. Questo sito non espone l'API del registro.</p></figure></div></section>
+
+      <section class="wrap section state-section" aria-labelledby="state-title"><div><p class="eyebrow status">06 / Il punto, oggi</p><h2 id="state-title">In sviluppo.<br>Con i limiti in chiaro.</h2></div><div class="prose"><p>Il registro e molti flussi amministrativi sono implementati nella versione di sviluppo. <strong>Estia non è ancora un servizio pronto per le scuole.</strong> Alcune integrazioni usano provider simulati; altre devono ancora essere collegate.</p><p>Prima dell'uso reale servono verifiche con la scuola, il DPO e il DSGA, insieme a controlli di sicurezza, backup, ripristino e gestione operativa. Il repository non è ancora pubblicamente disponibile.</p><a class="text-link" href="sviluppo.html#stato">Lo stato delle integrazioni <span aria-hidden="true" data-arrow="out">↗</span></a><a class="text-link" href="domande.html">Le domande pratiche <span aria-hidden="true" data-arrow="out">↗</span></a></div></section>

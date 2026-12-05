@@ -15,6 +15,8 @@ function* markdownFiles(dir) {
   for (const entry of readdirSync(dir)) {
     if (SKIP_DIRS.has(entry)) continue;
     const full = join(dir, entry);
+    if (['site/vendor', 'site/_site', 'site/.jekyll-cache'].includes(relative(ROOT, full)))
+      continue;
     // lstat: symlinks (CLAUDE.md, memory/*) point at files that are checked on their own.
     const stat = lstatSync(full, { throwIfNoEntry: false });
     if (!stat || stat.isSymbolicLink()) continue;
